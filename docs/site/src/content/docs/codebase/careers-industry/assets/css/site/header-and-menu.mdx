@@ -1,0 +1,79 @@
+---
+title: The header and its menu
+description: The second part of site.css. The sticky header, the logo, the main menu and its groups that open, the Quick find button, the scroll progress bar, and how they fold into a menu button on narrow screens.
+source: careers-industry/assets/css/site.css
+sidebar:
+  label: The header and its menu
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this part is for
+
+This part of [`site.css`](/codebase/careers-industry/assets/css/site/) styles the header at the top of every page. It covers two comments' worth of rules, `Header` and `Grouped menu`:
+
+- the header bar, which stays at the top as you scroll, and the logo in it.
+- the main menu: each group's button, and the panel of links that opens under it.
+- the Quick find button, the menu button for small screens, and the orange bar that shows how far down the page you are.
+- three <Term k="media-query">media queries</Term> that change the layout on windows 1,080, and then 600, pixels wide or less.
+
+## Where it fits
+
+[`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) in `inc/chrome.php` prints all of this <Term k="html">HTML</Term>: `<header class="hdr">`, the `.logo` link with the logo from [`ci_lockup`](/codebase/careers-industry/inc/chrome/#fn-ci_lockup), the `<nav class="nav">` with one `.ng` group per menu group, then the dark mode, Quick find and menu buttons, and `<span class="progress">`. These <Term k="css-class">classes</Term> change while you use the menu:
+
+- `ci_render_header` gives the group that holds the current page the class `cur`, and the current link `aria-current="page"`. [`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render) in `site.js` moves `cur` when it draws another page.
+- [`openGroup`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-openGroup) adds `open` to a group, and [`closeNav`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-closeNav) removes it. A click on a group's button opens it. On a window wider than 1,080 pixels with a mouse, pointing at a group opens it too.
+- A click on the menu button adds `open` to the whole `.nav`.
+- [`onScroll`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-onScroll) stretches `#progress` as you scroll.
+
+## Before reading this
+
+Read [Dark mode, the basics and buttons](/codebase/careers-industry/assets/css/site/basics/) first, for `var(--touch)`, `.wrap` and the <Term k="focus">focus</Term> outline. The header's own explanation is on the [`chrome.php`](/codebase/careers-industry/inc/chrome/) page.
+
+## The rules, part by part
+
+### The header bar
+
+- **`.hdr`** is `position: sticky` at the top of the screen (below a phone's notch), so it stays in view as you scroll. It sits above the page's content (`z-index: 50`). Its background is `var(--hdr-bg)`, a nearly solid paper color, and `backdrop-filter: blur(10px)` blurs whatever scrolls under it. A 2-pixel line in `var(--ink)` runs along its bottom.
+- **`.hdr-in`** lines the logo, the menu and the buttons up in a row (`display: flex`), at least `var(--hdr)` (68 pixels) tall.
+
+### The logo
+
+- **`.logo`** is the link around the logo. It is at least 44 pixels tall, and never shrinks (`flex: none`).
+- **`.lockup`** is the logo's <Term k="svg">SVG</Term>. The rule `.lockup { --lk-disc: …; --lk-amp: … }` sets two <Term k="design-token">custom properties</Term>: the color of the disc (orange) and of the ampersand (`var(--orange-ink)`). `ci_lockup` writes the logo's shapes once, as a shared symbol, and gives the disc and the ampersand `style="fill:var(--lk-disc)"` and `style="fill:var(--lk-amp)"`. The rest of the shapes use the text color. So these two properties, and the text color, are what color the logo.
+- **`.lockup.on-navy`** is the footer's copy: white text, and an orange ampersand, which stands out on navy.
+- The other `.lockup …` and `.logo …` rules name the shapes inside (`.lk-disc`, `.lk-q`, `.lk-amp`, `.lk-word`). They fill the shapes again and, on hover, slide the disc 10 pixels and turn the quarter circle a quarter turn. Each logo shows the shared symbol through `<use>`, and the page's rules don't reach inside a `<use>` copy the usual way, so these may never take effect. The colors come from the custom properties above in any case.
+
+### The menu
+
+- **`.nav`** lines the groups up in a row and pushes them to the right (`margin-left: auto`).
+- **`.nav a`** gives each link in the menu a 44-pixel height and 14-pixel text. Its `::after` is a 2-pixel orange line under the link, shrunk to nothing (`scaleX(0)`). Pointing at the link, or being the current page, grows the line from the left. The current page's link is also orange (`var(--orange-ink)`).
+- **`.ng`** is one group. **`.ng-btn`** is its button: the group's name and a small arrow (`.chev`). The arrow turns upside down while the group is open (`.ng.open .ng-btn .chev`). The button gets the same orange underline as the links, shown while its group is open or holds the current page, and its text turns orange for the current page's group (`.ng.cur`).
+- **`.nav`** comes a second time, under `Grouped menu`, with `align-items: center` and a gap of 4 pixels. That second rule wins over the first one's 2-pixel gap, because it comes later.
+
+### A group's panel
+
+- **`.ng-panel`** is the box of links. It is hidden until its group has `open`. Then it shows 12 pixels under the button, centered on it, 340 pixels wide, with a 2-pixel border, large rounded corners (`var(--radius-lg)`) and an orange offset shadow (`var(--shadow-offset)`). It slides down a little as it opens (the `drop` <Term k="keyframes">animation</Term>).
+- **`.ng-panel::before`** is an invisible strip, 14 pixels tall, across the gap above the panel. It keeps the pointer "inside" the group while it moves from the button down to the panel, so the panel doesn't close on the way.
+- **`.ng:last-child .ng-panel`** lines the last group's panel up with its right edge instead of centering it, so it doesn't run off the screen.
+- **`.ng-k`** is the panel's small orange label at the top.
+- **`.nav .ng-panel a`** makes each link two lines, its name in bold (`b`) and a short note under it (`span`), in slate. It takes away the underline the other menu links have, and shades the link on hover (`var(--paper-2)`).
+- **`.nav .ng-panel a.ng-all`** is the "see all" link at the bottom of a panel, on one line, with a thin line above it.
+
+### Quick find, the menu button and the progress bar
+
+- **`.find-btn`** is the Quick find button: a magnifying glass, the words "Quick find" (`.lbl`, wording staff can edit), and the keys `⌘K` in a small box (`kbd`). Pressing it opens Quick find (`data-action="palette"`).
+- **`.menu-btn`** is hidden on wide windows (`display: none`). It is a solid button in `var(--ink)`.
+- **`.progress`** is a 3-pixel orange bar along the header's bottom edge, shrunk to nothing (`scaleX(0)`) until `onScroll` stretches it to the share of the page scrolled.
+- **`@keyframes drop`** is the short animation the menu and the panels use as they open: from see-through and 8 pixels higher, to where they belong.
+
+### On narrower windows
+
+- **1,080 pixels or less** (the first query under `Header`): the menu becomes a column that drops down under the header, hidden until the menu button adds `open`. The links get bigger, the menu button shows, and the Quick find button loses its word.
+- **1,080 pixels or less** (the query under `Grouped menu`): each group takes the full width, with a thin line between groups, and the menu can scroll if it is taller than the screen. A group's panel stops floating: it opens in place under its button, with no border, shadow or label. The groups' underlines are hidden.
+- **600 pixels or less**: the header's gaps get smaller, the logo is 168 pixels wide, and the Quick find button becomes a 44-pixel square with only its icon.
+
+## If you changed this
+
+The header is on every page, so a change shows everywhere at once. If you change the 1,080-pixel width in the queries, change the `(min-width: 1081px)` in `site.js`'s `hoverMQ` too: it decides when pointing at a group opens it, and the two must agree, or wide-window behavior will show on the narrow layout. Shortening `.ng-panel::before` below the 12-pixel gap would leave a strip where the pointer is outside the group, so a slow move down to a panel could close it. Check the menu with a mouse, with the keyboard (Tab and Escape), and at phone width.

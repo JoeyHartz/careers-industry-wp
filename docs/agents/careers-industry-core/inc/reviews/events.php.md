@@ -20,6 +20,7 @@ Makes the ID of a new Review Event that isn't an Event's, from where it came fro
 - Called by:
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_next_id`
+  - `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 - Assumes:
   - The ID is `md5( strtolower( trim( $uid ) ) . '|' . <local date Y-m-d in $tz> )`: the same UID on the same local day gives the same ID at any time of day.
 
@@ -70,6 +71,7 @@ Makes the address of a Review Event's page under Portfolio Reviews: its title, t
 - Called by:
   - `careers-industry-core/inc/events/store.php#cic_events_v3_slugs`
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+  - `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 - Assumes:
   - `$taken` holds every slug already used by another Review Event (the slug column is UNIQUE); the result is the first of `<title>-<date>`, `-2`, `-3`… not in it.
   - The title part is `sanitize_title` cut to 119 bytes with hyphens trimmed, so the date always fits; a title that cleans to nothing gives the date alone.
@@ -119,6 +121,7 @@ Reads one Review Event from the database, by its ID or its address, with its set
   - `careers-industry-core/inc/expo/review.php#cic_expo_review`
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_booked`
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer`
@@ -341,7 +344,8 @@ The dates the Reviews page lists: one entry for each upcoming Review Event that 
   - `careers-industry-core/inc/reviews/events.php#cic_rev_url`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_time`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_format`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - table `wp_cic_rev_events`: through `cic_rev_upcoming_rows`
 - Assumes:
@@ -362,7 +366,8 @@ The details of the one Review Event this page shows, for the theme: the Expo's o
   - `careers-industry-core/inc/reviews/rest.php#cic_rev_public`
   - `careers-industry-core/inc/events.php#cic_ev_tz`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_time`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - post `ci_event`: the Event page being shown, when it is not a Review Event address
   - global `static $on_event`: the Review Event found for each Event page in this request

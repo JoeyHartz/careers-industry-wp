@@ -1,0 +1,47 @@
+---
+title: README.md
+description: The theme's own guide, for staff and developers. How to install the theme and plugin on a fresh site, what each page shows and where its facts come from, and what to update each year.
+source: careers-industry/README.md
+---
+
+import Term from '../../../../components/Term.astro';
+
+## What this file is for
+
+`README.md` is the <Term k="theme">theme</Term>'s own guide, kept in its <Term k="folder">folder</Term>. It is for staff setting up or running the site, and for developers who want the big picture before they open the code.
+
+It is written in <Term k="markdown">Markdown</Term>: plain text in which `#` starts a heading, `**` around words makes them bold, and `|` draws a <Term k="table">table</Term>. GitHub shows it as a formatted page when someone opens the theme's folder there. Nothing in the theme reads it; <Term k="wordpress">WordPress</Term> ignores it, and it holds no <Term k="code">code</Term>, so this page has no Functions section.
+
+## Where it fits
+
+- The <Term k="repository">repository</Term>'s top-level `README.md` covers releasing an update, and points here for the theme and to the [plugin's README](/codebase/careers-industry-core/readme/) for the <Term k="plugin">plugin</Term>.
+- `docs/editing.md` is the longer guide for staff, and `docs/developing.md` the one for developers. This README links to both.
+- This site's [theme overview](/codebase/careers-industry/) and the Codebase pages explain the same things from the code's side. Where this README and the code disagree, the code is what the site does.
+
+## Before reading this
+
+Nothing. The README is written for people who don't read code. The [theme overview](/codebase/careers-industry/) says how the theme's folders are arranged.
+
+## What's in it
+
+| Heading | What it covers |
+|---|---|
+| Careers & Industry: WordPress theme | What the theme is: the design, the templates, the header and footer, each page's sections, the guides, Quick find and dark mode. The facts come from the Core plugin, and each [Event](/domain-words/#event)'s own page is drawn by the theme, with a default picture per [Event Type](/domain-words/#event-type). |
+| Install (fresh WordPress) | Five steps: upload and turn on the plugin, then the theme; set up <Term k="email">email</Term> sending; how background tasks run on WordPress <Term k="cron">cron</Term>; and checking that every feed works. |
+| Pages | How pages start out made of section <Term k="block">blocks</Term>, how a page's heading and intro work, and a table of every section: its page, its address and where its facts come from. |
+| Editing and developing | Links to `docs/editing.md` and `docs/developing.md`, and the dated wording to update each year: the spring fair, the [Expo](/domain-words/#expo) season, the Portfolio Review Night line and others. |
+| Notes | Dark mode follows the visitor's system and remembers their choice; the sticky header moves below the admin bar; pages are drawn on the <Term k="server">server</Term> from their blocks, and page snapshots cover the parts drawn by scripts. |
+
+## Where it and the code disagree
+
+The README describes; the code decides. These places are worth knowing:
+
+- **How many pages the theme makes.** Install says "Activation creates all 19 pages". [`ci_page_defs`](/codebase/careers-industry/inc/pages/#fn-ci_page_defs) lists more than that today, among them the three account pages and the Expo's five pages. [`ci_create_pages`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages) makes every one that is missing.
+- **Addresses and the time zone.** The same step says activation "sets permalinks to *Post name* and the time zone to Chicago". `ci_create_pages` does that only when none is chosen yet. A site that already has an address style or a time zone keeps it.
+- **How pages start.** Pages says "Every page starts out made of *Careers & Industry section* blocks". The Expo's five pages (Exhibitors, Program, For partners, For students and [My Expo](/domain-words/#my-expo)) start as ordinary blocks instead.
+- **The excerpt in search results.** Pages says the excerpt is used "for search results and link previews" unless a Search snippet is set. Since version 1.46.0, [`ci_meta_description`](/codebase/careers-industry/inc/setup/#fn-ci_meta_description) never uses a page's excerpt: a page without a Search snippet gets the site's tagline.
+- **The sample portfolios.** Install says the plugin adds "a sample Student Portfolios draft", as if there were one. [`cic_seed_samples`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_samples) adds a draft for each entry in its list, titled "Sample student 1 (replace)" and onward.
+
+## If you changed this
+
+Nothing on the site would change. The README is for people. Keep it in step with the code: when a change makes one of its sentences wrong, fix the sentence in the same change.

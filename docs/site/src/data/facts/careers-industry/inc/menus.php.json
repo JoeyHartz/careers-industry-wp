@@ -1,0 +1,355 @@
+{
+ "ci_view_for_page": {
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "view → page id, flipped into page id → view once per request"
+   },
+   {
+    "kind": "global",
+    "name": "static $map",
+    "note": "a `static` variable, built on the first call"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "static $map"
+   }
+  ],
+  "assumes": [
+   "A change to `ci_pages` later in the same request is not seen.",
+   "Returns `''` for a page that isn't one of the theme's views."
+  ]
+ },
+ "ci_menu_tree": {
+  "calls": [
+   "ci_menu_tree_build"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "static $memo",
+    "note": "a `static` variable: one answer per location for the request, `null` included"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "static $memo"
+   }
+  ]
+ },
+ "ci_menu_tree_build": {
+  "calls": [
+   "ci_view_for_page"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "theme_mods_careers-industry",
+    "note": "the `nav_menu_locations` theme setting, through `get_nav_menu_locations`"
+   },
+   {
+    "kind": "post",
+    "name": "nav_menu_item",
+    "note": "the location's menu's items, through `wp_get_nav_menu_items`"
+   }
+  ],
+  "assumes": [
+   "Items come in menu order with each child after its parent, as WordPress gives them; the backwards pass relies on it.",
+   "A child whose parent isn't in the menu becomes a top-level link. A custom link to the front page gets the view `home`."
+  ]
+ },
+ "ci_header_groups": {
+  "calls": [
+   "ci_menu_tree",
+   "careers-industry/inc/chrome.php#ci_nav",
+   "careers-industry/inc/pages.php#ci_page_url"
+  ],
+  "assumes": [
+   "Only the links directly under a top-level item are used; deeper ones are dropped. The last `see-all` link wins.",
+   "A group's key is `sanitize_title` of its label, so two labels with the same slug give the same key (and the same panel `id` in `chrome.php`)."
+  ]
+ },
+ "ci_footer_default": {
+  "calls": [
+   "careers-industry/inc/chrome.php#ci_nav"
+  ],
+  "assumes": [
+   "PURE apart from `ci_nav`. Inserts `[ 'partners', 'Ways to partner' ]` fourth in the Partners column; leaves out the see-all links and the lines under links."
+  ]
+ },
+ "ci_elsewhere_default": {
+  "assumes": [
+   "PURE. Three external links: art.illinois.edu, faa.illinois.edu and illinois.joinhandshake.com."
+  ]
+ },
+ "ci_footer_columns": {
+  "calls": [
+   "ci_menu_tree",
+   "ci_footer_default",
+   "careers-industry/inc/pages.php#ci_page_url"
+  ],
+  "assumes": [
+   "Only the links directly under each top-level item are used."
+  ]
+ },
+ "ci_footer_elsewhere": {
+  "calls": [
+   "ci_menu_tree",
+   "ci_elsewhere_default"
+  ],
+  "assumes": [
+   "Only the menu's top-level items are used."
+  ]
+ },
+ "ci_is_external": {
+  "assumes": [
+   "An address with no host (a path, `#`) is never external. Hosts are compared ignoring case, exactly otherwise, so `www.` and no `www.` differ."
+  ]
+ },
+ "ci_menu_add_page_item": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test site's `POST /ci-e2e/v1/expo-menu?do=restore` remakes the Expo menu with it"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/pages.php#ci_page_url"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "whether the view's page is published"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "nav_menu_item",
+    "note": "a new item, through `wp_update_nav_menu_item`: a page item when the page is published, else a custom link"
+   }
+  ]
+ },
+ "ci_menus_seed": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "once: when `ci_menus_seeded` isn't set, the user has `edit_theme_options` and `ci_pages` is set; the flag is set just before"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/chrome.php#ci_nav",
+   "ci_menu_add_page_item",
+   "ci_footer_default",
+   "ci_elsewhere_default"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "theme_mods_careers-industry",
+    "note": "`nav_menu_locations`"
+   },
+   {
+    "kind": "other",
+    "name": "nav_menu",
+    "note": "whether a menu named Main navigation, Footer columns or Footer: Elsewhere exists"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "nav_menu",
+    "note": "the menus Main navigation, Footer columns and Footer: Elsewhere, each only for an empty location and when no menu has that name"
+   },
+   {
+    "kind": "post",
+    "name": "nav_menu_item"
+   },
+   {
+    "kind": "option",
+    "name": "theme_mods_careers-industry",
+    "note": "`nav_menu_locations`, through `set_theme_mod`, when it made a menu"
+   }
+  ],
+  "assumes": [
+   "An existing menu with the same name is not placed in the empty location: the location stays empty and the built-in links show."
+  ]
+ },
+ "ci_expo_menu_seed": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "for a user with `edit_theme_options`"
+   }
+  ],
+  "calls": [
+   "ci_menu_add_page_item",
+   "careers-industry/inc/setup.php#ci_flag"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_expo_menu_seeded"
+   },
+   {
+    "kind": "option",
+    "name": "ci_pages"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the six Expo pages must be published"
+   },
+   {
+    "kind": "option",
+    "name": "theme_mods_careers-industry",
+    "note": "`nav_menu_locations`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "ci_expo_menu_seeded",
+    "note": "autoloaded, set once all six pages are published, before the menu is made"
+   },
+   {
+    "kind": "other",
+    "name": "nav_menu",
+    "note": "the menu Expo, unless the location has a menu or one named Expo exists"
+   },
+   {
+    "kind": "post",
+    "name": "nav_menu_item"
+   },
+   {
+    "kind": "option",
+    "name": "theme_mods_careers-industry",
+    "note": "`nav_menu_locations['ci-expo']`"
+   }
+  ],
+  "assumes": [
+   "No dashboard check of its own: through `ci_create_pages` it can run on any request where pages are made."
+  ]
+ },
+ "ci_expo_menu_v2": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "for a user with `edit_theme_options`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "an Expo menu made before them gains Program and My Expo once, in the dashboard"
+   }
+  ],
+  "calls": [
+   "ci_menu_add_page_item",
+   "careers-industry/inc/setup.php#ci_flag"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_expo_menu_v2"
+   },
+   {
+    "kind": "option",
+    "name": "ci_pages"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the Program and My Expo pages must be published"
+   },
+   {
+    "kind": "option",
+    "name": "theme_mods_careers-industry",
+    "note": "`nav_menu_locations['ci-expo']`"
+   },
+   {
+    "kind": "post",
+    "name": "nav_menu_item",
+    "note": "the Expo menu's items, any status"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "ci_expo_menu_v2",
+    "note": "autoloaded, set once both pages are published"
+   },
+   {
+    "kind": "post",
+    "name": "nav_menu_item",
+    "note": "the Program and My Expo at the end, each only when no item points to its page or its address"
+   }
+  ],
+  "assumes": [
+   "Runs only in the dashboard or WP-CLI."
+  ]
+ },
+ "ci_expo_menu_wanted": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/27-expo-site.spec.js",
+    "note": "the home page's `window.CI.expoMenu` is null"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "the queried post",
+    "note": "its content: the text `\"s\":\"expo.menu\"` or any `core/block`"
+   }
+  ]
+ },
+ "ci_expo_menu_front": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/27-expo-site.spec.js",
+    "note": "the Expo menu's chips on four Expo pages, the current one marked"
+   }
+  ],
+  "calls": [
+   "ci_menu_tree",
+   "careers-industry/inc/pages.php#ci_current_view",
+   "careers-industry/inc/setup.php#ci_plain"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "HTTP_HOST",
+    "note": "with `REQUEST_URI` and `is_ssl()`, to build this page's address"
+   },
+   {
+    "kind": "request",
+    "name": "REQUEST_URI"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "window.CI.expoMenu",
+    "note": "returned as `[ { url, label, current } ]` or null; `ci_front_data` prints it"
+   }
+  ],
+  "assumes": [
+   "Only the menu's top-level items are used."
+  ]
+ }
+}

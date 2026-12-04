@@ -1,0 +1,278 @@
+{
+ "jobs.php": {
+  "triggers": [
+   {
+    "kind": "workflow",
+    "name": "on: pull_request",
+    "note": "every new commit of a pull request; a newer commit cancels the older run"
+   },
+   {
+    "kind": "workflow",
+    "name": "on: workflow_dispatch",
+    "note": "Run workflow, on any branch"
+   },
+   {
+    "kind": "workflow",
+    "name": "on: workflow_call",
+    "note": "from the Release workflow's `checks` job"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/**/*.php",
+    "note": "and `careers-industry-core/**/*.php`: every PHP file, through `php -l`"
+   },
+   {
+    "kind": "file",
+    "name": "dev/checks.php",
+    "note": "run with `php dev/checks.php`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "php -l and dev/checks.php output",
+    "note": "in the job's log; the job fails on the first failing step"
+   }
+  ],
+  "assumes": [
+   "Runs twice, as a matrix: PHP 8.0 (the `Requires PHP` of the theme and plugin) and PHP 8.3, each on a fresh `ubuntu-latest` runner.",
+   "The token can only read the repository (`permissions: contents: read`)."
+  ]
+ },
+ "jobs.phpcs": {
+  "triggers": [
+   {
+    "kind": "workflow",
+    "name": "on: pull_request"
+   },
+   {
+    "kind": "workflow",
+    "name": "on: workflow_dispatch"
+   },
+   {
+    "kind": "workflow",
+    "name": "on: workflow_call",
+    "note": "from the Release workflow's `checks` job"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/**/*.php",
+    "note": "and `careers-industry-core/**/*.php`: the folders `.phpcs.xml.dist` names"
+   },
+   {
+    "kind": "file",
+    "name": "composer.json"
+   },
+   {
+    "kind": "file",
+    "name": "composer.lock",
+    "note": "`composer install` installs the coding standards at these versions into `vendor/`"
+   },
+   {
+    "kind": "file",
+    "name": ".phpcs.xml.dist",
+    "note": "`vendor/bin/phpcs` reads its folders and rules"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "Composer's package servers",
+    "note": "`composer install` downloads the tools"
+   },
+   {
+    "kind": "log",
+    "name": "phpcs report",
+    "note": "every line that breaks a rule; fails the job"
+   }
+  ]
+ },
+ "jobs.site": {
+  "triggers": [
+   {
+    "kind": "workflow",
+    "name": "on: pull_request"
+   },
+   {
+    "kind": "workflow",
+    "name": "on: workflow_dispatch"
+   },
+   {
+    "kind": "workflow",
+    "name": "on: workflow_call",
+    "note": "from the Release workflow's `checks` job"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/inc/updater.php",
+    "note": "`diff` against `careers-industry-core/inc/updater.php`, and its `MIN_WP`"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry-core/inc/updater.php"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/style.css",
+    "note": "`Requires at least`"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry-core/careers-industry-core.php",
+    "note": "` * Requires at least`"
+   },
+   {
+    "kind": "file",
+    "name": "package-lock.json",
+    "note": "`npm ci --ignore-scripts`"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/inc/site-text.json",
+    "note": "`node tools/site-text.js --check` compares it with what the code would make; `tools/guide-capture.js --validate` reads its design types"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/assets/data/pg-layout-*.json",
+    "note": "`node tools/guide-capture.js --validate`"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/patterns/*.php",
+    "note": "`python3 tools/patterns.py --check` builds them in a temporary folder and compares"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/assets/js/**/*.js",
+    "note": "`node --check`, `tools/prune-sections.js --check` and `tools/build-assets.sh` (with `careers-industry/assets/css/*.css`)"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "careers-industry/assets/**/*.min.js",
+    "note": "and `.min.css`, by `bash tools/build-assets.sh`; on the runner only, thrown away with it"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "the npm registry",
+    "note": "`npm ci` downloads the build tools"
+   },
+   {
+    "kind": "log",
+    "name": "theme <T>, plugin <P>, updater <U>",
+    "note": "the three oldest-WordPress versions it compared"
+   }
+  ],
+  "assumes": [
+   "Runs `node --check` on `careers-industry/assets/js/*.js`, `careers-industry/assets/js/sections/*.js`, `careers-industry-core/assets/*.js` and `tools/*.js`, then `node tools/prune-sections.js --check`, `node tools/site-text.js --check`, `node tools/guide-capture.js --validate`, `python3 tools/patterns.py --check` and `bash tools/build-assets.sh`. These scripts' top-level code is not a unit, so they are not in `calls`.",
+   "No setup step for Node or Python: it uses the versions preinstalled on `ubuntu-latest`.",
+   "The oldest-WordPress step fails when the theme's `Requires at least` is empty, or the plugin's or `MIN_WP` differs from it."
+  ]
+ },
+ "jobs.audit": {
+  "triggers": [
+   {
+    "kind": "workflow",
+    "name": "on: pull_request"
+   },
+   {
+    "kind": "workflow",
+    "name": "on: workflow_dispatch"
+   },
+   {
+    "kind": "workflow",
+    "name": "on: workflow_call",
+    "note": "from the Release workflow's `checks` job"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "package-lock.json",
+    "note": "`npm audit --audit-level=high`"
+   },
+   {
+    "kind": "file",
+    "name": "composer.lock",
+    "note": "`composer audit --locked`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "npm's and Composer's security advisory services",
+    "note": "the locked packages and versions"
+   },
+   {
+    "kind": "log",
+    "name": "audit report",
+    "note": "npm fails only on high or critical; Composer on any advisory it reports"
+   }
+  ],
+  "assumes": [
+   "Nothing is installed first: both audits read the lockfiles. npm is the one preinstalled on the runner.",
+   "Can fail with no change to the code, when a new advisory is published for a locked version."
+  ]
+ },
+ "jobs.docs": {
+  "triggers": [
+   {
+    "kind": "workflow",
+    "name": "on: pull_request"
+   },
+   {
+    "kind": "workflow",
+    "name": "on: workflow_dispatch",
+    "note": "unless the `docs` input is unticked (it defaults to true)"
+   },
+   {
+    "kind": "workflow",
+    "name": "on: workflow_call",
+    "note": "when the caller passes `docs: true` (or, by the `if:`, when the caller's own run was started by a pull request; none is now). The Release workflow passes nothing and is started by a push or Run workflow, so it is skipped there"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "docs/site/package-lock.json",
+    "note": "`npm ci` and the npm cache key"
+   },
+   {
+    "kind": "file",
+    "name": "docs/agents/",
+    "note": "`npm run agents -- --check` compares it with what the pages, facts and notes make"
+   },
+   {
+    "kind": "file",
+    "name": "docs/site/coverage.config.json",
+    "note": "`strict`, through `npm run check`'s coverage step"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "the npm registry",
+    "note": "`npm ci`; and Playwright's download of Chromium"
+   },
+   {
+    "kind": "log",
+    "name": "coverage summary",
+    "note": "the coverage script appends it to the run's summary page"
+   }
+  ],
+  "assumes": [
+   "Runs `npm run agents -- --check` and then `npm run check`, which runs the same agents check again before it builds and tests the site.",
+   "PHP 8.3 is installed because the Learn site's index uses PHP's tokenizer to find PHP functions; Node is 24.",
+   "Stopped after 20 minutes (`timeout-minutes: 20`)."
+  ]
+ }
+}

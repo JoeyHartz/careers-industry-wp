@@ -1,0 +1,160 @@
+{
+ "site": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/sites.sh",
+    "note": "the `start` command's loop, which starts each site's containers one after another"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "env",
+    "name": "E2E_PORT",
+    "note": "8888 plus the shard's place in the list"
+   },
+   {
+    "kind": "env",
+    "name": "COMPOSE_PROJECT_NAME",
+    "note": "`ci-e2e` for the first, `ci-e2e-2`, `ci-e2e-3`… after"
+   }
+  ],
+  "assumes": [
+   "It runs in a subshell, so the two variables reach only the commands of that one site."
+  ]
+ },
+ "each": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/sites.sh",
+    "note": "the top-level `case`: `start` (with `setup`), `test` (`specs`), `logs` (`logs`) and `stop` (`down`)"
+   },
+   {
+    "kind": "cli",
+    "name": "bash tests/e2e/sites.sh start|test|logs|stop <shard>…",
+    "note": "the End-to-end suite workflow's `shards` job runs `start`, `test`, and `logs` after a failure"
+   }
+  ],
+  "calls": [
+   "site",
+   "setup",
+   "specs",
+   "logs",
+   "down"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "[shard <n>] …",
+    "note": "every line the function prints, marked with its shard"
+   }
+  ],
+  "assumes": [
+   "Its first argument names one of the file's functions; it runs that one, once per shard, all at the same time in the background.",
+   "It waits for every shard and fails if any one failed, so one shard's failure never stops the others early."
+  ]
+ },
+ "setup": {
+  "triggers": [
+   {
+    "kind": "cli",
+    "name": "bash tests/e2e/sites.sh start <shard>…",
+    "note": "the command hands `setup` to `each`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "env",
+    "name": "E2E_PORT",
+    "note": "and `COMPOSE_PROJECT_NAME`, set by `site`, which `setup.sh` uses to pick the site"
+   }
+  ],
+  "assumes": [
+   "The site's containers are already running (`start` brings them up first)."
+  ]
+ },
+ "specs": {
+  "triggers": [
+   {
+    "kind": "cli",
+    "name": "bash tests/e2e/sites.sh test <shard>…",
+    "note": "the command hands `specs` to `each`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "env",
+    "name": "E2E_PORT",
+    "note": "read by `tests/e2e/site.js` inside Playwright, so the tests go to this shard's site and its results to its own folder"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "e2e-results*/",
+    "note": "and `e2e-report*/` in CI, through Playwright"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "Specs: <names>",
+    "note": "then Playwright's own report"
+   }
+  ],
+  "assumes": [
+   "When `tests/e2e/shard.sh` fails (an unknown spec name, or nothing left for shard 4), the script's `set -e` and `pipefail` stop `specs` before Playwright starts, so it never runs the whole suite by mistake."
+  ]
+ },
+ "logs": {
+  "triggers": [
+   {
+    "kind": "cli",
+    "name": "bash tests/e2e/sites.sh logs <shard>…",
+    "note": "the End-to-end suite workflow runs it only when a step failed"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the `wordpress` container's log",
+    "note": "`docker compose logs wordpress`: the web server's log"
+   },
+   {
+    "kind": "file",
+    "name": "/var/www/html/wp-content/debug.log",
+    "note": "inside the `wordpress` container"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "wordpress-<shard>.log"
+   },
+   {
+    "kind": "file",
+    "name": "debug-<shard>.log"
+   }
+  ],
+  "assumes": [
+   "Never fails: each command ends with `|| true`, so a missing log leaves an empty or partial file."
+  ]
+ },
+ "down": {
+  "triggers": [
+   {
+    "kind": "cli",
+    "name": "bash tests/e2e/sites.sh stop <shard>…",
+    "note": "the command hands `down` to `each`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the site's containers and its `wp` volume",
+    "note": "removed by `docker compose down -v`; the database lives in memory and goes with its container"
+   }
+  ]
+ }
+}

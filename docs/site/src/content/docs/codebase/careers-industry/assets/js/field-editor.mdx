@@ -1,0 +1,279 @@
+---
+title: field-editor.js
+description: Builds form fields from the shape of a piece of wording. Text becomes a text box, a number a number box, true or false a checkbox, a list a list you can reorder, and a group of named parts one row per part. The block editor's side panel uses it.
+source: careers-industry/assets/js/field-editor.js
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+Most wording on the site is a line of text. Some of it is more: a list of bullets, an example resume with jobs and dates, a design type's process steps. In the <Term k="block-editor">block editor</Term>'s side panel, staff edit all of it with form fields, and this <Term k="file">file</Term> builds those fields.
+
+It looks at the value it is given and builds a field to match:
+
+- text: a one-line box, or a bigger box for long text;
+- a <Term k="number">number</Term>: a number box;
+- true or false (a <Term k="boolean">boolean</Term>): a checkbox marked "Yes";
+- a list (an <Term k="array">array</Term>): one item per entry, each with Move up, Move down and Remove, and an **+ Add** button;
+- a group of named parts (an <Term k="object">object</Term>): one labeled row per part.
+
+It does this again inside each list item and each part, so a value of any depth gets fields all the way down. Each field calls back with the whole changed value, and the code that asked for the fields decides where to keep it.
+
+## Where it fits
+
+The theme registers this file as `ci-fields`, in [`sections.php`](/codebase/careers-industry/inc/sections/blocks/), and the block editor's script, [`editor.js`](/codebase/careers-industry/assets/js/editor/), needs it. The file puts its tools on `window.CIFields`. Only two of them are used, both by `editor.js`:
+
+- `CIFields.editor`, which is [`editor`](#fn-editor). [`FieldsCards`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsCards) calls it for each card of a section's **Wording** panel, and [`StepEdit`](/codebase/careers-industry/assets/js/editor/guide-steps/#fn-StepEdit) for a portfolio guide step's side panel.
+- `CIFields.labels`, which is [`partsLabels`](#fn-partsLabels). `FieldsCards` calls it with each field's hint.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 2, JavaScript, covers the language in depth, starting with [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/). [`editor.js`'s Wording panel](/codebase/careers-industry/assets/js/editor/wording-panel/) shows where these fields appear.
+
+This file doesn't use <Term k="react">React</Term>. It builds each field straight into the page's <Term k="html">HTML</Term> elements, so it can rebuild one card without the rest of the panel noticing.
+
+## What runs when the file loads
+
+The whole file is wrapped in a function that runs at once, so its names stay private. It sets up:
+
+- `OPEN` and `SHUT`, two empty sets. They remember which list items staff opened or closed, by the item's path, for as long as the editor page stays open.
+- `DICT`, the labels for the short keys used in the guides and lists, like `co` for "Company" and `deg` for "Degree". A key that isn't in it gets a label from [`human`](#fn-human).
+- `TUPLES`, the names of each part of a fixed-size list. An award is `['Awarder', 'Award', 'Year']`, so its three parts get those labels.
+- `HIDE`, the keys never shown as fields, such as `secs`, `focus` and `kind`: they belong to the code, not to the wording.
+- `GROUP_HELP`, two help texts for the Resume guide and the Portfolio guide. Nothing in the file reads it.
+
+Its last line puts seven names on `window.CIFields`: `editor`, `el`, `labels` (which is `partsLabels`), `show`, `clone`, `same` and `lab`.
+
+## Functions
+
+<Function file="careers-industry/assets/js/field-editor.js" name="el" hash="2c51b4ff58">
+<Summary>Makes one HTML element with its attributes, its listeners and what goes inside it, in a single call.</Summary>
+
+**When it runs.** Every time a field is built: [`editor`](#fn-editor) and [`row`](#fn-row) make every box, button and row with it.
+
+**What goes in / what comes out.** `tag`, the kind of element (`'div'`, `'input'`, `'button'`…). `attrs`, an object of settings. `kids`, a list of what goes inside. It hands back the new element.
+
+<Walkthrough file="careers-industry/assets/js/field-editor.js" name="el">
+  <Step lines="1">The name and its three <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Makes the empty element.</Step>
+  <Step lines="3">Goes through `attrs`. `text` becomes the element's text. A name starting with `on`, like `onclick`, adds an <Term k="event-listener">event listener</Term> for the rest of the name (`click`). Anything else becomes an <Term k="attribute">attribute</Term>, unless it is `null`, `undefined` or `false`. `true` gives the attribute with no value, like `disabled`.</Step>
+  <Step lines="4">Puts each of `kids` inside: a <Term k="string">string</Term> as text, anything else as an element. `null` and `undefined` are skipped.</Step>
+  <Step lines="5-6">Hands back the element.</Step>
+</Walkthrough>
+
+**If you changed this.** Every field in the side panel is built with it. Setting text as text, never as HTML, is what keeps wording typed by staff from turning into page code inside the panel.
+
+**Related.** Used by [`editor`](#fn-editor) and [`row`](#fn-row).
+</Function>
+
+<Function file="careers-industry/assets/js/field-editor.js" name="clone" hash="bf329bec4d">
+<Summary>Makes a full copy of a value, by writing it out as JSON text and reading it back.</Summary>
+
+**When it runs.** Never inside this file. It is on `window.CIFields` as `clone`, but no other file reads it there: `editor.js` has its own.
+
+**What goes in / what comes out.** A value. It hands back a copy, deep all the way down.
+
+<Walkthrough file="careers-industry/assets/js/field-editor.js" name="clone">
+  <Step lines="1">`JSON.stringify` writes the value as <Term k="json">JSON</Term> text, and `JSON.parse` reads it back as a new value.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing on the site would change today.
+
+**Related.** [`editor.js`'s `clone`](/codebase/careers-industry/assets/js/editor/setup/#fn-clone) does the same, and also hands back `null` and `undefined` as they are.
+</Function>
+
+<Function file="careers-industry/assets/js/field-editor.js" name="same" hash="71e5a1edb9">
+<Summary>Says whether two values are the same, by comparing them as JSON text.</Summary>
+
+**When it runs.** Never inside this file. It is on `window.CIFields` as `same`, but no other file reads it there.
+
+**What goes in / what comes out.** Two values. It hands back `true` when their JSON text is the same.
+
+<Walkthrough file="careers-industry/assets/js/field-editor.js" name="same">
+  <Step lines="1">Writes each value as JSON and compares the two strings. Two objects with the same keys in a different order count as different.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing on the site would change today.
+
+**Related.** [`editor.js`'s `same`](/codebase/careers-industry/assets/js/editor/setup/#fn-same) is the copy that is used.
+</Function>
+
+<Function file="careers-industry/assets/js/field-editor.js" name="grp" hash="2abecd1eb0">
+<Summary>Takes the group part of a wording key: `Resume guide` from `Resume guide|Steps`.</Summary>
+
+**When it runs.** Never. Nothing in the file calls it, and it isn't put on `window.CIFields`.
+
+**What goes in / what comes out.** A wording key. It hands back the text before the first `|`.
+
+<Walkthrough file="careers-industry/assets/js/field-editor.js" name="grp">
+  <Step lines="1">`split('|')` cuts the key at each `|`, and `[0]` takes the first piece.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing would change.
+
+**Related.** Its partner [`lab`](#fn-lab) takes the other part.
+</Function>
+
+<Function file="careers-industry/assets/js/field-editor.js" name="lab" hash="77d611b208">
+<Summary>Takes the label part of a wording key: `Steps` from `Resume guide|Steps`.</Summary>
+
+**When it runs.** Never inside this file. It is on `window.CIFields` as `lab`, but no other file reads it there.
+
+**What goes in / what comes out.** A wording key. It hands back everything after the first `|`, or the whole key when it has no `|`.
+
+<Walkthrough file="careers-industry/assets/js/field-editor.js" name="lab">
+  <Step lines="1">`indexOf('|')` finds the first `|` (or gives -1 when there is none), and `slice` keeps what comes after it.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing on the site would change today. `editor.js` cuts the label off keys itself, in [`fieldText`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-fieldText) and [`FieldsCards`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsCards).
+
+**Related.** [`grp`](#fn-grp) takes the other part.
+</Function>
+
+<Function file="careers-industry/assets/js/field-editor.js" name="human" hash="19bf3cdd22">
+<Summary>Gives a part of a value a label people can read: from `DICT` when it is there, otherwise from the key itself, like "Short Name" for `shortName`.</Summary>
+
+**When it runs.** When [`editor`](#fn-editor) builds a row for a part of an object and the labels it was given don't name that part.
+
+**What goes in / what comes out.** A key. It hands back its label.
+
+<Walkthrough file="careers-industry/assets/js/field-editor.js" name="human">
+  <Step lines="1">If `DICT` has the key, that label. Otherwise, the first <Term k="regular-expression">regular expression</Term> puts a space before each capital letter that follows a small one, and the second makes the first letter a capital. The other letters keep their case, so `shortName` becomes "Short Name".</Step>
+</Walkthrough>
+
+**If you changed this.** The labels in the side panel would change wherever a field doesn't name its parts. Adding a key to `DICT` is the way to give one part a better label.
+
+**Related.** Called by [`editor`](#fn-editor).
+</Function>
+
+<Function file="careers-industry/assets/js/field-editor.js" name="show" hash="31f21ea314">
+<Summary>Gets text ready to show in a box: in a field that takes HTML, `&amp;` is shown as a plain `&`.</Summary>
+
+**When it runs.** When [`editor`](#fn-editor) fills a text box with its starting value.
+
+**What goes in / what comes out.** `s`, the text, and `html`, whether the field takes HTML. It hands back the text to show.
+
+<Walkthrough file="careers-industry/assets/js/field-editor.js" name="show">
+  <Step lines="1">For an HTML field, every `&amp;` (the way HTML writes `&`) becomes `&`. Any other field's text is shown as it is.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see `&amp;` in the boxes of fields that take HTML. The comment above it says that saving turns `&` back into `&amp;`. The box itself hands back what staff typed, unchanged.
+
+**Related.** Called by [`editor`](#fn-editor). It is also on `window.CIFields` as `show`, but no other file reads it there.
+</Function>
+
+<Function file="careers-industry/assets/js/field-editor.js" name="blank" hash="3505a6ad93">
+<Summary>Makes an empty copy of a value with the same shape, for the **+ Add** button: empty text, 0, false, and empty lists.</Summary>
+
+**When it runs.** When staff press **+ Add** under a list in the side panel. The new item is a blank copy of the list's last item.
+
+**What goes in / what comes out.** A value. It hands back the blank copy.
+
+<Walkthrough file="careers-industry/assets/js/field-editor.js" name="blank">
+  <Step lines="1">The name and the value it is given.</Step>
+  <Step lines="2">Text becomes `''`, a number `0`, and true or false becomes `false`.</Step>
+  <Step lines="3">A list of up to six plain values (no lists or objects inside) keeps its length, with each value blanked: it is treated as a fixed set of parts, like an award's awarder, award and year. Any other list becomes empty.</Step>
+  <Step lines="4">An object gets each of its parts blanked, except the `HIDE` keys, which are copied as they are. `null` becomes an empty object.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** New items in every list would start differently. A short list of bullets inside an item counts as a fixed set of parts too, so a new job copied from one with two bullets starts with two empty bullets.
+
+**Related.** Calls itself for each part. Called by [`editor`](#fn-editor).
+</Function>
+
+<Function file="careers-industry/assets/js/field-editor.js" name="partsLabels" hash="6cd98bfd60">
+<Summary>Turns a field's hint into labels for its parts, when the hint is a list or an object of labels rather than a sentence.</Summary>
+
+**When it runs.** When [`FieldsCards`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsCards) builds a card in a section's **Wording** panel. It reaches this function as `CIFields.labels`.
+
+**What goes in / what comes out.** `meta`, the field's hint (`m` in its definition). It hands back an object of labels, or `null` when the hint is missing or is a sentence.
+
+<Walkthrough file="careers-industry/assets/js/field-editor.js" name="partsLabels">
+  <Step lines="1">No hint: `null`. A list: it becomes `{ _: list }`, the labels for each item. An object: as it is. Anything else, like a sentence: `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** The labels in the Wording panel would change for every field whose hint names its parts. A sentence hint is shown above the field by `FieldsCards` instead.
+
+**Related.** Its result goes to [`editor`](#fn-editor) as `labels`.
+</Function>
+
+<Function file="careers-industry/assets/js/field-editor.js" name="editor" hash="e3a80b5963">
+<Summary>Builds the form fields for one value, to match its shape, and inside each list item or part builds them again for that piece.</Summary>
+
+**When it runs.** When a section's **Wording** panel builds a card ([`FieldsCards`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsCards)), and when a portfolio guide step's side panel is built ([`StepEdit`](/codebase/careers-industry/assets/js/editor/guide-steps/#fn-StepEdit)). Both reach it as `CIFields.editor`. It also calls itself for each part of the value.
+
+**What goes in / what comes out.**
+
+- `v`, the value. The fields change it in place, and hand it back through `set`.
+- `labels`, the names of its parts (or `null`).
+- `html`, whether the field takes HTML.
+- `set`, the function to call with the changed value.
+- `redraw`, the function to call when a list's items change, so the fields can be built again.
+- `keyName`, the part's key, which picks names from `TUPLES`, and `path`, where the value sits, which `OPEN` and `SHUT` remember items by.
+
+It hands back one element holding the fields.
+
+<Walkthrough file="careers-industry/assets/js/field-editor.js" name="editor">
+  <Step lines="1-2">The name and its seven arguments. `path` starts empty.</Step>
+  <Step lines="3-9">**Text.** Text over 70 characters, or with a line break, or with a paragraph, list or line-break tag, gets a bigger box (`textarea`), from 2 to 10 rows high. Other text gets a one-line box. It shows the text through [`show`](#fn-show), and each key press calls `set` with the box's text.</Step>
+  <Step lines="10">**A number.** A number box. An emptied box counts as `0`.</Step>
+  <Step lines="11">**True or false.** A checkbox, with the word "Yes" beside it.</Step>
+  <Step lines="12-15">**A list.** `itemLabels` are the labels for its items. `scalars` is true when no item is a list or an object, and `allArrays` when every item is a list.</Step>
+  <Step lines="16-23">A list given a list of labels at least as long as itself, when it isn't a list of lists, is a fixed set of parts. Each part gets a row with its label (or "Part 1", "Part 2"…), and there are no Add or Remove buttons. A label of `-` hides that part: the portfolio's example pages are edited in the layout editor instead.</Step>
+  <Step lines="24">Otherwise it is a real list. `box` will hold it. A list of plain values gets the class `flat` as well.</Step>
+  <Step lines="25-26">For each item, it works out the labels for the item's own parts.</Step>
+  <Step lines="27-31">Three buttons: Move up (off for the first item), Move down (off for the last) and Remove. Each changes the list, calls `set` and then `redraw`. Remove asks "Remove this item?" first, unless the list holds only plain values.</Step>
+  <Step lines="32">The item's own fields, from this same function. Changing them puts the new item back in the list and calls `set` with the whole list.</Step>
+  <Step lines="33">A plain value sits on one line, with its buttons beside it.</Step>
+  <Step lines="34-38">Any other item is a fold-out box with a heading from [`itemTitle`](#fn-itemTitle). A list of four items or fewer starts open, and a longer one starts closed. Opening or closing an item is remembered in `OPEN` or `SHUT`, so it stays that way when the fields are built again.</Step>
+  <Step lines="39-41">After the items, an **+ Add** button. It marks the new item as open, adds a [`blank`](#fn-blank) copy of the last item (or empty text when the list is empty), and calls `set` and `redraw`.</Step>
+  <Step lines="42-44">**An object.** The keys to hide are `HIDE` and any the labels add.</Step>
+  <Step lines="45-49">Every other key gets a [`row`](#fn-row): the label the labels give, or one from [`human`](#fn-human), and the part's own fields, with labels from `labels` or `TUPLES`.</Step>
+  <Step lines="50-52">Anything else, like `null`, shows "(empty)".</Step>
+</Walkthrough>
+
+**If you changed this.** Every side-panel field for wording would change. The fields change the value they were given in place, so the code that calls this gives it a copy. [`FieldsCards`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsCards) and [`StepEdit`](/codebase/careers-industry/assets/js/editor/guide-steps/#fn-StepEdit) both do. `StepEdit` also stores a fresh copy of each change, while `FieldsCards` stores the value itself, which the fields go on changing. Nothing is saved until staff update the page. [`tests/e2e/specs/09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) checks that the cards can be filtered.
+
+**Related.** Uses [`el`](#fn-el), [`show`](#fn-show), [`row`](#fn-row), [`itemTitle`](#fn-itemTitle), [`blank`](#fn-blank) and [`human`](#fn-human), and calls itself.
+</Function>
+
+<Function file="careers-industry/assets/js/field-editor.js" name="itemTitle" hash="f5e8f605e0">
+<Summary>Makes a list item's heading: its number and its first bit of text, so a long list is easy to scan.</Summary>
+
+**When it runs.** When [`editor`](#fn-editor) builds a list item that is a fold-out box.
+
+**What goes in / what comes out.** `x`, the item, and `i`, its position from 0. It hands back text like `2. Product designer`.
+
+<Walkthrough file="careers-industry/assets/js/field-editor.js" name="itemTitle">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">For a list, its first piece of text that isn't empty. For an object, the first of its parts `n`, `label`, `t`, `k`, `name` or `role` that has a value.</Step>
+  <Step lines="3">Takes out any HTML tags, and shows `&amp;` as `&`.</Step>
+  <Step lines="4-5">Puts the number (counting from 1) first. Text over 60 characters is cut to 58, with `…` after it.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the headings of fold-out items in the side panel would change.
+
+**Related.** Called by [`editor`](#fn-editor).
+</Function>
+
+<Function file="careers-industry/assets/js/field-editor.js" name="row" hash="5cbc687ef5">
+<Summary>Puts a label beside a field, as one row.</Summary>
+
+**When it runs.** When [`editor`](#fn-editor) builds the parts of an object or of a fixed set of parts.
+
+**What goes in / what comes out.** `label`, the text, and `ed`, the field. It hands back the row.
+
+<Walkthrough file="careers-industry/assets/js/field-editor.js" name="row">
+  <Step lines="1">A `div` with the class `ci-row`, holding the label in a `span` and then the field.</Step>
+</Walkthrough>
+
+**If you changed this.** The layout of every labeled field in the side panel. Its look comes from [`assets/css/editor-panel.css`](/codebase/careers-industry/assets/css/editor-panel/).
+
+**Related.** Uses [`el`](#fn-el). Called by [`editor`](#fn-editor).
+</Function>

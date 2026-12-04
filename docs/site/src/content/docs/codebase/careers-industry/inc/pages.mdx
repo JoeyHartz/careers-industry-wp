@@ -1,0 +1,155 @@
+---
+title: pages.php
+description: The list of every page the site needs, their addresses, which page is being shown, and how the theme makes the pages when it is turned on or updated.
+source: careers-industry/inc/pages.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+The site has a fixed set of its own pages: Home, Jobs & Internships, Resume, Fairs & Events, the [Expo](/domain-words/#expo)'s pages and the rest. The <Term k="theme">theme</Term> calls each one a **view**, a short name like `jobs` or `expo-program`. This <Term k="file">file</Term> holds the list of views and answers three questions the rest of the theme asks all the time: what is this view's address, which view is this page, and are all the pages there?
+
+It also makes the pages. When staff turn the theme on, [`ci_create_pages`](#fn-ci_create_pages) makes every page that is missing, with its title, address, summary and starting content, and sets a few site settings. It never changes one of the site's pages that is already there, so staff's edits are safe.
+
+## Where it fits
+
+- Almost every file in the theme asks [`ci_page_url`](#fn-ci_page_url) for an address, like the header's links in [`inc/chrome.php`](/codebase/careers-industry/inc/chrome/) or the facts handed to the site's script in [`inc/setup.php`](/codebase/careers-industry/inc/setup/). So does the <Term k="plugin">plugin</Term>, for the links in its <Term k="email">emails</Term> and its account pages.
+- [`ci_current_view`](#fn-ci_current_view) decides which sections a page draws and which scripts it loads: `inc/setup.php`, `inc/sections.php`, `inc/blocks.php` and `inc/menus.php` all ask it.
+- [`ci_page_defs`](#fn-ci_page_defs) is the list itself. Besides this file, [`inc/setup.php`](/codebase/careers-industry/inc/setup/), `inc/sections.php`, `inc/shared-text.php`, `inc/section-patterns.php` and [`inc/expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) read it, and the editor gets each page's title from it.
+- A new page's content comes from two other files: `ci_view_to_sections` in `inc/sections.php` for a page made of sections, and [`ci_page_blocks_for`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for) in `inc/expo-pages.php` for the five Expo pages that start as ordinary <Term k="block">blocks</Term>.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="post">posts</Term>, pages and <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>.
+
+<Term k="wordpress">WordPress</Term> gives every page a number, its ID. The theme remembers which ID belongs to which view in one <Term k="option">option</Term>, `ci_pages`, an <Term k="array">array</Term> like `[ 'home' => 12, 'jobs' => 14, … ]`. Staff can rename or move a page, and the theme still finds it by its ID.
+
+## What runs when the file loads
+
+Apart from its functions, the file joins three things to WordPress's hooks:
+
+- **At `after_switch_theme`**, which WordPress runs when the theme is turned on: [`ci_create_pages`](#fn-ci_create_pages).
+- **At `init`, priority 30**, on every <Term k="request">request</Term>, an <Term k="anonymous-function">anonymous function</Term> makes pages that a theme update added. It does nothing when the option `ci_pages_v` already holds this theme version (`CI_THEME_VERSION`). Otherwise, if `ci_pages` is set but lacks a view the list now has, it runs `ci_create_pages`. Either way it then saves this version in `ci_pages_v`, so the check runs once per version. A site where the theme was never turned on has no `ci_pages`, so nothing happens there.
+- **At `init`**, another anonymous function turns on excerpts for pages (`add_post_type_support`). WordPress gives pages no excerpt box unless a theme asks. The theme saves each page's short summary, the second value in [`ci_page_defs`](#fn-ci_page_defs), there.
+
+## Functions
+
+<Function file="careers-industry/inc/pages.php" name="ci_page_defs" hash="1517a04bc2">
+<Summary>The list of every page the site needs, by view: its title, a short summary, the last part of its address, the page it sits under, and whether it starts as ordinary blocks.</Summary>
+
+**When it runs.** Whenever the theme needs the list: [`ci_page_url`](#fn-ci_page_url) and [`ci_create_pages`](#fn-ci_create_pages) here, [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) for every page's address, `inc/sections.php` for the editor, and the others named above. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) loads it to check the page paths and the Expo pages.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array keyed by view. Each entry is `[ title, summary, slug, parent view ]`, and the five Expo pages add `'blocks'` as a fifth value.
+
+<Walkthrough file="careers-industry/inc/pages.php" name="ci_page_defs">
+  <Step lines="1-2">The function's name, and the start of the list.</Step>
+  <Step lines="3">Home: no summary, slug `home`, no parent. It becomes the site's front page, so its address is the site's own.</Step>
+  <Step lines="4-15">The top-level pages, from Jobs & Internships to Fairs & Events. The second value is each page's short summary, saved as its excerpt. The third is its <Term k="slug">slug</Term>, the last part of its address: Internships for Credit is `internship-credit`, for example.</Step>
+  <Step lines="16-20">The five [Event Type](/domain-words/#event-type) pages. Their fourth value is `events`: they sit under Fairs & Events, so Workshops is at `/events/workshops/`.</Step>
+  <Step lines="21-23">Your Account, Sign In and Create an Account.</Step>
+  <Step lines="24">The Illinois Design Expo's page, under Fairs & Events.</Step>
+  <Step lines="25-32">The Expo's own pages under it: Exhibitors, Program, For partners, For students and [My Expo](/domain-words/#my-expo). Each ends with `'blocks'`: it starts as ordinary blocks, so staff edit it like any page.</Step>
+  <Step lines="33-34">The end of the list.</Step>
+</Walkthrough>
+
+**If you changed this.** A view you add would get its page on the next theme update: the `init` function above makes it. A summary or title you change reaches only new pages, because pages already made keep what staff gave them. A slug you change gives a new page a new address, but [`ci_page_url`](#fn-ci_page_url) keeps finding a page already made by its ID. A view you remove keeps its address while `ci_pages` still records a published page for it. Without one, a link that names it goes to the home page. `dev/checks.php` checks that the five Expo pages are block pages under the Expo.
+
+**Related.** Read by [`ci_page_path`](#fn-ci_page_path), [`ci_page_url`](#fn-ci_page_url), [`ci_create_pages`](#fn-ci_create_pages), [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) and [`ci_page_blocks_for`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for).
+</Function>
+
+<Function file="careers-industry/inc/pages.php" name="ci_page_path" hash="0df4e3f253">
+<Summary>Works out a view's address from the list, through every page above it, like `events/illinois-design-expo/exhibitors`.</Summary>
+
+**When it runs.** In [`ci_page_url`](#fn-ci_page_url), for a page that doesn't exist yet, and in [`ci_create_pages`](#fn-ci_create_pages), to sort the pages and to look for a page already at its address. `dev/checks.php` <Term k="test">tests</Term> it.
+
+**What goes in / what comes out.** `$view`, the view's name, and `$defs`, the list from [`ci_page_defs`](#fn-ci_page_defs). It hands back the path as a <Term k="string">string</Term>, with no `/` at either end, or an empty string for a view the list doesn't have.
+
+<Walkthrough file="careers-industry/inc/pages.php" name="ci_page_path">
+  <Step lines="1">The name. `string` and `array` say what each argument must be, and `: string` says it hands back text.</Step>
+  <Step lines="2-3">`$parts` will collect the slugs. `$seen` remembers each view already visited.</Step>
+  <Step lines="4">The <Term k="loop">loop</Term> goes on while the view is in the list and hasn't been seen.</Step>
+  <Step lines="5-7">It marks the view as seen, puts its slug at the front of `$parts` (`array_unshift`), and moves up to its parent. The top page has no parent, `''`, which isn't in the list, so the loop stops.</Step>
+  <Step lines="8-10">It joins the slugs with `/` and hands them back.</Step>
+</Walkthrough>
+
+**If you changed this.** The expected address of every page under another would change. `dev/checks.php` checks, among others, that `expo-exhibitors` gives `events/illinois-design-expo/exhibitors`, `expo` gives `events/illinois-design-expo`, `jobs` gives `jobs`, and an unknown view gives an empty string. It also checks that two views that name each other as parent stop the loop rather than run forever: `$seen` is what stops it.
+
+**Related.** Called by [`ci_page_url`](#fn-ci_page_url) and [`ci_create_pages`](#fn-ci_create_pages). Reads the list from [`ci_page_defs`](#fn-ci_page_defs).
+</Function>
+
+<Function file="careers-industry/inc/pages.php" name="ci_page_url" hash="be23939ee0">
+<Summary>Gives the address of a view's page: the real page's address when it is published (WordPress's word for a page anyone can see), or the address it should have when it isn't.</Summary>
+
+**When it runs.** Very often: every link the theme writes to one of its pages. The header and the account button in [`inc/chrome.php`](/codebase/careers-industry/inc/chrome/), the routes in [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data), the menus in `inc/menus.php`, the Expo pages in `inc/expo-pages.php`, the page-not-found links in `inc/blocks.php`. The plugin uses it too, for its account pages, advising, [Review Events](/domain-words/#review-event) and the Expo's emails.
+
+**What goes in / what comes out.** `$view`, a view's name, like `account`. It hands back a full address, ending in `/`.
+
+<Walkthrough file="careers-industry/inc/pages.php" name="ci_page_url">
+  <Step lines="1-5">`static $cache` keeps each answer for the rest of the request. A view asked for before is answered from there.</Step>
+  <Step lines="6-9">It reads `ci_pages`. When the view has a page and that page is published, it hands back WordPress's address for it (`get_permalink`), and keeps it. A page staff renamed or moved is found by its ID, at its new address.</Step>
+  <Step lines="10-13">When there is no published page, it looks up the view in [`ci_page_defs`](#fn-ci_page_defs). A view that isn't there gives the home page's address.</Step>
+  <Step lines="14-16">Home's address is the site's own address.</Step>
+  <Step lines="17-18">Any other view gets the address it would have: the site's address, the path from [`ci_page_path`](#fn-ci_page_path), and `/`.</Step>
+</Walkthrough>
+
+**If you changed this.** Links all over the site, and in the plugin's emails, would change. A page that staff turn back to a draft gets its expected address, which leads nowhere until it is published again. The kept answers last only for one request, so a moved page's new address shows on the next page load.
+
+**Related.** Uses [`ci_page_defs`](#fn-ci_page_defs) and [`ci_page_path`](#fn-ci_page_path). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry/inc/pages.php" name="ci_current_view" hash="2cea50a371">
+<Summary>Says which of the site's views the page being shown is, like `jobs`, or an empty string for any other page.</Summary>
+
+**When it runs.** Many times on each page. [`inc/setup.php`](/codebase/careers-industry/inc/setup/) asks it to choose the scripts and styles, the description and the facts. `inc/sections.php` asks which section files to load, [`inc/chrome.php`](/codebase/careers-industry/inc/chrome/) which menu link is current, `inc/blocks.php` how to draw the page's main area, and `inc/menus.php` which Expo menu link is current.
+
+**What goes in / what comes out.** Nothing goes in. It reads what WordPress knows about the request. It hands back the view's name, or `''`.
+
+<Walkthrough file="careers-industry/inc/pages.php" name="ci_current_view">
+  <Step lines="1-4">The site's front page is always `home`.</Step>
+  <Step lines="5-7">A page that isn't a single page, like a list of posts or a search, has no view.</Step>
+  <Step lines="8-12">A [Pathway](/domain-words/#pathway)'s or an [Industry](/domain-words/#industry)'s own page has no view either. It is served through the Pathways page's address, but the <Term k="server">server</Term> draws it (`inc/pathway-page.php`), and a section script must not draw the Pathways page over it ([`cic_pp_requested`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_requested)).</Step>
+  <Step lines="13-16">A page recorded in `ci_pages` is that view, whatever its content ([`ci_view_for_page`](/codebase/careers-industry/inc/menus/#fn-ci_view_for_page)).</Step>
+  <Step lines="17-20">An older page made of one `ci/view` block says its view in the block's settings. A <Term k="regular-expression">regular expression</Term> finds the block's comment in the page's content, and `json_decode` reads its `view`.</Step>
+  <Step lines="21-22">Any other page has no view.</Step>
+</Walkthrough>
+
+**If you changed this.** A page with the wrong view would load the wrong section scripts, show another page's sections, and mark the wrong menu link. Nothing keeps its answer, so a change shows on the next page load.
+
+**Related.** Uses [`ci_view_for_page`](/codebase/careers-industry/inc/menus/#fn-ci_view_for_page) and [`cic_pp_requested`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_requested). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry/inc/pages.php" name="ci_create_pages" hash="f0f982de67">
+<Summary>Makes every page in the list that is missing, records them in `ci_pages`, and sets the Home page as the front page. On a fresh site it also sets addresses by name, the site's name and tagline, and the Chicago time zone.</Summary>
+
+**When it runs.** When staff turn the theme on (`after_switch_theme`), and on the first request after a theme update that added a view (the `init` function above). The end-to-end tests' setup runs it with WP-CLI, `wp eval 'ci_create_pages();'`, after turning the theme on.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It writes pages and options.
+
+<Walkthrough file="careers-industry/inc/pages.php" name="ci_create_pages">
+  <Step lines="1-3">It reads the pages already recorded and the list of views.</Step>
+  <Step lines="4-7">It sorts the list so parents come first: a page's depth is the number of `/` in its path. `$all` keeps the list as it was, for working out paths. `$order` counts the pages, for their order in the dashboard.</Step>
+  <Step lines="8-10">For each view, it takes the first four values apart into `$title`, `$lede`, `$slug` and `$parent`, and counts it.</Step>
+  <Step lines="11-13">A view whose recorded page still exists and isn't in the Trash is left as it is.</Step>
+  <Step lines="14-19">The parent's ID comes from what is recorded. Then it looks for a page already at the address: under the parent wherever it is now, since staff may have moved it, or else at the expected path. A page found there is recorded for the view and kept as it is.</Step>
+  <Step lines="20-28">Otherwise it makes a page: published, with the title, the slug, the parent, the summary as its excerpt, and its place in the order.</Step>
+  <Step lines="29-32">The content: for a view marked `'blocks'`, the Expo page's blocks ([`ci_page_blocks_for`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for)). For any other, the view's sections (`ci_view_to_sections` in `inc/sections.php`), or, if that gives nothing, one old `ci/view` block. `wp_slash` adds back slashes that WordPress removes when it saves, so a code like `\u003c` (a `<` written as a code, which the guide steps use) keeps its backslash instead of turning into `u003c`.</Step>
+  <Step lines="33-36">When WordPress made the page, its ID is recorded.</Step>
+  <Step lines="37">The list of pages is saved in `ci_pages`.</Step>
+  <Step lines="38-41">If the menu functions are there, it makes the Expo menu now that its pages exist ([`ci_expo_menu_seed`](/codebase/careers-industry/inc/menus/#fn-ci_expo_menu_seed)), and adds the Program and My Expo to an Expo menu made before them ([`ci_expo_menu_v2`](/codebase/careers-industry/inc/menus/#fn-ci_expo_menu_v2), which does that only in the dashboard). Each does its work only once.</Step>
+  <Step lines="42-45">When there is a Home page, it becomes the site's front page (`show_on_front` and `page_on_front`). This runs every time, not only on a fresh site.</Step>
+  <Step lines="46-48">With no address style set, pages get addresses by name, like `/jobs/` (`/%postname%/`).</Step>
+  <Step lines="49-54">The site's name and tagline are set only when they are empty or still WordPress's defaults.</Step>
+  <Step lines="55-57">The time zone is set to Chicago only when none is chosen.</Step>
+  <Step lines="58-62">WordPress's own "Sample Page" goes to the Trash, but only when it holds no Careers & Industry block, was made by the first user, and was never edited.</Step>
+  <Step lines="63-64">`flush_rewrite_rules` makes WordPress rebuild its list of addresses, so the new pages answer at once.</Step>
+</Walkthrough>
+
+**If you changed this.** It runs rarely, so a change shows only on a fresh site or after the next theme update that adds a view. Pages already made never change, so staff's work is safe. The front page is set back to Home each time it runs: staff who choose another front page in Settings › Reading would see it reset by an update that adds a page. `dev/checks.php` checks that new content is saved with `wp_slash`. The end-to-end tests build their site with this function, so every spec depends on it.
+
+**Related.** Uses [`ci_page_defs`](#fn-ci_page_defs), [`ci_page_path`](#fn-ci_page_path), [`ci_page_blocks_for`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for), `ci_view_to_sections` in [`inc/sections.php`](/codebase/careers-industry/inc/sections/), [`ci_expo_menu_seed`](/codebase/careers-industry/inc/menus/#fn-ci_expo_menu_seed) and [`ci_expo_menu_v2`](/codebase/careers-industry/inc/menus/#fn-ci_expo_menu_v2).
+</Function>

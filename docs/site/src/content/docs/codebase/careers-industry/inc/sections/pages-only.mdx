@@ -1,0 +1,51 @@
+---
+title: Pages only, and synced patterns
+description: The last part of sections.php. Section blocks are kept out of the editor's list for anything but pages, and a count notes when WordPress is drawing a synced pattern, so the sections inside it take no number.
+source: careers-industry/inc/sections.php
+sidebar:
+  label: Pages only, and synced patterns
+  order: 6
+---
+
+import Term from '../../../../../../components/Term.astro';
+
+## What this part is for
+
+Two small rules close [`sections.php`](/codebase/careers-industry/inc/sections/):
+
+- **Sections belong on pages.** The rest of the <Term k="file">file</Term> draws sections only on pages. So the <Term k="block-editor">block editor</Term> doesn't offer the two section <Term k="block">blocks</Term> when staff edit a news post, or any other kind of content.
+- **A synced pattern's sections aren't the page's own.** A synced pattern is a group of blocks saved once and shown on many pages; changing it changes it everywhere. Its sections aren't part of the page's own content, so they must not take a number in the page's list of sections. This part keeps a count that says when <Term k="wordpress">WordPress</Term> is drawing one.
+
+There are no named <Term k="function">functions</Term> here, only three <Term k="anonymous-function">anonymous functions</Term> at WordPress's <Term k="hook">hooks</Term>.
+
+## Where it fits
+
+- [`ci_section_mount`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_mount) reads the count, the global `ci_in_synced`, and gives a section inside a synced pattern the number -1, so [`site.js`](/codebase/careers-industry/assets/js/site/) draws it with its original wording.
+- [`ci_page_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks) and [`ci_section_mount`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_mount) also check for a page themselves, so a section placed in a post another way still draws nothing.
+
+## Before reading this
+
+Read [About sections.php](/codebase/careers-industry/inc/sections/) and [The section blocks](/codebase/careers-industry/inc/sections/blocks/). [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains hooks.
+
+## Keeping sections to pages, at `allowed_block_types_all`
+
+WordPress asks the <Term k="filter">filter</Term> `allowed_block_types_all` which blocks the editor may offer. It hands over the current answer, which is `true` for "every block" or a list of block names, and what is being edited.
+
+- When the editor has no post (as in the site editor, where templates are edited), or the post is a page, the answer is handed back unchanged.
+- Otherwise, an answer of `true` is first turned into the list of every block WordPress knows. Then `ci/section` and `ci/guide-step` are taken out of the list.
+- An answer that is neither, like `false`, is handed back unchanged.
+
+The end-to-end <Term k="test">test</Term> "encoded markup in plain wording is drawn as text, on pages made of sections and among blocks", in [`tests/e2e/specs/08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/), saves a section block into a news post through the <Term k="rest-api">REST API</Term>, which this filter doesn't stop, and checks that the post draws no section.
+
+## Counting synced patterns, at `render_block_data` and `render_block_core/block`
+
+A synced pattern sits in a page as one block, `core/block`, which points at the saved pattern. When WordPress draws it, it draws the pattern's blocks inside it. Two filters count how deep inside synced patterns WordPress is:
+
+- **`render_block_data`** runs before each block is drawn. For a `core/block`, it adds one to the global `ci_in_synced`. It hands the block back unchanged.
+- **`render_block_core/block`** runs after a `core/block` has been drawn, with its <Term k="html">HTML</Term>. It takes one away, never going below 0, and hands the HTML back unchanged.
+
+So while the pattern's own blocks are drawn, `ci_in_synced` is above 0. A pattern inside a pattern counts 2. Once the outer pattern is finished, the count is back to 0.
+
+## If you changed this
+
+Letting sections into posts would offer blocks that draw nothing there. Removing the count would number a synced pattern's sections as if they were the page's own, so the sections after it would take the wrong wording from the page's list. Nothing here is stored.

@@ -1,0 +1,65 @@
+---
+title: photo-strip.php
+description: The Photo strip block pattern. A heading and a row of five photos that scrolls sideways.
+source: careers-industry/patterns/photo-strip.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+A <Term k="block-pattern">block pattern</Term> is a ready-made group of <Term k="block">blocks</Term> that staff can add to a page in the <Term k="block-editor">block editor</Term>, then change like anything else. This <Term k="file">file</Term> is the pattern called "Photo strip": a heading over one row of photos, which a visitor scrolls sideways. Its stand-in heading is about the [Expo](/domain-words/#expo).
+
+The five photos and the heading are stand-ins. Staff add the pattern, choose real photos and type their own heading.
+
+## Where it fits
+
+- **WordPress finds it by itself.** No code in this <Term k="repository">repository</Term> loads the file. <Term k="wordpress">WordPress</Term> registers every <Term k="php">PHP</Term> file in a block <Term k="theme">theme</Term>'s `patterns/` <Term k="folder">folder</Term> as a pattern, and reads the comment at its top for its name and settings. The [folder's overview](/codebase/careers-industry/patterns/) explains how.
+- **A script writes it.** [`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/) builds this file; there the pattern is `STRIP`, made with its `gallery` helper and five descriptions from its `alts` helper. Edit it there, then run the script. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
+- **The stand-in photos are [`placeholder.svg`](/codebase/careers-industry/assets/patterns/placeholder/).** Until staff choose real ones, [`setupMotion`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion) in the site's <Term k="javascript">JavaScript</Term> hides each one on the page and draws one of the site's three shape drawings in its place, in turn.
+- **The keyboard can reach it.** The same function gives every photo strip on the page `tabindex="0"`, so the Tab key can stop on it and the arrow keys can scroll it, and names it "Photos (scrolls sideways)" for a <Term k="screen-reader">screen reader</Term>.
+- **Its look comes from the theme's block styles.** `is-style-strip` is a block style listed in [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) and drawn by [`blocks.css`](/codebase/careers-industry/assets/css/blocks/). It keeps the photos in one row that scrolls sideways and stops at each photo's left edge. Each photo is 280 pixels high in a 3:2 shape, or 200 pixels high on a screen under 700 pixels wide.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. The [Simple page](/codebase/careers-industry/patterns/page-basic/) pattern's page explains a pattern file's two parts in more detail.
+
+## The file
+
+The file has no <Term k="function">functions</Term>, so this page walks through its parts instead of a Functions section.
+
+<Code file="careers-industry/patterns/photo-strip.php" />
+
+The part between `<?php` and the first `?>` holds only a comment, which WordPress reads as the pattern's settings. After it comes block markup: <Term k="html">HTML</Term> with a comment before and after each block, naming the block and holding its settings as <Term k="json">JSON</Term>.
+
+Each photo's `src` <Term k="attribute">attribute</Term> holds one more piece of PHP, `<?php echo esc_url( get_theme_file_uri( 'assets/patterns/placeholder.svg' ) ); ?>`. When WordPress reads the pattern it runs each one, which prints the placeholder's full <Term k="url">web address</Term> on this site, <Term k="escape">escaped</Term> by `esc_url`.
+
+## The header
+
+| Field | Value | What WordPress does with it |
+|---|---|---|
+| `Title` | Photo strip | The name staff see in the editor. |
+| `Slug` | `careers-industry/photo-strip` | The pattern's own name, starting with the theme's name so it can't clash with another pattern. |
+| `Categories` | `careers-industry` | The group it is listed under, labeled "Careers & Industry" by `inc/block-styles.php`. |
+| `Description` | A heading and a row of five photos that scrolls sideways. | A sentence that tells staff what the pattern holds. |
+| `Keywords` | photo, expo, gallery, strip, scroll | Extra words that find it when staff search. |
+| `Viewport Width` | 1360 | How wide, in pixels, the editor draws the pattern's small preview. |
+
+## What it lays out
+
+One Group with the `section` style (space above and below) and `"align":"wide"`. Inside it:
+
+1. A heading with the `section` style, "Around the *Expo*" (its markup puts `<em>` round "Expo" for italics).
+2. A Gallery block with the `strip` style and `"linkTo":"none"`, so the photos aren't links. It holds five Image blocks. Each description for people who can't see it (`alt`) is a reminder to staff: "Describe photo 1" up to "Describe photo 5".
+
+## Where staff find it
+
+In the block editor, open the block inserter (the **+** button), choose **Patterns**, then the **Careers & Industry** group. Searching for "gallery" or "photo" finds it too.
+
+## If you changed this
+
+- **Pages already made from it don't change.** Adding a pattern copies its blocks into the page, so a change here reaches only pages that add it afterwards. Those pages still point at the placeholder's address, so a change to `placeholder.svg` itself does reach them. On the site, though, the drawings hide the stand-ins, so the change shows mostly in the editor.
+- **Edit `tools/patterns.py`, not this file.** A hand edit here makes `python3 tools/patterns.py --check` fail in CI. The `gallery` helper there also builds the [Recap](/codebase/careers-industry/patterns/recap/) pattern's mosaic of photos.
+- **More or fewer photos** work as they are: the row scrolls further or less.
+- **Keep the markup exactly as the editor would save it.** The end-to-end <Term k="test">test</Term> [`12-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) checks that every Careers & Industry pattern is valid in the editor.

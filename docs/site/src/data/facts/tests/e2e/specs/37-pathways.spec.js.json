@@ -1,0 +1,141 @@
+{
+ "pageGroups": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/37-pathways.spec.js",
+    "note": "most tests, to read the Pathways page's groups, and through `names`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /pathways/",
+    "note": "in the tab"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "window.CI.site.pathways",
+    "note": "each major's entry: its key (`[5]`) and groups (`[3]`)"
+   }
+  ]
+ },
+ "state": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/37-pathways.spec.js",
+    "note": "almost every test, and through `roleId`, `pathwayId` and `save`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/pathways-state"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ v, similar, pathways, roles }"
+   }
+  ]
+ },
+ "roleId": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/37-pathways.spec.js",
+    "note": "the tests that open a Role Title's edit screen"
+   }
+  ],
+  "calls": [
+   "state"
+  ]
+ },
+ "pathwayId": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/37-pathways.spec.js",
+    "note": "the tests that change, delete or forge a Pathway"
+   }
+  ],
+  "calls": [
+   "state"
+  ]
+ },
+ "save": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/37-pathways.spec.js",
+    "note": "\"a Pathway that is not one, or is of the other major, is saved as none\", four times"
+   }
+  ],
+  "calls": [
+   "state"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/post.php?action=edit&post=<Book designer's ID>"
+   },
+   {
+    "kind": "http",
+    "name": "POST the Role Title's edit form",
+    "note": "by pressing Update (`#publish`)"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-pathway_gd",
+    "note": "an added `option` with the forged value, chosen; or a real option chosen by its text"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#message",
+    "note": "WordPress's saved message"
+   }
+  ]
+ },
+ "set": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/37-pathways.spec.js",
+    "note": "\"a Pathway set to draft, or with its major unticked…\", four times"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/wp/v2/ci_pathway/<id>",
+    "note": "with `X-WP-Nonce`; `status` or `ci_major`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "whether the answer was a success"
+   }
+  ]
+ },
+ "names": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/37-pathways.spec.js",
+    "note": "\"a Pathway set to draft, or with its major unticked…\", after each change"
+   }
+  ],
+  "calls": [
+   "pageGroups"
+  ]
+ }
+}

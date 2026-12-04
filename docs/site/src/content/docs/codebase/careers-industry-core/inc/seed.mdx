@@ -1,0 +1,187 @@
+---
+title: seed.php
+description: The starter content the plugin adds the first time it is turned on. The majors' descriptions, the Pathways with their Role Titles, the Industries, five Partner Organizations and sample Student Portfolio Drafts.
+source: careers-industry-core/inc/seed.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+A brand-new site would open with empty pages: no [Pathways](/domain-words/#pathway), no [Role Titles](/domain-words/#role-title), no partners. This <Term k="file">file</Term> fills in a starting set the first time staff turn the <Term k="plugin">plugin</Term> on, so the site has something to show and staff have examples to edit.
+
+It adds four parts, each once per site:
+
+- **majors**: a description and degree for Graphic Design and Industrial Design.
+- **pathways**: the [Industries](/domain-words/#industry), the Pathways and the Role Titles, read from `careers-industry-core/data/pathways.json`.
+- **employers**: five employer [Partner Organizations](/domain-words/#partner-organization), each [Listed](/domain-words/#listed) and [In the Strip](/domain-words/#in-the-strip), with no [Members](/domain-words/#member).
+- **samples**: a few sample Student Portfolios, as [Drafts](/domain-words/#draft) titled "Sample student 1 (replace)" and so on, for staff to replace with real ones.
+
+The <Term k="option">option</Term> `cic_seeded` remembers which parts have run. A part that has run never runs again on that site, even if staff delete what it made.
+
+## Where it fits
+
+- [`cic_activate`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate) in the main file calls [`cic_seed_all`](#fn-cic_seed_all), and nothing else does. So this file's work happens only when staff press Activate on the Plugins screen.
+- It asks other files to do the real writing: `cic_ensure_majors` and `cic_role_sync_majors` in `inc/collections.php`, `cic_pathway_plan` in `inc/pathways.php`, `cic_majors_of` and `cic_bust_site_data` in `inc/site-data.php`, and [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create) in `inc/accounts/orgs.php`.
+- A test-only <Term k="rest-api">REST</Term> route in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) reads the shipped file through [`cic_seed_data`](#fn-cic_seed_data) to compare it with the Role Titles on the test site.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="post">posts</Term> and <Term k="post-type">post types</Term>. In <Term k="wordpress">WordPress</Term>, each Pathway, Role Title, Industry, Student Portfolio and Partner Organization is a post of its own type: `ci_pathway`, `ci_role`, `ci_industry`, `ci_portfolio` and `ci_org`.
+
+The majors are kept in a <Term k="taxonomy">taxonomy</Term> called `ci_major`, with one term for each major: `gd` for Graphic Design and `id` for Industrial Design. A post is "in" a major when it is linked to that term.
+
+## What runs when the file loads
+
+Only the usual first lines: the file stops if `ABSPATH` isn't set, which means WordPress didn't load it. Everything else is a function, run when [`cic_activate`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate) calls it.
+
+## Functions
+
+<Function file="careers-industry-core/inc/seed.php" name="cic_seed_all" hash="07432c2719">
+<Summary>Runs each part of the starter content that hasn't run on this site yet, and records that it has.</Summary>
+
+**When it runs.** Only from [`cic_activate`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate), each time staff activate the plugin.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. What it does is saved in the <Term k="database">database</Term>.
+
+<Walkthrough file="careers-industry-core/inc/seed.php" name="cic_seed_all">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2">Makes sure each major exists as a term (`cic_ensure_majors` in `inc/collections.php`), because the parts below link posts to them.</Step>
+  <Step lines="3">Reads `cic_seeded`: an <Term k="array">array</Term> of the parts that have run, each with the time it ran. A site that never had it gets an empty array.</Step>
+  <Step lines="4-7">Goes through the four parts in order. A part already in the list is skipped (`continue` jumps to the next one).</Step>
+  <Step lines="8-9">Runs the part by putting its name on the end of `cic_seed_`: the part `pathways` runs [`cic_seed_pathways`](#fn-cic_seed_pathways). Then it notes the part as done, with the time.</Step>
+  <Step lines="10-11">Saves the list back in `cic_seeded`. The `false` at the end tells WordPress not to load this option on every <Term k="request">request</Term>.</Step>
+  <Step lines="12-13">Deletes the stored copy of the site's lists (`cic_bust_site_data`), so the pages show the new content at once.</Step>
+</Walkthrough>
+
+**If you changed this.** A change to any part reaches only sites where that part hasn't run. A site already running has every part in `cic_seeded`, so it would see nothing new. To run a part again on purpose, its name would have to be removed from `cic_seeded` and the plugin activated again. A new part added to the list runs on every site the next time the plugin is activated, which an update alone doesn't do.
+
+**Related.** Called by [`cic_activate`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate). Calls [`cic_seed_majors`](#fn-cic_seed_majors), [`cic_seed_pathways`](#fn-cic_seed_pathways), [`cic_seed_employers`](#fn-cic_seed_employers) and [`cic_seed_samples`](#fn-cic_seed_samples), with `cic_ensure_majors` and `cic_bust_site_data`.
+</Function>
+
+<Function file="careers-industry-core/inc/seed.php" name="cic_seed_data" hash="b5890c38c4">
+<Summary>Reads the starter list of majors, Pathways, Role Titles and Industries from `data/pathways.json`.</Summary>
+
+**When it runs.** When [`cic_seed_majors`](#fn-cic_seed_majors) and [`cic_seed_pathways`](#fn-cic_seed_pathways) need the list. A test-only route in `tests/e2e/mu-plugins/ci-e2e.php` also reads it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the file's contents as a <Term k="php">PHP</Term> array: one entry per major, each with its key (`major`), `name`, `degree`, a `summary` list, `groups` (each an `area` with its `roles`) and `industries`. If the file is missing, it hands back an empty array.
+
+<Walkthrough file="careers-industry-core/inc/seed.php" name="cic_seed_data">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2">The file's full path: the plugin's folder (`CIC_DIR`) and `data/pathways.json`.</Step>
+  <Step lines="3-4">If the file exists, PHP's `file_get_contents` reads it and `json_decode` turns the <Term k="json">JSON</Term> into an array (the `true` asks for arrays rather than <Term k="object">objects</Term>). If not, an empty array.</Step>
+</Walkthrough>
+
+**If you changed this.** Every caller would read the new list. A file that isn't valid JSON gives `null` rather than an array. The callers' loops then do nothing, with a warning from PHP, and the part still counts as done. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads the same file itself to check the Pathways it makes (see [`cic_seed_pathways`](#fn-cic_seed_pathways)).
+
+**Related.** Called by [`cic_seed_majors`](#fn-cic_seed_majors) and [`cic_seed_pathways`](#fn-cic_seed_pathways).
+</Function>
+
+<Function file="careers-industry-core/inc/seed.php" name="cic_seed_majors" hash="c47df302c5">
+<Summary>Gives each major its description and degree, from the starter list.</Summary>
+
+**When it runs.** From [`cic_seed_all`](#fn-cic_seed_all), as the part `majors`, once per site.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/seed.php" name="cic_seed_majors">
+  <Step lines="1-2">Goes through each major in the starter list ([`cic_seed_data`](#fn-cic_seed_data)).</Step>
+  <Step lines="3-6">Finds the major's term in `ci_major` by its key (`gd` or `id`). If there isn't one, it skips this major.</Step>
+  <Step lines="7">Sets the term's description to the major's `summary` list, joined with ` · `, like "Brand designer · UX/UI designer · Art director · Motion designer".</Step>
+  <Step lines="8">Saves the degree (`BFA`) on the term, under `ci_degree`.</Step>
+  <Step lines="9-10">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only a site where `majors` hasn't run would get the new wording; afterwards the description is staff's to edit. `inc/site-data.php` reads `ci_degree` for the <Term k="theme">theme</Term>. A major whose term is missing is skipped, but the part still counts as done.
+
+**Related.** Called by [`cic_seed_all`](#fn-cic_seed_all). Calls [`cic_seed_data`](#fn-cic_seed_data).
+</Function>
+
+<Function file="careers-industry-core/inc/seed.php" name="cic_seed_post" hash="b47777deb4">
+<Summary>Finds a post of a given type by its title, or makes it, then sets its fields and adds it to the given majors. The other parts use it for every post they add.</Summary>
+
+**When it runs.** From [`cic_seed_pathways`](#fn-cic_seed_pathways), for each Industry, Pathway and Role Title, and from [`cic_seed_samples`](#fn-cic_seed_samples), for each sample Student Portfolio.
+
+**What goes in / what comes out.** Six <Term k="argument">arguments</Term>: the post type, the title, the fields to set (`$meta`, each name without its `ci_` start), the majors to add, the status (Published unless told otherwise) and the position in its list (`menu_order`). It hands back the post's ID, or 0 if it couldn't be made.
+
+<Walkthrough file="careers-industry-core/inc/seed.php" name="cic_seed_post">
+  <Step lines="1">The function's name and its six arguments. The last four have values they take when the caller leaves them out.</Step>
+  <Step lines="2-10">Looks for one post of this type with exactly this title, in any status except the Trash. `'fields' => 'ids'` asks only for its ID.</Step>
+  <Step lines="11-18">If one was found, `$id` is its ID. If not, `wp_insert_post` makes a new post with the title, status and position, and `$id` is the new post's ID.</Step>
+  <Step lines="19-21">If making it failed, it hands back 0.</Step>
+  <Step lines="22-24">Saves each field as <Term k="post-meta">post meta</Term>, with `ci_` in front of its name: `grad_year` becomes `ci_grad_year`. This writes over any value the post already had.</Step>
+  <Step lines="25-27">If majors were given, adds them to the post's own majors (`cic_majors_of`), without repeats, and saves the list. A major the post already had stays.</Step>
+  <Step lines="28-29">Hands back the post's ID.</Step>
+</Walkthrough>
+
+**If you changed this.** Every seeded post would follow the change. Looking up by title is what keeps a second activation from making copies, but it also means a post staff made before the plugin was activated, with the same title, gets its fields set by the seed. The file's top comment says each part "never overwrites edits", which isn't true for those fields.
+
+**Related.** Called by [`cic_seed_pathways`](#fn-cic_seed_pathways) and [`cic_seed_samples`](#fn-cic_seed_samples). Calls `cic_majors_of` in `inc/site-data.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/seed.php" name="cic_seed_pathways" hash="7d2ab9d981">
+<Summary>Makes the starter Industries, Pathways and Role Titles from `data/pathways.json`, and points each Role Title at its Pathway for each major.</Summary>
+
+**When it runs.** From [`cic_seed_all`](#fn-cic_seed_all), as the part `pathways`, once per site.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. In the starter file, each major has groups: an area name, like "Brand & identity", with the Role Titles in it. Each major also has a list of Industries.
+
+<Walkthrough file="careers-industry-core/inc/seed.php" name="cic_seed_pathways">
+  <Step lines="1-5">Sets up two counters for the order and two empty arrays: one for Role Titles, one for Industries.</Step>
+  <Step lines="6-12">For each major, each group and each Role Title in it: the Role Title keeps the order it was first met in (`??` keeps the first value), and records the group's area name under this major. A Role Title in both majors ends up with two area names.</Step>
+  <Step lines="13-17">For each of the major's Industries: the Industry keeps the order it was first met in, and adds this major to its list.</Step>
+  <Step lines="18-20">Makes each Industry as a Published post, with its majors and its order ([`cic_seed_post`](#fn-cic_seed_post)).</Step>
+  <Step lines="21-28">Turns the Role Titles into the list `cic_pathway_plan` expects: each one's name as its ID, with its area names.</Step>
+  <Step lines="29">`cic_pathway_plan` in `inc/pathways.php` works out the Pathways: one for each area name, with an area under both majors as one Pathway, and which Pathway each Role Title belongs to for each major.</Step>
+  <Step lines="30-33">Makes each Pathway as a Published post, with its majors and its order, and remembers each one's post ID.</Step>
+  <Step lines="34-40">For each Role Title, collects its Pathway's post ID for each major, as the fields `pathway_id` and `pathway_gd`.</Step>
+  <Step lines="41-46">Makes the Role Title with those fields, then `cic_role_sync_majors` in `inc/collections.php` sets its majors from the Pathways it points at.</Step>
+</Walkthrough>
+
+**If you changed this.** Only a site where `pathways` hasn't run would see the change. `dev/checks.php` builds the same list from the shipped file the same way, by order of first appearance, and checks that `cic_pathway_plan` makes 20 Pathways from it, one of them in both majors, in the order each major showed them before. A change to how the list is built here should change those checks too.
+
+**Related.** Called by [`cic_seed_all`](#fn-cic_seed_all). Calls [`cic_seed_data`](#fn-cic_seed_data), [`cic_seed_post`](#fn-cic_seed_post), `cic_pathway_plan` and `cic_role_sync_majors`.
+</Function>
+
+<Function file="careers-industry-core/inc/seed.php" name="cic_seed_employers" hash="d1fd5154cc">
+<Summary>Adds the five partners the program started with as employer Partner Organizations, each Listed and In the Strip.</Summary>
+
+**When it runs.** From [`cic_seed_all`](#fn-cic_seed_all), as the part `employers`, once per site.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. Each partner in its list has a name, a city and the majors it hires from.
+
+<Walkthrough file="careers-industry-core/inc/seed.php" name="cic_seed_employers">
+  <Step lines="1-8">The function's name, and the list: each entry is the name, the city and the majors (`id`, `gd` or both).</Step>
+  <Step lines="9-13">For each entry, [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create) makes a Published employer organization and notes it in the activity log. If that fails, it moves on to the next.</Step>
+  <Step lines="14-15">Saves the city and the majors on the organization.</Step>
+  <Step lines="16-17">Marks it Listed (`cic_org_listed` holds the time it was listed) and In the Strip (`cic_org_strip` is 1).</Step>
+  <Step lines="18-19">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A new site would start with your list of organizations on its Employers page and in the strip of names. A site already running wouldn't change. Unlike [`cic_seed_post`](#fn-cic_seed_post), this never checks for an organization of the same name, so it relies on running once. `dev/checks.php` checks that this file makes the partners as organizations and never as the old Employers, Community or Alumni posts.
+
+**Related.** Called by [`cic_seed_all`](#fn-cic_seed_all). Calls [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create).
+</Function>
+
+<Function file="careers-industry-core/inc/seed.php" name="cic_seed_samples" hash="f01ce7f647">
+<Summary>Adds a few sample Student Portfolios as Drafts, clearly titled to be replaced.</Summary>
+
+**When it runs.** From [`cic_seed_all`](#fn-cic_seed_all), as the part `samples`, once per site.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. Each sample in its list has a major, a graduation year, a format, a length and a focus.
+
+<Walkthrough file="careers-industry-core/inc/seed.php" name="cic_seed_samples">
+  <Step lines="1-11">The function's name, and the list of samples: major, year, format (`PDF`, `Website` or both), length (empty for a website) and focus.</Step>
+  <Step lines="12">Goes through the list. `$i` counts from 0, and the brackets take each entry apart into five <Term k="variable">variables</Term>.</Step>
+  <Step lines="13-26">Makes each one with [`cic_seed_post`](#fn-cic_seed_post): a Student Portfolio titled "Sample student 1 (replace)", "Sample student 2 (replace)" and so on, with its year, format, length and focus, an empty link, its one major, the status Draft, and `$i` as its place in the list.</Step>
+  <Step lines="27-28">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A new site's staff would see your samples under Site Content › Student Portfolios. Because they are Drafts, visitors never see them until staff publish one.
+
+**Related.** Called by [`cic_seed_all`](#fn-cic_seed_all). Calls [`cic_seed_post`](#fn-cic_seed_post).
+</Function>

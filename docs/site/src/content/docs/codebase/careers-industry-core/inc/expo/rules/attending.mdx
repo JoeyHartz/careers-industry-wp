@@ -29,7 +29,7 @@ Each one is a <Term k="pure-function">pure function</Term>: it is handed its fac
 - [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/) asks [`cic_expo_attend_kind`](#fn-cic_expo_attend_kind), [`cic_expo_attend_next`](#fn-cic_expo_attend_next) and [`cic_expo_attend_message`](#fn-cic_expo_attend_message) when someone signs up or cancels, and [`cic_expo_students_over`](#fn-cic_expo_students_over) before it shows the attending students.
 - The address `GET /ci/v1/expo/me`, in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/), asks [`cic_expo_attend_why`](#fn-cic_expo_attend_why) what to say on the page.
 - [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/) asks [`cic_expo_rep_link_live`](#fn-cic_expo_rep_link_live) before it opens a Representative's page.
-- [`cic_expo_show_match`](#fn-cic_expo_show_match) is the written-down form of a rule that runs in the visitor's <Term k="browser">browser</Term>, in the <Term k="theme">theme</Term>'s `site.js`.
+- [`cic_expo_show_match`](#fn-cic_expo_show_match) is the written-down form of a rule that runs in the visitor's <Term k="browser">browser</Term>, in the <Term k="theme">theme</Term>'s [`site.js`](/codebase/careers-industry/assets/js/site/).
 
 ## Before reading this
 
@@ -53,7 +53,7 @@ An account has a kind (`student`, `faculty`, `alumni`, `employer`, `community` o
   <Step lines="8-9">One of those three with an `approved` account may sign up (`''`); a waiting one gets `inactive`.</Step>
 </Walkthrough>
 
-**If you changed this.** Other kinds of account could sign up, or fewer could. The page's sign-up button follows the same answer through `GET /ci/v1/expo/me`. `dev/checks.php` <Term k="test">tests</Term> seven cases: signed out, an approved student and alum, a waiting faculty member, an employer, staff, and a waiting account with no role.
+**If you changed this.** Other kinds of account could sign up, or fewer could. The page's sign-up button follows the same answer through `GET /ci/v1/expo/me`. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> seven cases: signed out, an approved student and alum, a waiting faculty member, an employer, staff, and a waiting account with no role.
 
 **Related.** Called by [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend) and the `GET /ci/v1/expo/me` route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
 </Function>

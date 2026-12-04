@@ -18,7 +18,7 @@ For each address it says two things: who may use it, and what it does. The "who"
 
 ## Where it fits
 
-- The <Term k="theme">theme</Term>'s [`careers-industry/assets/js/sections/review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) calls these addresses from a Review Event's page. The student's account page, `careers-industry/assets/js/account.js`, calls the two `session` addresses to change or cancel a booking.
+- The <Term k="theme">theme</Term>'s [`careers-industry/assets/js/sections/review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) calls these addresses from a Review Event's page. The student's account page, [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/), calls the two `session` addresses to change or cancel a booking.
 - A booking goes to `cic_rev_book` in `sessions.php`, a cancel to `cic_rev_cancel` there, and both run a Session Change through [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) in [`change.php`](/codebase/careers-industry-core/inc/reviews/change/).
 - A Reviewer's changes go to [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots), [`cic_rev_set_profile`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_profile), [`cic_rev_withdraw`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_withdraw) and [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots) in `reviewers.php`.
 - Whether an [Event](/domain-words/#event)'s Review Event is open to the public comes from [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live) in `booking.php`. The windows come from [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing).
@@ -64,7 +64,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_public" hash="4ac33c4a57">
 <Summary>Builds what anyone may see of a Review Event: its title, place, times, format, Expertise Areas and booking windows. No people, links or notes.</Summary>
 
-**When it runs.** In the public address `GET reviews/<slug>` above, and in `cic_rev_front` in `reviews/events.php`, which puts the same facts into a Review Event's page when it is built. The theme's `careers-industry/inc/setup.php` asks `cic_rev_front` for them.
+**When it runs.** In the public address `GET reviews/<slug>` above, and in `cic_rev_front` in `reviews/events.php`, which puts the same facts into a Review Event's page when it is built. The theme's [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) asks `cic_rev_front` for them.
 
 **What goes in / what comes out.** The Review Event's row, an <Term k="array">array</Term> read from the <Term k="database">database</Term>. It hands back a new array with only the public facts.
 
@@ -77,7 +77,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="22-23">The end of the array and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Whatever you add here is visible to anyone, through the page and through the address, so never add a person's name, a Zoom link or a note. The end-to-end <Term k="test">test</Term> "the public API hides people and links" in `tests/e2e/specs/22-portfolio-reviews.spec.js` checks that the answer has a title and a format but no `reviewers` and no `zoom`.
+**If you changed this.** Whatever you add here is visible to anyone, through the page and through the address, so never add a person's name, a Zoom link or a note. The end-to-end <Term k="test">test</Term> "the public API hides people and links" in [`tests/e2e/specs/22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/) checks that the answer has a title and a format but no `reviewers` and no `zoom`.
 
 **Related.** Uses [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing), [`cic_rev_event_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_areas), [`cic_rev_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_areas) and [`cic_rev_event_open`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_open). Called by the public address above and `cic_rev_front` in `reviews/events.php`.
 </Function>
@@ -131,7 +131,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="3-4">Three things must hold. There is a row. Its ID is the one asked for, because `cic_rev_event` also finds a row by its address, and an address isn't an ID. And [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live) says it is open to the public.</Step>
 </Walkthrough>
 
-**If you changed this.** People could book, or change their times, on a Review Event whose Event staff have taken off the site, or be refused on one that is live. `dev/checks.php` checks that this file asks it at least four times, and that the booking address asks it before it books. The end-to-end test `33-site-events` checks that a Review Event of an Event that isn't live takes no booking.
+**If you changed this.** People could book, or change their times, on a Review Event whose Event staff have taken off the site, or be refused on one that is live. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that this file asks it at least four times, and that the booking address asks it before it books. The end-to-end test `33-site-events` checks that a Review Event of an Event that isn't live takes no booking.
 
 **Related.** Uses [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live). Called by four callbacks in this file.
 </Function>

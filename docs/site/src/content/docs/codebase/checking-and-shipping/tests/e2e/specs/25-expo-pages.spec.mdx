@@ -1,0 +1,152 @@
+---
+title: 25-expo-pages.spec.js
+description: The end-to-end tests of the Expo's four features on a page built from blocks. The date and countdown, the Sponsorship Packages, the Table Registration form and the Exhibitors each change with who is looking, and with whether the Expo is over.
+source: tests/e2e/specs/25-expo-pages.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+The [Expo](/domain-words/#expo)'s page is built from <Term k="block">blocks</Term>, and four of them are the Expo's live features: the date and countdown, the [Sponsorship Packages](/domain-words/#sponsorship-package), the [Table Registration](/domain-words/#table-registration) panel and the list of [Exhibitors](/domain-words/#exhibitor). Each one shows something different to each kind of visitor. This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of those features in a real <Term k="browser">browser</Term>: signed out, as a partner who registers, withdraws and registers again, as a confirmed Exhibitor, as a student, as accounts waiting for approval, and once the Expo is over. The rules behind them, through the <Term k="rest-api">REST API</Term> and the staff screens, are tested in [`24-expo-registrations.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/).
+
+## Where it fits
+
+- It borrows `login`, `watchErrors` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- The test page comes from the test site's <Term k="route">route</Term> `expo-page`, a published page holding the four features (`expo.when`, `expo.packages`, `expo.register` and `expo.exhibitors`). The Expo comes from `expo-seed`. Other routes confirm a registration, give it a table, turn a package off, put an account back to waiting, end the Expo, and read an organization's logo. They are on [Routes: the Expo](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/) and [Routes: accounts, the Expo Program and test pages](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/).
+- The features are drawn in the browser by the theme's [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/): [`whenHtml`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-whenHtml) and [`pkgsInner`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-pkgsInner), [`regInner`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-regInner) with its [`formHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-formHtml) and [`summaryHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-summaryHtml), and [`exInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-exInner). They read the public Expo data and, for a signed-in person, `GET /wp-json/ci/v1/expo/me`, through [`A.expoMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-A-expoMe).
+- The answers come from the plugin: [`cic_expo_front_build`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_build) for the public data, the routes in the Expo's [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/#what-runs-when-the-file-loads), and [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/) behind them.
+
+## Before reading this
+
+Read [`24-expo-registrations.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/) first: it explains the routes these features call. The tour [The Illinois Design Expo](/learn/05-features/02-expo/) follows a Table Registration through the code. The [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the helpers, and asks for the file's tests to run in order (`mode: 'serial'`): the partner's registration is checked after it is made. It keeps the Expo's ids in `PK`, the test page's address in `LINK`, and a small PNG image in `PNG_B64`. Then it sets up one <Term k="function">function</Term>, [`api`](#fn-api).
+
+**Before the first test**, `test.beforeAll`:
+
+1. clears the site's rate limits, makes a fresh Expo with `expo-seed` and keeps its ids in `PK`;
+2. makes the test page with `expo-page` and keeps its address in `LINK`;
+3. signs `employer2` in, in a browser context of its own (like a fresh private window, with its own sign-in), and registers Acme Labs for "Table", looking for "Industrial design interns", with one [Representative](/domain-words/#representative), Emma Ployer;
+4. has staff confirm it (`expo-act`) and give it table A7 (`expo-table`), so Acme Labs is an Exhibitor. Then it closes that context.
+
+**After the last test**, `test.afterAll` deletes the test page, so later specs that count pages don't see it.
+
+Most tests start [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) on the page they look at and expect no errors at the end. The last two tests watch only their first page: the waiting partner's page, and Gamma Studio's and staff's pages once the Expo is over, aren't watched.
+
+## The tests
+
+1. **Signed out: the date, the packages with a sign-in button, the Exhibitors, and no form or people.** In a fresh context, signed out:
+   - The date feature has a `<time>` whose `datetime` starts with a date and a time, says "Krannert Center", and its countdown's days aren't 0.
+   - The packages feature shows two packages and "$500". "Table" has a "Sign in to register" link, whose address carries `to=`, where to come back after signing in. There are no Register buttons.
+   - The Exhibitors feature lists Acme Labs and what it is looking for, with no table label.
+   - The registration panel is there, with a sign-in link and no form.
+   - The page's own <Term k="html">HTML</Term>, fetched without a browser, holds neither the Representative's name nor their address, nor the field names `"tbl"` or `"reps"`.
+2. **A partner registers a table through the form and sees it pending.** Signed in as `employer4` of Beta Co:
+   - The form starts with the signed-in person as the Representative. The Register button on "Table" picks "Table" in the form.
+   - Sending without "looking for" shows that field's error from the server. [`thumb`](#fn-thumb) shows Beta Co's logo hasn't changed: a refused registration doesn't store the chosen logo.
+   - The chosen logo's name stays when the form is drawn again (adding a Representative redraws it), can be taken off, and chosen again.
+   - Typing "Graphic design interns for the summer" shows the count "37/400". With the discipline `gd` ticked, sending it shows the summary, marked Pending, with "Table" and the text. Now Beta Co's logo has changed: it is stored once the registration is saved.
+   - The packages offer no Register button once the organization has registered. After a reload the summary is still Pending, Beta Co isn't an Exhibitor, and there are no table labels.
+3. **A partner withdraws a pending registration on the page and registers again.** The test accepts the confirm box that Withdraw opens. The summary turns to Withdrawn, with no Withdraw or Edit. "Register again" brings back the form with the old answers, and its button reads "Register our table". Sending it makes it Pending again, says "we got your registration", and offers Withdraw again.
+4. **A confirmed Exhibitor sees the table labels.** Signed in as `employer3` of Acme Labs, the summary is Confirmed and names A7, and the Exhibitors feature shows "Table A7" next to Acme Labs.
+5. **A confirmed registration whose package is no longer offered still saves, keeping its package.** [`active`](#fn-active) turns "Table" off. In Edit, "Table" is ticked but can't be changed, with "To change your package, contact us.". A new "looking for" saves ("Saved."), and `GET expo/me` still reads `confirmed` with "Table". The `finally` block turns "Table" back on.
+6. **A student sees no registration panel and no Register buttons.** Signed in as `student`, the two packages and Acme Labs show, and there is no panel, no Register button, no sign-in link and no table label.
+7. **Waiting for approval: an alum without employer status sees no panel, a partner is told to wait.** [`pend`](#fn-pend) puts `alum2` and `employer5` into waiting for approval, as a new sign-up waits. For `alum2`, `GET expo/me` answers `not_partner`, and the page has no panel or buttons. For `employer5` of Gamma Studio, it answers `inactive`, and the panel says the account is "waiting for approval", with no form and no Register button. The `finally` block approves both again.
+8. **Once the Expo is over, partners change nothing, the page lists no Exhibitors, and staff see it read-only.** [`end`](#fn-end) moves the Expo's day into the past, so that it ended an hour ago.
+   - Beta Co's pending registration still shows, with no Edit, Withdraw or Register again, and the page has no packages and no Exhibitors. `expo/me` says it can't be edited or withdrawn. A change answers 409 `cic_expo_locked`, and withdrawing answers 409 `cic_expo_over`. The public data lists no Exhibitors.
+   - Gamma Studio never registered: after `expo/me` has answered, there is no panel, and registering answers 409 `cic_expo_closed`.
+   - On the staff screen, the Expo shows its "over" notice, lists Beta Co, and offers no status changes.
+   - The `finally` block puts the day back. After it, `employer4` can edit and withdraw again.
+
+## Functions
+
+<Function file="tests/e2e/specs/25-expo-pages.spec.js" name="api" hash="9f432980b4">
+<Summary>Sends one <Term k="request">request</Term> to the plugin's REST API as the tab's signed-in person, and hands back its <Term k="status-code">status code</Term> and its body.</Summary>
+
+**When it runs.** In `test.beforeAll`, to register Acme Labs, and in the fifth, seventh and eighth tests, to read `expo/me` or try a change the page doesn't offer.
+
+**What goes in / what comes out.** `page`, signed in, `method`, `path`, like `expo/me`, and `body`, the fields. It hands back `{ status, body }`. `body` is `null` when the answer isn't <Term k="json">JSON</Term>.
+
+<Walkthrough file="tests/e2e/specs/25-expo-pages.spec.js" name="api">
+  <Step lines="1">The name and its four <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Gets a REST <Term k="nonce">nonce</Term> with [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).</Step>
+  <Step lines="3">Sends the request to `/wp-json/ci/v1/<path>` from the tab, with the nonce in the `X-WP-Nonce` <Term k="header">header</Term>.</Step>
+  <Step lines="4">Reads the status code, and the body as JSON, or `null`.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It is the same as [`api` in spec 24](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/#fn-api), letter for letter. A change to one should go to the other.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). The routes are in the Expo's [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/#what-runs-when-the-file-loads).
+</Function>
+
+<Function file="tests/e2e/specs/25-expo-pages.spec.js" name="thumb" hash="f9abc4cb46">
+<Summary>Reads which image is Beta Co's logo right now, as the id of its image entry.</Summary>
+
+**When it runs.** In the second test, three times: before the first try, after the refused one, and after the one that saves.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the id of the organization's logo image, or 0 for none.
+
+<Walkthrough file="tests/e2e/specs/25-expo-pages.spec.js" name="thumb">
+  <Step lines="1">Sends `GET /wp-json/ci-e2e/v1/expo-thumb?org=Beta%20Co&att=0` from the tab and reads `thumb` from the answer. `%20` is a space written so it can go in an address. `att=0` asks about no image in particular.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads what the server stored, whatever the page shows. A refused registration must leave the id as it was, and a saved one must change it.
+
+**Related.** The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/). The logo is stored by [`cic_org_logo_store`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_logo_store).
+</Function>
+
+<Function file="tests/e2e/specs/25-expo-pages.spec.js" name="active" hash="882bb05bbd">
+<Summary>Turns the "Table" Sponsorship Package on or off, as staff do with its Active box.</Summary>
+
+**When it runs.** In the fifth test: off at the start, and on again in its `finally` block.
+
+**What goes in / what comes out.** `on`, true or false. It hands back a <Term k="promise">promise</Term> of the route's <Term k="response">response</Term>. The test checks only that it succeeded.
+
+<Walkthrough file="tests/e2e/specs/25-expo-pages.spec.js" name="active">
+  <Step lines="1">Sends `POST /wp-json/ci-e2e/v1/expo-pkg-active?id=<Table's id>&on=1` or `on=0`.</Step>
+</Walkthrough>
+
+**If you changed this.** Leaving "Table" off would change what later tests see: the packages feature would show one package, not two.
+
+**Related.** The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/), and calls [`cic_expo_package_save`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_package_save).
+</Function>
+
+<Function file="tests/e2e/specs/25-expo-pages.spec.js" name="pend" hash="8cee1da6e7">
+<Summary>Puts a test account back to waiting for approval, or approves it again, and hands back its kind and status.</Summary>
+
+**When it runs.** In the seventh test: on for `alum2` and `employer5` at the start, off for both in its `finally` block.
+
+**What goes in / what comes out.** `login`, the test account, and `on`, true or false. It hands back the route's answer, read as JSON: `{ kind, status }`.
+
+<Walkthrough file="tests/e2e/specs/25-expo-pages.spec.js" name="pend">
+  <Step lines="1">Sends `POST /wp-json/ci-e2e/v1/pending-account?login=…&on=1` or `on=0`, and reads the answer. Its own argument is called `login`, so inside it the name `login` means the account's name, not the sign-in helper.</Step>
+</Walkthrough>
+
+**If you changed this.** With `on=1` the route gives the account the Pending role and records its old role as the one it asked for (`cic_req_role`). [`cic_expo_kind`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_kind) counts a waiting account as the kind it asked for. So the alum is still an alum, "not a partner", and the employer is an employer whose account isn't active yet, "inactive": the difference the test checks. `on=0` gives the account its old role back and approves it.
+
+**Related.** The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/).
+</Function>
+
+<Function file="tests/e2e/specs/25-expo-pages.spec.js" name="end" hash="99175d3e6f">
+<Summary>Ends the test Expo now, as its day passing would, or puts its day back.</Summary>
+
+**When it runs.** In the last test: on at the start, off in its `finally` block.
+
+**What goes in / what comes out.** `on`, true or false. It hands back a promise of the route's response. The test checks only that it succeeded.
+
+<Walkthrough file="tests/e2e/specs/25-expo-pages.spec.js" name="end">
+  <Step lines="1">Sends `POST /wp-json/ci-e2e/v1/expo-end?id=<Expo's id>&on=1` or `on=0`. With `on=1` the route moves the Expo's day to between two hours and one hour ago, and keeps the old day to put back.</Step>
+</Walkthrough>
+
+**If you changed this.** The Expo stays published, so the test checks the "over" that comes from the clock alone: [`cic_expo_open_for_changes`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_open_for_changes) for partners, and [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over) for staff.
+
+**Related.** The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/).
+</Function>

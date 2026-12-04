@@ -1,0 +1,94 @@
+---
+title: Site-wide guards
+description: The second part of checks.php. Safety rules that cover the whole plugin or theme, from spreadsheet cells and calendar text to the booking lock and the uninstall wipe, and the helpers that find each call of a function in a file.
+source: dev/checks.php
+sidebar:
+  label: Site-wide guards
+  order: 2
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`checks.php`](/codebase/checking-and-shipping/dev/checks/) holds checks that don't belong to one feature. Each guards against a mistake that could happen in any <Term k="file">file</Term>, or a promise the whole <Term k="plugin">plugin</Term> makes. It also declares two helpers, [`inline_script_calls`](#fn-inline_script_calls) and [`fn_calls`](#fn-fn_calls), and one <Term k="stand-in">stand-in</Term>, [`add_option`](#fn-add_option).
+
+## What the checks guard against
+
+In the order they appear in the file:
+
+- **A spreadsheet cell that runs a formula.** A spreadsheet program treats a cell that starts with `=`, `+`, `-` or `@` as a formula, and someone could type one into a form that later ends up in a <Term k="csv">CSV</Term> download. The checks lift `cic_csv_safe` from [`helpers.php`](/codebase/careers-industry-core/inc/helpers/) and expect it to put an apostrophe in front of each of those, and of a tab or a carriage return at the start. Ordinary values, like `Ann`, `-5`, `3.25`, an empty cell or the number 42, must come back unchanged.
+- **Calendar text that starts a new line.** In a calendar invite, each line is a new property, so a name with a line break in it could add an attendee. `cic_ics_escape` from [`advising.php`](/codebase/careers-industry-core/inc/advising/) must turn every line break into the two characters `\n`, escape `;`, `,` and `\`, and drop other control characters.
+- **A `</script>` hiding in page data.** The <Term k="theme">theme</Term> puts data on the page inside a `<script>` tag. If the data held the text `</script>`, the <Term k="browser">browser</Term> would end the tag there. [`inline_script_calls`](#fn-inline_script_calls) finds every `wp_add_inline_script` call in the theme's `inc/` files. Each one built from `wp_json_encode` must pass `JSON_HEX_TAG`, which writes `<` and `>` as codes the browser doesn't read as a tag. There must be at least two such calls (`window.CI` and the editor's `CI_ED`), so the check can't pass by finding none.
+- **Code hidden in a comment.** Once, a rate limit in the plugin sat at the end of a `//` comment line and never ran. Every PHP file in the plugin's `inc/` folder and the theme's `inc/` folder is read line by line. A line with `//` followed by something like `if ( … ) return $` fails, naming the file and line.
+- **Two different updaters.** The theme and the plugin each ship a copy of `inc/updater.php`. Their contents must be identical, checked by comparing an md5 fingerprint of each.
+- **An Outlook calendar the reader can't follow.** This check loads all of `careers-industry-core/inc/ics.php` and reads a weekly event with `COUNT=4` and an Outlook time zone name. It must come out as four occurrences.
+- **A staff screen open to Editors.** `cic_admin_only_caps`, which sets the capabilities for inquiries and Partner Organizations, must map every one to `manage_options`, an Administrator's capability. The one exception is creating, which the caller may refuse outright.
+- **A page snapshot from someone who can't be trusted with raw <Term k="html">HTML</Term>.** These read the theme's `snapshot.php` as text. Storing a snapshot needs the `unfiltered_html` capability, and its <Term k="rest-api">REST</Term> route's permission check asks `ci_snapshot_can`. A capture leaves out the signed-in person (`$data['me']`), and a snapshot is printed only while its signature still matches the page.
+- **Two bookings in one place at once.** The booking <Term k="lock">lock</Term>, `cic_lock`, uses MySQL's `GET_LOCK` when the <Term k="database">database</Term> has it, and otherwise a unique option row. A small stand-in for WordPress's `$wpdb` answers `GET_LOCK` the way MySQL would, and the [`add_option`](#fn-add_option) stand-in refuses a name that is already there. The checks take a lock, fail to take it a second time, take it again after letting go, do the same with `GET_LOCK` turned off, and finally take over an option-row lock whose time ran out, as one left behind by a request that died would.
+- **An uninstall that deletes too much, or too little.** `uninstall.php` must stop at once unless WordPress is uninstalling the plugin, and wipe only when the `cic_uninstall_wipe` option is on. The wipe's lists, in `inc/uninstall-wipe.php`, are checked against the code that makes each thing: every <Term k="table">table</Term> named in the accounts, reviews and Expo schemas, every <Term k="post-type">post type</Term> the plugin registers (at least five), and every <Term k="role">role</Term>. The wipe deletes a files folder only when it holds this site's `.cic-private` mark and isn't a link. Its option patterns must include `cic\_%`, the plugin's own prefix, and must not include a transient pattern with `%` before `cic`, which would also match other plugins' transients.
+
+## Where it fits
+
+The pages these checks protect are [`helpers.php`](/codebase/careers-industry-core/inc/helpers/), [`advising.php`](/codebase/careers-industry-core/inc/advising/), [`ics.php`](/codebase/careers-industry-core/inc/ics/), [`updater.php`](/codebase/careers-industry-core/inc/updater/), the theme's [`snapshot.php`](/codebase/careers-industry/inc/snapshot/), [`uninstall.php`](/codebase/careers-industry-core/uninstall/) and [`uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/). [`fn_calls`](#fn-fn_calls) is used again much later, to find each sign-up email's `cic_email_def` call and run it (see [Events and sign-ups](/codebase/checking-and-shipping/dev/checks/events/)).
+
+## Before reading this
+
+Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first, for `check` and `lift`. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+## Functions
+
+<Function file="dev/checks.php" name="inline_script_calls" hash="4a42dff370">
+<Summary>Finds every `wp_add_inline_script` call in a file, each with the line it is on.</Summary>
+
+**When it runs.** In the inline-script check, once for each PHP file in the theme's `inc/` folder.
+
+**What goes in / what comes out.** `$file` is the file's path. It hands back what [`fn_calls`](#fn-fn_calls) hands back for the name `wp_add_inline_script`: a list of pairs, each the line number and the call's arguments in their brackets.
+
+<Walkthrough file="dev/checks.php" name="inline_script_calls">
+  <Step lines="1-3">It passes the file and the name on to `fn_calls`, and hands back its answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The inline-script check would look at other calls, or none. With none, its last check fails, because it expects at least two.
+
+**Related.** A short name for [`fn_calls`](#fn-fn_calls) with one name filled in.
+</Function>
+
+<Function file="dev/checks.php" name="fn_calls" hash="b194e5cdb9">
+<Summary>Finds every call of a named function in a PHP file and hands back each call's arguments as written, with its line number.</Summary>
+
+**When it runs.** From [`inline_script_calls`](#fn-inline_script_calls), and once from the top level of the file, in the sign-up email checks, to find each `cic_email_def` call in `accounts/signups.php`.
+
+**What goes in / what comes out.** `$file` is the path of a <Term k="php">PHP</Term> file, and `$name` the function to look for. It hands back a list. Each item is a pair: the line the name is on, and the text from right after the name through its closing bracket, like `( 'event_changed', … )`. A call can run over many lines and still come back whole.
+
+<Walkthrough file="dev/checks.php" name="fn_calls">
+  <Step lines="1-2">`token_get_all` is PHP's own reader. It splits the file into its smallest pieces: names, brackets, strings, comments, spaces. Working on those pieces, not on the raw text, means a bracket inside a string is never mistaken for a real one.</Step>
+  <Step lines="3-4">It looks at each piece in turn. A piece that isn't a plain name, or isn't `$name`, is skipped. Any plain name counts: a call, but also a method call with the same name, or the function's own definition.</Step>
+  <Step lines="5-10">From the piece after the name, it adds each piece's text to `$src` and counts brackets: `(` adds one, `)` takes one away. At 0, the call's argument list is complete. PHP gives each piece its line, and the name's line is kept.</Step>
+  <Step lines="11-14">It adds the pair to the list and goes on looking. At the end it hands back the whole list.</Step>
+</Walkthrough>
+
+**If you changed this.** Two checks rely on it. The inline-script check would look at the wrong text. The sign-up email checks run each call it finds with <Term k="eval">`eval`</Term>, so a wrong cut there stops the run.
+
+**Related.** Used by [`inline_script_calls`](#fn-inline_script_calls). [`block`](/codebase/checking-and-shipping/dev/checks/harness/#fn-block) cuts a call out of plain text, with no line number and without skipping strings.
+</Function>
+
+<Function file="dev/checks.php" name="add_option" hash="4233d7f372">
+<Summary>A stand-in for WordPress's `add_option`: it adds an option only when there is no option of that name yet.</Summary>
+
+**When it runs.** Only when `cic_lock`, lifted from [`helpers.php`](/codebase/careers-industry-core/inc/helpers/), uses its fallback because the database stand-in has no `GET_LOCK`. It is declared right before the lock checks, inside `if ( ! function_exists( 'add_option' ) )`, because `wp_shim.php` has no `add_option`.
+
+**What goes in / what comes out.** `$k` is the option's name, and `$v` its value. `cic_lock` passes two more arguments, which PHP ignores here. It hands back `true` when it added the option, `false` when one of that name was already there.
+
+<Walkthrough file="dev/checks.php" name="add_option">
+  <Step lines="1">The shim keeps every option in the <Term k="array">array</Term> `$GLOBALS['__opt']`. A name already in it is refused with `false`. Otherwise the value is stored and it hands back `true`. That refusal is what makes the option row work as a lock: only the first request to add the name gets it.</Step>
+</Walkthrough>
+
+**If you changed this.** If it stored the value even when the name was taken, the fallback lock checks would see a second lock succeed and fail. It stands in for WordPress, so the real lock never runs this code.
+
+**Related.** The shim's `get_option`, `update_option` and `delete_option` use the same `$GLOBALS['__opt']`.
+</Function>

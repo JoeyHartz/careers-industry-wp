@@ -1,0 +1,103 @@
+{
+ "cic_seed_all": {
+  "calls": [
+   "careers-industry-core/inc/collections.php#cic_ensure_majors",
+   "cic_seed_majors",
+   "cic_seed_pathways",
+   "cic_seed_employers",
+   "cic_seed_samples",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+  ],
+  "reads": [
+   { "kind": "option", "name": "cic_seeded", "note": "which parts already ran" }
+  ],
+  "writes": [
+   { "kind": "option", "name": "cic_seeded", "note": "each part's name (`majors`, `pathways`, `employers`, `samples`) with the time it ran; not autoloaded; written on every call" },
+   { "kind": "transient", "name": "cic_site_data", "note": "deleted, through `cic_bust_site_data`" }
+  ],
+  "assumes": [
+   "Each part runs once per site, ever: a part already in `cic_seeded` is skipped even if what it made was deleted.",
+   "The parts are called by name (`call_user_func( 'cic_seed_' . $part )`), so renaming one needs the list changed too.",
+   "The `ci_major` taxonomy and the plugin's post types are registered (`cic_activate` calls `cic_register_collections` first)."
+  ]
+ },
+ "cic_seed_data": {
+  "triggers": [
+   { "kind": "call", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "a test-only route that compares the Role Titles with the shipped file" }
+  ],
+  "reads": [
+   { "kind": "file", "name": "careers-industry-core/data/pathways.json" }
+  ],
+  "assumes": [
+   "Gives an empty array when the file is missing.", "The file is valid JSON: a broken one gives `null`, and the callers' `foreach` loops then do nothing (with a PHP warning)."
+  ]
+ },
+ "cic_seed_majors": {
+  "calls": [
+   "cic_seed_data"
+  ],
+  "reads": [
+   { "kind": "other", "name": "ci_major terms", "note": "each major in the file, by its slug (`gd`, `id`); a missing one is skipped" }
+  ],
+  "writes": [
+   { "kind": "other", "name": "ci_major terms", "note": "the description: the major's `summary` list joined with ` · `" },
+   { "kind": "other", "name": "ci_degree term meta", "note": "the major's `degree`" }
+  ]
+ },
+ "cic_seed_post": {
+  "calls": [
+   "careers-industry-core/inc/site-data.php#cic_majors_of"
+  ],
+  "reads": [
+   { "kind": "post", "name": "the given post type", "note": "the first post with exactly this title, in any status except Trash" }
+  ],
+  "writes": [
+   { "kind": "post", "name": "the given post type", "note": "a new post with this title, status and `menu_order`, only when none was found" },
+   { "kind": "post-meta", "name": "ci_<key>", "note": "each `$meta` entry with `ci_` added to its key, written over any value an existing post had" },
+   { "kind": "other", "name": "ci_major term relationships", "note": "the given majors added to the post's own (merged, never removed)" }
+  ],
+  "assumes": [
+   "Returns the post's ID, or 0 when inserting failed."
+  ]
+ },
+ "cic_seed_pathways": {
+  "calls": [
+   "cic_seed_data",
+   "cic_seed_post",
+   "careers-industry-core/inc/pathways.php#cic_pathway_plan",
+   "careers-industry-core/inc/collections.php#cic_role_sync_majors"
+  ],
+  "writes": [
+   { "kind": "post", "name": "ci_industry", "note": "one Published post per Industry in the file, in the order first met, with its majors" },
+   { "kind": "post", "name": "ci_pathway", "note": "one Published post per Pathway `cic_pathway_plan` makes from the file's areas, with its majors and order" },
+   { "kind": "post", "name": "ci_role", "note": "one Published post per Role Title, in the order first met" },
+   { "kind": "post-meta", "name": "ci_pathway_id, ci_pathway_gd", "note": "each Role Title's Pathway for that major" },
+   { "kind": "other", "name": "ci_major term relationships", "note": "on Industries and Pathways through `cic_seed_post`; on Role Titles through `cic_role_sync_majors`" }
+  ],
+  "assumes": [
+   "The Role Titles' names are their ids in the plan: two Role Titles with one name are one Role Title.",
+   "`dev/checks.php` runs `cic_pathway_plan` on the shipped file the same way and expects 20 Pathways, one in both majors."
+  ]
+ },
+ "cic_seed_employers": {
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_create"
+  ],
+  "writes": [
+   { "kind": "post", "name": "ci_org", "note": "five employer Partner Organizations, through `cic_org_create` (which also writes the activity log); never checks for one of the same name" },
+   { "kind": "post-meta", "name": "cic_org_loc", "note": "the city" },
+   { "kind": "post-meta", "name": "cic_org_majors", "note": "`id`, `gd` or both" },
+   { "kind": "post-meta", "name": "cic_org_listed", "note": "the time: Listed" },
+   { "kind": "post-meta", "name": "cic_org_strip", "note": "1: In the Strip" }
+  ]
+ },
+ "cic_seed_samples": {
+  "calls": [
+   "cic_seed_post"
+  ],
+  "writes": [
+   { "kind": "post", "name": "ci_portfolio", "note": "Drafts titled `Sample student N (replace)`, each with one major" },
+   { "kind": "post-meta", "name": "ci_grad_year, ci_format, ci_length, ci_focus, ci_url", "note": "through `cic_seed_post`; `ci_url` empty" }
+  ]
+ }
+}

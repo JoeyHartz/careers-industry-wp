@@ -1,0 +1,568 @@
+---
+title: Sections and their toolbox
+description: The fifth part of site.js. How sections are registered and drawn, how a page's list of sections is chosen, and SEC_API, the toolbox every section file is handed.
+source: careers-industry/assets/js/site.js
+sidebar:
+  label: Sections and their toolbox
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Every page of the site is a list of sections. In WordPress each section is a block (Careers & Industry section), so a page's <Term k="block">blocks</Term> decide which sections show, in what order and with what wording. This part keeps the register of sections and draws them:
+
+- [`SECTION`](#fn-window-CI_SITE-SECTION) adds a section to the register. The section files call it.
+- [`renderSection`](#fn-window-CI_SITE-renderSection) draws one section; [`pageHtml`](#fn-window-CI_SITE-pageHtml) draws a page's whole list.
+- [`SN`](#fn-window-CI_SITE-SN) and [`HN`](#fn-window-CI_SITE-HN) number the sections as they are drawn: 3.1, 3.2 on a page; 01, 02 on the home page.
+- `SEC_API` is the toolbox handed to each section file. Functions are handed as they are. Data and state are handed as <Term k="getter">getters</Term>, so a section reads the value as it is when it draws, not as it was when its file loaded.
+
+The text section, `any.text`, is registered here too: an eyebrow, a heading, some text and an optional button, all editable. Its drawing function is not a named unit, so it has no entry below.
+
+## Where it fits
+
+- Each page's sections live in `assets/js/sections/<page>.js`. `inc/sections.php` loads only the files a page needs, before this file ([sections.php](/codebase/careers-industry/inc/sections/)). Each file adds a function to `window.CI_SECS`; this file calls each with `SEC_API`. [events.js](/codebase/careers-industry/assets/js/sections/events/) is a short example.
+- `BLOCKS` is the page's list of section blocks, from `CI.blocks`, which `inc/sections.php` adds to the page's facts. Each entry has the section's ID (`s`), its edited wording (`t`), and settings such as `h` (leave out the heading), `c` (only the live part) and `num`.
+- The page itself is drawn by [`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render) (a page made only of sections) or [`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection) (one block's place on a page built from blocks). In the block editor, [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi) draws one section at a time.
+
+## Before reading this
+
+Read [Site text](/codebase/careers-industry/assets/js/site/site-text/) first: `TXO`, the wording in force while a section draws, is what [`renderSection`](#fn-window-CI_SITE-renderSection) swaps.
+
+## Functions
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.SECTION" hash="297bd5d56b">
+<Summary>Adds a section to the register: its ID, its name, the function that draws it, and its settings. The first one registered under an ID wins.</Summary>
+
+**When it runs.** Once for `any.text` as the <Term k="file">file</Term> starts, then once for every section, as each section file's function is called with `SEC_API`.
+
+**What goes in / what comes out.** The ID (like `events.fair`: the page, a dot, the section), its name for editors, the drawing function, and settings: `multiple` (it may appear more than once on a page, each with its own wording), `extra` (not on the page unless a block adds it), `core` (a function that draws only the live part) and `feature`. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.SECTION">
+  <Step lines="1">The name and its four <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">An ID already registered is left alone.</Step>
+  <Step lines="3">The entry. Its page is the part of the ID before the dot. `!!` turns a missing setting into `false`.</Step>
+  <Step lines="4">It is added to `SEC_LIST` too, which keeps the order they were registered in: a page without blocks shows its sections in this order.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The block editor's list of sections is built from `SEC_LIST`, through `editorApi`. The `feature` setting is stored, but nothing in the theme reads it, and no section file sets it.
+
+**Related.** Called by the section files through `SEC_API`, and for `any.text`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.SN" hash="1707669e90">
+<Summary>Gives the next section number on a page, like `3.2`, or the number a kept section brings with it.</Summary>
+
+**When it runs.** From a section's drawing function, for its eyebrow, in the section files (`A.SN`).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `NUM_FIX` when set; otherwise the page's number without its leading zero, a dot and the next count; or `''` on a page with no number.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.SN">
+  <Step lines="1">`++SEC_N` adds one before using it. `String(+PAGE_NUM)` turns `03` into `3`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every section number on the site's pages changes. A section on a page built from blocks keeps its own number through `NUM_FIX`, set from the block's `num`.
+
+**Related.** Called by the section files.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.HN" hash="d329e84117">
+<Summary>Gives the next number on the home page, two digits: `01`, `02`.</Summary>
+
+**When it runs.** From the home page's sections, in `home.js` (`A.HN`).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `NUM_FIX` when set, or the next count padded to two digits.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.HN">
+  <Step lines="1">`padStart(2, '0')` writes 1 as `01`.</Step>
+</Walkthrough>
+
+**If you changed this.** The home page's section numbers change.
+
+**Related.** Called by `home.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderSection" hash="80058f9aac">
+<Summary>Draws one section from its block: with the block's own wording, only its live part when asked, and marked with its ID. A section whose file isn't loaded draws nothing and warns once.</Summary>
+
+**When it runs.** From [`pageHtml`](#fn-window-CI_SITE-pageHtml) for each section of a page, from [`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection) for one block's place, from [`fillEvBooking`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-fillEvBooking), and from the editor's [`render`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-render) for a feature.
+
+**What goes in / what comes out.** A block: `s` (the section's ID), and maybe `t` (its edited wording), `c` (only the live part) and other settings the section reads. It hands back the section's <Term k="html">HTML</Term>, with `data-sec="<id>"` added to its first tag, and `data-ci-core` for a live part. A section that isn't registered gives `''`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderSection">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The section's entry in the register.</Step>
+  <Step lines="3-4">Not there: its page's section file isn't loaded on this page. It writes a warning to the <Term k="console">console</Term>, once per ID (`SEC_MISSING`).</Step>
+  <Step lines="5">And draws nothing.</Step>
+  <Step lines="6">The end of the check.</Step>
+  <Step lines="7">It keeps the wording in force and the feature setting, to put them back afterwards.</Step>
+  <Step lines="8">A section that can appear more than once has its own wording in its block (`b.t`). It is laid over the page's wording while this section draws. Other sections' block wording is already in `TXO`.</Step>
+  <Step lines="9">The comment explains `b.c`.</Step>
+  <Step lines="10">`CORE` is on while a live part draws; [`split`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-split) reads it.</Step>
+  <Step lines="11">A live part uses the section's own `core` function when it has one, and otherwise its usual function, whose `split` then leaves out the heading. A <Term k="regular-expression">regular expression</Term> adds `data-sec` after the first tag's name. `finally` puts `TXO` and `CORE` back, even if the section threw an error.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every section on the site goes through here. The `data-sec` mark shows which section each piece of the page came from. Without the `finally`, a section that threw would leave its wording in force for every section drawn after it.
+
+**Related.** Called by [`pageHtml`](#fn-window-CI_SITE-pageHtml), [`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection), [`fillEvBooking`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-fillEvBooking) and [`editorApi.render`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-render). It calls each section's own drawing function, which the section files supply.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.pageHtml" hash="712564ca17">
+<Summary>Draws a whole page's sections: the page's blocks when it has them, or else every section of that page in the order registered.</Summary>
+
+**When it runs.** From the page-drawing functions in `V`, one per page, which [`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render) calls for a page made only of sections.
+
+**What goes in / what comes out.** The page's name, like `events`. It hands back the HTML of all its sections. On the Reviews page with a [Review Event](/domain-words/#review-event) (`CI.rev`), it draws only that Review Event's own section.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.pageHtml">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The page's number from `PAGE_NUMS` (`events` is `03`), and every count back to 0.</Step>
+  <Step lines="3">A Review Event's own page replaces the list sections.</Step>
+  <Step lines="4">The list: the page's blocks when this is the page they belong to (`VIEW`). Otherwise every registered section of this page, leaving out the extra ones, as blocks with only an ID.</Step>
+  <Step lines="5">Each is drawn by [`renderSection`](#fn-window-CI_SITE-renderSection) and joined.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page the file draws whole changes. A page built from blocks is not drawn here: [`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection) fills each block's place.
+
+**Related.** Calls [`renderSection`](#fn-window-CI_SITE-renderSection).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.blockSteps" hash="5f42850452">
+<Summary>Gives the steps an editor wrote in a guide's block, or nothing when the block has none.</Summary>
+
+**When it runs.** From `guides.js`, which is handed it as it starts: for the resume guide (`resume.guide`) and the portfolio guide (`portfolio.guide`).
+
+**What goes in / what comes out.** A section's ID. It hands back the block's `steps` list when the page has that block and its list isn't empty, or `null`. The guide then uses its built-in steps.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.blockSteps">
+  <Step lines="1">It finds the first block with this ID, and checks `steps` is a list (`Array.isArray`) with something in it.</Step>
+</Walkthrough>
+
+**If you changed this.** Editors' own steps for the guides would stop showing.
+
+**Related.** Handed to `guides.js` with the other tools it shares.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.ACCT" hash="c7bd54fc27">
+<Summary>Hands a section file `ACCT`, the account settings from `CI.acct`. Among them are whether accounts are shown yet (`visible`) and the addresses of the sign-in, join and account pages (`signin`, `join`, `account`). It is an empty object when the page has none.</Summary>
+
+**When it runs.** Each time a section file reads `A.ACCT`. Read by advising.js, contact.js, expo-live.js, pathways.js and review-event.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `ACCT` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.ACCT">
+  <Step lines="1">A getter: `get ACCT()` runs each time `A.ACCT` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** Sections would draw sign-in links to the wrong place, or show account features before they are live.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.ADV_DONE" hash="15724d94a6">
+<Summary>Hands a section file `ADV_DONE`: what the person has booked, set by the booking form once the server confirms it: the kind (`advising` or `meeting`), when, and their first name. `null` until then.</Summary>
+
+**When it runs.** Each time a section file reads `A.ADV_DONE`. Read by advising.js and contact.js, which show "You're booked" in place of the booker.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `ADV_DONE` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.ADV_DONE">
+  <Step lines="1">A getter: `get ADV_DONE()` runs each time `A.ADV_DONE` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The booked message would stop showing after a booking.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.ALUMNI" hash="2a1772e6e5">
+<Summary>Hands a section file `ALUMNI`: the alumni list from the site data (`CI.site.alumni`), or an empty list.</Summary>
+
+**When it runs.** Each time a section file reads `A.ALUMNI`. Read by alumni.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `ALUMNI` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.ALUMNI">
+  <Step lines="1">A getter: `get ALUMNI()` runs each time `A.ALUMNI` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The alumni page would lose its list.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.ARR" hash="3e26200d91">
+<Summary>Hands a section file `ARR`: the small arrow `→` drawn after link text, hidden from screen readers.</Summary>
+
+**When it runs.** Each time a section file reads `A.ARR`. Read by most section files, after button labels.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `ARR` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.ARR">
+  <Step lines="1">A getter: `get ARR()` runs each time `A.ARR` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** Every arrow on the site would change.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.CI" hash="eb542d04b6">
+<Summary>Hands a section file `CI`: the page's facts, `window.CI`, as this file read them.</Summary>
+
+**When it runs.** Each time a section file reads `A.CI`. Read by event-pages.js, events.js, expo-live.js, pathways.js and review-event.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `CI` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.CI">
+  <Step lines="1">A getter: `get CI()` runs each time `A.CI` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** Section files would lose the page's facts.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.COMMUNITY" hash="8329cd9fbd">
+<Summary>Hands a section file `COMMUNITY`: the community partners from the site data (`CI.site.community`), or an empty list.</Summary>
+
+**When it runs.** Each time a section file reads `A.COMMUNITY`. Read by community.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `COMMUNITY` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.COMMUNITY">
+  <Step lines="1">A getter: `get COMMUNITY()` runs each time `A.COMMUNITY` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The Community page's partner cards would go.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.EMPLOYERS" hash="365b3a3b04">
+<Summary>Hands a section file `EMPLOYERS`: the employer partners from the site data (`CI.site.employers`), or an empty list.</Summary>
+
+**When it runs.** Each time a section file reads `A.EMPLOYERS`. Read by employers.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `EMPLOYERS` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.EMPLOYERS">
+  <Step lines="1">A getter: `get EMPLOYERS()` runs each time `A.EMPLOYERS` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The Employers page's partner cards would go.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.EVENTS" hash="639d606b3e">
+<Summary>Hands a section file `EVENTS`: the [Events](/domain-words/#event) for the lists, each an object of fields, from `CI.events`, or ten sample Events when the page's facts carry no Events list.</Summary>
+
+**When it runs.** Each time a section file reads `A.EVENTS`. Read by alumni.js and event-pages.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `EVENTS` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.EVENTS">
+  <Step lines="1">A getter: `get EVENTS()` runs each time `A.EVENTS` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** Those pages' Event lists would change.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.FAIR_TS" hash="c3e82853f2">
+<Summary>Hands a section file `FAIR_TS`: the spring fair's start, in milliseconds, from [`centralTs`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-centralTs).</Summary>
+
+**When it runs.** Each time a section file reads `A.FAIR_TS`. Read by events.js, for the fair's date line.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `FAIR_TS` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.FAIR_TS">
+  <Step lines="1">A getter: `get FAIR_TS()` runs each time `A.FAIR_TS` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The Fairs & Events page would show another date for the fair.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.FOLLOWUP" hash="a9e4937494">
+<Summary>Hands a section file `FOLLOWUP`: how soon staff reply to the contact form, from the site data (`CI.site.followup`), or "within three business days".</Summary>
+
+**When it runs.** Each time a section file reads `A.FOLLOWUP`. Read by contact.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `FOLLOWUP` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.FOLLOWUP">
+  <Step lines="1">A getter: `get FOLLOWUP()` runs each time `A.FOLLOWUP` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The contact page's promise would change.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.G" hash="992d78e1e2">
+<Summary>Hands a section file `G`: what the resume and portfolio guides share, made by `guides.js` (`window.CI_GUIDES`), or an empty object when that file isn't loaded.</Summary>
+
+**When it runs.** Each time a section file reads `A.G`. Read by portfolio.js and resume.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `G` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.G">
+  <Step lines="1">A getter: `get G()` runs each time `A.G` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The guide sections would lose their builders.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.HINTS" hash="1413538ca8">
+<Summary>Hands a section file `HINTS`: a hint for each contact-form interest, shown when the person picks that interest. Hints in the site data (`CI.site.hints`) replace the built-in ones.</Summary>
+
+**When it runs.** Each time a section file reads `A.HINTS`. Read by contact.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `HINTS` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.HINTS">
+  <Step lines="1">A getter: `get HINTS()` runs each time `A.HINTS` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The contact form's hints would go.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.INTERESTS" hash="827f92b944">
+<Summary>Hands a section file `INTERESTS`: the interests a partner can pick on the contact form, from the site data (`CI.site.interests`), or six defaults.</Summary>
+
+**When it runs.** Each time a section file reads `A.INTERESTS`. Read by contact.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `INTERESTS` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.INTERESTS">
+  <Step lines="1">A getter: `get INTERESTS()` runs each time `A.INTERESTS` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The contact form's choices would change.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.ME" hash="f42f18420e">
+<Summary>Hands a section file `ME`: the signed-in person, from `CI.me`, or `null` when signed out. Its saved roles, tracked applications and sign-ups change as the person acts, which is why it is read live.</Summary>
+
+**When it runs.** Each time a section file reads `A.ME`. Read by advising.js, contact.js, expo-live.js, pathways.js and review-event.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `ME` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.ME">
+  <Step lines="1">A getter: `get ME()` runs each time `A.ME` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** Sections would treat everyone as signed out.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.MODES" hash="40a770a0ad">
+<Summary>Hands a section file `MODES`: the kinds of work that can count for internship credit, from the editable wording.</Summary>
+
+**When it runs.** Each time a section file reads `A.MODES`. Read by credit.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `MODES` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.MODES">
+  <Step lines="1">A getter: `get MODES()` runs each time `A.MODES` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The credit page's list would change.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.OUTCOMES" hash="9b37a5b4b4">
+<Summary>Hands a section file `OUTCOMES`: each Pathway's outcomes (roles and employers), from the site data, or built-in examples when no Pathway has any.</Summary>
+
+**When it runs.** Each time a section file reads `A.OUTCOMES`. Read by employers.js and pathways.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `OUTCOMES` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.OUTCOMES">
+  <Step lines="1">A getter: `get OUTCOMES()` runs each time `A.OUTCOMES` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The Pathways page's outcomes would change.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.PARTNERS" hash="b31ef12625">
+<Summary>Hands a section file `PARTNERS`: the names for the names strip, from the site data (`CI.site.strip`), or five sample company names when the page has no site data.</Summary>
+
+**When it runs.** Each time a section file reads `A.PARTNERS`. Read by pathways.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `PARTNERS` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.PARTNERS">
+  <Step lines="1">A getter: `get PARTNERS()` runs each time `A.PARTNERS` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The strip of names would change.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.PATH" hash="098d11eccf">
+<Summary>Hands a section file `PATH`: the home page's years for the year-by-year path, from the editable wording.</Summary>
+
+**When it runs.** Each time a section file reads `A.PATH`. Read by home.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `PATH` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.PATH">
+  <Step lines="1">A getter: `get PATH()` runs each time `A.PATH` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The home page's path would change.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.PROJECTS" hash="7bb871dc56">
+<Summary>Hands a section file `PROJECTS`: the example sponsored studio projects, from the editable wording.</Summary>
+
+**When it runs.** Each time a section file reads `A.PROJECTS`. Read by community.js, event-pages.js and partners.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `PROJECTS` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.PROJECTS">
+  <Step lines="1">A getter: `get PROJECTS()` runs each time `A.PROJECTS` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The project galleries would change.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.PROJ_STEPS" hash="f24fad2433">
+<Summary>Hands a section file `PROJ_STEPS`: the steps of a sponsored studio, from the editable wording.</Summary>
+
+**When it runs.** Each time a section file reads `A.PROJ_STEPS`. Read by partners.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `PROJ_STEPS` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.PROJ_STEPS">
+  <Step lines="1">A getter: `get PROJ_STEPS()` runs each time `A.PROJ_STEPS` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The partners page's timeline would change.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.RGP" hash="9b1697cf2f">
+<Summary>Hands a section file `RGP`: the two example resumes the resume guide draws (see [`rsNorm`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-rsNorm)).</Summary>
+
+**When it runs.** Each time a section file reads `A.RGP`. Read by portfolio.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `RGP` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.RGP">
+  <Step lines="1">A getter: `get RGP()` runs each time `A.RGP` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The example resumes would change.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.S" hash="50c6c07954">
+<Summary>Hands a section file `S`: the shared state: the job board's filters and page, the saved roles, the guides' choices, the Events list's audience, the fair's tab, the credit check's boxes, the booker's week and slot, the contact form's interest. Sections both read and change it.</Summary>
+
+**When it runs.** Each time a section file reads `A.S`. Read by contact.js, credit.js, events.js, jobs.js and portfolio.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `S` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.S">
+  <Step lines="1">A getter: `get S()` runs each time `A.S` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** Sections would stop sharing state with the click listener.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.SITE" hash="cd5a54f8e4">
+<Summary>Hands a section file `SITE`: the site data, `CI.site`, from the plugin: Pathways, partners, alumni, interests and more. `null` when the page has none.</Summary>
+
+**When it runs.** Each time a section file reads `A.SITE`. Read by alumni.js, contact.js, pathways.js and portfolio.js.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `SITE` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.SITE">
+  <Step lines="1">A getter: `get SITE()` runs each time `A.SITE` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** Sections would fall back to their built-in examples.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.WAYS" hash="a7df2f01cc">
+<Summary>Hands a section file `WAYS`: the ways to partner with the program, grouped by how much time they take, from the editable wording.</Summary>
+
+**When it runs.** Each time a section file reads `A.WAYS`. Read by home.js and partners.js, which draw the tiles themselves (not through [`waysGrid`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-waysGrid)).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `WAYS` as it is at that moment.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.WAYS">
+  <Step lines="1">A getter: `get WAYS()` runs each time `A.WAYS` is read, so a section always sees the current value, even one this file replaced after the section file loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** The ways-to-partner tiles would change.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.restUrl" hash="64a5990b9a">
+<Summary>Gives the address of one of the plugin's REST API routes, for a section file that sends its own requests.</Summary>
+
+**When it runs.** When a section file calls `A.restUrl`: `expo-live.js` and `review-event.js` do, for their own requests.
+
+**What goes in / what comes out.** A route's path, like `expo/me`. It hands back the full address from [`ciRestUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-ciRestUrl), with the site's REST address, `CI.rest`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.restUrl">
+  <Step lines="1">It passes `CI.rest` and the path on to `ciRestUrl`, which knows how to join them whether or not the site uses pretty addresses.</Step>
+</Walkthrough>
+
+**If you changed this.** Those sections' requests would go elsewhere.
+
+**Related.** Calls [`ciRestUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-ciRestUrl). Part of `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.upcoming" hash="daeb5d024d">
+<Summary>Hands a section file `upcoming`: the Events from today on, leaving out the Expo's entry.</Summary>
+
+**When it runs.** Each time a section file reads `A.upcoming`. `home.js` reads it for the home page's Events.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the list. When the page has no Events of its own and none of the samples is still to come, it is the last three samples.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.upcoming">
+  <Step lines="1">A getter, like the data above.</Step>
+</Walkthrough>
+
+**If you changed this.** The home page's Events would change.
+
+**Related.** Part of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE)'s `SEC_API`.
+</Function>

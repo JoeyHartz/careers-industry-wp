@@ -1,0 +1,60 @@
+---
+title: 07-accessibility.spec.js
+description: The accessibility spec. Sixteen of the site's main pages are checked against the WCAG 2 A and AA rules with axe-core, in the light theme and in the dark one, after each page has drawn itself and run its scroll effects.
+source: tests/e2e/specs/07-accessibility.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Code from '../../../../../../../components/Code.astro';
+
+## What this file is for
+
+Some visitors use a <Term k="screen-reader">screen reader</Term>, a keyboard instead of a mouse, or need strong contrast to read text. WCAG, the Web Content Accessibility Guidelines, is the published list of rules that keep a page usable for them, in levels A, AA and AAA. axe-core is a <Term k="library">library</Term> that checks a page against those rules; it is the engine behind the accessibility score in Lighthouse, Chrome's page checker.
+
+This <Term k="file">file</Term> makes two <Term k="end-to-end-test">end-to-end tests</Term>, one for each color theme. Each opens the main pages, lets them settle, runs axe-core on each, and fails with the list of every problem found.
+
+Its code is a <Term k="loop">loop</Term> that calls `test` twice, and each test is a <Term k="function">function</Term> with no name, so the source index lists no functions here. This page walks through the file.
+
+<Code file="tests/e2e/specs/07-accessibility.spec.js" />
+
+## Where it fits
+
+- It loads `watchQuiet` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchQuiet), which waits until a page has stopped changing.
+- It reads axe-core from the repository's own copy, installed by `npm` from [`package.json`](/codebase/checking-and-shipping/package/), which names it as a development tool.
+- The theme choice it sets is read by `site.js`, in [its theme and router part](/codebase/careers-industry/assets/js/site/theme-and-router/).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 1. It is one of the slower specs, about 70 seconds.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built.
+
+## What runs when the file loads
+
+1. `AXE` is the whole text of `axe.min.js`, read from the installed `axe-core` <Term k="folder">folder</Term>. It is put into each page later.
+2. `PAGES` lists sixteen addresses: the home page, Jobs, Events, Internship credit, Employers, Advising, Contact, Resume, Portfolio, Pathways, Sign In, and five pages of the [Expo](/domain-words/#expo) (Exhibitors, For partners, For students, Program and My Expo).
+3. The loop makes one test for `light` and one for `dark`.
+
+## Each test
+
+Its name is "main pages meet WCAG 2 AA" and the theme. It gives itself 150 seconds instead of the usual limit: sixteen pages, each drawn, scrolled and checked.
+
+1. Before any page's own scripts run, it saves the theme in the <Term k="browser">browser</Term>'s <Term k="local-storage">local storage</Term> under `ci-theme`, where the site keeps a visitor's light or dark choice. The value is saved as <Term k="json">JSON</Term> (`"dark"` with its quotes), the way the site's own `store` saves it.
+2. It starts `watchQuiet` once, before the first page.
+3. For each page:
+   - opens it and waits until it is quiet, for up to 1.2 seconds;
+   - scrolls down the page 700 pixels at a time, with a short pause at each step, then back to the top, so blocks that appear or fade as you scroll have done so; then waits for quiet again, up to 0.9 seconds;
+   - adds `AXE` to the page as a script and runs it with only the `wcag2a` and `wcag2aa` rules;
+   - for each problem, keeps the rule's name and up to three places on the page with axe's message, and adds them to `problems` with the page's address.
+4. `problems` must be empty. The list itself is the failure message, so a failed run says exactly which rule broke where.
+
+## What it proves
+
+It runs on the pages as they really draw: after `site.js` has drawn each one, in each theme, after the scroll effects. So it catches a dark theme color with too little contrast, a button with no name a screen reader can say, or a missing label on a form box, anywhere on those sixteen pages. Rules axe-core files under its own best practices, not under WCAG A or AA, are left out: a heading out of order is one of them, so this test doesn't catch it.
+
+It can only find what axe-core checks by itself. Whether the keyboard reaches every control in a sensible order, or whether a screen reader's reading makes sense, still needs a person.
+
+## If you changed this
+
+- **A new main page.** Add its address to `PAGES`. A page not listed is never checked here; spec 12 checks a page built from patterns the same way.
+- **A color in the theme.** If it fails contrast in one theme, the test for that theme fails, naming the rule `color-contrast` and where.
+- **The waits.** Checking before a page settles could judge a block mid-fade, whose color is still changing, and fail for no real problem.

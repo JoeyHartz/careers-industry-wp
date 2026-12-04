@@ -1,0 +1,256 @@
+{
+ "cic_fields": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "use_block_editor_for_post_type",
+    "note": "this file's anonymous function: a post type with fields gets the plain edit screen, not the block editor"
+   },
+   {
+    "kind": "hook",
+    "name": "add_meta_boxes",
+    "note": "this file's anonymous function, to find the fields of the Details box for the post type"
+   },
+   {
+    "kind": "hook",
+    "name": "save_post",
+    "note": "this file's anonymous function (priority 10), to know which fields to clean and store"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test-only `pp-set` route, to clean each field it is sent"
+   }
+  ],
+  "assumes": [
+   "PURE. It builds the same array on every call: post type => field key => { label, type, help?, options?, post_type?, major? }.",
+   "A field of type `note` is help text only: nothing registers, stores or cleans it."
+  ]
+ },
+ "cic_register_collections": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "priority 10"
+   }
+  ],
+  "calls": [
+   "cic_fields",
+   "cic_clean_field"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$wp_post_types",
+    "note": "registers `ci_portfolio`, `ci_pathway`, `ci_role` and `ci_industry`: private, with an admin screen under the menu `cic-content`, in the REST API, no address of their own"
+   },
+   {
+    "kind": "global",
+    "name": "$wp_taxonomies",
+    "note": "registers `ci_major` on the four post types, with tick boxes and an admin column"
+   },
+   {
+    "kind": "global",
+    "name": "$wp_meta_keys",
+    "note": "registers the post meta `ci_<field key>` of every field but `note`, single, `show_in_rest`, with `cic_clean_field` as its sanitize callback and `edit_post` as its auth check"
+   }
+  ],
+  "assumes": [
+   "The menu page `cic-content` that the post types sit under is added elsewhere (`admin-menu.php`).",
+   "The post types don't support `custom-fields`, so WordPress leaves the fields out of the REST API despite `show_in_rest`.",
+   "Every `update_post_meta` of a field's meta runs `cic_clean_field`: the edit screen's own `save_post` code cleans each value first, so there it is cleaned twice."
+  ]
+ },
+ "cic_render_field": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Details meta box (`cic_fields`)",
+    "note": "on the edit screen of a Student Portfolio, Pathway, Role Title or Industry: the box's anonymous callback calls it once per field"
+   }
+  ],
+  "calls": [
+   "cic_pick_options",
+   "careers-industry-core/inc/pathways.php#cic_pathway_name"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "ci_<field key>",
+    "note": "the field's stored value"
+   },
+   {
+    "kind": "post",
+    "name": "ci_industry",
+    "note": "a `relation` field: every published and draft entry of its post type, by title"
+   },
+   {
+    "kind": "post",
+    "name": "ci_pathway",
+    "note": "a `pick` field: through `cic_pick_options`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "one table row",
+    "note": "the label, the control for the field's type, and its help text"
+   }
+  ],
+  "assumes": [
+   "The caller has printed the nonce field and the opening `<table>`.",
+   "A `select` or `checks` field has `options`; a `pick` field has `post_type` and `major`; a `relation` field has `post_type`."
+  ]
+ },
+ "cic_pick_options": {
+  "calls": [
+   "careers-industry-core/inc/site-data.php#cic_majors_of"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_pathway",
+    "note": "the field's post type, published and draft, by order then title"
+   },
+   {
+    "kind": "other",
+    "name": "ci_major",
+    "note": "each entry's Major terms, through `cic_majors_of`"
+   }
+  ]
+ },
+ "cic_clean_field": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "save_post",
+    "note": "this file's anonymous function (priority 10), once per field, after the nonce and permission checks"
+   },
+   {
+    "kind": "filter",
+    "name": "sanitize_post_meta_ci_<field key>_for_<post type>",
+    "note": "the sanitize callback `cic_register_collections` gives each field's meta: every `update_post_meta` of it, from any code"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test-only `pp-set` route"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/site-data.php#cic_majors_of"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_pathway",
+    "note": "a `pick` value: the post it names, its type, status and Major terms"
+   }
+  ],
+  "assumes": [
+   "PURE for every type but `pick`.",
+   "`url` goes through WordPress's `esc_url_raw`, which keeps any protocol WordPress allows (not only http, https and mailto) and adds `http://` to an address without one."
+  ]
+ },
+ "cic_role_sync_majors": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "save_post",
+    "note": "this file's anonymous function, for a Role Title, after its fields are stored"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "ci_pathway_id"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_pathway_gd"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "ci_major",
+    "note": "replaces the Role Title's Major terms with the keys whose `ci_pathway_<key>` is above 0"
+   }
+  ],
+  "assumes": [
+   "A stored Pathway ID above 0 is enough: it does not check that the Pathway still exists or has that Major."
+  ]
+ },
+ "cic_is_collection_post": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "transition_post_status",
+    "note": "this file's anonymous function, when the old or the new status is `publish`"
+   },
+   {
+    "kind": "hook",
+    "name": "trashed_post",
+    "note": "this file's anonymous function"
+   },
+   {
+    "kind": "hook",
+    "name": "untrashed_post",
+    "note": "this file's anonymous function"
+   },
+   {
+    "kind": "hook",
+    "name": "deleted_post",
+    "note": "this file's anonymous function, given the deleted post when WordPress passes it"
+   }
+  ],
+  "calls": [
+   "cic_fields"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_portfolio, ci_pathway, ci_role, ci_industry, ci_org",
+    "note": "the post or ID it is given, for its post type"
+   }
+  ]
+ },
+ "cic_ensure_majors": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "priority 20, after the collections are registered"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_majors_v",
+    "note": "an md5 of the keys of `CIC_MAJORS`; when it matches, nothing else runs"
+   },
+   {
+    "kind": "other",
+    "name": "ci_major",
+    "note": "whether a term with each key as its slug exists"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "ci_major",
+    "note": "a term for each missing major: the name from `CIC_MAJORS`, the key as its slug"
+   },
+   {
+    "kind": "option",
+    "name": "cic_majors_v",
+    "note": "autoloaded"
+   }
+  ],
+  "assumes": [
+   "It never sets a major's degree or summary: `cic_seed_majors` in `seed.php` does that.",
+   "The `delete_ci_major` code in this file deletes `cic_majors_v`, so a deleted major is made again on the next request."
+  ]
+ }
+}

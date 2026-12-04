@@ -1,0 +1,161 @@
+---
+title: Calendar invites
+description: The fourth part of advising.php. Making text safe for a calendar file, cutting long lines, who an invite comes from, and the invite an advising appointment sends.
+source: careers-industry-core/inc/advising.php
+sidebar:
+  label: Calendar invites
+  order: 4
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+When the adviser confirms a request, both people get an <Term k="email">email</Term> with a <Term k="calendar-file">calendar file</Term> attached. Outlook, Google Calendar and Apple Calendar read the file and show Accept and Decline buttons. The file is plain text, one property per line, like `DTSTART:20261201T150000Z` (the start, in UTC) or `SUMMARY:Career advising: Ada Student + …`.
+
+This part of [`advising.php`](/codebase/careers-industry-core/inc/advising/) writes that file:
+
+- **Three small helpers** keep the text safe. A name or a note with a line break in it could otherwise start a new property of its own, like a second attendee. [`cic_ics_escape`](#fn-cic_ics_escape) makes text safe, [`cic_ics_param`](#fn-cic_ics_param) makes a name safe, and [`cic_ics_fold`](#fn-cic_ics_fold) cuts lines that are too long.
+- **Who the invite comes from**: [`cic_adv_org`](#fn-cic_adv_org) and [`cic_adv_self`](#fn-cic_adv_self).
+- **The invite itself**: [`cic_adv_ics`](#fn-cic_adv_ics).
+
+A calendar file can do three things, named by its `METHOD` line. `REQUEST` is an invitation to accept. `CANCEL` takes a cancelled appointment out of the calendar. `PUBLISH` is an entry to add, with nobody to answer. The file uses all three.
+
+## Where it fits
+
+- [`cic_adv_mail_confirmed`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_confirmed) attaches a `REQUEST`, and for an adviser who organizes their own invites a `PUBLISH` copy. [`cic_adv_mail_cancelled`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_cancelled) attaches a `CANCEL`. The Send me a test invite button on the [Advising screen](/codebase/careers-industry-core/inc/advising/admin-screen/) sends a `REQUEST` with made-up details.
+- `cic_mail`, in `careers-industry-core/inc/helpers.php`, puts the file in the email twice: as an invitation part Outlook understands, and as an attached `invite.ics`.
+- Every other calendar file on the site borrows the three helpers: Portfolio reviews' invites in [`cic_rev_ics`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics), the [Site calendar](/domain-words/#site-calendar) in [`cic_event_cal_entry`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_entry) and [`cic_event_cal_text`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_text), and the [Expo](/domain-words/#expo)'s files in [`cic_expo_ics`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_ics) and [`cic_expo_my_ics`](/codebase/careers-industry-core/inc/expo/myexpo/calendar-file/#fn-cic_expo_my_ics).
+
+## Before reading this
+
+Read [Requests](/codebase/careers-industry-core/inc/advising/requests/) for what a request holds. [Strings and arrays in PHP](/learn/03-php-basics/02-strings-and-arrays/) covers the text handling this page builds on, and the code below also uses <Term k="regular-expression">regular expressions</Term>.
+
+## Functions
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_ics_escape" hash="aff3f3aa50">
+<Summary>Makes text safe to put after a property's colon in a calendar file: line breaks become the two characters `\n`, and the characters that mean something in the file get a backslash in front.</Summary>
+
+**When it runs.** For the title, place and description of every calendar file the site writes, here and in the files listed above.
+
+**What goes in / what comes out.** Any text. It hands back the safe text. It reads nothing else, so it is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_ics_escape">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Every kind of line break (`\r\n`, `\r` alone, `\n`) becomes one `\n`. A lone `\r` counts too, so it can't start a new property either.</Step>
+  <Step lines="3">Other invisible control characters are removed.</Step>
+  <Step lines="4-5">Backslash, semicolon and comma get a backslash in front, and each line break becomes the two characters `\` and `n`, which a calendar app shows as a new line.</Step>
+</Walkthrough>
+
+**If you changed this.** Every calendar file on the site depends on it. If a line break got through, someone could put a line like `ATTENDEE:` in their name and add a guest to the adviser's invite. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) tests it: the text `a`, a carriage return, `ATTENDEE:x;y,z\w`, a line break, `q` and a control character comes out as `a\nATTENDEE:x\;y\,z\\w\nq`, with no real line break left.
+
+**Related.** Called by [`cic_adv_ics`](#fn-cic_adv_ics) and the calendar files listed under "Where it fits".
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_ics_param" hash="254ce34454">
+<Summary>Makes a name safe to put inside a property's settings, as in `CN="Ada Student"`. There, text is put in double quotes instead of escaped.</Summary>
+
+**When it runs.** For the organizer's and each attendee's name in every invite the site writes.
+
+**What goes in / what comes out.** The name. It hands back the name in double quotes. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_ics_param">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">A double quote inside the name becomes a single one, so it can't close the quotes early. Line breaks become spaces. Then the whole name goes inside double quotes.</Step>
+</Walkthrough>
+
+**If you changed this.** A name with a quote or a line break could break the line or add a property. `dev/checks.php` tests it through Portfolio reviews' invite: a [Reviewer](/domain-words/#reviewer) named with a line break and `ATTENDEE:evil` still gives exactly two `ATTENDEE` lines.
+
+**Related.** Called by [`cic_adv_ics`](#fn-cic_adv_ics), [`cic_rev_ics`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics) and [`cic_expo_ics`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_ics).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_ics_fold" hash="369fba3ace">
+<Summary>Cuts a line longer than 74 bytes into pieces, each new piece on its own line starting with a space. Calendar files require it, and an app joins the pieces back.</Summary>
+
+**When it runs.** On every line of every calendar file the site writes, right before the lines are joined.
+
+**What goes in / what comes out.** One line. It hands back the line, with `\r\n` and a space at each cut. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_ics_fold">
+  <Step lines="1-2">The function's name, and empty text to build.</Step>
+  <Step lines="3">While what is left is longer than 74 bytes…</Step>
+  <Step lines="4-6">…it plans to cut at byte 74, but steps back while that byte is the middle of a letter. In UTF-8, the <Term k="encoding">encoding</Term> the site uses, a letter like `é` takes more than one byte, and its later bytes all start with the bits `10`. `& 0xC0` keeps the first two bits of the byte, and `0x80` is `10` followed by zeros, so the test asks "is this a later byte?".</Step>
+  <Step lines="7-8">It adds the piece, a line break and a space, and goes on with the rest.</Step>
+  <Step lines="9-10">It adds the last piece and hands back the whole.</Step>
+</Walkthrough>
+
+**If you changed this.** Long descriptions would be refused by strict calendar apps, or a letter could be cut in two. Notice what happens if the 74 bytes after the first are all "later" bytes, which only text that isn't real UTF-8 can have: `$cut` falls to 0, nothing is cut, and the loop never ends. The function doesn't guard against this itself. `careers-industry-core/inc/events/calendar.php` cleans its text first for this reason, as a comment there says, and this file's invites are built from fields WordPress cleaned when they were saved. `dev/checks.php` tests it through the Site calendar's checks and Portfolio reviews' invite.
+
+**Related.** Called by [`cic_adv_ics`](#fn-cic_adv_ics) and the calendar files listed under "Where it fits".
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_org" hash="49bba54f91">
+<Summary>Works out the organizer named in the invite: the address and name in Settings › Advising › Invites come from, or if empty, Settings › Email › Emails come from, or last, the adviser.</Summary>
+
+**When it runs.** When an invite is written, through [`cic_adv_ics`](#fn-cic_adv_ics) and [`cic_adv_self`](#fn-cic_adv_self), and at the top of the Advising screen, which shows it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array with an `email` and a `name`.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_org">
+  <Step lines="1-3">The function's name, the advising settings, and the site's email settings, the option `cic_mail_from`.</Step>
+  <Step lines="4-8">Each part takes the first value that isn't empty. `?:` falls through to the next one when the left side is empty. The address ends at the adviser's own (`notify`), and the name at the adviser's name.</Step>
+</Walkthrough>
+
+**If you changed this.** The organizer in every new invite would change, and with it whether the adviser counts as the organizer ([`cic_adv_self`](#fn-cic_adv_self)). Notice what this does not change: the email's own From address. `cic_mail` takes that from Settings › Email only, so when Settings › Advising names a different address, the invite's organizer and the email's sender differ.
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts). Called by [`cic_adv_self`](#fn-cic_adv_self), [`cic_adv_ics`](#fn-cic_adv_ics) and [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_self" hash="8f0eb79bbf">
+<Summary>Says whether the adviser is also the organizer: the organizer's address is the adviser's own.</Summary>
+
+**When it runs.** When an invite is written and when the confirmed or cancelled emails choose which email the adviser gets.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_self">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">It compares the organizer's address with the adviser's, ignoring capital letters.</Step>
+</Walkthrough>
+
+**If you changed this.** It decides which of two paths the adviser's emails take. An organizer can't be invited to their own appointment reliably in Outlook, so when this is `true` the adviser gets an "add to calendar" copy instead of an invitation, and on a cancellation a "delete it from your calendar" email instead of a cancellation file.
+
+**Related.** Uses [`cic_adv_org`](#fn-cic_adv_org) and [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts). Called by [`cic_adv_ics`](#fn-cic_adv_ics), [`cic_adv_mail_confirmed`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_confirmed), [`cic_adv_mail_cancelled`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_cancelled) and [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_ics" hash="fb4cf7e82d">
+<Summary>Writes the calendar file for one appointment: an invitation, a cancellation, or the adviser's own copy to add.</Summary>
+
+**When it runs.** When a request is confirmed, when a confirmed one is cancelled, and when staff press Send me a test invite.
+
+**What goes in / what comes out.** The request, and the `METHOD`: `REQUEST` (the default), `CANCEL` or `PUBLISH`. It hands back the whole file as text, with `\r\n` after every line, as calendar files require.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_ics">
+  <Step lines="1">The function's name and its two arguments.</Step>
+  <Step lines="2-4">The settings, and the organizer from [`cic_adv_org`](#fn-cic_adv_org).</Step>
+  <Step lines="5">The site's own domain name, for the entry's ID. `?:` uses `careers.local` if it can't be read.</Step>
+  <Step lines="6-7">The format in words, and where: the video link (or "Video call link to follow" if none is set) for virtual, the room for in person.</Step>
+  <Step lines="8-9">Whether it is a meeting, and the word for it: "Meeting" or "Career advising".</Step>
+  <Step lines="10">Who it is with. A meeting names the person, their address and their organization. Career advising names the student, their address, major and year. `{$r['name']}` inside double quotes puts the value into the text.</Step>
+  <Step lines="11">The description: what, with whom, the topic and format, the notes if any, and the video link for a virtual appointment.</Step>
+  <Step lines="12">`$u` turns a timestamp into the file's UTC form, like `20261201T150000Z`.</Step>
+  <Step lines="13-19">The file's opening lines and the `METHOD`, then the start of the entry.</Step>
+  <Step lines="20-24">The entry's ID, which stays the same for the life of the request, so a cancellation finds the invite it cancels; its `SEQUENCE` number; the time it was written; its start and end.</Step>
+  <Step lines="25-27">The title, place and description, each made safe by [`cic_ics_escape`](#fn-cic_ics_escape).</Step>
+  <Step lines="28-29">The organizer, its name made safe by [`cic_ics_param`](#fn-cic_ics_param). `@@ATTENDEES@@` holds the place where the attendees go.</Step>
+  <Step lines="30-31">`CANCELLED` for a cancellation, `CONFIRMED` otherwise. `OPAQUE` means the time shows as busy.</Step>
+  <Step lines="32-39">A reminder 30 minutes before, and the closing lines.</Step>
+  <Step lines="40">An empty list of attendees.</Step>
+  <Step lines="41-46">Not for a `PUBLISH` copy, which has nobody to answer. The adviser is an attendee only when someone else organizes. The person who booked is always one. Both are asked to reply.</Step>
+  <Step lines="47-48">It finds the `@@ATTENDEES@@` line and swaps it for the attendee lines, which may be none.</Step>
+  <Step lines="49-50">Each line goes through [`cic_ics_fold`](#fn-cic_ics_fold), and they are joined with `\r\n`.</Step>
+</Walkthrough>
+
+**If you changed this.** Invites already sent stay as they were in people's calendars. A cancellation must use the same ID as the invite, so changing how the ID is made would leave cancelled appointments in calendars. The cancellation adds 1 to `seq` before calling this, so calendar apps treat it as newer than the invite.
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), [`cic_adv_org`](#fn-cic_adv_org), [`cic_adv_is_meeting`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_is_meeting), [`cic_ics_escape`](#fn-cic_ics_escape), [`cic_ics_param`](#fn-cic_ics_param), [`cic_adv_self`](#fn-cic_adv_self) and [`cic_ics_fold`](#fn-cic_ics_fold). Called by [`cic_adv_mail_confirmed`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_confirmed), [`cic_adv_mail_cancelled`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_cancelled) and the Send me a test invite button.
+</Function>

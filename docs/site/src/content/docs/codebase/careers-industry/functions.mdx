@@ -1,0 +1,91 @@
+---
+title: functions.php
+description: The theme's start file. WordPress runs it on every request; it sets three constants, loads the theme's PHP files from inc/ in a fixed order, and signs the theme up for updates from GitHub.
+source: careers-industry/functions.php
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+
+## What this file is for
+
+Every <Term k="theme">theme</Term> may have a <Term k="file">file</Term> named `functions.php`, and <Term k="wordpress">WordPress</Term> runs it on every <Term k="request">request</Term> while the theme is in use: each page a visitor opens, each <Term k="dashboard">dashboard</Term> screen, each call to the <Term k="rest-api">REST API</Term>. It is the theme's front door.
+
+This one is short on purpose. It holds no <Term k="function">functions</Term> of its own, so this page has no Functions section. It sets three names the rest of the theme uses, loads the theme's <Term k="php">PHP</Term> files from `inc/`, and signs the theme up for updates.
+
+## Where it fits
+
+Choose Next to follow one request from the start.
+
+<Flow title="How the theme starts on each request">
+  <Stage label="Ask" who="browser">A <Term k="browser">browser</Term> asks the <Term k="server">server</Term> for a page.</Stage>
+  <Stage label="Plugins" who="wordpress">WordPress starts and loads the turned-on <Term k="plugin">plugins</Term> first. The Careers & Industry Core plugin defines its functions, like `cic_event_view`.</Stage>
+  <Stage label="functions.php" who="theme">WordPress then runs this file. It loads each file in `inc/`, which defines the theme's functions and joins them to WordPress's <Term k="hook">hooks</Term>. Nothing is drawn yet.</Stage>
+  <Stage label="Hooks" who="wordpress">WordPress carries on and runs each hook in turn: `after_setup_theme`, `init`, `wp_enqueue_scripts`, `wp_head` and the rest. At each one, the theme's code that waits there runs.</Stage>
+  <Stage label="Page" who="theme">WordPress picks a <Term k="template">template</Term> and draws its <Term k="block">blocks</Term>: the header, the page's main area and the footer, each drawn by the theme's code.</Stage>
+</Flow>
+
+Because the plugin loads first, the theme can always ask whether the plugin is there with `function_exists( 'cic_…' )`, and keep working without it.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains themes, plugins and hooks, and [Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/) shows where the theme's folder is. The [theme overview](/codebase/careers-industry/) says what each of its folders holds, and [the inc folder](/codebase/careers-industry/inc/) what each file there does.
+
+## The file, line by line
+
+<Code file="careers-industry/functions.php" />
+
+- **The comment at the top** says what the theme is: the design, the templates and the page sections. The facts (jobs, Events, advising and the collections) come from the plugin.
+- **`if ( ! defined( 'ABSPATH' ) )`** stops the file at once unless WordPress loaded it. WordPress sets `ABSPATH`, so someone who opens the file's address directly gets nothing. Every PHP file in `inc/` starts with a check like it.
+- **Three <Term k="constant">constants</Term>**, names given a value once:
+  - `CI_THEME_VERSION`, the theme's version. [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset) adds it to each stylesheet's and script's address, so browsers fetch new copies after an update. Page snapshots and some saved lists compare it to know when they are out of date, and the `init` function in [`inc/pages.php`](/codebase/careers-industry/inc/pages/) uses it to make new pages once per version.
+  - `CI_THEME_DIR`, the theme's <Term k="folder">folder</Term> on the server, ending in `/`. Used to load and read files.
+  - `CI_THEME_URI`, the theme's address on the web, ending in `/`. Used to link to its files.
+- **The `require_once` lines**, one per file in `inc/`, in the order below. `require_once` runs a file, stops the whole site with an error if it is missing, and never runs the same file twice.
+- **The last line** signs the theme up for updates: `CI_GitHub_Updater::register` (in `inc/updater.php`, loaded on the line before) is told it is the `theme` whose files live in this folder, which file to download from each release (`careers-industry.zip`), its current version as `style.css` gives it, and its name.
+
+In the <Term k="repository">repository</Term>, `CI_THEME_VERSION` and the `Version` in [`style.css`](/codebase/careers-industry/style/) both say `1.5.1`. They are placeholders. The real version is in the [`VERSION`](/codebase/checking-and-shipping/version/) file at the top of the repository, and the release workflow ([`.github/workflows/release.yml`](/codebase/checking-and-shipping/github/workflows/release/)) writes it into both lines before it builds `careers-industry.zip`. The `sed` lines it uses search for `define( 'CI_THEME_VERSION', '…' )` written exactly as it is here, so that line's spacing matters.
+
+## The files it loads, in order
+
+Each `inc/` file has one job. The [inc folder overview](/codebase/careers-industry/inc/) says more about how they connect.
+
+| Order | File | Its job |
+|---|---|---|
+| 1 | [`pages.php`](/codebase/careers-industry/inc/pages/) | The list of the site's pages, their addresses, which one is shown, and making them. |
+| 2 | [`site-text.php`](/codebase/careers-industry/inc/site-text-php/) | The site's wording: the defaults and cleaning, and the Site messages screen. |
+| 3 | [`menus.php`](/codebase/careers-industry/inc/menus/) | The header, footer and Expo menus from Appearance › Menus. |
+| 4 | [`sections.php`](/codebase/careers-industry/inc/sections/) | The section blocks pages are made of, and the editor's side of them. |
+| 5 | [`snippet.php`](/codebase/careers-industry/inc/snippet/) | Each page's Search snippet. |
+| 6 | [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) | The design system in the block editor: block styles, motion options, patterns' category. |
+| 7 | [`shared-text.php`](/codebase/careers-industry/inc/shared-text/) | Wording one page owns and other pages show. |
+| 8 | [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/) | The portfolio guide's example page layouts. |
+| 9 | [`chrome.php`](/codebase/careers-industry/inc/chrome/) | The header's and footer's HTML. |
+| 10 | [`parts.php`](/codebase/careers-industry/inc/parts/) | The header and footer as template parts, their wording, and the overlays. |
+| 11 | [`convert.php`](/codebase/careers-industry/inc/convert/) | Turning a page of sections into ordinary blocks. |
+| 12 | [`convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) | The converter's writers for the sections that are wording and layout. |
+| 13 | [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) | The converter's writers for sections with a live part. |
+| 14 | [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/) | The converter's writers for the animated and drawn sections. |
+| 15 | [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) | The blocks of the [Expo](/domain-words/#expo)'s pages. |
+| 16 | [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/) | A pattern for every section. |
+| 17 | [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/) | The Appearance › Convert pages screen. |
+| 18 | [`blocks.php`](/codebase/careers-industry/inc/blocks/) | The theme's own blocks, and the page's main area. |
+| 19 | [`event-page.php`](/codebase/careers-industry/inc/event-page/) | An [Event](/domain-words/#event)'s own page. |
+| 20 | [`pathway-page.php`](/codebase/careers-industry/inc/pathway-page/) | A [Pathway](/domain-words/#pathway)'s or an [Industry](/domain-words/#industry)'s own page. |
+| 21 | [`setup.php`](/codebase/careers-industry/inc/setup/) | Styles, fonts, scripts, `window.CI`, the page's description. |
+| 22 | [`snapshot.php`](/codebase/careers-industry/inc/snapshot/) | Page snapshots: each page's content saved as HTML for search engines. |
+| 23 | [`updater.php`](/codebase/careers-industry/inc/updater/) | Updates from GitHub. The same file is in the plugin. |
+
+Does the order matter? Very little. Every file only defines functions and constants (and, in `updater.php`, a class) and joins functions to hooks: none of them calls another file's function while it is loading. The calls happen later, at the hooks, by which time every file is loaded. Two things do depend on it:
+
+- The last line needs `updater.php` loaded before it, since it calls the updater's class right away.
+- Two functions joined to the same hook with the same priority run in the order they were joined, so in the order of these lines. For example, both `inc/setup.php` and `inc/block-styles.php` add stylesheets at `wp_enqueue_scripts`. Each file names the stylesheets its own must come after, so most of the time the order on the page doesn't depend on it.
+
+## If you changed this
+
+- **A file left out** would take its feature away, along with any function other files call from it. A call to a missing function stops the page with a fatal error, unless the caller first asks `function_exists`.
+- **A new file in `inc/`** does nothing until a `require_once` line here loads it.
+- **The version constant** is overwritten by each release, so change `VERSION` instead.
+- **Renaming a constant** breaks every file that uses it. The end-to-end tests run the theme in a real WordPress, through this file, so they would show it.

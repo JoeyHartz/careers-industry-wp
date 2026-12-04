@@ -1,0 +1,155 @@
+---
+title: The Wording panel
+description: The third part of editor.js. Which wording a section uses, how a field is found by its words, and the cards of a section's Wording panel in the side panel, with their filter box.
+source: careers-industry/assets/js/editor.js
+sidebar:
+  label: The Wording panel
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Not every piece of a section's wording can be clicked on the page. Some of it is a list, some is a link's address, some shows only when there is nothing to show (like "No events this week"). So every section block has a **Wording** panel in the <Term k="block-editor">block editor</Term>'s side panel. It holds one card per piece of wording the section uses, each with the right form fields, and an **Original** button on any card the block has changed.
+
+This part of [`editor.js`](/codebase/careers-industry/assets/js/editor/) works out which wording belongs to a section and builds those cards. A section with six fields or more also gets a filter box above its cards.
+
+## Where it fits
+
+- [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit) asks [`keysFor`](#fn-keysFor) for the section's fields and draws [`FieldsPanel`](#fn-FieldsPanel) in its Wording panel. It hands the panel its own `set`, `reset` and `bump`.
+- The fields inside each card come from [`field-editor.js`](/codebase/careers-industry/assets/js/field-editor/), through `window.CIFields`.
+- The **Find wording** panel, at the end of the file ([Page panels, snapshots and the blocks](/codebase/careers-industry/assets/js/editor/panels-and-blocks/)), uses [`keysFor`](#fn-keysFor) and [`fieldText`](#fn-fieldText) to search every section on the page.
+- Which wording keys a section uses comes from `SEC_KEYS` in [`site.js`](/codebase/careers-industry/assets/js/site/editor/), handed over as `META.keys`.
+
+## Before reading this
+
+Read [Setup and the site's code](/codebase/careers-industry/assets/js/editor/setup/). [`field-editor.js`](/codebase/careers-industry/assets/js/field-editor/) explains how the fields are built.
+
+A wording key has two parts joined by `|`: the group, then the label. `Events|Heading` is the Events group's Heading. The card shows only the label.
+
+## What runs when the file loads
+
+One list is set before these <Term k="function">functions</Term>: `PG_PAGE_KEYS`, the parts of a portfolio example that show only on its example pages (like `hero`, `tools` and `reflect`). Since version 1.14.0 they are edited in the portfolio layout editor, so the Wording panel hides them. The list holds `tiles` twice, which does no harm.
+
+## Functions
+
+<Function file="careers-industry/assets/js/editor.js" name="keysFor" hash="69322cacee">
+<Summary>Lists the wording fields a section uses, from the beginnings of keys `site.js` says it reads.</Summary>
+
+**When it runs.** When a section block draws its Wording panel ([`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit)), and when **Find wording** searches the page.
+
+**What goes in / what comes out.** A section's ID. It hands back the fields from `CI_ED.fields` whose keys match, in the order of that list.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="keysFor">
+  <Step lines="1">The name and the section's ID.</Step>
+  <Step lines="2">`pre`, the beginnings of keys the section uses, from `META.keys`, or none.</Step>
+  <Step lines="3-4">Keeps every field whose key starts with one of them. A beginning that ends in `=` means that key exactly, and `-` or an empty one matches nothing.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A section's Wording panel would show more or fewer cards, and **Find wording** would find more or less.
+
+**Related.** Used by [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit) and the **Find wording** panel.
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="fieldText" hash="a1fa1a4637">
+<Summary>Makes the text a field is found by: its label and its words, in lowercase, with tags and list punctuation taken out.</Summary>
+
+**When it runs.** When a Wording panel card is built (it goes on the card for the filter box), and when **Find wording** checks each field.
+
+**What goes in / what comes out.** `f`, the field, and `v`, its value now. It hands back lowercase text.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="fieldText">
+  <Step lines="1">The label (the key after `|`), a space, and the value: text as it is, anything else written as <Term k="json">JSON</Term>. Tags and the characters `[ ] { } "` become spaces, and everything is made lowercase.</Step>
+</Walkthrough>
+
+**If you changed this.** The filter box and **Find wording** would match differently. [`tests/e2e/specs/09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) searches for "graduate" on the Credit page in both.
+
+**Related.** Used by [`FieldsCards`](#fn-FieldsCards) and the **Find wording** panel.
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="FieldsPanel" hash="6526f84afe">
+<Summary>The Wording panel's content: the cards, and, for a section with six fields or more, a filter box that hides the cards that don't match.</Summary>
+
+**When it runs.** Each time a section block's side panel draws its Wording panel, for a section that has fields.
+
+**What goes in / what comes out.** `props`: the fields, the block's wording `t`, and the block's `set`, `reset`, `tick` and `bump`. It hands back what to draw.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="FieldsPanel">
+  <Step lines="1-2">The name. `ref` will point at the list of cards, and `q` is what is typed in the filter box, kept as React <Term k="state">state</Term>.</Step>
+  <Step lines="3-8">After every drawing, each card is hidden when the filter has text and the card's `data-q` (from [`fieldText`](#fn-fieldText)) doesn't contain it. Hiding a card doesn't build it again, so nothing typed in it is lost.</Step>
+  <Step lines="9">The empty list the cards go in.</Step>
+  <Step lines="10">Fewer than six fields: only the cards, from [`FieldsCards`](#fn-FieldsCards).</Step>
+  <Step lines="11-14">Otherwise a search box, "Filter 12 fields…" (with the real count), above the cards.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would find wording in long sections differently. `tests/e2e/specs/09-editing.spec.js` checks that the filter shows some cards and hides others.
+
+**Related.** Draws [`FieldsCards`](#fn-FieldsCards). Drawn by [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="FieldsCards" hash="d80836e221">
+<Summary>Builds one card per wording field: its label, an **Original** button when the block has changed it, its hint, where else it shows, and its form fields.</Summary>
+
+**When it runs.** Drawn by [`FieldsPanel`](#fn-FieldsPanel). Its cards are built again when the block's wording, the number of fields or `tick` changes, but not while staff are typing in one of them.
+
+**What goes in / what comes out.** `o`: the empty list from `FieldsPanel` (`list` and `refB`), its `props`, and the wording `t`. It hands back the list, which it fills.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="FieldsCards">
+  <Step lines="1-2">The name and what it was given.</Step>
+  <Step lines="3-4">React's `useEffect` runs after drawing. If the list isn't there, or staff are in one of its fields (the focus is inside it), it stops, so typing isn't cut off.</Step>
+  <Step lines="5-7">Empties the list, then makes a card for each field.</Step>
+  <Step lines="8-13">Wording shown here from another page gets a card that says so: "Shared with the … page, and edited there so both stay the same.", with that page's name, and, when that page exists, an "Edit it on …" link that opens its editor in a new tab. There are no fields.</Step>
+  <Step lines="14-16">`has` is whether the block has its own value for the field. The card's heading is the field's label.</Step>
+  <Step lines="17">When it has, the heading gets an **Original** button ("Go back to the theme’s wording"), which runs [`b.onclick`](#fn-FieldsCards-b-onclick).</Step>
+  <Step lines="18-20">A hint that is a sentence goes under the heading. Wording this page shares with others gets "Also shown on: …. Changes here show there too."</Step>
+  <Step lines="21">`v`, a copy of the block's value or the default.</Step>
+  <Step lines="22">[`redraw`](#fn-FieldsCards-redraw), which the fields call when a list changes.</Step>
+  <Step lines="23-24">The labels for the value's parts, from the hint. A portfolio design type's example also hides the parts only its example pages show (`PG_PAGE_KEYS`), and labels its process steps with `-` for the two parts the layout editor handles.</Step>
+  <Step lines="25">The fields, from `CIFields.editor`. Each change calls the block's `set` with the key and the whole new value.</Step>
+  <Step lines="26-28">Stores the card's search text in `data-q` and adds the card.</Step>
+  <Step lines="29">When to build the cards again: the wording, the number of fields, or `tick`.</Step>
+  <Step lines="30-31">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Every section's Wording panel would change. The cards only change the block's `t`, so visitors see a change to the wording only once staff update the page. Each change hands `set` the same object the fields keep changing in place, rather than a copy (see the code notes).
+
+**Related.** Uses [`clone`](/codebase/careers-industry/assets/js/editor/setup/#fn-clone), [`fieldText`](#fn-fieldText), and [`partsLabels`](/codebase/careers-industry/assets/js/field-editor/#fn-partsLabels) and [`editor`](/codebase/careers-industry/assets/js/field-editor/#fn-editor) from `field-editor.js`. Each change goes to [`SectionEdit.set`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit-set).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="FieldsCards.b.onclick" hash="53b2a81295">
+<Summary>Puts one field back to the theme's own wording, by removing the block's value for it.</Summary>
+
+**When it runs.** When staff press **Original** on a card in the Wording panel.
+
+**What goes in / what comes out.** Nothing goes in. It calls the block's `reset` with the field's key.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="FieldsCards.b.onclick">
+  <Step lines="1">Runs `props.reset(f.k)`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would have no quick way back to the theme's wording. The field then follows the theme's default, which changes when the theme does.
+
+**Related.** Calls [`SectionEdit.reset`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit-reset).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="FieldsCards.redraw" hash="5f5eb70518">
+<Summary>Builds the cards again after a list in one of them changed: it empties the list, then asks the block to draw again.</Summary>
+
+**When it runs.** When staff move, add or remove an item in a list inside a card. The fields from `field-editor.js` call it.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="FieldsCards.redraw">
+  <Step lines="1">Empties the list, so the focus is no longer inside it, then calls the block's `bump`. That changes `tick`, and the cards are built again.</Step>
+</Walkthrough>
+
+**If you changed this.** Without emptying the list first, the button staff pressed would still hold the focus, and the cards would not be built again.
+
+**Related.** Calls [`SectionEdit.bump`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit-bump).
+</Function>

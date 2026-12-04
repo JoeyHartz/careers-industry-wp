@@ -1,0 +1,356 @@
+---
+title: The loader and the small modules
+description: The first part of qr.js. The tiny loader that runs each module of the QR code library once, and the small modules it starts with - the text as bytes, the list of bits, the names of the levels, masks and modes, and the arithmetic tables.
+source: careers-industry/assets/js/qr.js
+sidebar:
+  label: Loader and small modules
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`qr.js`](/codebase/careers-industry/assets/js/qr/), the <Term k="file">file</Term> that makes QR codes in the <Term k="browser">browser</Term>. It holds:
+
+- **The loader**, [`R`](#fn-R), which runs each <Term k="module">module</Term> of the <Term k="library">library</Term> the first time something asks for it.
+- **Six small modules.** `QR8bitByte` holds the text and writes it out as bytes. `QRBitBuffer` is a growing list of <Term k="bit">bits</Term>. `QRErrorCorrectLevel`, `QRMaskPattern` and `QRMode` are lists of names for numbers. `QRMath` holds two tables for the special arithmetic error correction uses.
+
+## Where it fits
+
+The library came as ten separate files, written for Node.js, a way to run <Term k="javascript">JavaScript</Term> outside a browser. In Node.js, each file has its own `module.exports` (what it shares) and asks for another file with `require('./Name')`.
+
+This file keeps that shape. Each module is put in the <Term k="object">object</Term> `M` under its name, as a pair: `m`, which holds its `exports`, and `fn`, a <Term k="function">function</Term> holding the module's code. In the source index every one of those functions is called `fn`, so they are told apart by number: `fn` is `QR8bitByte`, `fn~2` is `QRBitBuffer`, up to `fn~10` for `index`. A function written inside one of them is named after it too, like `fn.write`.
+
+`R` plays the part of `require`. It is handed to each module's code under that name, so the library's own lines didn't need to change.
+
+## Before reading this
+
+Read [About qr.js](/codebase/careers-industry/assets/js/qr/) first, for the whole file and the words for the parts of a QR code. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+Much of this part works on single bits. JavaScript has signs for that, and you will meet these:
+
+- `a >>> n` moves the bits of `a` to the right by `n` places, dropping the ones that fall off the end. `a << n` moves them left.
+- `a & 1` keeps only the last bit, so it is 1 when `a` is odd and 0 when it is even.
+- `a | b` sets every bit that is set in either one. `a ^ b` (called XOR) sets every bit that is set in exactly one of them.
+
+## Functions
+
+<Function file="careers-industry/assets/js/qr.js" name="R" hash="f284b5f9b8">
+<Summary>The loader. Given a module's name, it runs that module's code the first time, and hands back what the module shares.</Summary>
+
+**When it runs.** As the file loads. The line before `window.CIQR` asks it for `index` and `QRErrorCorrectLevel`, and each module asks it, under the name `require`, for the modules it needs. So every module is asked for while the file loads, and none is asked for after.
+
+**What goes in / what comes out.** A name, like `'./QRMode'`. It hands back that module's `exports`: for `QRMode`, an object of four numbers.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="R">
+  <Step lines="1">This one line does three things. First it opens the <Term k="anonymous-function">anonymous function</Term> that wraps the whole file, and makes `M`, an empty object that will hold the modules. Then `R` takes the name and cuts off `./` and `.js`, so `'./QRMode'` becomes `QRMode`. If that module isn't marked `done`, it marks it, then calls its `fn` with three things: the module's `m` (as `module`), its `exports`, and `R` itself (as `require`). Last, it hands back `M[n].m.exports`, which the module's code may have replaced.</Step>
+</Walkthrough>
+
+**If you changed this.** Every QR code on the site depends on it. If it ran a module each time it was asked, each module would build its tables and <Term k="constructor-function">constructors</Term> again. A name that isn't in `M` makes it fail with a `TypeError`, and the file would stop before it puts `window.CIQR` on the page. Then the authenticator steps on the Sign In page and the Security tab would show no QR code, and the portfolio guide's QR blocks would show their drawn placeholder. Nothing checks it automatically: open the Security tab and start a switch to an authenticator app to see a code.
+
+**Related.** It runs [`fn`](#fn-fn), [`fn~2`](#fn-fn~2), [`fn~3`](#fn-fn~3), [`fn~4`](#fn-fn~4), [`fn~5`](#fn-fn~5), [`fn~6`](#fn-fn~6), [`fn~7`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn~7), [`fn~8`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn~8), [`fn~9`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn~9) and [`fn~10`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn~10).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn" hash="25fb2248c4">
+<Summary>The module `QR8bitByte`: the text to put in a QR code, and how to write it out as bytes.</Summary>
+
+**When it runs.** Once, when [`fn~10`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn~10) (the module `index`) asks [`R`](#fn-R) for it while the file loads.
+
+**What goes in / what comes out.** `R` hands it `module`, `exports` and `require`. It hands back nothing, but it sets `module.exports` to the constructor [`QR8bitByte`](#fn-fn-QR8bitByte).
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn">
+  <Step lines="1">Puts the module in `M` under `QR8bitByte`: an empty `exports`, and its code as the function `fn`.</Step>
+  <Step lines="2-3">Asks for `QRMode`, the list of ways a QR code can store text.</Step>
+  <Step lines="4-8">The constructor [`QR8bitByte`](#fn-fn-QR8bitByte), explained below.</Step>
+  <Step lines="9-21">`QR8bitByte.prototype` holds the functions every object made with `QR8bitByte` shares: [`getLength`](#fn-fn-getLength) and [`write`](#fn-fn-write), explained below.</Step>
+  <Step lines="22-25">Shares the constructor, so `require('./QR8bitByte')` hands it back. The last line closes the function and the pair.</Step>
+</Walkthrough>
+
+**If you changed this.** This is the only way the library stores text. Changing how it writes the text changes every QR code on the site, and a phone reads what the bytes say.
+
+**Related.** Asks [`R`](#fn-R) for [`fn~6`](#fn-fn~6) (`QRMode`). [`addData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-addData) makes a `QR8bitByte` for the text.
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.QR8bitByte" hash="a5b2f72a87">
+<Summary>Makes an object that holds the text to put in a QR code, marked as stored byte by byte.</Summary>
+
+**When it runs.** When [`addData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-addData) is given the text, with `new QR8bitByte(data)`.
+
+**What goes in / what comes out.** The text, a <Term k="string">string</Term>. Called with `new`, it hands back a new object with two <Term k="property">properties</Term>: `mode`, which is `QRMode.MODE_8BIT_BYTE` (the number 4), and `data`, the text.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.QR8bitByte">
+  <Step lines="1">The constructor's name and the text it is given.</Step>
+  <Step lines="2">`this` is the new object. Its mode is "8-bit byte", one of the four ways the QR standard can store text. The other three (numbers only, letters and numbers, and Japanese Kanji) are never used here.</Step>
+  <Step lines="3-4">Keeps the text.</Step>
+</Walkthrough>
+
+**If you changed this.** The mode is written into the code as its first four bits by [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData), so a phone uses it to read the rest. A wrong mode makes a code no phone can read.
+
+**Related.** Made by [`addData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-addData). Its shared functions are [`getLength`](#fn-fn-getLength) and [`write`](#fn-fn-write).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.getLength" hash="317f2a2df4">
+<Summary>Says how long the text is.</Summary>
+
+**When it runs.** When the code is sized and filled: [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) asks it for each size it tries, and [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData) asks it before it writes the length into the code.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the text's `length`: the number of characters JavaScript counts, which is one for each letter of ordinary English text.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.getLength">
+  <Step lines="1">The function's name, as a property of the prototype.</Step>
+  <Step lines="2-3">Hands back `this.data.length`.</Step>
+</Walkthrough>
+
+**If you changed this.** The length is written into the code, so a phone knows where the text ends. It must match the number of bytes [`write`](#fn-fn-write) puts down, or the phone would read too few characters or some of the padding.
+
+**Related.** Called by [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) and [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.write" hash="d2799b0d66">
+<Summary>Writes the text into a list of bits, one byte (8 bits) for each character.</Summary>
+
+**When it runs.** From [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make), for each size it tries, and from [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData), which fills the code.
+
+**What goes in / what comes out.** A [`QRBitBuffer`](#fn-fn-QRBitBuffer), the list to add to. It hands back nothing: it adds to the list.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.write">
+  <Step lines="1">The function's name and the list it is given.</Step>
+  <Step lines="2">A <Term k="loop">loop</Term> over each character of the text.</Step>
+  <Step lines="3-4">`charCodeAt(i)` gives the character's number: `A` is 65, `é` is 233, `€` is 8364. [`put`](#fn-fn-put) writes the last 8 bits of that number. The comment "not JIS ..." came with the library. JIS is a Japanese character set, and this writer doesn't use it.</Step>
+  <Step lines="5-6">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every QR code would hold different bytes. A web address made only of plain English letters, numbers and punctuation comes out right, because each of those characters has a number below 128. A character from 128 to 255, like `é`, goes out as one byte, the way the old Latin-1 character set writes it. That is what the QR standard expects unless a code says otherwise, but some phone readers expect UTF-8 instead and show it wrong. A character above 255, like `€`, keeps only its last 8 bits, so `€` is written as the Latin-1 byte for `¬`. The addresses for authenticator apps are always plain, because the plugin's `cic_totp_uri` encodes the parts that could hold other characters. An address typed into the portfolio guide's QR block can hold any character.
+
+**Related.** Calls [`put`](#fn-fn-put). Called by [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) and [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn~2" hash="4f029f1da5">
+<Summary>The module `QRBitBuffer`: a list of bits that grows as bits are added, kept 8 to a number.</Summary>
+
+**When it runs.** Once, when [`fn~10`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn~10) asks [`R`](#fn-R) for it while the file loads.
+
+**What goes in / what comes out.** `R` hands it `module`, `exports` and `require`. It sets `module.exports` to the constructor [`QRBitBuffer`](#fn-fn-QRBitBuffer).
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn~2">
+  <Step lines="1">Puts the module in `M` under `QRBitBuffer`.</Step>
+  <Step lines="2-6">The constructor [`QRBitBuffer`](#fn-fn-QRBitBuffer), explained below.</Step>
+  <Step lines="7-37">The functions every list shares: [`get`](#fn-fn-get), [`put`](#fn-fn-put), [`getLengthInBits`](#fn-fn-getLengthInBits) and [`putBit`](#fn-fn-putBit), explained below.</Step>
+  <Step lines="38-41">Shares the constructor, and closes the module.</Step>
+</Walkthrough>
+
+**If you changed this.** Everything the code holds passes through one of these lists, so a mistake here would scramble every QR code.
+
+**Related.** Run by [`R`](#fn-R). [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) and [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData) make lists with it.
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.QRBitBuffer" hash="3d831ea55d">
+<Summary>Makes a new, empty list of bits.</Summary>
+
+**When it runs.** With `new QRBitBuffer()`, in [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) (once for each size it tries) and in [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData).
+
+**What goes in / what comes out.** Nothing goes in. It hands back an object with `buffer`, an empty <Term k="array">array</Term> of bytes, and `length`, the number of bits so far, which starts at 0.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.QRBitBuffer">
+  <Step lines="1">The constructor's name.</Step>
+  <Step lines="2-4">No bytes, no bits.</Step>
+</Walkthrough>
+
+**If you changed this.** Starting with anything in the list would put stray bits at the front of every code.
+
+**Related.** Made by [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) and [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.get" hash="c289d65aea">
+<Summary>Reads one bit of the list, by its place. Nothing in the file calls it.</Summary>
+
+**When it runs.** Never. The library reads the bytes straight from `buffer` instead, in [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes).
+
+**What goes in / what comes out.** The bit's place, counting from 0. It hands back `true` for a 1 and `false` for a 0.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.get">
+  <Step lines="1">The function's name and the place it is given.</Step>
+  <Step lines="2">Which byte holds that bit: the place divided by 8, rounded down.</Step>
+  <Step lines="3-4">Moves the byte's bits right until the wanted one is last, keeps only that one with `& 1`, and compares it with 1. Bits are counted from the left of each byte.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing would change, because nothing calls it. It came with the library.
+
+**Related.** The opposite of [`putBit`](#fn-fn-putBit).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.put" hash="6d99b77bf6">
+<Summary>Adds a number to the list as a fixed count of bits, most significant bit first.</Summary>
+
+**When it runs.** Whenever the library writes a number into the code: the mode and the length in [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) and [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData), each character in [`write`](#fn-fn-write), and the end marker and padding bytes in `QRCode.createData`.
+
+**What goes in / what comes out.** The number, and how many bits to write it in. `put(4, 4)` writes `0100`. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.put">
+  <Step lines="1">The function's name, the number, and the count of bits.</Step>
+  <Step lines="2">A loop once for each bit, from the left.</Step>
+  <Step lines="3">Moves the number right so that the wanted bit is last, keeps it with `& 1`, and adds it with [`putBit`](#fn-fn-putBit) as `true` or `false`.</Step>
+  <Step lines="4-5">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Writing the bits in the other order would put every number into the code backwards, and no phone could read it.
+
+**Related.** Calls [`putBit`](#fn-fn-putBit). Called by [`write`](#fn-fn-write), [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) and [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.getLengthInBits" hash="e20deef763">
+<Summary>Says how many bits the list holds.</Summary>
+
+**When it runs.** In [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make), to see whether the text fits a size, and in [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData), to see whether it fits and how much padding to add.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `this.length`.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.getLengthInBits">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">Hands back the count kept by [`putBit`](#fn-fn-putBit).</Step>
+</Walkthrough>
+
+**If you changed this.** A wrong count would pick the wrong size of code, or add the wrong padding.
+
+**Related.** Called by [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) and [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData). It shares its name with [`QRUtil.getLengthInBits`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getLengthInBits~2), which is a different function.
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.putBit" hash="ed35ac28f1">
+<Summary>Adds one bit to the end of the list.</Summary>
+
+**When it runs.** From [`put`](#fn-fn-put), for each bit, and from [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData), which adds 0s until the list ends on a whole byte.
+
+**What goes in / what comes out.** The bit, `true` for 1 and `false` for 0. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.putBit">
+  <Step lines="1-2">The function's name and the bit.</Step>
+  <Step lines="3-6">Which byte the new bit goes in. When the list has no byte there yet, it adds one, set to 0.</Step>
+  <Step lines="7-10">For a 1, it sets that bit of the byte with `|=`. `0x80` is the byte `10000000`, moved right by the bit's place in the byte. A 0 needs nothing, because the byte started at 0.</Step>
+  <Step lines="11-13">One more bit in the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Every bit of every code passes through here, so any change shows in every QR code.
+
+**Related.** Called by [`put`](#fn-fn-put) and [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn~3" hash="a25ccc2594">
+<Summary>The module `QRErrorCorrectLevel`: the four levels of error correction, each with the number the QR standard writes for it.</Summary>
+
+**When it runs.** Once, when [`fn~8`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn~8) (`QRRSBlock`) asks [`R`](#fn-R) for it while the file loads. The line before `window.CIQR` asks for it again and gets the same object.
+
+**What goes in / what comes out.** It sets `module.exports` to an object of four numbers: `L` 1, `M` 0, `Q` 3 and `H` 2.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn~3">
+  <Step lines="1">Puts the module in `M` under `QRErrorCorrectLevel`.</Step>
+  <Step lines="2-7">The four levels, from L, which can rebuild the least, to H, which can rebuild the most. The numbers look out of order because they are the two bits the standard writes into the code for each level, not a ranking.</Step>
+  <Step lines="8-10">The end of the module.</Step>
+</Walkthrough>
+
+**If you changed this.** [`setupTypeInfo`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-setupTypeInfo) writes the level's number into the code, and [`QRRSBlock.getRsBlockTable`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-QRRSBlock-getRsBlockTable) uses it to pick a row of its table. A wrong number would make a code that says one level and is built with another.
+
+**Related.** [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR) always asks for `M`.
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn~4" hash="1775ebccca">
+<Summary>The module `QRMaskPattern`: names for the eight masks, numbered 0 to 7.</Summary>
+
+**When it runs.** Once, when [`fn~9`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn~9) (`QRUtil`) asks [`R`](#fn-R) for it while the file loads.
+
+**What goes in / what comes out.** It sets `module.exports` to an object of eight names, `PATTERN000` to `PATTERN111`, for the numbers 0 to 7. Each name is its number written in three bits.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn~4">
+  <Step lines="1">Puts the module in `M` under `QRMaskPattern`.</Step>
+  <Step lines="2-11">The eight names and their numbers.</Step>
+  <Step lines="12-13">The end of the module.</Step>
+</Walkthrough>
+
+**If you changed this.** [`getMask`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getMask) picks each mask's rule by these names, and the mask's number is written into the code. Swapping two numbers would make codes whose stated mask isn't the one used, which a phone can't read.
+
+**Related.** Used by [`getMask`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getMask).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn~5" hash="65dbeeb522">
+<Summary>The module `QRMath`: two tables for the arithmetic error correction uses, and the two functions that read them.</Summary>
+
+**When it runs.** Once, when [`fn~7`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn~7) (`QRPolynomial`) asks [`R`](#fn-R) for it while the file loads.
+
+**What goes in / what comes out.** It sets `module.exports` to the object `QRMath`, after filling its tables.
+
+Error correction does its sums with only the numbers 0 to 255, in an arithmetic where adding is XOR and every answer stays in that range. Multiplying there is slow to do directly. Instead, every number from 1 to 255 is some power of 2 in this arithmetic, so `EXP_TABLE` lists 2 to the power 0, 1, 2 and on, and `LOG_TABLE` goes the other way. To multiply two numbers, you look up both powers, add them, and look up the answer, the way people once multiplied with tables of logarithms.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn~5">
+  <Step lines="1">Puts the module in `M` under `QRMath`.</Step>
+  <Step lines="2-3">The start of the object `QRMath`.</Step>
+  <Step lines="4-24">Its two functions, [`glog`](#fn-fn-glog) and [`gexp`](#fn-fn-gexp), explained below.</Step>
+  <Step lines="25-30">Two empty arrays of 256 places, and the end of the object.</Step>
+  <Step lines="31-34">The first eight powers of 2 are 1, 2, 4 and on to 128, made with `1 << i`.</Step>
+  <Step lines="35-40">Each later power is the XOR of four earlier ones. This is the rule that keeps every answer below 256: it comes from the number 285 the QR standard chooses for this arithmetic.</Step>
+  <Step lines="41-43">Fills `LOG_TABLE` from `EXP_TABLE`: for each power `i`, the number `EXP_TABLE[i]` has the logarithm `i`.</Step>
+  <Step lines="44-47">Shares `QRMath`, and closes the module.</Step>
+</Walkthrough>
+
+**If you changed this.** Every error correction byte would be wrong. The code would still look like a QR code, but a phone checks those bytes, so it would fail to read it or read it wrong.
+
+**Related.** Its functions are [`glog`](#fn-fn-glog) and [`gexp`](#fn-fn-gexp), used by [`multiply`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-multiply), [`mod`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-mod) and [`getErrorCorrectPolynomial`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getErrorCorrectPolynomial).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.glog" hash="a9f524c488">
+<Summary>Looks up which power of 2 a number is, in error correction's arithmetic.</Summary>
+
+**When it runs.** Inside [`multiply`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-multiply) and [`mod`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-mod), many times for each code.
+
+**What goes in / what comes out.** A number from 1 to 255. It hands back its power, from 0 to 254.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.glog">
+  <Step lines="1-2">The function's name and the number.</Step>
+  <Step lines="3-5">0 is no power of 2, so a number below 1 stops everything with an <Term k="exception">exception</Term>, `glog(0)`.</Step>
+  <Step lines="6-8">Otherwise it hands back the number's place in `LOG_TABLE`.</Step>
+</Walkthrough>
+
+**If you changed this.** The exception would only show if the library had a mistake. A number above 255 isn't checked: it finds nothing in the table and hands back `undefined`.
+
+**Related.** Called by [`multiply`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-multiply) and [`mod`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-mod). The opposite of [`gexp`](#fn-fn-gexp).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.gexp" hash="09bd386138">
+<Summary>Looks up 2 to a given power, in error correction's arithmetic.</Summary>
+
+**When it runs.** Inside [`multiply`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-multiply), [`mod`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-mod) and [`getErrorCorrectPolynomial`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getErrorCorrectPolynomial).
+
+**What goes in / what comes out.** A power, any whole number. It hands back a number from 1 to 255.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.gexp">
+  <Step lines="1-2">The function's name and the power.</Step>
+  <Step lines="3-5">The powers repeat every 255 steps, so a power below 0 is raised by 255 until it isn't.</Step>
+  <Step lines="6-9">And a power of 256 or more is lowered by 255 until it is below 256.</Step>
+  <Step lines="10-12">Hands back the number at that place in `EXP_TABLE`.</Step>
+</Walkthrough>
+
+**If you changed this.** As for `QRMath` as a whole: every error correction byte would change, and phones would refuse the codes.
+
+**Related.** Called by [`multiply`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-multiply), [`mod`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-mod) and [`getErrorCorrectPolynomial`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getErrorCorrectPolynomial). The opposite of [`glog`](#fn-fn-glog).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn~6" hash="874a0b1d84">
+<Summary>The module `QRMode`: the four ways a QR code can store text, each with the number the standard writes for it.</Summary>
+
+**When it runs.** Once, when [`fn`](#fn-fn) (`QR8bitByte`) asks [`R`](#fn-R) for it while the file loads. [`fn~9`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn~9) asks for it too and gets the same object.
+
+**What goes in / what comes out.** It sets `module.exports` to four numbers: `MODE_NUMBER` 1, `MODE_ALPHA_NUM` 2, `MODE_8BIT_BYTE` 4 and `MODE_KANJI` 8.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn~6">
+  <Step lines="1">Puts the module in `M` under `QRMode`.</Step>
+  <Step lines="2-7">The four modes. `1 << 2` is 4, written `0100` in four bits, which is what the code starts with in byte mode.</Step>
+  <Step lines="8-9">The end of the module.</Step>
+</Walkthrough>
+
+**If you changed this.** Only byte mode is ever used, by [`QR8bitByte`](#fn-fn-QR8bitByte). Changing its number would make every code start with the wrong mode.
+
+**Related.** Used by [`QR8bitByte`](#fn-fn-QR8bitByte) and [`QRUtil.getLengthInBits`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getLengthInBits~2).
+</Function>

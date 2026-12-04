@@ -1,0 +1,271 @@
+---
+title: Event lists and the resume examples
+description: The eighth part of site.js. Ways-to-partner tiles, label-and-value rows, Event rows and their buttons, and tidying the two example resumes.
+source: careers-industry/assets/js/site.js
+sidebar:
+  label: Event lists and resume examples
+  order: 8
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+More builders of <Term k="html">HTML</Term> that the section files share, mostly for [Events](/domain-words/#event):
+
+- [`evRows`](#fn-window-CI_SITE-evRows) draws a list of Events, and [`nextUp`](#fn-window-CI_SITE-nextUp) the next one, large.
+- [`evLink`](#fn-window-CI_SITE-evLink) chooses an Event's buttons: the sign-up button and a details link. A [Review Event](/domain-words/#review-event) has no sign-up button here; its link, labeled by [`revLabel`](#fn-window-CI_SITE-revLabel), goes to its own page, where people book.
+- [`evDates`](#fn-window-CI_SITE-evDates) lists the other dates of a [Series](/domain-words/#series) folded into one entry.
+
+Then the two example resumes, `RGP`, which the resume guide shows. Their wording is editable, and [`rsNorm`](#fn-window-CI_SITE-rsNorm) tidies an edited version into the shape the guide expects.
+
+## Where it fits
+
+- `event-pages.js` (the pages for each kind of Event) uses `evRows`, `nextUp`, `hostBlock` and `revLabel`; `alumni.js` uses `evRows`. [`renderEvents`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderEvents) uses `evDates` and `evLink`.
+- `waysGrid` draws tiles on the partner pages (`alumni.js`, `community.js`, `employers.js`); `rows` draws label-and-value lists in `community.js`, `event-pages.js` and `expo.js`.
+- The Events come from `CI.events`, which the theme builds from the plugin's Events ([event-page.php](/codebase/careers-industry/inc/event-page/) shows an Event's own page). Each is cleaned into an object as the <Term k="file">file</Term> starts, with its date (`dt`), month (`mon`), day, weekday (`dow`), time, title (`t`), place (`loc`), audience (`aud`: `S`, `P` or `SP`), description, address, key (`ekey`), start time (`ts`), sign-up flag, Review Event page (`rev`) and Series dates.
+
+## Before reading this
+
+Read [The job feed and accounts](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/) for [`evSignup`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-evSignup), the sign-up button. The [Events tour](/learn/05-features/01-events/) follows an Event from staff to these lists.
+
+## Functions
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.waysGrid" hash="3df88ec0fc">
+<Summary>Draws a grid of tiles, each a way to work with the program: a link, or a button that opens the contact form at the right interest.</Summary>
+
+**When it runs.** From the partner pages' sections, in `alumni.js`, `community.js` and `employers.js` (`A.waysGrid`).
+
+**What goes in / what comes out.** A list of tiles, each with a small label (`k`), a title (`t`), a description (`d`), the action words (`go`), an optional tone, and either an address (`href`) or a contact-form interest (`action`). It hands back the grid.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.waysGrid">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">For each tile:</Step>
+  <Step lines="3">A tile with an interest is a button; otherwise a link.</Step>
+  <Step lines="4">The button gets `data-action="inquire"` and the interest, which the click listener answers. The link's address goes through [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl), or `#`.</Step>
+  <Step lines="5">The tile. The title is not escaped, so editors' `<i>` shows; the rest is.</Step>
+  <Step lines="6">The end of the tiles, joined.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The tiles on three partner pages change together.
+
+**Related.** Calls [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.rows" hash="78686f0cae">
+<Summary>Draws a list of labels and values, like "When: Spring semester".</Summary>
+
+**When it runs.** From `community.js`, `event-pages.js` and `expo.js` (`A.rows`).
+
+**What goes in / what comes out.** A list of pairs. It hands back a `<dl>`: each label escaped, each value as given.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.rows">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Each pair becomes a `<dt>` and a `<dd>`. The value is not escaped, so callers may put links or `<b>` in it, and must escape any text of their own.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Escaping the value would show the HTML that callers put in it as text.
+
+**Related.** Calls [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.evRows" hash="4ac5df9215">
+<Summary>Draws a list of Events, each with its date, title, place, audience and buttons, or "More dates to be announced".</Summary>
+
+**When it runs.** From `event-pages.js` (the dates on each kind of Event's page) and `alumni.js` (`A.evRows`).
+
+**What goes in / what comes out.** A list of Events. It hands back their rows.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.evRows">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">An empty list: "More dates to be announced [TBA]." The words are editable.</Step>
+  <Step lines="3">For each Event:</Step>
+  <Step lines="4">`on` reads the old reminders list (`S.remind`), and is never used. `past` is true for an Event before today.</Step>
+  <Step lines="5">The day, the month, weekday and time, the title, the Series' other dates ([`evDates`](#fn-window-CI_SITE-evDates)), place, audience and description, all escaped. A past one gets the class `past`.</Step>
+  <Step lines="6">A past Event says "Past"; others get their buttons from [`evLink`](#fn-window-CI_SITE-evLink), small.</Step>
+  <Step lines="7">The end of the rows, joined.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It looks like [`renderEvents`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderEvents)'s rows, but with the month in each row and no month headings. Change both to keep them alike.
+
+**Related.** Calls [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc), [`evDates`](#fn-window-CI_SITE-evDates) and [`evLink`](#fn-window-CI_SITE-evLink).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.evDates" hash="e7aa301e25">
+<Summary>Lists a Series' dates under its entry, each linking to its own page, and how many more there are.</Summary>
+
+**When it runs.** From [`evRows`](#fn-window-CI_SITE-evRows) and [`renderEvents`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderEvents), for each Event.
+
+**What goes in / what comes out.** An Event. It hands back a line like "Feb 3, Feb 10, Feb 17 and 4 more", or `''` for an entry with fewer than two dates. As the comment above it says, the entry's title, time, place and sign-up are its first Event's.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.evDates">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Fewer than two dates: nothing.</Step>
+  <Step lines="3">For each date:</Step>
+  <Step lines="4">Its page's address, checked by [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl).</Step>
+  <Step lines="5">A link with a label that names the Event and the date, for <Term k="screen-reader">screen readers</Term>; without an address, the date alone.</Step>
+  <Step lines="6">The dates are joined with commas, and "and 4 more" added. `+e.more` makes sure it is a number.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Series in the lists changes. How many dates are listed is decided by the plugin, which folds a Series into one entry (`cic_event_rows_folded`) with up to three dates and a count of the rest in `more`.
+
+**Related.** Calls [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl) and [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.nextUp" hash="4cbae0faa1">
+<Summary>Draws the next Event from a list as a large card, or a "no next date" card with a link to the full calendar.</Summary>
+
+**When it runs.** From `event-pages.js` (`A.nextUp`), at the top of each kind of Event's page.
+
+**What goes in / what comes out.** A list of Events and the words to show when none is coming. It hands back the card.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.nextUp">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The first Event from today on. The list is in date order.</Step>
+  <Step lines="3">None: the empty words, "New dates are added through the year…", and a Full calendar button. Its wording is editable.</Step>
+  <Step lines="4">`on` reads the old reminders list, and is never used.</Step>
+  <Step lines="5">The date block: month, day and weekday.</Step>
+  <Step lines="6">How soon ([`countdownDays`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-countdownDays)), title, time, place and description, escaped.</Step>
+  <Step lines="7">Its buttons from [`evLink`](#fn-window-CI_SITE-evLink), large.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Each kind of Event's page changes. A past Event is never the next one.
+
+**Related.** Calls [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc), [`countdownDays`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-countdownDays) and [`evLink`](#fn-window-CI_SITE-evLink).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.evLink" hash="374db6d469">
+<Summary>Gives an Event's buttons: the sign-up button and the details link together, or the details link alone.</Summary>
+
+**When it runs.** From [`evRows`](#fn-window-CI_SITE-evRows), [`nextUp`](#fn-window-CI_SITE-nextUp) and [`renderEvents`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderEvents).
+
+**What goes in / what comes out.** An Event and the buttons' class: `remind` for the small ones in a list, or one with `btn` for the large ones. It hands back the HTML.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.evLink">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">A Review Event gets no sign-up button: it is booked on its own page. Others get [`evSignup`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-evSignup)'s. The details link is [`evDetails`](#fn-window-CI_SITE-evDetails)'s.</Step>
+  <Step lines="3">No sign-up button: the details link alone.</Step>
+  <Step lines="4">Both, wrapped: a `<div>` for large buttons, a `<span>` for small ones.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Event's buttons in the lists change.
+
+**Related.** Calls [`evSignup`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-evSignup) and [`evDetails`](#fn-window-CI_SITE-evDetails).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.revLabel" hash="7a46575a18">
+<Summary>Says what a Review Event's link offers the person looking: "Book a review" to a student, "Volunteer to review" to faculty, partners and alumni, "Details" to anyone else.</Summary>
+
+**When it runs.** From [`evDetails`](#fn-window-CI_SITE-evDetails), and from `event-pages.js` (`A.revLabel`).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the words, which are editable. Only an approved account (`ME.status` is `approved`) counts; a pending one gets "Details".
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.revLabel">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The person's kind, when their account is approved.</Step>
+  <Step lines="3">The words for that kind. The <Term k="regular-expression">regular expression</Term> matches the four kinds that may review.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the label changes. What the person may do is decided on the Review Event's page and by the plugin.
+
+**Related.** Calls [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.evDetails" hash="4b37ce350d">
+<Summary>Gives an Event's details link: to a Review Event's own page with [`revLabel`](#fn-window-CI_SITE-revLabel)'s words, or to the Event's page, or nothing.</Summary>
+
+**When it runs.** From [`evLink`](#fn-window-CI_SITE-evLink).
+
+**What goes in / what comes out.** An Event and the class. It hands back a link, or `''` when the Event has no page.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.evDetails">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The Event's page, checked by [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl).</Step>
+  <Step lines="3">Whether it is a large button.</Step>
+  <Step lines="4">A Review Event:</Step>
+  <Step lines="5">The words for this person.</Step>
+  <Step lines="6">A link to its page. Its label for screen readers is the title and the words with any tags removed.</Step>
+  <Step lines="7">The end of the Review Event's case.</Step>
+  <Step lines="8">No page: nothing.</Step>
+  <Step lines="9">"Event details" or "Details", with a label naming the Event.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Review Event's address (`e.rev`) is escaped but not checked by `safeUrl`; it is the Event's own address from the plugin (`cic_event_url`).
+
+**Related.** Calls [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl), [`revLabel`](#fn-window-CI_SITE-revLabel) and [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.hostBlock" hash="6d2029265a">
+<Summary>Draws a short paragraph and a button that opens the contact form at a given interest: "Offer a workshop", for example.</Summary>
+
+**When it runs.** From `event-pages.js` (`A.hostBlock`), on each kind of Event's page, for partners who want to host one.
+
+**What goes in / what comes out.** The paragraph (HTML), the button's words and the contact-form interest. It hands back the HTML.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.hostBlock">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The paragraph as given, and a button with `data-action="inquire"`. `magnetic` makes it lean toward the pointer ([`setupMagnetic`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupMagnetic)).</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The click listener opens the contact form with the interest chosen.
+
+**Related.** Calls [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.rsNorm" hash="53d0b7419f">
+<Summary>Tidies an example resume into the shape the resume guide expects: older single fields become lists, and each entry's bullets are a list.</Summary>
+
+**When it runs.** Twice, as the file starts, for the Industrial Design and Graphic Design examples in `RGP`, after [`TD`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TD) has put in any edited version. The block editor's resume example editor (`editor.js`) also calls it through [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi) (`rsNorm`).
+
+**What goes in / what comes out.** An example resume. It hands back a copy where `jobs`, `projs`, `ress` and `invs` are lists of entries, each with a list of bullets `b`, and `pubs`, `awards`, `skills` and `edu` are lists. An edit saved in the older shape, with `exp` and `exp2`, `proj`, `pub`, `res` or `inv`, is moved into the new fields. Anything that isn't an object is handed back as it is.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.rsNorm">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Not an object: handed back.</Step>
+  <Step lines="3">`c` will be the copy. [`arr`](#fn-window-CI_SITE-rsNorm-arr) turns a value into a list.</Step>
+  <Step lines="4">Each field is copied, so the original is left alone.</Step>
+  <Step lines="5">The two older job fields become `jobs`.</Step>
+  <Step lines="6">The older project becomes `projs`.</Step>
+  <Step lines="7">The older publication becomes `pubs`.</Step>
+  <Step lines="8">The older research becomes `ress`.</Step>
+  <Step lines="9">The older involvement becomes `invs`.</Step>
+  <Step lines="10">The older fields are removed.</Step>
+  <Step lines="11">Each entry list is made a list, and each entry that is an object is copied with its bullets made a list.</Step>
+  <Step lines="12">The other lists are made lists.</Step>
+  <Step lines="13">The copy is handed back.</Step>
+  <Step lines="14">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Example resumes edited before the fields were renamed would break the resume guide. The guide and its editor read the new names.
+
+**Related.** Calls [`arr`](#fn-window-CI_SITE-rsNorm-arr).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.rsNorm.arr" hash="4c033915c5">
+<Summary>Turns a value into a list: a list stays as it is, nothing becomes an empty list, anything else a list of one.</Summary>
+
+**When it runs.** From [`rsNorm`](#fn-window-CI_SITE-rsNorm), for each list field.
+
+**What goes in / what comes out.** Any value. It hands back a list.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.rsNorm.arr">
+  <Step lines="1">`Array.isArray` checks for a list. `null`, `undefined` and `''` count as nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** Every list in the example resumes goes through it.
+
+**Related.** Called by [`rsNorm`](#fn-window-CI_SITE-rsNorm).
+</Function>

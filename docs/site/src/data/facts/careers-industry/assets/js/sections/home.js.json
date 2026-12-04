@@ -1,0 +1,25 @@
+{
+ "homeFinder": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the home.hero section",
+    "note": "each time `site.js` draws it: inside the full hero, and as the whole of its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.attr"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.finder",
+    "note": "returned HTML: a label, the text box `#home-find` with its placeholder, and the empty `#home-chips` where `renderHomeChips` puts its buttons"
+   }
+  ],
+  "assumes": [
+   "`site.js` brings the box to life afterwards: `setupWidgets` runs `renderHomeChips` and `typewriter` when `#home-chips` is on the page, and its `input` and `keydown` listeners answer typing and Enter in `#home-find`."
+  ]
+ }
+}

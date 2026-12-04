@@ -1,0 +1,321 @@
+---
+title: The 2026-11-22 audit
+description: The seventh part of checks.php. The checks added by the audit of accounts, Events, the Expo, the plugin's core and the theme's PHP, the helper that reads a function's text, and the stand-ins those checks need.
+source: dev/checks.php
+sidebar:
+  label: The 2026-11-22 audit
+  order: 7
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+On 22 November 2026 the <Term k="plugin">plugin</Term> and <Term k="theme">theme</Term> were audited. Each finding got a short ID, a letter and a number, like S8, Q4, P1 or T6. This part of [`checks.php`](/codebase/checking-and-shipping/dev/checks/) holds the checks that keep each fix in place. Every group starts with a comment naming its ID, so you can find the check for a finding by searching the file for it, like `// S8:`. Later review rounds added groups named "fix round 1" or "Final review 3".
+
+Most of these checks read code as text, because a fix is often about where something happens: inside a <Term k="lock">lock</Term>, after a <Term k="transaction">transaction</Term>, in one <Term k="query">query</Term> rather than many. So this part starts by declaring [`fn_body`](#fn-fn_body), which hands back one <Term k="function">function</Term>'s text. Where a fix can be run, the checks lift the functions and run them, with <Term k="stand-in">stand-ins</Term> declared on the spot.
+
+## What the checks guard against
+
+The audit's tasks come in this order in the file. Each list names the kinds of finding, not every check.
+
+### Accounts
+
+- **Signing in.** A run of wrong passwords that stops for 15 minutes starts again from one. Rate limits count per account or per connection, and the connection's address comes from `cic_client_ip`. The emailed code's tries and the sign-in count are taken under a lock.
+- **Links and keys.** An invitation with an address works only for that address, and only once. A two-step key is never stored readable. The personal email link confirms only the address it was sent to, and what a verify link answers never depends on the account.
+- **Who may do what.** WordPress's users route changes accounts only for people who manage them. Acting as another account is a tagged four-hour session that the guards read, and switching back is a POST. Only an approved account manages a job or proposal.
+- **The mail queue.** A queued <Term k="email">email</Term> that fails waits 5, 30 and then 120 minutes, gives up after five tries, and is claimed before it is sent. A sign-in email goes before the rest of the queue. Sign-up emails go after the sign-up lock is let go.
+- **Reports and screens.** Dates in reports are days in the site's <Term k="time-zone">time zone</Term>. All accounts is paged and counts every account. The staff screens read members in one query.
+
+### Events and Portfolio reviews
+
+- **Passwords.** An Event with a password is in no list and has no sign-up, and its page shows the password form in place of the facts.
+- **Caching.** The Events route is never stored for someone signed in. For everyone else it may be kept for five minutes.
+- **Reviewers.** A duplicate Reviewer sign-up gets one answer. A Reviewer's private link works only while the sign-up is pending or approved, and until 14 days after the Review Event. A Reviewer without an account who hasn't agreed to the student information terms is never emailed a student's details, also in the Session Survey.
+- **Session Changes.** What is read again under the lock is checked before use. Staff's decision on a Reviewer is written under the Review Event's lock. A Session Change's writes are one transaction, and a failed one rolls them all back.
+- **Speed.** A Review Event's page data reads its bookings once, and the survey answers read the Reviewers and students once.
+
+### The Expo's registrations, public data and staff screens
+
+- **Websites and links.** A website must have a host with a dot. A Representative's link works until seven days after the Expo, and never once it is cancelled. A logo over 4000 pixels a side is refused.
+- **Registering again.** A withdrawn registration that registers again clears what staff set, is capped at three a day, and a failed write is an error, never "Saved.".
+- **The cached public data.** It is kept at most 10 minutes, never past the moment an Expo ends, built once and kept until a write clears it. The checks list every function that writes something the public data shows, with how many times it must clear it. The [`cic_expo_all`](#fn-cic_expo_all) and [`cic_expo_front_build`](#fn-cic_expo_front_build) stand-ins let the caching run without a database.
+
+### The Expo Program, My Expo, surveys and mailings
+
+- **Who takes part** is worked out once per person and Expo in a request, and again after a change. Five stand-ins and [`user_can`](#fn-user_can) answer for the parts it asks.
+- **Queries.** Waitlist promotion, ratings, the Return Invitation list and the public Program's place counts each read what they need in a fixed number of queries, not one per person or Workshop.
+- **Queued emails.** The Expo Survey, its reminder and the Return Invitations are queued in the same locked step that claims them. A queued email that couldn't be written is a failure the caller sees.
+
+### The plugin's core
+
+- **The updater.** With no checksum, no install. The token never follows a redirect, and the download goes only to GitHub's asset hosts.
+- **Advising.** A blocked date must be a real date, and a saved line with an impossible date is skipped rather than stopping the page. The [`cic_adv_opts`](#fn-cic_adv_opts) and [`cic_adv_tz`](#fn-cic_adv_tz) stand-ins feed it. A pending request past its release time no longer holds its slot, and the booking lock holds no email or feed fetch.
+- **Feeds and calendars.** A feed's last good copy is used only for the same address, while it is young enough. A repeating event with a rule part the reader doesn't handle is reported, not placed on the wrong days.
+
+### The theme's PHP
+
+- **Page data.** A page's site data holds only what its section files read, and every read of the site data in the scripts is covered.
+- **Nonces.** The <Term k="rest-api">REST</Term> <Term k="nonce">nonce</Term> is printed only for someone signed in, and no script sends it without one.
+- **Speed.** Section patterns are registered only for people who can edit, a page view reads the section keys from their own cache, and the "done once" flags cost no query.
+- **Snapshots.** A snapshot's <Term k="html">HTML</Term> lives in its own private <Term k="post">post</Term> under the page, not in post meta, and one stored in meta moves the first time it is read. A converted page's earlier content is kept the same way. A pretend `$wpdb` and the four stand-ins [`delete_post_meta`](#fn-delete_post_meta), [`clean_post_cache`](#fn-clean_post_cache), [`wp_insert_post`](#fn-wp_insert_post) and [`wp_delete_post`](#fn-wp_delete_post) let the move run.
+
+### The fix rounds
+
+The last groups come from the review rounds after the audit.
+
+- **Moving an advising request.** No screen offers times while the calendar counts as failed, and a move is refused before anything is cancelled. A move holds the new time before it cancels the old one, and gives the new time up again only when the old one was busy.
+
+## Where it fits
+
+The code each finding names is explained on its file's page under Codebase. Two of them come up most: [`accounts/external.php`](/codebase/careers-industry-core/inc/accounts/external/) for signing in, and [`expo/expos.php`](/codebase/careers-industry-core/inc/expo/expos/) for the Expo's cached public data.
+
+## Before reading this
+
+Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first, for `lift`, `before` and `in_order`.
+
+## Functions
+
+<Function file="dev/checks.php" name="fn_body" hash="e362404f2d">
+<Summary>Hands back the whole text of one top-level function in a file, from `function` to its closing brace, without running it.</Summary>
+
+**When it runs.** From the text checks all through the file, here and in earlier parts. Earlier parts can use it because PHP makes every top-level function in the file ready before the first line runs.
+
+**What goes in / what comes out.** `$file` is the path of a <Term k="php">PHP</Term> file, and `$fn` the function's name. It hands back the function's text as a <Term k="string">string</Term>, or `''` when the file has no such function.
+
+<Walkthrough file="dev/checks.php" name="fn_body">
+  <Step lines="1-3">It reads the file and looks for a <Term k="regular-expression">regular expression</Term>. `^function name\s*\(` is a line that starts the function. `.*?` is anything, as little as possible, and `^}` is the next `}` at the very start of a line. The `m` flag makes `^` mean the start of any line, and `s` lets `.` cross line ends. The text from the head to that brace is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Its answer stops at the first line that starts with `}`, which is how the plugin's top-level functions end. A function that isn't written that way, or one inside an `if`, gives `''`, and the checks that read it would fail. A check that expects a word to be missing would pass for the wrong reason, so most of these checks also look for something that must be there.
+
+**Related.** [`lift`](/codebase/checking-and-shipping/dev/checks/harness/#fn-lift) finds a function the same way, by its head at the start of a line, but walks braces and runs it. [`before`](/codebase/checking-and-shipping/dev/checks/harness/#fn-before) and [`in_order`](/codebase/checking-and-shipping/dev/checks/harness/#fn-in_order) are used on its answer.
+</Function>
+
+<Function file="dev/checks.php" name="cic_expo_all" hash="1d2901fe04">
+<Summary>A stand-in for reading every Expo. It turns the rows the check set up into Expos.</Summary>
+
+**When it runs.** When `cic_expo_front` and `cic_expo_current`, lifted from `expo/expos.php`, ask for the Expos, in the P1 checks of the cached public data. It is declared inside `if ( ! function_exists( 'cic_expo_all' ) )`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back each row in `$GLOBALS['p1_rows']`, passed through the real `cic_expo_row`.
+
+<Walkthrough file="dev/checks.php" name="cic_expo_all">
+  <Step lines="1">`array_map` runs `cic_expo_row`, lifted from `expo/expos.php` a few lines earlier, on each row the check stored. The real `cic_expo_all` reads the rows from the database.</Step>
+</Walkthrough>
+
+**If you changed this.** The checks change `$GLOBALS['p1_rows']` to make an Expo appear or go, and expect the cached data to follow only after it is cleared. If the stand-in ignored those rows, the checks of what is remembered would fail.
+
+**Related.** Calls `cic_expo_row`, explained on [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/). [`cic_expo_front_build`](#fn-cic_expo_front_build) is declared with it.
+</Function>
+
+<Function file="dev/checks.php" name="cic_expo_front_build" hash="51a5ef279a">
+<Summary>A stand-in for building the Expo's public data. It counts how many times it was asked, which is what the caching checks need.</Summary>
+
+**When it runs.** When `cic_expo_front`, lifted from `expo/expos.php`, has no kept copy and builds the public data. It is declared inside `if ( ! function_exists( 'cic_expo_front_build' ) )`.
+
+**What goes in / what comes out.** `$e` is the current Expo, or `null`. It hands back a small array with the Expo's ID and how many builds there have been so far, or `null` when there is no Expo.
+
+<Walkthrough file="dev/checks.php" name="cic_expo_front_build">
+  <Step lines="1">It adds one to `$GLOBALS['p1_built']`, the count of builds. Putting the count in the answer lets a check tell a kept copy from a new build.</Step>
+</Walkthrough>
+
+**If you changed this.** The checks expect the count to be 1 after two reads, 2 after the data is cleared, and that "no Expo" is kept too rather than built on every view. If it stopped counting, those checks would fail.
+
+**Related.** [`cic_expo_all`](#fn-cic_expo_all) gives it its Expo. The real one is on [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/).
+</Function>
+
+<Function file="dev/checks.php" name="cic_expo_verified_email" hash="eb5b281e9a">
+<Summary>A stand-in for a person's confirmed email. It always answers the same made-up address.</Summary>
+
+**When it runs.** When `cic_expo_who`, lifted from `expo/myexpo.php`, works out who a person is at the Expo, in the P13 checks. Right before the five stand-ins, a check makes sure none of their names exists yet, so a real one can't be in the way. The comment there says `lift` refuses them from then on.
+
+**What goes in / what comes out.** `$uid` is the account's ID, which it ignores. It hands back `p@x.test`.
+
+<Walkthrough file="dev/checks.php" name="cic_expo_verified_email">
+  <Step lines="1">It hands back the same address for anyone.</Step>
+</Walkthrough>
+
+**If you changed this.** The P13 checks count how often a person is worked out, not what their email is, so a different address would change nothing they look at.
+
+**Related.** Declared with [`cic_expo_attendee`](#fn-cic_expo_attendee), [`cic_expo_member_reg`](#fn-cic_expo_member_reg), [`cic_expo_roles`](#fn-cic_expo_roles), [`cic_expo_is_reviewer`](#fn-cic_expo_is_reviewer) and [`user_can`](#fn-user_can). The code it answers is on [who takes part](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/).
+</Function>
+
+<Function file="dev/checks.php" name="cic_expo_attendee" hash="a18f6b4fd2">
+<Summary>A stand-in for a person's attendee record. It counts each time it is asked and always says the person is attending.</Summary>
+
+**When it runs.** When `cic_expo_who`, lifted from `expo/myexpo.php`, works out a person, in the P13 checks.
+
+**What goes in / what comes out.** `$e` is the Expo and `$uid` the account's ID, both ignored. It hands back `[ 'status' => 'attending' ]`.
+
+<Walkthrough file="dev/checks.php" name="cic_expo_attendee">
+  <Step lines="1">It adds one to `$GLOBALS['who13']` and hands back an attending record. The count is how the checks see whether `cic_expo_who` worked the person out again or remembered them.</Step>
+</Walkthrough>
+
+**If you changed this.** The P13 checks expect the count to stay at 1 for a second ask about the same person and Expo, rise for another person or Expo, and rise again after the data is cleared. If it stopped counting, they would fail.
+
+**Related.** One of the stand-ins listed under [`cic_expo_verified_email`](#fn-cic_expo_verified_email).
+</Function>
+
+<Function file="dev/checks.php" name="cic_expo_member_reg" hash="140088cccf">
+<Summary>A stand-in for a Member's Table Registration. It always answers that there is none.</Summary>
+
+**When it runs.** When `cic_expo_who`, lifted from `expo/myexpo.php`, works out a person, in the P13 checks.
+
+**What goes in / what comes out.** `$uid` and `$e`, both ignored. It hands back `null`.
+
+<Walkthrough file="dev/checks.php" name="cic_expo_member_reg">
+  <Step lines="1">It hands back `null`, so the person is no Exhibitor's Member.</Step>
+</Walkthrough>
+
+**If you changed this.** A registration here would change who the person is in the checks' answer, but the P13 checks look only at how often it is worked out.
+
+**Related.** One of the stand-ins listed under [`cic_expo_verified_email`](#fn-cic_expo_verified_email).
+</Function>
+
+<Function file="dev/checks.php" name="cic_expo_roles" hash="c408ab8293">
+<Summary>A stand-in for a person's roles in the Expo's Program. It always answers none.</Summary>
+
+**When it runs.** When `cic_expo_who`, lifted from `expo/myexpo.php`, works out a person, in the P13 checks.
+
+**What goes in / what comes out.** `$e`, `$uid` and `$m`, all ignored. It hands back an empty array.
+
+<Walkthrough file="dev/checks.php" name="cic_expo_roles">
+  <Step lines="1">It hands back `[]`: no Program roles.</Step>
+</Walkthrough>
+
+**If you changed this.** As with the other stand-ins here, the P13 checks look only at the count of times a person is worked out.
+
+**Related.** One of the stand-ins listed under [`cic_expo_verified_email`](#fn-cic_expo_verified_email).
+</Function>
+
+<Function file="dev/checks.php" name="cic_expo_is_reviewer" hash="b76113afea">
+<Summary>A stand-in for whether a person is a Reviewer at the Expo. It always answers no.</Summary>
+
+**When it runs.** When `cic_expo_who`, lifted from `expo/myexpo.php`, works out a person, in the P13 checks.
+
+**What goes in / what comes out.** `$e`, `$uid` and `$m`, all ignored. It hands back `false`.
+
+<Walkthrough file="dev/checks.php" name="cic_expo_is_reviewer">
+  <Step lines="1">It hands back `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing the P13 checks look at would change.
+
+**Related.** One of the stand-ins listed under [`cic_expo_verified_email`](#fn-cic_expo_verified_email).
+</Function>
+
+<Function file="dev/checks.php" name="user_can" hash="8b78b1555b">
+<Summary>A stand-in for WordPress's `user_can`. It always answers that the account can't.</Summary>
+
+**When it runs.** When `cic_expo_who`, lifted from `expo/myexpo.php`, asks whether a person is staff, in the P13 checks. It is declared inside `if ( ! function_exists( 'user_can' ) )`, because `wp_shim.php` has no `user_can`.
+
+**What goes in / what comes out.** `$u`, an account, and `$c`, a capability, both ignored. It hands back `false`.
+
+<Walkthrough file="dev/checks.php" name="user_can">
+  <Step lines="1">It hands back `false`, so nobody in these checks is staff.</Step>
+</Walkthrough>
+
+**If you changed this.** Any later check whose lifted code asks `user_can` would get the new answer. In the P13 checks, it would make the person staff.
+
+**Related.** One of the stand-ins listed under [`cic_expo_verified_email`](#fn-cic_expo_verified_email). `wp_shim.php` has `current_user_can`, which is a different function.
+</Function>
+
+<Function file="dev/checks.php" name="cic_adv_opts" hash="a7a53e0885">
+<Summary>A stand-in for the advising settings. It hands back only the blocked dates, as the check set them.</Summary>
+
+**When it runs.** When `cic_adv_blocked_dates`, lifted from `advising.php`, reads the settings, in the Q2 checks. Right before it, a check makes sure neither `cic_adv_opts` nor `cic_adv_tz` exists yet.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `[ 'blocked' => … ]`, with the text the check stored in `$GLOBALS['blk7']`.
+
+<Walkthrough file="dev/checks.php" name="cic_adv_opts">
+  <Step lines="1">It reads `$GLOBALS['blk7']`, the blocked-dates text the check is about to set: four lines, one with an impossible date and one with a range that has one.</Step>
+</Walkthrough>
+
+**If you changed this.** The Q2 check expects the impossible lines to be skipped and the rest kept, in order. With other text, the answer would differ.
+
+**Related.** [`cic_adv_tz`](#fn-cic_adv_tz) is declared with it. The real settings are on [`advising.php`](/codebase/careers-industry-core/inc/advising/).
+</Function>
+
+<Function file="dev/checks.php" name="cic_adv_tz" hash="e3efc396a2">
+<Summary>A stand-in for the advising time zone. It always answers Chicago.</Summary>
+
+**When it runs.** When `cic_adv_blocked_dates`, lifted from `advising.php`, needs the time zone, in the Q2 checks.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a `DateTimeZone` for `America/Chicago`.
+
+<Walkthrough file="dev/checks.php" name="cic_adv_tz">
+  <Step lines="1">It makes and hands back the Chicago time zone. The real one reads the advising setting.</Step>
+</Walkthrough>
+
+**If you changed this.** The blocked dates are whole days, so another time zone would change little in the Q2 check, but a later check that asks for it would get the new one.
+
+**Related.** [`cic_adv_opts`](#fn-cic_adv_opts) is declared with it.
+</Function>
+
+<Function file="dev/checks.php" name="delete_post_meta" hash="443ae79619">
+<Summary>A stand-in for WordPress's `delete_post_meta`: it removes one value from the post meta a check stored.</Summary>
+
+**When it runs.** In the P3 and Q32 checks, when the snapshot functions lifted from the theme's `snapshot.php`, and the converted-page functions from `convert-admin.php`, move a value out of post meta or delete it. It is declared inside `if ( ! function_exists( 'delete_post_meta' ) )`, because `wp_shim.php` has no `delete_post_meta`.
+
+**What goes in / what comes out.** `$id` is the post's ID and `$k` the meta key. It hands back `true`.
+
+<Walkthrough file="dev/checks.php" name="delete_post_meta">
+  <Step lines="1">`wp_shim.php`'s `get_post_meta` reads `$GLOBALS['__meta']`, so this removes the key from the same place.</Step>
+</Walkthrough>
+
+**If you changed this.** The P3 check that a snapshot moved out of post meta expects the meta to be gone afterwards.
+
+**Related.** Declared with [`clean_post_cache`](#fn-clean_post_cache), [`wp_insert_post`](#fn-wp_insert_post) and [`wp_delete_post`](#fn-wp_delete_post). The code it answers is on [`snapshot.php`](/codebase/careers-industry/inc/snapshot/).
+</Function>
+
+<Function file="dev/checks.php" name="clean_post_cache" hash="0c9f2ebf2d">
+<Summary>A stand-in for WordPress's `clean_post_cache`. It does nothing, because there is no cache here.</Summary>
+
+**When it runs.** When the lifted snapshot and converted-page functions store a value and clear the post's cached copy, in the P3 and Q32 checks.
+
+**What goes in / what comes out.** `$id`, ignored. Nothing comes back.
+
+<Walkthrough file="dev/checks.php" name="clean_post_cache">
+  <Step lines="1">An empty function, so the call has something to call.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing in the checks reads a cache, so nothing would change.
+
+**Related.** One of the four stand-ins listed under [`delete_post_meta`](#fn-delete_post_meta).
+</Function>
+
+<Function file="dev/checks.php" name="wp_insert_post" hash="30fd574636">
+<Summary>A stand-in for WordPress's `wp_insert_post`: it adds a row to the pretend posts table and hands back its new ID.</Summary>
+
+**When it runs.** When the lifted snapshot and converted-page functions make the private post that holds a page's snapshot or earlier content, in the P3 and Q32 checks.
+
+**What goes in / what comes out.** `$a` is the new post: its type, parent and status. `$err` is ignored. It hands back the new post's ID.
+
+<Walkthrough file="dev/checks.php" name="wp_insert_post">
+  <Step lines="1">It takes the next ID from the pretend `$wpdb` (`next`, which starts at 100), and adds a row with the post's type, parent, empty content and status. The pretend `$wpdb` answers the lifted code's queries from those rows.</Step>
+</Walkthrough>
+
+**If you changed this.** The P3 checks count the rows and look at each one's type and parent. A wrong row would fail them.
+
+**Related.** One of the four stand-ins listed under [`delete_post_meta`](#fn-delete_post_meta). [`wp_delete_post`](#fn-wp_delete_post) removes what it adds.
+</Function>
+
+<Function file="dev/checks.php" name="wp_delete_post" hash="3add9a87f9">
+<Summary>A stand-in for WordPress's `wp_delete_post`: it removes a row from the pretend posts table.</Summary>
+
+**When it runs.** When the lifted snapshot and converted-page functions delete a snapshot, or a duplicate post left by two stores at once, in the P3 and Q32 checks.
+
+**What goes in / what comes out.** `$id` is the post's ID, and `$force` is ignored. It hands back `true`.
+
+<Walkthrough file="dev/checks.php" name="wp_delete_post">
+  <Step lines="1">It removes the row from the pretend `$wpdb`'s `rows`.</Step>
+</Walkthrough>
+
+**If you changed this.** The checks that a duplicate snapshot post is deleted, and that deleting a snapshot removes its post, would fail.
+
+**Related.** One of the four stand-ins listed under [`delete_post_meta`](#fn-delete_post_meta).
+</Function>

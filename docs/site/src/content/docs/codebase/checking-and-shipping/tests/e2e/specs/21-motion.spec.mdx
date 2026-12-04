@@ -1,0 +1,129 @@
+---
+title: 21-motion.spec.js
+description: The end-to-end tests of motion on pages built from blocks. Block styles bring back the site's moving parts, from the rising headline to the stacking cards and counting figures, on pages converted before and after 1.32.0, and people who turn motion off still see everything.
+source: tests/e2e/specs/21-motion.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+The site's sections move: the home page's headline rises line by line, a year-by-year path follows the scroll, cards stack as they pass, a timeline draws itself, figures count up and a list of names scrolls sideways. On a page built from <Term k="block">blocks</Term>, the same motion comes from block styles: choices like "Stack on scroll" that staff pick for a block in the <Term k="block-editor">block editor</Term>. This <Term k="file">file</Term> holds five <Term k="end-to-end-test">end-to-end tests</Term> of that motion. They check each moving part on converted copies of the home, partners and credit pages, that a page converted before the styles existed gets its motion back, that the styles are offered in the editor, and that people who ask their device for less motion still see everything.
+
+## Where it fits
+
+- It borrows `login`, `watchErrors` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- It makes its test pages from the converter's output, through the test site's <Term k="route">route</Term> `GET /wp-json/ci-e2e/v1/convert/<view>` ([`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)).
+- The block styles are registered in [`block-styles.php`](/codebase/careers-industry/inc/block-styles/). In the <Term k="browser">browser</Term>, [`setupMotion`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion) in `site.js` finds the styled blocks and gives them the site's motion, and [`onScroll`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-onScroll), [`setupReveals`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupReveals) and [`countTo`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-countTo) move them.
+
+## Before reading this
+
+[Spec 15](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) explains converting, and the [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the helpers, and sets up the small <Term k="function">functions</Term> below. `let h` holds the REST header that [`admin`](#fn-admin) gets, for [`makePage`](#fn-makePage) and [`drop`](#fn-drop) to use. The rest is five tests. Each opens its pages in a new signed-out browser context, most at 1280 by 900 pixels, and deletes them at the end (`finally`).
+
+## The tests
+
+1. **The home page: rising headline, the year-by-year meter and the stacking cards.** On a copy of the converted home page, the hero's `h1` is split into three rising lines with one swash. The path's number reads `01` and it has five ticks. After scrolling to the third year with [`scrollTo`](#fn-scrollTo), the number reads `03` and four years are dimmed. The stack has five cards, each with a meter bar. Scrolled to the third card, the first card is scaled down (`scale(0.9…)`). No page errors happen.
+2. **The stacking cards look as the site drew them and stay inside their section (1.32.1).** On copies of the converted home and partners pages, the stack has five cards. Each card sticks as the page scrolls, sets its text and button side by side, has a heading in its text column and a solid button, and shows its small label (`.tm`) in capitals. On the partners page the stack sits beside its heading (`stack-aside`); on the home page it sits in the navy band. The first card's button could be clicked (`trial: true` checks without clicking). Scrolled past the stack, the last card ends inside it, and the next part of the page starts below it.
+3. **Partners and credit: the timeline draws, drawn art stands in for placeholders, figures count, steps light up.** On the partners copy, the timeline has five steps, the original list styled as a timeline is hidden, and once scrolled to, the timeline gets the class `go`, which starts its drawing. Three image blocks show drawn art (`.art.ci-drawn`) in place of their placeholder pictures. On the credit copy, the first big figure counts to `30+` within 5 seconds and the second reads `3.3`. Scrolled to the steps, a step lights up (`li.lit`) and the line beside them has grown (`scaleY` of at least 0.1).
+4. **A page converted before 1.32.0 gets its motion back without converting again.** It takes the converted home page and removes the newer style classes, as the converter of 1.31.0 wrote it: `is-style-path` becomes `is-style-split`, and `is-style-stack` and `is-style-rising` go. The page still has the three rising lines, the path's number and the five stacking cards. `setupMotion` recognizes the older blocks by the classes the converter already gave them.
+5. **The styles are in the editor, a marquee list moves, and people who turn motion off see it all still.** In the editor, the list block offers the timeline and marquee styles, columns the path style, groups the stack style, and headings the rising style. A page with a marquee list and the converted credit page shows the list as a moving track (its <Term k="css">CSS</Term> animation isn't `none`). Opened with motion turned down (`reducedMotion: 'reduce'`, as a visitor's device setting would ask), the first big figure reads `30+`, nothing set to reveal on scroll is still waiting (`[data-reveal].pending`), and no page errors happen.
+
+## Functions
+
+<Function file="tests/e2e/specs/21-motion.spec.js" name="conv" hash="40181065ce">
+<Summary>Asks the test site for one of the site's pages converted to blocks, and hands back only the blocks.</Summary>
+
+**When it runs.** In every test, once for each copy made.
+
+**What goes in / what comes out.** A Playwright `request` and `view`, like `home`. It hands back the converted content as text.
+
+<Walkthrough file="tests/e2e/specs/21-motion.spec.js" name="conv">
+  <Step lines="1">Sends `GET /wp-json/ci-e2e/v1/convert/<view>`, which runs [`ci_conv_page`](/codebase/careers-industry/inc/convert/#fn-ci_conv_page) without saving, and hands back the answer's `content`.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests check what the converter writes today, with its current style classes. The fourth test takes those away by hand to play an older page.
+
+**Related.** Like [`conv`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/#fn-conv) in spec 15, which hands back the whole answer.
+</Function>
+
+<Function file="tests/e2e/specs/21-motion.spec.js" name="admin" hash="d2290a96d2">
+<Summary>Signs the page in as the test Administrator, opens the dashboard, and keeps the header that lets requests change things through WordPress's <Term k="rest-api">REST API</Term> in `h`.</Summary>
+
+**When it runs.** At the start of every test in this file.
+
+**What goes in / what comes out.** A Playwright `page`. It hands back nothing. It sets `h`, the file's shared header, to an object holding `X-WP-Nonce` and a REST <Term k="nonce">nonce</Term>.
+
+<Walkthrough file="tests/e2e/specs/21-motion.spec.js" name="admin">
+  <Step lines="1">The name and its <Term k="argument">argument</Term>.</Step>
+  <Step lines="2">Signs in as `admin` with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="3">Opens `/wp-admin/`.</Step>
+  <Step lines="4">Asks [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) for a nonce and keeps it in `h`.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** [`makePage`](#fn-makePage) and [`drop`](#fn-drop) read `h` rather than taking it as an argument, so they work only after this has run in the same test.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). Spec 12's [`admin`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/#fn-admin) hands the header back instead.
+</Function>
+
+<Function file="tests/e2e/specs/21-motion.spec.js" name="makePage" hash="1f98f6490d">
+<Summary>Publishes a page with the content given, and hands back what WordPress answers about it.</Summary>
+
+**When it runs.** In every test, once for each page it needs.
+
+**What goes in / what comes out.** A Playwright `page` and `content`, blocks as text. It hands back the new page, with its `id` and `link`.
+
+<Walkthrough file="tests/e2e/specs/21-motion.spec.js" name="makePage">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Sends `POST /wp-json/wp/v2/pages` with the header `h`, a title like "Motion 1780000000000", `status: 'publish'` and the content, and hands back the answer read as <Term k="json">JSON</Term>.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It doesn't check WordPress's answer. If the page wasn't made, the test would fail later, opening a page with no address.
+
+**Related.** [`drop`](#fn-drop) deletes what it made.
+</Function>
+
+<Function file="tests/e2e/specs/21-motion.spec.js" name="drop" hash="fc05a1c513">
+<Summary>Deletes a test page for good.</Summary>
+
+**When it runs.** In the `finally` of every test, once for each page it made.
+
+**What goes in / what comes out.** A Playwright `page` and `pg`, a page [`makePage`](#fn-makePage) handed back. It hands back a <Term k="promise">promise</Term> of WordPress's answer.
+
+<Walkthrough file="tests/e2e/specs/21-motion.spec.js" name="drop">
+  <Step lines="1">Sends `DELETE /wp-json/wp/v2/pages/<id>?force=true` with the header `h`. `force=true` skips the Trash.</Step>
+</Walkthrough>
+
+**If you changed this.** Pages left behind would sit on the test site for the rest of the run, where other specs' page lists would see them.
+
+**Related.** Deletes what [`makePage`](#fn-makePage) made.
+</Function>
+
+<Function file="tests/e2e/specs/21-motion.spec.js" name="scrollTo" hash="9956bfc52d">
+<Summary>Scrolls a tab down with the mouse wheel, a little at a time, until an element is near the top of the window, as a person would.</Summary>
+
+**When it runs.** In the first three tests, before each check of something that moves on scroll.
+
+**What goes in / what comes out.** `v`, a Playwright tab, and `sel`, a <Term k="selector">selector</Term> like `.timeline`. It hands back nothing once the scrolling has settled.
+
+<Walkthrough file="tests/e2e/specs/21-motion.spec.js" name="scrollTo">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Works out the target: how far down the page the element starts, less 250 pixels, so it ends up a little below the top of the window.</Step>
+  <Step lines="3">From where the page is now, turns the wheel 150 pixels at a time, waiting 25 milliseconds between turns, until the target is reached.</Step>
+  <Step lines="4">Waits 700 milliseconds more, so what the scroll set off can finish.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Jumping straight to the spot would skip the scroll events in between. The site's scroll code runs on each of them, and the stacking cards and the path follow the scroll step by step, so small steps test what a visitor sees.
+
+**Related.** The site's scroll code is [`onScroll`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-onScroll).
+</Function>

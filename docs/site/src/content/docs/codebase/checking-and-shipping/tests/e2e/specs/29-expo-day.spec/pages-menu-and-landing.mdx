@@ -1,0 +1,149 @@
+---
+title: The Program and My Expo pages, the menu and the landing
+description: The last part of 29-expo-day.spec.js. The real Program and My Expo pages and what they hold, the Expo menu's one-time update in the dashboard, My Expo on the Expo's landing page and in the account, and an accessibility check of both pages in light and dark.
+source: tests/e2e/specs/29-expo-day.spec.js
+sidebar:
+  label: Pages, menu and landing
+  order: 3
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the last part of [`29-expo-day.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/). The second part tested the [Expo](/domain-words/#expo)'s features on a test page. These <Term k="end-to-end-test">end-to-end tests</Term> check the site's own pages: the Program page at `/events/illinois-design-expo/program/` and the [My Expo](/domain-words/#my-expo) page at `/events/illinois-design-expo/my-expo/`, the Expo menu that links them, and the two other places My Expo shows: the Expo's landing page and the account.
+
+The part sets three constants first. `AXE` holds the text of the axe-core library, a checker for accessibility problems. `EXPO_PAGES` lists the two pages: the name the theme knows each by, its address, its title, the features it must hold, and its "Show to" groups (none). `MENU_ALL` is the full Expo menu in order.
+
+## Where it fits
+
+- The two pages' blocks come from [`ci_page_blocks_for`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for) in the <Term k="theme">theme</Term>'s [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/). Its top comment says they are block pages from the start, so they're never offered on Appearance › Convert pages, the screen in [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/).
+- The menu's one-time update is [`ci_expo_menu_v2`](/codebase/careers-industry/inc/menus/#fn-ci_expo_menu_v2) in [`menus.php`](/codebase/careers-industry/inc/menus/), run on the dashboard's `admin_init` <Term k="hook">hook</Term>.
+- The landing page's conversion is [`ci_conv_expo_landing`](/codebase/careers-industry/inc/expo-pages/#fn-ci_conv_expo_landing). On the landing page, My Expo draws only for someone taking part, through [`onLanding`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-onLanding) in [`myInner`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-myInner).
+- The account's card is [`myExpoCard`](/codebase/careers-industry/assets/js/account/overview/#fn-myExpoCard), which asks `expo/me` through [`loadMyExpo`](/codebase/careers-industry/assets/js/account/overview/#fn-loadMyExpo).
+
+## Before reading this
+
+The [second part](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/features-on-a-page/) explains [`sec`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/features-on-a-page/#fn-sec), [`card`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/features-on-a-page/#fn-card), [`dayRows`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/features-on-a-page/#fn-dayRows) and [`at`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/features-on-a-page/#fn-at). By now `faculty2` presents a Talk and is a Panelist on "Teaching design".
+
+## The tests
+
+### The Program and My Expo pages: under the Expo, published, with their heading and features; not on Convert pages
+
+For each of the two pages:
+
+1. It finds the page's ID with the helper route `page/<name>`, then reads the page through WordPress's own REST API as `admin`, with the content as saved (`context=edit`).
+2. The page is published, its address is the one in `EXPO_PAGES`, and its title is "Program" or "My Expo".
+3. In the saved blocks, the menu feature comes after the page's title block. Each of the page's features is there exactly once, as a feature block. No section block is anything but a feature, and no block has a "Show to" group.
+4. Signed out, the page's heading is its title, its main area has more than 100 characters of text, and each feature is on it once. On the Program page, the heading "Pitch a workshop or talk" is hidden: the pitch form draws nothing for a visitor, and its heading hides with it. No script error happens.
+
+Then, signed out, the Program page shows the Talk's card without a time, and My Expo asks the visitor to sign in, under the heading "What’s on My Expo". Last, as `admin`, Appearance › Convert pages lists "Illinois Design Expo" but neither "Program" nor "My Expo".
+
+### Signed in: the Program page offers a pitch to a partner, not to faculty; My Expo shows the day
+
+`employer2` sees the pitch form and its heading on the Program page. `faculty2` sees the Talk's time, "11:00 AM – 11:45 AM · Room 101", and no pitch form or heading: faculty may not pitch. On the My Expo page, "Teaching design" is marked "Panelist", and the menu's My Expo link is marked `aria-current="page"`, the way a <Term k="screen-reader">screen reader</Term> learns which page it is on. No script error happens.
+
+### An Expo menu made before them gains Program and My Expo once, in the dashboard; an editor’s removal sticks
+
+1. [`leaveDashboard`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-leaveDashboard) moves any tab still on a wp-admin page to a blank page: a dashboard page left open would run the update by itself.
+2. [`menu`](#fn-menu)`('do=reset')` puts the menu back as it was before the update: Overview, Exhibitors, For partners, For students, with the update marked not done (`v2: false`).
+3. A visit to the Expo's landing page changes nothing: the front of the site never runs it.
+4. `admin` opens the dashboard twice. Now the menu ends with Program and My Expo, once each, and `v2` is true.
+5. An editor's removal of My Expo, through the route, is kept: another dashboard visit doesn't bring it back.
+6. Whatever happens, the `finally` block rebuilds the full menu and checks it is `MENU_ALL`.
+
+`ci_expo_menu_v2` returns at once when the option `ci_expo_menu_v2` is set, or outside the dashboard and the command line. Once both pages are published, it sets that option before it adds anything, and adds each page only if the menu has no link to it yet. That is why the second visit adds nothing and the removal sticks.
+
+### The landing conversion puts My Expo right after the status; on the landing it draws only for people taking part
+
+1. The helper route `convert/expo` converts the Expo's landing page to blocks without saving. In the result, [`f`](#fn-f) finds each feature block: My Expo comes after the status and before the Representatives' feature, the heading `Your <i>day</i>` comes after the status, and My Expo is there once.
+2. [`asLanding`](#fn-asLanding) makes the test page pretend to be the landing page. Signed out, `CI.routes.expo` is the test page's address, the Program draws, and My Expo's box is hidden, with no "sign in" line.
+3. `reviewer` is not taking part (`expo/me` says so). Once the page has stopped loading, My Expo's box is hidden for them too.
+4. `faculty2` is taking part, and sees "Teaching design" on the day.
+
+### The account shows a My Expo card to someone taking part, and not to anyone else
+
+For `faculty2` and for `reviewer`, each in a new window: `expo/me` must say whether they take part (yes, then no). The account page `/account/` opens, the test waits for its own `expo/me` answer, and the stats are visible. For `faculty2`, the card `#ac-myexpo` has the heading "My Expo" and a link "Open My Expo" to the My Expo page. For `reviewer`, after a further 300 milliseconds, there is no card. No script error happens.
+
+### Axe passes on the Program and My Expo pages in light and in dark (two tests)
+
+A loop makes two tests, one with the browser set to a light color scheme and one to dark. Each opens both pages signed out and runs [`axe`](#fn-axe) on them. The list of problems must be empty. The name of the page and the scheme are part of the failure message, so a failure says which one.
+
+## Functions
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="axe" hash="958a0ee0d6">
+<Summary>Runs the axe-core accessibility checker over a page's main area, after scrolling through the page, and hands back the WCAG 2 level A and AA problems it finds, in words.</Summary>
+
+**When it runs.** In the two axe tests, once for each page.
+
+**What goes in / what comes out.** `page`, a tab on the page to check. It hands back a list with one line of text per kind of problem: its name, then up to three places it was found, each with the start of axe's message. An empty list means none.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="axe">
+  <Step lines="1">An <Term k="async-function">async function</Term> with one <Term k="argument">argument</Term>.</Step>
+  <Step lines="2">In the page, scrolls down 700 pixels at a time with a short wait, then back to the top. Parts of the site's pages appear only as they scroll into view (`site.js` watches for that), so this makes them all appear before axe looks.</Step>
+  <Step lines="3">Waits 600 milliseconds more for the last of them to finish.</Step>
+  <Step lines="4">Adds the axe library to the page, from the text in `AXE`.</Step>
+  <Step lines="5">Runs axe on `main`, with only the WCAG 2 A and AA rules, and takes its list of problems.</Step>
+  <Step lines="6-7">Writes each problem as one line: its ID, then the first three places, each with its <Term k="selector">selector</Term> and the first 110 characters of the message. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Checking the whole page instead of `main` would also check the header and footer, which are the same on every page. Waiting less could check a part halfway through appearing.
+
+**Related.** The library is the `axe-core` package, read with `fs`. [`07-accessibility.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/) checks the rest of the site this way.
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="menu" hash="15c1ba14ac">
+<Summary>Reads, or changes, the Expo menu through the test site's `expo-menu` route.</Summary>
+
+**When it runs.** Throughout the menu test, and in its `finally` block.
+
+**What goes in / what comes out.** `q`, a query like `do=reset`, or nothing to read. It hands back the route's answer: the menu's labels in order and `v2`, whether the update has run.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="menu">
+  <Step lines="1">With a query, posts to `expo-menu?` and the query; without one, asks it with GET. Reads the answer as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** The route forgets the update when it resets the menu, which is what lets this test run the update again on a site where it already ran.
+
+**Related.** The route is on [the account and Program routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/).
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="f" hash="9044e30a68">
+<Summary>Finds where a feature's block is in the converted landing page.</Summary>
+
+**When it runs.** Several times in the landing conversion test.
+
+**What goes in / what comes out.** `id`, a feature's name without `expo.`. It hands back the position of its block in the converted content `c`, or -1 when it isn't there.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="f">
+  <Step lines="1">Looks for the exact text of a feature block, `<!-- wp:ci/section {"s":"expo.<id>","c":true} /-->`, and hands back where it starts.</Step>
+</Walkthrough>
+
+**If you changed this.** Comparing positions is how the test checks order. A block written with its settings in another order would not be found and would read as -1.
+
+**Related.** The content comes from [`ci_conv_expo_landing`](/codebase/careers-industry/inc/expo-pages/#fn-ci_conv_expo_landing), through the helper route `convert/<view>`.
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="asLanding" hash="4ddebe50cb">
+<Summary>Changes the test page, as it arrives in the browser, so that the page believes it is the Expo's landing page.</Summary>
+
+**When it runs.** Three times in the landing conversion test: for a signed-out visitor, `reviewer` and `faculty2`.
+
+**What goes in / what comes out.** `page`, a tab. It hands back nothing; from then on, that tab's loads of the test page come changed.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="asLanding">
+  <Step lines="1">An async function kept in a `const` inside the test.</Step>
+  <Step lines="2">Asks Playwright to catch every request for the test page's path.</Step>
+  <Step lines="3">Lets the request go to the server and takes the real answer.</Step>
+  <Step lines="4">Hands the browser that answer with the `expo` address inside `"routes":{…}` swapped for the test page's own address.</Step>
+  <Step lines="5-6">The end of the handler and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** [`onLanding`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-onLanding) compares the page's address with `CI.routes.expo`, so this swap is all it takes. The test checks that the swap worked by reading `CI.routes.expo` in the page.
+
+**Related.** Works like [`withMenu`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/features-on-a-page/#fn-withMenu) in the second part.
+</Function>

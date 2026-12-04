@@ -38,7 +38,7 @@ Each row names the email by its ID.
 | `expo_reg_invoiced`, `expo_reg_paid` | Every approved Member, when staff mark it invoiced or paid. | `cic_expo_reg_set_pay`, through `cic_expo_mail` |
 | `expo_alert_new` | Staff: a new registration waits for them. | `cic_expo_reg_create`, through [`cic_expo_alert`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_alert) |
 | `expo_alert_withdraw` | Staff: a confirmed registration asks to withdraw. | `cic_expo_reg_act`, through `cic_expo_alert` |
-| `expo_alert_no_reps` | Staff: after a person's data was erased, a registration has no Representatives left to reach. | `cic_priv_groups` in `careers-industry-core/inc/privacy.php`, through `cic_expo_alert` |
+| `expo_alert_no_reps` | Staff: after a person's data was erased, a registration has no Representatives left to reach. | `cic_priv_groups` in [`careers-industry-core/inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/), through `cic_expo_alert` |
 
 ## What to notice
 
@@ -53,7 +53,7 @@ Each row names the email by its ID.
 <Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_mail_vars" hash="32c6d61acd">
 <Summary>Fills in the gaps every Table Registration email shares: the reader's first name, the organization, the Expo's name and date, the package, its price, the invoice sentence, the Expo page and staff's note.</Summary>
 
-**When it runs.** For each email about a registration: in [`cic_expo_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_mail) once per Member, in [`cic_expo_alert`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_alert) for staff, and in `cic_expo_reps_mail` in [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail) for each Representative. `dev/checks.php` <Term k="test">tests</Term> it too.
+**When it runs.** For each email about a registration: in [`cic_expo_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_mail) once per Member, in [`cic_expo_alert`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_alert) for staff, and in `cic_expo_reps_mail` in [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail) for each Representative. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> it too.
 
 **What goes in / what comes out.** The registration (with its `package`: name and price), the Expo (its title and start), the Exhibitor's name, the reader's first name and the Expo page's address. It hands back an <Term k="array">array</Term> with one value for each gap: `first`, `org`, `expo`, `package`, `price`, `invoice`, `expo_url` and `note`. It looks things up for no one: the senders read the rows and pass them in.
 
@@ -90,5 +90,5 @@ Each row names the email by its ID.
 
 **If you changed this.** The help and samples staff see in Settings › Email would change for every email made through it. The wording a reader receives doesn't come from here, except the subject and body passed in. A gap added to the help but not filled by [`cic_expo_mail_vars`](#fn-cic_expo_mail_vars) would show in the email in braces.
 
-**Related.** Called by the top-level code of this file. The emails go on to `cic_email_def` in `careers-industry-core/inc/emails.php`.
+**Related.** Called by the top-level code of this file. The emails go on to `cic_email_def` in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/).
 </Function>

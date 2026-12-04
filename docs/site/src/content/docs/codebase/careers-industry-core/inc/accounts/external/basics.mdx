@@ -28,7 +28,7 @@ This is the first part of [`external.php`](/codebase/careers-industry-core/inc/a
 - The routes on [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/) call the bot check and the password check first, before they read the form.
 - [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/) hands the Sign in and Join pages the Join address, whether Join is open, the password rules (so the page can show them as you type) and the bot check's public key.
 - Many other files ask [`cic_is_external`](#fn-cic_is_external), including [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) and [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).
-- [`cic_turnstile_check`](#fn-cic_turnstile_check) also guards three forms outside accounts: the advising request in `advising.php`, the contact form in `contact.php`, and a [Reviewer](/domain-words/#reviewer)'s sign-up in [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/).
+- [`cic_turnstile_check`](#fn-cic_turnstile_check) also guards three forms outside accounts: the advising request in [`advising.php`](/codebase/careers-industry-core/inc/advising/), the contact form in [`contact.php`](/codebase/careers-industry-core/inc/contact/), and a [Reviewer](/domain-words/#reviewer)'s sign-up in [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/).
 
 ## Before reading this
 
@@ -63,7 +63,7 @@ Read [About external.php](/codebase/careers-industry-core/inc/accounts/external/
 **What goes in / what comes out.** An <Term k="array">array</Term> of extra parts for the address, like `[ 'invite' => … ]`, or nothing. It hands back the address as a <Term k="string">string</Term>.
 
 <Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_join_url">
-  <Step lines="1-2">The page's address comes from `ci_page_url( 'join' )` in the theme's `careers-industry/inc/pages.php`, which finds the page made for that view. If the theme isn't active, that function doesn't exist, so it falls back to the site's address with `/join/`. `add_query_arg` adds the extra parts after a `?`.</Step>
+  <Step lines="1-2">The page's address comes from `ci_page_url( 'join' )` in the theme's [`careers-industry/inc/pages.php`](/codebase/careers-industry/inc/pages/), which finds the page made for that view. If the theme isn't active, that function doesn't exist, so it falls back to the site's address with `/join/`. `add_query_arg` adds the extra parts after a `?`.</Step>
 </Walkthrough>
 
 **If you changed this.** Every Join link, in the Sign in page and in invitation emails, would lead somewhere new. An invitation email already sent keeps the old address.
@@ -90,13 +90,13 @@ Read [About external.php](/codebase/careers-industry-core/inc/accounts/external/
 <Function file="careers-industry-core/inc/accounts/external.php" name="cic_mail_system" hash="940d3a41fb">
 <Summary>Sends one of the site's system emails, like a sign-in code, as an <Term k="html">HTML</Term> email in the site's design.</Summary>
 
-**When it runs.** When `cic_email`, in `careers-industry-core/inc/emails.php`, is asked to send an email marked `system`. Every email this file sends is, except the one to Industry Relations about a new account to approve. Also when the mail queue, `cic_mailq_run` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), sends a queued email marked `system`.
+**When it runs.** When `cic_email`, in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), is asked to send an email marked `system`. Every email this file sends is, except the one to Industry Relations about a new account to approve. Also when the mail queue, `cic_mailq_run` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), sends a queued email marked `system`.
 
 **What goes in / what comes out.** The address to send to, the subject, and the body as HTML. It hands back what WordPress's `wp_mail` hands back: whether the email was handed on to be sent.
 
 <Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_mail_system">
   <Step lines="1">The function's name and its three <Term k="argument">arguments</Term>.</Step>
-  <Step lines="2">`cic_mail_wrap`, in `careers-industry-core/inc/helpers.php`, puts the body inside the site's email design: a white card with an orange line on top and the program's name at the bottom. Then `wp_mail` sends it, with a <Term k="header">header</Term> saying it is HTML in the UTF-8 <Term k="encoding">encoding</Term>.</Step>
+  <Step lines="2">`cic_mail_wrap`, in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), puts the body inside the site's email design: a white card with an orange line on top and the program's name at the bottom. Then `wp_mail` sends it, with a <Term k="header">header</Term> saying it is HTML in the UTF-8 <Term k="encoding">encoding</Term>.</Step>
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
@@ -142,7 +142,7 @@ The comment above the function says these emails come "from the site's own addre
 <Function file="careers-industry-core/inc/accounts/external.php" name="cic_turnstile_ready" hash="9162ea442c">
 <Summary>Says whether Cloudflare Turnstile, the robot check, is set up: whether its secret key is in the site's settings file.</Summary>
 
-**When it runs.** In [`cic_turnstile_check`](#fn-cic_turnstile_check) before every check. In the theme's `careers-industry/inc/setup.php`, at the action `wp_enqueue_scripts`, to load Cloudflare's script on the Sign in and Join pages. In `cic_acct_front` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/), to give those pages the public key. And on Accounts › Settings, in `cic_accounts_settings` in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/), which shows whether the key was found.
+**When it runs.** In [`cic_turnstile_check`](#fn-cic_turnstile_check) before every check. In the theme's [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/), at the action `wp_enqueue_scripts`, to load Cloudflare's script on the Sign in and Join pages. In `cic_acct_front` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/), to give those pages the public key. And on Accounts › Settings, in `cic_accounts_settings` in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/), which shows whether the key was found.
 
 **What goes in / what comes out.** Nothing goes in. It hands back whether `CI_TURNSTILE_SECRET` is defined and not empty.
 

@@ -37,7 +37,7 @@ The file works with its neighbors:
 - A Review Event's screen shows the answers ([`cic_rev_survey_rows`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_survey_rows)) and the counts ([`cic_rev_admin_survey`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_survey)).
 - [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/) defines the three emails (`rev_survey`, `rev_survey_reminder`, `rev_notes_ready`) and gathers a Review Session's facts with [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx).
 - [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/) shows a student their Review Notes, through [`cic_rev_notes_for`](#fn-cic_rev_notes_for).
-- [`careers-industry-core/inc/accounts/admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) shows a person's No-shows on their account screen, and `careers-industry-core/inc/privacy.php` finds Review Notes when it exports a person's data.
+- [`careers-industry-core/inc/accounts/admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) shows a person's No-shows on their account screen, and [`careers-industry-core/inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/) finds Review Notes when it exports a person's data.
 - The [Expo](/domain-words/#expo)'s own survey, in `careers-industry-core/inc/expo/`, borrows [`cic_rev_survey_value`](#fn-cic_rev_survey_value) and [`cic_rev_str`](#fn-cic_rev_str).
 
 ## Before reading this
@@ -81,7 +81,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
   <Step lines="13-22">The questions. The student is asked whether their Reviewer attended (built in, required), how useful the review was (required), and anything for staff. The Reviewer is asked whether the student attended (built in, required), how prepared the student was (required), notes for the student (built in, the Review Notes), and anything for staff.</Step>
 </Walkthrough>
 
-**If you changed this.** Sites that never saved their own questions would ask the new ones from the next survey on. Sites that saved a list keep theirs. Answers already given keep the wording they were given under. `dev/checks.php` checks there are seven, with the built-in ones in their places, so it needs updating with any change.
+**If you changed this.** Sites that never saved their own questions would ask the new ones from the next survey on. Sites that saved a list keep theirs. Answers already given keep the wording they were given under. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks there are seven, with the built-in ones in their places, so it needs updating with any change.
 
 **Related.** Called by [`cic_rev_survey_questions`](#fn-cic_rev_survey_questions) and [`cic_rev_do_survey`](#fn-cic_rev_do_survey).
 </Function>
@@ -186,13 +186,13 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
 <Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_link" hash="85997eb819">
 <Summary>Makes one person's survey link: the Review Event's page, with the session, the side and a signature added, like `…?survey=12&w=student&t=…`.</Summary>
 
-**When it runs.** When [`cic_rev_survey_mail`](#fn-cic_rev_survey_mail) fills the survey email and its reminder. The end-to-end tests' helper plugin, `tests/e2e/mu-plugins/ci-e2e.php`, also makes one to open a survey in a test.
+**When it runs.** When [`cic_rev_survey_mail`](#fn-cic_rev_survey_mail) fills the survey email and its reminder. The end-to-end tests' helper plugin, [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), also makes one to open a survey in a test.
 
 **What goes in / what comes out.** The Review Session's ID and the side, `student` or `reviewer`. It hands back the link.
 
 <Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_link">
   <Step lines="1-4">The address starts as the Review Event's page, from [`cic_rev_url`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_url) in `events.php`. If the session or its Review Event is gone, it is the Portfolio reviews page, `/events/portfolio-reviews/`.</Step>
-  <Step lines="5-13">WordPress's `add_query_arg` adds three parts to the end. `survey` is the session's ID, and `w` is the side. `t` is a signature from `cic_sign` in `helpers.php`: a long code made from the text `rev-survey|12|student` and a secret only the site knows. Change any of the three parts and the signature no longer matches.</Step>
+  <Step lines="5-13">WordPress's `add_query_arg` adds three parts to the end. `survey` is the session's ID, and `w` is the side. `t` is a signature from `cic_sign` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/): a long code made from the text `rev-survey|12|student` and a secret only the site knows. Change any of the three parts and the signature no longer matches.</Step>
 </Walkthrough>
 
 **If you changed this.** Links already sent would keep working only if the signed text stays the same: `rev-survey|`, the session, `|` and the side. Changing it would break every survey link in people's inboxes, because [`cic_rev_survey_ok`](#fn-cic_rev_survey_ok) checks the same text.
@@ -233,7 +233,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
 
 **If you changed this.** The survey emails would follow. Naming the student to every Reviewer would break the promise to students about Reviewers who haven't agreed to the terms. `dev/checks.php` reads this function's code and checks that it doesn't.
 
-**Related.** Uses [`cic_rev_hides_students`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hides_students), [`cic_rev_first`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_first), [`cic_rev_survey_link`](#fn-cic_rev_survey_link), [`cic_rev_hidden_block`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hidden_block), and `cic_email_queue` and `cic_email_block` in `emails.php`. Called by [`cic_rev_survey_tick`](#fn-cic_rev_survey_tick).
+**Related.** Uses [`cic_rev_hides_students`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hides_students), [`cic_rev_first`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_first), [`cic_rev_survey_link`](#fn-cic_rev_survey_link), [`cic_rev_hidden_block`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hidden_block), and `cic_email_queue` and `cic_email_block` in [`emails.php`](/codebase/careers-industry-core/inc/emails/). Called by [`cic_rev_survey_tick`](#fn-cic_rev_survey_tick).
 </Function>
 
 <Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_tick" hash="847ab27ca1">

@@ -26,7 +26,7 @@ Students and faculty see nothing.
 
 ## Where it fits
 
-- `site.js` draws the feature through [`regBox`](#fn-regBox). [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills its box, `.expo-reg-box`, again with [`regInner`](#fn-regInner) whenever something changes.
+- [`site.js`](/codebase/careers-industry/assets/js/site/) draws the feature through [`regBox`](#fn-regBox). [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills its box, `.expo-reg-box`, again with [`regInner`](#fn-regInner) whenever something changes.
 - What a person may do comes from `GET /expo/me`, kept in `X.me`: `can` says whether they may register now (`''`), and if not, why (`closed`, `early`, `no_org`, `inactive`, `signin` or `not_partner`). `reg` is their organization's registration, and `org` the organization.
 - The form's buttons (Add a Representative, Remove, Cancel, Edit, Withdraw, Register again) and sending it are handled by the listeners on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/). Sending goes to `POST /expo/registration` for a new registration, or `PATCH` to change one, then `POST /expo/registration/logo` for a logo.
 - The plugin checks everything again on the server, in `careers-industry-core/inc/expo/registrations.php`. What this part draws is only what the server will allow.

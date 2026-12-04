@@ -51,7 +51,7 @@ Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and 
 ## What runs at the hooks
 
 - `add_action( 'cic_expo_daily', 'cic_expo_daily' )`: the daily <Term k="cron">cron</Term> task runs [`cic_expo_daily`](#fn-cic_expo_daily).
-- An <Term k="anonymous-function">anonymous function</Term> on `init` schedules that task when it isn't scheduled: first at 9:00 am Chicago time, today if it is still before 9, else tomorrow, then once a day. WordPress repeats it every 24 hours, which is not always 9:00 in Chicago (after the clocks change, for example), so it can drift from 9:00. The <Term k="plugin">plugin</Term>'s deactivation, in `careers-industry-core.php`, and `uninstall-wipe.php` clear it.
+- An <Term k="anonymous-function">anonymous function</Term> on `init` schedules that task when it isn't scheduled: first at 9:00 am Chicago time, today if it is still before 9, else tomorrow, then once a day. WordPress repeats it every 24 hours, which is not always 9:00 in Chicago (after the clocks change, for example), so it can drift from 9:00. The <Term k="plugin">plugin</Term>'s deactivation, in [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), and [`uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/) clear it.
 
 ## Functions
 
@@ -99,7 +99,7 @@ Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and 
 <Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_data" hash="8126aef8e1">
 <Summary>The text an invitation link signs: `expo-panel`, the answer, the person's row and when they were invited.</Summary>
 
-**When it runs.** When a link is made, in [`cic_expo_invite_link`](#fn-cic_expo_invite_link), and when one is checked, in [`cic_expo_invite_check`](#fn-cic_expo_invite_check). The test helpers in `tests/e2e/mu-plugins/ci-e2e.php` call it too, to make links.
+**When it runs.** When a link is made, in [`cic_expo_invite_link`](#fn-cic_expo_invite_link), and when one is checked, in [`cic_expo_invite_check`](#fn-cic_expo_invite_check). The test helpers in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) call it too, to make links.
 
 **What goes in / what comes out.** The row's ID, the answer (`accept` or `decline`) and the invited time as stored. It hands back one string, the parts joined by `|`.
 
@@ -121,7 +121,7 @@ Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and 
 
 <Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_link">
   <Step lines="1-5">The My Expo page's address, from `cic_expo_my_page_url` in `notify.php`. No page, or another answer: an empty string.</Step>
-  <Step lines="6-13">WordPress's `add_query_arg` adds the three parts to the address, with the right `?` or `&`. The signature comes from `cic_sign`, in `careers-industry-core/inc/helpers.php`, over [`cic_expo_invite_data`](#fn-cic_expo_invite_data).</Step>
+  <Step lines="6-13">WordPress's `add_query_arg` adds the three parts to the address, with the right `?` or `&`. The signature comes from `cic_sign`, in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), over [`cic_expo_invite_data`](#fn-cic_expo_invite_data).</Step>
   <Step lines="14">The end.</Step>
 </Walkthrough>
 
@@ -273,7 +273,7 @@ By link, a row that changed gets the 403 from [`cic_expo_invite_bad`](#fn-cic_ex
   <Step lines="57">It clears the cached public data with [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust): an accepted Panelist now shows on the [Program](/domain-words/#program).</Step>
   <Step lines="58-60">The work hands back the row as it is now.</Step>
   <Step lines="61-63">Any error, including a busy Expo's 503, goes back as it is.</Step>
-  <Step lines="64-75">After the lock, a decline sends `expo_alert_panel_declined` at once through `cic_email`, in `emails.php`, to the Expo's staff address from `cic_notify_to( 'expo' )`, with a link to the Panel's staff screen from `cic_expo_item_admin_url` in `admin.php`.</Step>
+  <Step lines="64-75">After the lock, a decline sends `expo_alert_panel_declined` at once through `cic_email`, in [`emails.php`](/codebase/careers-industry-core/inc/emails/), to the Expo's staff address from `cic_notify_to( 'expo' )`, with a link to the Panel's staff screen from `cic_expo_item_admin_url` in `admin.php`.</Step>
   <Step lines="76-77">It hands back [`cic_expo_invite_front`](#fn-cic_expo_invite_front) for the row as it is now.</Step>
 </Walkthrough>
 

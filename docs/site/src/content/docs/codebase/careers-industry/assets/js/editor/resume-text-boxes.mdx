@@ -1,0 +1,164 @@
+---
+title: Text boxes for the window
+description: The sixth part of editor.js. Two kinds of text box the resume guide window's side panel uses, one for plain text and one with bold, italic, underline and links, and a helper that turns HTML codes into characters.
+source: careers-industry/assets/js/editor.js
+sidebar:
+  label: Text boxes for the window
+  order: 6
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+The resume guide window's side panel has many small text boxes: a step's name, the example's name, every job title, date and bullet. This part of [`editor.js`](/codebase/careers-industry/assets/js/editor/) holds the two kinds of box they use, and one small helper.
+
+Both boxes share one trick. <Term k="react">React</Term> usually draws a box's text itself, each time the box is drawn. If it did that while staff type, the text cursor would jump to the start after every letter. So these boxes let the browser keep the text as staff type, and only put a new value in when the box isn't being typed in.
+
+## Where it fits
+
+- [`ResumeGuideWindow`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow) draws an [`EditableText`](#fn-EditableText) for each step's name in its Steps tab, and for the example's name and short name above the tabs.
+- Its Section tab ([`sectionTab`](/codebase/careers-industry/assets/js/editor/resume-side-panel/#fn-ResumeGuideWindow-sectionTab)) draws a [`RichText`](#fn-RichText) for every heading, entry part and bullet.
+- [`deent`](#fn-deent) turns names stored as <Term k="html">HTML</Term> into the plain text an `EditableText` shows.
+
+## Before reading this
+
+Read [The resume guide window](/codebase/careers-industry/assets/js/editor/resume-window/) for where these boxes sit.
+
+## What runs when the file loads
+
+Before these <Term k="function">functions</Term>, the file sets four values the resume guide window uses: `RS_TPL`, a new blank entry for each kind of list on the example resume (a job, a project, an award…); `RS_LIST_NAMES`, what each kind of entry is called ("job", "skill group"…); `EX_KEY`, the wording key of each example (`Resume guide|Industrial Design example` for `id`, `Resume guide|Graphic Design example` for `gd`); and `NEW_STEP`, a new step: "New step", with the heading `A new <i>step</i>` and one paragraph, "Write this step’s advice here."
+
+## Functions
+
+<Function file="careers-industry/assets/js/editor.js" name="EditableText" hash="c3f7429a55">
+<Summary>A one-line plain-text box that keeps the text cursor in place while staff type. Enter finishes editing.</Summary>
+
+**When it runs.** Each time the resume guide window draws its side panel: for each step's name, and for the example's name and short name.
+
+**What goes in / what comes out.** `p`: `value`, the text to show; `onChange`, the function to call with each change; `label`, the box's name for <Term k="screen-reader">screen readers</Term>; `className`; and `passClick`, whether a click should also reach what is behind the box. It hands back the box.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="EditableText">
+  <Step lines="1-2">The name. `r` will point at the box.</Step>
+  <Step lines="3">After each drawing, if the box shows something other than `value` and isn't being typed in (it doesn't have the focus), it puts `value` in.</Step>
+  <Step lines="4">A `span` people can type plain text in (`plaintext-only`), which says it is a text box and has its label. Spell checking is on.</Step>
+  <Step lines="5">Each change calls `onChange` with the text, non-breaking spaces turned into plain ones.</Step>
+  <Step lines="6">Key presses don't go on to the elements around the box. The window's own Escape listener still hears Escape, because it listens on the whole page before the box does. Enter leaves the box instead of adding a line.</Step>
+  <Step lines="7-8">A click stays in the box, unless `passClick` is set: a step's name lets the click through, so it also picks that step.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would rename steps and examples differently. If the effect put the value in while staff type, the cursor would jump.
+
+**Related.** Drawn by [`ResumeGuideWindow`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="cleanHtml" hash="7a5e0a7252">
+<Summary>Tidies the HTML a formatted text box holds: no `&nbsp;`, no inline styles, no line break at the end, and no paragraph or `div` tags.</Summary>
+
+**When it runs.** Each time a [`RichText`](#fn-RichText) box changes, and each time it is drawn, to compare what it holds with its value.
+
+**What goes in / what comes out.** HTML text. It hands back the tidied text.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="cleanHtml">
+  <Step lines="1">Four replacements: `&nbsp;` becomes a space, `style="…"` attributes go, a `<br>` at the very end goes, and every `<div>`, `<p>` and their closing tags go (the text inside stays).</Step>
+</Walkthrough>
+
+**If you changed this.** Saved wording could carry the browser's leftovers: paragraphs around one-line entries, or styles copied in with pasted text.
+
+**Related.** Used by [`RichText`](#fn-RichText) and [`RichText.cmd`](#fn-RichText-cmd).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="RichText" hash="40c37f7995">
+<Summary>A one-line text box with formatting: while it has the focus, a small bar offers Bold, Italic, Underline, Link and Clear.</Summary>
+
+**When it runs.** Each time the resume guide window's **Section** tab is drawn, once for each heading, entry part and bullet.
+
+**What goes in / what comes out.** `p`: `value`, the HTML to show; `onChange`, the function to call with the tidied HTML after each change; and `label`, shown above the box and read by screen readers. It hands back the box with its label and bar.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="RichText">
+  <Step lines="1-2">The name. `r` points at the box. The <Term k="state">state</Term> it keeps: whether it has the focus (`foc`), and the link address being typed (`link`, or `null` when the link box is closed). `keep` remembers the selected words while staff type an address.</Step>
+  <Step lines="3">After each drawing, if the box isn't being typed in and holds something other than `value`, it puts `value` in.</Step>
+  <Step lines="4-5">[`cmd`](#fn-RichText-cmd) runs a formatting command, and [`b`](#fn-RichText-b) makes a bar button.</Step>
+  <Step lines="6-9">[`apply`](#fn-RichText-apply) sets the link.</Step>
+  <Step lines="10-11">The wrapper, marked `on` while it has the focus or the link box is open, and the label.</Step>
+  <Step lines="12-14">While the link box is open, the bar holds a box for the address ("https://… or #section"), **Apply** and **Cancel**. Enter applies and Escape cancels.</Step>
+  <Step lines="15-20">Otherwise it holds **B**, **I**, **U**, **Link** and **Clear**. **Link** remembers the selection and opens the link box with the address of the link the selection starts in, if there is one. **Clear** takes off formatting and links.</Step>
+  <Step lines="21">With no focus and no link box, there is no bar.</Step>
+  <Step lines="22-26">The box itself, which takes formatting. Focus and blur show and hide the bar. Each change calls `onChange` with [`cleanHtml`](#fn-cleanHtml)'s tidy version. Key presses don't go on to the elements around the box, and Enter adds no line.</Step>
+</Walkthrough>
+
+**If you changed this.** Every formatted field in the Section tab would change. The browser's `execCommand`, which does the formatting, is old but still the only built-in way to format text people are typing.
+
+**Related.** Uses [`cleanHtml`](#fn-cleanHtml) and its three inner functions. Drawn by [`ResumeGuideWindow.sectionTab`](/codebase/careers-industry/assets/js/editor/resume-side-panel/#fn-ResumeGuideWindow-sectionTab).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="RichText.cmd" hash="5994fc58e7">
+<Summary>Runs one formatting command on the selected text, then reports the box's new HTML.</Summary>
+
+**When it runs.** When staff press **B**, **I**, **U** or **Clear** on a formatted box's bar, and when a link is set or taken off.
+
+**What goes in / what comes out.** `c`, the command's name (`bold`, `createLink`…), and `v`, its value (a link's address). It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="RichText.cmd">
+  <Step lines="1">Puts the focus back in the box, runs the command with `document.execCommand`, and calls `onChange` with the tidied HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** The bar's buttons would format the wrong thing, or the change would not reach the draft.
+
+**Related.** Uses [`cleanHtml`](#fn-cleanHtml). Called by the bar's buttons and [`apply`](#fn-RichText-apply).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="RichText.b" hash="32ce022896">
+<Summary>Makes one button for a formatted box's bar, one that doesn't take the focus away from the box.</Summary>
+
+**When it runs.** Each time a [`RichText`](#fn-RichText) bar is drawn, once per button.
+
+**What goes in / what comes out.** `label`, the button's text; `title`, its tooltip and name for screen readers; `fn`, what it does; `style`, how its label looks. It hands back the button.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="RichText.b">
+  <Step lines="1">A plain button. Pressing the mouse on it is cancelled (`preventDefault`), so the box keeps the focus and the selection. A click runs `fn`.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the cancelled mouse press, the selection would be gone before Bold could act on it.
+
+**Related.** Called by [`RichText`](#fn-RichText).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="RichText.apply" hash="e34edeecc7">
+<Summary>Sets, changes or takes off the link on the remembered words, then closes the link box.</Summary>
+
+**When it runs.** When staff press **Apply** in a formatted box's link box, or press Enter in its address.
+
+**What goes in / what comes out.** Nothing goes in. It reads the typed address, and hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="RichText.apply">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The address, trimmed. It puts the focus back in the box and selects the words remembered when **Link** was pressed.</Step>
+  <Step lines="3">An empty address takes the link off. An address that starts with `http://`, `https://`, `mailto:`, `tel:`, `#` or `/` becomes the link. Any other address is ignored without a word. Then the link box closes.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Letting any address through would let a `javascript:` address into the example resume's wording. The site cleans the wording on the server too, but this is the first check.
+
+**Related.** Calls [`cmd`](#fn-RichText-cmd).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="deent" hash="be267f32b4">
+<Summary>Turns HTML codes in text, like `&amp;`, into the characters they stand for.</Summary>
+
+**When it runs.** Each time the resume guide window draws its side panel, for each step's name and the example's names before they go in an [`EditableText`](#fn-EditableText).
+
+**What goes in / what comes out.** A value. It hands back its text with the codes turned into characters, or empty text for `null` or `undefined`.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="deent">
+  <Step lines="1">Puts the text in a `textarea` element as HTML and reads its value back: the browser decodes the codes on the way, and a `textarea` never runs anything put in it.</Step>
+</Walkthrough>
+
+**If you changed this.** Names with an `&` would show `&amp;` in the side panel.
+
+**Related.** Used by [`ResumeGuideWindow`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow).
+</Function>

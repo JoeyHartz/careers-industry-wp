@@ -1,0 +1,68 @@
+---
+title: page-basic.php
+description: The Simple page block pattern. A whole page staff can start from - a page heading, one section with a pinned heading, and three questions that open to show their answers.
+source: careers-industry/patterns/page-basic.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+A <Term k="block-pattern">block pattern</Term> is a ready-made group of <Term k="block">blocks</Term> that staff can add to a page in the <Term k="block-editor">block editor</Term> and then change like anything else. This <Term k="file">file</Term> is the pattern called "Simple page". It is a whole page rather than one part of one: a page heading, one section of text, and a short list of questions and answers.
+
+Every word in it is a stand-in, like "A clear heading" and "Who can apply?". Staff choose the pattern, then type their own words over the stand-ins.
+
+## Where it fits
+
+- **WordPress finds it by itself.** No code in this <Term k="repository">repository</Term> loads the file. <Term k="wordpress">WordPress</Term> registers every <Term k="php">PHP</Term> file in a block <Term k="theme">theme</Term>'s `patterns/` <Term k="folder">folder</Term> as a pattern, reading the comment at the top for its name and settings. The [folder's overview](/codebase/careers-industry/patterns/) explains how.
+- **It is built from three smaller patterns.** Its three parts are exactly the [Page heading](/codebase/careers-industry/patterns/page-heading/), [Section with pinned heading](/codebase/careers-industry/patterns/split-section/) and [Questions and answers](/codebase/careers-industry/patterns/faq/) patterns, one after another.
+- **A script writes it.** The file is made by [`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/), which glues those three parts together (it calls them `PH`, `SPLIT` and `FAQ`). The file's own header doesn't say so, but the script's top comment does: edit the pattern there, then run the script. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
+- **Its look comes from the theme's block styles.** Names like `is-style-eyebrow` and `is-style-split` are block styles from [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/), drawn by [`blocks.css`](/codebase/careers-industry/assets/css/blocks/).
+- **The theme draws the page around it.** [`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area) in `inc/blocks.php` draws a page built from blocks. Because this pattern holds a Breadcrumbs block and a Title block, that function doesn't add the site's own page heading on top.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. [Blocks and the block editor](/learn/04-wordpress/04-blocks-and-the-editor/), in Part 4, covers blocks in more depth, and [How the theme builds a page](/learn/01-html-and-css/02-how-the-theme-builds-a-page/) explains patterns.
+
+## The file
+
+The file has no <Term k="function">functions</Term>, so this page walks through its parts instead of a Functions section.
+
+<Code file="careers-industry/patterns/page-basic.php" />
+
+It has two parts:
+
+- **The header**, from `<?php` to `?>`. PHP runs it, but it holds only a comment: a note between `/**` and `*/` that PHP skips. WordPress reads the comment's lines as the pattern's settings.
+- **The block markup**, everything after `?>`. PHP prints it as it is. It is <Term k="html">HTML</Term> with an HTML comment before and after each block, like `<!-- wp:paragraph {"className":"is-style-eyebrow"} -->` and `<!-- /wp:paragraph -->`. The comment names the block and holds its settings as <Term k="json">JSON</Term>. The HTML between is what the block shows. This is the same text the block editor saves into a page.
+
+## The header
+
+| Field | Value | What WordPress does with it |
+|---|---|---|
+| `Title` | Simple page | The name staff see in the editor. |
+| `Slug` | `careers-industry/page-basic` | The pattern's own name. It starts with the theme's name, so it can't clash with another theme's or plugin's pattern. |
+| `Categories` | `careers-industry-pages` | The group it is listed under. [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) registers this group with the label "Careers & Industry: whole pages". |
+| `Description` | A page heading, one section and questions. | A sentence that tells staff what the pattern holds. |
+| `Keywords` | page, basic, template | Extra words that find it when staff search the patterns. |
+| `Viewport Width` | 1360 | How wide the page is when WordPress draws the small preview of the pattern. 1360 pixels is the widest the site's pages get. |
+| `Block Types` | `core/post-content` | Says the pattern can fill a whole post's content. WordPress offers such patterns when someone starts a new page, so staff can begin from it. |
+
+## What it lays out
+
+Three top-level blocks, each a Group, a box that holds other blocks. Each is set to `"align":"wide"`, so it is as wide as the site's main column.
+
+1. **The page heading.** A `ci/breadcrumbs` block, the theme's own block that shows the way back to the home page. Then an eyebrow (a small label above a heading), "01 — For everyone". Then `<!-- wp:post-title {"level":1} /-->`, a Title block: it shows the page's own title as the page's main heading, so the pattern needs no heading text there. Then a lede (a larger opening paragraph) and a thin line, a Separator.
+2. **A section with a pinned heading.** A Group with the `section` style, holding two Columns with the `split` style. The left column has the eyebrow "2.1" and the heading "A clear *heading*". On a wide screen, `blocks.css` keeps that column in place while the right one scrolls past it. The right column has a lede, a paragraph and one button with the navy `solid` style, "A next step".
+3. **Questions.** The same split layout with the eyebrow "2.6" and the heading "Questions". On the right are three Details blocks with the `faq` style. Each shows its question, and opens to show the answer under it: "Who can apply?", "Does it cost anything?" and "How long does it take?".
+
+The heading's markup is `A clear <em>heading</em>`. The `<em>` <Term k="element">element</Term> puts one word in italics, which the site's headings often do, so the stand-in shows staff the habit.
+
+The button "A next step" links to `#`, which leads nowhere. Staff are expected to change it.
+
+## If you changed this
+
+- **Pages already made from it don't change.** When staff add a pattern, the editor copies its blocks into the page. A change here reaches only pages started from the pattern afterwards.
+- **Edit `tools/patterns.py`, not this file.** A hand edit here makes `python3 tools/patterns.py --check` fail in CI. A change to the page heading, the split section or the questions in the script changes their own patterns too, because the script builds all of them from the same pieces.
+- **Keep the markup exactly as the editor would save it.** If the HTML doesn't match what a block would save from its settings, the editor marks the block as invalid and offers to recover it. The end-to-end <Term k="test">test</Term> [`12-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) checks that every Careers & Industry pattern is valid in the editor.
+- **A style name that doesn't exist** (a typo in `is-style-…`) leaves that block unstyled on the site. The block styles are listed in [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/).

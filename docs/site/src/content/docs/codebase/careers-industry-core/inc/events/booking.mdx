@@ -50,7 +50,7 @@ The file also holds one constant (a named value that never changes), `CIC_EVENT_
   <Step lines="1-3">It joins `event-` and the ID with PHP's `.`, which joins two strings.</Step>
 </Walkthrough>
 
-**If you changed this.** Every Event would lose its Review Event: [`cic_event_rev`](#fn-cic_event_rev) would no longer match the rows already saved. [`cic_event_rev_event_id`](#fn-cic_event_rev_event_id) reads this form back, so the two must change together. `dev/checks.php` checks that Event 42's is `event-42`.
+**If you changed this.** Every Event would lose its Review Event: [`cic_event_rev`](#fn-cic_event_rev) would no longer match the rows already saved. [`cic_event_rev_event_id`](#fn-cic_event_rev_event_id) reads this form back, so the two must change together. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that Event 42's is `event-42`.
 
 **Related.** The reverse is [`cic_event_rev_event_id`](#fn-cic_event_rev_event_id).
 </Function>
@@ -80,7 +80,7 @@ The file also holds one constant (a named value that never changes), `CIC_EVENT_
 - The Details box, its save, the All events list and the cancel screen in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/).
 - After a save, a cancel, a restore, a delete and every door out of Published, in [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/).
 - Duplicate, in [`series.php`](/codebase/careers-industry-core/inc/events/series/).
-- `cic_rev_other_dates` in `reviews/reviewers.php`, and the end-to-end tests' helpers in `tests/e2e/mu-plugins/ci-e2e.php`.
+- `cic_rev_other_dates` in `reviews/reviewers.php`, and the end-to-end tests' helpers in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/).
 
 **What goes in / what comes out.** The Event's ID. It hands back the row as an <Term k="array">array</Term> (its `id`, `uid`, `title`, `start_ts` and so on), or `null`.
 

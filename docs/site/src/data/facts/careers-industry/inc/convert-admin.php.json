@@ -1,0 +1,393 @@
+{
+ "ci_conv_before_posts": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run against a stand-in `$wpdb` (Q32)"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_posts",
+    "note": "IDs of `ci_conv_before` posts whose `post_parent` is the page, newest first"
+   }
+  ]
+ },
+ "ci_conv_before_get": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run against a stand-in `$wpdb` (Q32)"
+   }
+  ],
+  "calls": [
+   "ci_conv_before_put"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_posts",
+    "note": "the newest `ci_conv_before` post's `post_content` under the page"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_conv_before",
+    "note": "the old place, read only when no post has content"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_conv_before",
+    "note": "through `ci_conv_before_put`, when the content was found in post meta"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_conv_before",
+    "note": "deleted once moved, through `ci_conv_before_put`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked that the person may edit the page: reading can write."
+  ]
+ },
+ "ci_conv_before_put": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run against a stand-in `$wpdb` (Q32)"
+   }
+  ],
+  "calls": [
+   "ci_conv_before_posts"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_posts",
+    "note": "the page's existing `ci_conv_before` posts"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_conv_before",
+    "note": "a private post under the page, titled `Page <id> before conversion`, made when none exists"
+   },
+   {
+    "kind": "table",
+    "name": "wp_posts",
+    "note": "`post_content` of that post, written directly with `$wpdb->update` so no content filter runs"
+   },
+   {
+    "kind": "post",
+    "name": "ci_conv_before",
+    "note": "older ones for the same page deleted for good"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_conv_before",
+    "note": "deleted"
+   }
+  ],
+  "assumes": [
+   "Returns `false` when the post can't be made or written; the older posts and the meta are then left as they were."
+  ]
+ },
+ "ci_conv_before_delete": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "before_delete_post",
+    "note": "this file's anonymous function, for a page only"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run against a stand-in `$wpdb` (Q32)"
+   }
+  ],
+  "calls": [
+   "ci_conv_before_posts"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_conv_before",
+    "note": "every one under the page, deleted for good"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_conv_before",
+    "note": "deleted"
+   }
+  ]
+ },
+ "ci_conv_can": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp",
+    "note": "the Preview's anonymous function, priority 1"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/sections.php#ci_is_section_page",
+   "careers-industry/inc/convert.php#ci_conv_page"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "its content"
+   }
+  ],
+  "assumes": [
+   "For a page built from blocks it runs the whole conversion to answer."
+  ]
+ },
+ "ci_conv_candidates": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_ci_convert",
+    "note": "for `all` and `restore_all`; it is called on every press"
+   }
+  ],
+  "calls": [
+   "ci_conv_can"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "every page that is `publish`, `private` or `draft` (`get_pages`)"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_conv_from",
+    "note": "marks a converted page"
+   }
+  ],
+  "assumes": [
+   "A page can be in both lists. Pending and scheduled pages are never listed."
+  ]
+ },
+ "ci_conv_preview_url": {
+  "reads": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "its status and permalink"
+   }
+  ],
+  "assumes": [
+   "The nonce action is `ci_conv_preview_<id>`, checked by `ci_conv_preview_request`; an unpublished page gets `preview=true` too."
+  ]
+ },
+ "ci_conv_preview_request": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp",
+    "note": "this file's anonymous function, priority 1"
+   },
+   {
+    "kind": "hook",
+    "name": "wp_footer",
+    "note": "this file's anonymous function, priority 2, to print the preview note"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "ci_conv_preview",
+    "note": "the nonce, from `$_GET`"
+   }
+  ],
+  "assumes": [
+   "The answer is kept for the whole request (`static`), so it must be asked after WordPress has found the page (`is_singular`, `get_queried_object_id`).",
+   "Only someone who can `edit_page` that page, with a valid nonce, gets a non-zero answer."
+  ]
+ },
+ "ci_conv_apply": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_ci_convert",
+    "note": "`do` = `convert` (or anything but the restores) for one page, or `all`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/15-convert.spec.js",
+    "note": "presses Convert for one page, and Convert all"
+   }
+  ],
+  "calls": [
+   "ci_conv_can",
+   "careers-industry/inc/shared-text.php#ci_shared_freeze",
+   "careers-industry/inc/convert.php#ci_conv_page",
+   "ci_conv_before_put"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the page and its latest revision"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "ci_shared_frozen",
+    "note": "through `ci_shared_freeze`, before the revision check, so even when the page is then not converted"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_blocks_cache",
+    "note": "through `ci_shared_freeze` (which reads the page with `ci_page_blocks`), for a page that owns shared wording, when its saved copy is out of date"
+   },
+   {
+    "kind": "post",
+    "name": "revision",
+    "note": "`wp_save_post_revision` of the page as it was"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "its `post_content`, the converted blocks (`wp_update_post`)"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_conv_from",
+    "note": "the revision's ID"
+   },
+   {
+    "kind": "post",
+    "name": "ci_conv_before",
+    "note": "the content from before, through `ci_conv_before_put`"
+   }
+  ],
+  "assumes": [
+   "The handler has checked `edit_pages` and the nonce; this checks `edit_page` for the page.",
+   "A failure of `ci_conv_before_put` is not checked: the page is still reported converted, and Restore falls back to the revision."
+  ]
+ },
+ "ci_conv_restore": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_ci_convert",
+    "note": "`do` = `restore` or `restore_all`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/15-convert.spec.js",
+    "note": "presses Restore for one page, and Restore all"
+   }
+  ],
+  "calls": [
+   "ci_conv_before_get",
+   "ci_conv_before_delete",
+   "careers-industry/inc/menus.php#ci_view_for_page"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "_ci_conv_from"
+   },
+   {
+    "kind": "post",
+    "name": "ci_conv_before",
+    "note": "through `ci_conv_before_get`"
+   },
+   {
+    "kind": "post",
+    "name": "revision",
+    "note": "its parent, and the revision itself when no content was kept"
+   },
+   {
+    "kind": "option",
+    "name": "ci_shared_frozen"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SHARED_TEXT"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "its `post_content`, from the kept content (`wp_update_post`) or the revision (`wp_restore_post_revision`)"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_conv_from",
+    "note": "deleted"
+   },
+   {
+    "kind": "post",
+    "name": "ci_conv_before",
+    "note": "deleted, through `ci_conv_before_delete`"
+   },
+   {
+    "kind": "option",
+    "name": "ci_shared_frozen",
+    "note": "entries this page's view owns removed; saved with autoload on"
+   }
+  ],
+  "assumes": [
+   "A person who can't edit the page is told \"There’s no version to put back.\", the same as when there is none.",
+   "The kept content wins over the revision."
+  ]
+ },
+ "ci_conv_screen": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Appearance › Convert pages",
+    "note": "`themes.php?page=ci-convert`, added at `admin_menu` for `edit_pages`"
+   }
+  ],
+  "calls": [
+   "ci_conv_candidates",
+   "careers-industry/inc/sections.php#ci_sections_json",
+   "careers-industry/inc/convert.php#ci_conv_page",
+   "ci_conv_preview_url"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "ci_conv_msg_<user id>",
+    "note": "`[ do, count, errors ]` left by the handler"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/inc/site-text.json",
+    "note": "section names, through `ci_sections_json`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "ci_conv_msg_<user id>",
+    "note": "deleted once read"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Convert pages screen",
+    "note": "message, To convert table with Preview and Convert, Converted table with Edit, View and Restore; each button its own form to `admin-post.php` with the nonce `ci_convert`"
+   }
+  ],
+  "assumes": [
+   "It runs `ci_conv_page` for every page in the to-do list each time it is drawn (after `ci_conv_candidates` has already run it for pages built from blocks)."
+  ]
+ }
+}

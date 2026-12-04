@@ -1,0 +1,74 @@
+---
+title: 30-expo-after.spec.js
+description: The spec of the Expo's end. What its tests prove about cancelling an Expo, check-in and the report, the Expo Survey's questions, the day-before email, sending and answering the Expo Survey, and the survey on My Expo, how they depend on each other, and a map of the file's parts.
+source: tests/e2e/specs/30-expo-after.spec.js
+sidebar:
+  label: About 30-expo-after.spec.js
+  order: 0
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of how an [Expo](/domain-words/#expo) ends, well or badly. Staff can cancel it, and everyone taking part hears once. On the day, staff check people in on a phone and see a report. The day before, the Expo Attendees, Representatives and presenters each get an <Term k="email">email</Term> with their own day. The day after, the people who came get the [Expo Survey](/domain-words/#expo-survey), and a reminder three days later. They answer it from a signed link, staff read the answers, and presenters see how their [Program Items](/domain-words/#program-item) were rated.
+
+Most tests work on two sides at once. Staff press buttons on the Expo screen in wp-admin, or the test site runs the Expo's hourly job "as if" it were a given time. Then the test reads what the plugin stored and which emails landed in the test site's mailbox. The tests of the next Expo's [Return Invitations](/domain-words/#return-invitation) are in the next file, [`31-expo-return.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/31-expo-returnspec/).
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file. The file marks each part after the first with a comment like `// ---------- Check-in and the report (R4, R16) ----------`. The R numbers name the rules of the plan the feature was built from.
+
+| Page | What it covers |
+|---|---|
+| [Cancelling an Expo](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/cancelling/) | The file's shared helpers, then staff cancelling an Expo: one email to each person taking part, the Expo's [Review Event](/domain-words/#review-event) cancelled with it, a second press doing nothing, a Panel invitation refused, the pages, and a cancelled [Draft](/domain-words/#draft). |
+| [Check-in and the report](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/check-in-and-report/) | Check-in refused before the day, checking in at phone width, tables that arrived, the two <Term k="csv">CSVs</Term>, walk-ins, and the report with its CSV. |
+| [The Expo Survey's questions](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/survey-questions/) | The global list of questions, a new Expo copying it, the rating box, and the questions freezing once the survey has gone out. |
+| [The day before, the survey and its reminder](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/day-before-and-survey/) | The hourly job: the day-before email, sent once even when two runs overlap; moving the day; who gets the survey; a survey that can't be recorded; the reminder. |
+| [Answering the survey and the results](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/answering-the-survey/) | The survey link's answer, bad links and the limit on tries, required questions, one answer only, a presenter's averages, the 30-day close, and staff's results and CSV. |
+| [The Expo Survey on My Expo](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/survey-on-my-expo/) | The survey form on the [My Expo](/domain-words/#my-expo) page, a presenter's averages there, a closed link, an Expo that ended too long ago to be surveyed, and a cancelled Expo that gets none of the emails. |
+
+## Where it fits
+
+A typical test here sets the clock, runs the hourly job, then checks the mailbox. Choose Next to follow one: the day-before email.
+
+<Flow title="One test, step by step">
+  <Stage label="Seed" who="server">An earlier test asks the test site's helper <Term k="route">route</Term> `expo-seed?schedule=defaults` for a fresh Expo, 40 days away, and signs people up, registers two tables, adds presenters and approves a [Reviewer](/domain-words/#reviewer).</Stage>
+  <Stage label="Time" who="browser">The test reads the Expo's start and works out 9:05 am Chicago time on the day before, with [`dayBefore`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/day-before-and-survey/#fn-dayBefore).</Stage>
+  <Stage label="Run" who="browser">It asks the helper route `expo-tick?at=` twice at once, with [`tick`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/day-before-and-survey/#fn-tick). That route runs [`cic_expo_hourly_tick`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_hourly_tick) as if it were that time.</Stage>
+  <Stage label="Claim" who="plugin">Each run reaches [`cic_expo_day_before_send`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_send). Only one of them claims the Expo's `day_before_sent` under its <Term k="lock">lock</Term>, and that one queues one email per person.</Stage>
+  <Stage label="Check" who="browser">The test runs the mail queue with [`flushQueue`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/cancelling/#fn-flushQueue), then checks who got "see you tomorrow" and what each <Term k="calendar-file">calendar file</Term> holds.</Stage>
+</Flow>
+
+What it borrows:
+
+- From [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/): `login`, `clearMail`, `mail`, `runCron`, `watchErrors` and `restNonce`. It also reads axe-core, an <Term k="accessibility">accessibility</Term> checker, as [`27-expo-site.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/27-expo-sitespec/) does.
+- From the test site's helper routes in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/): `expo-seed`, `expo-day`, `expo-hold`, `expo-schedule`, `expo-item`, `expo-review`, `expo-tick`, `expo-surveys`, `expo-survey-age` and `expo-survey-fail` (on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/)); `expo-act`, `expo-invite`, `expo-status`, `expo-end` and `expo-page` (on [the account and Program routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)); `rev-reviewer`, `rev-approve` (on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/)); `rev-session` and `cron` (on [the reviews and cron routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/)); and `limits` and the mailbox (on [the mail and privacy routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)).
+- The product code it reaches is in `careers-industry-core/inc/expo/`: cancelling, check-in, the report and the day-before email in [`day.php`](/codebase/careers-industry-core/inc/expo/day/); the survey in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/); the staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/); the routes in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/); and the emails in [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/). The rules about time (when check-in opens, when each email is due) are on [Rules: after the Expo](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/). The pages a visitor sees are drawn by [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/), and the staff screens' search box and survey editor by [`admin.js`](/codebase/careers-industry-core/assets/admin-js/).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists it in shard 3. Its comment counts it among the slowest specs, at about 105 seconds.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built from `test`, `expect`, `page` and `request`. The tour [The Illinois Design Expo](/learn/05-features/02-expo/) explains the feature, under "The day before, the day, and after". [`26-expo-attendees.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/26-expo-attendeesspec/) tests the sign-ups this file starts from, and [`24-expo-registrations.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/) the [Table Registrations](/domain-words/#table-registration).
+
+The test accounts have names the tests look for: `student` is Ada Student, `faculty2` is Fay Culty, `alum2` is Al Umna, and `reviewer` is Rae Viewer. `employer2` and `employer3` are [Members](/domain-words/#member) of Acme Labs, and `employer4` of Beta Co.
+
+## How the tests depend on each other
+
+The file sets `test.describe.configure({ mode: 'serial' })`, and its top comment says why: later tests rely on what earlier ones make. In serial mode, one failed test skips every test after it.
+
+The helper route `expo-seed` empties every Expo table and makes "Illinois Design Expo (e2e)" again. The file calls it often. Sometimes it keeps the answer in `PK` and goes on with the new Expo: in `test.beforeAll`, in the cancelled draft test, at the start of the check-in part and of the day-before part, and in the tests "an Expo that ended eight days ago…" and "a cancelled Expo gets none…". Other times it only tidies up: the tests named "reseed", "put the Expo’s day back and reseed", "reseed: the Expo and the global questions…" and the file's last test. Two parts don't start fresh: the survey answers part and the My Expo part go on with the Expo the day-before part made. Tests pass a story along: the people who checked in on "the day" are the ones the survey goes to, and the answers one test sends are the ones staff count later.
+
+Many tests move the Expo's day with one of two helper routes: `expo-day` puts it on today, with hours around now, and `expo-end` makes it end an hour ago, or some days ago. Each route keeps the day the Expo had in an option, and `on=0` puts it back. The file records a move in a flag, `dayMoved` or `ended`, and a later test puts the day back when the flag is set. If a test fails between the two, serial mode skips the test that would put it back, and the next run's `expo-seed` starts clean anyway.
+
+## What runs when the file loads
+
+- It loads `test` and `expect` from <Term k="playwright">Playwright</Term>, the helpers listed above, and axe-core's code as text into `AXE`.
+- It sets the whole file to serial mode.
+- It sets the addresses it uses: `REST` (`/wp-json/ci/v1/`), `E2E` (`/wp-json/ci-e2e/v1/`) and `EXPO_ADMIN`, the Expo tab of Events in wp-admin. `CANCELLED` is a <Term k="regular-expression">regular expression</Term> for the cancel email's subject, `REV_CANCELLED` the Review Event's own cancel email, and `PAYMENT` the line about payment that organizations get.
+- `PK` starts empty and holds the current Expo's IDs. `INV` will hold an unanswered Panel invitation, `LINK` the address of a test page holding Expo features, and `stale` a staff tab opened before cancelling. `pages` keeps one signed-in tab per person for [`as`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/cancelling/#fn-as).
+- `test.beforeAll` clears the rate limits with `DELETE limits`, runs and empties the mail queue, and seeds an Expo with its starting schedule and last year's Expo (`?last_year=1`). Then it makes the first part's cast: the student signs up; Acme Labs registers a table, with a [Representative](/domain-words/#representative) who has no account, and staff confirm it; Fay Culty presents a Talk; Al Umna is invited to a Panel and doesn't answer; the Expo's Review Event is made, Rae Viewer volunteers and is approved, and the student is booked with Rae Viewer. Last, it makes the test page with seven features (`expo-page?features=…`), and runs and empties the mail queue again.
+- `test.afterAll` closes every tab in `pages` and the `stale` one, deletes the test page so later specs that count pages don't see it, and runs and empties the mail queue.
+- Each later part declares its own helpers and constants before its tests. No test runs until the whole file has loaded.

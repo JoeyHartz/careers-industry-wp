@@ -1,0 +1,150 @@
+{
+ "cic_ics_tzmap": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the file is loaded whole, then lifted again for the review checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Maps Windows (Outlook) zone names and a few short names to IANA names; a name not in it is tried as an IANA name by `cic_ics_tz`."
+  ]
+ },
+ "cic_ics_tz": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_ics_tzmap"
+  ],
+  "assumes": [
+   "PURE. Surrounding double quotes are removed; an empty or unknown name gives `$fallback`."
+  ]
+ },
+ "cic_ics_dt": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_ics_tz"
+  ],
+  "assumes": [
+   "PURE. A whole-day value (`VALUE=DATE`, or exactly 8 digits) is midnight in `$default`, even when the line has a `TZID`.",
+   "A value ending `Z` is UTC; any other is read in the `TZID` zone (or `$default`) from its first 15 characters; `HHMM` without seconds gets `00`.",
+   "Gives `[ null, … ]` for a value PHP can't read."
+  ]
+ },
+ "cic_ics_parse": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "a weekly Outlook entry, the Site calendar read back, and the repeat-rule checks"
+   }
+  ],
+  "calls": [
+   "cic_ics_tz",
+   "cic_ics_dt"
+  ],
+  "assumes": [
+   "PURE. Reads only `VEVENT` blocks; `VTIMEZONE` blocks are ignored, so zones come from their names alone.",
+   "Property names are matched in capitals only, and a line's parameters run up to its first `:`, so a quoted parameter holding a `:` breaks that line.",
+   "An entry with no readable `DTSTART` is dropped. With no `DTEND` the end comes from `DURATION`, else a whole day or the start itself.",
+   "`busy` is `X-MICROSOFT-CDO-BUSYSTATUS` when given, else `FREE` for `TRANSP:TRANSPARENT` and `BUSY` otherwise.",
+   "Text values (`SUMMARY`, `UID`) are kept as written, with calendar escapes like `\\,` left in."
+  ]
+ },
+ "cic_ics_wd": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. `MO` is 1 and `SU` is 7, like PHP's `N` format; any case; an unknown code gives `null`."
+  ]
+ },
+ "cic_ics_expand": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "a weekly entry with `COUNT=4` gives 4 times"
+   }
+  ],
+  "calls": [
+   "cic_ics_rrule_starts"
+  ],
+  "assumes": [
+   "PURE. Cancelled entries are skipped, but a cancelled changed copy (`RECURRENCE-ID`) still removes the time it replaces.",
+   "`EXDATE` and `RECURRENCE-ID` remove a time only when their timestamp equals the generated start exactly.",
+   "The stretch is `[ $from, $to )`; a time already going at `$from` is included."
+  ]
+ },
+ "cic_ics_rrule_unsupported": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted; the Q26 lists of rules that must be read and must be reported"
+   }
+  ],
+  "calls": [
+   "cic_ics_wd"
+  ],
+  "assumes": [
+   "PURE. `$e['rrule']` is set (the caller skips entries without one).",
+   "For a yearly rule, `BYMONTH` and `BYMONTHDAY` are compared by their first number only, so a list whose first value is the start's month or day passes.",
+   "Only the parts it names are checked: a part it doesn't know at all (`RSCALE`, `SKIP`, an `X-` part) is not reported."
+  ]
+ },
+ "cic_ics_unsupported": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted; a free entry and an ended series are never reported"
+   }
+  ],
+  "calls": [
+   "cic_ics_dt",
+   "cic_ics_rrule_unsupported"
+  ],
+  "assumes": [
+   "PURE. Skips entries with no rule, changed copies, cancelled entries and `FREE` ones, and a series whose `UNTIL` is before `$from`.",
+   "Names an entry by its `SUMMARY`, or its `UID` when it has none."
+  ]
+ },
+ "cic_ics_rrule_starts": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "every 2 weeks Tue and Thu with `WKST=SU`, and a daily entry begun 16 years ago"
+   }
+  ],
+  "calls": [
+   "cic_ics_dt",
+   "cic_ics_wd"
+  ],
+  "assumes": [
+   "PURE. Weeks start on Monday; a number before a weekly `BYDAY` day is ignored.",
+   "Weekly and monthly times are set to the first start's hour, minute and second; daily and yearly times add days or years to the time before, on the clock of the start's zone.",
+   "`COUNT` counts every time from the first start, including times before `$from` and times an `EXDATE` later removes.",
+   "Loops are capped: 20,000 days, 3,000 weeks, 1,200 months, 200 years.",
+   "A yearly repeat adds years to the previous time, so a 29 February start moves to 1 March and stays there.",
+   "An unknown `FREQ` gives the first start only."
+  ]
+ }
+}

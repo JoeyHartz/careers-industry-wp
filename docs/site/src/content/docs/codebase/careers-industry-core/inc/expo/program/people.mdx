@@ -26,7 +26,7 @@ Two rules run through it. Only presenters and accepted Panelists are shown. And 
 - Staff add, remove and choose the moderator on a Program Item's screen in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/): `cic_expo_do_person_add`, `cic_expo_do_person_remove` and `cic_expo_do_person_moderator` call the functions here.
 - Approving a [Program Pitch](/domain-words/#program-pitch) adds its pitcher and co-presenters as presenters, through `cic_expo_pitch_make_item` in [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/).
 - Adding a Panelist sends their invitation with [`cic_expo_invite_send`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_send), on the [Panels and their invitations](/codebase/careers-industry-core/inc/expo/program/panels/) page.
-- The privacy eraser in `inc/privacy.php` and account deletion in `inc/accounts/core.php` call [`cic_expo_erase_person`](#fn-cic_expo_erase_person).
+- The privacy eraser in [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/) and account deletion in `inc/accounts/core.php` call [`cic_expo_erase_person`](#fn-cic_expo_erase_person).
 - The Expo's public data, `cic_expo_front_build` in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/), takes its `program` from [`cic_expo_program_front`](#fn-cic_expo_program_front).
 
 ## Before reading this
@@ -127,7 +127,7 @@ Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and 
 <Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_add" hash="2b0afe1ed3">
 <Summary>Adds a person to a Program Item: a presenter to a Workshop or Talk, already accepted, or a Panelist to a Panel, invited and sent their invitation.</Summary>
 
-**When it runs.** When staff add a presenter or invite a Panelist on a Program Item's screen, through `cic_expo_do_person_add` in `admin.php`, which takes a Panelist only from the Panel pool. When staff approve a Program Pitch, `cic_expo_pitch_make_item` in `pitches.php` adds the pitcher and each co-presenter with the pool `pitch`. The test helpers in `ci-e2e.php` call it too.
+**When it runs.** When staff add a presenter or invite a Panelist on a Program Item's screen, through `cic_expo_do_person_add` in `admin.php`, which takes a Panelist only from the Panel pool. When staff approve a Program Pitch, `cic_expo_pitch_make_item` in `pitches.php` adds the pitcher and each co-presenter with the pool `pitch`. The test helpers in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) call it too.
 
 **What goes in / what comes out.** The item's ID, and `$in`: `role`, and either `user_id` or `email`, with `name` for someone without an account and `pool` for a Panelist (`rep`, `alumni` or `faculty`). It hands back the new row's ID, or a `WP_Error`.
 
@@ -145,7 +145,7 @@ Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and 
   <Step lines="74-78">For a new Panelist, [`cic_expo_invite_send`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_send) emails the invitation now, after the lock. What it hands back isn't checked, so a Panelist whose invitation couldn't go is still added. Then it hands back the ID or the error.</Step>
 </Walkthrough>
 
-**If you changed this.** A new presenter shows on the public Program at once, since the cache is cleared. A new Panelist is shown only once they accept. With no Expo page published, no invitation can be linked, and staff's screen says to use Send again once it is. `dev/checks.php` checks that this is the only place that adds rows to the people table, and that it stores the email through `cic_expo_person_email`. The end-to-end tests in `28-expo-program` add presenters, invite Panelists from the pool, and check a Panel holds no places.
+**If you changed this.** A new presenter shows on the public Program at once, since the cache is cleared. A new Panelist is shown only once they accept. With no Expo page published, no invitation can be linked, and staff's screen says to use Send again once it is. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that this is the only place that adds rows to the people table, and that it stores the email through `cic_expo_person_email`. The end-to-end tests in `28-expo-program` add presenters, invite Panelists from the pool, and check a Panel holds no places.
 
 **Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_account_for`](#fn-cic_expo_account_for), [`cic_expo_format_label`](/codebase/careers-industry-core/inc/expo/program/labels/#fn-cic_expo_format_label), [`cic_expo_item_people`](#fn-cic_expo_item_people), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust), [`cic_expo_invite_send`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_send), `cic_expo_person_email` in `rules.php` and `cic_expo_person_key` in `schedule.php`. Called by `cic_expo_do_person_add` in `admin.php` and `cic_expo_pitch_make_item` in `pitches.php`.
 </Function>

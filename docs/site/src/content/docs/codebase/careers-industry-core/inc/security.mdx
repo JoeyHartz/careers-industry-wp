@@ -1,0 +1,212 @@
+---
+title: security.php
+description: Site-wide protection. Safety headers on every page, XML-RPC turned off, user names kept private, a limit on wrong passwords at wp-login.php, and compression and caching rules written to .htaccess on Apache and LiteSpeed servers.
+source: careers-industry-core/inc/security.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+A website on the open internet is visited by people and by programs that probe it for weak spots. This <Term k="file">file</Term> closes a few doors that <Term k="wordpress">WordPress</Term> leaves open by default, for the whole site at once:
+
+- It sends <Term k="header">headers</Term> with every page that tell the <Term k="browser">browser</Term> to be careful, for example never to show this site inside another site's page.
+- It turns off XML-RPC, an old way for programs to talk to WordPress that lets an attacker try many passwords in one go. The site doesn't use it.
+- It keeps the accounts' login names private, so a stranger can't collect them to guess passwords.
+- It limits wrong passwords on WordPress's own sign-in page, `wp-login.php`.
+- On servers that run Apache or LiteSpeed, it writes rules into the `.htaccess` file that make pages smaller to send and let browsers keep fonts and images.
+
+## Where it fits
+
+- Almost all of it runs on its own, at WordPress's <Term k="hook">hooks</Term>. Only one of its functions is called from elsewhere in the plugin.
+- [`cic_htaccess_status_html`](#fn-cic_htaccess_status_html) draws the "Compression and caching" line of the Setup check on Settings › Accounts and sign-in, in [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings).
+- [`cic_login_key`](#fn-cic_login_key) asks `cic_client_ip` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/) for the visitor's address.
+- The sign-in page for partners and alumni has its own, separate count of wrong tries, in [wp-login.php and lockouts](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/).
+- When the plugin is deleted with its data, [`uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/) empties the part of `.htaccess` this file wrote.
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains hooks, <Term k="action">actions</Term> and <Term k="filter">filters</Term>. A filter hands a value to your code and uses what your code hands back, so most of the code below changes something and returns it.
+
+## What runs when the file loads
+
+After the usual first lines (the file stops if WordPress didn't load it), the file adds its code to hooks. Most of it is <Term k="anonymous-function">anonymous functions</Term>, which have no names and so no entries of their own. Here they are, in file order.
+
+**Safety headers.** [`cic_security_headers`](#fn-cic_security_headers) is added to three actions: `send_headers` (every public page), `login_init` (`wp-login.php`) and `admin_init` (every staff screen). An anonymous function at the filter `rest_pre_serve_request` calls it too, so the answers of the site's <Term k="rest-api">REST API</Term> get the same headers.
+
+**XML-RPC off.** Five pieces:
+
+- The filter `xmlrpc_enabled` answers `false`, which turns off the XML-RPC features that need a password.
+- At `plugins_loaded`, with priority 1 so it runs very early, a request to `xmlrpc.php` is stopped with <Term k="status-code">status code</Term> 403 and the text "XML-RPC is turned off on this site."
+- The filter `xmlrpc_methods` answers an empty list, so nothing could be called anyway.
+- The filter `wp_headers` removes the `X-Pingback` header, which would tell visitors where XML-RPC lives.
+- The filter `pings_open` answers `false`, so no page accepts pingbacks (notices from other blogs that link here).
+
+**User names kept private.** WordPress gives away the login names of authors in several places. Each is closed:
+
+- At the filter `rest_endpoints`, for visitors who are not signed in, every REST address starting with `/wp/v2/users` is removed. Anyone signed in still has it, because the <Term k="block-editor">block editor</Term> uses it.
+- At the filter `rest_request_before_callbacks`, anyone without the <Term k="capability">capability</Term> `list_users` is refused when they try to change an account through `/wp/v2/users`. Reading still works (`GET`, `HEAD`, `OPTIONS`). One kind of change is let through: a change to your own account (`/wp/v2/users/me` or `/wp/v2/users/` and your own number), not a delete, that sends nothing but `meta` and `locale`. That is how the block editor saves its preferences. A few technical fields WordPress adds by itself (`_locale`, `_wpnonce`, `context`, `_method`, `_fields`, `_envelope`) don't count. Anything else gets 403 and "Change your details from your account page." The comment above it gives the reason: otherwise someone could change their email address or password there and skip the checks of the site's own account page. The end-to-end test [`tests/e2e/specs/08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/) tries `POST`, `PUT`, `PATCH`, a `_method=PATCH` and a `DELETE` with a new email and password, and expects 403 for each, then expects a change of `meta` alone to work.
+- At `template_redirect`, with priority 1, an author page (`/author/name/`) or any address with `?author=` <Term k="redirect">redirects</Term> to the home page with status code 301. The site has no author pages.
+- At `wp_sitemaps_add_provider`, the list of users is left out of the sitemap, the file that lists the site's pages for search engines.
+- At `oembed_response_data`, the author's name and address are taken out of the preview other sites get when someone pastes a link to this one.
+- At `login_errors`, `wp-login.php` gives the same message for a wrong user name, a wrong email and a wrong password: "Error: That user name or password is incorrect." Otherwise the message would tell a stranger which names exist. It reads `$errors`, the list of problems `wp-login.php` keeps while it runs, to see what went wrong.
+
+**Wrong passwords at wp-login.php.** Two anonymous functions use [`cic_login_key`](#fn-cic_login_key):
+
+- At the action `wp_login_failed`, which WordPress runs after each failed sign-in, the count saved under that key goes up by 1, and is kept for 15 minutes from now. Each new failure starts the 15 minutes again, so the count lasts as long as the wrong tries keep coming less than 15 minutes apart.
+- At the filter `authenticate`, with priority 99, so after WordPress has checked the password: once the count reaches 10, any sign-in with a password, right or wrong, gets "Error: Too many wrong passwords from this connection. Wait 15 minutes and try again." A sign-in with an empty password is left to WordPress. WordPress counts this refusal as a failed sign-in too, so each try while locked out adds 1 and starts the 15 minutes again.
+
+The comment after them says a successful sign-in doesn't reset the count. Otherwise someone with an account could take turns guessing and signing in. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the count is never cleared on success.
+
+**The `.htaccess` rules.** The <Term k="constant">constant</Term> `CIC_HTACCESS_REV` is the version of the rules, now 1. Two anonymous functions use it:
+
+- At `admin_init`, once for each version of the rules: when an Administrator opens a staff screen and the option `cic_htaccess` records an older version (or none), it writes the rules with [`cic_htaccess_apply`](#fn-cic_htaccess_apply). If staff had turned them off, it only records the new version and leaves them off. It skips background requests (`wp_doing_ajax`). When the rules can't be written at all (another kind of server, or a file it may not change), nothing is recorded, so it tries again on the next staff screen. That check is quick.
+- At `admin_post_cic_htaccess`, the Turn on / Turn off button from the Setup check: it checks the capability `manage_options` and the <Term k="nonce">nonce</Term>, writes or removes the rules depending on the field `on`, and sends staff back to the screen they came from.
+
+## Functions
+
+<Function file="careers-industry-core/inc/security.php" name="cic_security_headers" hash="cb62325e7d">
+<Summary>Sends the browser up to six instructions with every page that make the site harder to attack.</Summary>
+
+**When it runs.** At the actions `send_headers`, `login_init` and `admin_init`, and from the filter `rest_pre_serve_request` before a REST answer goes out.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It adds headers to the response.
+
+<Walkthrough file="careers-industry-core/inc/security.php" name="cic_security_headers">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">If the page has already started going out, headers can't be added any more, so it stops. PHP's `headers_sent` says whether that has happened.</Step>
+  <Step lines="5">`nosniff`: the browser must believe the type the server names for each file, and never guess. A guess could run an uploaded file as a script.</Step>
+  <Step lines="6">`SAMEORIGIN`: only this site may show its pages inside a frame. This stops another site from hiding this one under a fake button (the comment calls this clickjacking).</Step>
+  <Step lines="7">When a visitor follows a link to another site, that site learns only this site's name, not the full address of the page.</Step>
+  <Step lines="8">The pages may not use the camera, microphone, location, payments or USB devices.</Step>
+  <Step lines="9">A page another site opens in a new window can't reach back into this one. The comment notes the site opens no pop-ups, so nothing is lost.</Step>
+  <Step lines="10-12">Only on a secure (`https`) request: the browser must use `https` for this site for the next year (31,536,000 seconds).</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page, staff screen and REST answer would carry the change at once. Loosening `X-Frame-Options` would let other sites frame the site. Adding a feature to `Permissions-Policy` would let pages ask for it. The `Strict-Transport-Security` header is remembered by each browser for a year, so taking it out doesn't undo it for people who already visited.
+
+**Related.** No other function calls it. The hooks above run it.
+</Function>
+
+<Function file="careers-industry-core/inc/security.php" name="cic_login_key" hash="d00360fca2">
+<Summary>Makes the name under which wrong passwords at `wp-login.php` are counted for one connection.</Summary>
+
+**When it runs.** In the two anonymous functions above: after each failed sign-in (`wp_login_failed`) and before each sign-in is accepted (`authenticate`).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a <Term k="string">string</Term>: `cic_lf_` and a <Term k="hash">hash</Term> of the visitor's <Term k="ip-address">IP address</Term>. The count itself is a <Term k="transient">transient</Term> under that name.
+
+<Walkthrough file="careers-industry-core/inc/security.php" name="cic_login_key">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">`cic_client_ip` in `helpers.php` gives the address the request came from (or `x` when there is none). PHP's `md5` turns it into 32 letters and digits, so the address itself isn't stored.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Everyone sharing one address shares one count. A campus or office network can put many people behind one address, so ten wrong passwords from anyone there would lock all of them out of `wp-login.php` for a while. If the site sits behind a proxy, a server that passes requests on, every visitor would seem to share the proxy's address unless the filter `cic_client_ip` in `helpers.php` is told how to find the real one. `dev/checks.php` checks that this function reads the address through `cic_client_ip()` and never reads `REMOTE_ADDR` itself.
+
+**Related.** Uses `cic_client_ip` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/). The partners' and alumni's own count is separate: see [wp-login.php and lockouts](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/).
+</Function>
+
+<Function file="careers-industry-core/inc/security.php" name="cic_htaccess_rules" hash="ca82cd6978">
+<Summary>The lines this plugin writes into `.htaccess`: compress text files, let browsers keep fonts, styles, scripts and images, and block `xmlrpc.php`.</Summary>
+
+**When it runs.** When [`cic_htaccess_apply`](#fn-cic_htaccess_apply) turns the rules on.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of lines of text. `.htaccess` is a settings file that Apache and LiteSpeed web servers read for each folder. It isn't PHP, so these lines are only text to PHP.
+
+<Walkthrough file="careers-industry-core/inc/security.php" name="cic_htaccess_rules">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">The array starts with a comment line (`#`) saying who wrote the block and where to turn it off.</Step>
+  <Step lines="4-6">If the server has its compression module, it compresses pages, styles, scripts, JSON and SVG images before sending them. `<IfModule>` means the lines are skipped, not an error, on a server without the module.</Step>
+  <Step lines="7-19">If the server has its expiry module, it tells browsers how long to keep files: fonts for a year, styles, scripts and images for a month.</Step>
+  <Step lines="20-24">Nobody may open `xmlrpc.php` at all. The server refuses before WordPress even starts.</Step>
+  <Step lines="25-26">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Sites that already have the rules keep the old lines until they are written again. The `admin_init` code above writes them once per value of `CIC_HTACCESS_REV`, so raise that number with any change here. A styles or script file changed under the same name could stay old in a browser for up to a month; the theme and the plugin add a version number to the addresses of their own styles and scripts, which avoids that for them.
+
+**Related.** Called by [`cic_htaccess_apply`](#fn-cic_htaccess_apply).
+</Function>
+
+<Function file="careers-industry-core/inc/security.php" name="cic_htaccess_path" hash="a901b64de7">
+<Summary>Says where the `.htaccess` file is: in WordPress's own folder.</Summary>
+
+**When it runs.** In [`cic_htaccess_apply`](#fn-cic_htaccess_apply).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the file's path. `ABSPATH` is the folder WordPress is installed in, ending with `/`.
+
+<Walkthrough file="careers-industry-core/inc/security.php" name="cic_htaccess_path">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Joins the folder and the file name.</Step>
+</Walkthrough>
+
+**If you changed this.** The rules would be written to another file. A server reads `.htaccess` only in the folders it serves, so a wrong path would make the rules do nothing.
+
+**Related.** Called by [`cic_htaccess_apply`](#fn-cic_htaccess_apply). `uninstall-wipe.php` builds the same path itself.
+</Function>
+
+<Function file="careers-industry-core/inc/security.php" name="cic_htaccess_ok_server" hash="0f6ed498e7">
+<Summary>Says whether the server is Apache or LiteSpeed, the two kinds that read `.htaccess`.</Summary>
+
+**When it runs.** In [`cic_htaccess_apply`](#fn-cic_htaccess_apply) before anything is written, and in [`cic_htaccess_status_html`](#fn-cic_htaccess_status_html) to pick its message.
+
+**What goes in / what comes out.** Nothing goes in. It reads `$_SERVER['SERVER_SOFTWARE']`, the name the web server gives itself, and hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/security.php" name="cic_htaccess_ok_server">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The server's name, cleaned and in lowercase, or `''` when there is none (for example when a command line runs PHP).</Step>
+  <Step lines="3">`true` if the name contains `apache` or `litespeed`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** If it answered `true` on other servers, such as nginx, the file would be written but never read, and the Setup check would claim the rules are on.
+
+**Related.** Called by [`cic_htaccess_apply`](#fn-cic_htaccess_apply) and [`cic_htaccess_status_html`](#fn-cic_htaccess_status_html).
+</Function>
+
+<Function file="careers-industry-core/inc/security.php" name="cic_htaccess_apply" hash="a139c3e7b6">
+<Summary>Writes the rules into `.htaccess` (or takes them out), then loads the home page to check the site still works. If it doesn't, it takes them out again.</Summary>
+
+**When it runs.** From the two anonymous functions above: once per version of the rules when an Administrator opens a staff screen, and when staff press Turn on or Turn off in the Setup check.
+
+**What goes in / what comes out.** `$on`: `true` to write the rules, `false` to remove them. It hands back `true` when the change was made and kept, and `false` when it couldn't be made or was taken back.
+
+<Walkthrough file="careers-industry-core/inc/security.php" name="cic_htaccess_apply">
+  <Step lines="1">The function's name, and `$on`, `true` unless the caller says otherwise.</Step>
+  <Step lines="2-4">WordPress's `insert_with_markers` lives in a file that only staff screens load. If it isn't there yet, the file is loaded.</Step>
+  <Step lines="5">The path of `.htaccess`.</Step>
+  <Step lines="6-8">It gives up, changing nothing, if the server isn't Apache or LiteSpeed, or if PHP may not change the file (or create it in that folder when it doesn't exist).</Step>
+  <Step lines="9">`insert_with_markers` writes the lines between two comment lines that name the block "Careers & Industry", replacing whatever was between them before. An empty list leaves only the markers.</Step>
+  <Step lines="10-18">When turning on, it asks for the site's own home page, waiting at most 10 seconds and following up to 3 redirects. It doesn't check the security certificate, because it is talking to itself.</Step>
+  <Step lines="19-31">If the home page answered with a status code of 500 or more, a server error, the rules probably broke the site: it takes them out again, records the state `failed` in the option `cic_htaccess`, and hands back `false`. If the request itself failed, it can't tell, so the rules stay.</Step>
+  <Step lines="32-41">It records the version and the state `on` or `off` in `cic_htaccess`, and hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** A mistake in `.htaccess` stops the whole site with a server error, for visitors and for staff. The check after writing is what keeps one bad rule from taking the site down, so keep it. It doesn't look at the result of `insert_with_markers`, so a write that failed after the checks would still be recorded as on.
+
+**Related.** Uses [`cic_htaccess_path`](#fn-cic_htaccess_path), [`cic_htaccess_ok_server`](#fn-cic_htaccess_ok_server) and [`cic_htaccess_rules`](#fn-cic_htaccess_rules). Run by the anonymous functions at `admin_init` and `admin_post_cic_htaccess`.
+</Function>
+
+<Function file="careers-industry-core/inc/security.php" name="cic_htaccess_status_html" hash="a66dc64261">
+<Summary>Makes the "Compression and caching" line of the Setup check: whether the rules are on, and a button to turn them on or off.</Summary>
+
+**When it runs.** When Settings › Accounts and sign-in is drawn, from [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings).
+
+**What goes in / what comes out.** Nothing goes in. It hands back <Term k="html">HTML</Term>: a sentence, and on Apache or LiteSpeed a small <Term k="form">form</Term> with one button.
+
+<Walkthrough file="careers-industry-core/inc/security.php" name="cic_htaccess_status_html">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">The recorded state from the option `cic_htaccess`: `on`, `off`, `failed`, or nothing.</Step>
+  <Step lines="4-9">The sentence for each state. With no state, it says the rules aren't written yet on Apache or LiteSpeed, or that the host should turn on compression on any other server.</Step>
+  <Step lines="10-11">A form that sends to WordPress's `admin-post.php` with the action `cic_htaccess`, a nonce, and `on` set to `1` unless the rules are on now. Its button reads "Turn off" or "Turn on".</Step>
+  <Step lines="12-13">The sentence is <Term k="escape">escaped</Term> and the button added only on Apache or LiteSpeed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the change on the Setup check. The button's field `on` is what the `admin_post_cic_htaccess` code reads, so the two must match.
+
+**Related.** Uses [`cic_htaccess_ok_server`](#fn-cic_htaccess_ok_server). Called by [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings).
+</Function>

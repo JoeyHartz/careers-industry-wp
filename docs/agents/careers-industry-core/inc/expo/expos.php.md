@@ -20,6 +20,7 @@ Turns an Expo row as the database hands it back into the form the code uses: num
 - Called by:
   - `careers-industry-core/inc/expo/expos.php#cic_expo_all`
   - `careers-industry-core/inc/expo/expos.php#cic_expo_get`
+  - `dev/checks.php#cic_expo_all`
 - Assumes:
   - PURE. `$r` is a row of `wp_cic_expo_expos` as `$wpdb` gives it (every column text); `id`, `start_ts` and `end_ts` become whole numbers and `settings` a decoded list, empty when the JSON is missing or bad.
 
@@ -173,6 +174,7 @@ Reads one Expo by its ID, and remembers it for the rest of the request.
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_results`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_view`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - global `$GLOBALS['cic_expo_memo']['get']`: what this request already read, `null` included
   - table `wp_cic_expo_expos`: the one row by `id`, when not remembered
@@ -354,6 +356,7 @@ Reads one Sponsorship Package by its ID.
   - `careers-industry-core/inc/expo/expos.php#cic_expo_package_delete`
   - `careers-industry-core/inc/expo/expos.php#cic_expo_package_save`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_row`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - table `wp_cic_expo_packages`: one row by `id`
 
@@ -481,7 +484,8 @@ The public data for the Expo pages, from the cache when it is there, otherwise b
   - `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
   - `careers-industry-core/inc/expo/rules.php#cic_expo_pick_current`
   - `careers-industry-core/inc/expo/rules.php#cic_expo_front_ttl`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - transient `cic_expo_front`: `['front' => …]`, so a stored `null` is a hit
   - table `wp_cic_expo_expos`: every row, through `cic_expo_all`, when the cache is empty

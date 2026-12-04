@@ -15,7 +15,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this part is for
 
-This part of [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) is one long <Term k="function">function</Term>, [`cic_rev_change_plan`](#fn-cic_rev_change_plan). It holds the rules of every [Session Change](/domain-words/#session-change): who may still cancel, which times can be booked, what moves when a [Review Event](/domain-words/#review-event) moves, and who gets an <Term k="email">email</Term>. It doesn't read or write anything. It is a <Term k="pure-function">pure function</Term>: it is handed the facts and the time, and hands back a plan, a list of what to write and who to tell. That is what lets `dev/checks.php` <Term k="test">test</Term> every rule with made-up facts, without a <Term k="database">database</Term>.
+This part of [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) is one long <Term k="function">function</Term>, [`cic_rev_change_plan`](#fn-cic_rev_change_plan). It holds the rules of every [Session Change](/domain-words/#session-change): who may still cancel, which times can be booked, what moves when a [Review Event](/domain-words/#review-event) moves, and who gets an <Term k="email">email</Term>. It doesn't read or write anything. It is a <Term k="pure-function">pure function</Term>: it is handed the facts and the time, and hands back a plan, a list of what to write and who to tell. That is what lets [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">test</Term> every rule with made-up facts, without a <Term k="database">database</Term>.
 
 Each cause has its own section of the function. In short:
 

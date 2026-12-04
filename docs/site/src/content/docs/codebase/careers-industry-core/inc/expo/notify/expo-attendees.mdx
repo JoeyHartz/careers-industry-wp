@@ -107,7 +107,7 @@ Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [T
 
 **If you changed this.** Calendar apps would show the Expo differently. Changing the `UID` would make a moved Expo's file look like a second event, so people would have it twice. The end-to-end <Term k="test">test</Term> `26-expo-attendees` checks the file sent on sign-up, and that a sign-up after the Expo got a new date carries `SEQUENCE:1`. `30-expo-after` checks that a cancelled Expo's email to a student carries a calendar file.
 
-**Related.** Uses `cic_notify_to` in `careers-industry-core/inc/emails.php`, [`cic_expo_page_url`](#fn-cic_expo_page_url), and `cic_ics_escape`, `cic_ics_param` and `cic_ics_fold` in `careers-industry-core/inc/advising.php`. Called by [`cic_expo_attend_mail`](#fn-cic_expo_attend_mail) and [`cic_expo_cancel_mail`](#fn-cic_expo_cancel_mail).
+**Related.** Uses `cic_notify_to` in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), [`cic_expo_page_url`](#fn-cic_expo_page_url), and `cic_ics_escape`, `cic_ics_param` and `cic_ics_fold` in [`careers-industry-core/inc/advising.php`](/codebase/careers-industry-core/inc/advising/). Called by [`cic_expo_attend_mail`](#fn-cic_expo_attend_mail) and [`cic_expo_cancel_mail`](#fn-cic_expo_cancel_mail).
 </Function>
 
 <Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_attend_mail" hash="6206533878">
@@ -166,7 +166,7 @@ Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [T
   <Step lines="6-9">Each gets `expo_attend_moved` from [`cic_expo_attend_mail`](#fn-cic_expo_attend_mail), queued.</Step>
 </Walkthrough>
 
-**If you changed this.** Sending at once instead of through the queue would make staff's Save wait for every email. `dev/checks.php` checks that `cache_users` comes before the loop.
+**If you changed this.** Sending at once instead of through the queue would make staff's Save wait for every email. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that `cache_users` comes before the loop.
 
 **Related.** Uses [`cic_expo_attendee_ids`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attendee_ids) and [`cic_expo_attend_mail`](#fn-cic_expo_attend_mail). Called by [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save).
 </Function>
@@ -271,7 +271,7 @@ Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [T
 <Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_alert" hash="8b3089bedf">
 <Summary>Sends staff an alert about one Table Registration, with a link to the Expo's screen in the dashboard.</Summary>
 
-**When it runs.** When a registration is made (`expo_alert_new`, from `cic_expo_reg_create`), when a confirmed registration asks to withdraw (`expo_alert_withdraw`, from `cic_expo_reg_act`), and when a person's data is erased and a registration is left with no Representatives (`expo_alert_no_reps`, from `cic_priv_groups` in `careers-industry-core/inc/privacy.php`).
+**When it runs.** When a registration is made (`expo_alert_new`, from `cic_expo_reg_create`), when a confirmed registration asks to withdraw (`expo_alert_withdraw`, from `cic_expo_reg_act`), and when a person's data is erased and a registration is left with no Representatives (`expo_alert_no_reps`, from `cic_priv_groups` in [`careers-industry-core/inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/)).
 
 **What goes in / what comes out.** The email's ID and the registration. It hands nothing back.
 

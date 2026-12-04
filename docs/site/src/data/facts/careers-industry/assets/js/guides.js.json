@@ -1,0 +1,1734 @@
+{
+ "window.CI_GUIDES.pgArt0": {
+  "calls": [
+   "window.CI_GUIDES.pgArt0.bg",
+   "window.CI_GUIDES.pgArt0.spat",
+   "window.CI_GUIDES.kettleG"
+  ],
+  "assumes": [
+   "Hands back an SVG drawing in a 300 x 200 view box, tagged with `data-art=\"kind:n\"`.",
+   "`artKinds` reads this function's own text for its `case` labels, so every kind must be a `case 'kind'` line."
+  ]
+ },
+ "window.CI_GUIDES.pgArt0.bg": {},
+ "window.CI_GUIDES.pgArt0.spat": {
+  "assumes": [
+   "Every `rotate(...)` in the transform it is given is removed, so the caddy is never tilted."
+  ]
+ },
+ "window.CI_GUIDES.pgArt": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/17-scripts.spec.js",
+    "note": "`the student portfolio grid loads the guides and draws its covers, on its page and placed elsewhere`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "`the placeholder art is in guides.js, not site.js` (checks `pgArt: pgArt,` is handed back)"
+   }
+  ],
+  "calls": [
+   "window.CI_GUIDES.pgArt0"
+  ],
+  "assumes": [
+   "A full-width background rect is stretched far past the 300 x 200 box, so a drawing cropped to a wider or taller frame has no bare edges."
+  ]
+ },
+ "window.CI_GUIDES.kettleG": {},
+ "window.CI_GUIDES.pgFit": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "svg.pd-art:not(.pd-sketch)",
+    "note": "each drawing's size on the page"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "svg.pd-art[preserveAspectRatio]",
+    "note": "`meet` when filling would crop more than a quarter, or the drawing has labels; `slice` otherwise"
+   }
+  ]
+ },
+ "window.CI_GUIDES.artKinds": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/17-scripts.spec.js",
+    "note": "the editor's `META.artKinds()` equals the list of art kinds the picker offered before the art moved"
+   }
+  ],
+  "assumes": [
+   "PURE. Reads `pgArt0`'s source text with `toString()`."
+  ]
+ },
+ "window.CI_GUIDES.contactEmail": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "every `CI.site` key `guides.js` reads is in the resume and portfolio pages' site data"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.site.email",
+    "note": "the public email; without a valid one, a link to the Contact section (`#contact`)"
+   }
+  ]
+ },
+ "window.CI_GUIDES.tpl": {
+  "calls": [
+   "window.CI_GUIDES.contactEmail"
+  ],
+  "assumes": [
+   "PURE. Fills `{name}` placeholders and keeps or drops `[pdf: …]`, `[web: …]`, `[degrees: …]` and `[exhibitions: …]` parts.",
+   "In the editor (`EDIT`) it hands the wording back unchanged, so it can be edited."
+  ]
+ },
+ "window.CI_GUIDES.rgP": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "S.rgProg",
+    "note": "the program the reader chose"
+   },
+   {
+    "kind": "global",
+    "name": "RGP",
+    "note": "the example resumes from `site.js`"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rsKey": {},
+ "window.CI_GUIDES.rsAll": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.resumeLayout",
+    "note": "the saved layouts, when the page has them"
+   },
+   {
+    "kind": "global",
+    "name": "BLOCKS",
+    "note": "the Resume guide block's saved layouts otherwise"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rsLayout": {
+  "calls": [
+   "window.CI_GUIDES.rsAll",
+   "window.CI_GUIDES.rsLayout.known",
+   "window.CI_GUIDES.rsLayout.uniq"
+  ],
+  "assumes": [
+   "Unknown section keys are dropped; every section is in the order, with `header` first."
+  ]
+ },
+ "window.CI_GUIDES.rsLayout.known": {},
+ "window.CI_GUIDES.rsLayout.uniq": {},
+ "window.CI_GUIDES.rsClass": {},
+ "window.CI_GUIDES.rgPinClear": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.$",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".pin, .rd-tx, [data-ai], .mk, .hl",
+    "note": "inside the page it is given: removes pins, unwraps found phrases, clears marks"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgFind": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.$",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".rd-sec",
+    "note": "the section's text, to find a phrase"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "span.rd-tx",
+    "note": "wraps the phrase it finds, when it sits in one text node"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgPins": {
+  "calls": [
+   "window.CI_GUIDES.rgFind",
+   "window.CI_GUIDES.rgPins.pin",
+   "window.CI_GUIDES.rgPins.mark",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".pin",
+    "note": "numbered circles added to the example"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgPins.pin": {},
+ "window.CI_GUIDES.rgPins.mark": {
+  "calls": [
+   "window.CI_GUIDES.rgPins.pin"
+  ]
+ },
+ "window.CI_GUIDES.rgDoc": {
+  "calls": [
+   "window.CI_GUIDES.rgDoc.it",
+   "window.CI_GUIDES.rgDoc.bl",
+   "window.CI_GUIDES.rgDoc.mt",
+   "window.CI_GUIDES.rgDoc.k0",
+   "window.CI_GUIDES.rsKey",
+   "window.CI_GUIDES.rsLayout",
+   "window.CI_GUIDES.rsClass",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "P",
+    "note": "the example resume it is given"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the example resume's HTML"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgDoc.it": {},
+ "window.CI_GUIDES.rgDoc.bl": {},
+ "window.CI_GUIDES.rgDoc.mt": {},
+ "window.CI_GUIDES.rgDoc.k0": {},
+ "window.CI_GUIDES.exHtml": {
+  "calls": [
+   "window.CI_GUIDES.rgP",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ]
+ },
+ "window.CI_GUIDES.rgStepHtml": {
+  "calls": [
+   "window.CI_GUIDES.tpl",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "careers-industry/assets/js/site.js#window.CI_SITE.safeUrl",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.TR"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "S.rgEx",
+    "note": "the version of the example bullet that is pressed"
+   },
+   {
+    "kind": "global",
+    "name": "X.STEP_TOTAL",
+    "note": "the step count the editor set, when it set one"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgSection": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/sections/resume.js",
+    "note": "the Resume guide section, as `A.G.rgSection()`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/01-public.spec.js",
+    "note": "`the guides load only where a guide is shown`: `#rg` is visible"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/13-features-in-blocks.spec.js",
+    "note": "`#rg .rg-step` shows among blocks"
+   }
+  ],
+  "calls": [
+   "window.CI_GUIDES.rgP",
+   "window.CI_GUIDES.rgStepHtml",
+   "window.CI_GUIDES.rgDoc",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.GUIDE_SLOT",
+    "note": "in the editor, an empty slot instead"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgVisited": {},
+ "window.CI_GUIDES.rgActive": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.$",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#rg .rg-step, #rg-top, #rg-stage",
+    "note": "their places on screen"
+   }
+  ]
+ },
+ "window.CI_GUIDES.renderRG": {
+  "calls": [
+   "window.CI_GUIDES.rgCamera",
+   "window.CI_GUIDES.rgApply",
+   "window.CI_GUIDES.rgActive",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#rg --rgtop",
+    "note": "the top bar's height"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgApply": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "scroll on window",
+    "note": "at most once a frame, from the listener this file adds"
+   },
+   {
+    "kind": "js-event",
+    "name": "resize on window",
+    "note": "at most once a frame"
+   }
+  ],
+  "calls": [
+   "window.CI_GUIDES.rgP",
+   "window.CI_GUIDES.rgApply.here",
+   "window.CI_GUIDES.rgVisited",
+   "window.CI_GUIDES.rgPinClear",
+   "window.CI_GUIDES.rgPins",
+   "window.CI_GUIDES.rgBullet",
+   "window.CI_GUIDES.rgCamera",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$$"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "S.rg",
+    "note": "the step shown"
+   },
+   {
+    "kind": "dom",
+    "name": "#rd-page .rd-sec",
+    "note": "classes `todo`, `on`, `write`; and `overview` on the page"
+   },
+   {
+    "kind": "dom",
+    "name": "#rg-count, #rg-bar, #rg-steps",
+    "note": "the counter, progress bar and current step"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.STEP_TOTAL",
+    "note": "the counter's total, when the editor set one"
+   }
+  ],
+  "assumes": [
+   "The counter's words are English, not site text."
+  ]
+ },
+ "window.CI_GUIDES.rgApply.here": {},
+ "window.CI_GUIDES.rgSetProg": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=rg-prog]",
+    "note": "through the page-wide click listener in `site.js`"
+   }
+  ],
+  "calls": [
+   "window.CI_GUIDES.rgP",
+   "window.CI_GUIDES.rgStepHtml",
+   "window.CI_GUIDES.rgDoc",
+   "window.CI_GUIDES.rgVisited",
+   "window.CI_GUIDES.rgApply",
+   "window.CI_GUIDES.rgActive",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$$",
+   "careers-industry/assets/js/site.js#window.CI_SITE.set"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "S.rgProg"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-rg-prog",
+    "note": "local storage, through `store.set`"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgCamera": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=rg-ex]",
+    "note": "after `site.js` changes the example bullet"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.$",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#rd-page style.transform"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgBullet": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=rg-ex]",
+    "note": "after `site.js` sets `S.rgEx`"
+   }
+  ],
+  "calls": [
+   "window.CI_GUIDES.rgP",
+   "window.CI_GUIDES.exHtml",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "S.rgEx",
+    "note": "the version of the example bullet picked"
+   },
+   {
+    "kind": "global",
+    "name": "S.rg",
+    "note": "the step shown"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#rd-b1 .b1t",
+    "note": "the example bullet, with the class `swap` to replay its animation"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgGo": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=rg-go]",
+    "note": "through the page-wide click listener in `site.js`"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.$"
+  ]
+ },
+ "window.CI_GUIDES.copyText": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=rg-copy]",
+    "note": "through `site.js`'s click listener; no element on the site has this action"
+   }
+  ],
+  "calls": [
+   "window.CI_GUIDES.copyText.fb"
+  ],
+  "assumes": [
+   "Returns a promise that settles once the text is copied, falling back to a hidden text box when the clipboard tool fails."
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "the clipboard",
+    "note": "`navigator.clipboard.writeText` on a secure page, or `fb`"
+   }
+  ]
+ },
+ "window.CI_GUIDES.copyText.fb": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "textarea",
+    "note": "a hidden, read-only text box added to `document.body` and removed again"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "the clipboard",
+    "note": "`document.execCommand('copy')`"
+   }
+  ]
+ },
+ "window.CI_GUIDES.annHl": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "mouseover on document",
+    "note": "from the listener this file adds; `.rg-ann button` only"
+   },
+   {
+    "kind": "js-event",
+    "name": "focusin on document",
+    "note": "the same, for tabbing"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.$",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".rd-page .hl",
+    "note": "clears every light, then lights the parts the label names on the lit sections"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "S.rg"
+   },
+   {
+    "kind": "global",
+    "name": "S.pg",
+    "note": "the step each guide shows: a label lights its part only on that step"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgOk": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PGT_HIDE"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgK": {
+  "calls": [
+   "window.CI_GUIDES.pgOk"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "S.pgType"
+   },
+   {
+    "kind": "global",
+    "name": "S.rgProg"
+   },
+   {
+    "kind": "global",
+    "name": "PG_SHOW",
+    "note": "the first type shown, when neither choice can be shown"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgP": {
+  "calls": [
+   "window.CI_GUIDES.pgK"
+  ]
+ },
+ "window.CI_GUIDES.pgF": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "S.pgFmt"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgDonut": {},
+ "window.CI_GUIDES.pgProg": {
+  "calls": [
+   "window.CI_GUIDES.pgProg.wn",
+   "window.CI_GUIDES.pgArt"
+  ]
+ },
+ "window.CI_GUIDES.pgProg.wn": {},
+ "window.CI_GUIDES.pgTl": {},
+ "window.CI_GUIDES.pgJourney": {
+  "calls": [
+   "window.CI_GUIDES.plainName",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ]
+ },
+ "window.CI_GUIDES.pgQr": {
+  "calls": [
+   "careers-industry/assets/js/qr.js#window.CIQR"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CIQR",
+    "note": "only when the QR script is on the page"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgDoc": {
+  "calls": [
+   "window.CI_GUIDES.pgDoc.sec",
+   "window.CI_GUIDES.pgDoc.qr",
+   "window.CI_GUIDES.pgDoc.fig",
+   "window.CI_GUIDES.pgDoc.stages",
+   "window.CI_GUIDES.pgDoc.opSplit",
+   "window.CI_GUIDES.pgArt",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "P",
+    "note": "the example portfolio it is given"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the example portfolio's HTML"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgDoc.sec": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ]
+ },
+ "window.CI_GUIDES.pgDoc.qr": {},
+ "window.CI_GUIDES.pgDoc.ul": {},
+ "window.CI_GUIDES.pgDoc.fig": {
+  "calls": [
+   "window.CI_GUIDES.pgArt"
+  ]
+ },
+ "window.CI_GUIDES.pgDoc.blocks": {
+  "calls": [
+   "window.CI_GUIDES.pgDoc.ul",
+   "window.CI_GUIDES.pgDoc.fig",
+   "window.CI_GUIDES.pgArt",
+   "window.CI_GUIDES.pgProg",
+   "window.CI_GUIDES.pgDonut",
+   "window.CI_GUIDES.kettleG",
+   "window.CI_GUIDES.pgTl"
+  ]
+ },
+ "window.CI_GUIDES.pgDoc.stages": {
+  "calls": [
+   "window.CI_GUIDES.pgDoc.blocks",
+   "window.CI_GUIDES.pgDoc.sec"
+  ]
+ },
+ "window.CI_GUIDES.pgDoc.opSplit": {
+  "calls": [
+   "window.CI_GUIDES.pgArt"
+  ]
+ },
+ "window.CI_GUIDES.pgKeyOf": {},
+ "window.CI_GUIDES.pgTextSig": {
+  "assumes": [
+   "Must give the same answer as `sig` in `tools/guide-capture.js`."
+  ]
+ },
+ "window.CI_GUIDES.pgLayData": {
+  "calls": [
+   "window.CI_GUIDES.pgLayLoad"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PGL_DATA",
+    "note": "the default layouts fetched so far, or that came with the page (`CI.pgLayout.ex`)"
+   },
+   {
+    "kind": "global",
+    "name": "CI.pgLayout.saved",
+    "note": "the layouts saved in the layout editor"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgLayLoad": {
+  "calls": [
+   "window.CI_GUIDES.pgK",
+   "window.CI_GUIDES.pgRedraw"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.pgLayout",
+    "note": "`url` and `v`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PGL_DATA",
+    "note": "the type's defaults, when they arrive"
+   },
+   {
+    "kind": "global",
+    "name": "PGL_WAIT",
+    "note": "marks the type as asked for, so it is fetched once"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET careers-industry/assets/data/pg-layout-<type>.json",
+    "note": "`fetch`, from `CI.pgLayout.url`, with `?ver=` the theme version"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pfImg": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "careers-industry/assets/js/site.js#window.CI_SITE.safeUrl"
+  ],
+  "assumes": [
+   "Only addresses `safeUrl` allows are used."
+  ]
+ },
+ "window.CI_GUIDES.pfSmart": {
+  "calls": [
+   "window.CI_GUIDES.pgKeyOf",
+   "window.CI_GUIDES.pgDoc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PF_CUR",
+    "note": "the type being drawn"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PF_SMART",
+    "note": "each smart block's HTML, by kind, type and format"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgBlockOf": {
+  "calls": [
+   "window.CI_GUIDES.pgKeyOf"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PF_CUR"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pfSmartDef": {
+  "calls": [
+   "window.CI_GUIDES.pgBlockOf"
+  ]
+ },
+ "window.CI_GUIDES.pfSmartC": {
+  "calls": [
+   "window.CI_GUIDES.pfSmartC.tag",
+   "window.CI_GUIDES.pgBlockOf",
+   "window.CI_GUIDES.pgProg",
+   "window.CI_GUIDES.pgTl",
+   "window.CI_GUIDES.pgQr",
+   "window.CI_GUIDES.pfSmart"
+  ]
+ },
+ "window.CI_GUIDES.pfSmartC.tag": {},
+ "window.CI_GUIDES.pfArt": {
+  "calls": [
+   "window.CI_GUIDES.pgArt"
+  ]
+ },
+ "window.CI_GUIDES.pfHtml": {
+  "calls": [
+   "window.CI_GUIDES.pgDonut",
+   "window.CI_GUIDES.pfSmartC",
+   "window.CI_GUIDES.pgJourney",
+   "window.CI_GUIDES.pgArt",
+   "window.CI_GUIDES.pfImg",
+   "window.CI_GUIDES.pfArt"
+  ],
+  "assumes": [
+   "The content was cleaned by `wp_kses` in `careers-industry/inc/guide-layout.php` before it reached the page; this function puts its HTML in as it is."
+  ]
+ },
+ "window.CI_GUIDES.pgDocL": {
+  "calls": [
+   "window.CI_GUIDES.pgDoc",
+   "window.CI_GUIDES.pgLayData",
+   "window.CI_GUIDES.pgKeyOf",
+   "window.CI_GUIDES.pgDocL.at",
+   "window.CI_GUIDES.pgDocL.n4",
+   "window.CI_GUIDES.pgDocL.make",
+   "window.CI_GUIDES.pgTextSig",
+   "window.CI_GUIDES.pfHtml",
+   "window.CI_GUIDES.pgMaster"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PGL_ON",
+    "note": "off with `?pglayout=classic` or the classic setting"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PF_CUR",
+    "note": "the example and format being drawn"
+   }
+  ],
+  "assumes": [
+   "A page whose wording or blocks no longer match what was measured is drawn by the code alone."
+  ]
+ },
+ "window.CI_GUIDES.pgDocL.at": {},
+ "window.CI_GUIDES.pgDocL.n4": {},
+ "window.CI_GUIDES.pgDocL.make": {},
+ "window.CI_GUIDES.pgMaster": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.TR"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.pgLayout.saved._master",
+    "note": "the footer settings saved for each format"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgRedraw": {
+  "calls": [
+   "window.CI_GUIDES.pgDocL",
+   "window.CI_GUIDES.pgP",
+   "window.CI_GUIDES.pgF",
+   "window.CI_GUIDES.pgApply",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#pd-page",
+    "note": "its pages, drawn again"
+   }
+  ]
+ },
+ "window.CI_GUIDES.plainName": {
+  "assumes": [
+   "PURE. Its answer is plain text and must be escaped before it goes on a page."
+  ]
+ },
+ "window.CI_GUIDES.pgSteps": {
+  "calls": [
+   "window.CI_GUIDES.plainName",
+   "careers-industry/assets/js/site.js#window.CI_SITE.blockSteps"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "BLOCKS",
+    "note": "the Portfolio guide block's own steps, through `blockSteps('portfolio.guide')`"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgOrder": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.$",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$$"
+  ],
+  "assumes": [
+   "Nothing calls it, and the file does not hand it back."
+  ]
+ },
+ "window.CI_GUIDES.pgStepHtml": {
+  "calls": [
+   "window.CI_GUIDES.tpl",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.STEP_TOTAL",
+    "note": "the step count the editor set, when it set one"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgSection": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/sections/portfolio.js",
+    "note": "the Portfolio guide section, as `A.G.pgSection()`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/13-features-in-blocks.spec.js",
+    "note": "`#pg .rg-step` shows among blocks"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/19-features.spec.js",
+    "note": "the Portfolio guide block shows `.rg-wrap`"
+   }
+  ],
+  "calls": [
+   "window.CI_GUIDES.pgP",
+   "window.CI_GUIDES.pgF",
+   "window.CI_GUIDES.pgSteps",
+   "window.CI_GUIDES.pgK",
+   "window.CI_GUIDES.plainName",
+   "window.CI_GUIDES.pgStepHtml",
+   "window.CI_GUIDES.pgDocL",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.GUIDE_SLOT",
+    "note": "in the editor, an empty slot instead"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PG",
+    "note": "the steps for this example"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgIdOf": {},
+ "window.CI_GUIDES.pgShows": {
+  "calls": [
+   "window.CI_GUIDES.pgF",
+   "window.CI_GUIDES.pgIdOf"
+  ]
+ },
+ "window.CI_GUIDES.pgAll": {
+  "calls": [
+   "window.CI_GUIDES.pgF"
+  ]
+ },
+ "window.CI_GUIDES.pgVisited": {
+  "calls": [
+   "window.CI_GUIDES.pgAll",
+   "window.CI_GUIDES.pgShows",
+   "window.CI_GUIDES.pgIdOf",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#pd-page .rd-sec"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgActive": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.$",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#pg .rg-step, #pg-top, #pg-stage",
+    "note": "their places on screen"
+   }
+  ]
+ },
+ "window.CI_GUIDES.renderPG": {
+  "calls": [
+   "window.CI_GUIDES.pgCamera",
+   "window.CI_GUIDES.pgApply",
+   "window.CI_GUIDES.pgActive",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#pg --rgtop",
+    "note": "the top bar's height"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgApply": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "scroll on window",
+    "note": "at most once a frame, from the listener this file adds"
+   },
+   {
+    "kind": "js-event",
+    "name": "resize on window",
+    "note": "at most once a frame"
+   }
+  ],
+  "calls": [
+   "window.CI_GUIDES.pgFit",
+   "window.CI_GUIDES.pgF",
+   "window.CI_GUIDES.pgAll",
+   "window.CI_GUIDES.pgVisited",
+   "window.CI_GUIDES.pgShows",
+   "window.CI_GUIDES.pgIdOf",
+   "window.CI_GUIDES.pgCamera",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$$"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "S.pg",
+    "note": "the step shown"
+   },
+   {
+    "kind": "dom",
+    "name": "#pd-page .rd-sec",
+    "note": "classes `todo`, `on`, `write`; and `overview` on the page"
+   },
+   {
+    "kind": "dom",
+    "name": "#pd-page .pin",
+    "note": "numbered pins on the lit pages' parts"
+   },
+   {
+    "kind": "dom",
+    "name": "#pg-count, #pg-bar, #pg-steps",
+    "note": "the counter, progress bar and current step"
+   }
+  ],
+  "assumes": [
+   "The counter's words are English, not site text."
+  ]
+ },
+ "window.CI_GUIDES.pgCamera": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.$",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$$"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "S.pg"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#pd-page style.transform"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgRebuild": {
+  "calls": [
+   "window.CI_GUIDES.pgSection",
+   "window.CI_GUIDES.renderPG",
+   "window.CI_GUIDES.pgGo",
+   "window.CI_GUIDES.pgApply",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#pg",
+    "note": "replaced by a new guide"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgSetProg": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=pg-prog]",
+    "note": "through the page-wide click listener in `site.js`"
+   }
+  ],
+  "calls": [
+   "window.CI_GUIDES.pgOk",
+   "window.CI_GUIDES.pgK",
+   "window.CI_GUIDES.pgRebuild",
+   "careers-industry/assets/js/site.js#window.CI_SITE.set"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "S.pgType"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-pg-type",
+    "note": "local storage, through `store.set`"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgSetFmt": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=pg-fmt]",
+    "note": "through the page-wide click listener in `site.js`"
+   }
+  ],
+  "calls": [
+   "window.CI_GUIDES.pgF",
+   "window.CI_GUIDES.pgRebuild",
+   "careers-industry/assets/js/site.js#window.CI_SITE.set"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "S.pgFmt"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-pg-fmt",
+    "note": "local storage, through `store.set`"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgGo": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=pg-go]",
+    "note": "through the page-wide click listener in `site.js`"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.$"
+  ]
+ },
+ "window.CI_GUIDES": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "`the placeholder art is in guides.js, not site.js`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/01-public.spec.js",
+    "note": "`the guides load only where a guide is shown`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/17-scripts.spec.js",
+    "note": "only the Resume and Portfolio pages and the student portfolio grid load `guides.js`"
+   }
+  ],
+  "calls": [
+   "window.CI_GUIDES.pgSteps",
+   "window.CI_GUIDES.rgApply",
+   "window.CI_GUIDES.rgActive",
+   "window.CI_GUIDES.annHl",
+   "window.CI_GUIDES.pgApply",
+   "window.CI_GUIDES.pgActive",
+   "careers-industry/assets/js/site.js#window.CI_SITE.TD",
+   "careers-industry/assets/js/site.js#window.CI_SITE.blockSteps",
+   "careers-industry/assets/js/site.js#window.CI_SITE.raw",
+   "careers-industry/assets/js/site.js#window.CI_SITE.on",
+   "careers-industry/assets/js/site.js#window.CI_SITE.$"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.pgWords",
+    "note": "the other design types' examples, from `pg-examples.json`"
+   },
+   {
+    "kind": "global",
+    "name": "CI.pgLayout",
+    "note": "layout mode, defaults and saved layouts"
+   },
+   {
+    "kind": "request",
+    "name": "pglayout",
+    "note": "`?pglayout=classic` turns saved layouts off"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the object of guide functions and lists",
+    "note": "kept by `site.js` as `G`"
+   }
+  ],
+  "assumes": [
+   "Runs once, called by `site.js` with its tools; `on` adds no listeners in the editor."
+  ]
+ },
+ "window.CI_GUIDES.rgP~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.rgP`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "rgP"
+   }
+  ]
+ },
+ "window.CI_GUIDES.RS_KEYS": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.RS_KEYS`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RS_KEYS"
+   }
+  ]
+ },
+ "window.CI_GUIDES.RS_NAMES": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.RS_NAMES`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RS_NAMES"
+   }
+  ]
+ },
+ "window.CI_GUIDES.RS_PARTS": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.RS_PARTS`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RS_PARTS"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rsLayout~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.rsLayout`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "rsLayout"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgPinClear~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.rgPinClear`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "rgPinClear"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgPins~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.rgPins`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "rgPins"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgDoc~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.rgDoc`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "rgDoc"
+   }
+  ]
+ },
+ "window.CI_GUIDES.RG": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.RG`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RG"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgStepHtml~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.rgStepHtml`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "rgStepHtml"
+   }
+  ]
+ },
+ "window.CI_GUIDES.renderRG~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.renderRG`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "renderRG"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgSetProg~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.rgSetProg`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "rgSetProg"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgCamera~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.rgCamera`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "rgCamera"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgBullet~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.rgBullet`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "rgBullet"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgGo~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.rgGo`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "rgGo"
+   }
+  ]
+ },
+ "window.CI_GUIDES.copyText~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.copyText`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "copyText"
+   }
+  ]
+ },
+ "window.CI_GUIDES.PGP": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.PGP`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PGP"
+   }
+  ]
+ },
+ "window.CI_GUIDES.PG_TYPES": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.PG_TYPES`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PG_TYPES"
+   }
+  ]
+ },
+ "window.CI_GUIDES.PGP_KEY": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.PGP_KEY`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PGP_KEY"
+   }
+  ]
+ },
+ "window.CI_GUIDES.PGT_BASE": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.PGT_BASE`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PGT_BASE"
+   }
+  ]
+ },
+ "window.CI_GUIDES.PGT_HIDE": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.PGT_HIDE`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PGT_HIDE"
+   }
+  ]
+ },
+ "window.CI_GUIDES.PF_CUR": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.PF_CUR`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PF_CUR"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pfSmartDef~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.pfSmartDef`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "pfSmartDef"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgDocL~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.pgDocL`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "pgDocL"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgMaster~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.pgMaster`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "pgMaster"
+   }
+  ]
+ },
+ "window.CI_GUIDES.PG_OPEN": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.PG_OPEN`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PG_OPEN"
+   }
+  ]
+ },
+ "window.CI_GUIDES.PG_CLOSE": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.PG_CLOSE`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PG_CLOSE"
+   }
+  ]
+ },
+ "window.CI_GUIDES.plainName~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.plainName`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "plainName"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgStepHtml~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.pgStepHtml`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "pgStepHtml"
+   }
+  ]
+ },
+ "window.CI_GUIDES.renderPG~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.renderPG`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "renderPG"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgSetProg~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.pgSetProg`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "pgSetProg"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgSetFmt~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.pgSetFmt`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "pgSetFmt"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgGo~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "reading `G.pgGo`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "pgGo"
+   }
+  ]
+ },
+ "window.CI_GUIDES.rgSection~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/sections/resume.js",
+    "note": "reading `A.G.rgSection`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "rgSection"
+   }
+  ]
+ },
+ "window.CI_GUIDES.pgSection~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/sections/portfolio.js",
+    "note": "reading `A.G.pgSection`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "pgSection"
+   }
+  ]
+ },
+ "window.CI_GUIDES.PF_CUR~2": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "writing `G.PF_CUR` in `editorApi.pgSmartDef`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PF_CUR"
+   }
+  ]
+ }
+}

@@ -1,0 +1,527 @@
+---
+title: patterns.py
+description: The Python script that writes every block pattern in careers-industry/patterns/ from small helpers, one per kind of block, or with --check makes sure the saved patterns are what it would write.
+source: tools/patterns.py
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+A <Term k="block-pattern">block pattern</Term> is a ready-made arrangement of <Term k="block">blocks</Term> that staff can drop into a page in the <Term k="block-editor">block editor</Term>, like a heading beside a list of questions. The theme's patterns are the files in [`careers-industry/patterns/`](/codebase/careers-industry/patterns/). Each holds the blocks' markup: <Term k="html">HTML</Term>, with an HTML comment before and after each block that names it and holds its settings.
+
+That markup must be exactly what the editor itself would save. If it differs by a space or a class, the editor marks the block as broken when staff insert it. Writing it by hand is slow and easy to get wrong, so this <Term k="python">Python</Term> script writes it. It has one small helper for each kind of block (a paragraph, a heading, a button, a group…), each of which writes that block's markup the way the editor does. Each pattern is then built from the helpers, and the script writes it to its file.
+
+Its top <Term k="comment">comment</Term> says to edit a pattern here, never in its `.php` file, then run the script.
+
+## Where it fits
+
+<Flow title="Changing a pattern">
+  <Stage label="Edit" who="server">A developer changes the wording of the Callout pattern, `CALLOUT`, in `tools/patterns.py`.</Stage>
+  <Stage label="Run" who="server">They run `python3 tools/patterns.py` from the top of the <Term k="repository">repository</Term>. It writes all of the theme's pattern files again and prints `ok` and the number of files in the folder.</Stage>
+  <Stage label="Check" who="server">On their <Term k="pull-request">pull request</Term>, the Checks workflow runs `python3 tools/patterns.py --check` in its step "Block patterns are current". It writes the patterns into a temporary folder and compares them with the saved files.</Stage>
+  <Stage label="Load" who="wordpress">On the site, <Term k="wordpress">WordPress</Term> loads every file in the theme's `patterns/` folder by itself and offers each in the editor's pattern list, under the name and group in its header.</Stage>
+</Flow>
+
+- **Writes**: every `.php` file in [`careers-industry/patterns/`](/codebase/careers-industry/patterns/). Each pattern's own page there shows what it lays out.
+- **Uses**: the theme's block styles, like `is-style-eyebrow` and `is-style-split`, which [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) registers and [`blocks.css`](/codebase/careers-industry/assets/css/blocks/) draws; and the placeholder picture [`assets/patterns/placeholder.svg`](/codebase/careers-industry/assets/patterns/placeholder/).
+- **Checked by**: the step above, in the `site` job of [`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/), and the end-to-end test [`tests/e2e/specs/12-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/), which asks a real WordPress for every pattern and checks that each block in it is valid.
+
+## Before reading this
+
+[What code is](/learn/00-foundations/04-what-is-code/) shows HTML, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Python writes a function as `def name(arguments):`, with its body indented below, or on the same line when it is short. A few more things you will meet:
+
+- `f'…{x}…'` is text with values put in: `f'<h{level}>'` gives `<h2>` when `level` is 2.
+- `{}` makes a dictionary, Python's list of names and values, and `a['className'] = …` adds one. `[…]` makes a list.
+- `x if test else y` picks one of two values.
+- An <Term k="argument">argument</Term> written `style=None` has a default: you may leave it out.
+
+The patterns stand in for real content, so the wording in them is made up. Staff replace it after inserting a pattern.
+
+## What runs when the file loads
+
+The whole script runs from top to bottom each time:
+
+1. **Settings.** `DEST` is `careers-industry/patterns`, found from the script's own folder. `CHECK` is whether `--check` was given. `OUT`, the folder to write into, is `DEST`, or with `--check` a new empty temporary folder, which is removed however the run ends, even if a helper fails.
+2. **The helpers** below are defined, with `IMG`: a line of <Term k="php">PHP</Term> that prints the placeholder picture's address. Pattern files are PHP, so WordPress runs that line when it loads the pattern, and the picture's address always points at this theme.
+3. **The patterns.** Each is built in a <Term k="variable">variable</Term> named in capitals, like `PH` (the page heading) or `CARDS`, then written by [`pattern`](#fn-pattern). A few are put together from others: the Landing page is `PH`, `SPLIT`, `CARDS`, `FACTS` and `BAND` one after another; the Simple page is `PH`, `SPLIT` and `FAQ`. One is changed after it is built: `TEXTBTN` swaps in a centered heading and centered buttons, by replacing the exact text the helpers wrote. The last is `EXPO`, the [Expo](/domain-words/#expo)'s landing page, built from its own parts and the `RECAP`.
+4. **Write mode** prints `ok` and how many files are in the folder.
+5. **`--check`** lists the files it wrote and the `.php` files saved in the theme, and compares them with [`read`](#fn-read). A saved file it didn't write has `no generator in tools/patterns.py`; a file it wrote that isn't saved is `missing`; and one whose text differs is `out of date`. Any of these stops the script with a list of them and the command to run, which makes the <Term k="ci">CI</Term> step fail. Otherwise it prints `Patterns are up to date` and the number of files.
+
+The script never deletes a pattern file. When a pattern is removed from the script, `--check` fails until someone deletes its file by hand, as its message says.
+
+## Functions
+
+### The block helpers
+
+Each helper hands back one block's markup as text. Most take an optional `style`, the theme's block style (it becomes the class `is-style-<style>`), and some an `align`, such as `wide` or `full`. Two small helpers come first: [`attrs`](#fn-attrs) writes a block's settings, and [`cls`](#fn-cls) joins its classes.
+
+<Function file="tools/patterns.py" name="attrs" hash="4a8f4831bf">
+<Summary>Writes a block's settings as the compact <Term k="json">JSON</Term> that goes in its opening comment, like ` {"className":"is-style-lede"}`, or nothing when there are none.</Summary>
+
+**When it runs.** In every block helper that has settings: [`p`](#fn-p), [`h`](#fn-h), [`btn`](#fn-btn), [`group`](#fn-group), [`cols`](#fn-cols), [`lst`](#fn-lst), [`image`](#fn-image) and [`cover`](#fn-cover).
+
+**What goes in / what comes out.** A dictionary of settings. It hands back a space and the JSON, or empty text when the dictionary is empty, so `<!-- wp:paragraph{attrs(a)} -->` gives `<!-- wp:paragraph -->` with no settings.
+
+<Walkthrough file="tools/patterns.py" name="attrs">
+  <Step lines="1">`json.dumps` writes the dictionary with no spaces after commas or colons, keeping letters like `’` as they are (`ensure_ascii=False`). Then each `--` becomes `\u002d\u002d`, the same two dashes written as JSON codes: two dashes in a row would end the HTML comment early.</Step>
+</Walkthrough>
+
+**If you changed this.** Every pattern's opening comments would change. The editor reads these settings to set up each block, so a mistake here gives blocks the wrong settings, and the files would no longer match what the editor itself saves. WordPress's own writer also escapes `<`, `>`, `&` and `"` inside settings; this helper escapes only `--`, which is enough for the settings the patterns use today. Run `python3 tools/patterns.py`, then the end-to-end test `12-blocks.spec.js`.
+
+**Related.** Called by the block helpers listed above.
+</Function>
+
+<Function file="tools/patterns.py" name="cls" hash="b4cd260707">
+<Summary>Joins the class names it is given with spaces, leaving out the empty ones.</Summary>
+
+**When it runs.** In the block helpers, to build each block's `class` attribute.
+
+**What goes in / what comes out.** Any number of class names, some of them empty. It hands back one line of text, like `wp-block-group alignwide is-style-section`.
+
+<Walkthrough file="tools/patterns.py" name="cls">
+  <Step lines="1">`*c` takes any number of arguments. The `join` keeps only those that aren't empty.</Step>
+</Walkthrough>
+
+**If you changed this.** Every block's classes would change. The editor checks each block's HTML against what it would write itself, so a wrong class list marks the block as broken.
+
+**Related.** Called by [`p`](#fn-p), [`h`](#fn-h), [`btn`](#fn-btn), [`group`](#fn-group), [`cols`](#fn-cols), [`lst`](#fn-lst), [`image`](#fn-image) and [`cover`](#fn-cover).
+</Function>
+
+<Function file="tools/patterns.py" name="p" hash="71183514c7">
+<Summary>Writes a Paragraph block, with an optional block style and settings such as centered text.</Summary>
+
+**When it runs.** For nearly every pattern's text, and inside [`details`](#fn-details), [`split`](#fn-split), [`card`](#fn-card), [`tile`](#fn-tile), [`fact`](#fn-fact), [`tier`](#fn-tier) and [`plain_fact`](#fn-plain_fact).
+
+**What goes in / what comes out.** The paragraph's text, which may hold HTML like `<strong>`; an optional `style`, like `eyebrow` or `lede`; and `extra`, more settings, like `{'align': 'center'}`. It hands back the block's markup.
+
+<Walkthrough file="tools/patterns.py" name="p">
+  <Step lines="1-2">The name and arguments, and an empty dictionary of settings.</Step>
+  <Step lines="3">A style becomes the setting `className`.</Step>
+  <Step lines="4">Any extra settings are added after it.</Step>
+  <Step lines="5">The classes: the style's, and `has-text-align-center` (or another side) when `extra` has an `align`.</Step>
+  <Step lines="6">The block: its opening comment with the settings, the `<p>` (with a `class` only when there are classes), and its closing comment.</Step>
+</Walkthrough>
+
+**If you changed this.** Every paragraph in every pattern would change. The settings come out in the order they are added, `className` then the extra ones. Run `python3 tools/patterns.py`, then the end-to-end test `12-blocks.spec.js`.
+
+**Related.** Uses [`attrs`](#fn-attrs) and [`cls`](#fn-cls).
+</Function>
+
+<Function file="tools/patterns.py" name="h" hash="ada95d1af1">
+<Summary>Writes a Heading block at a given level, with an optional block style.</Summary>
+
+**When it runs.** For every heading in the patterns, including those inside [`split`](#fn-split), [`card`](#fn-card), [`tile`](#fn-tile) and [`tier`](#fn-tier).
+
+**What goes in / what comes out.** The heading's text, its `level` (2 unless given, for an `<h2>`), and an optional `style`, like `section` or `display`. It hands back the block's markup.
+
+<Walkthrough file="tools/patterns.py" name="h">
+  <Step lines="1-2">The name and arguments, and empty settings.</Step>
+  <Step lines="3">The level is a setting only when it isn't 2, because 2 is the Heading block's own default, and the editor leaves defaults out.</Step>
+  <Step lines="4">A style becomes `className`.</Step>
+  <Step lines="5">The block, with the class `wp-block-heading` and the style's class.</Step>
+</Walkthrough>
+
+**If you changed this.** Every heading would change. `TEXTBTN` (Heading, text and buttons) replaces the exact text this writes for its heading, so a change here can make that replacement find nothing, leaving its heading not centered.
+
+**Related.** Uses [`attrs`](#fn-attrs) and [`cls`](#fn-cls).
+</Function>
+
+<Function file="tools/patterns.py" name="btn" hash="5045316494">
+<Summary>Writes one Button block: a link styled as a button, with its address and an optional block style.</Summary>
+
+**When it runs.** For each button in the patterns, inside a [`btns`](#fn-btns), and in [`card`](#fn-card) and [`tier`](#fn-tier).
+
+**What goes in / what comes out.** The button's label, its address `url`, and an optional `style`, like `hot`, `solid` or `light`. It hands back the block's markup.
+
+<Walkthrough file="tools/patterns.py" name="btn">
+  <Step lines="1">The name and arguments.</Step>
+  <Step lines="2">The settings start empty. The line reads `{'url': url} if False else {}`, and `False` is never true, so the address is never a setting. The Button block keeps its address only in the link it saves.</Step>
+  <Step lines="3">A style becomes `className`.</Step>
+  <Step lines="4">The block: a `<div>` with the button classes, holding a link (`<a>`) with WordPress's button classes and the address.</Step>
+</Walkthrough>
+
+**If you changed this.** Every button in every pattern would change. The addresses come from the pattern definitions, and a button with `#` goes nowhere until staff set its link.
+
+**Related.** Uses [`attrs`](#fn-attrs) and [`cls`](#fn-cls).
+</Function>
+
+<Function file="tools/patterns.py" name="btns" hash="d0e9771dba">
+<Summary>Writes a Buttons block, the row that holds one or more buttons.</Summary>
+
+**When it runs.** Wherever a pattern has buttons, and in [`card`](#fn-card) and [`tier`](#fn-tier).
+
+**What goes in / what comes out.** Any number of buttons from [`btn`](#fn-btn). It hands back the row's markup with the buttons inside.
+
+<Walkthrough file="tools/patterns.py" name="btns">
+  <Step lines="1">Wraps the buttons, one after another, in the Buttons block's comments and `<div class="wp-block-buttons">`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every row of buttons would change. `TEXTBTN` also replaces the exact opening this writes, to center its buttons.
+
+**Related.** Holds what [`btn`](#fn-btn) writes.
+</Function>
+
+<Function file="tools/patterns.py" name="group" hash="b8ee466e4a">
+<Summary>Writes a Group block, a box around other blocks, with optional block style, width, layout, tag and other settings.</Summary>
+
+**When it runs.** Around almost every pattern, and in [`split`](#fn-split), [`card`](#fn-card), [`tile`](#fn-tile), [`fact`](#fn-fact), [`tier`](#fn-tier), [`show`](#fn-show) and [`plain_fact`](#fn-plain_fact).
+
+**What goes in / what comes out.** `inner`, a list of blocks' markup; `style`; `align`; `layout`, like `{'type': 'constrained'}` or a flex layout; `tag`, the HTML tag if not `div`; and `extra`, more settings, like the `ciShowTo` that [`show`](#fn-show) adds. It hands back the group's markup.
+
+<Walkthrough file="tools/patterns.py" name="group">
+  <Step lines="1-2">The name and arguments, and empty settings.</Step>
+  <Step lines="3-7">Adds each setting given, in this order: `align`, `className`, `tagName`, `layout`, then any extra.</Step>
+  <Step lines="8">The tag, `div` unless another is given.</Step>
+  <Step lines="9">The block: the opening comment, the tag with its classes (`wp-block-group`, `alignwide` or `alignfull`, and the style's), the inner blocks joined together, and the closing comment.</Step>
+</Walkthrough>
+
+**If you changed this.** Nearly every pattern would change. Run `python3 tools/patterns.py` and `12-blocks.spec.js`.
+
+**Related.** Uses [`attrs`](#fn-attrs) and [`cls`](#fn-cls).
+</Function>
+
+<Function file="tools/patterns.py" name="cols" hash="9600dabcf7">
+<Summary>Writes a Columns block: blocks side by side, each column holding its own list of blocks.</Summary>
+
+**When it runs.** In [`split`](#fn-split) and [`grid`](#fn-grid), and for the Promo box, Image and text, Photo and figures and the Expo hero.
+
+**What goes in / what comes out.** `columns`, a list with one list of blocks per column; `style`; and `align`. It hands back the Columns block with a Column block around each column.
+
+<Walkthrough file="tools/patterns.py" name="cols">
+  <Step lines="1-2">The name and arguments, and empty settings.</Step>
+  <Step lines="3-4">Adds `align`, then `className`.</Step>
+  <Step lines="5">Builds each column: the Column block's comments and `<div class="wp-block-column">` around that column's blocks.</Step>
+  <Step lines="6">The Columns block around them all.</Step>
+</Walkthrough>
+
+**If you changed this.** Every pattern with columns would change, and [`grid`](#fn-grid) replaces the exact opening this writes when it adds a class.
+
+**Related.** Uses [`attrs`](#fn-attrs) and [`cls`](#fn-cls). Called by [`split`](#fn-split) and [`grid`](#fn-grid).
+</Function>
+
+<Function file="tools/patterns.py" name="lst" hash="0ef3a7ba31">
+<Summary>Writes a List block, numbered or with bullets, with a List item block for each entry.</Summary>
+
+**When it runs.** For Numbered steps, Details in rows, the Expo's day and its parts for students and partners, and in [`tier`](#fn-tier).
+
+**What goes in / what comes out.** `items`, the text of each entry; `style`, like `numbered`, `rows` or `steps`; and `ordered`, true for a numbered list. It hands back the list's markup.
+
+<Walkthrough file="tools/patterns.py" name="lst">
+  <Step lines="1-2">The name and arguments, and empty settings.</Step>
+  <Step lines="3-4">`ordered` and `className` become settings when given.</Step>
+  <Step lines="5">The tag: `ol` for a numbered list, `ul` for bullets.</Step>
+  <Step lines="6">Each entry inside a List item block's comments and an `<li>`.</Step>
+  <Step lines="7">The List block around them.</Step>
+</Walkthrough>
+
+**If you changed this.** Every list in the patterns would change. Run the script and `12-blocks.spec.js`.
+
+**Related.** Uses [`attrs`](#fn-attrs) and [`cls`](#fn-cls).
+</Function>
+
+<Function file="tools/patterns.py" name="details" hash="c6b53bd32c">
+<Summary>Writes one question that opens to show its answer: a Details block in the theme's `faq` style, with a paragraph inside.</Summary>
+
+**When it runs.** For each question in the Questions and answers pattern and the Expo's questions.
+
+**What goes in / what comes out.** `q`, the question, and `a_text`, the answer. It hands back the block's markup.
+
+<Walkthrough file="tools/patterns.py" name="details">
+  <Step lines="1-2">The settings are written in by hand here, always `{"className":"is-style-faq"}`. The question goes in `<summary>`, the part that stays visible, and the answer in a [`p`](#fn-p) after it.</Step>
+</Walkthrough>
+
+**If you changed this.** Every question in the patterns would change. The `faq` style is registered for the Details block in `inc/block-styles.php`.
+
+**Related.** Uses [`p`](#fn-p).
+</Function>
+
+<Function file="tools/patterns.py" name="grid" hash="9627b6b717">
+<Summary>Writes a row of cards as a wide Columns block with one card per column, optionally with an extra class on the row.</Summary>
+
+**When it runs.** For the Cards, Tiles, Facts and figures, Tiers and Recap patterns.
+
+**What goes in / what comes out.** `inner`, a list of cards' markup; `minw`, which the function never uses; `align`, `wide` unless given; and `extra_class`, a class to add to the row, like `ci-tiles`. It hands back the Columns block.
+
+<Walkthrough file="tools/patterns.py" name="grid">
+  <Step lines="1-2">The name and arguments, and a comment saying what it makes.</Step>
+  <Step lines="3">Puts each card in a column of its own, with [`cols`](#fn-cols).</Step>
+  <Step lines="4-5">With an extra class, it replaces the opening [`cols`](#fn-cols) wrote with one that has `className` in its settings and the class in its `class`. The text it looks for is the opening of a wide row, so with any other `align` nothing would be found, and the class would be left out without any error.</Step>
+  <Step lines="6">Hands back the row.</Step>
+</Walkthrough>
+
+**If you changed this.** Every row of cards would change. Every caller uses the default `align`, so the replacement always finds its text today.
+
+**Related.** Uses [`cols`](#fn-cols).
+</Function>
+
+<Function file="tools/patterns.py" name="image" hash="9d0365ec89">
+<Summary>Writes an Image block showing the theme's placeholder picture, with its description, and optional caption, block style and width.</Summary>
+
+**When it runs.** For Image and text, Wide image, and Photo and figures.
+
+**What goes in / what comes out.** `alt`, the description a <Term k="screen-reader">screen reader</Term> reads aloud; an optional `caption`; `style`, like `framed` or `soft`; and `align`. It hands back the block's markup.
+
+<Walkthrough file="tools/patterns.py" name="image">
+  <Step lines="1-2">The name and arguments. The settings always start with `sizeSlug` `large`.</Step>
+  <Step lines="3-4">Adds `align`, then `className`, when given.</Step>
+  <Step lines="5">The caption, in a `<figcaption>`, or nothing.</Step>
+  <Step lines="6">The block: a `<figure>` with its classes, holding an `<img>` whose address is `IMG` (the PHP line that prints the placeholder's address) and the caption.</Step>
+</Walkthrough>
+
+**If you changed this.** Each photo pattern would change. Staff replace the placeholder with a real picture after inserting the pattern.
+
+**Related.** Uses [`attrs`](#fn-attrs) and [`cls`](#fn-cls).
+</Function>
+
+<Function file="tools/patterns.py" name="gallery" hash="238b353554">
+<Summary>Writes a Gallery block of placeholder pictures in one of the theme's gallery styles, one Image block per picture.</Summary>
+
+**When it runs.** For the Photo strip pattern (five pictures, `strip`) and the Recap (six, `mosaic`).
+
+**What goes in / what comes out.** `images`, one description per picture, and `style`. It hands back the Gallery block's markup.
+
+<Walkthrough file="tools/patterns.py" name="gallery">
+  <Step lines="1-2">The name and arguments, and a comment: the pictures are Image blocks so the theme's drawn placeholder art applies to them.</Step>
+  <Step lines="3">One Image block per description, with its settings written in by hand.</Step>
+  <Step lines="4">The Gallery block around them, with the style in both its settings and its classes.</Step>
+</Walkthrough>
+
+**If you changed this.** The Photo strip and the Recap, and so the Expo's page pattern, would change.
+
+**Related.** None in this file: it writes its markup itself.
+</Function>
+
+<Function file="tools/patterns.py" name="cover" hash="ddbe90e156">
+<Summary>Writes a Cover block: the placeholder picture across the page, darkened, with blocks on top of it.</Summary>
+
+**When it runs.** For the Photo hero pattern and the Expo page's hero.
+
+**What goes in / what comes out.** `inner`, the blocks on top; `style`, like `photo-hero`; `dim`, how dark the cover over the picture is, from 0 to 100 (70 unless given); and `align`, `full` unless given. It hands back the block's markup.
+
+<Walkthrough file="tools/patterns.py" name="cover">
+  <Step lines="1-2">The settings start with the picture's address and `dimRatio`.</Step>
+  <Step lines="3-4">Adds `align` and `className`.</Step>
+  <Step lines="5">The layout is always `constrained`, which keeps the text inside to a readable width.</Step>
+  <Step lines="6">The classes.</Step>
+  <Step lines="7-8">The block: a `<div>` holding the dark layer (`has-background-dim-70`), the picture, and an inner container with the blocks on top.</Step>
+</Walkthrough>
+
+**If you changed this.** Both heroes would change. Changing `dim` changes how dark the picture looks behind the text.
+
+**Related.** Uses [`attrs`](#fn-attrs) and [`cls`](#fn-cls).
+</Function>
+
+<Function file="tools/patterns.py" name="split" hash="7d78071501">
+<Summary>Writes the theme's section with a pinned heading: a small label and a heading on the left, which stay in place, and the content on the right.</Summary>
+
+**When it runs.** For Section with pinned heading, Questions and answers, Numbered steps, Details in rows, the Expo's day, its parts for students and partners, its questions and its last part, and in [`fsplit`](#fn-fsplit).
+
+**What goes in / what comes out.** `eyebrow`, the small label above the heading; `heading`; and `body`, a list of the blocks on the right. It hands back the section's markup.
+
+<Walkthrough file="tools/patterns.py" name="split">
+  <Step lines="1-2">A wide Group in the `section` style, holding a wide Columns block in the `split` style. Its first column is the label (a [`p`](#fn-p) in the `eyebrow` style) and an `h2` in the `aside` style; its second column is the body.</Step>
+</Walkthrough>
+
+**If you changed this.** Every section with a pinned heading would change, in many patterns at once. The pinning itself comes from the `split` style's rules in `blocks.css`.
+
+**Related.** Uses [`group`](#fn-group), [`cols`](#fn-cols), [`p`](#fn-p) and [`h`](#fn-h). Called by [`fsplit`](#fn-fsplit).
+</Function>
+
+### Writing a file
+
+<Function file="tools/patterns.py" name="pattern" hash="f55a2c0613">
+<Summary>Writes one pattern's file: a PHP header that tells WordPress the pattern's name, group and description, then the blocks.</Summary>
+
+**When it runs.** Once for each pattern, from the file's top-level code, right after the pattern is built.
+
+**What goes in / what comes out.** `slug`, the file's name and the pattern's id; `title`; `desc`; `cats`, its group (`careers-industry` or `careers-industry-pages`); `content`, the blocks; `keywords`; `block_types`, like `core/post-content` for a pattern staff can start a page from; `inserter`, whether it appears in the editor's list; and `width`, the width the editor previews it at. It writes `<slug>.php` in `OUT` and hands back nothing.
+
+<Walkthrough file="tools/patterns.py" name="pattern">
+  <Step lines="1">The name and arguments, with their defaults.</Step>
+  <Step lines="2-9">The header: `<?php`, then a comment WordPress reads, with the title, the slug `careers-industry/<slug>`, the group, the description, the keywords and the preview width.</Step>
+  <Step lines="10">Two lines only when needed: `Block Types` when given, and `Inserter: no` when `inserter` is false. Then the comment closes.</Step>
+  <Step lines="11-12">`?>` ends the PHP part, so the blocks after it are printed as they are.</Step>
+  <Step lines="13">Writes the header, the blocks and a last line break to the file, as UTF-8 text with plain line breaks.</Step>
+</Walkthrough>
+
+**If you changed this.** Every pattern's header would change, and with it how WordPress lists the patterns. No pattern passes `inserter` or `width` today, so every pattern shows in the editor's list and is previewed at 1360 pixels. Run the script, then look at the editor's pattern list.
+
+**Related.** Called by the file's top-level code. Reads `OUT`.
+</Function>
+
+### Parts of patterns
+
+These helpers build a part that a pattern uses more than once.
+
+<Function file="tools/patterns.py" name="card" hash="48e0292975">
+<Summary>Writes one card for the Cards pattern: a title, a line of text and a button, in a box.</Summary>
+
+**When it runs.** Three times, for `CARDS`.
+
+**What goes in / what comes out.** The card's `title`, `text`, the button's `label`, and the box's `style` (`card` unless given). It hands back a Group block laid out as a column.
+
+<Walkthrough file="tools/patterns.py" name="card">
+  <Step lines="1-2">A Group in the card style with a vertical flex layout, holding an `h3`, a [`p`](#fn-p) in the `muted` style, and a row with one button to `#`.</Step>
+</Walkthrough>
+
+**If you changed this.** All three cards in the Cards pattern, and in the Landing page, would change.
+
+**Related.** Uses [`group`](#fn-group), [`h`](#fn-h), [`p`](#fn-p), [`btns`](#fn-btns) and [`btn`](#fn-btn).
+</Function>
+
+<Function file="tools/patterns.py" name="tile" hash="57d17af560">
+<Summary>Writes one tile for the Tiles pattern: a number, a title and a line of text.</Summary>
+
+**When it runs.** Four times, for `TILES`.
+
+**What goes in / what comes out.** `k`, the number shown as a label, like `01`; `title`; `text`; and `style` (`tile` unless given). It hands back a Group block.
+
+<Walkthrough file="tools/patterns.py" name="tile">
+  <Step lines="1-2">A Group in the tile style with a vertical flex layout, holding the number as a label, an `h3` and a paragraph.</Step>
+</Walkthrough>
+
+**If you changed this.** All four tiles would change.
+
+**Related.** Uses [`group`](#fn-group), [`p`](#fn-p) and [`h`](#fn-h).
+</Function>
+
+<Function file="tools/patterns.py" name="fact" hash="f2ac043b20">
+<Summary>Writes one figure: a big number, a bold label and a line of text, under a rule.</Summary>
+
+**When it runs.** For the three figures of `FACTS` and of `RECAP`.
+
+**What goes in / what comes out.** `v`, the number; `label`; and `text`. It hands back a Group block in the `ruled` style.
+
+<Walkthrough file="tools/patterns.py" name="fact">
+  <Step lines="1">A Group laid out as a column, holding the number in the `big-number` style, the label in `<strong>`, and the text in the `muted` style.</Step>
+</Walkthrough>
+
+**If you changed this.** Facts and figures, Recap, the Landing page and the Expo page would all change.
+
+**Related.** Uses [`group`](#fn-group) and [`p`](#fn-p).
+</Function>
+
+<Function file="tools/patterns.py" name="tier" hash="0ea6836e2e">
+<Summary>Writes one card of the Tiers pattern: a level's name, a list of what it includes, and a button.</Summary>
+
+**When it runs.** Three times, for `TIERS`.
+
+**What goes in / what comes out.** The level's `name`, its `items`, and the card's `style` (`card`, `card-orange` or `card-navy`). It hands back a Group block.
+
+<Walkthrough file="tools/patterns.py" name="tier">
+  <Step lines="1-2">A Group laid out as a column, holding the label `Level`, the name as an `h3`, the items as a list in the `rows` style, and a button `Ask about it` to `/contact/`.</Step>
+</Walkthrough>
+
+**If you changed this.** All three cards would change. The names passed in are stand-ins (Friend, Studio partner and Program partner); the careers office's real [Partnership levels](/domain-words/#partnership-level) are Supporter, Studio Partner and Program Partner.
+
+**Related.** Uses [`group`](#fn-group), [`p`](#fn-p), [`h`](#fn-h), [`lst`](#fn-lst), [`btns`](#fn-btns) and [`btn`](#fn-btn).
+</Function>
+
+<Function file="tools/patterns.py" name="alts" hash="31391f1d06">
+<Summary>Makes a list of stand-in picture descriptions: `Describe photo 1`, `Describe photo 2` and so on.</Summary>
+
+**When it runs.** For the Photo strip (5) and the Recap (6).
+
+**What goes in / what comes out.** `n`, how many. It hands back a list of `n` descriptions.
+
+<Walkthrough file="tools/patterns.py" name="alts">
+  <Step lines="1">Counts from 1 to `n` and puts each number into the text.</Step>
+</Walkthrough>
+
+**If you changed this.** The descriptions staff are asked to replace would change.
+
+**Related.** Its list is handed to [`gallery`](#fn-gallery).
+</Function>
+
+### Parts of the Expo page
+
+The last pattern is the [Expo](/domain-words/#expo)'s landing page. Its live parts, which include the date, the viewer's status, [My Expo](/domain-words/#my-expo), the [Exhibitors](/domain-words/#exhibitor), the sign-up and the [Sponsorship Packages](/domain-words/#sponsorship-package), are drawn by the theme's sections, not written in as text. The helpers here place them.
+
+<Function file="tools/patterns.py" name="feature" hash="fe376c6ddb">
+<Summary>Writes a section block that draws only the live part of a section, like the Expo's date or its sign-up form.</Summary>
+
+**When it runs.** For the Expo page's live parts, and in [`fsplit`](#fn-fsplit).
+
+**What goes in / what comes out.** `s`, the section's id, like `expo.when`. It hands back `<!-- wp:ci/section {"s":"expo.when","c":true} /-->`.
+
+<Walkthrough file="tools/patterns.py" name="feature">
+  <Step lines="1">Puts the id into the block's settings. `"c":true` marks it as a feature: only the section's live part, with its heading and introduction left to ordinary blocks around it. The block has no inside, so it closes itself with `/-->`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every live part of the Expo page pattern would change. The `ci/section` block and its `c` setting are registered in [`inc/sections.php`](/codebase/careers-industry/inc/sections/blocks/), and Appearance › Convert pages writes the same block with `ci_b_feature` in [`inc/convert-features.php`](/codebase/careers-industry/inc/convert-features/).
+
+**Related.** Called by [`fsplit`](#fn-fsplit).
+</Function>
+
+<Function file="tools/patterns.py" name="show" hash="8adc14ba68">
+<Summary>Wraps blocks in a group that only some visitors see: students, partners or signed-out visitors.</Summary>
+
+**When it runs.** Four times in the Expo page: its part for students, once for students and once for signed-out visitors, and its part for partners, the same way.
+
+**What goes in / what comes out.** `who`, one of the theme's "Show to" values, like `students`; and `inner`, the blocks. It hands back a wide Group block with the setting `ciShowTo`.
+
+<Walkthrough file="tools/patterns.py" name="show">
+  <Step lines="1">A wide, constrained [`group`](#fn-group) with `{'ciShowTo': who}` added to its settings.</Step>
+</Walkthrough>
+
+**If you changed this.** Who sees which part of the Expo page pattern would change. The "Show to" setting tailors the page; it doesn't protect anything. `inc/block-styles.php` lists its values in `CI_SHOW_TO`.
+
+**Related.** Uses [`group`](#fn-group).
+</Function>
+
+<Function file="tools/patterns.py" name="fsplit" hash="b6d3a7339f">
+<Summary>Writes a section with a pinned heading whose right side is one live section part.</Summary>
+
+**When it runs.** For the Expo page's My Expo, Exhibitors, sign-up, table registration and attending students, and for its Sponsorship Packages.
+
+**What goes in / what comes out.** `eyebrow`, `heading` and `s`, the section's id. It hands back what [`split`](#fn-split) writes, with a [`feature`](#fn-feature) as its body.
+
+<Walkthrough file="tools/patterns.py" name="fsplit">
+  <Step lines="1">Calls `split` with a list holding the one feature.</Step>
+</Walkthrough>
+
+**If you changed this.** Every part of the Expo page pattern it writes would change together. The Sponsorship Packages part is written twice, because `EXPO_PARTNERS` is shown once to partners and once to signed-out visitors.
+
+**Related.** Uses [`split`](#fn-split) and [`feature`](#fn-feature).
+</Function>
+
+<Function file="tools/patterns.py" name="plain_fact" hash="5d0d7ab3c7">
+<Summary>Writes one fact for the Expo hero: a small label, a big number or word, and a line of text, with no box around it.</Summary>
+
+**When it runs.** Three times, for the facts under the Expo page's hero: where, how many employers, and which students.
+
+**What goes in / what comes out.** `k`, the label; `v`, the big value; `t`, the line of text. It hands back a Group block with no style.
+
+<Walkthrough file="tools/patterns.py" name="plain_fact">
+  <Step lines="1">A plain [`group`](#fn-group) holding the label in the `eyebrow` style, the value in `big-number`, and the text in `muted`.</Step>
+</Walkthrough>
+
+**If you changed this.** The three facts in the Expo page's hero would change.
+
+**Related.** Uses [`group`](#fn-group) and [`p`](#fn-p).
+</Function>
+
+### Checking
+
+<Function file="tools/patterns.py" name="read" hash="6fb1b20cf8">
+<Summary>Reads one file's text exactly as it is, line breaks included, for `--check` to compare.</Summary>
+
+**When it runs.** Only with `--check`: twice for each file both written and saved, once from the temporary folder and once from the theme.
+
+**What goes in / what comes out.** A folder and a file name. It hands back the file's text.
+
+<Walkthrough file="tools/patterns.py" name="read">
+  <Step lines="1-2">Opens the file as UTF-8 text. `newline=''` keeps each line break as it is, so a file saved with Windows line breaks (CRLF) counts as different.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading with Python's usual line-break handling would let a pattern file saved with Windows line breaks pass the check.
+
+**Related.** Called by the file's top-level code, in `--check`.
+</Function>

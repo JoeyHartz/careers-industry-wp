@@ -1,0 +1,271 @@
+---
+title: Advising and the Pathways search
+description: The seventh part of site.js. Who may book what, the advising and meeting booker and its form, and the search box on the Pathways page.
+source: careers-industry/assets/js/site.js
+sidebar:
+  label: Advising and Pathways search
+  order: 7
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Students book career advising on the Advising page. Signed-in partners and alumni book a meeting with Industry Relations on the contact page. Both use the same booker: open times from the adviser's published Outlook calendar, a week at a time, then a short <Term k="form">form</Term>.
+
+- [`canAdvising`](#fn-window-CI_SITE-canAdvising), [`canMeeting`](#fn-window-CI_SITE-canMeeting) and [`canInquire`](#fn-window-CI_SITE-canInquire) say which of these the person looking may use.
+- [`loadAdvising`](#fn-window-CI_SITE-loadAdvising) asks the plugin for the open times; [`renderAdv`](#fn-window-CI_SITE-renderAdv) draws them.
+- A `submit` <Term k="event-listener">listener</Term> on the page sends the form (see [Sending the booking form](#sending-the-booking-form)).
+
+The last <Term k="function">function</Term>, [`filterPW`](#fn-window-CI_SITE-filterPW), is the search box on the Pathways page.
+
+## Where it fits
+
+- The times come from the plugin's `GET /ci/v1/advising` (or `?type=meeting`), and a booking goes to `POST /ci/v1/advising/request` ([advising.php](/codebase/careers-industry-core/inc/advising/)). The plugin sends only open times, and checks the booking again before it emails anyone.
+- `advising.js` draws the Advising page's booker frame and form; `contact.js` draws the meeting booker. Both read the three `can…` functions through `SEC_API`, and `ADV_DONE` once a booking is made.
+- The `#pw-q` search box and its lists come from `pathways.js`.
+
+## Before reading this
+
+Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) for [`api`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-api).
+
+## Sending the booking form
+
+The `submit` listener for `#bk-form`, right after [`updateSlotSum`](#fn-window-CI_SITE-updateSlotSum) in the file, is not a named function, so it has no entry of its own. When the form is sent, it:
+
+1. stops the browser from sending the form itself, and clears earlier errors.
+2. checks the name, an email address of the right shape, and for advising when the plugin asks for it (`illinoisOnly`), an `@illinois.edu` address. A topic and a time must be picked.
+3. stops if the robot check has no answer yet ([`tsMissing`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-tsMissing)).
+4. sends `POST advising/request` with the time, name, email, topic, format, notes, the hidden `website` field (a trap for robots), the robot check's answer, and either the organization (a meeting) or the major and year (advising).
+5. on success, keeps what was booked in `ADV_DONE`, draws the section again with [`rerender`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-rerender) (it then says "You're booked"), throws confetti ([`burst`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-burst)) and shows "Request sent. Check your email."
+6. on an error, turns the button back on and resets the robot check (an answer works once). The server's message for each field goes under that field; otherwise a toast shows it. A `409` means someone else took the time first, so it forgets the chosen time and loads the times again.
+
+## Functions
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.canAdvising" hash="14523d9a52">
+<Summary>Says whether the person may book career advising: anyone signed out, and any account that isn't a partner, an alum or faculty.</Summary>
+
+**When it runs.** From `advising.js` (`A.canAdvising`), when it draws the Advising page's booker.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`, from `ME.kind`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.canAdvising">
+  <Step lines="1">`MEET_KINDS` is `employer`, `community` and `alumni`. Those, and `faculty`, may not.</Step>
+</Walkthrough>
+
+**If you changed this.** It only decides what the page shows. The plugin checks again when a booking arrives. The comment above it says Administrators may book a meeting on the server, but are shown the advising booker, so a page with both sections never draws two.
+
+**Related.** Read by `advising.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.canMeeting" hash="95f5d3ab82">
+<Summary>Says whether the person may book a meeting: signed-in employer partners, community partners and alumni.</Summary>
+
+**When it runs.** From `contact.js` (`A.canMeeting`), when it draws the contact page.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.canMeeting">
+  <Step lines="1">Signed in, with a kind in `MEET_KINDS`.</Step>
+</Walkthrough>
+
+**If you changed this.** The contact page's meeting booker would show to other people, or to no one. The plugin decides again.
+
+**Related.** Read by `contact.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.canInquire" hash="d70f5964d8">
+<Summary>Says whether the person may send the contact form: anyone signed out, and any account that isn't a student or faculty.</Summary>
+
+**When it runs.** From `contact.js` (`A.canInquire`), when it draws the contact page.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.canInquire">
+  <Step lines="1">The comment says it: signed in, students and faculty can't send inquiries.</Step>
+</Walkthrough>
+
+**If you changed this.** The contact page would show the form to other people. The plugin's `POST /ci/v1/inquiry` ([contact.php](/codebase/careers-industry-core/inc/contact/)) makes its own checks.
+
+**Related.** Read by `contact.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.advType" hash="8c9917ba73">
+<Summary>Says which booker is on the page: `meeting` or `advising`.</Summary>
+
+**When it runs.** Whenever the booker loads, draws or sends: from [`loadAdvising`](#fn-window-CI_SITE-loadAdvising), [`renderAdv`](#fn-window-CI_SITE-renderAdv), [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) and the form's `submit` listener.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `meeting` when `#bk-times` has `data-type="meeting"`, and `advising` otherwise.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.advType">
+  <Step lines="1">It reads the attribute that `contact.js` puts on the meeting booker's box.</Step>
+</Walkthrough>
+
+**If you changed this.** The two bookers would ask for and send the wrong kind of booking.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadAdvising" hash="454872b0f9">
+<Summary>Asks the plugin for the open times and draws them, or draws "Live times unavailable" after 15 seconds or an error.</Summary>
+
+**When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) when the page has `#bk-times` and the times for this booker aren't loaded yet; and from the form's `submit` listener after a `409` (someone else took the time first).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It sets `ADV` (the plugin's answer) and `ADV_STATE` (`loading`, `ok`, `nofeed` or `error`), and draws with [`renderAdv`](#fn-window-CI_SITE-renderAdv).
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadAdvising">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Which booker.</Step>
+  <Step lines="3">Times loaded for the other kind are dropped, with what was chosen.</Step>
+  <Step lines="4">It shows the loading lines.</Step>
+  <Step lines="5">After 15 seconds without an answer, it shows the error. `done` makes sure only the first of the timer and the answer counts.</Step>
+  <Step lines="6">It sends `GET advising` (or `advising?type=meeting`). With an answer: `ok` when the calendar could be read (`feedOk`), `nofeed` when not. The first format is chosen if none is. Then it draws.</Step>
+  <Step lines="7">On an error, it writes a warning to the <Term k="console">console</Term> and shows the error.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The plugin keeps the calendar for a while, so loading is usually quick. Without the 15-second limit, a stuck request would leave "Loading open times…" for good.
+
+**Related.** Calls [`advType`](#fn-window-CI_SITE-advType), [`renderAdv`](#fn-window-CI_SITE-renderAdv) and [`api`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-api).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.opts" hash="d089ba96b9">
+<Summary>Turns a list of words into `<option>` tags for a menu.</Summary>
+
+**When it runs.** From `advising.js` (`A.opts`), for the booking form's Major and Year menus.
+
+**What goes in / what comes out.** A list of words. It hands back the options' <Term k="html">HTML</Term>, each word escaped.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.opts">
+  <Step lines="1">Each word becomes an `<option>`, and they are joined.</Step>
+</Walkthrough>
+
+**If you changed this.** The menus' choices are the words themselves; the form sends what was chosen.
+
+**Related.** Calls [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc). Read by `advising.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.advDays" hash="84aaa7feae">
+<Summary>Gives the days that have open times, each with only its open times.</Summary>
+
+**When it runs.** From [`renderAdv`](#fn-window-CI_SITE-renderAdv) and [`slotLabel`](#fn-window-CI_SITE-slotLabel).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of days (`date`, `label`, `dow`, `slots`), from `ADV.days`, or an empty list before the times load.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.advDays">
+  <Step lines="1">For each day, it keeps the times marked `open`, then drops days with none left.</Step>
+</Walkthrough>
+
+**If you changed this.** The booker pages through these days, five at a time. The plugin already sends only open times, so the filtering here changes nothing today.
+
+**Related.** Called by [`renderAdv`](#fn-window-CI_SITE-renderAdv) and [`slotLabel`](#fn-window-CI_SITE-slotLabel).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderAdv" hash="707f9760d1">
+<Summary>Draws the booker: loading lines, a "Book on Microsoft Bookings instead" box when the times can't be had, or five days of open times with their topics and formats.</Summary>
+
+**When it runs.** From [`loadAdvising`](#fn-window-CI_SITE-loadAdvising) as it loads and when the answer comes; from [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) when the times are already loaded; and when the ← and → buttons are pressed (`data-action="week"`).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It fills `#bk-times`, `#bk-topics` and `#bk-formats`, and may hide the form.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderAdv">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No booker: it stops.</Step>
+  <Step lines="3">Loading: "Loading open times…" and gray lines.</Step>
+  <Step lines="4">Not `ok` (an error, or the calendar couldn't be read):</Step>
+  <Step lines="5">The Bookings address, from the answer or from the page's facts (`CI.advisingBackup`).</Step>
+  <Step lines="6">The box, with an "Open Bookings ↗" button when there is an address. Its wording is editable.</Step>
+  <Step lines="7">The form is hidden: for a meeting the form itself, since it shares its section with the times; for advising its whole section.</Step>
+  <Step lines="8-9">And it stops.</Step>
+  <Step lines="10">The days with open times, and how many pages of five days.</Step>
+  <Step lines="11">The page shown is kept within range.</Step>
+  <Step lines="12">The five days on it.</Step>
+  <Step lines="13">`any` asks whether any day has an open time. Since [`advDays`](#fn-window-CI_SITE-advDays) keeps only days with open times, it is true whenever there are days.</Step>
+  <Step lines="14">← and →, off at the ends, and the first and last day shown between them.</Step>
+  <Step lines="15">A column for each day:</Step>
+  <Step lines="16">The day's label, and for each time:</Step>
+  <Step lines="17">Whether it is the one chosen.</Step>
+  <Step lines="18">A button (`data-action="slot"`) with `aria-pressed`. A time that isn't open would be turned off; none reach here.</Step>
+  <Step lines="19-20">The end of the times and the days.</Step>
+  <Step lines="21">No open times: "No open times in the next 14 days. Check back soon." with a Bookings link when there is one. The number of days is the plugin's `window`.</Step>
+  <Step lines="22">Otherwise a line: "30-minute appointments with Industry Relations. Times are Central. Book at least 24 hours ahead.", with the length, adviser and notice from the answer.</Step>
+  <Step lines="23">The times go in.</Step>
+  <Step lines="24-25">The topics, as chips (`data-action="bk-topic"`).</Step>
+  <Step lines="26-27">The formats, as chips (`data-action="bk-fmt"`), each with its detail as a title. With fewer than two, the format question is hidden.</Step>
+  <Step lines="28">The line under the times ([`updateSlotSum`](#fn-window-CI_SITE-updateSlotSum)).</Step>
+  <Step lines="29">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The words "Times are Central." are fixed, though the plugin's time zone can be changed in its settings. A code note on this function records that.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`TR`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TR), [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc), [`advType`](#fn-window-CI_SITE-advType), [`advDays`](#fn-window-CI_SITE-advDays), [`fill`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-fill) and [`updateSlotSum`](#fn-window-CI_SITE-updateSlotSum).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.slotLabel" hash="fb94cfbed9">
+<Summary>Writes the chosen time as words, like "Tuesday, Feb 10 at 10:00 AM".</Summary>
+
+**When it runs.** From [`updateSlotSum`](#fn-window-CI_SITE-updateSlotSum), and from the form's `submit` listener when the server's answer has no `when`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the words, or `''` when no time is chosen or it isn't among the open times.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.slotLabel">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Nothing chosen, or no times: `''`.</Step>
+  <Step lines="3">`s` will be the time and `d0` its day.</Step>
+  <Step lines="4">It looks through every day's times for the one chosen.</Step>
+  <Step lines="5">The weekday, the day's label without its own weekday (the <Term k="regular-expression">regular expression</Term> drops the first word and its comma), "at" and the time.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The line under the times and the "You're booked" message change.
+
+**Related.** Calls [`advDays`](#fn-window-CI_SITE-advDays).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.updateSlotSum" hash="d3796a798a">
+<Summary>Writes the chosen time under the booker, or "Pick a time to continue", and turns the Confirm button on or off.</Summary>
+
+**When it runs.** From [`renderAdv`](#fn-window-CI_SITE-renderAdv), and when a time is pressed (`data-action="slot"`).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It fills `#slot-sum` and sets `#confirm`'s `disabled`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.updateSlotSum">
+  <Step lines="1">Each part only when its <Term k="element">element</Term> is on the page.</Step>
+</Walkthrough>
+
+**If you changed this.** Confirm is the form's send button; without a time it stays off.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$) and [`slotLabel`](#fn-window-CI_SITE-slotLabel).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.filterPW" hash="1a6aaa95eb">
+<Summary>Filters the Pathways page's lists of roles and industries by what's typed in its search box, and says how many match.</Summary>
+
+**When it runs.** Each time someone types in `#pw-q`, from an `input` listener added right after it.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. Each role and industry (`li`) carries its words in `data-r`, in lower case. Items that don't match are hidden, then empty groups, then empty Pathways.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.filterPW">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The search words, trimmed and in lower case, and a total.</Step>
+  <Step lines="3">For each Pathway (`.pw`):</Step>
+  <Step lines="4">Roles shown, and groups with any.</Step>
+  <Step lines="5">For each group of roles, each role is shown if the words are in its `data-r`. A group with none is hidden.</Step>
+  <Step lines="6">The same for its industries.</Step>
+  <Step lines="7">The industries' list and the roles' grid are hidden when empty.</Step>
+  <Step lines="8">The Pathway is hidden when nothing in it matches.</Step>
+  <Step lines="9">Its count: "4 roles in 2 areas" while searching, or its usual count from `data-n` and `data-g`.</Step>
+  <Step lines="10">The end of the loop.</Step>
+  <Step lines="11">The page's line: "5 roles and industries match "…"". The words are put in with `textContent`, so they are never read as HTML.</Step>
+  <Step lines="12">"No matches" shows when the total is 0.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It expects `.pw-ind`, `.pw-grid`, `.pw-n`, `#pw-count` and `#pw-empty` from `pathways.js`; one missing would throw an error on the first key typed.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$) and [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$).
+</Function>

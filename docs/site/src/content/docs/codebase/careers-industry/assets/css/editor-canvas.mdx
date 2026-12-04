@@ -1,0 +1,110 @@
+---
+title: editor-canvas.css
+description: The styles the block editor's writing area adds on top of the site's own. It turns off entrance animations, shows staff which words they can click to edit, lays out a guide's steps beside its example, and tags a group with who it is shown to.
+source: careers-industry/assets/css/editor-canvas.css
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+import Sandbox from '../../../../../../components/Sandbox.astro';
+import { cssRule, tokenRule } from '../../../../../../lib/real-css.mjs';
+
+export const showToCss = [
+  '/* The tag itself, also from editor-canvas.css. */',
+  cssRule('careers-industry/assets/css/editor-canvas.css', '.ci-show-to::before'),
+  '/* The values of the tokens these rules use, from tokens.css. */',
+  tokenRule(['--rule-hair', '--orange-ink', '--space-1', '--space-2', '--space-3', '--radius-pill', '--paper', '--sans', '--font-sans']),
+  '/* Added for this example only: the page and the group\'s padding. */',
+  'body { padding: 24px 16px; font-family: system-ui, sans-serif; }\n.ci-show-to { padding: 16px; }',
+].join('\n\n');
+
+## What this file is for
+
+Staff edit pages in the <Term k="block-editor">block editor</Term>, and its writing area, the canvas, shows each Careers & Industry section drawn with the site's own styles. A few of those styles get in the way of editing: words that slide in as they scroll into view, cards that stick as the page scrolls, a header the canvas doesn't have. This <Term k="file">file</Term> turns those off. It also marks the words staff can click to change, lays out the resume and portfolio guides for editing, and adds a small tag to any group that is shown only to some visitors.
+
+It is <Term k="css">CSS</Term> only. It has no <Term k="function">functions</Term>, so this page has no Functions section. Each rule starts with a <Term k="selector">selector</Term>, the part before `{`, which says which <Term k="element">elements</Term> it styles.
+
+## Where it fits
+
+[`sections.php`](/codebase/careers-industry/inc/sections/editor/) loads it at WordPress's `enqueue_block_assets` <Term k="hook">hook</Term>. That hook runs for the site's pages too, so the function stops at once unless it is running in WordPress's admin screens (`is_admin()`). In the editor, it loads [`fonts.css`](/codebase/careers-industry/assets/css/fonts/) with the design tokens, [`site.css`](/codebase/careers-industry/assets/css/site/), `guide.css`, and this file last (it names `ci-guide` as what it depends on). Coming last means that where one of its rules and a rule in those files are equally specific, its rule wins.
+
+[`block-styles.php`](/codebase/careers-industry/inc/block-styles/) adds [`blocks.css`](/codebase/careers-industry/assets/css/blocks/) to the canvas at the same hook, at a later priority, and the editor's own styles come from [`editor.css`](/codebase/careers-industry/assets/css/editor/), which `setup.php` hands WordPress in another way.
+
+The elements these rules style are made by two scripts:
+
+- [`editor.js`](/codebase/careers-industry/assets/js/editor/) draws each section in the canvas, marks its editable words, and draws the guides' blocks.
+- [`block-options.js`](/codebase/careers-industry/assets/js/block-options/) adds the "Show to" tag's label to a Group block.
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains that the <Term k="browser">browser</Term> applies styles to a page. [What code is](/learn/00-foundations/04-what-is-code/) explains <Term k="design-token">design tokens</Term>, written `var(--paper)`. Here, many are written with a second value, like `var(--paper, #F8F6F2)`: the color to use if the token isn't defined. The [`editor.js` overview](/codebase/careers-industry/assets/js/editor/) explains how sections are drawn in the editor. Two more ideas come up here:
+
+- `!important` makes a rule win over any other rule for that property, wherever it is. This file uses it to win over `site.css` without caring about order or specificity.
+- `::before` and `::after` add a box of their own before or after an element's content. `content: attr(data-ci-show-label)` fills it with that <Term k="attribute">attribute</Term>'s text.
+
+## The file, part by part
+
+<Code file="careers-industry/assets/css/editor-canvas.css" />
+
+The file opens with a comment that says it "only turns off entrance animations and shows what can be edited". It now does more than that: the guides, the hidden title and the "Show to" tag came later, each with a comment of its own.
+
+### No header, and the site's colors
+
+- **`:root { --hdr: 0px; --rgtop: 0px; }`** sets the height of the site's header and of a guide's sticky bar to nothing. The canvas has neither, so anything that sticks "under the header" sticks at the top instead.
+- **`.editor-styles-wrapper`** is the box WordPress puts the page in. It gets the site's paper color, ink color and font.
+- **`.is-root-container > .ci-sec`** reaches each section at the top of the page (WordPress calls that container `is-root-container`). WordPress gives the blocks there a set width and side margins, and this rule takes them away with `!important`, so a section spans the canvas as it spans the site.
+
+### Turning off entrance animations
+
+On the site, many things move in as they appear: blocks marked `data-reveal` slide up as they scroll into view, heading lines (`.ln > span`, `.phead .ovf > span`) rise into place, and the pathway chapters (`.chapter`) fade. The script that brings scrolled-to blocks in on the site, `site.js`, isn't loaded in the canvas, and staff need to see every word while they edit. These rules make them all show at once, at full strength (`opacity: 1`) and in place (`transform: none`).
+
+The same part takes apart a stack of cards: on the site, each card in `.stack` sticks (`.scard` is `position: sticky`) so the cards pile on each other as the page scrolls. Here they sit one under another in a grid instead.
+
+**`.ci-slot { display: none; }`** hides the empty box `guides.js` leaves where a guide would go when the editor draws a guide's section: the editor shows its own Guide step blocks there instead. `editor.js` also removes that box from the section's HTML before drawing it, so this rule is a second guard.
+
+### What staff can click to edit
+
+The comment: "what you can click to edit".
+
+- **`.ci-edit`** is a piece of wording staff can type in, made by `editor.js`. It has an outline that is there but see-through, and the text cursor.
+- **`.ci-sec:hover .ci-edit`** shows those outlines, dashed and faint orange, while the pointer is over a section, so staff can see every piece they could click.
+- **`.ci-edit:focus`** draws a solid orange outline round the piece being typed in.
+- **`.ci-edit-off`** is wording that can't be typed in here, because what the section shows isn't what is stored (`editor.js` gives it the tip "Edit this in the block settings (side panel)"). It shows the question-mark cursor.
+- **`.ci-sec.is-selected::after`** and **`.is-hovered::after`** put the block's title after a section while it is selected or pointed at. WordPress gives each block's box those classes, and the block's title in its `data-title` attribute. This file sets only the text of that box, with no position or look of its own.
+
+### Guides: steps on the left, the example on the right
+
+On the site, a guide's steps scroll past a pinned example (see [`guide.css`](/codebase/careers-industry/assets/css/guide/)). In the editor, `editor.js` draws a guide as a block holding one Guide step block per step, and these rules lay it out:
+
+- **`.ci-ed-guide`** is the same two columns as on the site: the steps about 40% of the width, the example the rest.
+- **`.ci-ed-steps > .rg-step`** takes away a step's tall minimum height and its fading, so every step is short and at full strength, with a line between steps.
+- **`.ci-ed-doc`** is the example's column. It sticks 16 pixels from the top as staff scroll. The example page inside it stays where it is (no zoom: `transform: none !important`), is at most 82% of the window's height, and scrolls if it is taller. **`.ci-ed-doc-k`** is the small label above it, like "Example: Industrial Design (change it in the side panel)". Later in the file, `.ci-ed-doc .rd-sec` and `.ci-ed-doc .rd-page *` take away every fade and blur, so the whole example shows.
+- **`.ci-step-proc`** is a dashed orange box that stands in for a portfolio step whose content is each design type's own process steps. It says where to edit them.
+- **`.ci-ed-err`** is the message shown when a section couldn't be drawn.
+- **`.ci-ed-card`** is a small dashed card that stands in for something staff can't edit here, like a page still in the old format, or "Page content" on a theme page. Its small label (`.k`) is in capitals. `editor.css` styles the same class in another way: see [its page](/codebase/careers-industry/assets/css/editor/).
+- **`.ci-step > div`** stacks the pieces of a step with 12 pixels between them.
+- **`.ci-rg-bar`** is the bar above a guide with its main button: "Edit the resume guide" on the resume guide, "Edit layouts" on the portfolio guide, and a line of explanation beside it.
+
+### The page title on section pages
+
+The comment: "The page title is edited in the section's big heading, so the editor's own title box is hidden on section pages." `:has(.ci-sec)` picks the writing area only when it holds a section. The rule names two class names for the title box, the one newer WordPress versions use and the older one, so it works on both.
+
+### "Show to" on a group
+
+The comment: "a small tag on its top edge (the page shows the group only to those people)". When staff set **Show to** on a Group block, `block-options.js` adds the class `ci-show-to` and an attribute, `data-ci-show-label`, holding words like "Shown to: Students". These rules draw a dashed orange outline round the group, and a small orange tag on its top edge holding those words, made by `::before`. `pointer-events: none` lets clicks pass through the tag to the group under it.
+
+Try it. Change the words in `data-ci-show-label`, or `left` in the second rule, and watch the tag:
+
+<Sandbox
+  from="careers-industry/assets/css/editor-canvas.css"
+  css-rule=".ci-show-to"
+  css={showToCss}
+  html={`<div class="ci-show-to" data-ci-show-label="Shown to: Students">\n  <p>Group for students only</p>\n</div>`}
+  height="12rem"
+/>
+
+## If you changed this
+
+A change shows only to staff, in the block editor's canvas, and never on the site. Its address carries the theme's version and the file's last-changed time (see [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset)), so browsers fetch the new copy. On a site that has `editor-canvas.min.css` beside it, WordPress is given the shortened copy instead, so a change shows only once [`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) has made a new one (a release does this), or while `SCRIPT_DEBUG` is on.
+
+If an animation rule were taken out, the words it covers could stay invisible in the canvas. The end-to-end test [`27-expo-site.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/27-expo-sitespec/) reads the "Show to" tag's `::before` text in the canvas and expects "Shown to: Students", so it fails if that rule stops showing the label.

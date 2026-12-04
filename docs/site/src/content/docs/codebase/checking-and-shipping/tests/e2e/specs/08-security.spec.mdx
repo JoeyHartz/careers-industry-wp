@@ -1,0 +1,250 @@
+---
+title: 08-security.spec.js
+description: The security spec. Who can reach which REST route, cross-site requests, private resumes, partner sign-up and two-step verification, lockouts, acting on someone's behalf, and hostile text in an Event, an inquiry and a section's wording.
+source: tests/e2e/specs/08-security.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> attacks the test site the way a stranger, a curious student or a careless staff member might, and checks that each attempt fails. Its thirteen <Term k="end-to-end-test">end-to-end tests</Term> are in six groups:
+
+- **Who can reach which route**: the plugin's <Term k="rest-api">REST API</Term> refuses people who may not use it.
+- **Private files**: a resume opens only for its owner, through a signed link.
+- **Sign-in**: a partner must confirm their email and set up two-step verification, and wrong passwords lock an account.
+- **Acting on someone's behalf**: an Administrator acting as a student can't change what only the student should.
+- **Hostile text**: a script typed into an [Event](/domain-words/#event)'s title or an inquiry never runs.
+- **Section wording**: markup hidden in a section's plain wording is shown as text.
+
+The tests run as anonymous visitors and as the test accounts: the student, the Contributor and the Administrator.
+
+## Where it fits
+
+- It loads `USERS`, `login`, `formLogin`, `clearMail`, `waitForMail`, `linkIn` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/), and the test site's address from [`site.js`](/codebase/checking-and-shipping/tests/e2e/site/).
+- It uses these routes of the test site's plugin, `ci-e2e.php`: `DELETE /limits` and `GET /latest/<type>` and `/user/<login>` ([the mail and privacy routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)), and `POST /event` ([the Events routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/)).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 1.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built, and `test.describe`, which groups tests. The [accounts tour](/learn/05-features/04-accounts/) explains sign-in and two-step verification.
+
+Two ideas come up again and again here.
+
+- **The REST nonce.** When a signed-in <Term k="browser">browser</Term> calls the REST API, <Term k="wordpress">WordPress</Term> wants a <Term k="nonce">nonce</Term> in the <Term k="header">header</Term> `X-WP-Nonce`, as well as the sign-in <Term k="cookie">cookies</Term>. Another website can make your browser send a request with your cookies, but it can't read the nonce. So a request without one is treated as signed out.
+- **401 and 403.** Both are <Term k="status-code">status codes</Term> for "no". WordPress answers `401` when nobody is signed in, and `403` when someone is signed in but may not do this.
+
+## What runs when the file loads
+
+1. It loads Playwright's `test`, `expect`, and `request` (as `pwRequest`, to make request contexts of its own), and the helpers.
+2. `BASE` is the test site's address, from `site.js`.
+3. It defines [`json`](#fn-json) and [`nonceFor`](#fn-nonceFor), which several tests use.
+
+## Who can reach which route
+
+`PUBLIC` lists the plugin's routes anyone may call: the route list itself, jobs, Events, advising times and requests, inquiries, `/auth/invite`, a [Review Event](/domain-words/#review-event)'s public details, a [Reviewer](/domain-words/#reviewer)'s sign-up without an account, and the [Expo](/domain-words/#expo)'s public details. [`isPublic`](#fn-isPublic) adds every route under `/ci/v1/auth/`, the sign-in routes.
+
+### Anonymous visitors are refused everywhere but the public routes
+
+It asks `GET /wp-json/ci/v1`, WordPress's list of every route in the plugin's `ci/v1` namespace and the methods each takes. For each route that isn't public, it puts a value that fits in place of each part of the path that varies: 32 `a`s where the route's pattern asks for 32 characters, otherwise `1`. Then it calls the route with every method it takes, signed out. Each answer must be `401` or `403`. Any other answer is listed, and the list must be empty. At least 25 calls must have been made, so an empty list can't come from finding no routes.
+
+This test reads the routes from the site, so a new route is checked the day it is added. A new route that forgets its permission check fails here, unless it sits under `/auth/`.
+
+### A signed-in browser without the nonce is treated as signed out
+
+Signed in as the student, it sends `POST /me/profile`, `POST /me/saved`, `POST /me/delete` and `GET /me` with the student's cookies but no nonce. Each must be refused with `401` or `403`. Then `GET /me` with the nonce must answer `200`, which shows the refusals came from the missing nonce. This is WordPress's own rule, and the test checks that no route of the plugin gets around it.
+
+If the rule ever broke, the `POST /me/delete` here still wouldn't delete the test student's account: that route also wants `confirm` set to `DELETE`, which the test doesn't send. It would answer `400`, and the test would fail on that.
+
+### A signed-in account can't change its email or password through WordPress's users route
+
+WordPress has its own route for accounts, `/wp/v2/users`. A filter in [`security.php`](/codebase/careers-industry-core/inc/security/) refuses any change there from someone who may not manage accounts, except a change to their own account that sends nothing but `meta` or `locale`. Without it, a student could set their own email, which the site trusts as theirs, around the account page's checks.
+
+Signed in as the student, it reads `/wp/v2/users/me` (reading still works), then tries to change the email and password five ways: `POST`, `PUT` and `PATCH`, by `me` and by the account's number, `POST` with `?_method=PATCH`, and a `DELETE`. Each must answer `403`. So must a change that sends `meta` beside the email. It sends the same change inside a batch request, which asks WordPress to run several requests at once, then reads the email again: it must be unchanged. Then it signs in with the old password in a fresh request context, and must get a nonce, so the password didn't change. Last, a change of only the editor's saved preferences (`meta.persisted_preferences`) must answer `200`.
+
+### Students can't reach the Administrator, directory, guide-history or snapshot routes
+
+Signed in as the student, with the nonce, it calls `GET /me/admin`, `GET /directory`, `GET /directory/1`, `GET /guide-history/<the Portfolio page's id>` and `POST /snapshot`. Each must answer `403`: signed in, so a refusal is `403` rather than `401`.
+
+### A student can't cancel or move someone else's advising request
+
+As an anonymous visitor, it clears the rate limits and lists the open advising times; there must be at least two. It books one of them (the fourth, or the one before last when there are fewer than five) for "Someone Else", with a new address, and keeps the last open time for the move. It reads the request's ID with `/latest/ci_adv_request`.
+
+Then, signed in as the test student, it asks `POST /me/advising/cancel` and `POST /me/advising/move` (to the last open time) for that ID. Each must answer `404` with the code `cic_none` ("That appointment wasn’t found."): [`cic_me_owns`](/codebase/careers-industry-core/inc/accounts/manage/#fn-cic_me_owns) says the request isn't the student's, and the route answers as if it didn't exist, so a stranger can't even learn that it does. Last, the open times must still leave out the booked time (still held) and still list the last one (the move took nothing).
+
+## Private files
+
+### A resume opens only for its owner, through a signed link, and must be a real PDF
+
+Signed in as the student:
+
+1. It uploads an <Term k="html">HTML</Term> file named `resume.pdf` and labeled as a PDF to `POST /me/file`. It must be refused: [`cic_file_store`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_file_store) checks that the file starts with `%PDF-`, whatever its name says.
+2. It uploads a tiny real PDF. It must answer `200`, and `GET /me` must then give a link to it. [`cic_file_url`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_file_url) makes the link, with an expiry `e` ten minutes away and a <Term k="signature">signature</Term> `s`.
+3. The owner opens the link: `200`, labeled `application/pdf`, with `X-Content-Type-Options: nosniff`, which tells the browser not to guess another type.
+4. A signed-out visitor with the link is sent to the sign-in page (`302`), never given the file.
+5. The Contributor, signed in, gets `403`: [`cic_file_can_view`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_file_can_view) allows the owner and Administrators, and anyone a `cic_file_can_view` filter adds; nothing adds one yet.
+6. The owner with four characters of the signature changed gets `403`, and so does the owner with the expiry moved a day later, because the signature no longer matches.
+
+The README's summary says Administrators can open the file too. `cic_file_can_view` does allow them, but this test never tries it.
+
+## Sign-in
+
+Both tests make partner accounts with new addresses, and clear the rate limits first.
+
+### A partner signs up, confirms their email and sets up two-step verification
+
+1. `POST /auth/join` as an employer must answer `201`.
+2. `POST /auth/signin` before the email is confirmed must answer `403`: the route refuses with "Confirm your email first".
+3. It opens the `cic_verify=` link from the "Confirm your email" message, then signs in again: `200`, with `step: 'setup'`, because two-step verification isn't set up yet.
+4. `POST /auth/setup` with the method `email` sends a six-digit code by email. A wrong code (`000000`, or `111111` if the real one is `000000`) must be refused; the emailed code must answer `200`.
+5. With the nonce, `GET /me` must show the account as `kind: 'pending'` and `status: 'pending'`, having asked to be an employer, and nowhere `"kind":"employer"`. The partner is signed in, but waits for staff, so they have none of a partner's tools yet. Confirming the code signed the partner in through [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done), which ran [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review) and put the account in staff's queue.
+
+### Wrong passwords lock an account, and an unknown email gets the same answers
+
+It makes an account, then signs in six times with a wrong password, using [`tries`](#fn-tries). It clears the rate limits, which count tries per connection, and does the same for an address no account has. The sixth answer for the real account must be `429`, "Too many tries": [`cic_lock_hit`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_lock_hit) counted five failures. The unknown address's six answers must be exactly the same. The sign-in route counts an unknown address's tries in a <Term k="transient">transient</Term> of its own and checks the password against [`cic_dummy_hash`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_dummy_hash), so nobody can learn whether an account exists from the answers.
+
+## Acting on someone's behalf
+
+An Administrator can act as a student, to see and do what the student would. [`actas.php`](/codebase/careers-industry-core/inc/accounts/actas/) refuses a few routes while acting, so the Administrator can't take over the account.
+
+### An Administrator acting as a student can't change their password, two-step, sharing or delete them
+
+1. Signed in as the Administrator, it opens the student's screen in Accounts and presses **Act as**. It must land on the account page with the acting banner `.cic-actas` on show.
+2. With the nonce, `POST` to `/me/password`, `/ME/Password`, `/me/2fa`, `/me/delete` and `/me/share` must each answer `403`. `/ME/Password` checks the case: WordPress finds routes whatever their letter case, so the filter compares in lowercase too.
+3. There must be no `cic_actas` cookie: the acting state lives in the sign-in session itself, which [`cic_actas_start`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_actas_start) tags.
+4. Opening `/?cic_switch_back=1` must change nothing: switching back takes a `POST` with a nonce, so a link can't do it.
+5. It keeps a copy of the acting cookies, then presses the banner's **Switch back**. It must land on the Accounts screen, signed in as `admin`.
+6. In a fresh browser context with the copied cookies, opening the dashboard must send it to the sign-in page: switching back ended the acting session, not only left it.
+
+### Acting holds with no cookie but the sign-in
+
+This test signs in with `formLogin`, for a session of its own, because acting replaces the context's sign-in and switching back ends it. It starts acting, adds a `cic_actas` cookie as versions before the session was tagged set, then removes every cookie but the sign-in's. The banner must still say "Everything you do is recorded under both your names". The four refused routes must still answer `403` with the code `cic_actas`. Switching back must still work, and the home page must then show no banner. [`cic_acting_admin`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_acting_admin) reads the session's tag, so no cookie can turn acting on or off.
+
+## Hostile text
+
+### A script in an Event title shows as text and never runs
+
+It makes a Published Event through `POST /event` with a title that tries three tricks at once: closing a `<script>`, opening a new one that sets `window.__ciXss`, and an image whose error handler sets it. The place holds a bold tag with an id. The test route turns off WordPress's HTML cleaning first, as an Administrator's save may keep such a title.
+
+It opens the home page, `/events/`, `/events/workshops/` and the Event's own page. On each, after 0.8 seconds, `window.__ciXss` must be unset, and no element with the ids `ci-xss` or `ci-xss-b` may exist. Then `/events/` must show the title as text, angle brackets and all. This proves the lists in `site.js` and the Event's page from [`event-page.php`](/codebase/careers-industry/inc/event-page/) escape what they show.
+
+The test never deletes this Event, so it stays on the test site for the rest of the shard. Its comment notes that the place is chosen not to be a Program [Space](/domain-words/#space)'s name.
+
+### A script in an inquiry never runs when an Administrator reads it
+
+It sends an inquiry whose name, organization and message each hide a script, then signs in as the Administrator and opens the inquiries list, the inquiry's edit screen and the Careers & Industry dashboard. On each, `window.__inqXss` must be unset. The message tries to close a `<textarea>` first, in case a screen shows it inside a text box. [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/) draws the list's columns and the edit screen's boxes.
+
+## Section wording
+
+### Encoded markup in plain wording is drawn as text
+
+A section block keeps its edited wording in its `t` attribute. Some wording is plain text, and must never become markup, however it is encoded. `payloads` holds three tries: markup encoded once as `&lt;`, encoded twice as `&amp;lt;`, and not encoded.
+
+Signed in as the Administrator, it builds a text section whose eyebrow, heading and button label hold the three, with [`attrs`](#fn-attrs) and [`sec`](#fn-sec). It makes two Published pages, one of the section alone and one with a paragraph before it, and a Published post with the section. Then, in a fresh browser context, signed out, it opens each. `window.__ciXss` must be unset, there must be no `img[src="x"]` or `svg[onload]` in `<main>`, and no script error. On the post there must be no `.ci-mount` at all: [`ci_section_mount`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_mount) draws sections only on pages. The `finally` deletes all three.
+
+The cleaning it tests is [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t), which passes plain wording through [`ci_text_clean`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_clean), and the `site.js` code that draws it.
+
+## Functions
+
+<Function file="tests/e2e/specs/08-security.spec.js" name="json" hash="2dab2a2938">
+<Summary>Reads an answer as JSON, or hands back an empty object when the answer isn't JSON.</Summary>
+
+**When it runs.** In several tests, to read an answer's body for an error message or a code, where a plain `r.json()` would stop the test if the body weren't JSON.
+
+**What goes in / what comes out.** A Playwright answer `r`. A <Term k="promise">promise</Term> of its body read as <Term k="json">JSON</Term>, or of `{}`.
+
+<Walkthrough file="tests/e2e/specs/08-security.spec.js" name="json">
+  <Step lines="1">`try` reads the body as JSON; if that throws, `catch` hands back `{}` instead.</Step>
+</Walkthrough>
+
+**If you changed this.** If it let the error through, a test whose route answered an HTML error page would stop with "not JSON" instead of the clear message the test wrote.
+
+**Related.** Used by the advising, private files and sign-in tests, and by the second acting test.
+</Function>
+
+<Function file="tests/e2e/specs/08-security.spec.js" name="nonceFor" hash="630812dbf5">
+<Summary>Opens the dashboard in a signed-in tab, then hands back the REST nonce for that person.</Summary>
+
+**When it runs.** At the start of most tests in "who can reach which route", "private files" and "section wording", after `login`.
+
+**What goes in / what comes out.** A Playwright `page`, already signed in. A promise of the nonce, ten letters and digits.
+
+<Walkthrough file="tests/e2e/specs/08-security.spec.js" name="nonceFor">
+  <Step lines="1">The name and its <Term k="argument">argument</Term>.</Step>
+  <Step lines="2">Opens `/wp-admin/`, so the tab is on the site with its sign-in.</Step>
+  <Step lines="3">Asks [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) for the nonce and hands it back.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A student opening `/wp-admin/` is sent on to their account page by [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/), which lets only staff stay in the dashboard. The nonce request still works for them: that rule skips `admin-ajax.php`. So the page it opens doesn't matter much, only that the tab is signed in on the site.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).
+</Function>
+
+<Function file="tests/e2e/specs/08-security.spec.js" name="isPublic" hash="315e4fa0d8">
+<Summary>Says whether anyone may call a route: it is in `PUBLIC`, or it is a sign-in route under `/ci/v1/auth/`.</Summary>
+
+**When it runs.** In "anonymous visitors are refused everywhere but the public routes", once for each route the site lists.
+
+**What goes in / what comes out.** A route's pattern as WordPress lists it, like `/ci/v1/me/profile`. `true` or `false`.
+
+<Walkthrough file="tests/e2e/specs/08-security.spec.js" name="isPublic">
+  <Step lines="1">True when `PUBLIC` has the route, or when it starts with `/ci/v1/auth/`.</Step>
+</Walkthrough>
+
+**If you changed this.** A route it calls public is never checked. Every route under `/auth/` is skipped, so a new route there that should need a sign-in would not be caught by this test.
+
+**Related.** Reads `PUBLIC`, beside it in the same group.
+</Function>
+
+<Function file="tests/e2e/specs/08-security.spec.js" name="tries" hash="3af08cf5b8">
+<Summary>Signs in six times in a row with the same wrong password, and lists the six answers' status codes.</Summary>
+
+**When it runs.** Twice in "wrong passwords lock an account": for the real account, then for the unknown address.
+
+**What goes in / what comes out.** An email address `e`. A promise of six status codes, like `[401, 401, 401, 401, 401, 429]`.
+
+<Walkthrough file="tests/e2e/specs/08-security.spec.js" name="tries">
+  <Step lines="1">Starts an empty list, then six times sends `POST /wp-json/ci/v1/auth/signin` with the address and `Wrong-pass-123!`, one after another, adding each answer's status. Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The lock comes after five failures, so fewer than six tries would never see it, and the test's check on the sixth answer would fail.
+
+**Related.** Uses the test's `request`.
+</Function>
+
+<Function file="tests/e2e/specs/08-security.spec.js" name="attrs" hash="a1e8013748">
+<Summary>Writes a text section's block attributes, with the wording `t`, the way WordPress writes them in a page's content.</Summary>
+
+**When it runs.** Through [`sec`](#fn-sec), in "encoded markup in plain wording is drawn as text".
+
+**What goes in / what comes out.** `t`, an object of wording by key. A <Term k="string">string</Term> of JSON for the section `any.text`.
+
+<Walkthrough file="tests/e2e/specs/08-security.spec.js" name="attrs">
+  <Step lines="1">Makes the JSON, then writes `--`, `<`, `>` and `&` as `\u` codes. WordPress writes them so in a block comment, because `--` or `>` could end the comment early. So the payloads reach the block exactly as typed.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the codes, a payload's `>` could end the block comment, and the test would check a broken page rather than the cleaning.
+
+**Related.** Spec 09 has its own copy, [`attrs`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/#fn-attrs).
+</Function>
+
+<Function file="tests/e2e/specs/08-security.spec.js" name="sec" hash="5ae6e0b8f6">
+<Summary>Writes a whole text section block, with the wording `t`, as it would sit in a page's content.</Summary>
+
+**When it runs.** Twice for pages and once for the post, in "encoded markup in plain wording is drawn as text".
+
+**What goes in / what comes out.** `t`, an object of wording by key. The block as one line, `<!-- wp:ci/section {…} /-->`.
+
+<Walkthrough file="tests/e2e/specs/08-security.spec.js" name="sec">
+  <Step lines="1">Puts [`attrs`](#fn-attrs)'s JSON inside a self-closing `ci/section` block comment.</Step>
+</Walkthrough>
+
+**If you changed this.** The pages would hold another block, and the test would check something else.
+
+**Related.** Calls [`attrs`](#fn-attrs).
+</Function>

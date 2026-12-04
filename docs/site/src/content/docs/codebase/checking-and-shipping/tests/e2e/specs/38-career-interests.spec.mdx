@@ -1,0 +1,320 @@
+---
+title: 38-career-interests.spec.js
+description: The end-to-end tests of Career Interests. A student ticks Pathways and Industries on the Pathways page, after setting up and in My interests; each tick is saved on its own; faculty, partners and alumni see them only when the student shares them; staff see them on the account screen, in a report, and before trashing a Pathway someone ticked.
+source: tests/e2e/specs/38-career-interests.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+A student's [Career Interests](/domain-words/#career-interests) are the [Pathways](/domain-words/#pathway) and [Industries](/domain-words/#industry) they tick as work they want to go into. This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of that feature, from the saving <Term k="route">route</Term> to every screen that shows the ticks. Its first comment says the same in one line: students tick, staff see every student's, and faculty, partners and alumni see them only when the student shares them. It also names the design note the feature was built from, step 2 of the Pathways and Career Interests design.
+
+## Where it fits
+
+- The ticks are kept and read by [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/). Its route `POST /wp-json/ci/v1/me/career-interests` takes one tick or untick at a time, or a whole list; [`cic_ci_can_edit`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_can_edit) says who may change them; [`cic_career_interests`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_career_interests) leaves out any Pathway or Industry that isn't published now.
+- A student's own data, `GET /wp-json/ci/v1/me`, comes from [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data). The Pathways page's data, `CI.site.pathwayPick`, comes from [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data).
+- The tick boxes on the Pathways page are drawn by [`pickBox`](/codebase/careers-industry/assets/js/sections/pathways/#fn-pickBox) and sent one change at a time by [`sender`](/codebase/careers-industry/assets/js/interests/#fn-sender). The question after setting up and the My interests section are on [the setup and Career Interests page](/codebase/careers-industry/assets/js/account/setup-and-career-interests/), and the students directory on [its own page](/codebase/careers-industry/assets/js/account/students-directory/).
+- What a directory viewer is given is [`cic_dir_card`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_dir_card), which adds the ticks only when the student shares `career_interests`.
+- The tests set people up through the test site's helper routes `ci-person`, `ci-reset` and `ci-live` ([Career Interests and account states](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#career-interests-and-account-states)), `dir-terms` ([the accounts routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)), and `pathways-old`, `pathways-convert` and `pathways-state` ([the Pathways routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#pathways)).
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) and [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists it last in shard 3.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built: `test`, `expect`, `page` and `request`. [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) explains the feature itself.
+
+The file starts with `test.describe.configure({ mode: 'serial' })`. Its tests depend on each other: many start from the ticks and sharing the test before left behind, so one failure skips the rest.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the three helpers, and keeps two addresses: `R`, the start of the test site's helper routes (`/wp-json/ci-e2e/v1/`), and `REST`, the start of the site's own (`/wp-json/ci/v1/`). It sets up five small <Term k="function">functions</Term>: [`person`](#fn-person), [`setPerson`](#fn-setPerson), [`signInAs`](#fn-signInAs), [`me`](#fn-me) and [`save`](#fn-save). Further down it sets up [`tick`](#fn-tick) and [`acctUrl`](#fn-acctUrl), and some tests have small functions of their own.
+
+- **Before all the tests**, `ci-reset` gives the three test students (`student`, `student2`, `student3`) no ticks, no sharing and no "asked" mark, and deletes every throwaway account.
+- **After all the tests**, `ci-reset` runs again. Then `pathways-old` deletes every Pathway and `pathways-convert` makes them again from the [Role Titles](/domain-words/#role-title), so the site is left with its 20 Pathways whatever the tests made or deleted. The Pathways it makes are new <Term k="post">posts</Term>, with new IDs.
+
+## The tests
+
+### Storing and reading
+
+1. **A student saves Career Interests and reads them back.** Signed in as `student`, [`me`](#fn-me) reads their data: no ticks, never asked, `canEdit` true, and a choice of 20 Pathways and 48 Industries. Brand & identity belongs to Graphic Design only (`majors` is `['gd']`). [`save`](#fn-save) then sends a messy whole list: Pathways Type & lettering, Brand & identity twice, the made-up ID 999999 and an Industry's ID; Industries that Industry and a Pathway's ID. The answer must hold Brand & identity and Type & lettering, in the Pathways page's order, once each, and nothing that isn't a Pathway. The names the site shows for the student must be those two and the one Industry. [`cic_ci_clean`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_clean) does this cleaning.
+2. **Only students can save.** For `faculty2`, `employer2`, `alum2` and `admin`, a save answers 400 with "Career interests are for student accounts.", and their `careerInterests` is `null`. They are still given the 20 Pathways to pick from.
+3. **A student awaiting approval can save; a declined or suspended account can't.** [`setPerson`](#fn-setPerson) makes three throwaway accounts that asked to be students, with the status pending, declined and suspended, and [`signInAs`](#fn-signInAs) signs each in. Each saves the first Pathway. Only the pending student's save goes through and is stored. The test checks only that the other two saves fail, not how.
+4. **A Pathway in draft or the Trash hides the tick; restoring brings it back; deleting removes it.** Staff make a Pathway "Passing fancy" through WordPress's own <Term k="rest-api">REST API</Term>, and the student is given it and Brand & identity. The inner function [`set`](#fn-set) changes its <Term k="post-status">status</Term>:
+   - In draft, the student's shown list loses it. Published again, it is back.
+   - Moved to the Trash, it is hidden but still stored, so it can come back with a restore.
+   - The student then saves a whole list without it, as the page would, since a trashed Pathway has no box. It stays stored: the route keeps every stored tick for a Pathway or Industry that isn't on offer now.
+   - Deleted for good, it leaves the stored list too. The plugin's `deleted_post` handler calls [`cic_ci_forget`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_forget).
+5. **The Pathways page is given what a picker needs, and a signed-in student their ticks.** Signed out, the page's data holds 20 Pathways and 48 Industries, and `CI.me` is empty. Signed in as `student`, `CI.me.careerInterests` holds one Pathway, the Brand & identity left by the test before. Signed in as `faculty2`, it is `null`. A student's ticks reach the page through [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front).
+
+### Sharing
+
+1. **Career Interests reach faculty, partners and alumni only when the student shares them.** `student2` ticks Type & lettering and shares only their profile. The inner function [`cards`](#fn-cards) reads `student2`'s card from the directory list and from its own address, as each viewer. For `faculty2`, `employer2`, `alum2` and `admin`, both cards say "Sam student2" and have no `pathways`, `industries`, `pathwayIds` or `industryIds`. Once `student2` also shares `career_interests`, faculty, partners and alumni get the name Type & lettering, an empty Industries list, one Pathway ID and no Industry IDs.
+2. **The student turns on the fifth sharing item from their profile, and it is recorded.** On `student3`'s profile the sharing <Term k="form">form</Term> has five boxes, and the one labeled "My career interests" starts off. Ticked and saved, `student3` shares `career_interests` and nothing else. On the staff account screen, the Sharing row says "My career interests", and the Consent record names `career_interests` with "wording 2026-11-24", the current `CIC_CONSENT_VERSION`. The form is drawn by [`profileTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-profileTab).
+3. **Someone already sharing doesn't start sharing Career Interests.** `student` shares their resume and profile. Their profile shows the profile box ticked and the Career Interests box not, and what they share is unchanged. `ci-person` saves the sharing with today's consent version, so this checks that opening the profile changes nothing, not what happens to a consent given before the fifth item existed.
+4. **Profiles and sharing counts students sharing their interests.** In the staff report "Students: profiles and sharing", the column "Sharing interests" comes right after "Sharing". Added over every row, it must be 2: `student2` and `student3`, from the first two sharing tests. The column is counted in [`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report).
+
+### Ticking on the Pathways page
+
+The tests here find a box by its name with [`tick`](#fn-tick).
+
+1. **A student ticks Pathways and Industries on the Pathways page, and they are saved.** `student` starts with nothing and the major Graphic Design. The line above the programs (`#pw-pick`) says "Tick the Pathways and Industries you’re interested in.", the first program is Graphic Design, their own, and a link says "Also see Industrial Design". Ticking Brand & identity and the first Industry makes the line say "1 Pathway and 1 Industry ticked.", and the site saves both. After a reload the box is still ticked. Unticking it saves that too. No script error ([`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors)).
+2. **A Pathway under both majors is one tick.** Leadership & independent work has two boxes, one in each program. Ticking the first ticks the second, and one Pathway is stored; unticking the second unticks the first. The `change` <Term k="event-listener">listener</Term> on the Pathways page does it with [`pickSync`](/codebase/careers-industry/assets/js/sections/pathways/#fn-pickSync).
+3. **Quick ticks in a row are all saved.** Six boxes are clicked inside the page in one go, faster than a person could. All six are stored, because [`sender`](/codebase/careers-industry/assets/js/interests/#fn-sender) sends them one after another. With more than five Pathways, the line adds "The fewer you pick, the more useful this is to the people helping you." Unticking one takes the note away, and five are stored.
+4. **A save that fails puts the box back and says so.** The test answers the save <Term k="request">request</Term> itself with a 500 and the message "Try again." (`page.route`). Clicking Illustration & information leaves it unticked, a toast (a short message that appears at the edge of the page) says "That didn’t save." with the message "Try again.", and the line still says "5 Pathways and 1 Industry ticked.". Nothing changed on the server. The comment says why it uses `click()`, not `check()`: the failed save can untick the box before `check()` looks, and `check()` then complains that the click changed nothing.
+5. **One save that fails among several undoes only its own tick.** Two boxes are clicked in one go, and only the second save is refused. The first box stays ticked and is stored; the second is unticked and isn't. Unticking the first puts the list back as it was.
+6. **A page left open doesn't undo ticks made somewhere else.** The student has two ticks, and their account's My interests shows two chips. A second <Term k="browser">browser</Term> window with the same sign-in, "their phone", ticks two more on the Pathways page. Back in the first window, which still shows two, removing Brand & identity removes only that one: three are stored, in page order, and the window catches up and shows three. The other way round: a chip is removed in the account, then the phone, which still thinks it is ticked, ticks Motion, film & media. The phone's list catches up with the server once its save is answered, so Production & print shows unticked and the line says "3 Pathways and 0 Industries ticked.". Each change is one tick or untick applied to the list as stored now, not a whole list from the page.
+7. **A save must say what it changes.** Five requests that say nothing usable change nothing: an empty body, a Pathways list with no Industries list, an unknown kind, a Pathway ID that doesn't exist, and an Industry's ID sent as a Pathway. The route needs both lists for a whole-list save, so a request with one missing never empties the other.
+8. **Signed out, the page asks you to sign in; faculty, partners, alumni and staff see no ticks.** On the test site, accounts are in preview, so a signed-out visitor is offered no sign-in. The helper route `ci-live?on=1` makes accounts live. Then the page has a "Sign in to save your interests" link that comes back to the Pathways page, no boxes, and the programs in the page's own order, Industrial Design first. Signed in as `faculty2`, `employer2`, `alum2` or `admin`, the programs show, with no boxes, no line and no sign-in link. Last, `ci-live?on=0` puts preview back.
+9. **The role search still filters with the tick boxes there.** As `student`, typing "packaging" in the search box leaves a matching role first and a count with "match" in it. "zzzz" shows the empty message.
+10. **The Pathways page with a student's tick boxes meets WCAG 2 AA, in both themes.** WCAG, the Web Content Accessibility Guidelines, is the published list of rules that keep a page usable for people with a <Term k="screen-reader">screen reader</Term>, a keyboard or weak sight. For the light theme and then the dark one, the test sets the theme in <Term k="local-storage">local storage</Term>, opens the page, waits, scrolls down it in steps so its effects run, waits again, and checks a box can be seen. It then adds the axe-core <Term k="library">library</Term> to the page and runs its A and AA checks. Any problem fails the test with its first three places.
+
+### The account: the screen after setting up, and My interests
+
+1. **After setting up, a new student is asked once and can save.** A throwaway student awaiting approval, in Graphic Design, opens their account. The heading is "What are you interested in?" and the page says "While you wait for approval, tell us what you’re interested in." The form (`#ac-ci-ask`) shows Graphic Design's ten Pathways; Industrial Design's are folded under "Also see Industrial Design". The student ticks Brand & identity, opens the fold and ticks Product design. Leadership & independent work, in both majors, has one box, with their own major. Nothing says who will see the answers. Save leads to a "Thanks" heading; the two Pathways are stored and `asked` is true. After a reload, "Thanks" again: they aren't asked twice. The form is [`renderInterestsAsk`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderInterestsAsk).
+2. **Skip saves nothing and isn't asked again; a major of Other sees both majors open.** A throwaway student with the major Other sees no fold, all 20 Pathways and 48 Industries. Five ticks show no note; a sixth shows "The fewer you pick…". Skip leads to "Thanks", with nothing stored and `asked` true.
+3. **"Change my answers" still opens the set-up form once the interests screen is done.** A student in Industrial Design sees eleven Pathways, presses Skip, then "Change my answers", and the set-up form (`#ac-setup`) appears.
+4. **My interests in the account lists the ticks, removes one, and links to the Pathways page.** With two ticks, My interests shows two chips, and "Add more on the Pathways page" links to `/pathways/`. The test types into the profile's About box without saving, then removes Brand & identity: one chip is left, the server agrees, and the typed text is still there. Removing the last one shows "Tick the Pathways and Industries you’re interested in." and a "Choose on the Pathways page" link. The section comes right before "Share your profile…" and says nothing about who sees it. The section is [`ciSection`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciSection), its chips [`ciMine`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciMine).
+5. **Faculty, partners and alumni have no My interests section.** For `faculty2`, `employer2` and `alum2`, the profile shows no such heading.
+
+### The directory
+
+1. **The directory shows shared Career Interests and filters by Pathway and Industry.** After `ci-reset`, `student` ticks Brand & identity and one Industry and shares them; `student2` ticks Brand & identity and doesn't share it; `student3` shares with nothing ticked. As `faculty2`, who has agreed to the student information terms (`dir-terms`), the students directory ([`studentsTab`](/codebase/careers-industry/assets/js/account/students-directory/#fn-studentsTab)) shows:
+   - "Ada Student" with "Pathways: Brand & identity" and "Industries:" and the Industry's name. The inner function [`item`](#fn-item) finds a student's card by name.
+   - "Sam student2" with no Pathways line, and "Sam student3" with neither line.
+   - The note "Pathway and Industry find only students who share their interests.", and a Pathway filter with 21 choices, Any and the twenty.
+   - Filtering by Brand & identity leaves only Ada Student, not `student2`, who ticked it without sharing. Type & lettering leaves nobody. Clearing it brings `student3` back. Filtering by the Industry leaves Ada Student.
+   - Ada Student's profile, opened from the card, shows Brand & identity and one Pathways row and one Industries row ([`openStudent`](/codebase/careers-industry/assets/js/account/students-directory/#fn-openStudent)).
+2. **A profile opened for a student who shares no interests has no Pathways or Industries rows.** `student3` shares the item, but has nothing ticked, so the profile has neither row.
+3. **Staff get the same directory: an unshared tick isn't found by the filter.** As `admin`, the Brand & identity filter also leaves only Ada Student.
+
+### Staff: the report, the account screen, conversion to alumni, and trashing
+
+1. **The Career Interests report counts approved students and past classes, shared or not.** With the year `y` as now:
+   - `student` (sharing nothing), `student2` (sharing) and `student3` (nothing ticked) are Graphic Design, class of `y + 1`.
+   - A throwaway awaiting approval ticks Brand & identity, and must be left out.
+   - Another throwaway of the class of `y - 1` ticks Type & lettering and is converted to an alum.
+
+   The report says "every student counts, shared or not". The inner function [`count`](#fn-count) reads one cell: Brand & identity for `y + 1` is 2, Type & lettering 1 for `y + 1` and 1 for `y - 1`, "No interests ticked" 1, and "All students" 3 for `y + 1` and 1 for `y - 1`. The CSV download has the header row and the Brand & identity row. The report is [`cic_ci_report`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_report).
+2. **After conversion to alumni, the ticks are kept for staff only and can't be changed.** A throwaway student in Industrial Design ticks Product design, shares it, and is converted. The person is now `alumni`, still holds Product design, and shares nothing: [`cic_convert_to_alumni`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_to_alumni) ends the sharing. Signed in, the alum's save answers 400 and changes nothing, `careerInterests` is `null`, and neither the profile's My interests nor the Pathways page's boxes appear. As `faculty2`, their directory address answers 404. As `admin`, the account screen's Career Interests row says "Pathways: Product design" and "(as a student; kept for staff)".
+3. **The staff account screen shows a student's Career Interests and whether they are shared, with nothing to edit.** `student` says "Pathways: Brand & identity" and "(not shared)", `student2` the same with "(shared)", and neither row has a field, button or link. `student3` says "None ticked". `faculty2` has no such row. The row is drawn by [`cic_ci_admin_rows`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_admin_rows).
+4. **Trashing a Pathway or Industry students ticked asks first, with the number.** Staff make the Pathway "Soon gone", and `student` and `student2` tick only it. The inner function [`status`](#fn-status) reads its status from `pathways-state`.
+   - In the Pathways list, the row's Trash link brings up the browser's question: "2 students ticked this as a Career Interest. In the trash it is hidden from their lists and comes back if you restore it. Deleting it permanently removes it from their lists. Move it to the trash?" Cancelled, the status is still `publish`.
+   - On its edit screen, Move to Trash, accepted, goes back to the list, and the status is `trash`. The student's shown list is empty, but the tick is still stored.
+   - An Industry nobody ticked goes to the Trash with no question, and WordPress's notice appears.
+   - Both are then deleted for good, and the student's stored list is empty.
+
+   The question comes from a script the plugin prints at the `admin_footer` <Term k="action">action</Term> in [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/), with counts from [`cic_ci_counts`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_counts).
+
+## Functions
+
+<Function file="tests/e2e/specs/38-career-interests.spec.js" name="person" hash="c4d3bf1576">
+<Summary>Asks the test site what it holds for one person: their kind of account, their stored and shown ticks, whether they were asked, what they share, and the choices on offer.</Summary>
+
+**When it runs.** In most tests, to check what a save did. Many checks wrap it in `expect.poll`, which asks again until the answer matches.
+
+**What goes in / what comes out.** `request` and `who`, a login. It hands back `{ id, login, kind, stored, shown, asked, share, options }`. `stored` is the Pathway and Industry IDs kept on the account; `shown` is the names the site shows now, which leave out any not published; `options` is the 20 Pathways and the Industries on offer.
+
+<Walkthrough file="tests/e2e/specs/38-career-interests.spec.js" name="person">
+  <Step lines="1">An arrow <Term k="async-function">async function</Term> that sends `GET /wp-json/ci-e2e/v1/ci-person?who=…`, with the login made safe for an address by `encodeURIComponent`, and hands back the answer read as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** It doesn't check the answer's status. For a login that doesn't exist, the route answers 404 with an error, and the test fails later, on a missing field. `shown` comes from the plugin's own [`cic_ci_names`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_names), so the tests compare what a student would see.
+
+**Related.** The route is described under [Career Interests and account states](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#career-interests-and-account-states). Spec 39's [`ticked`](/codebase/checking-and-shipping/tests/e2e/specs/39-pathway-pagesspec/#fn-ticked) asks the same route.
+</Function>
+
+<Function file="tests/e2e/specs/38-career-interests.spec.js" name="setPerson" hash="664d3473be">
+<Summary>Makes a person, or changes one, the way a test needs: their kind of account, major, class, ticks and sharing.</Summary>
+
+**When it runs.** In most tests, before anything is checked.
+
+**What goes in / what comes out.** `request` and `data`: `who` (a login, or `new` for a throwaway account), and any of `as`, `major`, `year`, `picks` (`{ pathways: [names], industries: [names] }`) and `share` (a list of items). It hands back `{ id, login, password }`; the password only for an account it made or converted.
+
+<Walkthrough file="tests/e2e/specs/38-career-interests.spec.js" name="setPerson">
+  <Step lines="1">Sends `data` as JSON in `POST /wp-json/ci-e2e/v1/ci-person` and hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The route writes `picks` and `share` straight onto the account, without the site's own route or form. So a test that uses it checks what the site does with ticks and sharing, not how they got there. `picks` replaces the whole list. `major` and `year` stay on the account after the file ends: `ci-reset` doesn't put them back.
+
+**Related.** The route is described under [Career Interests and account states](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#career-interests-and-account-states). With `as: 'alumni'` it runs [`cic_convert_to_alumni`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_to_alumni).
+</Function>
+
+<Function file="tests/e2e/specs/38-career-interests.spec.js" name="signInAs" hash="48b1878f84">
+<Summary>Signs a throwaway account in through WordPress's sign-in form, with the login and password `setPerson` handed back.</Summary>
+
+**When it runs.** For the throwaway accounts: the three in "a student awaiting approval can save…", the three new students of the account tests, and the alum in "after conversion to alumni…".
+
+**What goes in / what comes out.** A `page` and `p`, `{ login, password }`. Nothing comes back; the page is signed in.
+
+<Walkthrough file="tests/e2e/specs/38-career-interests.spec.js" name="signInAs">
+  <Step lines="1">The name and its two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Removes the sign-in <Term k="cookie">cookies</Term>, every cookie whose name starts `wordpress_` except `wordpress_test_cookie`, which the form needs.</Step>
+  <Step lines="3">Opens `/wp-login.php`.</Step>
+  <Step lines="4-5">Types the login and the password into the form's two fields.</Step>
+  <Step lines="6">Presses Log In and waits for the page that follows.</Step>
+  <Step lines="7">The page must have no `#login_error`, WordPress's message for a refused sign-in.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The fixture people sign in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), which knows their passwords. A throwaway's password is new each time, so it needs this. Declined and suspended accounts must still be able to sign in here, or the test of them would stop at this check, not at the save.
+
+**Related.** It is a shorter [`formLogin`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-formLogin), the helpers' sign-in through the form for the fixture people: it doesn't type the two fields again if they don't hold what was typed, and it clears the sign-in cookies first, as [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) does.
+</Function>
+
+<Function file="tests/e2e/specs/38-career-interests.spec.js" name="me" hash="b1c2e756c0">
+<Summary>Reads the signed-in person's own account data, as the account page does.</Summary>
+
+**When it runs.** In "a student saves Career Interests…", "only students can save" and "after conversion to alumni…".
+
+**What goes in / what comes out.** A signed-in `page`. It hands back the account data; the tests read `careerInterests` and `ciOptions`.
+
+<Walkthrough file="tests/e2e/specs/38-career-interests.spec.js" name="me">
+  <Step lines="1">Sends `GET /wp-json/ci/v1/me` with the page's sign-in and the REST <Term k="nonce">nonce</Term> from [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) in the `X-WP-Nonce` <Term k="header">header</Term>, and hands back the answer as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the nonce, WordPress treats a REST request as signed out, whatever cookies it carries. `careerInterests` is `null` for anyone [`cic_ci_can_edit`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_can_edit) refuses.
+
+**Related.** The answer is built by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data).
+</Function>
+
+<Function file="tests/e2e/specs/38-career-interests.spec.js" name="save" hash="8df6dadf1e">
+<Summary>Sends a Career Interests save as the signed-in person, with whatever body the test gives.</Summary>
+
+**When it runs.** In the storing tests, the conversion test, and "a save must say what it changes".
+
+**What goes in / what comes out.** A signed-in `page` and `body`: a whole list `{ pathways, industries }`, or one change `{ kind, id, on }`. It hands back the <Term k="response">response</Term> itself, so the test can read its status.
+
+<Walkthrough file="tests/e2e/specs/38-career-interests.spec.js" name="save">
+  <Step lines="1">Sends `POST /wp-json/ci/v1/me/career-interests` with the nonce header and `body` as JSON, and hands back the response without reading it.</Step>
+</Walkthrough>
+
+**If you changed this.** The pages send one change at a time; only the question after setting up sends a whole list. The tests use both shapes on purpose, so this sends whatever it is given.
+
+**Related.** The route is in [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/). Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).
+</Function>
+
+<Function file="tests/e2e/specs/38-career-interests.spec.js" name="set" hash="c037fff5bc">
+<Summary>Changes the test's Pathway "Passing fancy" through WordPress's REST API, and checks the change was accepted.</Summary>
+
+**When it runs.** Twice in "a Pathway set to draft or trashed…": to draft, then back to `publish`.
+
+**What goes in / what comes out.** `data`, the fields to change, such as `{ status: 'draft' }`. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/38-career-interests.spec.js" name="set">
+  <Step lines="1">Sends `POST /wp-json/wp/v2/ci_pathway/<id>` with staff's nonce and `data`, and expects the answer to be a success.</Step>
+</Walkthrough>
+
+**If you changed this.** It uses the test's `made` (the new Pathway) and `nonce` from around it, so it only makes sense inside that test.
+
+**Related.** None.
+</Function>
+
+<Function file="tests/e2e/specs/38-career-interests.spec.js" name="cards" hash="d10b818a68">
+<Summary>Signs one viewer in and reads `student2`'s directory card twice: from the directory list and from the card's own address.</Summary>
+
+**When it runs.** In "Career Interests reach faculty, partners and alumni only when the student shares them", once per viewer, before and after `student2` shares.
+
+**What goes in / what comes out.** `who`, the viewer's login. It hands back two cards: the one in the list, and the full one.
+
+<Walkthrough file="tests/e2e/specs/38-career-interests.spec.js" name="cards">
+  <Step lines="1">The name and its argument.</Step>
+  <Step lines="2">Signs the viewer in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="3">Agrees to the student information terms for the viewer through `dir-terms`, which the directory needs.</Step>
+  <Step lines="4">Builds the nonce header.</Step>
+  <Step lines="5">Reads the list, `GET /wp-json/ci/v1/directory`.</Step>
+  <Step lines="6">Hands back the list's card for `student2`, found by ID, and the full card from `GET /wp-json/ci/v1/directory/<id>`.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Checking both cards matters: the full card has more in it than the list's, and both must leave the ticks out until the student shares them. If `student2` weren't in the list, the first card would be `undefined` and the checks after would fail on its name.
+
+**Related.** Both cards are built by [`cic_dir_card`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_dir_card). Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).
+</Function>
+
+<Function file="tests/e2e/specs/38-career-interests.spec.js" name="tick" hash="0bd3d671d7">
+<Summary>Finds a tick box on the page by the name it is labeled with.</Summary>
+
+**When it runs.** In the tests of ticking on the Pathways page, on the test's `page` or on the second window.
+
+**What goes in / what comes out.** A `page` and a `name`, like "Brand & identity". It hands back Playwright's way to find every box with exactly that name, which the test then ticks, unticks or checks.
+
+<Walkthrough file="tests/e2e/specs/38-career-interests.spec.js" name="tick">
+  <Step lines="1">Looks for checkboxes, by the role a screen reader would give them, whose accessible name is `name` exactly.</Step>
+</Walkthrough>
+
+**If you changed this.** A box is found by what a screen reader would read out, so these tests also check that every box is named for what it ticks. Without `exact: true`, "Brand & identity" would also find a longer name that contains it.
+
+**Related.** The boxes are drawn by [`pickBox`](/codebase/careers-industry/assets/js/sections/pathways/#fn-pickBox), which gives each an `aria-label`.
+</Function>
+
+<Function file="tests/e2e/specs/38-career-interests.spec.js" name="item" hash="13e4dc1fc3">
+<Summary>Finds a student's card in the students directory by the name in its heading.</Summary>
+
+**When it runs.** In "the directory shows shared Career Interests and filters by Pathway and Industry".
+
+**What goes in / what comes out.** A `name`, like "Ada Student". It hands back Playwright's way to find that card on the page.
+
+<Walkthrough file="tests/e2e/specs/38-career-interests.spec.js" name="item">
+  <Step lines="1">Looks for an `.ac-item` inside `#ax-dir` that has a heading with that name.</Step>
+</Walkthrough>
+
+**If you changed this.** A heading named "Ada Student" matches "Ada Student" and any longer name that contains it, because the search isn't exact. The fixture names differ enough that it doesn't matter here.
+
+**Related.** The cards are drawn by [`drawDir`](/codebase/careers-industry/assets/js/account/students-directory/#fn-drawDir).
+</Function>
+
+<Function file="tests/e2e/specs/38-career-interests.spec.js" name="acctUrl" hash="21048c399c">
+<Summary>Builds the address of one person's staff account screen.</Summary>
+
+**When it runs.** In the staff tests: the conversion test and "the staff account screen shows a student's Career Interests…".
+
+**What goes in / what comes out.** A user ID. It hands back `/wp-admin/admin.php?page=cic-accounts&user=<id>`.
+
+<Walkthrough file="tests/e2e/specs/38-career-interests.spec.js" name="acctUrl">
+  <Step lines="1">Joins the address and the ID.</Step>
+</Walkthrough>
+
+**If you changed this.** "The student turns on the fifth sharing item…" builds the same address by hand, earlier in the file.
+
+**Related.** The screen is [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one).
+</Function>
+
+<Function file="tests/e2e/specs/38-career-interests.spec.js" name="count" hash="4addf8fa02">
+<Summary>Finds the Students cell of one row of the Career Interests report: the row for a kind, a name, Graphic Design and a class year.</Summary>
+
+**When it runs.** Six times in "the Career Interests report counts approved students and past classes…".
+
+**What goes in / what comes out.** `kind` ("Pathway", "No interests ticked", "All students"), `name` (a Pathway's name, or empty) and `year`. It hands back Playwright's way to find the fifth cell of the matching row.
+
+<Walkthrough file="tests/e2e/specs/38-career-interests.spec.js" name="count">
+  <Step lines="1">From the report table's rows, keeps those whose first cell is exactly `kind`.</Step>
+  <Step lines="2">Keeps those whose second cell is exactly `name`. Each `&` in the name is escaped for the <Term k="regular-expression">regular expression</Term>; an empty name matches an empty cell.</Step>
+  <Step lines="3">Keeps those whose third cell is exactly "Graphic Design".</Step>
+  <Step lines="4">Keeps those whose fourth cell is exactly the year, and points at the fifth cell, the count.</Step>
+</Walkthrough>
+
+**If you changed this.** Every part is matched from start to end (`^…$`), so "Brand & identity" can't match a longer name. Only `&` is escaped, and `&` has no special meaning in a regular expression, so the escape changes nothing. A name with a character that does, like `(` or `+`, would be read as part of the pattern.
+
+**Related.** The rows come from [`cic_ci_tally`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_tally).
+</Function>
+
+<Function file="tests/e2e/specs/38-career-interests.spec.js" name="status" hash="d8c18bea7a">
+<Summary>Reads the current status of the test's Pathway "Soon gone": `publish`, `draft` or `trash`.</Summary>
+
+**When it runs.** Twice in "trashing a Pathway or Industry students ticked asks first…": after the question is cancelled, and after it is accepted.
+
+**What goes in / what comes out.** Nothing; it uses `request` and `made` from around it. It hands back the status.
+
+<Walkthrough file="tests/e2e/specs/38-career-interests.spec.js" name="status">
+  <Step lines="1">Reads `GET /wp-json/ci-e2e/v1/pathways-state`, finds the Pathway by ID, and hands back its `status`.</Step>
+</Walkthrough>
+
+**If you changed this.** It asks the test site, not the page, so a page that only looked trashed wouldn't pass. `pathways-state` lists Pathways in draft and the Trash too, so the Pathway is found whatever its status.
+
+**Related.** The route is described under [the Pathways routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#pathways).
+</Function>

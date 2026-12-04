@@ -1,0 +1,96 @@
+{
+ "cic_pathway_key": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": ["PURE. Every run of white space becomes one space, the ends are trimmed, and the rest is lowercased with `mb_strtolower`."]
+ },
+ "cic_pathway_name": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" },
+   { "kind": "call", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "the test-only routes that report Pathways and Role Titles" }
+  ],
+  "assumes": ["PURE. It decodes every HTML entity, so a title stored as `Brand &amp; identity` comes back as `Brand & identity`."]
+ },
+ "cic_pathway_plan": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks, on made-up Role Titles and on `data/pathways.json`" }
+  ],
+  "calls": ["cic_pathway_key"],
+  "assumes": [
+   "PURE. `$roles` comes in the order the Pathways page shows them, and `$majors` in the order of `CIC_MAJORS`.",
+   "Where two majors' orders can't both be kept, the earlier major's wins."
+  ]
+ },
+ "cic_pathway_similar": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "calls": ["cic_pathway_key"],
+  "assumes": ["PURE. Two names are a pair when PHP's `similar_text` rates their keys 85% alike or more and the keys differ."]
+ },
+ "cic_pathway_groups": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": ["PURE. `$roles` comes in the page's order; a Pathway with no Role Title for this major is left out."]
+ },
+ "cic_pathways_convert": {
+  "triggers": [
+   { "kind": "hook", "name": "init", "note": "priority 30, after the collections (10) and the majors (20); every request, until the option `cic_pathways_v` is `'1'`" },
+   { "kind": "call", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "the test-only route `POST /ci-e2e/v1/pathways-convert`" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "cic_pathway_plan",
+   "cic_pathway_key",
+   "cic_pathway_name",
+   "careers-industry-core/inc/site-data.php#cic_majors_of",
+   "careers-industry-core/inc/collections.php#cic_role_sync_majors",
+   "cic_pathway_similar",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+  ],
+  "reads": [
+   { "kind": "option", "name": "cic_pathways_v", "note": "read twice: once as the request found it, and again after the lock, with the object cache's copy deleted" },
+   { "kind": "post", "name": "ci_role", "note": "every Role Title in any state, the trash included, by order then title" },
+   { "kind": "post-meta", "name": "ci_area_<major key>", "note": "the old typed label, `ci_area_id` and `ci_area_gd`" },
+   { "kind": "post", "name": "ci_pathway", "note": "the published ones, oldest first, to reuse one with the same name; then every one not in the trash, for the similar names" },
+   { "kind": "post-meta", "name": "ci_pathway_<major key>", "note": "read back after each save, to see that it was stored" }
+  ],
+  "writes": [
+   { "kind": "post", "name": "ci_pathway", "note": "a new published Pathway for each name no published one has, with the planned order as `menu_order`" },
+   { "kind": "other", "name": "ci_major", "note": "each Pathway's Major terms, added to the ones it had" },
+   { "kind": "post-meta", "name": "ci_pathway_<major key>", "note": "each Role Title's Pathway for each major" },
+   { "kind": "post-meta", "name": "ci_area_<major key>", "note": "deleted once converted (or when empty)" },
+   { "kind": "option", "name": "cic_pathways_similar", "note": "the pairs of similar names, not autoloaded; deleted when there are none" },
+   { "kind": "option", "name": "cic_pathways_v", "note": "`'1'`, autoloaded, only when nothing failed" },
+   { "kind": "transient", "name": "cic_site_data", "note": "deleted through `cic_bust_site_data`, whenever the lock was taken" },
+   { "kind": "other", "name": "the `pathways_convert` lock", "note": "taken without waiting, through `cic_lock`, and let go at the end" }
+  ],
+  "assumes": [
+   "The post type `ci_pathway` is registered (it checks, and does nothing when it is not).",
+   "A run that fails leaves `cic_pathways_v` unset, so the whole run repeats on the next request."
+  ]
+ },
+ "cic_pathway_role_count": {
+  "triggers": [
+   { "kind": "hook", "name": "manage_ci_pathway_posts_custom_column", "note": "`collections.php`'s anonymous function, for the Role Titles column of the Pathways list" }
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_role", "note": "published, scheduled, draft, pending and private: not the trash" },
+   { "kind": "post-meta", "name": "ci_pathway_<major key>", "note": "a Role Title counts when either major's value is the Pathway's ID" }
+  ]
+ },
+ "cic_pathway_in_use": {
+  "triggers": [
+   { "kind": "filter", "name": "pre_trash_post", "note": "this file's anonymous function: a non-empty answer stops the trash (`wp_die` with 409 in wp-admin, `false` elsewhere)" },
+   { "kind": "filter", "name": "pre_delete_post", "note": "this file's anonymous function, as for `pre_trash_post`" },
+   { "kind": "filter", "name": "post_row_actions", "note": "this file's anonymous function: a non-empty answer removes the Trash and Delete links" }
+  ],
+  "calls": ["cic_pathway_role_count"],
+  "reads": [
+   { "kind": "post", "name": "ci_pathway", "note": "the post it is given; any other post type gets `''`" }
+  ]
+ }
+}

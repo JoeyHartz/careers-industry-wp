@@ -24,7 +24,7 @@ The <Term k="file">file</Term> marks this part with the comment "Events › Sign
 
 ## Where it fits
 
-- `cic_events_hub`, in `careers-industry-core/inc/admin-menu.php`, names [`cic_signups_page`](#fn-cic_signups_page) as the Events page's `signups` tab. An old address, `page=cic-signups`, is sent there too.
+- `cic_events_hub`, in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), names [`cic_signups_page`](#fn-cic_signups_page) as the Events page's `signups` tab. An old address, `page=cic-signups`, is sent there too.
 - The numbers and the people come from [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), which also writes the check-in.
 - The list of Events comes from `cic_events_for_site`, in [`events.php`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site).
 
@@ -40,7 +40,7 @@ The Download CSV button leads to <Term k="wordpress">WordPress</Term>'s `admin-p
 2. It cleans the key to the letters `a` to `f` and digits, and reads the start time as a whole number.
 3. `cic_signup_people`, in [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_people), reads everyone confirmed or on the waitlist, confirmed first, then in the order they signed up.
 4. It sends <Term k="header">headers</Term> that stop the answer being kept by a <Term k="cache">cache</Term>, say it is a CSV, and name the file `sign-ups-` and the Event's date.
-5. It writes a heading row (Name, Email, NetID, Role, Major, Class of, Status, Signed up, Checked in), then one row per person whose account still exists. Every cell goes through `cic_csv_safe`, in `careers-industry-core/inc/helpers.php`, so a spreadsheet won't run a cell as a formula.
+5. It writes a heading row (Name, Email, NetID, Role, Major, Class of, Status, Signed up, Checked in), then one row per person whose account still exists. Every cell goes through `cic_csv_safe`, in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), so a spreadsheet won't run a cell as a formula.
 6. `exit` stops, so nothing else is added to the file.
 
 ## Functions
@@ -75,7 +75,7 @@ The Download CSV button leads to <Term k="wordpress">WordPress</Term>'s `admin-p
   <Step lines="60-61">The table and the screen are closed.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see the sign-ups differently on the day. A check-in is saved while the screen is drawn, not before, so refreshing the page after pressing Check in may ask to send the form again. Sending it again saves the same check-in with a new time. `dev/checks.php` reads this function's code and checks that it asks `cic_events_for_site` for Events with a password too. The end-to-end <Term k="test">test</Term> `33-site-events` checks that such an Event is still listed here.
+**If you changed this.** Staff would see the sign-ups differently on the day. A check-in is saved while the screen is drawn, not before, so refreshing the page after pressing Check in may ask to send the form again. Sending it again saves the same check-in with a new time. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this function's code and checks that it asks `cic_events_for_site` for Events with a password too. The end-to-end <Term k="test">test</Term> `33-site-events` checks that such an Event is still listed here.
 
 **Related.** Calls [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_signup_checkin`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_checkin), [`cic_signup_event`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_event), [`cic_signup_people`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_people), [`cic_signup_cap`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_cap), [`cic_signup_counts`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_counts), [`cic_signup_enabled`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_enabled), [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site), `cic_admin_url`, `cic_user_netid`, `cic_user_kind` and `cic_user_major_label`.
 </Function>

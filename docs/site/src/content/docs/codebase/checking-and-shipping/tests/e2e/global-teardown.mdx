@@ -1,0 +1,54 @@
+---
+title: global-teardown.js
+description: What Playwright runs once after the end-to-end specs. It reads the test site's PHP debug log and fails the whole run if the theme, the plugin or the test helpers logged any notice, warning or error.
+source: tests/e2e/global-teardown.js
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+A page can look right while the <Term k="php">PHP</Term> behind it complains: a notice about a missing value, a warning about a wrong kind of value. The test site writes those to its debug log instead of the page (`WP_DEBUG_LOG` on, `WP_DEBUG_DISPLAY` off, in [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/)). This <Term k="file">file</Term> reads that log after every spec has run, and fails the run if any line came from this <Term k="repository">repository</Term>'s code.
+
+## Where it fits
+
+- [`playwright.config.js`](/codebase/checking-and-shipping/tests/e2e/playwrightconfig/) names it as `globalTeardown`, so <Term k="playwright">Playwright</Term> runs it once after the specs.
+- [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) emptied the log before the specs, so the log holds only this run.
+- The log is read through a route of the test site's <Term k="must-use-plugin">must-use plugin</Term>, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/).
+- [`ourPhpErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-ourPhpErrors) in `helpers.js` makes the same check, for a spec that wants it at one moment.
+
+## Before reading this
+
+The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite runs. [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) is the same shape and shorter to start with.
+
+## What runs when the file loads
+
+It loads Playwright's `request`. The rest is one <Term k="function">function</Term>, handed to Playwright as the file's `module.exports`.
+
+## Functions
+
+<Function file="tests/e2e/global-teardown.js" name="module.exports" hash="765da063b2">
+<Summary>Reads the test site's PHP debug log and fails the run, listing the lines, if any line mentions the <Term k="theme">theme</Term>, the <Term k="plugin">plugin</Term> or the test helpers, or reports a fatal or parse error.</Summary>
+
+**When it runs.** Once at the end of every run with `playwright.config.js`, after the last spec, whether the specs passed or failed.
+
+**What goes in / what comes out.** Nothing goes in. It hands back nothing, or stops with an error that lists the lines.
+
+<Walkthrough file="tests/e2e/global-teardown.js" name="module.exports">
+  <Step lines="1">An <Term k="anonymous-function">anonymous</Term> <Term k="async-function">async function</Term>, handed to Playwright as everything the file exports.</Step>
+  <Step lines="2">A <Term k="request">request</Term> context for the site's address, from [`site.js`](/codebase/checking-and-shipping/tests/e2e/site/).</Step>
+  <Step lines="3">`log` will hold the debug log's text.</Step>
+  <Step lines="4-8">Asks `GET /wp-json/ci-e2e/v1/debug-log` and takes `log` from the answer. `finally` closes the context whether that worked or not.</Step>
+  <Step lines="9">Splits the log into lines and keeps those that mention `careers-industry` (the theme and plugin <Term k="folder">folders</Term> are named so) or `ci-e2e` (the test helpers), or that say `PHP Fatal` or `PHP Parse` from anywhere.</Step>
+  <Step lines="10-11">The comment says why it throws an error rather than setting an <Term k="exit-code">exit code</Term>: Playwright sets the exit code itself from the tests, so only a teardown that throws fails the run. If any line was kept, it throws, with every line in the message.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A wider pattern would fail runs for problems in WordPress itself. A narrower one would let the theme's or plugin's notices pass. The README says notices from the theme or plugin fail the run; the pattern also catches the test helpers' own lines, and a fatal or parse error from any code. A notice logged from WordPress's own files passes unless its text names the theme or plugin, even when this code caused it.
+
+**Related.** Named in [`playwright.config.js`](/codebase/checking-and-shipping/tests/e2e/playwrightconfig/). [`ourPhpErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-ourPhpErrors) uses the same pattern.
+</Function>

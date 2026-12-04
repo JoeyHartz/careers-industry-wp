@@ -1,0 +1,68 @@
+---
+title: The Expo and Partner Organizations
+description: The fourth part of checks.php. The checks for the Expo's rules, "Show to" (run in PHP and in JavaScript), its dates, emails and after-the-day rules, then Partner Organizations' public details and the move from the old collections.
+source: dev/checks.php
+sidebar:
+  label: Expo and partners
+  order: 4
+---
+
+import Term from '../../../../../../components/Term.astro';
+
+## What this part is for
+
+This part of [`checks.php`](/codebase/checking-and-shipping/dev/checks/) checks the Illinois Design [Expo](/domain-words/#expo), in `careers-industry-core/inc/expo/`, and then [Partner Organizations](/domain-words/#partner-organization), in `careers-industry-core/inc/accounts/`. Most of the Expo's rules live in `expo/rules.php` as <Term k="pure-function">pure functions</Term>, written so they could be checked here. This part declares no <Term k="function">functions</Term> of its own.
+
+## What the checks guard against
+
+In the order they appear in the file.
+
+### Which Expo, and its rules
+
+- **Which Expo the pages show.** `cic_expo_pick_current` picks the next Published Expo, the one happening today, or after them the latest that ended. A [Draft](/domain-words/#draft) is never shown. A [Cancelled](/domain-words/#cancelled) Expo stays on the pages until its day ends, a [Published](/domain-words/#published) one still wins over it, and afterwards it is shown only when nothing else is there.
+- **Who hears that an Expo is cancelled.** Everyone taking part except staff: [Expo Attendees](/domain-words/#expo-attendee), [Members](/domain-words/#member), [Representatives](/domain-words/#representative) and presenters. Someone who is only a [Reviewer](/domain-words/#reviewer) is not on that list.
+- **[Table Registrations](/domain-words/#table-registration) and [Sponsorship Packages](/domain-words/#sponsorship-package).** The default closing date, a package with no limit, one with places left, and one sold past its limit, which reads 0. Only staff confirm a registration. Withdrawing a confirmed one is a request, and a pending one goes at once. The cleaning of the registration form refuses a sold-out or inactive package but keeps a registration's own, caps the Representatives at six, and refuses a bad email.
+- **Who may register.** `cic_expo_can_register` answers `''` for someone who may, or a reason: `signin` for someone signed out, `not_partner` for an alum who isn't an employer or a pending student, `no_org` for an account with no Organization, `closed` after the deadline, and `inactive` for a removed or pending Member.
+- **The Program and the Expo Schedule.** Two times that touch don't overlap, and one inside another does. A [Schedule Entry](/domain-words/#schedule-entry) clashes when it shares a [Space](/domain-words/#space), a person, or more people than the room holds. A [Workshop Place](/domain-words/#workshop-place) is given while there is room, unless someone is waiting, who keeps their turn. The waitlist goes by when people joined, then by ID.
+- **People and emails.** A person's email is stored lowercase and trimmed, and matched lowercase on both sides. A person's notes on My Expo say when their choices overlap, but never for [Fixed Entries](/domain-words/#fixed-entry) or entries with no time.
+- **[Program Pitches](/domain-words/#program-pitch) and Panel invitations.** Only staff approve a pitch, an owner can resubmit, and an invitation can be accepted or declined once. The pitch form is cleaned: lengths are capped, control characters stripped, and a long co-presenter email is refused.
+- **Dates.** Shifting an Expo across a daylight-saving change keeps noon at noon. The default closing dates for Table Registration, pitches and attendee sign-up are checked, Table Registration's and sign-up's also across daylight saving. The schedule starts with check-in, the fair and lunch, but no lunch outside the hours.
+- **The run of show.** Rows are 15 minutes. Entries that overlap get a second lane, and an unknown Space is shown as No Space.
+- **Attending.** Signed-in students and alumni may sign up to attend. A pending faculty account, an employer and staff may not. Each reason someone can't attend has its own message, and attending students are shown until 30 days after the Expo.
+
+### "Show to"
+
+Group blocks in the editor have a "Show to" setting that hides the group from everyone outside one group of people. The <Term k="browser">browser</Term> decides it, with `ciShowMatch` in the <Term k="theme">theme</Term>'s `site.js`. The same rule is also written in PHP, as `cic_expo_show_match` in `expo/rules.php`. No plugin or theme code calls that one: it is the written-down rule, and these checks are the only code that runs it. Checking the two against each other is what keeps the browser's copy matching the rule.
+
+So the checks first run the PHP version on a table of cases: each "Show to" value against a list of viewers, from a signed-out visitor to students, alumni, employers, Exhibitors, Expo Attendees, a presenter, faculty, community partners, a pending account and staff. Then they cut `ciShowMatch` out of `site.js`, by its name and its braces, and send it with every case to <Term k="node">Node.js</Term>. Node's answer for each case must equal the PHP one. Without `node`, the check "node ran ciShowMatch()" fails. These lines walk the braces themselves. Later in the file the same walk becomes [`js_fn_src`](/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-js_fn_src).
+
+### Staff screens, emails and the Expo's Review Event
+
+- **The date fields.** An Expo date that already ended is refused unless it is marked past. A date that rolls over, like 30 February, is refused. The Table Registration deadline follows a new Expo date when it was empty or still the old default, and stays when staff chose it. It must be before the Expo starts. The attendee sign-up deadline works the same way, and defaults to the day before.
+- **The registration's website.** A bare host like `acme.com` gets `https://`, an `http://` address is kept, and a `javascript:` address is emptied.
+- **Table Registration emails.** The Expo is named by title and Chicago date, the price is formatted, `$0` is "No charge", and only a paid package mentions an invoice.
+- **The Expo's Review Event.** It is found by a calendar ID of the form `expo-<number>`, in any case and with spaces around it, and the Review Event's ID turns back into the same calendar ID. A Webtools calendar ID is never the Expo's.
+
+### After the day
+
+- **Check-in** opens at midnight on the Expo's day and closes once the [Expo Survey](/domain-words/#expo-survey) is sent. The day-before email is due from 9:00 the day before, until the start, and is due again when the Expo moves to a later day.
+- **The Expo Survey** is due at 9:00 the day after, never more than a week on. Its reminder is three days later, never once it has closed, and it stays open 30 days. People are sorted into groups (no-show, checked in, a Representative whose table didn't arrive, a presenter), and a person in several groups gets one survey. Question labels over 255 characters and options over 100 are errors, not cut short.
+- **[Return Invitations](/domain-words/#return-invitation).** Who gets which one depends on who they are now: still a student, now alumni, or now an employer with no Organization. An [Exhibitor](/domain-words/#exhibitor) comes first. The early window, when on, blocks anyone not invited. The previous Expo is the latest earlier one, skipping drafts and cancelled ones.
+- **Unsubscribe headers.** An `https` address gives both unsubscribe headers. Anything else gives none.
+
+### Partner Organizations
+
+- **Public details.** An Organization's details form strips <Term k="html">HTML</Term> and ignores a [Partnership level](/domain-words/#partnership-level) sent with it. A `javascript:` website is refused, a bare host gets `https://`, and unknown industries and majors are dropped.
+- **"Ways engaged".** The window starts on 1 August of the previous academic year, and the tags come in a fixed order. Organizations are ordered by level, then name.
+- **Moving the old entries onto Organizations.** The old Employers and Community entries were matched to Organizations by their old Expo link, website host, or name. The move fills only empty fields and never lowers a level, and the strongest level wins. It reports what it had to cut.
+- **The old collections are gone.** Employers, Community Partners and Alumni are no longer registered as post types, but the uninstall wipe still lists them. The seed data makes the five partners as Organizations.
+- **The public pages.** `site.js` reads the strip from the [In the Strip](/domain-words/#in-the-strip) list, and the site data builds its lists from Organizations.
+- **The activity log.** Every action the Partner Organization code logs has a label in the activity log.
+
+## Where it fits
+
+The Expo's code is explained under [the expo folder](/codebase/careers-industry-core/inc/expo/), most of these rules on [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/). Partner Organizations are on [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/) and [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/). The audit adds more Expo checks later in the file (see [The 2026-11-22 audit](/codebase/checking-and-shipping/dev/checks/audit/)).
+
+## Before reading this
+
+Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. [The Expo](/learn/05-features/02-expo/) and [Partners](/learn/05-features/07-partners/) explain the features these rules belong to.

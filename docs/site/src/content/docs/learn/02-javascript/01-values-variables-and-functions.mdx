@@ -1,0 +1,167 @@
+---
+title: Values, variables and functions in JavaScript
+description: Tell numbers, strings, booleans, null and undefined apart, keep values in variables, and read and run small real functions from the theme's scripts, including one that makes a choice with if.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Sandbox from '../../../../components/Sandbox.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+import { getCode } from '../../../../lib/source.mjs';
+
+export const real = (file, name) => {
+  const code = getCode(file, name).code;
+  const indent = /^ */.exec(code)[0].length;
+  return code.split('\n').map((l) => l.slice(Math.min(indent, /^ */.exec(l)[0].length))).join('\n');
+};
+
+export const tryJs = [
+  '// Written for this example: stand-ins for what a real page would hold.',
+  'var A = { ME: null };   // the person looking: nobody signed in',
+  'var TOK = null;         // no Reviewer\'s link in the address',
+  'function show(what, value) {',
+  '  const line = document.createElement(\'p\');',
+  '  line.textContent = what + \'  gives  \' + JSON.stringify(value) + \'  (\' + typeof value + \')\';',
+  '  document.body.append(line);',
+  '}',
+  '',
+  '// The next three functions are copied from the repository when this site is built.',
+  real('careers-industry/assets/js/site.js', 'ciRestUrl'),
+  real('careers-industry/assets/js/sections/expo-live.js', 'money'),
+  real('careers-industry/assets/js/sections/review-event.js', 'roleOf'),
+  '',
+  '// Written for this example: run them. Change these lines, or add your own.',
+  'show("ciRestUrl(\'https://x.test/wp-json/ci/v1/\', \'me\')", ciRestUrl(\'https://x.test/wp-json/ci/v1/\', \'me\'));',
+  'show("ciRestUrl(\'https://x.test/?rest_route=/ci/v1/\', \'expo/rep?rep=1\')", ciRestUrl(\'https://x.test/?rest_route=/ci/v1/\', \'expo/rep?rep=1\'));',
+  'show(\'money(1500)\', money(1500));',
+  'show(\'money()\', money());',
+  'show(\'roleOf()\', roleOf());',
+].join('\n');
+
+In Part 0 you read a <Term k="php">PHP</Term> <Term k="function">function</Term> line by line. Part 2 turns to <Term k="javascript">JavaScript</Term>, the language the <Term k="browser">browser</Term> runs once the page has arrived. The <Term k="theme">theme</Term>'s scripts, in `careers-industry/assets/js/`, are built from values, names that hold them, and functions. This lesson reads real ones, then lets you run them.
+
+## What you'll learn
+
+- Tell a <Term k="number">number</Term>, a <Term k="string">string</Term> and a <Term k="boolean">boolean</Term> apart, and say what <Term k="null">null</Term> and <Term k="undefined">undefined</Term> mean.
+- Read `var`, `let` and `const`, and say which one lets a name get a new value.
+- Read a JavaScript function's first line, its body and its `return`, in both of the ways the repository writes functions.
+- Follow an `if` to predict which answer a function gives.
+
+## Numbers and strings
+
+Every value in JavaScript has a kind, its <Term k="data-type">data type</Term>. The two you will meet most are numbers, like `1500`, and strings, text between quotation marks, like `'$'`.
+
+This one-line function from the [Expo](/domain-words/#expo)'s script writes the price of a [Sponsorship Package](/domain-words/#sponsorship-package), like `$1,500`:
+
+<Code file="careers-industry/assets/js/sections/expo-live.js" name="money" />
+
+Read the part after `return` from the inside out. `Number(…)` turns its <Term k="argument">argument</Term> `n`, the price, into a number: the text `'1500'` becomes the number `1500`. `toLocaleString('en-US')` writes it the American way, with a comma between the thousands. Last, `+` joins `'$'` to the front.
+
+`+` does two jobs. Between two numbers it adds: `2 + 2` is `4`. When either side is a string, it joins: `'2' + 2` is `'22'`. In `money`, `toLocaleString` hands back a string, so its `+` joins. `Number` comes first because only a number gets the comma: on the text `'1500'`, `toLocaleString` changes nothing. Its entry is [`money`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-money).
+
+## Booleans: yes or no
+
+A boolean is either `true` or `false`. Code makes one each time it asks a question. This function, from the same file, asks whether the person looking is a student or a faculty member, the two kinds of account the page never offers a [Table Registration](/domain-words/#table-registration):
+
+<Code file="careers-industry/assets/js/sections/expo-live.js" name="neverPartner" />
+
+`kind()` runs another function, which hands back the account's kind as a string (empty when nobody is signed in), and `var k` keeps it. Then:
+
+- `===` asks "is the left exactly the same as the right?", type included: `'1' === 1` is `false`.
+- `||` means "or": `true` if either side is.
+
+So [`neverPartner`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-neverPartner) gives `true` for a student or faculty member, and `false` otherwise. You will also meet `!==` ("is not the same as") and `!`, which turns `true` into `false` and back.
+
+## Nothing: null and undefined
+
+JavaScript has two ways to say "nothing here". `undefined` is what a name, or a left-out argument, holds before it is given anything. `null` is written on purpose to mean "nothing". In `review-event.js`, `TOK` is `null` unless the address holds a [Reviewer](/domain-words/#reviewer)'s link.
+
+`money` handles a missing price with `n || 0`. On any values, `||` gives the left side unless it counts as false, and then the right side. `undefined`, `null`, `0`, the empty string `''` and `false` all count as false. So a missing price becomes `0`, and `money()` gives `$0` instead of `$NaN` ("not a number").
+
+## Names that hold values: var, let and const
+
+A <Term k="variable">variable</Term> is a name that holds a value. JavaScript has three words that make one:
+
+- `const` makes a name whose value can't be replaced. It is a <Term k="constant">constant</Term>.
+- `let` makes a name you can give a new value later with `=`.
+- `var` is the older word, and works much like `let`.
+
+The theme's scripts use only `var`, as in `review-event.js`'s `var TZ = 'America/Chicago';`. The <Term k="test">tests</Term> in `tests/e2e/` use `const` and `let`.
+
+## A function, from its name to its return
+
+Most questions the theme's scripts send to the site's <Term k="server">server</Term> get their address from this function. Choose each step in turn, or use Next and Back, and watch which lines light up.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="ciRestUrl">
+  <Step lines="1">`function` starts it and `ciRestUrl` is its name. The brackets hold the two arguments, `base` and `path`. Unlike PHP, JavaScript writes no type in front of them and no `$` on their names. The `{` opens the body.</Step>
+  <Step lines="2">Two lines in one, each ending in `;`. `base = String(base || '')` gives the argument `base` a new value, as any variable can get: what it was, turned into a string, or the empty string if it was missing. The same happens to `path`. Now both are strings.</Step>
+  <Step lines="3">`return` hands back the answer and ends the function. `base.indexOf('?')` gives where the first `?` is in `base`, counting from 0, or `-1` if there is none, so `> -1` is `true` when `base` holds a `?`. The `? … : …` picks one of two answers by that boolean, as in PHP: with a `?` in `base`, the path's first `?` becomes `&` before the two are joined.</Step>
+  <Step lines="4">The `}` closes the body.</Step>
+</Walkthrough>
+
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) runs it with real inputs. Given `'https://x.test/?rest_route=/ci/v1/'` and `'expo/rep?rep=1&t=2'`, it gives `'https://x.test/?rest_route=/ci/v1/expo/rep&rep=1&t=2'`: an address may hold only one `?`. Its entry is [`ciRestUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-ciRestUrl).
+
+## Functions without the word function
+
+The tests often write functions another way. This helper makes a word no other run has used:
+
+<Code file="tests/e2e/helpers.js" name="uniq" />
+
+`const uniq =` makes a constant whose value is a whole function. `() =>` is an <Term k="arrow-function">arrow function</Term>: the brackets hold the arguments (none here), and the arrow points at what it hands back. With no `{ }` after the arrow, that value is the <Term k="return-value">return value</Term>, with no `return` written. The theme's way would be `function uniq() { return …; }`. Its entry is [`uniq`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-uniq).
+
+## Making a choice with if
+
+This function decides which layout a [Review Event](/domain-words/#review-event)'s booking area shows: a student's, a Reviewer's, a signed-out visitor's, or a message for an account that isn't approved. Choose each step in turn.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="roleOf">
+  <Step lines="1">The name, and empty brackets: it takes no arguments.</Step>
+  <Step lines="2">`var me` keeps the person looking, from `A.ME` (the next lesson explains the dot). When nobody is signed in, that is `null`.</Step>
+  <Step lines="3">`if (…)` runs what follows only when the <Term k="condition">condition</Term> in its brackets is true. `!me` is true when `me` is `null`. Then it gives `'reviewer'` if `TOK` holds a Reviewer's link, or else `'visitor'`.</Step>
+  <Step lines="4">An account that was declined, suspended or removed gets `'inactive'`. The two `||` join three questions: any one being true is enough.</Step>
+  <Step lines="5">Any other account whose status is not `'approved'` is still waiting: `'pending'`.</Step>
+  <Step lines="6">Only an approved account gets this far. A student gets `'student'`, and everyone else `'reviewer'`.</Step>
+  <Step lines="7">The end.</Step>
+</Walkthrough>
+
+Because `return` ends a function, the first `if` whose condition is true decides the answer, so the order matters. JavaScript also has `else`, which runs a second block when the condition is false: `if (ok) { … } else { … }`. [`roleOf`](/codebase/careers-industry/assets/js/sections/review-event/#fn-roleOf) needs none, because each `return` already stops it.
+
+## Try it: run the real functions
+
+The JavaScript pane holds the real `ciRestUrl`, `money` and `roleOf`, copied from the repository when this site was built, with lines around them written for this example. `show` prints each answer with its type in brackets ([The page and events](/learn/02-javascript/03-the-page-and-events/) explains how).
+
+Try these, pressing Reset between them:
+
+1. Change `money(1500)` to `money('1500')`, then to `money(1234567)`.
+2. Change `ME: null` to `ME: { status: 'approved', kind: 'student' }`. Then change `'approved'` to `'suspended'`.
+3. Change `TOK = null` to `TOK = 'x'`, keeping `ME: null`.
+
+<Sandbox js={tryJs} html={`<p><b>What each line gives:</b></p>`} height="18rem" />
+
+If lines stop appearing, the code has a mistake, and JavaScript stopped. The browser writes the error in its <Term k="console">console</Term>, which you met in [What code is](/learn/00-foundations/04-what-is-code/).
+
+## Check your understanding
+
+<Quiz question="What does money('2500') give? The price arrives as text, between quotation marks.">
+  <Choice>$2500<span slot="why">That would be right if the price stayed text. But `Number` turns it into a number, and `toLocaleString('en-US')` adds the comma.</span></Choice>
+  <Choice correct>$2,500<span slot="why">Yes. `Number('2500')` is the number 2500, `toLocaleString('en-US')` writes it as `2,500`, and `+` joins `$` to the front.</span></Choice>
+  <Choice>$0<span slot="why">The `|| 0` only steps in when the price counts as false: missing, empty or zero. `'2500'` is a string with something in it, so it is kept.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone has made an account and signed in, but staff haven't approved it yet, so A.ME.status is 'pending'. What does roleOf give?">
+  <Choice>'visitor'<span slot="why">'visitor' is only for someone not signed in, when `me` is null. This person is signed in, so the third line's condition is false.</span></Choice>
+  <Choice>'inactive'<span slot="why">A fair guess, since the account can't do much yet. But that line asks only about 'declined', 'suspended' and 'removed', and 'pending' is none of them.</span></Choice>
+  <Choice correct>'pending'<span slot="why">Yes. `me` isn't null, and 'pending' isn't declined, suspended or removed. Then `me.status !== 'approved'` is true, so it returns 'pending' and stops.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone deletes the second line of ciRestUrl. Then a script calls ciRestUrl(undefined, 'me'). What happens?">
+  <Choice>It gives back 'me', as before<span slot="why">Before, the second line turned the missing `base` into an empty string, so the answer was 'me'. Without it, `base` stays `undefined`.</span></Choice>
+  <Choice>It gives back 'undefinedme'<span slot="why">That is what `+` would make of `undefined` and `'me'`. But the code never reaches the `+`: it first asks `base` for `indexOf`, and `undefined` has no `indexOf`.</span></Choice>
+  <Choice correct>JavaScript stops with an error, written in the console<span slot="why">Yes. `undefined` has no `indexOf`, so JavaScript stops there, and the rest of the script never runs. The second line is what prevented this.</span></Choice>
+</Quiz>
+
+## Next
+
+[Objects, arrays and JSON](/learn/02-javascript/02-objects-arrays-and-json/) opens bundles of values like `A.ME`: objects, lists, and the text format the server sends them in.

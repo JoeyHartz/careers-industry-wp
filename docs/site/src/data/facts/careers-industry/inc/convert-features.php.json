@@ -1,0 +1,88 @@
+{
+ "ci_conv_feature": {
+  "assumes": [
+   "PURE. The block becomes `ci/section` with `c` true; `num` and `h` are removed, an empty `t` is removed, and inner blocks (guide steps) are kept."
+  ]
+ },
+ "ci_b_feature": {
+  "calls": [
+   "ci_conv_feature"
+  ],
+  "assumes": [
+   "PURE. Gives exactly `<!-- wp:ci/section {\"s\":\"<id>\",\"c\":true} /-->`; `ci_conv_expo_landing` matches that markup."
+  ]
+ },
+ "ci_b_split_x": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_group",
+   "careers-industry/inc/convert.php#ci_b_cols",
+   "careers-industry/inc/convert.php#ci_b_p",
+   "careers-industry/inc/convert.php#ci_b_h"
+  ],
+  "assumes": [
+   "PURE. Like `ci_b_split`, with `$left` after the heading in the left column."
+  ]
+ },
+ "ci_conv_feature_generators": {
+  "calls": [
+   "ci_conv_feature",
+   "ci_b_split_x",
+   "careers-industry/inc/convert.php#ci_b_split",
+   "careers-industry/inc/convert.php#ci_b_group",
+   "careers-industry/inc/convert.php#ci_b_p",
+   "careers-industry/inc/convert.php#ci_b_pc",
+   "careers-industry/inc/convert.php#ci_b_h"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_EVENT_VIEWS"
+   }
+  ],
+  "assumes": [
+   "Most calls listed are made by the generators it returns, when they run.",
+   "Each generator takes `( $w, $num, $post, $b )` and needs the section block `$b`, whose feature keeps its `t`, steps and `l`."
+  ]
+ },
+ "ci_conv_feature_framing": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "ci_editor_data",
+    "note": "this file's anonymous function, as `featureFraming`"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/site-text.php#ci_text_fields",
+   "ci_conv_feature_generators"
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/inc/site-text.json",
+    "note": "the original wording, through `ci_text_fields`"
+   }
+  ],
+  "assumes": [
+   "Each generator is run once with a recording reader, the number `1.1` and no page; the keys it reads are its framing. Kept for the request (`static`)."
+  ]
+ },
+ "ci_feature_list": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "ci_editor_data",
+    "note": "this file's anonymous function, as `features`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_EVENT_VIEWS"
+   }
+  ],
+  "assumes": [
+   "PURE. A fixed list of `[ id, name, what it shows ]`, plus a Next event and an Event dates entry for each Event Type page."
+  ]
+ }
+}

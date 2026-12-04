@@ -1,0 +1,152 @@
+---
+title: Career advising, a guided tour
+description: Follow an advising request through the code, from the open times built from the adviser's calendar to the adviser's Confirm link, the calendar invites, and a cancel or move from the student's account, and know where to read each part in full.
+---
+
+import Term from '../../../../components/Term.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+The earlier tours followed things staff set up, like [Events](/domain-words/#event) and [Review Events](/domain-words/#review-event). Career advising is different. A student books a one-on-one with the adviser in Industry Relations & Careers, at a time taken from the adviser's own calendar. The Domain words page says it plainly: a [Review Session](/domain-words/#review-session) is not an advising appointment. This tour follows one request from the booking page to the adviser's answer, and what can happen after. Each stop names the real <Term k="function">functions</Term> and links to their entries in the Codebase section.
+
+## What you'll learn
+
+- Say where the open times come from, and why a student never waits for the adviser's calendar to load.
+- Follow a request from the booking <Term k="form">form</Term> to the adviser's <Term k="email">email</Term>, naming the function at each step.
+- Say which changes a request may go through, and who is emailed at each one.
+- Explain how a request nobody answers is released, and how a student cancels or moves an appointment.
+
+## Two kinds of request, one set of hours
+
+Almost all of this feature lives in one <Term k="file">file</Term> of the <Term k="plugin">plugin</Term>, `careers-industry-core/inc/advising.php`. It is long, so its Codebase page is [split into parts](/codebase/careers-industry-core/inc/advising/).
+
+Each request is a <Term k="post">post</Term> of the private <Term k="post-type">post type</Term> `ci_adv_request`, which only the code reads. Its facts are kept as <Term k="post-meta">post meta</Term>: `ci_start`, `ci_status`, `ci_email` and so on. One of them, `ci_type`, is `advising` or `meeting`. The same hours serve two kinds of booking: career advising for students, on the Career advising page, and meetings for partners and alumni, on the Start an Inquiry page. [`cic_adv_can_book`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_can_book) decides who may book which. Choose each step in turn and watch which lines light up.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_can_book">
+  <Step lines="1">It is given the type, `advising` or `meeting`, and a user's ID. Without an ID, `null` means "whoever is signed in".</Step>
+  <Step lines="2">The ID, or the signed-in person's. Someone who isn't signed in has the ID 0.</Step>
+  <Step lines="3">The kind of account, from `cic_user_kind`: `admin`, `student`, `faculty`, `employer`, `community`, `alumni` or `pending`. With ID 0 it is an empty string.</Step>
+  <Step lines="4-6">A meeting: only employer partners, community partners, alumni and Administrators.</Step>
+  <Step lines="7">Career advising: anyone except partners, alumni and faculty. That includes people who aren't signed in.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+The page's own <Term k="javascript">JavaScript</Term>, `canAdvising` in the <Term k="theme">theme</Term>'s [`site.js`](/codebase/careers-industry/assets/js/site/), makes the same choice, and the Career advising section's code in [`advising.js`](/codebase/careers-industry/assets/js/sections/advising/) uses it to decide what to draw. Faculty see "Career advising is for students". Partners and alumni see the same words with a Book a meeting button. The plugin asks `cic_adv_can_book` again on every request, so a page drawn wrongly can't book anything it shouldn't.
+
+A meeting differs in a few small ways. It has its own list of topics, takes any email address, and asks for an organization instead of a major and year. Its emails are separate copies in Settings › Email, under Meetings: [`cic_adv_ek`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_ek) turns an email's name, like `adv_declined`, into `mtg_declined` for a meeting. The rest of this tour follows career advising, and meetings work the same way.
+
+## Where the open times come from
+
+The adviser publishes their Outlook calendar as a <Term k="calendar-file">calendar file</Term> that shows busy times only, and staff paste its address into Settings › Advising. [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch) reads it. It downloads the file, reads its entries with [`cic_ics_parse`](/codebase/careers-industry-core/inc/ics/#fn-cic_ics_parse), and turns repeating entries into each date they fall on with [`cic_ics_expand`](/codebase/careers-industry-core/inc/ics/#fn-cic_ics_expand). What it keeps is a list of busy stretches: a start, an end and a status such as `BUSY`. If the calendar has a repeating entry whose rule the site can't read, the read counts as failed. Guessing would put the entry on the wrong days and offer times the adviser is really busy.
+
+A student's visit never waits for Outlook. `cic_adv_fetch` keeps the busy list as a <Term k="transient">transient</Term> for the "Refresh every" minutes, 10 to start with. When that copy runs out, a visitor gets the last good copy, as long as it is no more than 6 hours old, and the read is asked for in the background, through the one-off <Term k="cron">cron</Term> job `cic_adv_refresh`. A second cron job, `cic_cron_advising`, which [`cic_schedule_cron`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_schedule_cron) sets up, reads the calendar again every 5 minutes. With no good copy from the last 6 hours, the calendar counts as failed.
+
+[`cic_adv_slots`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_slots) turns all this into times. For each of the 14 days starting today that has weekly hours (to start with, 9 to 12 and 1 to 4 Monday to Thursday, 9 to 12 on Friday), it cuts the hours into 30-minute times, one starting every 30 minutes. Then each time gets one status, checked in this order:
+
+1. **Blocked**: the date is on the blocked dates list, for holidays and travel.
+2. **Soon**: it starts within the lead time, 24 hours to start with.
+3. **Pending** or **confirmed**: it overlaps a request that holds its time. [`cic_adv_holds`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_holds) lists those.
+4. **Busy**: it overlaps a busy stretch on the calendar. Only the statuses staff chose block time: busy, away and tentative, to start with.
+5. **Full**: that day has reached its daily limit, when staff have set one.
+6. **Open**: none of the above.
+
+The address `ci/v1/advising`, part of the plugin's <Term k="rest-api">REST API</Term>, answers with [`cic_adv_public`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_public). It sends only the open times, so no one can learn when the adviser is busy. While the calendar counts as failed it sends none at all, and the page shows "Live times unavailable" with a link to the adviser's Microsoft Bookings page, when staff have set one.
+
+## A student requests a time
+
+Choose Next to follow one request, from the page to the emails.
+
+<Flow title="A student requests a career advising time">
+  <Stage label="Ask" who="browser">The Career advising page opens. `loadAdvising` in `site.js` asks for `ci/v1/advising`. If no answer comes within 15 seconds, it shows "Live times unavailable" instead.</Stage>
+  <Stage label="Pick" who="browser">The student picks a time, then fills in their name, their `@illinois.edu` email, major, year, a topic, in person or virtual, and any notes. Request this time sends it all to `ci/v1/advising/request`.</Stage>
+  <Stage label="Guard" who="plugin">The route stops at the first problem: a hidden trap field filled in (it pretends to succeed), the wrong kind of account, more than 6 requests an hour from one connection, a failed robot check for someone not signed in, a missing or wrong field, or more than 3 requests today for that email address (or 60 for the whole site). The [booking addresses](/codebase/careers-industry-core/inc/advising/routes-and-links/#the-two-booking-addresses) section lists each answer.</Stage>
+  <Stage label="Lock" who="plugin">[`cic_adv_create`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create) takes the <Term k="lock">lock</Term> `adv_book`, waiting up to 10 seconds. Inside it, [`cic_adv_create_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create_locked) checks that this email address has no other request waiting, works out the times again with `cic_adv_slots`, and checks that the chosen time is still open.</Stage>
+  <Stage label="Save" who="database">It saves the request as a private `ci_adv_request` post, with the status `pending`, the time it was made in `ci_created`, and the student's details. If the student is signed in, their account's ID goes in `ci_user`.</Stage>
+  <Stage label="Tell" who="plugin">The lock is let go first, so the next booking doesn't wait for the mail server. Then [`cic_adv_mail_new`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_new) sends two emails at once. The adviser gets an email headed "New advising request", with Confirm and Decline links. The student gets "We got your advising request", which says it isn't confirmed yet and has a Cancel link.</Stage>
+  <Stage label="Thank" who="browser">The page gets back the time in words, from [`cic_adv_when`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_when), and the student's first name. It says "Request sent" and repeats that it isn't confirmed yet.</Stage>
+</Flow>
+
+The lock matters here, as it did for Review Sessions. Two students who press Request on the same time at once are checked one after the other. The second finds the time now `pending`, so it is refused with the <Term k="status-code">status code</Term> 409, and the student is asked to pick another time.
+
+## The adviser answers
+
+The adviser's links are signed. [`cic_adv_link`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_link) builds an address with the action, the request's ID and a <Term k="signature">signature</Term> made by [`cic_sign`](/codebase/careers-industry-core/inc/helpers/#fn-cic_sign) from the action, the ID and the time the request was made, using a secret only the site knows. Change any part, and the signature no longer matches.
+
+Opening a link only shows a small page with the request and a button. Decline also has a box for a note to the student. Nothing changes until the button is pressed, so a mail scanner that opens every link can't confirm anything on its own. Once the appointment's start has passed, the links change nothing. Staff can also answer on the Requests and open times tab under Advising in the <Term k="dashboard">dashboard</Term>, drawn by [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page), and a staff member's own account page lists waiting requests on its Advising & inquiries tab, with the same links.
+
+Every answer, from any of these places, goes through [`cic_adv_set_status`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status). It takes a lock for that one request, so an adviser confirming while the student cancels can't both succeed, then calls [`cic_adv_set_status_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status_locked). Choose each step in turn.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_set_status_locked">
+  <Step lines="1">It is given the request's ID, the new status, and an optional note from the adviser.</Step>
+  <Step lines="2-5">It reads the request with `cic_adv_req`. If there is none, it hands back an error.</Step>
+  <Step lines="6-11">The allowed changes. Only a `pending` request can be confirmed, declined or expired. A `pending` or `confirmed` one can be cancelled.</Step>
+  <Step lines="12-14">Any other change is refused, with a message like "This request is already declined."</Step>
+  <Step lines="15-19">It saves the new status and when it was decided, and the note, if there is one.</Step>
+  <Step lines="20-21">It remembers the old status in `$was`, then reads the request again, now with its new status and note.</Step>
+  <Step lines="22-33">One email function for each new status. The cancel email is also told the old status.</Step>
+  <Step lines="34-35">It hands back `true`: the change is made.</Step>
+</Walkthrough>
+
+What each email function sends, all at once rather than through a waiting line:
+
+- **Confirmed.** [`cic_adv_mail_confirmed`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_confirmed) sends the student "You're booked" with a calendar invite their calendar app can accept, and the video call link for a virtual appointment. The adviser gets an invite too. When invites come from the adviser's own address, they get an "add to calendar" copy instead, because Outlook handles an invite to yourself badly. [`cic_adv_ics`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_ics) writes each invite, with a reminder 30 minutes before.
+- **Declined.** [`cic_adv_mail_declined`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_declined) sends the student "That time didn't work", with the adviser's note and a link to pick another time.
+- **Cancelled.** [`cic_adv_mail_cancelled`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_cancelled) tells both people. If the appointment had been confirmed, the student's email carries a calendar cancellation, so the invite comes off their calendar. The adviser's carries one too, unless invites come from the adviser's own address: then the adviser's email asks them to delete it from their calendar.
+- **Expired.** [`cic_adv_mail_expired`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_expired) tells the student the hold was released, with a link to pick another time, and tells the adviser.
+
+Staff can change the wording of every one in Settings › Email. The [emails part](/codebase/careers-industry-core/inc/advising/emails/) defines them.
+
+## When nobody answers
+
+A pending request can't hold a time forever. [`cic_adv_past_release`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_past_release) is a <Term k="pure-function">pure function</Term> that says when it lets go. Choose each step in turn.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_past_release">
+  <Step lines="1">It is given when the request was made, when the appointment starts, the settings, and the moment to judge, `$now`, all as <Term k="timestamp">numbers of seconds</Term>.</Step>
+  <Step lines="2">It answers true if no one answered for the expiry hours (48 to start with), or if the start is less than the release hours away (2 to start with), whichever comes first.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) tests it: a request an hour old with five days to go is held, one 49 hours old is released, and one an hour before its time is released.
+
+The answer is used in two places. First, `cic_adv_holds` skips a pending request that is past its release, so it holds its time no longer. Whether another student can book that time depends on the other checks: released by the release hours, it is usually inside the lead time already, so it shows as soon, not open. Second, [`cic_adv_expire_pending`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_expire_pending) gives those requests the status `expired`, through `cic_adv_set_status`, which emails both people. The `cic_cron_advising` job runs it every 5 minutes, and opening either Advising screen in the dashboard runs it too, at most once a minute. Once a day it also deletes requests whose appointment was more than 365 days ago, the "Delete requests" setting, up to 200 at a time.
+
+## Cancelling or moving from the account
+
+A student's account page has an Advising tab. [`cic_me_advising`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_advising) lists the requests made while signed in, and those sent with the account's email address once that address is verified. Two buttons act on one still to come. The routes for them are in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/), and both first ask [`cic_me_owns`](/codebase/careers-industry-core/inc/accounts/manage/#fn-cic_me_owns) whether the request is this person's.
+
+- **Cancel** sends `ci/v1/me/advising/cancel`. It is refused once the appointment has started. Otherwise it calls `cic_adv_set_status` with `cancelled`, which works for a pending or a confirmed one. The Cancel link in the student's emails does the same.
+- **Move** sends `ci/v1/me/advising/move` with a new time. It checks that the time is open, then holds it with `cic_adv_create` before it cancels the old one, so a refusal leaves the old appointment as it was. The old one is cancelled with the note "Moved to … at your request." The new one is a fresh request, so it is `pending` again, and the adviser gets a new Confirm link. The account page says "The new time is held for you until Industry Relations confirms it."
+
+One more path cancels a request: erasing a person's data. The [privacy code](/codebase/careers-industry-core/inc/privacy/) cancels any request still to come with `cic_adv_set_status` before deleting it, so the adviser is told and the time is free again.
+
+## Try it
+
+The live site from earlier lessons has no adviser's calendar set, so it can't offer any advising times. Follow the Flow and the walkthroughs above instead.
+
+## Check your understanding
+
+<Quiz question="Two students pick the same open Tuesday time and press Request this time together. What happens?">
+  <Choice>Both requests are saved, and the adviser chooses one<span slot="why">That could happen if both checked the time before either saved it. cic_adv_create takes the lock adv_book first, so the second request waits, then works out the times again.</span></Choice>
+  <Choice correct>One is saved as pending, and the other is asked to pick another time<span slot="why">Yes. Inside the lock, the second request finds the time pending, because the first one now holds it. It is refused, and the student sees a message asking them to pick another time.</span></Choice>
+  <Choice>Both are refused until the adviser's calendar is read again<span slot="why">The calendar isn't read during a request at all. The lock makes the two take turns, and only one gets the time.</span></Choice>
+</Quiz>
+
+<Quiz question="On Monday at 9 am a student requests Tuesday at 10 am. The adviser never answers. With the starting settings, what happens?">
+  <Choice>The time stays held until Wednesday at 9 am, 48 hours after the request<span slot="why">48 hours is one limit, but the release hours come first here. A request is released at whichever limit comes first.</span></Choice>
+  <Choice correct>From Tuesday at 8 am the request no longer holds the time, and soon after both people are told it expired<span slot="why">Yes. Two hours before the start, cic_adv_past_release says true, so cic_adv_holds stops counting it. The next run of cic_adv_expire_pending marks it expired and emails the student and the adviser. No one else can book that time now, though: it starts within the 24-hour lead time.</span></Choice>
+  <Choice>It is confirmed automatically, since no one declined it<span slot="why">Nothing confirms a request except the adviser or staff pressing Confirm. An unanswered request is released, never confirmed.</span></Choice>
+</Quiz>
+
+<Quiz question="The adviser's published calendar link stops working at 8 am on Monday and stays broken all day. What does a student see at 6 pm?">
+  <Choice>The same open times as at 8 am<span slot="why">The last good copy stands in for up to 6 hours only. After that the calendar counts as failed, because times based on an old calendar could clash with new busy times.</span></Choice>
+  <Choice>Every weekday time inside the weekly hours, as open<span slot="why">Offering times without knowing the busy ones would let students book over the adviser's meetings. cic_adv_public sends no times at all while the calendar counts as failed.</span></Choice>
+  <Choice correct>No times, and a link to the adviser's Bookings page if staff set one<span slot="why">Yes. Once the copy is more than 6 hours old, feed_ok is false, no times are sent, and the page shows "Live times unavailable". A request sent anyway is refused with "Open times can't be checked right now."</span></Choice>
+</Quiz>
+
+## Next
+
+This is the end of the career advising tour. To read any part in full, start with the [advising.php overview](/codebase/careers-industry-core/inc/advising/), then [the open times](/codebase/careers-industry-core/inc/advising/open-times/) and [requests](/codebase/careers-industry-core/inc/advising/requests/). The [Accounts tour](/learn/05-features/04-accounts/) shows the account page where students manage their appointments, and the [personal data tour](/learn/05-features/06-privacy/) follows an erasure, which cancels any request still to come.

@@ -120,7 +120,7 @@ The end-to-end <Term k="test">test</Term> `30-expo-after`, "the report CSV: four
 <Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_cancel_recipients" hash="253f78c523">
 <Summary>Picks, from the list of people taking part, who hears that the Expo is cancelled: everyone but staff, and not someone who is only a Reviewer.</Summary>
 
-**When it runs.** Inside [`cic_expo_cancel`](#fn-cic_expo_cancel), under the Expo's lock. `dev/checks.php` tests it too.
+**When it runs.** Inside [`cic_expo_cancel`](#fn-cic_expo_cancel), under the Expo's lock. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) tests it too.
 
 **What goes in / what comes out.** The list from [`cic_expo_people`](#fn-cic_expo_people). It hands back the rows of people who are an Expo Attendee, a Member, a Representative or a presenter, and not staff, keyed as before. It is a <Term k="pure-function">pure function</Term>: it only looks at what it is given.
 
@@ -365,7 +365,7 @@ The end-to-end <Term k="test">test</Term> `30-expo-after`, "the report CSV: four
 
 **If you changed this.** People who open the file in a spreadsheet would see the change. Keep `cic_csv_safe`: a Program Item's title is typed by staff or comes from a pitch, so it could start with `=`. The test `30-expo-after`, "the report CSV: four columns, and formulas are defused", checks the byte order mark, the first row, a Students row, a Talk title that starts with `=` coming out with `'` in front, and a Not arrived row.
 
-**Related.** Uses `cic_expo_get`, [`cic_expo_report`](#fn-cic_expo_report), [`cic_expo_attend_group_label`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_attend_group_label), [`cic_expo_report_pitch_label`](#fn-cic_expo_report_pitch_label), `cic_ev_tz` and `cic_csv_safe` in `careers-industry-core/inc/helpers.php`. Called by the anonymous function at `admin_post_cic_expo_report_csv` in this file.
+**Related.** Uses `cic_expo_get`, [`cic_expo_report`](#fn-cic_expo_report), [`cic_expo_attend_group_label`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_attend_group_label), [`cic_expo_report_pitch_label`](#fn-cic_expo_report_pitch_label), `cic_ev_tz` and `cic_csv_safe` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/). Called by the anonymous function at `admin_post_cic_expo_report_csv` in this file.
 </Function>
 
 <Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_rep_row" hash="af0caaee2c">
@@ -433,5 +433,5 @@ The end-to-end <Term k="test">test</Term> `30-expo-after`, "the report CSV: four
 
 **If you changed this.** The claim is saved before any email is queued, so a later run never sends a second email to the people already done. But if a run stops halfway, or `cic_email_queue` fails for someone, those people never get one: the milestone is already set, and nothing here checks what `cic_email_queue` hands back. (The survey's send passes its emails into `cic_expo_milestone_claim`, so they and the claim are saved together; this one doesn't.) When staff move the Expo to a later day that is still to come, [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) clears `day_before_sent`, so the new day gets its own email. The test `30-expo-after` checks that nothing goes at 8:59, that two runs at 9:05 send one email each, and that a later run sends nothing more.
 
-**Related.** Uses `cic_expo_milestone_claim` in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/), `cic_expo_day_before_due` in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/), `cic_ev_tz`, [`cic_expo_people`](#fn-cic_expo_people), [`cic_expo_day_before_for`](#fn-cic_expo_day_before_for), [`cic_expo_attend_vars`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_attend_vars), [`cic_expo_page_url`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page_url), `cic_email_queue` in `careers-industry-core/inc/emails.php` and `cic_log`. Called by `cic_expo_hourly_tick` in `survey.php`.
+**Related.** Uses `cic_expo_milestone_claim` in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/), `cic_expo_day_before_due` in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/), `cic_ev_tz`, [`cic_expo_people`](#fn-cic_expo_people), [`cic_expo_day_before_for`](#fn-cic_expo_day_before_for), [`cic_expo_attend_vars`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_attend_vars), [`cic_expo_page_url`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page_url), `cic_email_queue` in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/) and `cic_log`. Called by `cic_expo_hourly_tick` in `survey.php`.
 </Function>

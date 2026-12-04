@@ -1,0 +1,49 @@
+{
+ "exprEnd": {
+  "triggers": [
+   { "kind": "call", "name": "tools/site-text.js", "note": "the top-level loop over `T(`, `TD(` and `TR(` calls, once per argument" }
+  ],
+  "assumes": [
+   "PURE. `i` is the first character of an argument inside a call.",
+   "No comment, regular expression literal or `${…}` inside a template literal holds an unmatched quote or bracket: it skips only quoted strings (with `\\` escapes) and counts `(`, `[` and `{`.",
+   "Throws `Unclosed call` when the text ends first."
+  ]
+ },
+ "evalLit": {
+  "triggers": [
+   { "kind": "call", "name": "tools/site-text.js", "note": "for each key, default and label list, each `SECTION` title, and `SEC_KEYS`" }
+  ],
+  "assumes": [
+   "The text comes from the repository's own files: it is run as code with `Function('\"use strict\";return (' + src + ');')()`.",
+   "Anything that throws (a name that doesn't exist, a syntax error) is reported as `<where>: not a plain value: <first 80 characters>`."
+  ]
+ },
+ "add": {
+  "triggers": [
+   { "kind": "call", "name": "tools/site-text.js", "note": "for each `T`/`TD`/`TR` call in the JavaScript and each `ci_t` in the PHP" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "seen", "note": "a `Map` of each key added so far to its default" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "seen" },
+   { "kind": "global", "name": "fields", "note": "appends `{ k, d }`, with `m` when labels are given" }
+  ],
+  "assumes": [
+   "A key must match `Group|Label` (`/^[^|]+\\|.+$/`), or it throws.",
+   "A repeated key is skipped when its default is the same (compared as JSON text) and throws when it differs."
+  ]
+ },
+ "lines": {
+  "triggers": [
+   { "kind": "call", "name": "tools/site-text.js", "note": "twice, for the line offsets of the two later pieces of `site.js`" }
+  ],
+  "assumes": ["PURE. Counts `\\n` characters."]
+ },
+ "unq": {
+  "triggers": [
+   { "kind": "call", "name": "tools/site-text.js", "note": "for the key and default of each `ci_t( '…', '…' )` match in `PHP`" }
+  ],
+  "assumes": ["PURE. Undoes only `\\'` and `\\\\`, the escapes of a PHP single-quoted string."]
+ }
+}

@@ -38,7 +38,8 @@ for ( $i = 0; $i < $n; $i++ ) {
 
 	if ( T_FUNCTION === $id && T_USE !== $prev && T_DOUBLE_COLON !== $prev ) {
 		list( $j, $nt ) = next_sig( $tokens, $i, $n );
-		if ( '&' === $nt ) {
+		// PHP 8.1+ tokenizes the & of `function &name` as an array token, older PHP as the string '&'.
+		if ( '&' === $nt || ( is_array( $nt ) && '&' === $nt[1] ) ) {
 			list( $j, $nt ) = next_sig( $tokens, $j, $n );
 		}
 		if ( is_array( $nt ) && preg_match( '/^[A-Za-z_]\w*$/', $nt[1] ) ) {

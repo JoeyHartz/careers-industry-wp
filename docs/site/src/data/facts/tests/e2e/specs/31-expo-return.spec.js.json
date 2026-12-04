@@ -1,0 +1,330 @@
+{
+  "as": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "`test.beforeAll` and the tests that act as a student or a partner"
+      }
+    ],
+    "calls": [
+      "tests/e2e/helpers.js#login"
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "pages"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "global",
+        "name": "pages",
+        "note": "the new tab, under the login"
+      }
+    ],
+    "assumes": [
+      "`test.afterAll` closes every tab kept in `pages`."
+    ]
+  },
+  "api": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "`test.beforeAll`, the account tests and the early-window tests"
+      }
+    ],
+    "calls": [
+      "tests/e2e/helpers.js#restNonce"
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "<method> /wp-json/ci/v1/<path>",
+        "note": "from `page.request`, with `X-WP-Nonce`"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "REST"
+      }
+    ]
+  },
+  "submit": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "through `setEarly` and `send`, and the failed Send test"
+      }
+    ]
+  },
+  "chicagoDay": {
+    "reads": [
+      {
+        "kind": "global",
+        "name": "TZ"
+      }
+    ]
+  },
+  "ymd": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "the early-window tests"
+      }
+    ],
+    "calls": [
+      "chicagoDay"
+    ]
+  },
+  "monthDay": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "\"while the early window is on, only invited organizations can register\""
+      }
+    ],
+    "calls": [
+      "chicagoDay"
+    ]
+  },
+  "flushQueue": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "`test.beforeAll`, `test.afterAll` and before each mailbox check"
+      }
+    ],
+    "calls": [
+      "tests/e2e/helpers.js#runCron"
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "POST /wp-json/ci-e2e/v1/cron/cic_acct_mailq",
+        "note": "through `runCron`"
+      }
+    ]
+  },
+  "invites": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "the Send tests and the opt-out tests"
+      }
+    ],
+    "calls": [
+      "tests/e2e/helpers.js#mail"
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "SUBJECT"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "GET /wp-json/ci-e2e/v1/mail",
+        "note": "through `mail`"
+      }
+    ]
+  },
+  "reg": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "`test.beforeAll` and the early-window tests, for each table registered"
+      }
+    ]
+  },
+  "setEarly": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "the two early-window tests"
+      }
+    ],
+    "calls": [
+      "submit"
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "NEXT",
+        "note": "the new Expo's ID"
+      },
+      {
+        "kind": "global",
+        "name": "EXPO_ADMIN"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "dom",
+        "name": "#expo-early-from and #expo-early-to"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "POST /wp-admin/admin.php",
+        "note": "the details form, by pressing \"Save details\""
+      }
+    ]
+  },
+  "names": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "\"staff see who gets a Return Invitation…\""
+      }
+    ],
+    "reads": [
+      {
+        "kind": "dom",
+        "name": "#expo-returns [data-grp] label.cic-ret__who"
+      }
+    ]
+  },
+  "state": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "\"a Send that can't be recorded…\""
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "NEXT"
+      },
+      {
+        "kind": "global",
+        "name": "E2E"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "GET /wp-json/ci-e2e/v1/expo-returns-fail?expo=<id>"
+      }
+    ]
+  },
+  "state~2": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "\"Send is refused with another form's nonce…\", before and after"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "NEXT"
+      },
+      {
+        "kind": "global",
+        "name": "E2E"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "GET /wp-json/ci-e2e/v1/expo-returns-fail?expo=<id>"
+      }
+    ]
+  },
+  "send": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "\"Send: once, to the ticked people only…\", three times"
+      }
+    ],
+    "calls": [
+      "submit"
+    ],
+    "reads": [
+      {
+        "kind": "dom",
+        "name": "#expo-returns",
+        "note": "its Send button"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "POST /wp-admin/admin.php",
+        "note": "the Return Invitations form, by pressing Send"
+      }
+    ]
+  },
+  "to": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "\"Send: once, to the ticked people only…\""
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "ms",
+        "note": "the test's Return Invitations"
+      }
+    ]
+  },
+  "optoutParts": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "the opt-out link test and the My Expo opt-out test"
+      }
+    ]
+  },
+  "out": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/31-expo-return.spec.js",
+        "note": "the My Expo opt-out test"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "u"
+      },
+      {
+        "kind": "global",
+        "name": "sig"
+      },
+      {
+        "kind": "global",
+        "name": "REST"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "GET /wp-json/ci/v1/expo/optout?u=<id>&sig=<sig>"
+      }
+    ]
+  }
+}

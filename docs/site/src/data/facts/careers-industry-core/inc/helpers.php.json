@@ -1,0 +1,422 @@
+{
+ "cic_tz": {
+  "assumes": [
+   "An empty name means America/Chicago, not the WordPress site time zone.",
+   "An unknown name gives America/Chicago, cached under the unknown name.",
+   "The cache lasts for one request."
+  ]
+ },
+ "cic_http_get": {
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET $url",
+    "note": "with `wp_safe_remote_get`: no local or private addresses, at most 5 redirects, 8 MB at most, a CareersIndustry user agent and the given Accept header"
+   }
+  ],
+  "assumes": [
+   "Waits 15 seconds unless told; both callers pass 12.",
+   "Hands back WordPress's response array or a `WP_Error`; the caller checks the status."
+  ]
+ },
+ "cic_feed_copy": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE.",
+   "A copy without `key` and `time`, with non-array `data`, or for another `key` gives null.",
+   "A copy exactly `$max` seconds old is still used."
+  ]
+ },
+ "cic_sign": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "AUTH_KEY and AUTH_SALT",
+    "note": "through `wp_salt( 'auth' )`: the constants in `wp-config.php`, or WordPress's saved `auth_key` and `auth_salt` options when they aren't defined"
+   }
+  ],
+  "assumes": [
+   "The same text always gives the same 64-character hex signature; changing the site's salts breaks every signed link already sent."
+  ]
+ },
+ "cic_verify": {
+  "calls": [
+   "cic_sign"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "AUTH_KEY and AUTH_SALT",
+    "note": "through `cic_sign`"
+   }
+  ],
+  "assumes": [
+   "A signature that isn't a string is refused.",
+   "Compares in constant time (`hash_equals`)."
+  ]
+ },
+ "cic_no_store": {
+  "sends": [
+   {
+    "kind": "header",
+    "name": "WordPress no-cache headers",
+    "note": "`nocache_headers`"
+   },
+   {
+    "kind": "header",
+    "name": "Cache-Control: no-cache, must-revalidate, max-age=0, no-store, private",
+    "note": "only when headers are not sent yet"
+   }
+  ],
+  "assumes": [
+   "Must run before any output to have any effect."
+  ]
+ },
+ "cic_status_line": {
+  "assumes": [
+   "PURE apart from escaping. The text is escaped here, so callers print the result as it is."
+  ]
+ },
+ "cic_client_ip": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks: with REMOTE_ADDR set to 192.0.2.2"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "$_SERVER[REMOTE_ADDR]"
+   }
+  ],
+  "assumes": [
+   "The `cic_client_ip` filter may replace the address; no forwarded header is read here.",
+   "Never empty: no address gives `x`."
+  ]
+ },
+ "cic_rate_key": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_client_ip"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "$_SERVER[REMOTE_ADDR]",
+    "note": "only without `$uid`, through `cic_client_ip`"
+   }
+  ],
+  "assumes": [
+   "`cic_rl_<bucket>_u<uid>` per account, `cic_rl_<bucket>_<md5 of the address>` per connection."
+  ]
+ },
+ "cic_rate_ok": {
+  "calls": [
+   "cic_rate_key",
+   "cic_lock",
+   "cic_unlock"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_rl_<bucket>_…",
+    "note": "the count"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_rl_<bucket>_…",
+    "note": "the count plus one, for `$window` seconds from now"
+   },
+   {
+    "kind": "option",
+    "name": "cic_lock_<md5>",
+    "note": "only on a database without GET_LOCK, through `cic_lock`"
+   }
+  ],
+  "assumes": [
+   "Each allowed try sets the count again for a whole `$window`, so the window restarts with every allowed try.",
+   "A refused try is not counted.",
+   "When the lock can't be had in 2 seconds the try is refused."
+  ]
+ },
+ "cic_send_cap": {
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_sc_<bucket>_<md5 of address and day>",
+    "note": "a day"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_sc_<bucket>_all_<day>",
+    "note": "a day"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_sc_<bucket>_<md5 of address and day>"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_sc_<bucket>_all_<day>"
+   }
+  ],
+  "assumes": [
+   "Counts only when it answers true.",
+   "The day is the site's date (`wp_date`), so the counts change name at the site's midnight.",
+   "No lock: two requests at once can both read the same count.",
+   "A caller decides what a refusal means: the advising request route refuses the whole request, the other callers skip only the email."
+  ]
+ },
+ "cic_mail": {
+  "calls": [
+   "cic_mail_unsub_headers",
+   "cic_mail_wrap"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_mail_from",
+    "note": "`name` and `email`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "$subject to $to",
+    "note": "through `wp_mail`, as HTML in the branded frame, From the setting or `$args[from]`, with Reply-To, List-Unsubscribe and calendar invites when given"
+   }
+  ],
+  "assumes": [
+   "Its `phpmailer_init` code is added for this one email and taken off again after.",
+   "The envelope sender is set to the From address; with no valid From, WordPress's own is used.",
+   "`ical_more` keeps only strings, attached as invite-2.ics, invite-3.ics and so on."
+  ]
+ },
+ "cic_mail_unsub_headers": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE.",
+   "Only `https://` addresses with no whitespace, `<` or `>` give the two headers; anything else gives none."
+  ]
+ },
+ "cic_mail_wrap": {
+  "assumes": [
+   "PURE. `$inner` is put in as it is, not escaped."
+  ]
+ },
+ "cic_mail_button": {
+  "assumes": [
+   "PURE apart from escaping."
+  ]
+ },
+ "cic_csv_safe": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE.",
+   "Numbers, null, empty strings and numeric strings pass unchanged; a string starting with = + - @, a tab or a carriage return gets a ' in front."
+  ]
+ },
+ "cic_lock": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks: with a stand-in database, both ways"
+   }
+  ],
+  "calls": [
+   "cic_lock_name"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "MySQL GET_LOCK",
+    "note": "a named lock, not a table"
+   },
+   {
+    "kind": "option",
+    "name": "cic_lock_<md5 of name>",
+    "note": "only without GET_LOCK"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_lock_<md5 of name>",
+    "note": "only without GET_LOCK: added holding now + 60 seconds, deleted when it has expired"
+   }
+  ],
+  "assumes": [
+   "Waits up to `$wait` seconds (5 unless told).",
+   "On a database without GET_LOCK, tries every tenth of a second; a lock older than a minute is taken over."
+  ]
+ },
+ "cic_unlock": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_lock_name"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "MySQL RELEASE_LOCK",
+    "note": "a named lock, not a table"
+   },
+   {
+    "kind": "option",
+    "name": "cic_lock_<md5 of name>",
+    "note": "deleted, whichever way the lock was taken"
+   }
+  ]
+ },
+ "cic_lock_name": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$wpdb->prefix"
+   }
+  ],
+  "assumes": [
+   "Cut to 64 characters, MySQL's longest lock name."
+  ]
+ },
+ "cic_admin_only_caps": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Ten post capabilities map to `manage_options`; `create_posts` maps to `$create`."
+  ]
+ },
+ "cic_is_post": {
+  "reads": [
+   {
+    "kind": "request",
+    "name": "$_SERVER[REQUEST_METHOD]",
+    "note": "GET when missing"
+   }
+  ]
+ },
+ "cic_flash": {
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_flash_<user ID>",
+    "note": "[ success|error|warning, text, html ] for 5 minutes"
+   }
+  ],
+  "assumes": [
+   "A second notice before the first is shown replaces it.",
+   "The `admin_notices` code in this file shows it once and deletes it."
+  ]
+ },
+ "cic_flash_back": {
+  "reads": [
+   {
+    "kind": "request",
+    "name": "HTTP referer",
+    "note": "through `wp_get_referer`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "redirect",
+    "name": "the referring staff screen, or the staff home",
+    "note": "`wp_safe_redirect`, then exit"
+   }
+  ]
+ },
+ "cic_list_q": {
+  "reads": [
+   {
+    "kind": "request",
+    "name": "$_GET[paged]",
+    "note": "at least 1"
+   },
+   {
+    "kind": "request",
+    "name": "$_GET[s]",
+    "note": "cleaned and trimmed"
+   }
+  ]
+ },
+ "cic_list_search": {
+  "calls": [
+   "cic_list_q"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "$_GET",
+    "note": "every string value but s, paged and msg, carried as hidden fields"
+   }
+  ],
+  "assumes": [
+   "The box always has the id `cic-ls`.",
+   "Hands back HTML; the caller prints it."
+  ]
+ },
+ "cic_list_pager": {
+  "calls": [
+   "cic_list_q"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "$_GET[paged]",
+    "note": "through `cic_list_q`"
+   }
+  ],
+  "assumes": [
+   "One page or fewer shows only the count.",
+   "The label caps the page at the last page, but Previous links to `paged - 1` even past the end."
+  ]
+ }
+}

@@ -1,0 +1,87 @@
+---
+title: "Routes: mail, look-ups and personal data"
+description: The third part of ci-e2e.php. How the test routes are added, and the first ones, which read the mailbox and the debug log, look up IDs, clear rate limits, run two old-data moves again, and build and inspect the privacy tests' throwaway student.
+source: tests/e2e/mu-plugins/ci-e2e.php
+sidebar:
+  label: "Routes: mail, look-ups, privacy"
+  order: 3
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+
+## What this part is for
+
+This is the third part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. From here to the end, the <Term k="file">file</Term> is one long <Term k="anonymous-function">anonymous function</Term> that adds the test site's own <Term k="route">routes</Term>. This page explains how a route is added, then the first routes in the file: the ones every test leans on, and the ones the privacy tests use.
+
+## Where it fits
+
+The <Term k="end-to-end-test">end-to-end tests</Term> call these routes from <Term k="javascript">JavaScript</Term>, with the test runner's `request` helper, which sends a <Term k="request">request</Term> to the test site without opening a page in a <Term k="browser">browser</Term>. Most go through the helpers in [`tests/e2e/helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/): [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail), [`clearMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-clearMail) and [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail) call `/mail`, and [`ourPhpErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-ourPhpErrors) calls `/debug-log`. The privacy routes are called by spec `16-privacy`.
+
+## Before reading this
+
+Read [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) first, for why the tests need these routes and why they would be dangerous anywhere else. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>.
+
+## How a route is added
+
+A route is one address of the site's <Term k="rest-api">REST API</Term>, with the code that answers it. <Term k="wordpress">WordPress</Term> answers addresses that start `/wp-json/`, and it asks plugins for their routes at the <Term k="action">action</Term> `rest_api_init`. This file adds one function there, and that function calls `register_rest_route` once per route. Each call gives:
+
+- **The namespace and the path.** Every route here is in the namespace `ci-e2e/v1`, so the path `/mail` is answered at `/wp-json/ci-e2e/v1/mail`. A path can hold a pattern, like `/user/(?P<login>[a-z0-9_.-]+)`: the part in brackets is a <Term k="regular-expression">regular expression</Term> named `login`, so `/user/student` matches, and the code reads `student` as `$r['login']`.
+- **The methods.** `GET` to read, `POST` to make or change, `DELETE` to remove. A route can take several, and its code asks `$r->get_method()` which one arrived.
+- **The permission check.** A function WordPress runs first, which says whether this person may use the route. Here it is always `$open`, a variable that holds `'__return_true'`, WordPress's ready-made function that always says yes. The comment beside it says the test site can't be reached from outside the test run. So every route here works for anyone, signed in or not.
+- **The callback.** The function that does the work. It is handed the request as `$r`, a `WP_REST_Request`. `$r['name']` reads a value from the address's query (after `?`), the path or the body, and `$r->get_json_params()` reads a <Term k="json">JSON</Term> body. It hands back a `WP_REST_Response`, which WordPress sends as JSON, or a `WP_Error`, which WordPress sends as an error with its <Term k="status-code">status code</Term>.
+
+A few routes answer with a plain <Term k="array">array</Term> instead, which WordPress also sends as JSON.
+
+## The routes
+
+The address of each is `/wp-json/ci-e2e/v1` and the path shown.
+
+### Reading what a test can't see on a page
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/mail` | GET, DELETE | GET hands back the test mailbox from [`ci_e2e_mail_list`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_mail_list), oldest first; `?after=<i>` gives only the <Term k="email">emails</Term> after that one. DELETE empties it with [`ci_e2e_mail_clear`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_mail_clear) and answers `{ ok: true }`. |
+| `/debug-log` | GET, DELETE | GET hands back the whole of `wp-content/debug.log` as `log`, or `''` when there is no such file. The test site writes every PHP notice, warning and error there, and the specs that read it fail on any from the <Term k="theme">theme</Term> or <Term k="plugin">plugin</Term>. DELETE removes the file. |
+| `/latest/<type>` | GET | The ID of the newest <Term k="post">post</Term> of that <Term k="post-type">post type</Term>, in any status, as `id` (0 for none). "Newest" means the highest ID. |
+| `/user/<login>` | GET | The ID of the account with that login, or 0. |
+| `/page/<view>` | GET | The ID of one of the site's own pages, by the name the theme gives it (`home`, `partners`, `contact`…), read from the <Term k="option">option</Term> `ci_pages`. 0 when there is none. |
+
+### Clearing rate limits
+
+`DELETE /limits` deletes every <Term k="transient">transient</Term> whose name starts `cic_rl_` or `cic_sc_`, with the timers WordPress keeps beside them. `cic_rl_` transients count tries per account or per connection, so someone can't try a form again and again ([`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/) makes them). `cic_sc_` transients count the emails a public form has sent to one address that day. The tests use the forms far more often than a person would, so without this a second run within the hour would be refused. It then empties WordPress's memory of what it read (`wp_cache_flush`) and answers how many rows it deleted, as `cleared`.
+
+### Running two old-data moves again
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/parts-migrate` | POST | The theme once moved the site's old "Header & footer" wording into its template parts, once. This route runs that move again with wording the test chooses. It adds the JSON body to the theme's wording option, `ci_site_text`, deletes the flag `ci_parts_v` that marks the move as done, and calls `ci_parts_migrate` in [`careers-industry/inc/parts.php`](/codebase/careers-industry/inc/parts/). It answers the flag's new value as `v`, and as `left` any "Header & footer" wording still in the option. |
+| `/convert/<view>` | GET | Converts one of the site's own pages to blocks with `ci_conv_page`, in [`careers-industry/inc/convert.php`](/codebase/careers-industry/inc/convert/), without saving it, and hands back what that gives plus the page's `id`. A view with no page answers 404, "No such page." |
+
+### The privacy tests' throwaway student
+
+The privacy tests check that the plugin can export and erase a person's data, and remove it all when the plugin is deleted. They need a person who has a record of every kind, and whose removal can't disturb other tests. These two routes make that person and act on them.
+
+**`POST /privacy/setup`** makes a new account with a random login (`priv` and six letters or digits) and the email address `priv.` and the same six, at `illinois.edu`. Then:
+
+- **With `kind=unverified`**: the account is Pending (role `ci_pending`), marked as an outside account (`cic_ext`) with the status `unverified`, as if someone signed up with the address and never confirmed it. A guest inquiry from the same address is saved as a private `ci_inquiry` post, as if the address's real owner wrote in. It answers `email`, `uid` and `guest`.
+- **Otherwise**: the account is a Student, and gets a record of every kind. In its <Term k="user-meta">user meta</Term>: a profile with a phone number, a major, the status `active`, a saved job, [Career Interests](/domain-words/#career-interests) (one real Pathway and one, 999999, that doesn't exist, with the "asked" mark, when there are Pathways to choose), a two-factor secret and the time it agreed to the terms. A small file `resume-e2e.pdf` in its own folder of the private files folder, listed in `cic_files`. A row in each of the plugin's sign-ups, consent, mail queue and audit log <Term k="table">tables</Term>. An advising request (`ci_adv_request`), an inquiry, and an older inquiry moved to the Trash. It answers `email`, `uid`, `adv`, `inq` and `old`, and a failed row write answers with [`ci_e2e_db_error`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_db_error).
+
+**`POST /privacy/run`** takes an `email` and a `what`:
+
+| `what` | What it does |
+|---|---|
+| `export` | Runs every personal data exporter whose name starts `cic-` or `rev_` (the plugin's own) for that address, page 1, and hands back what each found. |
+| `erase` | Runs every eraser whose name starts `cic-` or `rev_` for that address, and hands back each one's report. |
+| `delete` | Deletes the account with that address with WordPress's `wp_delete_user`, and answers whether it did. |
+| `state` | Says what the site still holds for that address: whether the account exists, which `cic_` user meta it has, whether its private folder exists, and counts of its sign-ups, consent rows, queued emails, survey answers and [Review Sessions](/domain-words/#review-session), its audit log details, and its advising requests and inquiries (in any status, the Trash included). |
+| `uninstall-dry` | Calls `cic_uninstall_wipe( true )` in [`careers-industry-core/inc/uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/), which lists what deleting the plugin would remove, without removing it. |
+| `uninstall-off` | Turns the "Also delete all of its data" setting off (the option `cic_uninstall_wipe`), then runs the plugin's own `uninstall.php`, as deleting the plugin would. With the setting off, that file stops at once. The route then counts the tables whose names start with the plugin's prefix, to show they are all still there. |
+
+The exporters and erasers are the plugin's answers to WordPress's own privacy tools, added in [`careers-industry-core/inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/).
+
+## If you changed this part
+
+- **`/mail` and `/debug-log`** are used by almost every spec. A change to what they answer changes what every test reads.
+- **`/limits`**: if it missed a kind of counter, tests would start failing on a second run, with the forms saying "too many tries".
+- **`/privacy/setup`**: the privacy tests check that every record it makes is exported and erased. If the plugin gains a new kind of personal data, this route is where the throwaway student should get some, or the tests won't notice that the new data is never erased.
+- **`/privacy/run`** with `uninstall-off` defines `WP_UNINSTALL_PLUGIN` for the rest of the request, as WordPress does when it deletes a plugin. That is harmless here because the request ends right after.

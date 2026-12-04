@@ -1,0 +1,115 @@
+---
+title: "Routes: Partner Organizations, Pathways and Career Interests"
+description: The sixth part of ci-e2e.php. The test routes that reset and inspect Partner Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, and fake page snapshots.
+source: tests/e2e/mu-plugins/ci-e2e.php
+sidebar:
+  label: "Routes: organizations, Pathways"
+  order: 6
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+
+## What this part is for
+
+This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve four groups of <Term k="end-to-end-test">end-to-end tests</Term>:
+
+- [Partner Organizations](/domain-words/#partner-organization): reset an organization's public details, change its status, add dated activity, and stage the old Employers, Community Partners and Alumni entries the organizations replaced.
+- [Pathways](/domain-words/#pathway): put the site back as it was before a Pathway was a record of its own, so a test can watch the <Term k="plugin">plugin</Term>'s one-time move run.
+- [Career Interests](/domain-words/#career-interests): make or change a person, including throwaway accounts, and say what the site holds for them.
+- Pathway and [Industry](/domain-words/#industry) pages, and the <Term k="theme">theme</Term>'s page snapshots.
+
+Many of these routes save a copy of what they change first, so a matching "clean" or "reset" route can put it back. How a route is added, and why every one is open to anyone, is on [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/#how-a-route-is-added).
+
+## Where it fits
+
+Spec `32-partner-orgs` calls the organization routes, `37-pathways` the Pathways routes, `38-career-interests` the Career Interests routes and `39-pathway-pages` the `pp-` routes. The code they reach is mostly in `careers-industry-core/inc/`: [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) (the public data, and `cic_bust_site_data`, which forgets its cached copy), [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`accounts/org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) and [`accounts/career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/).
+
+## Before reading this
+
+Read [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) first. The organizations here are <Term k="post">posts</Term> of the <Term k="post-type">post type</Term> `ci_org`, and their details are <Term k="post-meta">post meta</Term> whose names start `cic_org_`.
+
+## The routes
+
+The address of each is `/wp-json/ci-e2e/v1` and the path shown. Organizations are found by their exact name, `?name=`.
+
+### Partner Organizations
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/org-reset` | POST | Clears every `cic_org_` detail and the logo from the organization, and deletes what `org-activity` made for it. Answers its ID. |
+| `/org-status` | POST | Sets the organization's post status to `?status=` (`publish`, `draft`, `private` or `pending`), then forgets the cached public data. With `?quiet=1` it leaves the cache alone, as <Term k="wordpress">WordPress</Term>'s Quick Edit does, so the test sees whether the plugin's own hooks clear it. |
+| `/org-request` | GET, POST | An organization's waiting request to be [Listed](/domain-words/#listed). POST saves one by the user `?uid=`, dated now. GET hands back what it holds (`null` for none). |
+| `/org-meta` | GET | Every `cic_org_` detail and the logo of the organization (the first, if several share the name). |
+| `/org-find` | GET | The IDs of every organization with exactly that name, in any status. |
+| `/org-activity` | POST | Adds one dated piece of activity for the organization, `?days_ago=` days ago. See below. |
+
+**`/org-activity` in detail.** The organization page shows what an organization has done lately. `?what=` picks the kind:
+
+- `job`: a private job submission post linked to the organization, gone live that many days ago.
+- `expo`: an Expo row and a confirmed Table Registration for the organization, written straight into the Expo <Term k="table">tables</Term>.
+- `reviewer`: a Review Event row and an approved Reviewer row for one of the organization's approved [Members](/domain-words/#member), written straight into the reviews tables. It answers 400 when there is no approved Member.
+
+The Expo and Review Event rows carry a name that starts `e2e-org-` and the organization's ID, and the job post the mark `cic_e2e_org_activity`, which is how `org-reset` finds what to delete. Any other `what` answers 400.
+
+### The old entries organizations replaced
+
+Before Partner Organizations, the site had three separate post types: Employers (`ci_employer`), Community Partners (`ci_community`) and Alumni (`ci_alumni`). The plugin moves them into organizations once, in `accounts/org-move.php`. Those post types aren't registered any more, so a test can't make old entries through the screens. Two routes stage them, with three small inner functions:
+
+- `$org_meta` reads every `cic_org_` detail and the logo of one organization.
+- `$legacy_clean` puts everything back. It restores the details of the organizations a move can reach from a saved copy, deletes every old entry, deletes the organizations a move made from them (those with one of the old entries' names and a higher ID than the mark saved at the start), puts back Acme Labs' <Term k="email">email</Term> domains, deletes its own bookkeeping options and `cic_orgs_moved`, forgets the cached public data, and asks `cic_org_legacy_forget` to check again whether a move is waiting.
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/legacy-seed` | POST | Runs `$legacy_clean` first. Then it saves a copy of the details of Acme Labs, Beta Co and Wilson Sporting Goods, and the highest post ID so far. It adds `acme.test` to Acme Labs' domains and adds five old entries: an Employer "acme labs" (in lowercase, with the website `www.acme.test`), an Employer "Wilson Sporting Goods", a draft Community Partner "Food Bank", and two Alumni, one of whose company is `=HYPERLINK("http://x.test")`, text a spreadsheet would read as a formula. `?long=1` gives the Food Bank a 400-character summary ending `ENDS-HERE`, to test that the move keeps 300. Answers the five new IDs. |
+| `/legacy-clean` | POST | Runs `$legacy_clean`. |
+| `/site-data-old` | POST | Puts a copy of the public data in its <Term k="transient">transient</Term> as a plugin older than 1.47.0 would have cached it: no strip, and each employer without "Ways engaged" but with the old `marquee` flag. `?stamped=1` labels it with this version, as if the cache had kept it across the update. `?clear=1` only forgets the cached copy. |
+
+### Pathways
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/pathways-old` | POST | Puts the site back as it was before a Pathway was a record. See below. |
+| `/pathways-convert` | POST | Runs the one-time move, `cic_pathways_convert`, now, and hands back what it reports. |
+| `/pathways-state` | GET | The version flag and the list of similar names the move saved; every Pathway with its name, status, majors and order; and every [Role Title](/domain-words/#role-title) with, for each major, the name of the Pathway it points to (`null` for none) and its old label (`''` once moved). |
+
+**`/pathways-old` in detail.** Every Role Title is brought back from the Trash or from draft and Published. For each major, its link to a Pathway is removed and its old label (`ci_area_` and the major) is set from the file of starting data the plugin ships, `cic_seed_data`. Every Pathway is deleted for good, and the move's two <Term k="option">options</Term> are deleted. Then, from the <Term k="json">JSON</Term> body, all optional: `pathways` makes Pathways that exist before the move (as drafts, or trashed); `labels` changes Role Titles' labels; `status` moves Role Titles to draft or the Trash. The move itself waits for the next request: `pathways.php` runs it at the <Term k="action">action</Term> `init` whenever its version flag is missing, as after an update.
+
+### Career Interests and account states
+
+The inner function `$ci_state` describes one person: their ID, login and kind of account, the Pathways and Industries stored for them, the names the site shows for those, whether they were asked, what they share, and the choices on offer.
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/ci-person` | GET, POST | GET `?who=<login>` answers `$ci_state` for that person. POST changes a person. See below. |
+| `/ci-live` | POST | Turns the Accounts setting "live" on (`?on=1`), which shows account features to signed-out visitors, or off (`?on=0`), the test site's own state. |
+| `/ci-reset` | POST | The three test students (`student`, `student2`, `student3`) lose their Career Interests, the "asked" mark and what they share, and every throwaway account is deleted. Answers how many were deleted. |
+
+**`POST /ci-person` in detail.** The JSON body names the person with `who`: a login, or `new` for a throwaway account. A throwaway gets a random `ci-tmp-` login, an `illinois.edu` address like a NetID account's, a random password, the Student role, the current terms agreed, and the mark `ci_e2e_tmp`, which is how `ci-reset` finds it. Then, each only if sent:
+
+- `major` and `year` are saved to the account.
+- `as` changes the kind of account: `student` (approved), `pending-student`, `declined` or `suspended` (the Pending role, asking to be a student, with that status), or `alumni`, which gives the account a confirmed personal address, runs the plugin's real conversion (`cic_convert_to_alumni` in [`accounts/convert.php`](/codebase/careers-industry-core/inc/accounts/convert/)), sets a new random password and hands it back.
+- `picks` saves Career Interests by name, looked up among the choices on offer.
+- `share` saves what the person shares, with the current consent version.
+
+It answers the ID, the login, and a password only when it made one.
+
+### Pathway and Industry pages
+
+Three inner values help: `$pp_type` maps `pathways` and `industries` to their post types, `$pp_row` describes one record (its page switch, address, old addresses and link), and `$pp_all` lists every record of a type, Trash included, in order.
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/pp-state` | GET | `$pp_row` for every Pathway and Industry. |
+| `/pp-set` | POST | Saves one Pathway or Industry the way its edit screen does, making it when the name is new: each field through `cic_clean_field`, then a new title or status, then the plugin's address step (`cic_pp_settle`) and its "links changed" step. A new one is marked `ci_e2e_pp`. |
+| `/pp-link` | POST | Gives every Role Title with the name `role` its Related industries (by name) and level, which the shipped data leaves empty. |
+| `/pp-orgs` | POST | Makes five Partner Organizations around the Industry `industry`: two that belong on its page, and three that must not appear there (not Listed, a draft, and one in another Industry). With `clear`, it only deletes them. |
+| `/pp-reset` | POST | Deletes the `pp-orgs` organizations and every record `pp-set` made, turns every other page off and clears what the tests wrote, Publishes any that were drafted or trashed, and clears every Role Title's Related industries and level. |
+
+### Page snapshots
+
+The theme's pages are drawn by its scripts in the <Term k="browser">browser</Term>, so it keeps a snapshot of each, the <Term k="html">HTML</Term> the scripts last drew, for the server to print until they run ([`careers-industry/inc/snapshot.php`](/codebase/careers-industry/inc/snapshot/)). **`/snap-fake`** works on the pages `?views=` (names from the option `ci_pages`, comma-separated). GET says each one's snapshot state. POST gives each a made-up snapshot, `<p>Old cards</p>`, that matches the page as it is now, keeping its real snapshot aside the first time. POST `?restore=1` puts the real ones back.
+
+## Things to notice
+
+- **Nothing cleans up by itself.** These routes change things every test shares: organizations, Role Titles, the public data. What `legacy-seed`, `pp-set`, `pp-orgs` and `ci-person` with `new` make stays until `legacy-clean`, `pp-reset` or `ci-reset` runs, so a spec that skips the clean-up leaves the next spec a changed site.
+- **`ci-person` reaches any account.** It can change the role of any login and, with `alumni`, set a password and hand it back. On the test site that is what the tests need. [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/#what-would-be-dangerous-on-a-real-site) says why it must never be anywhere else.

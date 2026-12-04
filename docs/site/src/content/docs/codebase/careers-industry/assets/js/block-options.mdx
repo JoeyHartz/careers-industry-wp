@@ -1,0 +1,91 @@
+---
+title: block-options.js
+description: The block editor's extra settings for every block. It removes WordPress's own block styles, adds Reveal on scroll, Magnetic, No arrow, Floating shapes and Show to, draws the Breadcrumbs, site header and site footer blocks, and adds a "Preview in dark mode" switch.
+source: careers-industry/assets/js/block-options.js
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+Staff build pages in the <Term k="block-editor">block editor</Term>. This <Term k="file">file</Term> changes what that editor offers for every <Term k="block">block</Term>, not only the theme's own:
+
+- It takes away some of <Term k="wordpress">WordPress</Term>'s ready-made looks for blocks (like a button's "Outline" style) that don't fit the site's design.
+- It adds a few switches to each block's **Advanced** panel: **Reveal on scroll** for every block, **Magnetic** and **No arrow** for buttons, and **Show to** and **Floating shapes** for groups.
+- It tells the editor how to show three of the theme's blocks: the Breadcrumbs, the site header and the site footer.
+- It adds a **Preview in dark mode** switch to the page's settings.
+
+None of the switches change the block's saved <Term k="html">HTML</Term>. They are saved as the block's settings, and the <Term k="theme">theme</Term> applies them each time the page is drawn on the <Term k="server">server</Term>.
+
+## Where it fits
+
+- [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) adds this file to the block editor, at WordPress's `enqueue_block_editor_assets` <Term k="action">action</Term>. It also gives every block the same five settings on the server, and turns them into classes and <Term k="attribute">attributes</Term> when the page is drawn. Its list `CI_SHOW_TO` holds the same nine **Show to** choices as `SHOW_TO` here.
+- [`parts.php`](/codebase/careers-industry/inc/parts/) writes `window.CI_PARTS` right before this file runs: the settings the site header and footer blocks show.
+- On the site, [`site.js`](/codebase/careers-industry/assets/js/site/) decides which **Show to** groups each visitor sees.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains blocks and the block editor, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 2, JavaScript, covers the language in depth, starting with [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/).
+
+The file is written with WordPress's copy of <Term k="react">React</Term>, which builds the editor's screens out of <Term k="component">components</Term>. `el` is short for `wp.element.createElement`, which makes one piece of a screen: `el(C.ToggleControl, { label: … })` is a switch with that label.
+
+## What runs when the file loads
+
+The whole file is wrapped in a function that runs at once, with `window.wp` (WordPress's editor code) as `wp`. Most of the file is <Term k="anonymous-function">anonymous functions</Term> it hands to WordPress, in this order:
+
+1. **Removing styles.** When the editor page is ready (`wp.domReady`), it removes these block styles, each inside `try`, so a style that is already gone can't stop the rest: the button's `fill` and `outline`, the separator's `wide`, `dots` and `default`, the quote's `plain` and `default`, the image's `rounded` and `default`, the table's `stripes` and `regular`, and the social links' `logos-only`, `pill-shape` and `default`. The theme registers its own styles on the server.
+2. **The five settings.** At the <Term k="filter">filter</Term> `blocks.registerBlockType`, it adds five settings to every block: `ciReveal`, `ciMagnetic`, `ciNoArrow` and `ciShapes` (each true or false, false at first) and `ciShowTo` (text, empty at first).
+3. **The Advanced panel.** At the filter `editor.BlockEdit`, it wraps every block's editing component. While a block is selected, it adds to the Advanced panel:
+   - **Reveal on scroll**, with the help line "Fades in as it comes into view (not for people who turn motion off)."
+   - On a button: **Magnetic** ("Leans toward the pointer.") and **No arrow**.
+   - On a group: **Show to**, a list of the nine choices with the help line "Who sees this group on the page. It tailors the page; it doesn’t keep anything private.", and **Floating shapes** ("An orange circle and a quarter circle drift behind it, as on the Expo pages.").
+   A **Show to** value that isn't one of the nine is shown as Everyone, through [`showLabel`](#fn-showLabel).
+4. **What the canvas shows.** At the filter `editor.BlockListBlock`, it gives a button with No arrow the class `ci-no-arrow`, so the arrow disappears in the editor too. A group with a **Show to** gets the class `ci-show-to` and a tag such as "Shown to: Students", from the attribute `data-ci-show-label`.
+5. **Breadcrumbs.** It registers the `ci/breadcrumbs` block for the editor. In the editor, the block asks the server to draw it (WordPress's `ServerSideRender`). It saves nothing of its own: the server draws it on the site.
+6. **The site header and footer.** It reads `window.CI_PARTS`, or an empty stand-in. Then it registers `ci/header` ("Site header") and `ci/footer` ("Site footer"). They can't be added from the block inserter. When one is selected, its settings show two panels:
+   - **Show**: one switch per part listed in `CI_PARTS.toggles`, and a line with an **Edit menus** link to the Menus screen. A switch is on unless the block's setting is `false`.
+   - **Wording**: one text box per piece of wording in `CI_PARTS.text`. An empty box shows the original wording, with the help line "The original wording." Typing the original wording back saves an empty value, so the block follows the theme's wording again.
+   The block itself shows the server's drawing of the header or footer, with the block's settings, behind a cover that stops clicks.
+7. **Preview in dark mode.** Only when WordPress offers a panel for the page's settings (`PluginDocumentSettingPanel`) does it register a plugin, `ci-dark-preview`, that adds an **Appearance** panel with one switch. The switch runs [`apply`](#fn-apply).
+
+## Functions
+
+<Function file="careers-industry/assets/js/block-options.js" name="showLabel" hash="10dc9e2260">
+<Summary>Gives the name to show for a group's **Show to** value, like "Students" for `students`, or nothing for Everyone or an unknown value.</Summary>
+
+**When it runs.** Each time the editor draws a group block: in the Advanced panel, to decide which choice to show as picked, and in the canvas, to write the group's "Shown to: …" tag.
+
+**What goes in / what comes out.** `v`, the group's `ciShowTo` value. It hands back the choice's name from `SHOW_TO`, or an empty <Term k="string">string</Term> when `v` is empty (Everyone) or isn't one of the nine.
+
+<Walkthrough file="careers-industry/assets/js/block-options.js" name="showLabel">
+  <Step lines="1">`SHOW_TO.filter` keeps the pairs whose first part is `v`, and `[0]` takes the first, `m`. If `m` was found and `v` isn't empty, it hands back the pair's name. Otherwise it hands back `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** An unknown value would show in the canvas tag and in the list as itself. The server keeps its own list, `CI_SHOW_TO` in `block-styles.php`, and ignores any value not in it, so what visitors see would not change. If you add a choice, add it to both lists and to `site.js`'s `ciShowMatch`. [`tests/e2e/specs/27-expo-site.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/27-expo-sitespec/) checks the nine names in the Advanced panel and the tags in the canvas.
+
+**Related.** Reads the list `SHOW_TO`, set when the file loads. The server side is `CI_SHOW_TO` in [`block-styles.php`](/codebase/careers-industry/inc/block-styles/).
+</Function>
+
+<Function file="careers-industry/assets/js/block-options.js" name="apply" hash="82937ee4c5">
+<Summary>Turns the editor's dark-mode preview on or off, on the editor's own page and on the page being edited inside it.</Summary>
+
+**When it runs.** When staff flip **Preview in dark mode** in the page settings' **Appearance** panel.
+
+**What goes in / what comes out.** `v`: `true` to turn the preview on, `false` to turn it off. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/block-options.js" name="apply">
+  <Step lines="1">The function's name and the one thing it is given.</Step>
+  <Step lines="2">Remembers the new value as the panel's <Term k="state">state</Term>, so the switch shows it.</Step>
+  <Step lines="3-4">The editor draws the page being edited in an <Term k="iframe">iframe</Term> named `editor-canvas`. `docs` starts with the editor's own page, and adds the iframe's page when there is one.</Step>
+  <Step lines="5">On each page, it sets `data-theme="dark"` on the top `<html>` element, or takes it away. The site's styles draw dark colors when that attribute says `dark`.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the preview in the editor would change. Nothing is saved: the site always follows each visitor's own light or dark setting, and the switch starts off each time the editor opens.
+
+**Related.** The switch is drawn by the `ci-dark-preview` plugin described under "What runs when the file loads".
+</Function>

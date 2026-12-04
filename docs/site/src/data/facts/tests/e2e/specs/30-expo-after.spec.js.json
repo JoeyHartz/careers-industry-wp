@@ -1,0 +1,590 @@
+{
+  "as": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "`test.beforeAll` and most tests that act as a student, a partner, faculty or a Reviewer"
+      }
+    ],
+    "calls": [
+      "tests/e2e/helpers.js#login"
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "pages",
+        "note": "the tabs already made, by login"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "global",
+        "name": "pages",
+        "note": "the new tab, under the login"
+      }
+    ],
+    "assumes": [
+      "`test.afterAll` closes every tab kept in `pages`."
+    ]
+  },
+  "api": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "tests that sign up, register, choose a Program Item, volunteer or read ratings"
+      }
+    ],
+    "calls": [
+      "tests/e2e/helpers.js#restNonce"
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "<method> /wp-json/ci/v1/<path>",
+        "note": "from `page.request`, with `X-WP-Nonce`"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "REST"
+      }
+    ]
+  },
+  "submit": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "every staff test, for buttons and links that load a new page"
+      }
+    ]
+  },
+  "flushQueue": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "`test.beforeAll`, `test.afterAll` and most tests that check an email"
+      }
+    ],
+    "calls": [
+      "tests/e2e/helpers.js#runCron"
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "POST /wp-json/ci-e2e/v1/cron/cic_acct_mailq",
+        "note": "through `runCron`"
+      }
+    ]
+  },
+  "cancelMails": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the cancelling tests"
+      }
+    ],
+    "calls": [
+      "tests/e2e/helpers.js#mail"
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "GET /wp-json/ci-e2e/v1/mail",
+        "note": "through `mail`"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "CANCELLED",
+        "note": "the cancel email's subject"
+      }
+    ]
+  },
+  "schedule": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "tests that read the current Expo's row and settings"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "PK",
+        "note": "the current Expo's ID"
+      },
+      {
+        "kind": "global",
+        "name": "E2E"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "GET /wp-json/ci-e2e/v1/expo-schedule?expo=<id>"
+      }
+    ]
+  },
+  "to": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the cancelling test that checks each person's email"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "ms",
+        "note": "the test's cancel emails"
+      }
+    ]
+  },
+  "checkinUrl": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the check-in tests and the later tests that check someone in"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "EXPO_ADMIN"
+      },
+      {
+        "kind": "global",
+        "name": "PK",
+        "note": "the current Expo's ID"
+      }
+    ]
+  },
+  "findRow": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "every check-in test"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "dom",
+        "name": "tr[data-find]",
+        "note": "the check-in screen's rows"
+      }
+    ]
+  },
+  "labels": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "every test of the survey questions part"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "dom",
+        "name": "[data-cic-survey] [data-sv=\"label\"]",
+        "note": "each question box's current value"
+      }
+    ]
+  },
+  "surveyOf": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the tests of the new Expo's questions and its rating box"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "GET /wp-json/ci-e2e/v1/expo-schedule?expo=<id>"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "E2E"
+      }
+    ]
+  },
+  "add": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "twice in the test of a choice question with one choice, then two"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "NEW_Q"
+      },
+      {
+        "kind": "dom",
+        "name": "[data-cic-sv-add] and the last survey row"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "dom",
+        "name": "the last survey row",
+        "note": "its wording, type \"choice\", only the exhibitor box ticked, and the choices; left unsaved"
+      }
+    ]
+  },
+  "tick": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the hourly job tests and the never-surveyed and cancelled tests"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "POST /wp-json/ci-e2e/v1/expo-tick",
+        "note": "with `?at=` when a time is given"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "E2E"
+      }
+    ]
+  },
+  "sum": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the tests that run two hourly runs at once, and the reminder test"
+      }
+    ]
+  },
+  "mailsOf": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the day-before, survey and reminder tests"
+      }
+    ],
+    "calls": [
+      "tests/e2e/helpers.js#mail"
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "GET /wp-json/ci-e2e/v1/mail",
+        "note": "through `mail`"
+      }
+    ]
+  },
+  "surveyRows": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the survey tests, and through `rowOf`"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "PK",
+        "note": "the current Expo's ID"
+      },
+      {
+        "kind": "global",
+        "name": "E2E"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "GET /wp-json/ci-e2e/v1/expo-surveys?expo=<id>"
+      }
+    ]
+  },
+  "dayBefore": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the day-before email tests and the cancelled Expo test"
+      }
+    ],
+    "calls": [
+      "dayBefore.hour"
+    ]
+  },
+  "dayBefore.hour": {
+    "reads": [
+      {
+        "kind": "global",
+        "name": "t",
+        "note": "`dayBefore`'s time so far"
+      }
+    ]
+  },
+  "ics": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the test of the calendar file in the day-before email"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "ms",
+        "note": "the test's day-before emails"
+      }
+    ]
+  },
+  "surveyData": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "through `answersOf`"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "PK",
+        "note": "the current Expo's ID"
+      },
+      {
+        "kind": "global",
+        "name": "E2E"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "GET /wp-json/ci-e2e/v1/expo-surveys?expo=<id>"
+      }
+    ]
+  },
+  "rowOf": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "almost every test of the answering and My Expo parts"
+      }
+    ],
+    "calls": [
+      "surveyRows"
+    ]
+  },
+  "surveyUrl": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "every test that opens or answers a survey through the REST API"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "REST"
+      }
+    ]
+  },
+  "answersOf": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the answering tests and the first My Expo test"
+      }
+    ],
+    "calls": [
+      "surveyData"
+    ]
+  },
+  "rate": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "twice in \"faculty2 sees the Talk's average only from three ratings\""
+      }
+    ],
+    "calls": [
+      "rowOf",
+      "rate.send",
+      "answersOf"
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "PK"
+      },
+      {
+        "kind": "global",
+        "name": "TALK_ID"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "POST /wp-json/ci-e2e/v1/expo-surveys?expo=<id>&make=<email>&items=<TALK_ID>",
+        "note": "adds the rater's survey row"
+      },
+      {
+        "kind": "http",
+        "name": "POST /wp-json/ci-e2e/v1/expo-survey-fail?nth=2",
+        "note": "only with `failFirst`"
+      },
+      {
+        "kind": "http",
+        "name": "POST /wp-json/ci-e2e/v1/expo-survey-fail?nth=0",
+        "note": "only with `failFirst`, in `finally`"
+      }
+    ],
+    "assumes": [
+      "The survey has gone out and is still open."
+    ]
+  },
+  "rate.send": {
+    "calls": [
+      "surveyUrl"
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "TALK_ID"
+      },
+      {
+        "kind": "global",
+        "name": "id, row, useful, stars",
+        "note": "`rate`'s row ID, row and answers"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "POST /wp-json/ci/v1/expo/survey?survey=<id>&sig=<sig>",
+        "note": "`answers.useful` and a rating of the Talk"
+      }
+    ]
+  },
+  "ratings": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "three times in \"faculty2 sees the Talk's average only from three ratings\""
+      }
+    ],
+    "calls": [
+      "api"
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "GET /wp-json/ci/v1/expo/survey/ratings",
+        "note": "as Fay Culty, through `api`"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "f2",
+        "note": "Fay Culty's tab, from the test"
+      }
+    ]
+  },
+  "q": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the staff results test"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "dom",
+        "name": "#expo-survey-questions tr"
+      }
+    ]
+  },
+  "axe": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the first My Expo survey test, in light and dark"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "AXE",
+        "note": "axe-core's `axe.min.js`, read when the file loads"
+      },
+      {
+        "kind": "dom",
+        "name": "main",
+        "note": "what axe-core checks"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "dom",
+        "name": "a script tag",
+        "note": "adds axe-core to the page"
+      }
+    ]
+  },
+  "withQuery": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the My Expo survey tests that open a survey link"
+      }
+    ]
+  },
+  "q~2": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/30-expo-after.spec.js",
+        "note": "the first My Expo survey test"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "dom",
+        "name": "[data-ci-sec=\"expo.survey\"] fieldset.rev-sq",
+        "note": "by its legend"
+      }
+    ]
+  }
+}

@@ -31,6 +31,8 @@ Gathers everything an Event's own page shows: its title, state, date, place, des
 - Called by:
   - `careers-industry-core/inc/reviews/events.php#cic_rev_front`
   - `careers-industry/inc/event-page.php#ci_render_event`
+  - `careers-industry/inc/sections.php#ci_section_files`
+  - `careers-industry/inc/setup.php#ci_meta_description`
 - Reads:
   - post `ci_event`: the Event's title, status and password, and the other Published members of its Series (at most 12 listed)
   - post-meta `_thumbnail_id`: its photo, at size `large`
@@ -52,6 +54,7 @@ Says whether an Event's page should show WordPress's password form instead of th
 - Called by:
   - `careers-industry-core/inc/reviews/events.php#cic_rev_front`
   - `careers-industry/inc/event-page.php#ci_render_event`
+  - `careers-industry/inc/setup.php#ci_meta_description`
 - Reads:
   - cookie `wp-postpass_`: WordPress's password cookie, through `post_password_required`
 - Assumes:
@@ -281,7 +284,8 @@ Once per site, removes what the Webtools calendar, which the site once read its 
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
   - `careers-industry-core/inc/reviews/schema.php#cic_rev_tables`
   - `careers-industry-core/inc/accounts/signups.php#cic_test_event_key`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/careers-industry-core.php#cic_activate`
 - Reads:
   - option `cic_events_v`
   - table `wp_posts`: the ID of every `ci_event`, in any status
@@ -342,7 +346,8 @@ Once per site, gives the Expo's Review Events their new addresses.
   - `careers-industry-core/inc/reviews/schema.php#cic_rev_tables`
   - `careers-industry-core/inc/events.php#cic_ev_tz`
   - `careers-industry-core/inc/events.php#cic_ev_site_bust`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/careers-industry-core.php#cic_activate`
 - Reads:
   - option `cic_events_v`
   - table `wp_cic_rev_events`: id, uid, slug, title and start_ts of every row

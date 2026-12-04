@@ -13,7 +13,7 @@ import Stage from '../../../../../../../components/Stage.astro';
 
 ## What this part is for
 
-This is the last and longest part of [`external.php`](/codebase/careers-industry-core/inc/accounts/external/). It is where the earlier parts are put to work. The Join page, the Sign in page and the account page's Security tab never change an account themselves: their script, `careers-industry/assets/js/account.js`, sends each form to an address of the site's <Term k="rest-api">REST API</Term>, and code here answers.
+This is the last and longest part of [`external.php`](/codebase/careers-industry-core/inc/accounts/external/). It is where the earlier parts are put to work. The Join page, the Sign in page and the account page's Security tab never change an account themselves: their script, [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/), sends each form to an address of the site's <Term k="rest-api">REST API</Term>, and code here answers.
 
 Each address is a **route**. All twelve are added in one <Term k="anonymous-function">anonymous function</Term> at the action `rest_api_init`, with `register_rest_route`. Each route's own code is an anonymous function too, so none of them has an entry of its own: this page goes through them in prose, in the order the file has them. The part ends with a second piece of code, at the action `cic_acct_daily`, that removes old sign-ups.
 
@@ -39,7 +39,7 @@ Read [About external.php](/codebase/careers-industry-core/inc/accounts/external/
 
 ## The emails the routes send
 
-Before the routes, six calls to `cic_email_def`, in `careers-industry-core/inc/emails.php`, add these emails to the list staff can edit under Settings › Email:
+Before the routes, six calls to `cic_email_def`, in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), add these emails to the list staff can edit under Settings › Email:
 
 | Email | Sent when |
 |---|---|
@@ -75,7 +75,7 @@ The routes that start a sign-in or a reset can be called by anyone: their permis
 `/auth/resend`, from the page shown after joining, and from Sign in when it says the email isn't confirmed.
 
 1. `cic_bot_check` with the bucket `resend`, 6 an hour, and no Turnstile. The comment says why Turnstile isn't needed: a resend only ever goes to the address that signed up.
-2. If an external account has the address, its email isn't confirmed yet, and `cic_send_cap` in `careers-industry-core/inc/helpers.php` allows it (3 a day to one address, 150 a day across the site), [`cic_send_verify_email`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_send_verify_email) puts a new link in the mail queue.
+2. If an external account has the address, its email isn't confirmed yet, and `cic_send_cap` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/) allows it (3 a day to one address, 150 a day across the site), [`cic_send_verify_email`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_send_verify_email) puts a new link in the mail queue.
 3. The answer is always 200 with `ok`, whatever happened.
 
 ### Signing in

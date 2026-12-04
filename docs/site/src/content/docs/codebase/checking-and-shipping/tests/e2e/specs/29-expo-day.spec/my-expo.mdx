@@ -1,0 +1,274 @@
+---
+title: My Expo through the routes
+description: The first part of 29-expo-day.spec.js. Its setup and helpers, and the tests of who has a My Expo, the Program's times, choosing items, two students racing for one Workshop Place, clashes, the calendar file, the waitlist moving up, presenters, a Representative's link, the daily task and staff's counts.
+source: tests/e2e/specs/29-expo-day.spec.js
+sidebar:
+  label: My Expo through the routes
+  order: 1
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`29-expo-day.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/). Its <Term k="end-to-end-test">end-to-end tests</Term> call the plugin's <Term k="rest-api">REST API</Term> as each person, the way the Expo's pages do, and check their [My Expo](/domain-words/#my-expo): which [Schedule Entries](/domain-words/#schedule-entry) and [Program Items](/domain-words/#program-item) are on it, and in what state. Most of them are about [Workshop Places](/domain-words/#workshop-place): who gets one, who waits, and who is told when one comes free.
+
+## Where it fits
+
+- The routes are added in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/): `expo/me`, `expo/attend`, `expo/my`, `expo/my.ics`, `expo/program-times` and `expo/choose`. A Representative's `expo/rep` is in [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/). The ones only for people taking part check with [`cic_expo_rest_taking_part`](/codebase/careers-industry-core/inc/expo/rest/#fn-cic_expo_rest_taking_part), and every private answer goes through [`cic_expo_private`](/codebase/careers-industry-core/inc/expo/rest/#fn-cic_expo_private), which sets `Cache-Control: no-store`.
+- Who takes part, and how, is [`cic_expo_who`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_who). The day is built by [`cic_expo_my`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my) and [`cic_expo_my_for`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my_for), its notes by [`cic_expo_my_notes`](/codebase/careers-industry-core/inc/expo/rules/schedule-and-places/#fn-cic_expo_my_notes).
+- Choosing is [`cic_expo_choose`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_choose) and [`cic_expo_unchoose`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_unchoose), on the [choices page](/codebase/careers-industry-core/inc/expo/myexpo/choices/). Who on a waitlist gets a free place is [`cic_expo_promote_next`](/codebase/careers-industry-core/inc/expo/rules/schedule-and-places/#fn-cic_expo_promote_next), used by [`cic_expo_promote_locked`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_promote_locked). The emails go through [`cic_expo_place_mail`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_place_mail).
+- The calendar file is [`cic_expo_day_ics`](/codebase/careers-industry-core/inc/expo/myexpo/calendar-file/#fn-cic_expo_day_ics) and [`cic_expo_my_ics`](/codebase/careers-industry-core/inc/expo/myexpo/calendar-file/#fn-cic_expo_my_ics), sent by [`cic_expo_ics_response`](/codebase/careers-industry-core/inc/expo/myexpo/calendar-file/#fn-cic_expo_ics_response).
+
+## Before reading this
+
+The [overview of this file](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/) lists the seeded Program Items and explains `holder` and `waiting`. The tour [The Illinois Design Expo](/learn/05-features/02-expo/), under "Workshop Places and the waitlist", explains the rules these tests check.
+
+## The tests
+
+### A student who isn’t signed up has no My Expo; signed up, it lists the three Fixed Entries
+
+Before signing up, `student`'s `GET expo/my` answers 403 with `cic_expo_not_taking_part`, and `expo/me` says `taking_part`, `presenter` and `reviewer` are all false with an empty `program`. After `POST expo/attend` (201), `expo/my` answers 200 with `no-store`. Its entries are Check-in, Career fair and Lunch, each `mine: 'fixed'` and Fixed, with no notes and no invitations. "Exhibitor set-up" is not there: it is for Exhibitors only. Now `taking_part` is true.
+
+### Only people taking part see the Program’s times
+
+`student3`, not signed up, gets 403 `cic_expo_not_taking_part` from `GET expo/program-times`. `student` gets 200 with `no-store`. Its keys are the IDs of exactly the four items with a time, not "A talk with no time yet". The Talk is in Room 101 and lasts 45 minutes. The public `GET expo` never holds "Room 101". The times come from [`cic_expo_program_times`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_program_times).
+
+### Choosing a Talk adds it to My Expo; someone not signed up can’t choose
+
+1. `student` chooses the Talk: 200, `status: 'chosen'`, no position, no notes. On My Expo it is `chosen`, not Fixed, with its item, Space and format, and the day reads in time order: Check-in, Career fair, the Talk, Lunch. `expo/me`'s `program` maps the Talk's ID to `chosen`. Choosing it again still says `chosen`.
+2. "A talk with no time yet" is listed last, with no start or end. `DELETE expo/choose` takes it off and answers `{ removed: true }`.
+3. `student3` gets 403 `cic_expo_not_attending`. An item that doesn't exist, 999999, answers 404.
+
+### Two students choose a one-place Workshop at once: one gets the place, the other waits and is promoted
+
+1. `student2` signs up. The helper route `expo-hold` holds the Expo's <Term k="lock">lock</Term> for 3 seconds, and the test waits until it is held. Both students then choose "Cardboard prototyping" together. Both requests wait on the lock and go ahead when it is let go, so they overlap however fast the test machine is.
+2. Both answer 200: one `place`, one `waitlist` at position 1. The test sets `holder` and `waiting` from the answers.
+3. The place holder's "your place in" email and the waiting student's "you’re on the waitlist for" email arrive without the mail queue running: [`cic_expo_choose`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_choose) sends a chooser's own email straight away. The waitlist one says "number 1 on its waitlist".
+4. The waiting student's My Expo and `program` say `waitlist`, position 1.
+5. The holder takes it off. It leaves their day, and the waiting student now has `place`. Their "a place opened up in" email is not sent yet; after [`flushQueue`](#fn-flushQueue) it arrives, naming the Workshop, and the holder gets none. Then `holder` and `waiting` swap.
+
+### A Workshop Place at the same time as another is refused; an overlapping Talk gets a note
+
+The holder of Cardboard (13:00 to 14:00) asks for "Clay modelling" (13:30 to 14:30): 409 `cic_expo_place_clash`, naming Cardboard prototyping, and Clay is not added ([`cic_expo_place_clash`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_place_clash)). The other student holds no place then, so Clay gives them a place with no notes. Their "Lightning talks" (14:00 to 14:30) is `chosen`, with one note: `overlaps`, naming the two entries, and the text "Clay modelling and Lightning talks overlap.". My Expo's `notes` are the same. Two places can't overlap, but anything else only gets a note.
+
+### My Expo downloads as one calendar file with a stable UID for each entry
+
+The holder's `GET expo/my.ics` answers 200, `text/calendar`, as an attachment named `illinois-design-expo-<date>.ics`, with `no-store`. It says `METHOD:PUBLISH`, and has one `BEGIN:VEVENT` for each entry with a time. [`uids`](#fn-uids) reads each event's UID: they must be `expo-<Expo ID>-e<entry ID>@<the site's host>`, one for each timed entry. It has the Workshop's summary and its place, "Room 102, Krannert Center" (with the comma written `\,`, as calendar files need). A second download has the same UIDs, so a calendar program updates its events instead of adding copies. `student3` gets 403.
+
+### Cancelling a sign-up releases the Workshop Place to the waitlist
+
+`student3` signs up and joins Cardboard's waitlist at position 1. The holder cancels their sign-up (`DELETE expo/attend`, 200). `student3` now has the place, and after the mail queue runs gets "a place opened up". The holder's `expo/my` is 403: not taking part any more. [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel) releases their places with [`cic_expo_release_places`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_release_places).
+
+### A presenter takes part and sees what they present
+
+`faculty2` presents the Talk but hasn't signed up. `expo/me` says `taking_part` and `presenter` are true. On My Expo the Talk is `presenting`, and the Fixed Entries are there too. Choosing Clay is refused with `cic_expo_not_attending`: presenting doesn't make someone an [Expo Attendee](/domain-words/#expo-attendee).
+
+### Staff giving a Workshop more places promote its waitlist; making it open turns places and waiting into choices, and a capacity again gives places first come first
+
+1. A new one-place Workshop, "Bookbinding", is made. The `waiting` student takes the place and `student3` waits at 1.
+2. [`cap`](#fn-cap)`(2)` gives it two places. `student3` now has a place at once, but the promoted email is queued, not sent: a staff change can reach many people. After the queue runs it arrives.
+3. `faculty2` signs up and waits at 1. `cap(0)` makes it an open Workshop. All three now have it as `chosen`, with no position.
+4. `cap(1)` gives it a capacity again. The first to choose it, the `waiting` student, has the place; `student3` waits at 1 and `faculty2` at 2, in the order they chose. No email is sent until the queue runs. Then the place holder gets "your place in", and the other two "you’re on the waitlist for", numbers 1 and 2.
+
+The route `expo-item-cap` calls [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save), which handles each of the three changes: more places promote with `cic_expo_promote_locked`, no capacity turns everyone into a plain choice, and a capacity on an open Workshop gives places with [`cic_expo_places_from_choices`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_places_from_choices).
+
+### A free place goes to the next in line who can take it
+
+Two new one-place Workshops at the same time, "Weaving" and "Knotting", are made with [`mk`](#fn-mk). `student3` holds Weaving. `faculty2` holds Knotting and waits for Weaving at 1.
+
+1. `student3` gives Weaving up. `faculty2` is first in line but holds a place at that time, so they are skipped and stay at 1. Weaving's place stays free.
+2. The `waiting` student chooses Weaving. They join the line behind `faculty2` but, able to take it, get the free place straight away (`place`). They get one email about Weaving, the reserved one, even after the queue runs.
+3. They give it up again. `faculty2` still clashes, so the place stays free. Then `faculty2` gives Knotting up, and gets Weaving's place at once, with a promoted email after the queue runs.
+4. Now the `waiting` student holds Knotting and waits for Weaving, and `faculty2` gives Weaving up: the waiting student is skipped for the clash. The helper route `expo-entry` moves Weaving to 11:30. The clash is gone, so they are promoted, and emailed after the queue runs.
+5. Both Workshops are cancelled through `expo-item?cancel=`, because later tests count the Workshops.
+
+The skip is the rule in [`cic_expo_promote_next`](/codebase/careers-industry-core/inc/expo/rules/schedule-and-places/#fn-cic_expo_promote_next). A new time promotes because [`cic_expo_entry_save`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_save) runs `cic_expo_promote_locked` for an item's entry.
+
+### Exhibitor members and a Representative’s link see the Exhibitors’ entries and the table
+
+1. `employer2` registers Acme Labs for a table with one [Representative](/domain-words/#representative), Rita Rep. Pending is enough to take part: their My Expo is "Exhibitor set-up", then Check-in, Career fair and Lunch, all `fixed`, with no notes. A student's My Expo has no "Exhibitor set-up".
+2. `expo-act` confirms the registration and `expo-table` gives it table B7. After the mail queue runs, Rita gets "Illinois Design Expo: your table at …". The test takes her link's `rep=` and `t=` (a 32-character <Term k="token">token</Term>) from the email, undoing `&amp;` or `&#038;`, and keeps it in `repQ`.
+3. `GET expo/rep` with it, signed out, answers 200. The day is the same four entries, with Career fair now `table`, table B7, and one note: "Your table: B7.". Nothing in the answer is an `email`, `token` or `invitations` field.
+4. With `&ics=1` it answers a calendar file of four events. A token with its first character changed answers 403.
+5. `employer2`'s own My Expo has the same table note.
+
+### A person who cancels, signs up again and chooses keeps the new choice when the daily task releases old ones
+
+The `waiting` student cancels their sign-up and signs up again. Bookbinding is gone from their day: cancelling released it. They choose the Talk again. Then the daily task `cic_expo_daily` runs. The Talk is still `chosen`, and `program` holds only it. The daily task's [`cic_expo_release_stale`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_release_stale) releases choices only of people who are not attending now, and this person is.
+
+### Staff see the interest in each item
+
+On the Expo screen as `admin`, Cardboard's row says "1 chose · 1 place of 1 · 0 waiting" and the Talk's says "1 chose". The test's comment hedges on which student it is that still chose the Talk. The counts are [`cic_expo_interest`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_interest) worded by [`cic_expo_interest_text`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_interest_text).
+
+## Functions
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="as" hash="b5193149ca">
+<Summary>Hands back a signed-in tab for one person, making it the first time and reusing it after that.</Summary>
+
+**When it runs.** In most tests of the file, whenever a test acts as someone.
+
+**What goes in / what comes out.** `browser` and `who`, a test account's login. It hands back that person's tab.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="as">
+  <Step lines="1">An <Term k="async-function">async function</Term> with two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Only when the file's `pages` object has no tab for this person yet:</Step>
+  <Step lines="3">opens a new browser window, with its own <Term k="cookie">cookies</Term>, and a tab in it,</Step>
+  <Step lines="4">signs in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login),</Step>
+  <Step lines="5-6">and keeps the tab under the person's login.</Step>
+  <Step lines="7-8">Hands back the kept tab.</Step>
+</Walkthrough>
+
+**If you changed this.** Reusing a tab saves a sign-in per test. It also means a test that moves a person's tab to another page leaves it there for the next test. The file's `test.afterAll` closes every tab's window.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="api" hash="78ab5070cb">
+<Summary>Sends a <Term k="request">request</Term> to one of the plugin's `ci/v1` routes as the tab's signed-in person, and hands back the status, the answer, its <Term k="header">headers</Term> and its text.</Summary>
+
+**When it runs.** In nearly every test of this part, and in a few later ones that check `expo/me`.
+
+**What goes in / what comes out.** `page`, a signed-in tab; `method`; `path`, the part after `/wp-json/ci/v1/`; and `body`, if any. It hands back `{ status, body, headers, text }`. `body` is the answer read as <Term k="json">JSON</Term>, or `null` when it isn't JSON, as for a calendar file, whose words are in `text`.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="api">
+  <Step lines="1">The name and its four arguments.</Step>
+  <Step lines="2">Reads the REST <Term k="nonce">nonce</Term> with [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).</Step>
+  <Step lines="3">Sends the request from the tab's cookies, with the nonce in `X-WP-Nonce`.</Step>
+  <Step lines="4">Reads the answer as text first, so it can be kept whatever it is.</Step>
+  <Step lines="5-10">Tries to read that text as JSON, and keeps `null` if it can't.</Step>
+  <Step lines="11">Hands back the four parts.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading the answer as text first lets one helper serve both the JSON routes and the calendar file, whose words aren't JSON. If it read JSON only, the calendar test would get `null` and nothing to check.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). A smaller version is in [`28-expo-program.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/#fn-api).
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="my" hash="431d0dac59">
+<Summary>Reads a person's My Expo: `GET expo/my`'s answer.</Summary>
+
+**When it runs.** In most tests of this part, after each change, to see the person's day.
+
+**What goes in / what comes out.** `page`, a signed-in tab. It hands back the answer: `entries`, `notes` and `invitations`.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="my">
+  <Step lines="1">Calls [`api`](#fn-api) and keeps `body`.</Step>
+</Walkthrough>
+
+**If you changed this.** For someone not taking part, the body is a 403 error with no `entries`, so the tests use `api` directly when they expect that.
+
+**Related.** Calls [`api`](#fn-api). The answer is built by [`cic_expo_my`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my) and [`cic_expo_my_invitations`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my_invitations).
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="entry" hash="e42b1d2b2c">
+<Summary>Finds one entry of a My Expo answer by its title.</Summary>
+
+**When it runs.** With almost every call of [`my`](#fn-my), and on a Representative's day.
+
+**What goes in / what comes out.** `m`, a My Expo answer, and `title`. It hands back the first entry with that title, or `undefined` when there is none, which the tests use to check that something left the day.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="entry">
+  <Step lines="1">Searches `m.entries` for the title.</Step>
+</Walkthrough>
+
+**If you changed this.** Titles must be unique on one day for this to find the right one. The seeded ones are.
+
+**Related.** Used with [`my`](#fn-my).
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="flushQueue" hash="2ae8a595f3">
+<Summary>Runs the plugin's mail queue now, so the emails waiting in it are sent.</Summary>
+
+**When it runs.** In `test.beforeAll`, and before waiting for every queued email: a promoted place, a staff capacity change, a Representative's link.
+
+**What goes in / what comes out.** `request`. It hands back what [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron) does.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="flushQueue">
+  <Step lines="1">Runs the <Term k="cron">cron</Term> task `cic_acct_mailq`, which sends the queued emails with [`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run).</Step>
+</Walkthrough>
+
+**If you changed this.** Several tests check that an email is not sent before the queue runs, then that it is after. Those checks need this to be the only thing that sends the queue.
+
+**Related.** Calls [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron). The same helper is in [`28-expo-program.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/#fn-flushQueue).
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="item" hash="9c9d3703b9">
+<Summary>Makes a Published Program Item through the test site's `expo-item` route, and hands back its IDs.</Summary>
+
+**When it runs.** Five times in `test.beforeAll`.
+
+**What goes in / what comes out.** `q`, the item's fields: `format`, `title`, and when wanted `capacity`, `start`, `end`, `space` and `presenter`. It hands back `{ id, entry }`, the item's and its Schedule Entry's IDs.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="item">
+  <Step lines="1">An async function kept in a `const` inside `test.beforeAll`.</Step>
+  <Step lines="2">Posts to `expo-item` with the fields written as a query.</Step>
+  <Step lines="3">The route must answer with success. If it doesn't, the route's own words are shown as the failure's message.</Step>
+  <Step lines="4">Hands back the answer as JSON.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every later test finds the items through `IT`, so a seed that failed would stop the whole file here, with the route's message.
+
+**Related.** The route is on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/). [`mk`](#fn-mk) and a test of its own do the same later.
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="uids" hash="d558cbd4a4">
+<Summary>Reads every UID line out of a calendar file.</Summary>
+
+**When it runs.** Three times in "My Expo downloads as one calendar file…".
+
+**What goes in / what comes out.** `t`, the file's text. It hands back the list of UIDs, in the file's order.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="uids">
+  <Step lines="1">A <Term k="regular-expression">regular expression</Term> finds each line that starts `UID:` and ends with the carriage return calendar files put before each line break (`\r`), and keeps the part between.</Step>
+</Walkthrough>
+
+**If you changed this.** The pattern needs the `\r`: if the plugin ever ended the file's lines with a plain line break, it would find no UIDs and the test would fail, even with the right UIDs in the file.
+
+**Related.** The lines are written by [`cic_expo_my_ics`](/codebase/careers-industry-core/inc/expo/myexpo/calendar-file/#fn-cic_expo_my_ics).
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="cap" hash="c931d94dc6">
+<Summary>Changes Bookbinding's capacity through the test site's `expo-item-cap` route, as staff do on its form.</Summary>
+
+**When it runs.** Three times in the capacity test: `cap(2)`, `cap(0)` and `cap(1)`.
+
+**What goes in / what comes out.** `n`, the new capacity; 0 makes it an open Workshop. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="cap">
+  <Step lines="1">An async function kept in a `const` inside the test.</Step>
+  <Step lines="2">Posts to `expo-item-cap` with Bookbinding's ID and the capacity.</Step>
+  <Step lines="3">The route must answer with success, or the test fails with its words.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The route runs the same function as staff's form, [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save), so the test checks the real moves of places and the waitlist.
+
+**Related.** The route is on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/).
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="mk" hash="d8b3310214">
+<Summary>Makes a one-place Workshop with a time and a Space, and hands back its IDs.</Summary>
+
+**When it runs.** Twice in "a free place goes to the next in line…": Weaving and Knotting.
+
+**What goes in / what comes out.** `title`, `start`, `end` and `space`. It hands back `{ id, entry }`.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="mk">
+  <Step lines="1">An async function kept in a `const` inside the test.</Step>
+  <Step lines="2">Posts to `expo-item` as a Workshop with a capacity of 1.</Step>
+  <Step lines="3">The route must answer with success, or the test fails with its words.</Step>
+  <Step lines="4">Hands back the answer as JSON.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** One place each is what makes the skip visible: a second place would let both people in.
+
+**Related.** The same as [`item`](#fn-item), with the format and capacity fixed.
+</Function>

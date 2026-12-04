@@ -37,6 +37,87 @@ Pages for the theme's files are being written a feature at a time. These are rea
 - [`assets/js/sections/expo.js`](/codebase/careers-industry/assets/js/sections/expo/): the Expo landing page's own sections.
 - [`assets/js/sections/expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/): the live parts of the Expo's pages, from Table Registration to the Expo Survey.
 
+These are ready for the theme's own start files and its PHP, from loading the theme to drawing each page and converting pages to blocks:
+
+- [`style.css`](/codebase/careers-industry/style/): the theme's name card, which WordPress reads for its name and version.
+- [`functions.php`](/codebase/careers-industry/functions/): the start file, which loads every PHP file in `inc/` in a fixed order.
+- [`README.md`](/codebase/careers-industry/readme/): the theme's own guide for staff and developers.
+- [The inc folder](/codebase/careers-industry/inc/): what each file in `inc/` does and how they work together to draw one page. Start here for the theme's PHP.
+- [`inc/setup.php`](/codebase/careers-industry/inc/setup/): the styles, fonts and scripts, the facts handed to the site's script, light or dark mode, and the page's description for search engines.
+- [`inc/pages.php`](/codebase/careers-industry/inc/pages/): every page the site needs, their addresses, and making them when the theme is turned on or updated.
+- [`inc/chrome.php`](/codebase/careers-industry/inc/chrome/): the site's header and footer as HTML.
+- [`inc/menus.php`](/codebase/careers-industry/inc/menus/): the header, footer and Expo menus staff edit in Appearance › Menus.
+- [`inc/parts.php`](/codebase/careers-industry/inc/parts/): the header and footer as template parts staff edit in the Site Editor.
+- [`inc/blocks.php`](/codebase/careers-industry/inc/blocks/): the theme's own blocks, including the Page content block that decides how each kind of page is drawn.
+- [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/): the site's design system in the block editor.
+- [`inc/sections.php`](/codebase/careers-industry/inc/sections/): the section blocks the site's pages are made of, in seven pages.
+- [`inc/section-patterns.php`](/codebase/careers-industry/inc/section-patterns/): a ready-made pattern for each section, offered in the editor.
+- [`inc/snippet.php`](/codebase/careers-industry/inc/snippet/): the Search snippet, the one line search results and link previews show for a page.
+- [`inc/site-text.php`](/codebase/careers-industry/inc/site-text-php/): the wording staff can change, cleaning it, and the Site messages screen.
+- [`inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/): the list of every piece of wording, with its default, and the wording each section uses.
+- [`inc/shared-text.php`](/codebase/careers-industry/inc/shared-text/): wording one page owns and other pages show.
+- [`inc/guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/): the Portfolio guide's example pages as layout data, and the guide's history.
+- [`inc/guide-layout.md`](/codebase/careers-industry/inc/guide-layout-md/): the description of that layout data, for developers.
+- [`inc/snapshot.php`](/codebase/careers-industry/inc/snapshot/): page snapshots, so the server can print a page's real content before the script runs.
+- [`inc/pathway-page.php`](/codebase/careers-industry/inc/pathway-page/): how a [Pathway](/domain-words/#pathway)'s or an [Industry](/domain-words/#industry)'s own page is drawn.
+- [`inc/convert.php`](/codebase/careers-industry/inc/convert/): the page converter's core, which turns a page made of sections into ordinary blocks.
+- [`inc/convert-sections.php`](/codebase/careers-industry/inc/convert-sections/): the converter's generators for sections that are only wording and layout.
+- [`inc/convert-features.php`](/codebase/careers-industry/inc/convert-features/): the converter's generators for sections with a live part, like the job board.
+- [`inc/convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/): the converter's generators for the sections that were animated or drawn.
+- [`inc/convert-admin.php`](/codebase/careers-industry/inc/convert-admin/): the Appearance › Convert pages screen.
+- [`inc/updater.php`](/codebase/careers-industry/inc/updater/): the theme's copy of the updater, used when the Core plugin is off.
+
+These are ready for the theme's JavaScript, from the main script to the block editor's tools and each page's sections:
+
+- [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/): the main script. It draws the site's own pages and their sections, brings pages built from blocks to life, and answers what visitors press, type and send.
+- [`assets/js/account.js`](/codebase/careers-industry/assets/js/account/): the Sign In, Create an Account and Your Account pages, with every tab of the account page.
+- [`assets/js/interests.js`](/codebase/careers-industry/assets/js/interests/): the tick boxes three pages share to show and change a student's [Career Interests](/domain-words/#career-interests).
+- [`assets/js/guides.js`](/codebase/careers-industry/assets/js/guides/): the resume guide and the portfolio guide, with their example documents, steps and drawings.
+- [`assets/js/qr.js`](/codebase/careers-industry/assets/js/qr/): the QR code maker, for two-step verification and the portfolio guide's QR blocks.
+- [`assets/js/editor.js`](/codebase/careers-industry/assets/js/editor/): the block editor's script, which draws each section with the site's own code so staff can edit its wording in place.
+- [`assets/js/guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/): the portfolio guide's layout editor, a full-screen window in the block editor.
+- [`assets/js/block-options.js`](/codebase/careers-industry/assets/js/block-options/): the extra settings the block editor gives every block, like Reveal on scroll and Show to.
+- [`assets/js/field-editor.js`](/codebase/careers-industry/assets/js/field-editor/): the form fields the block editor's side panel builds from the shape of a piece of wording.
+- [The sections folder](/codebase/careers-industry/assets/js/sections/): what each file in `assets/js/sections/` draws and which page loads it. Start here for the sections.
+- [`assets/js/sections/home.js`](/codebase/careers-industry/assets/js/sections/home/): the Home page's sections and the search box under its heading.
+- [`assets/js/sections/pathways.js`](/codebase/careers-industry/assets/js/sections/pathways/): the Pathways page's sections and the tick boxes for Career Interests.
+- [`assets/js/sections/jobs.js`](/codebase/careers-industry/assets/js/sections/jobs/): the Open roles page's sections, with the job board.
+- [`assets/js/sections/credit.js`](/codebase/careers-industry/assets/js/sections/credit/): the Internship credit page's sections.
+- [`assets/js/sections/advising.js`](/codebase/careers-industry/assets/js/sections/advising/): the Career advising page's sections, with picking a time and the request form.
+- [`assets/js/sections/portfolio.js`](/codebase/careers-industry/assets/js/sections/portfolio/): the Portfolio page's sections, with the portfolio guide and student portfolios.
+- [`assets/js/sections/resume.js`](/codebase/careers-industry/assets/js/sections/resume/): the Resume page's sections, with the resume guide.
+- [`assets/js/sections/employers.js`](/codebase/careers-industry/assets/js/sections/employers/): the Employers page's sections.
+- [`assets/js/sections/community.js`](/codebase/careers-industry/assets/js/sections/community/): the Community page's sections.
+- [`assets/js/sections/partners.js`](/codebase/careers-industry/assets/js/sections/partners/): the Partner with us page's sections and the Partnership levels.
+- [`assets/js/sections/alumni.js`](/codebase/careers-industry/assets/js/sections/alumni/): the Alumni page's sections and the cards of alumni who show their profile.
+- [`assets/js/sections/contact.js`](/codebase/careers-industry/assets/js/sections/contact/): the Contact page's sections, with the inquiry form and the meeting booker.
+
+These are ready for the theme's settings, styles, fonts, pictures and data:
+
+- [`theme.json`](/codebase/careers-industry/theme/): the colors, fonts, sizes and spacings staff may choose in the editor, the page's widths, and the header and footer parts.
+- [`assets/css/tokens.css`](/codebase/careers-industry/assets/css/tokens/): the design tokens, one list of named colors, sizes, spacings, shadows and fonts that every stylesheet reads.
+- [`assets/css/fonts.css`](/codebase/careers-industry/assets/css/fonts/): where the heading font's files are, and which weights and styles each one holds.
+- [`assets/css/site.css`](/codebase/careers-industry/assets/css/site/): the main stylesheet, from the header, buttons and dark mode to each page's own sections, in nine parts.
+- [`assets/css/blocks.css`](/codebase/careers-industry/assets/css/blocks/): how WordPress's own blocks look on this site, and the block styles staff pick in the editor.
+- [`assets/css/wp.css`](/codebase/careers-industry/assets/css/wp/): small styles for running inside WordPress and for the pieces drawn from live data.
+- [`assets/css/account.css`](/codebase/careers-industry/assets/css/account/): the sign-in button, the account menu, and the Sign In, Create an Account and Your Account pages.
+- [`assets/css/guide.css`](/codebase/careers-industry/assets/css/guide/): the resume guide and the portfolio guide.
+- [`assets/css/editor.css`](/codebase/careers-industry/assets/css/editor/): the editor style WordPress adds to the block editor's writing area.
+- [`assets/css/editor-canvas.css`](/codebase/careers-industry/assets/css/editor-canvas/): what the block editor's writing area adds on top of the site's own styles.
+- [`assets/css/editor-panel.css`](/codebase/careers-industry/assets/css/editor-panel/): the theme's own controls around the block editor's page, like the Wording panel and the resume guide window.
+- [The fonts folder](/codebase/careers-industry/assets/fonts/): the two fonts, Fraunces and Inter Tight, with their licenses, [`Fraunces-OFL.txt`](/codebase/careers-industry/assets/fonts/fraunces-ofl/) and [`InterTight-OFL.txt`](/codebase/careers-industry/assets/fonts/intertight-ofl/).
+- [The Event pictures](/codebase/careers-industry/assets/img/events/): the drawing an Event's page shows when it has no photo, one for each Event Type.
+- [`assets/lockup-inner.svg`](/codebase/careers-industry/assets/lockup-inner/): the shapes of the logo and name together.
+- [`assets/patterns/placeholder.svg`](/codebase/careers-industry/assets/patterns/placeholder/): the stand-in photo in the block patterns and converted pages.
+- [The data folder](/codebase/careers-industry/assets/data/): the Portfolio guide's example wording, [`pg-examples.json`](/codebase/careers-industry/assets/data/pg-examples/), and the default layouts of its examples: [`pg-layout-id.json`](/codebase/careers-industry/assets/data/pg-layout-id/), [`pg-layout-gd.json`](/codebase/careers-industry/assets/data/pg-layout-gd/), [`pg-layout-cmf.json`](/codebase/careers-industry/assets/data/pg-layout-cmf/), [`pg-layout-mkt.json`](/codebase/careers-industry/assets/data/pg-layout-mkt/), [`pg-layout-svc.json`](/codebase/careers-industry/assets/data/pg-layout-svc/) and [`pg-layout-uiux.json`](/codebase/careers-industry/assets/data/pg-layout-uiux/).
+- [`screenshot.png`](/codebase/careers-industry/screenshot/): the theme's preview picture under Appearance › Themes.
+
+These are ready for the templates, the template parts and the block patterns:
+
+- [The templates folder](/codebase/careers-industry/templates/): which kind of page WordPress draws with each template, and why all six hold the same three blocks. Each has its own page: [`404.html`](/codebase/careers-industry/templates/404/), [`archive.html`](/codebase/careers-industry/templates/archive/), [`front-page.html`](/codebase/careers-industry/templates/front-page/), [`index.html`](/codebase/careers-industry/templates/index-html/), [`page.html`](/codebase/careers-industry/templates/page/) and [`single.html`](/codebase/careers-industry/templates/single/).
+- [The parts folder](/codebase/careers-industry/parts/): the header and footer as template parts, [`header.html`](/codebase/careers-industry/parts/header/) and [`footer.html`](/codebase/careers-industry/parts/footer/).
+- [The patterns folder](/codebase/careers-industry/patterns/): what each block pattern lays out, how WordPress finds them, and the script that writes them. Whole pages: [`page-basic.php`](/codebase/careers-industry/patterns/page-basic/), [`page-landing.php`](/codebase/careers-industry/patterns/page-landing/) and [`page-expo.php`](/codebase/careers-industry/patterns/page-expo/). Sections: [`page-heading.php`](/codebase/careers-industry/patterns/page-heading/), [`split-section.php`](/codebase/careers-industry/patterns/split-section/), [`text-with-buttons.php`](/codebase/careers-industry/patterns/text-with-buttons/), [`cards.php`](/codebase/careers-industry/patterns/cards/), [`tiles.php`](/codebase/careers-industry/patterns/tiles/), [`facts.php`](/codebase/careers-industry/patterns/facts/), [`steps.php`](/codebase/careers-industry/patterns/steps/), [`rows.php`](/codebase/careers-industry/patterns/rows/), [`faq.php`](/codebase/careers-industry/patterns/faq/), [`callout.php`](/codebase/careers-industry/patterns/callout/), [`promo.php`](/codebase/careers-industry/patterns/promo/), [`tiers.php`](/codebase/careers-industry/patterns/tiers/), [`navy-band.php`](/codebase/careers-industry/patterns/navy-band/), [`image-and-text.php`](/codebase/careers-industry/patterns/image-and-text/), [`wide-image.php`](/codebase/careers-industry/patterns/wide-image/), [`photo-hero.php`](/codebase/careers-industry/patterns/photo-hero/), [`photo-strip.php`](/codebase/careers-industry/patterns/photo-strip/), [`photo-figures.php`](/codebase/careers-industry/patterns/photo-figures/) and [`recap.php`](/codebase/careers-industry/patterns/recap/).
+
 The sidebar lists every page that exists, under Theme.
 
 ## Before reading this

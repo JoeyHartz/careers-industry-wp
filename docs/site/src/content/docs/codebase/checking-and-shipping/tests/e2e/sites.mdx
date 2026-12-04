@@ -1,0 +1,177 @@
+---
+title: sites.sh
+description: Starts, tests, logs and stops end-to-end test sites, one per shard, side by side when more than one shard is named. The End-to-end suite workflow runs it with one shard per job.
+source: tests/e2e/sites.sh
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="shell">shell</Term> script runs the <Term k="end-to-end-test">end-to-end</Term> suite shard by shard, each shard on a test site of its own. You give it a <Term k="command">command</Term> and one or more shard numbers:
+
+- `bash tests/e2e/sites.sh start 1 2` starts a site for each shard and sets it up.
+- `bash tests/e2e/sites.sh test 1 2` runs each shard's specs on its own site, all at once, and fails if any shard failed.
+- `bash tests/e2e/sites.sh logs 1 2` saves each site's web <Term k="server">server</Term> log and <Term k="php">PHP</Term> debug log.
+- `bash tests/e2e/sites.sh stop 1 2` stops the sites and deletes their data.
+
+Give the same shards in the same order each time: the order decides which site each shard gets. The first shard named gets the usual site, the <Term k="docker">Docker</Term> Compose project `ci-e2e` at `http://localhost:8888`. The second gets `ci-e2e-2` at port 8889, and so on.
+
+The <Term k="comment">comment</Term> at the top says why the End-to-end suite workflow names one shard per job. Two sites on one of GitHub's two-processor <Term k="runner">runners</Term> ran up to twice as slow on the newest <Term k="wordpress">WordPress</Term>, and tests failed on timing. A computer with more processors can take several.
+
+## Where it fits
+
+<Flow title="One shard's job in the End-to-end suite workflow">
+  <Stage label="start" who="server">`sites.sh start 2` gives shard 2 the first site, runs `docker compose up` for it, then [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) to install a fresh WordPress with the <Term k="theme">theme</Term>, <Term k="plugin">plugin</Term> and test people.</Stage>
+  <Stage label="test" who="server">`sites.sh test 2` asks [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) for shard 2's specs and runs <Term k="playwright">Playwright</Term> on them, against that site.</Stage>
+  <Stage label="logs" who="server">Only if a step failed: `sites.sh logs 2` saves `wordpress-2.log` and `debug-2.log`, which the workflow uploads with the reports.</Stage>
+</Flow>
+
+- [`e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/#fn-jobs-shards) runs `start`, then `test`, then `logs` after a failure. It never runs `stop`: the runner is thrown away after the job.
+- [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) describes a site. [`site.js`](/codebase/checking-and-shipping/tests/e2e/site/) turns the port into the tests' address and results <Term k="folder">folders</Term>.
+- On your computer, `npm run e2e:start` and `npm run e2e` do the same for one site, without shards.
+
+## Before reading this
+
+The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains shards and the test site. [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) is a shorter shell script to start with.
+
+Two shell ideas this file uses. An <Term k="environment-variable">environment variable</Term> is a named setting a program hands to every program it starts, so `docker compose`, `setup.sh` and Playwright all see the same `E2E_PORT`. A command run in the background, with `&` after it, lets the script carry on at once while it runs; each one is a separate <Term k="process">process</Term>.
+
+## What runs when the file loads
+
+1. `set -euo pipefail` stops the script at the first command that fails, at a <Term k="variable">variable</Term> that was never set, and when any part of a chain joined with `|` fails.
+2. It moves to the top of the <Term k="repository">repository</Term>, so every <Term k="path">path</Term> below starts from there.
+3. `CMD` is the first word. With fewer than two words, it prints how to use it and ends with <Term k="exit-code">exit code</Term> 2. `shift` drops the first word, so what is left is the list of shards.
+4. It clears `E2E_URL`, so each site's address comes from its port.
+5. `COMPOSE` is the start of every Docker Compose command: `docker compose -f tests/e2e/docker-compose.yml`.
+6. It defines the six <Term k="function">functions</Term> below.
+7. The `case` at the bottom runs the command:
+   - `start`: first, one site after another, [`site`](#fn-site) and `docker compose up -d --wait`, which starts the containers and waits until they are ready. One at a time because they share the images, and the first one downloads them. Then [`each`](#fn-each) runs [`setup`](#fn-setup) on every site at once.
+   - `test`: `each` runs [`specs`](#fn-specs).
+   - `logs`: `each` runs [`logs`](#fn-logs).
+   - `stop`: `each` runs [`down`](#fn-down).
+   - Anything else: how to use it, and exit code 2.
+
+## Functions
+
+<Function file="tests/e2e/sites.sh" name="site" hash="67e46a6183">
+<Summary>Points the commands after it at the site of the k-th shard named, counting from 0, by setting its port and its Docker Compose project name.</Summary>
+
+**When it runs.** In the `start` loop before each `docker compose up`, and in [`each`](#fn-each) before each shard's function.
+
+**What goes in / what comes out.** `k`, the shard's place in the list, from 0. It hands back nothing. It sets `E2E_PORT` and `COMPOSE_PROJECT_NAME`.
+
+<Walkthrough file="tests/e2e/sites.sh" name="site">
+  <Step lines="1">The function's name. A shell function's <Term k="argument">arguments</Term> have no names: the first is `$1`.</Step>
+  <Step lines="2">The port: 8888 plus `k`. `export` hands it to every command started after it.</Step>
+  <Step lines="3">The project name: `ci-e2e` for the first, then `ci-e2e-2`, `ci-e2e-3` and so on. Docker Compose names each site's containers and data after it, so two sites never share them.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The first site must stay `ci-e2e` at 8888, because that is the site `npm run e2e:start` makes and the one the defaults in `docker-compose.yml`, `setup.sh` and `site.js` describe. Its callers always run it inside `( … )`, a subshell, so the variables reach only that one site's commands.
+
+**Related.** Called by [`each`](#fn-each) and the `start` loop.
+</Function>
+
+<Function file="tests/e2e/sites.sh" name="each" hash="25cf8978b8">
+<Summary>Runs one of the file's functions for every shard at once, each on its own site, marks each line of output with its shard, and fails if any of them failed.</Summary>
+
+**When it runs.** From the `case` at the bottom: `start` hands it `setup`, `test` hands it `specs`, `logs` hands it `logs`, and `stop` hands it `down`.
+
+**What goes in / what comes out.** The name of a function, then the shard numbers. It prints every line those functions print, each starting `[shard <n>] `, and hands back 0 when all of them succeeded and 1 when any failed.
+
+<Walkthrough file="tests/e2e/sites.sh" name="each">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Its own variables: `fn` is the function to run, `pids` will list the background processes, `k` counts the shards from 0, and `rc` is the result, 0 so far.</Step>
+  <Step lines="3">`shift` drops the function's name, leaving the shard numbers.</Step>
+  <Step lines="4">For each shard:</Step>
+  <Step lines="5">In a subshell in the background: point at this shard's site with [`site`](#fn-site), run the function with the shard's number, and pass every line it prints, errors included, through `sed`, which adds `[shard <n>] ` at the start. `sed -u` passes each line on at once rather than saving them up. `set -o pipefail` makes the subshell fail when the function fails, not only when `sed` does.</Step>
+  <Step lines="6">`$!` is the number of the process it has started. It is added to `pids`.</Step>
+  <Step lines="7-8">The next shard gets the next site.</Step>
+  <Step lines="9">Waits for each process in turn. Any that failed sets `rc` to 1, but the others are still waited for, so one shard's failure never cuts another short.</Step>
+  <Step lines="10-11">Hands back `rc`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every command but the first half of `start` goes through it. Without the marks, the output of two shards would be mixed with no way to tell them apart. Without waiting for every process, the job could end while a shard was still running.
+
+**Related.** Calls [`site`](#fn-site), and whichever of [`setup`](#fn-setup), [`specs`](#fn-specs), [`logs`](#fn-logs) and [`down`](#fn-down) it is given.
+</Function>
+
+<Function file="tests/e2e/sites.sh" name="setup" hash="92d04bbd43">
+<Summary>Sets up one site with [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/): a fresh WordPress with the theme, plugin and test people.</Summary>
+
+**When it runs.** On `sites.sh start`, through [`each`](#fn-each), once the site's containers are up.
+
+**What goes in / what comes out.** The shard number, which it doesn't use. It prints what `setup.sh` prints.
+
+<Walkthrough file="tests/e2e/sites.sh" name="setup">
+  <Step lines="1">Runs `tests/e2e/setup.sh`. It finds its site through `COMPOSE_PROJECT_NAME` and `E2E_PORT`, which [`site`](#fn-site) set.</Step>
+</Walkthrough>
+
+**If you changed this.** All the setup is in `setup.sh`, so this one line rarely changes.
+
+**Related.** Run by [`each`](#fn-each).
+</Function>
+
+<Function file="tests/e2e/sites.sh" name="specs" hash="b270545bca">
+<Summary>Runs one shard's specs with Playwright, against that shard's site.</Summary>
+
+**When it runs.** On `sites.sh test`, through [`each`](#fn-each). The End-to-end suite workflow's step "Run this shard's tests" runs that command.
+
+**What goes in / what comes out.** The shard number. It prints the list of specs, then Playwright's report, and fails if a test failed.
+
+<Walkthrough file="tests/e2e/sites.sh" name="specs">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">`local` keeps `list` inside this function.</Step>
+  <Step lines="3">Asks [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) for this shard's spec names, and `tr` turns the line breaks into spaces. If `shard.sh` fails, `set -e` stops the function here.</Step>
+  <Step lines="4">Prints "Specs:" and the list.</Step>
+  <Step lines="5">A note for ShellCheck, a tool that reviews shell scripts: the missing quotes on the next line are on purpose.</Step>
+  <Step lines="6">Runs Playwright with [`playwright.config.js`](/codebase/checking-and-shipping/tests/e2e/playwrightconfig/) and the names, unquoted so each name is a separate word. Playwright runs only the spec files whose paths match those names. `E2E_PORT` reaches it, so [`site.js`](/codebase/checking-and-shipping/tests/e2e/site/) gives it this shard's address and folders.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An empty list would make Playwright run every spec; the checks in `shard.sh` make it fail first. In <Term k="ci">CI</Term> the results and report go to `e2e-results` and `e2e-report`, because each job has one site at port 8888.
+
+**Related.** Run by [`each`](#fn-each). Uses [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/).
+</Function>
+
+<Function file="tests/e2e/sites.sh" name="logs" hash="9f6a937e14">
+<Summary>Saves one site's web server log and PHP debug log to files at the top of the repository.</Summary>
+
+**When it runs.** On `sites.sh logs`, through [`each`](#fn-each). The End-to-end suite workflow runs that only when a step of the job failed.
+
+**What goes in / what comes out.** The shard number. It writes `wordpress-<shard>.log` and `debug-<shard>.log`, and never fails.
+
+<Walkthrough file="tests/e2e/sites.sh" name="logs">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">`docker compose logs wordpress` prints everything the WordPress container wrote: the web server's log of every <Term k="request">request</Term>, and its errors. It goes to `wordpress-<shard>.log`. `|| true` means a failure here doesn't fail the function.</Step>
+  <Step lines="3">Runs `cat` inside the WordPress container to print `wp-content/debug.log`, and saves it as `debug-<shard>.log`. A missing log leaves an empty file.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The workflow uploads `wordpress-*.log` and `debug-*.log` after a failure. A new file name must match those patterns, or it is lost with the runner.
+
+**Related.** Run by [`each`](#fn-each).
+</Function>
+
+<Function file="tests/e2e/sites.sh" name="down" hash="9c5257a577">
+<Summary>Stops one site and deletes its data.</Summary>
+
+**When it runs.** On `sites.sh stop`, through [`each`](#fn-each). No workflow runs it.
+
+**What goes in / what comes out.** The shard number, which it doesn't use. It hands back Docker Compose's result.
+
+<Walkthrough file="tests/e2e/sites.sh" name="down">
+  <Step lines="1">`docker compose down -v` stops and removes the site's containers, and `-v` removes its `wp` volume too: the saved copy of WordPress's files. The <Term k="database">database</Term> is kept in memory only, so it goes with its container.</Step>
+</Walkthrough>
+
+**If you changed this.** Without `-v`, the next `start` would find the old WordPress files. `setup.sh` resets the database either way.
+
+**Related.** Run by [`each`](#fn-each). `npm run e2e:stop` does the same for the usual site.
+</Function>

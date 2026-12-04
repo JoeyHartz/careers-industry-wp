@@ -65,7 +65,7 @@ Read [signing up](/codebase/careers-industry-core/inc/reviews/reviewers/signing-
 
 What the card leaves out matters as much: no email address, no account ID, no <Term k="token">token</Term>. A Reviewer's email address never reaches a student's page.
 
-**If you changed this.** Every card on every Review Event's page would change, and so would a Reviewer's own view. Adding the email here would show every Reviewer's address to every signed-in visitor who may see them. `dev/checks.php` checks that `cic_rev_viewer_data` hands this function the booked Slots it already read.
+**If you changed this.** Every card on every Review Event's page would change, and so would a Reviewer's own view. Adding the email here would show every Reviewer's address to every signed-in visitor who may see them. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that `cic_rev_viewer_data` hands this function the booked Slots it already read.
 
 **Related.** Uses [`cic_rev_open`](#fn-cic_rev_open). Called by [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) and [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view).
 </Function>

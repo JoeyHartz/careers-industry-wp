@@ -58,7 +58,7 @@ Everything else is a function, run when other code calls it.
 <Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_status_label" hash="7e9f8188e3">
 <Summary>A pitch's status in the words people read: "Waiting for staff", "Changes asked for", "Approved" or "Declined".</Summary>
 
-**When it runs.** On staff's Pitches screen ([`cic_expo_admin_pitches`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_pitches)), in the Expo's report ([`cic_expo_report_pitch_label`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_report_pitch_label)), and in a person's data export (`cic_priv_groups` in `inc/privacy.php`).
+**When it runs.** On staff's Pitches screen ([`cic_expo_admin_pitches`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_pitches)), in the Expo's report ([`cic_expo_report_pitch_label`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_report_pitch_label)), and in a person's data export (`cic_priv_groups` in [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/)).
 
 **What goes in / what comes out.** The status. It hands back the label.
 
@@ -140,7 +140,7 @@ Everything else is a function, run when other code calls it.
   <Step lines="1-3">It counts the statuses that are `submitted` or `changes`. Fewer than 5: room. Decided pitches don't count, so a person can pitch again once staff answer.</Step>
 </Walkthrough>
 
-**If you changed this.** The limit would change. `dev/checks.php` <Term k="test">tests</Term> it with no pitches, with four waiting among decided ones (room), and with five or six waiting (no room).
+**If you changed this.** The limit would change. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> it with no pitches, with four waiting among decided ones (room), and with five or six waiting (no room).
 
 **Related.** Called by [`cic_expo_pitch_full`](#fn-cic_expo_pitch_full).
 </Function>

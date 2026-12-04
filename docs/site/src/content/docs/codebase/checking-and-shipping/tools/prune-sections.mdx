@@ -1,0 +1,269 @@
+---
+title: prune-sections.js
+description: The tool that finds variables a section's drawing function sets up but never uses, in site.js and the section files, and removes them, or with --check fails if any are left.
+source: tools/prune-sections.js
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+Each section of the site's pages is drawn by a <Term k="function">function</Term> handed to `SECTION('page.id', 'Title', function () { … })`, in [`site.js`](/codebase/careers-industry/assets/js/site/) or one of the [section files](/codebase/careers-industry/assets/js/sections/). This page calls such a function a renderer. A renderer builds its <Term k="html">HTML</Term> in <Term k="variable">variables</Term>, then hands back the result.
+
+Over time, many renderers came to build variables they never used. The tool's top <Term k="comment">comment</Term> gives the example: each credit section built the facts, the checks, the steps and the questions, then handed back only one of them. Every unused variable costs download size, and work each time the section is drawn.
+
+This tool finds those variables and removes them, with the lines that do nothing but fill them. It is careful: when removing a line could also remove something else the line does, it keeps it. With `--check`, it changes nothing and fails if it would remove anything.
+
+## Where it fits
+
+<Flow title="An unused variable creeps back">
+  <Stage label="Edit" who="theme">A developer copies a renderer to make a new section and leaves in `var steps = '<ol>' + … + '</ol>';`, which the new one never uses.</Stage>
+  <Stage label="Check" who="server">On their <Term k="pull-request">pull request</Term>, the Checks workflow's step "Section renderers have no unused locals" runs `node tools/prune-sections.js --check`. It lists the file and `steps`, with the lines that fill it, and fails.</Stage>
+  <Stage label="Prune" who="server">The developer runs `node tools/prune-sections.js`, which removes `steps` and those lines from the file and lists what it removed. They read the list, then save the change.</Stage>
+</Flow>
+
+- **Reads and edits**: [`careers-industry/assets/js/site.js`](/codebase/careers-industry/assets/js/site/) and every `.js` file in [`careers-industry/assets/js/sections/`](/codebase/careers-industry/assets/js/sections/) except `.min.js` copies.
+- **Uses**: acorn and acorn-walk, two <Term k="library">libraries</Term> listed in [`package.json`](/codebase/checking-and-shipping/package/), which `npm ci` installs. acorn reads <Term k="javascript">JavaScript</Term> and builds its <Term k="syntax-tree">syntax tree</Term>; acorn-walk visits each part of that tree.
+- **Run by**: a developer after editing renderers, and the Checks workflow's `site` job in [`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/), with `--check`. [Sections and their toolbox](/codebase/careers-industry/assets/js/site/sections/) explains `SECTION` itself.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/), in Part 2, covers variables and how JavaScript reads them.
+
+This tool works on a syntax tree, not on the text. acorn turns code like `var x = esc(name);` into a tree of labeled parts: a `VariableDeclaration`, holding a declarator whose name is the `Identifier` `x` and whose starting value is a `CallExpression` that calls `esc`. The helpers below ask questions of those parts by their labels. A few words you will meet:
+
+- **A declaration** is the `var x = …;` line that makes a variable. The value after `=` is its initializer.
+- **A read** is any use of the variable's value: `return x`, `'<p>' + x`.
+- **A write** gives it a value: `x = …`, `x += 1`, `x++`, or `x[k] = …`, which writes into it. Writing a variable is not reading it.
+- **An effect** is anything an expression does besides work out a value: calling a function that might change something, making a new object with `new`, or writing any variable.
+
+## What runs when the file loads
+
+Code outside the functions runs from top to bottom:
+
+1. It loads <Term k="node">Node.js</Term>'s file and path helpers, and acorn and acorn-walk. Without `npm ci` first, acorn is missing and the tool stops with an error.
+2. `FILES` is `site.js` and every `.js` file in `sections/` (not `.min.js`), sorted by name. `check` is whether `--check` was given.
+3. `PURE` is the set of function names whose calls only work out a value from what they are given: the wording and escaping helpers (`T`, `TD`, `TR`, `esc`, `attr`, `art`) and <Term k="array">array</Term> and <Term k="string">string</Term> methods that hand back something new (`map`, `join`, `filter`, `replace` and others). Calls to these don't count as effects.
+4. After the helpers, `SELF_TEST` holds a made-up renderer with one case of each rule, and [`selfTest`](#fn-selfTest) checks the tool decides each correctly. With `--check`, it runs first.
+5. For each file in `FILES`, [`prune`](#fn-prune) works out the pruned text. In write mode, a file that lost anything is saved.
+6. If fewer than 60 renderers were found in all, it stops with an error (in write mode, after saving) asking whether their layout has changed. This keeps the check from passing because it found nothing to look at.
+7. With `--check`, it lists anything it would remove and stops with <Term k="exit-code">exit code</Term> 1, or prints how many renderers in how many files it looked at. Without, it prints how many variables it removed, with each one and the lines that went with it.
+
+## Functions
+
+<Function file="tools/prune-sections.js" name="root" hash="d93d592ec3">
+<Summary>Finds the variable a write lands on: `x` for `x`, for `x[k]` and for `x.a.b`.</Summary>
+
+**When it runs.** Each time [`writes`](#fn-writes) asks whether an expression writes a given variable.
+
+**What goes in / what comes out.** A part of the syntax tree: the target of a write. It hands back the variable's name, or `null` when the target doesn't start with a plain name (like `f().x`).
+
+<Walkthrough file="tools/prune-sections.js" name="root">
+  <Step lines="1">While the part is a `MemberExpression` (something`.`name or something`[`key`]`), step to the something. At the end, hand back the name if it is an `Identifier`.</Step>
+</Walkthrough>
+
+**If you changed this.** Writing into a variable (`x.count = 1`) would stop counting as a write to `x`. Then `x.count` would count as reading `x`, and fewer variables would be removed. Run `node tools/prune-sections.js --check`: its self-test fails if a case goes the wrong way.
+
+**Related.** Called by [`writes`](#fn-writes).
+</Function>
+
+<Function file="tools/prune-sections.js" name="writes" hash="b834e653ac">
+<Summary>Says whether a part of the syntax tree is a write to a given variable: an assignment or `++`/`--` whose target is the variable or something inside it.</Summary>
+
+**When it runs.** From [`reads`](#fn-reads), for every part around a use of the variable, and from [`onlyWrites`](#fn-onlyWrites), for each statement it looks at.
+
+**What goes in / what comes out.** A part of the tree and a variable's name. It hands back `true` or `false`.
+
+<Walkthrough file="tools/prune-sections.js" name="writes">
+  <Step lines="1-3">True for an `AssignmentExpression` (`x = …`, `x += …`, `x[k] = …`) whose left side lands on the name, or an `UpdateExpression` (`x++`, `x--`) whose target does. [`root`](#fn-root) finds where each lands.</Step>
+</Walkthrough>
+
+**If you changed this.** It decides what counts as writing. Counting too much as a write would let the tool remove a variable that is really read. The self-test covers `+=`, `++` and writes into an object.
+
+**Related.** Uses [`root`](#fn-root). Called by [`reads`](#fn-reads) and [`onlyWrites`](#fn-onlyWrites).
+</Function>
+
+<Function file="tools/prune-sections.js" name="effects" hash="33a43d9e0d">
+<Summary>Says whether an expression could do more than work out a value: it calls a function not in `PURE`, makes something with `new`, or writes any variable.</Summary>
+
+**When it runs.** From [`removable`](#fn-removable), on a variable's initializer, and from [`onlyWrites`](#fn-onlyWrites), on each value written and each condition.
+
+**What goes in / what comes out.** A part of the tree, or nothing. It hands back `true` if it found an effect anywhere inside, and `false` otherwise, including for nothing.
+
+<Walkthrough file="tools/prune-sections.js" name="effects">
+  <Step lines="1-3">Starts with no effect found, and visits every part inside the expression, however deep, with acorn-walk's `full`.</Step>
+  <Step lines="4">A `new`, an assignment or a `++`/`--` anywhere inside is an effect.</Step>
+  <Step lines="5-7">For a call, it finds the called function's name: the name itself for `esc(x)`, or the last part for `A.esc(x)` or `list.map(fn)`. A name not in `PURE` is an effect.</Step>
+  <Step lines="8-11">After the walk, hands back what it found.</Step>
+</Walkthrough>
+
+**If you changed this.** This is the tool's safety catch. If it missed an effect, the tool could remove a line like `var a = '' + A.track('a');`, and with it the call to `A.track`, changing what the site does. Adding a name to `PURE` that isn't pure would do the same. The self-test's first four cases check that such lines are kept.
+
+**Related.** Reads `PURE`. Called by [`removable`](#fn-removable) and [`onlyWrites`](#fn-onlyWrites).
+</Function>
+
+<Function file="tools/prune-sections.js" name="reads" hash="59b1b8ee52">
+<Summary>Counts how many times a renderer's body reads a variable, leaving out property names, object keys, the declaration itself and every use inside a write to that variable.</Summary>
+
+**When it runs.** From [`removable`](#fn-removable), once for each declared variable it considers.
+
+**What goes in / what comes out.** The renderer's body, the variable's name, and `except`, the name in its declaration (so the declaration doesn't count). It hands back the number of reads.
+
+<Walkthrough file="tools/prune-sections.js" name="reads">
+  <Step lines="1-3">Starts at 0 and visits every part of the body with acorn-walk's `fullAncestor`, which also gives the list of parts around each one.</Step>
+  <Step lines="4">Skips anything that isn't the name, and the name in the declaration.</Step>
+  <Step lines="5">`p` is the part directly around this use.</Step>
+  <Step lines="6">Meant to skip `.x` after a dot, a property name rather than the variable `x`. It never skips anything: acorn-walk doesn't visit a property name after a dot at all, so such a name never reaches this line.</Step>
+  <Step lines="7">Meant to skip the key in `{ x: 1 }`. It never skips anything either: acorn-walk doesn't visit a plain key, and for a shorthand `{ x }` it visits a copy of the name as the value, which does read `x` and still counts.</Step>
+  <Step lines="8">A use anywhere inside a write to the variable doesn't count: both `x`s in `x = x + 1`, and both `h`s in `h[k] = (h[k] || 0) + 1`. Feeding a variable only itself is not a read.</Step>
+  <Step lines="9-12">Anything else is a read. Hands back the count.</Step>
+</Walkthrough>
+
+**If you changed this.** Counting fewer reads removes more variables, and a mistake here removes one the section really uses, which breaks that section on the site. Property names and object keys are left out by acorn-walk itself, which never visits them, so removing the two lines meant for them would change nothing. It doesn't know which variable a name belongs to, so a name inside an inner function counts as a read even when that function has its own variable of the same name. That shortcut only makes it keep more, never less.
+
+**Related.** Uses [`writes`](#fn-writes). Called by [`removable`](#fn-removable).
+</Function>
+
+<Function file="tools/prune-sections.js" name="onlyWrites" hash="ad7548af3e">
+<Summary>Says whether a statement does nothing but write a given variable, so removing the statement removes nothing else.</Summary>
+
+**When it runs.** From [`removable`](#fn-removable), for each statement in the renderer's body that mentions the variable, and from itself, for the statements inside a block, an `if` or a `forEach`.
+
+**What goes in / what comes out.** A statement and a variable's name. It hands back `true` only for these shapes, where no part has an effect: `x = …;`, `x[k] = …;`, `x++;`, `if (…) x = …;` (with no `else`), a `{ … }` block of such statements, and `list.forEach(function (…) { … });` whose function only writes `x`.
+
+<Walkthrough file="tools/prune-sections.js" name="onlyWrites">
+  <Step lines="1-2">A block counts if it isn't empty and every statement in it does.</Step>
+  <Step lines="3">An `if` counts if it has no `else`, its condition has no effect, and the statement it guards counts.</Step>
+  <Step lines="4-5">Anything other than an expression standing alone as a statement (a `return`, a `for`, another `var`) doesn't count. `e` is that expression.</Step>
+  <Step lines="6-9">A write to the variable counts when neither the place it writes to (like `x[f()]`) nor the value it writes has an effect.</Step>
+  <Step lines="10-13">A `forEach` call counts when the list it is called on has no effect, and its one argument is a function whose whole body only writes the variable. This is the shape `A.L.forEach(function (x) { h[x] = (h[x] || 0) + 1; });`.</Step>
+  <Step lines="14-15">Anything else doesn't count.</Step>
+</Walkthrough>
+
+**If you changed this.** Allowing more shapes would let the tool remove more lines, and any shape that can do something else (an `else` branch, a `for` loop) could take that something with it. The self-test checks an `if` with a guarded write and a `forEach`.
+
+**Related.** Uses [`writes`](#fn-writes), [`effects`](#fn-effects) and itself. Called by [`removable`](#fn-removable).
+</Function>
+
+<Function file="tools/prune-sections.js" name="mentions" hash="5209cc4019">
+<Summary>Says whether a name appears anywhere in a part of the syntax tree.</Summary>
+
+**When it runs.** From [`writesOf`](#fn-writesOf), for each statement in a renderer's body.
+
+**What goes in / what comes out.** A part of the tree and a name. It hands back `true` if any `Identifier` inside has that name.
+
+<Walkthrough file="tools/prune-sections.js" name="mentions">
+  <Step lines="1">Visits every part with acorn-walk's `full` and notes when it meets the name. acorn-walk never visits a property name after a dot or a plain object key, so `a.x` and `{ x: 1 }` don't mention `x`. A shorthand `{ x }` does.</Step>
+</Walkthrough>
+
+**If you changed this.** A statement that mentions the name but isn't found here would be left behind when its variable is removed, and would then use a variable that no longer exists. That breaks the section when it is drawn.
+
+**Related.** Called by [`writesOf`](#fn-writesOf).
+</Function>
+
+<Function file="tools/prune-sections.js" name="writesOf" hash="55d78bdf11">
+<Summary>Lists the statements directly in a renderer's body, other than the variable's own declaration, that mention the variable.</Summary>
+
+**When it runs.** From [`removable`](#fn-removable), to check each such statement only writes the variable, and from [`prune`](#fn-prune), to remove them with it.
+
+**What goes in / what comes out.** The renderer's body and a name. It hands back a list of statements.
+
+<Walkthrough file="tools/prune-sections.js" name="writesOf">
+  <Step lines="1">Keeps each statement of the body that isn't a declaration of this name, then keeps those that mention it, using [`mentions`](#fn-mentions).</Step>
+</Walkthrough>
+
+**If you changed this.** These are the statements that go with a removed variable. A statement inside a loop or inner function is part of the statement around it, so it is judged with that whole statement.
+
+**Related.** Uses [`mentions`](#fn-mentions). Called by [`removable`](#fn-removable) and [`prune`](#fn-prune).
+</Function>
+
+<Function file="tools/prune-sections.js" name="removable" hash="9fc5dddc15">
+<Summary>Decides whether one declared variable can go: nothing reads it, its starting value has no effect, and every other statement that mentions it only writes it.</Summary>
+
+**When it runs.** From [`prune`](#fn-prune), for each variable declared directly in a renderer's body.
+
+**What goes in / what comes out.** The renderer's body and one declarator, the `x = …` part of a declaration. It hands back `true` or `false`.
+
+<Walkthrough file="tools/prune-sections.js" name="removable">
+  <Step lines="1-2">Takes the variable's name from the declarator.</Step>
+  <Step lines="3-4">All three must hold: [`effects`](#fn-effects) finds nothing in the initializer, [`reads`](#fn-reads) counts no reads, and every statement from [`writesOf`](#fn-writesOf) passes [`onlyWrites`](#fn-onlyWrites).</Step>
+</Walkthrough>
+
+**If you changed this.** This is the whole rule the tool's top comment describes. The self-test expects exactly `d`, `f`, `h` and `s` to go from its made-up renderer, so a change in what is removable shows there first.
+
+**Related.** Uses [`effects`](#fn-effects), [`reads`](#fn-reads), [`writesOf`](#fn-writesOf) and [`onlyWrites`](#fn-onlyWrites). Called by [`prune`](#fn-prune).
+</Function>
+
+<Function file="tools/prune-sections.js" name="prune" hash="4b07315fca">
+<Summary>Takes one file's text and hands back that text with its renderers' unused variables removed, the list of what it removed, and how many renderers it found.</Summary>
+
+**When it runs.** From the file's top-level code, once for each file in `FILES`, in both modes, and from [`selfTest`](#fn-selfTest) on the made-up renderer.
+
+**What goes in / what comes out.** `src`, the file's text, and `rel`, its path, to put at the start of each line of the list. It hands back `{ src, removed, found }`. It doesn't save anything itself.
+
+<Walkthrough file="tools/prune-sections.js" name="prune">
+  <Step lines="1-3">Starts an empty list of removals and a count of renderers. The count lets the top-level code fail when it finds too few.</Step>
+  <Step lines="4">Up to 10 passes. Removing one variable can leave another unused (one that only fed the first), so it goes round again.</Step>
+  <Step lines="5-6">Reads the text into a syntax tree with acorn, as 2020 JavaScript, and starts a list of cuts: each a start, an end, and the text to put there.</Step>
+  <Step lines="7-12">[`line`](#fn-prune-line) makes a cut for a whole statement, taking its line with it when nothing else is on it.</Step>
+  <Step lines="13-16">Visits every part of the tree, looking for calls to `SECTION` whose third argument is a written-out `function`. That function is a renderer.</Step>
+  <Step lines="17">Counts it, on the first pass only.</Step>
+  <Step lines="18-21">Looks at each declaration statement directly in the renderer's body (a `var`, or any other kind). `kept` is the declarators that aren't [`removable`](#fn-removable). If that is all of them, the statement stays as it is.</Step>
+  <Step lines="22-25">For each declarator that goes, adds its name to the list, then each statement from [`writesOf`](#fn-writesOf) that goes with it, shortened to 90 characters, and a cut for that statement.</Step>
+  <Step lines="26">Then a cut for the declaration: rewritten with only the kept declarators, like `var a = 1, c = 2;`, or removed with its line when none are kept.</Step>
+  <Step lines="27-29">If this pass found nothing to cut, the file is done.</Step>
+  <Step lines="30">Makes the cuts from the end of the text back to the start, so each cut's positions are still right when it is made.</Step>
+  <Step lines="31-33">After the passes, hands back the new text, the list and the count.</Step>
+</Walkthrough>
+
+**If you changed this.** Every renderer in `site.js` and the section files would be pruned the new way the next time someone runs the tool, and <Term k="ci">CI</Term> would fail on any pull request until they did. Read the list it prints before saving: it is the record of what changed. After any change here, run `node tools/prune-sections.js --check` first (it runs the self-test), then load the site's pages, since a wrong removal shows as a section that no longer draws.
+
+**Related.** Uses [`removable`](#fn-removable), [`writesOf`](#fn-writesOf) and [`line`](#fn-prune-line). Called by the file's top-level code and by [`selfTest`](#fn-selfTest).
+</Function>
+
+<Function file="tools/prune-sections.js" name="prune.line" hash="e530d33a3a">
+<Summary>Makes a cut that removes a whole statement, with the spaces before it and the line break after it, so no blank line is left.</Summary>
+
+**When it runs.** Inside [`prune`](#fn-prune), for each statement that goes with a removed variable, and for a declaration that loses all its variables.
+
+**What goes in / what comes out.** A statement from the tree. It hands back `[start, end, '']`: the positions to cut between, and nothing to put in their place.
+
+<Walkthrough file="tools/prune-sections.js" name="prune.line">
+  <Step lines="1-2">Starts with the statement's own start and end in the text.</Step>
+  <Step lines="3">Moves the start back over any spaces and tabs before it.</Step>
+  <Step lines="4">If a line break follows, takes it too.</Step>
+  <Step lines="5-6">Hands back the cut.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the look of the edited files would change: leftover blank lines or spaces. A statement takes the line break only when the line ends right after it, so other statements on the same line stay. When every statement on a line goes, like the self-test's `var d = 1; d += 1;`, the whole line goes with them.
+
+**Related.** Called by [`prune`](#fn-prune).
+</Function>
+
+<Function file="tools/prune-sections.js" name="selfTest" hash="aa79fc1570">
+<Summary>Runs the tool on a made-up renderer with one case of each rule, and stops it if the variables removed aren't exactly `d`, `f`, `h` and `s`.</Summary>
+
+**When it runs.** From the file's top-level code, before any real file is read, when the tool is run with `--check`. That is how CI runs it.
+
+**What goes in / what comes out.** Nothing goes in: it reads `SELF_TEST`. It hands back nothing. When the result is wrong, it prints what it removed and what it expected, and stops the tool with exit code 1.
+
+<Walkthrough file="tools/prune-sections.js" name="selfTest">
+  <Step lines="1-2">Runs [`prune`](#fn-prune) on `SELF_TEST` and keeps only the names of removed variables (not the `with` lines), sorted and joined with commas.</Step>
+  <Step lines="3-4">Anything but `d,f,h,s` stops the tool.</Step>
+</Walkthrough>
+
+The made-up renderer's cases, as the tool's comment describes them:
+
+- **Kept**: `a` and `b`, whose values call `A.track`; `c` and `y`, because `c`'s value also writes `y`; `g`, whose value calls `push`; `e`, written inside a function handed to `A.log`; and `k`, which is read (`k.k`).
+- **Removed**: `d` (`d += 1`) and `f` (`f++`), only written; `h`, only filled by a `forEach`; and `s`, written under an `if` with only pure calls (`esc`, `T`, `map`, `join`).
+
+**If you changed this.** Change `SELF_TEST` and the expected `d,f,h,s` together when the rules change on purpose. The self-test only runs with `--check`, so in write mode the tool trusts it passed in CI.
+
+**Related.** Uses [`prune`](#fn-prune). Called by the file's top-level code.
+</Function>

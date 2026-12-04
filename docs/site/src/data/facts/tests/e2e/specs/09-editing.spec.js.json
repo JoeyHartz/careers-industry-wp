@@ -1,0 +1,209 @@
+{
+ "def": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/09-editing.spec.js",
+    "note": "\"wording shared between pages\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "FIELDS",
+    "note": "the `fields` list of `site-text.json`"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/inc/site-text.json",
+    "note": "read once when the spec loads, into `FIELDS`"
+   }
+  ],
+  "assumes": [
+   "The key is in `site-text.json`; an unknown key throws a JavaScript error."
+  ]
+ },
+ "admin": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/09-editing.spec.js",
+    "note": "first in every test of the file"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#login",
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/"
+   }
+  ]
+ },
+ "pageId": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/09-editing.spec.js",
+    "note": "the shared wording, Search snippet and Find wording tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/page/<view>",
+    "note": "the test site's route, which reads the option `ci_pages`"
+   }
+  ],
+  "assumes": [
+   "An unknown view gives 0 rather than an error."
+  ]
+ },
+ "attrs": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/09-editing.spec.js",
+    "note": "through `setWording`"
+   }
+  ],
+  "assumes": [
+   "PURE. Writes `--`, `<`, `>` and `&` as `\\u` codes, as WordPress writes block attributes."
+  ]
+ },
+ "setWording": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/09-editing.spec.js",
+    "note": "\"wording shared between pages\" and \"search results show the page's Search snippet\""
+   }
+  ],
+  "calls": [
+   "attrs"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the page's raw content, through `GET /wp-json/wp/v2/pages/<id>?context=edit`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the content with one `ci/section` block's `t` changed, through `POST /wp-json/wp/v2/pages/<id>`"
+   }
+  ],
+  "assumes": [
+   "The section is a self-closing `<!-- wp:ci/section {…} /-->` block on the page; the test fails if none has that `s`.",
+   "`h` carries the Administrator's REST nonce."
+  ]
+ },
+ "restore": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/09-editing.spec.js",
+    "note": "the `finally` of the two tests that use `setWording`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the old content and any `extra` fields, through `POST /wp-json/wp/v2/pages/<id>`; the answer is not checked"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_snippet",
+    "note": "when `extra` holds it: the snippet test sends `''`"
+   }
+  ]
+ },
+ "field": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/09-editing.spec.js",
+    "note": "\"page-not-found and message wording\", four times"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".ci-sw-row th, .ci-sw-row input",
+    "note": "the Site messages rows whose label is exactly `label`"
+   }
+  ],
+  "assumes": [
+   "The label holds no character with a meaning in a regular expression: it is put into the pattern unescaped."
+  ]
+ },
+ "desc": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/09-editing.spec.js",
+    "note": "\"search results show the page's Search snippet\", twice"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "meta[name=description]",
+    "note": "its `content`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET <url>",
+    "note": "opened in the signed-in tab"
+   }
+  ]
+ },
+ "mk": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/09-editing.spec.js",
+    "note": "\"once, on upgrade, each page's excerpt becomes its Search snippet\", three times"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "a new Published page with the fields given, through `POST /wp-json/wp/v2/pages`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_snippet",
+    "note": "when `data.meta` holds it (\"Has both\")"
+   }
+  ],
+  "assumes": [
+   "No `X-CI-Snippet-Check` header is sent, so the test site lets a page without a snippet be published."
+  ]
+ },
+ "meta": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/09-editing.spec.js",
+    "note": "\"once, on upgrade\", four times"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "_ci_snippet",
+    "note": "through `GET /wp-json/wp/v2/pages/<id>?context=edit`"
+   }
+  ]
+ }
+}

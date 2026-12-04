@@ -1,0 +1,641 @@
+---
+title: What the file hands back
+description: The seventh part of guides.js. The function that wraps the whole file, what it does as it starts, the scroll and resize listeners it adds, and the object it hands back to site.js.
+source: careers-industry/assets/js/guides.js
+sidebar:
+  label: What the file hands back
+  order: 7
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the last part of [`guides.js`](/codebase/careers-industry/assets/js/guides/). Everything in the file sits inside one <Term k="function">function</Term>, `window.CI_GUIDES`. Loading the file only defines it. `site.js` calls it once, while it starts, and keeps what it hands back as `G`.
+
+What it hands back is an <Term k="object">object</Term>. Most of its entries are written `get rgP() { return rgP; }`. Each of these is a small function that runs whenever the entry is read: reading `G.rgP` runs it, and it hands back what `rgP` holds inside the file at that moment. A plain entry, like `pgArt: pgArt`, is copied once, when the object is made. The file uses the first kind for almost every entry, functions included, though most never change after the object is made. The one that does is `PF_CUR`, which changes each time a portfolio is drawn, so reading `G.PF_CUR` gives the current value and not the one from when the object was made. One entry, `PF_CUR`, can also be set from outside: `set PF_CUR(v)` runs when code writes `G.PF_CUR = …`.
+
+The entries below are listed as separate functions, one for each line, so each can be found by name.
+
+## Where it fits
+
+- `site.js` loads first and calls `window.CI_GUIDES` while it starts, giving it its tools. The theme only adds `guides.js` to pages that show a guide or the student portfolio grid, and to the block editor, so on other pages `window.CI_GUIDES` doesn't exist and `G` is an empty object.
+- `site.js` reads `G` in [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), in its page-wide [click listener](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/), and in the block editor's [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi).
+- The section files `sections/resume.js` and `sections/portfolio.js` read `rgSection` and `pgSection` from it, and draw nothing when they are missing.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) explains functions and what they hand back. The tools `site.js` passes in are explained in [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) and [Site text](/codebase/careers-industry/assets/js/site/site-text/).
+
+## Functions
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES" hash="0fc4e61cc7">
+<Summary>The whole file: sets up both guides with the tools `site.js` passes in, adds the scroll, resize and pointing listeners, and hands back the guides' functions and lists.</Summary>
+
+**When it runs.** Once, when `site.js` starts on a page that loaded `guides.js`.
+
+**What goes in / what comes out.** `X`, the tools from `site.js`: `$`, `$$`, `RM`, `store`, `esc`, `safeUrl`, `ARR`, `CI`, `QS`, `EDIT`, `BLOCKS`, `on`, `raw`, `T`, `TR`, `TD`, `S`, `blockSteps` and `RGP`, plus `GUIDE_SLOT` and `STEP_TOTAL`, which are read through `X` each time because the editor changes them. It hands back the object described above.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES">
+  <Step lines="1-3">The function's name, strict mode (which turns some silent mistakes into errors), and each tool taken out of `X` under its usual name, so the code reads as it did when it lived in `site.js`.</Step>
+  <Step lines="4-234">The drawings that stand in for photos: see [Placeholder art](/codebase/careers-industry/assets/js/guides/placeholder-art/).</Step>
+  <Step lines="235-341">The example resume, its layout and its pins: see [The example resume](/codebase/careers-industry/assets/js/guides/resume-example/).</Step>
+  <Step lines="342-355">`RG`, the resume guide's steps, from `TD` so staff can edit them. When the page's Resume guide block has its own steps (`blockSteps`), they replace the list.</Step>
+  <Step lines="356-434">The resume guide's drawing and steps, up to [`rgApply`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgApply).</Step>
+  <Step lines="435-440">Two listeners on the window, added with `on`. On scroll, at most once per frame, and only while the resume guide is on the page, the step being read is shown. On resize, the same. The scroll listener is `passive`: it never stops the scroll, so the browser doesn't wait for it.</Step>
+  <Step lines="441-496">Switching program, the camera, the example bullet, jumping to a step and copying: see [The resume guide's steps](/codebase/careers-industry/assets/js/guides/resume-steps/).</Step>
+  <Step lines="497-505">Two listeners on the whole page: pointing at (`mouseover`) or tabbing to (`focusin`) a pin's label lights up its part, with [`annHl`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-annHl). They serve both guides.</Step>
+  <Step lines="506-567">`PGP`, the example portfolios, starting with Product Design, written here.</Step>
+  <Step lines="568-581">The design types. `PG_TYPES` comes from `TD`. The other examples come with the page as `CI.pgWords` and are added to `PGP`. A type added in the layout editor has its example saved as site text, and takes its default layouts from the type in its fifth column (`PGT_BASE`). A type marked hidden goes in `PGT_HIDE`. Types with no example are dropped. `PG_SHOW` holds the types shown, or the first type when all are hidden.</Step>
+  <Step lines="582-699">The example portfolio: see [The example portfolio](/codebase/careers-industry/assets/js/guides/portfolio-example/).</Step>
+  <Step lines="700-864">Laying pages out from saved data: see [Saved layouts](/codebase/careers-industry/assets/js/guides/layout-data/). It starts by reading `CI.pgLayout`, and `?pglayout=classic` from the address.</Step>
+  <Step lines="865-909">The portfolio guide's opening and closing steps (`PG_OPEN`, `PG_CLOSE`), and `PG`, the steps for Product Design, then drawing the guide.</Step>
+  <Step lines="910-1029">Showing, zooming, switching and jumping: see [The portfolio guide's steps](/codebase/careers-industry/assets/js/guides/portfolio-steps/).</Step>
+  <Step lines="1030-1035">The same scroll and resize listeners as the resume guide's, for the portfolio guide.</Step>
+  <Step lines="1036-1077">Hands back the object: the entries listed below, then `pgArt`, `pgFit` and `artKinds` as plain entries.</Step>
+</Walkthrough>
+
+**If you changed this.** Anything `site.js`, the section files or the block editor read from `G` must stay in the object, or they fail or draw nothing. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the placeholder art (`pgArt0`) is defined here, not in `site.js`, and that `pgArt` is handed back. In the editor, `on` adds no listeners, so scrolling there doesn't move the steps.
+
+**Related.** Calls `TD`, `blockSteps`, `raw` and `on` from `site.js`, and, while it starts, [`pgSteps`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSteps). Its listeners call [`rgApply`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgApply), [`rgActive`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgActive), [`annHl`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-annHl), [`pgApply`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgApply) and [`pgActive`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgActive).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgP~2" hash="be360c4cc5">
+<Summary>Hands back the function that picks the example resume, `rgP`, each time it is read.</Summary>
+
+**When it runs.** In `site.js`'s page-wide [click listener](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/), when the reader picks another example bullet (`rg-ex`), to read the example's bullets.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `rgP` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgP~2">
+  <Step lines="1">`get rgP()` makes reading `G.rgP` run this, so the answer is what `rgP` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.rgP` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`rgP`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgP).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.RS_KEYS" hash="b649f19ea5">
+<Summary>Hands back the list of the example resume's section keys, `RS_KEYS`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.resumeSections`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-resumeSections) in `site.js`, which pairs each key with its name for the editor.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current value `RS_KEYS` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.RS_KEYS">
+  <Step lines="1">`get RS_KEYS()` makes reading `G.RS_KEYS` run this, so the answer is what `RS_KEYS` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.RS_KEYS` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** `RS_KEYS`, explained on [The example resume](/codebase/careers-industry/assets/js/guides/resume-example/).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.RS_NAMES" hash="76ee276869">
+<Summary>Hands back the names of the example resume's sections, by key, `RS_NAMES`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.resumeSections`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-resumeSections) in `site.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current value `RS_NAMES` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.RS_NAMES">
+  <Step lines="1">`get RS_NAMES()` makes reading `G.RS_NAMES` run this, so the answer is what `RS_NAMES` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.RS_NAMES` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** `RS_NAMES`, explained on [The example resume](/codebase/careers-industry/assets/js/guides/resume-example/).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.RS_PARTS" hash="2907498db2">
+<Summary>Hands back the parts of each resume section a step can pin, `RS_PARTS`, each time it is read.</Summary>
+
+**When it runs.** Once, when `site.js` builds [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi), as its `resumeParts`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current value `RS_PARTS` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.RS_PARTS">
+  <Step lines="1">`get RS_PARTS()` makes reading `G.RS_PARTS` run this, so the answer is what `RS_PARTS` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.RS_PARTS` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** `RS_PARTS`, explained on [The example resume](/codebase/careers-industry/assets/js/guides/resume-example/).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rsLayout~2" hash="f659130721">
+<Summary>Hands back the function that works out an example resume's layout, `rsLayout`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.resumeLayout`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-resumeLayout) in `site.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `rsLayout` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rsLayout~2">
+  <Step lines="1">`get rsLayout()` makes reading `G.rsLayout` run this, so the answer is what `rsLayout` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.rsLayout` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`rsLayout`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rsLayout).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgPinClear~2" hash="bafbcdcc88">
+<Summary>Hands back the function that clears the pins from the example resume, `rgPinClear`, each time it is read.</Summary>
+
+**When it runs.** Once, when `site.js` builds [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi), as its `rgPinClear`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `rgPinClear` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgPinClear~2">
+  <Step lines="1">`get rgPinClear()` makes reading `G.rgPinClear` run this, so the answer is what `rgPinClear` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.rgPinClear` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`rgPinClear`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgPinClear).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgPins~2" hash="8d478d1d37">
+<Summary>Hands back the function that puts a step's pins on the example resume, `rgPins`, each time it is read.</Summary>
+
+**When it runs.** Once, when `site.js` builds [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi), as its `rgPins`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `rgPins` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgPins~2">
+  <Step lines="1">`get rgPins()` makes reading `G.rgPins` run this, so the answer is what `rgPins` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.rgPins` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`rgPins`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgPins).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgDoc~2" hash="90356af098">
+<Summary>Hands back the function that draws an example resume, `rgDoc`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.guideDoc`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-guideDoc) in `site.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `rgDoc` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgDoc~2">
+  <Step lines="1">`get rgDoc()` makes reading `G.rgDoc` run this, so the answer is what `rgDoc` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.rgDoc` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`rgDoc`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgDoc).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.RG" hash="b5315a6bcf">
+<Summary>Hands back the resume guide's steps, `RG`, each time it is read.</Summary>
+
+**When it runs.** Once, when `site.js` builds [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi), for its `defaults.resume`: the steps a new Resume guide block starts from.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current value `RG` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.RG">
+  <Step lines="1">`get RG()` makes reading `G.RG` run this, so the answer is what `RG` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.RG` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** `RG`, explained on [The resume guide's steps](/codebase/careers-industry/assets/js/guides/resume-steps/).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgStepHtml~2" hash="652d8a987e">
+<Summary>Hands back the function that draws one resume guide step, `rgStepHtml`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.step`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-step) in `site.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `rgStepHtml` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgStepHtml~2">
+  <Step lines="1">`get rgStepHtml()` makes reading `G.rgStepHtml` run this, so the answer is what `rgStepHtml` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.rgStepHtml` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`rgStepHtml`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgStepHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgSection~2" hash="4e930326fb">
+<Summary>Hands back the function that draws the whole resume guide, `rgSection`, each time it is read.</Summary>
+
+**When it runs.** When `sections/resume.js` draws the Resume guide section, as `A.G.rgSection`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `rgSection` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgSection~2">
+  <Step lines="1">`get rgSection()` makes reading `G.rgSection` run this, so the answer is what `rgSection` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.rgSection` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`rgSection`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgSection).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.renderRG~2" hash="0d5495b978">
+<Summary>Hands back the function that sets the resume guide going, `renderRG`, each time it is read.</Summary>
+
+**When it runs.** In `site.js`'s [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `renderRG` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.renderRG~2">
+  <Step lines="1">`get renderRG()` makes reading `G.renderRG` run this, so the answer is what `renderRG` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.renderRG` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`renderRG`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-renderRG).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgSetProg~2" hash="6ed4efc2a0">
+<Summary>Hands back the function that switches the example resume's program, `rgSetProg`, each time it is read.</Summary>
+
+**When it runs.** In `site.js`'s [click listener](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/), for `rg-prog`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `rgSetProg` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgSetProg~2">
+  <Step lines="1">`get rgSetProg()` makes reading `G.rgSetProg` run this, so the answer is what `rgSetProg` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.rgSetProg` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`rgSetProg`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgSetProg).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgCamera~2" hash="b31f1d1de4">
+<Summary>Hands back the function that zooms the example resume, `rgCamera`, each time it is read.</Summary>
+
+**When it runs.** In `site.js`'s [click listener](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/), for `rg-ex`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `rgCamera` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgCamera~2">
+  <Step lines="1">`get rgCamera()` makes reading `G.rgCamera` run this, so the answer is what `rgCamera` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.rgCamera` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`rgCamera`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgCamera).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgBullet~2" hash="52cd52c64c">
+<Summary>Hands back the function that swaps the example bullet, `rgBullet`, each time it is read.</Summary>
+
+**When it runs.** In `site.js`'s [click listener](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/), for `rg-ex`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `rgBullet` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgBullet~2">
+  <Step lines="1">`get rgBullet()` makes reading `G.rgBullet` run this, so the answer is what `rgBullet` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.rgBullet` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`rgBullet`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgBullet).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgGo~2" hash="fabb1714cc">
+<Summary>Hands back the function that scrolls to a resume guide step, `rgGo`, each time it is read.</Summary>
+
+**When it runs.** In `site.js`'s [click listener](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/), for `rg-go`, and in [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), to open the guide at a step another page asked for.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `rgGo` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgGo~2">
+  <Step lines="1">`get rgGo()` makes reading `G.rgGo` run this, so the answer is what `rgGo` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.rgGo` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`rgGo`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgGo).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.copyText~2" hash="66e0797e31">
+<Summary>Hands back the function that copies text to the clipboard, `copyText`, each time it is read.</Summary>
+
+**When it runs.** In `site.js`'s [click listener](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/), for `rg-copy`. No element on the site has that action.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `copyText` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.copyText~2">
+  <Step lines="1">`get copyText()` makes reading `G.copyText` run this, so the answer is what `copyText` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.copyText` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`copyText`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-copyText).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PGP" hash="8ffc29391a">
+<Summary>Hands back the example portfolios, by design type, `PGP`, each time it is read.</Summary>
+
+**When it runs.** In several of [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi)'s functions in `site.js`: [`editorApi.guideDoc`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-guideDoc), [`editorApi.step`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-step), [`editorApi.pgPages`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgPages), [`editorApi.pgSmartDef`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgSmartDef), [`editorApi.pgEx`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgEx) and [`editorApi.processSteps`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-processSteps).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current value `PGP` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PGP">
+  <Step lines="1">`get PGP()` makes reading `G.PGP` run this, so the answer is what `PGP` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.PGP` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** `PGP`, explained on [The example portfolio](/codebase/careers-industry/assets/js/guides/portfolio-example/).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PG_TYPES" hash="1858e4c78c">
+<Summary>Hands back the design types, `PG_TYPES`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.progs`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-progs) and [`editorApi.pgTypes`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgTypes) in `site.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current value `PG_TYPES` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PG_TYPES">
+  <Step lines="1">`get PG_TYPES()` makes reading `G.PG_TYPES` run this, so the answer is what `PG_TYPES` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.PG_TYPES` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** `PG_TYPES`, explained on [The example portfolio](/codebase/careers-industry/assets/js/guides/portfolio-example/).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PGP_KEY" hash="233116d3b8">
+<Summary>Hands back the site text key each example portfolio is saved under, `PGP_KEY`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.pgTypes`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgTypes) and [`editorApi.pgEx`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgEx) in `site.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current value `PGP_KEY` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PGP_KEY">
+  <Step lines="1">`get PGP_KEY()` makes reading `G.PGP_KEY` run this, so the answer is what `PGP_KEY` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.PGP_KEY` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** `PGP_KEY`, explained on [The example portfolio](/codebase/careers-industry/assets/js/guides/portfolio-example/).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PGT_BASE" hash="e7d0dd02a7">
+<Summary>Hands back the type each added design type takes its default layouts from, `PGT_BASE`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.pgTypes`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgTypes) in `site.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current value `PGT_BASE` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PGT_BASE">
+  <Step lines="1">`get PGT_BASE()` makes reading `G.PGT_BASE` run this, so the answer is what `PGT_BASE` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.PGT_BASE` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** `PGT_BASE`, explained on [The example portfolio](/codebase/careers-industry/assets/js/guides/portfolio-example/).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PGT_HIDE" hash="59b998a022">
+<Summary>Hands back the design types that are hidden, `PGT_HIDE`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.pgTypes`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgTypes) in `site.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current value `PGT_HIDE` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PGT_HIDE">
+  <Step lines="1">`get PGT_HIDE()` makes reading `G.PGT_HIDE` run this, so the answer is what `PGT_HIDE` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.PGT_HIDE` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** `PGT_HIDE`, explained on [The example portfolio](/codebase/careers-industry/assets/js/guides/portfolio-example/).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PF_CUR" hash="b1147eb649">
+<Summary>Hands back the example and format smart blocks are drawn for, `PF_CUR`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.pgSmartDef`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgSmartDef) in `site.js`, to keep the current value before changing it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current value `PF_CUR` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PF_CUR">
+  <Step lines="1">`get PF_CUR()` makes reading `G.PF_CUR` run this, so the answer is what `PF_CUR` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.PF_CUR` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** `PF_CUR`, explained on [Saved layouts](/codebase/careers-industry/assets/js/guides/layout-data/).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfSmartDef~2" hash="3d34178701">
+<Summary>Hands back the function that gives a smart block's starting settings, `pfSmartDef`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.pgSmartDef`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgSmartDef) in `site.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `pfSmartDef` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfSmartDef~2">
+  <Step lines="1">`get pfSmartDef()` makes reading `G.pfSmartDef` run this, so the answer is what `pfSmartDef` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.pfSmartDef` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`pfSmartDef`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfSmartDef).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDocL~2" hash="b9decbf591">
+<Summary>Hands back the function that draws a laid-out example portfolio, `pgDocL`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.guideDoc`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-guideDoc) in `site.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `pgDocL` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDocL~2">
+  <Step lines="1">`get pgDocL()` makes reading `G.pgDocL` run this, so the answer is what `pgDocL` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.pgDocL` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`pgDocL`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgDocL).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgMaster~2" hash="cdce2f044c">
+<Summary>Hands back the function that gives the footer line settings, `pgMaster`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.pgMaster`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgMaster) in `site.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `pgMaster` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgMaster~2">
+  <Step lines="1">`get pgMaster()` makes reading `G.pgMaster` run this, so the answer is what `pgMaster` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.pgMaster` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`pgMaster`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgMaster).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PG_OPEN" hash="0ca1dcec52">
+<Summary>Hands back the portfolio guide's opening steps, `PG_OPEN`, each time it is read.</Summary>
+
+**When it runs.** Once, when `site.js` builds [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi), for its `defaults.portfolio`: the opening steps, a `process` step, then the closing steps.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current value `PG_OPEN` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PG_OPEN">
+  <Step lines="1">`get PG_OPEN()` makes reading `G.PG_OPEN` run this, so the answer is what `PG_OPEN` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.PG_OPEN` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** `PG_OPEN`, explained on [The portfolio guide's steps](/codebase/careers-industry/assets/js/guides/portfolio-steps/).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PG_CLOSE" hash="02bf21e0cb">
+<Summary>Hands back the portfolio guide's closing steps, `PG_CLOSE`, each time it is read.</Summary>
+
+**When it runs.** Once, when `site.js` builds [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi), for its `defaults.portfolio`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current value `PG_CLOSE` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PG_CLOSE">
+  <Step lines="1">`get PG_CLOSE()` makes reading `G.PG_CLOSE` run this, so the answer is what `PG_CLOSE` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.PG_CLOSE` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** `PG_CLOSE`, explained on [The portfolio guide's steps](/codebase/careers-industry/assets/js/guides/portfolio-steps/).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.plainName~2" hash="e2b6888c35">
+<Summary>Hands back the function that turns a name into plain text, `plainName`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.pgTypes`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgTypes) and [`editorApi.pgPages`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgPages) in `site.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `plainName` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.plainName~2">
+  <Step lines="1">`get plainName()` makes reading `G.plainName` run this, so the answer is what `plainName` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.plainName` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`plainName`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-plainName).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgStepHtml~2" hash="282b895218">
+<Summary>Hands back the function that draws one portfolio guide step, `pgStepHtml`, each time it is read.</Summary>
+
+**When it runs.** In [`editorApi.step`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-step) in `site.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `pgStepHtml` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgStepHtml~2">
+  <Step lines="1">`get pgStepHtml()` makes reading `G.pgStepHtml` run this, so the answer is what `pgStepHtml` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.pgStepHtml` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`pgStepHtml`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgStepHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgSection~2" hash="984beec4b4">
+<Summary>Hands back the function that draws the whole portfolio guide, `pgSection`, each time it is read.</Summary>
+
+**When it runs.** When `sections/portfolio.js` draws the Portfolio guide section, as `A.G.pgSection`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `pgSection` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgSection~2">
+  <Step lines="1">`get pgSection()` makes reading `G.pgSection` run this, so the answer is what `pgSection` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.pgSection` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`pgSection`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSection).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.renderPG~2" hash="2ec3caee1d">
+<Summary>Hands back the function that sets the portfolio guide going, `renderPG`, each time it is read.</Summary>
+
+**When it runs.** In `site.js`'s [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `renderPG` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.renderPG~2">
+  <Step lines="1">`get renderPG()` makes reading `G.renderPG` run this, so the answer is what `renderPG` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.renderPG` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`renderPG`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-renderPG).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgSetProg~2" hash="432038aeca">
+<Summary>Hands back the function that switches the example portfolio's design type, `pgSetProg`, each time it is read.</Summary>
+
+**When it runs.** In `site.js`'s [click listener](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/), for `pg-prog`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `pgSetProg` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgSetProg~2">
+  <Step lines="1">`get pgSetProg()` makes reading `G.pgSetProg` run this, so the answer is what `pgSetProg` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.pgSetProg` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`pgSetProg`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSetProg).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgSetFmt~2" hash="6d5974bef0">
+<Summary>Hands back the function that switches the example portfolio's format, `pgSetFmt`, each time it is read.</Summary>
+
+**When it runs.** In `site.js`'s [click listener](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/), for `pg-fmt`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `pgSetFmt` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgSetFmt~2">
+  <Step lines="1">`get pgSetFmt()` makes reading `G.pgSetFmt` run this, so the answer is what `pgSetFmt` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.pgSetFmt` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`pgSetFmt`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSetFmt).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgGo~2" hash="aa56a758c4">
+<Summary>Hands back the function that scrolls to a portfolio guide step, `pgGo`, each time it is read.</Summary>
+
+**When it runs.** In `site.js`'s [click listener](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/), for `pg-go`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the current function `pgGo` inside this file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgGo~2">
+  <Step lines="1">`get pgGo()` makes reading `G.pgGo` run this, so the answer is what `pgGo` holds at that moment.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing it would leave `G.pgGo` undefined, and the code that reads it would fail or skip its work.
+
+**Related.** [`pgGo`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgGo).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PF_CUR~2" hash="b1147eb649">
+<Summary>Lets code outside the file change `PF_CUR`, the example and format smart blocks are drawn for.</Summary>
+
+**When it runs.** In [`editorApi.pgSmartDef`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgSmartDef) in `site.js`: it sets `G.PF_CUR` to the type being edited, asks for a smart block's settings, then puts the old value back.
+
+**What goes in / what comes out.** `v`, the new value, `{ P, F }`. Nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.PF_CUR~2">
+  <Step lines="1">`set PF_CUR(v)` makes writing `G.PF_CUR = …` run this, which changes `PF_CUR` inside the file. The line also holds the getter for reading it.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, writing `G.PF_CUR` would fail, and a new smart block in the layout editor would start from the settings of whichever type was drawn last.
+
+**Related.** [`pfSmartDef`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfSmartDef) reads `PF_CUR` through [`pgBlockOf`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgBlockOf).
+</Function>

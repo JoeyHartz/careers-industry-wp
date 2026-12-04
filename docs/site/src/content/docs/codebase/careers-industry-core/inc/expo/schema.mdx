@@ -18,9 +18,9 @@ This <Term k="file">file</Term> sets those fourteen tables out: their names, the
 
 ## Where it fits
 
-Nearly every file in `careers-industry-core/inc/expo/` asks [`cic_expo_tables`](#fn-cic_expo_tables) for a table's name before it reads or writes one. So do three files outside that <Term k="folder">folder</Term>: `inc/accounts/core.php`, which deletes a person's Expo Attendee rows when their account is deleted, `inc/accounts/org-public.php`, and `inc/privacy.php`, which exports and erases a person's data.
+Nearly every file in `careers-industry-core/inc/expo/` asks [`cic_expo_tables`](#fn-cic_expo_tables) for a table's name before it reads or writes one. So do three files outside that <Term k="folder">folder</Term>: `inc/accounts/core.php`, which deletes a person's Expo Attendee rows when their account is deleted, `inc/accounts/org-public.php`, and [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/), which exports and erases a person's data.
 
-The plugin's main file, `careers-industry-core.php`, loads this file first of the Expo files, so the names are ready before anything asks for them.
+The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads this file first of the Expo files, so the names are ready before anything asks for them.
 
 ## Before reading this
 
@@ -41,7 +41,7 @@ This is the only place that makes the Expo tables. Activating the plugin (`cic_a
 <Function file="careers-industry-core/inc/expo/schema.php" name="cic_expo_tables" hash="32893312bc">
 <Summary>Gives the full names of the fourteen Expo tables, each under a short label like `reps` or `items`.</Summary>
 
-**When it runs.** Whenever code reads or writes one of the tables, which is many times on most requests that touch the Expo. Almost every file in `inc/expo/` calls it, and so do `inc/accounts/core.php`, `inc/accounts/org-public.php` and `inc/privacy.php`. The end-to-end test helpers in `tests/e2e/mu-plugins/ci-e2e.php` call it too, and `dev/checks.php` runs it against a stand-in database.
+**When it runs.** Whenever code reads or writes one of the tables, which is many times on most requests that touch the Expo. Almost every file in `inc/expo/` calls it, and so do `inc/accounts/core.php`, `inc/accounts/org-public.php` and `inc/privacy.php`. The end-to-end test helpers in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) call it too, and [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) runs it against a stand-in database.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of fourteen <Term k="string">strings</Term>, each a table's name, under the labels `expos`, `packages`, `regs`, `reps`, `attendees`, `spaces`, `entries`, `items`, `people`, `pitches`, `choices`, `surveys`, `answers` and `returns`.
 
@@ -51,7 +51,7 @@ This is the only place that makes the Expo tables. Activating the plugin (`cic_a
   <Step lines="18-19">The end of the array and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Renaming a table here would point every function at a table that doesn't exist yet. [`cic_expo_install_tables`](#fn-cic_expo_install_tables) would make a new, empty one at the next raise of `CIC_EXPO_DB`, and every Expo, Table Registration and Program Item would seem to vanish, though the old table would still hold them. `dev/checks.php` checks that every table named here is on the list `CIC_WIPE_TABLES` in `inc/uninstall-wipe.php`, so a new table must be added there too, or deleting the plugin's data would leave it behind.
+**If you changed this.** Renaming a table here would point every function at a table that doesn't exist yet. [`cic_expo_install_tables`](#fn-cic_expo_install_tables) would make a new, empty one at the next raise of `CIC_EXPO_DB`, and every Expo, Table Registration and Program Item would seem to vanish, though the old table would still hold them. `dev/checks.php` checks that every table named here is on the list `CIC_WIPE_TABLES` in [`inc/uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/), so a new table must be added there too, or deleting the plugin's data would leave it behind.
 
 **Related.** Used by [`cic_expo_install_tables`](#fn-cic_expo_install_tables) and by nearly every Expo function, such as [`cic_expo_rep_by_token`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_by_token).
 </Function>

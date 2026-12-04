@@ -1,0 +1,50 @@
+---
+title: partners.js
+description: The Partner with us page's four sections, drawn in the browser. Every way a partner can work with the program, sponsored studios, and the Partnership levels.
+source: careers-industry/assets/js/sections/partners.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this file is for
+
+The Partner with us page shows companies and organizations every way they can work with the School of Art & Design, from posting one job to a partnership over several years. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its four sections: the page heading, every way in, sponsored studios, and the [Partnership levels](/domain-words/#partnership-level).
+
+Every piece of wording here is a default. Staff can change each one, and the section shows their version instead. Most buttons open the Contact page's <Term k="form">form</Term> with the right interest already chosen.
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks them from the list `CI_SECTION_FILES`, where `partners` is this file and the Partner with us page. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before `site.js`.
+- The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
+- Three of its lists live in `site.js`, not here: the ways in (`A.WAYS`), which [`home.js`](/codebase/careers-industry/assets/js/sections/home/) also shows, and the studio timeline and example projects (`A.PROJ_STEPS`, `A.PROJECTS`), which only this file draws.
+- Staff can turn the page into ordinary <Term k="block">blocks</Term> on Appearance › Convert pages. The theme's [`inc/convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) then writes blocks for the Partnership levels from the same wording.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it is a section file with a function of its own to walk through. The tour [Partners](/learn/05-features/07-partners/) explains [Partner Organizations](/domain-words/#partner-organization) and their [Members](/domain-words/#member).
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps nine helpers from `A` under short names (`SECTION`, `SN`, `T`, `TD`, `art`, `esc`, `attr`, `pageHead` and `split`). `split` lays out a section with its number and heading pinned beside its body, and `SN()` gives the number, like `8.1`.
+
+Then it reads one table of wording with `TD`, which gives staff's version when they changed it and the default otherwise. `TIERS` is the three Partnership levels: Supporter, Studio Partner and Program Partner. Each has a name, a tag (like "Most common"), a summary, a list of benefits and a color (`lt`, `or` or `dk`). The third thing given to `TD`, the list of column names, is not used here: [`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/) copies it, and the block editor's side panel shows it.
+
+Then it registers four sections with `SECTION`. Each drawing function inside is anonymous, so none has a name of its own to explain here:
+
+- **`partners.head`, Page heading.** Number `08`, "For industry partners", the title "Partner with us", and the intro.
+- **`partners.ways`, Every way in, by time.** A card for each of `A.WAYS`, smallest commitment first: Minutes (post a role), A day (table at a fair), A semester (sponsor a studio), A year and Years. Each card has a meter of five marks for how much it asks, its own heading and text, and a button with `data-action="inquire"` and the way's interest. The meter is labeled "Commitment 3 of 5" for a <Term k="screen-reader">screen reader</Term>, which can't see the marks. The help text says the cards stack on each other as you scroll.
+- **`partners.studios`, Sponsored studios.** The eyebrow adds "Proposals due Apr 1 / Nov 1" to the number. Then a timeline of a studio project, from the brief to the final presentation (`A.PROJ_STEPS`), which `site.js` animates when it scrolls into view; two lists, Partners provide and Partners receive; and three example projects. Each project has a placeholder picture made by `art`, with the words "IMAGE PLACEHOLDER", in one of three styles.
+- **`partners.levels`, Partnership levels.** A card for each of `TIERS`, colored by its class, with its tag, name, summary and benefits. Every card's button, Discuss this level, opens the Contact form with "Sponsorship / giving" chosen.
+
+A few things to notice in the <Term k="html">HTML</Term> these sections write:
+
+- Wording from a table goes through `esc`, which <Term k="escape">escapes</Term> it, except the two lists in `partners.studios`. They go in as `TD` hands them back, which is still safe: `TD` turns any `<` and `>` in staff's version into text, because the defaults have no tags.
+- `attr` makes each level's color safe to put inside the `class` <Term k="attribute">attribute</Term>.
+
+## If you changed this
+
+The Partner with us page would show your change, for any wording staff haven't changed. Changing `A.WAYS`, `A.PROJ_STEPS` or `A.PROJECTS` means changing `site.js`, and the ways in change on the Home page too. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date.
+
+## Functions
+
+This file has no named functions: each section's drawing function is anonymous, and is explained in the list above.

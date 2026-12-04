@@ -1,0 +1,21 @@
+{
+ "serverMain": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/02-snapshots.spec.js",
+    "note": "both tests: the pages checked after Rebuild all, and the Contact page polled after an editor save"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET <path>",
+    "note": "with the header `Cache-Control: no-cache`, through a Playwright `request` (no tab, so no script runs)"
+   }
+  ],
+  "assumes": [
+   "The page prints `<main id=\"view\"` with `id` as the first attribute, as `ci_render_view` and the theme's other page code do; otherwise it hands back `''`."
+  ]
+ }
+}

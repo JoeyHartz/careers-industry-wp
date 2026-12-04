@@ -25,7 +25,7 @@ What those buttons do to an Event lives in [`lifecycle.php`](/codebase/careers-i
 - The Details box reads an Event with [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts) and saves it with [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts). [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) in `rules.php` checks what was typed.
 - The save asks [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) whether booking may change, and keeps the Event's [Review Event](/domain-words/#review-event) in step. It hands the sign-ups and emails to [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save).
 - [`series.php`](/codebase/careers-industry-core/inc/events/series/) adds the Duplicate button and the Series row to the box and the list.
-- `careers-industry-core/inc/admin-menu.php` puts [`cic_events_admin_page`](#fn-cic_events_admin_page) on the Events page as its All events tab.
+- [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) puts [`cic_events_admin_page`](#fn-cic_events_admin_page) on the Events page as its All events tab.
 - [`cic_event_flash`](#fn-cic_event_flash) and [`cic_event_flash_show`](#fn-cic_event_flash_show) carry a short message to the next screen. `lifecycle.php` and `series.php` use them too.
 
 ## Before reading this
@@ -62,7 +62,7 @@ Ten <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="wor
   <Step lines="5-13">`array_merge` lays three facts over the rest: the Event Type `reviews`, booking on, sign-up off. Nothing is saved: the form shows them until staff save.</Step>
 </Walkthrough>
 
-**If you changed this.** Add a Review Event would open an ordinary empty Event, or the preset could reach Events that already exist. `dev/checks.php` checks both cases, and the end-to-end test `35-review-events-on-events` follows the button.
+**If you changed this.** Add a Review Event would open an ordinary empty Event, or the preset could reach Events that already exist. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks both cases, and the end-to-end test `35-review-events-on-events` follows the button.
 
 **Related.** Called by [`cic_event_details_box`](#fn-cic_event_details_box).
 </Function>
@@ -116,7 +116,7 @@ Ten <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="wor
 <Function file="careers-industry-core/inc/events/admin.php" name="cic_event_apply" hash="fe968d93c6">
 <Summary>Saves an Event's Details. It checks every rule first, and on a refusal keeps the facts the Event had. On success it saves, moves the sign-ups and sends the change emails, and keeps the Review Event in step.</Summary>
 
-**When it runs.** In the `save_post_ci_event` action above, each time staff save the Details box. And in the end-to-end tests' helper that makes and changes Events, in `tests/e2e/mu-plugins/ci-e2e.php`, so the tests save the way staff do.
+**When it runs.** In the `save_post_ci_event` action above, each time staff save the Details box. And in the end-to-end tests' helper that makes and changes Events, in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), so the tests save the way staff do.
 
 **What goes in / what comes out.** The Event's ID and the box's fields as strings (`date`, `end_date`, `from`, `to`, `allday`, `loc`, `desc`, `type`, `aud`, `signup`, `cap`, `link`, `link_label`, `booking`). It hands back `true`, or a `WP_Error`, WordPress's way of handing back a problem with its message. Unless it stopped at once for a post that isn't an Event, it updates `_cic_ev_refused` and `_cic_ev_refused_in`, so the box and the block editor can show what happened.
 

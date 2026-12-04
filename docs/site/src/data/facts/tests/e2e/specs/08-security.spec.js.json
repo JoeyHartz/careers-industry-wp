@@ -1,0 +1,101 @@
+{
+ "json": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/08-security.spec.js",
+    "note": "the advising, private files and sign-in tests, and the second acting test, to read an answer's body"
+   }
+  ],
+  "assumes": [
+   "PURE apart from reading the answer: a body that isn't JSON becomes `{}` instead of an error."
+  ]
+ },
+ "nonceFor": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/08-security.spec.js",
+    "note": "most tests in \"who can reach which route\", \"private files\" and \"section wording\", after `login`"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/",
+    "note": "a student is sent on to their account page by signin.php; the nonce request still works"
+   }
+  ],
+  "assumes": [
+   "The page is already signed in; signed out, the nonce comes back as `0`."
+  ]
+ },
+ "isPublic": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/08-security.spec.js",
+    "note": "\"anonymous visitors are refused everywhere but the public routes\", once per route"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PUBLIC",
+    "note": "the routes anyone may call, in the same `test.describe`"
+   }
+  ],
+  "assumes": [
+   "PURE. Every route under `/ci/v1/auth/` counts as public, so none of them is checked."
+  ]
+ },
+ "tries": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/08-security.spec.js",
+    "note": "\"wrong passwords lock an account\", for the real account and for the unknown address"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/auth/signin",
+    "note": "six times in a row, with the password `Wrong-pass-123!`"
+   }
+  ],
+  "assumes": [
+   "The rate limits were cleared before it runs, so the per-connection limit doesn't cut the six tries short."
+  ]
+ },
+ "attrs": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/08-security.spec.js",
+    "note": "\"encoded markup in plain wording is drawn as text\", through `sec`"
+   }
+  ],
+  "assumes": [
+   "PURE. Writes `--`, `<`, `>` and `&` as `\\u` codes, as WordPress writes block attributes, so a payload can't end the block comment."
+  ]
+ },
+ "sec": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/08-security.spec.js",
+    "note": "\"encoded markup in plain wording is drawn as text\": two pages and one post"
+   }
+  ],
+  "calls": [
+   "attrs"
+  ],
+  "assumes": [
+   "PURE. Always the section `any.text`."
+  ]
+ }
+}

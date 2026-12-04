@@ -1,0 +1,64 @@
+---
+title: split-section.php
+description: The Section with pinned heading block pattern. A label and heading on the left that stay put while the content on the right scrolls past.
+source: careers-industry/patterns/split-section.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+A <Term k="block-pattern">block pattern</Term> is a ready-made group of <Term k="block">blocks</Term> that staff can add to a page in the <Term k="block-editor">block editor</Term>, then change like anything else. This <Term k="file">file</Term> is the pattern called "Section with pinned heading": the site's usual way to lay out a section, with its heading in a narrow column on the left and its content in a wide one on the right.
+
+Its words are stand-ins, and they describe the pattern itself ("The heading on the left stays pinned while this side scrolls"). Staff add the pattern, then type their own over them.
+
+## Where it fits
+
+- **WordPress finds it by itself.** No code in this <Term k="repository">repository</Term> loads the file. <Term k="wordpress">WordPress</Term> registers every <Term k="php">PHP</Term> file in a block <Term k="theme">theme</Term>'s `patterns/` <Term k="folder">folder</Term> as a pattern, and reads the comment at its top for its name and settings. The [folder's overview](/codebase/careers-industry/patterns/) explains how.
+- **A script writes it.** [`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/) builds this file; there the pattern is `SPLIT`, made with its `split` helper. Edit it there, then run the script. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
+- **Other patterns share it.** The script puts the same `SPLIT` into the [Simple page](/codebase/careers-industry/patterns/page-basic/) and [Landing page](/codebase/careers-industry/patterns/page-landing/) patterns. The [Questions and answers](/codebase/careers-industry/patterns/faq/), [Numbered steps](/codebase/careers-industry/patterns/steps/) and [Details in rows](/codebase/careers-industry/patterns/rows/) patterns use the same `split` helper with other content on the right.
+- **Its look comes from the theme's block styles.** `is-style-split` and `is-style-aside` are block styles listed in [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) and drawn by [`blocks.css`](/codebase/careers-industry/assets/css/blocks/).
+- **The right side fades in.** On a page built from blocks, [`setupMotion`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion) in the site's <Term k="javascript">JavaScript</Term> marks the right column of every split section so it fades in as it scrolls into view, as on the site's own pages. It also makes every button lean toward the pointer.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. The [Simple page](/codebase/careers-industry/patterns/page-basic/) pattern's page explains a pattern file's two parts in more detail.
+
+## The file
+
+The file has no <Term k="function">functions</Term>, so this page walks through its parts instead of a Functions section.
+
+<Code file="careers-industry/patterns/split-section.php" />
+
+The part between `<?php` and `?>` holds only a comment, which WordPress reads as the pattern's settings. Everything after `?>` is block markup: <Term k="html">HTML</Term> with a comment before and after each block, naming the block and holding its settings as <Term k="json">JSON</Term>. It is the same text the editor saves into a page.
+
+## The header
+
+| Field | Value | What WordPress does with it |
+|---|---|---|
+| `Title` | Section with pinned heading | The name staff see in the editor. |
+| `Slug` | `careers-industry/split-section` | The pattern's own name, starting with the theme's name so it can't clash with another pattern. |
+| `Categories` | `careers-industry` | The group it is listed under, labeled "Careers & Industry" by `inc/block-styles.php`. |
+| `Description` | A two-part section: a label and heading on the left that stay put, and the content on the right. | A sentence that tells staff what the pattern holds. |
+| `Keywords` | split, section, two columns, aside | Extra words that find it when staff search. |
+| `Viewport Width` | 1360 | How wide, in pixels, the editor draws the pattern's small preview. |
+
+## What it lays out
+
+One Group with the `section` style and `"align":"wide"`, holding a Columns block with the `split` style and two columns:
+
+- **Left:** an eyebrow (a small label), "2.1", a stand-in section number, and a heading with the `aside` style, "A clear *heading*" (its markup puts `<em>` round "heading" for italics).
+- **Right:** a lede (a larger opening paragraph), a plain paragraph that invites staff to add any blocks here, and one button with the navy `solid` style, "A next step". The button links to `#`, which leads nowhere, so staff are expected to change it.
+
+The `split` style gives the right column a little over twice the width of the left, with a 64-pixel gap between them. On a screen wider than 900 pixels it makes the left column sticky: it stays in place below the site's header while the right column scrolls past it. At 900 pixels or less nothing sticks, and on a narrow screen the two columns stack, the heading first.
+
+## Where staff find it
+
+In the block editor, open the block inserter (the **+** button), choose **Patterns**, then the **Careers & Industry** group. Searching for "split" or "two columns" finds it too.
+
+## If you changed this
+
+- **Pages already made from it don't change.** Adding a pattern copies its blocks into the page, so a change here reaches only pages that add it afterwards.
+- **Edit `tools/patterns.py`, not this file.** A hand edit here makes `python3 tools/patterns.py --check` fail in CI. Changing `SPLIT` changes the Simple page and Landing page patterns too, and changing the `split` helper changes every pattern with a pinned heading.
+- **Keep the markup exactly as the editor would save it.** The end-to-end <Term k="test">test</Term> [`12-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) checks that every Careers & Industry pattern is valid in the editor. [`18-layout.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/18-layoutspec/) places this pattern on a page and checks that it lines up with the site's sections at four screen widths.

@@ -462,6 +462,7 @@ Moves people up from an Event's waitlist when a place was freed outside a sign-u
 - Called by:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_after_save`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Writes:
   - table `wp_cic_signups`: through `cic_signup_promote`
   - table `wp_cic_log`: `waitlist_promoted`, through `cic_signup_promote`

@@ -1,0 +1,145 @@
+---
+title: 12-blocks.spec.js
+description: The end-to-end tests of pages built from WordPress blocks. The theme's patterns are valid, a page built from them is drawn in the design system in light and dark, the motion options work, and the page heading appears only when a page has none of its own.
+source: tests/e2e/specs/12-blocks.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+Staff can build a page out of WordPress's <Term k="block">blocks</Term> (headings, paragraphs, columns, buttons) instead of the site's ready-made sections. This <Term k="file">file</Term> holds five <Term k="end-to-end-test">end-to-end tests</Term> that check such pages. The theme's <Term k="block-pattern">block patterns</Term> must open in the <Term k="block-editor">block editor</Term> without errors. A page built from them must be drawn by WordPress itself, look right in the light and dark <Term k="theme">themes</Term>, and pass an automatic <Term k="accessibility">accessibility</Term> check. The theme's extra options on every block must reach the page, and the theme's page heading must appear only when a page has no main heading of its own.
+
+## Where it fits
+
+- It borrows `login` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- It reads `axe-core`, an accessibility checker installed with the test tools, and runs it inside the test page.
+- It makes and deletes pages through WordPress's own <Term k="rest-api">REST API</Term> (`/wp-json/wp/v2/pages`), signed in as the Administrator.
+- The product code it checks is in the theme: the patterns in [`patterns/`](/codebase/careers-industry/patterns/), the page area in [`blocks.php`](/codebase/careers-industry/inc/blocks/), the block options in [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) and [`block-options.js`](/codebase/careers-industry/assets/js/block-options/), and the editor rules in [`blocks.css`](/codebase/careers-industry/assets/css/blocks/).
+
+## Before reading this
+
+The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite runs, and the [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains blocks.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, then reads the whole of `axe.min.js` into `AXE` as text, so each test can add it to a page later. Then it loads the two helpers. The rest is five tests and the small <Term k="function">functions</Term> below.
+
+## The tests
+
+1. **Every Careers & Industry pattern is valid in the editor.** [`patterns`](#fn-patterns) lists every pattern whose name starts with `careers-industry/`, and there must be at least 15. That name covers the page patterns in [`patterns/`](/codebase/careers-industry/patterns/) and the section patterns that [`ci_section_patterns`](/codebase/careers-industry/inc/section-patterns/#fn-ci_section_patterns) registers, so the section patterns alone meet the floor of 15 many times over. The test opens a new page in the editor, waits for WordPress's block list to load, and reads each pattern with `wp.blocks.parse`, the editor's own reader. [`walk`](#fn-walk) collects every block the editor finds invalid or doesn't know (`core/missing`). The list must be empty. A broken pattern would show staff the editor's warning that a block holds unexpected or invalid content.
+2. **A page built from patterns is drawn by WordPress in the design system, light and dark.** It publishes a page holding the `page-landing` pattern ([`page-landing.php`](/codebase/careers-industry/patterns/page-landing/)). Read without running any script, the page's <Term k="html">HTML</Term> already holds the pattern's split columns, `<main id="view" class="ci-native"`, and WordPress's own `global-styles-inline-css`. That `<main>` comes from [`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area), which draws a page built from blocks itself. Then, in a <Term k="browser">browser</Term> set to light and then to dark, the main `h1` is the page's title, and the navy band (`.is-style-band-navy`) has a background color. The test scrolls down the page in steps so everything set to appear on scroll appears, adds the axe checker, and runs it on `main` for the WCAG 2 A and AA rules. There must be no problems. The page is deleted at the end (`finally`), even after a failure.
+3. **Blocks can reveal on scroll, and buttons can be magnetic or lose their arrow.** It publishes a page with a paragraph whose `ciReveal` option is on, and a button with `ciMagnetic` and `ciNoArrow` on. These are the options [`block-options.js`](/codebase/careers-industry/assets/js/block-options/) adds to the editor's side panel. In the page's HTML, the paragraph carries `data-reveal`, the button has the class `ci-no-arrow`, and its link has the class `magnetic`. The theme's `render_block` <Term k="filter">filter</Term> in [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) adds them as the page is drawn, so the saved block text never changes.
+4. **The editor shows the page title field, unless the content has its own Title block.** On a new page, the editor's title field is visible. After the test inserts a Title block (`core/post-title`) with the editor's own commands, the field is hidden. A rule in [`blocks.css`](/codebase/careers-industry/assets/css/blocks/) hides it whenever the editor holds a Title block, so staff never see two titles.
+5. **A page with its own H1 heading gets no page heading from the theme; one without gets the title, never the excerpt.** [`make`](#fn-make) publishes two pages, each with an excerpt, and each a photo hero made by [`cover`](#fn-cover). One hero's heading is H1, the other's H2. [`main`](#fn-main) cuts each page's HTML down to its `<main>`. The page with its own H1 has no `wrap phead` (the theme's heading), no excerpt, and exactly one `<h1`: its own. The page with only an H2 gets the theme's heading, still without the excerpt. This is the `$own_head` rule in [`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area), which asks [`ci_has_h1_block`](/codebase/careers-industry/inc/blocks/#fn-ci_has_h1_block), and the heading is [`ci_phead`](/codebase/careers-industry/inc/blocks/#fn-ci_phead) with no intro for a page.
+
+## Functions
+
+<Function file="tests/e2e/specs/12-blocks.spec.js" name="admin" hash="8227d60c88">
+<Summary>Signs the page in as the test Administrator, opens the dashboard, and hands back the header that lets the page's requests change things through WordPress's REST API.</Summary>
+
+**When it runs.** At the start of every test in this file.
+
+**What goes in / what comes out.** A Playwright `page`. It hands back an object with one header, `X-WP-Nonce`, holding a REST <Term k="nonce">nonce</Term>. WordPress lets a signed-in request change content only when it carries one.
+
+<Walkthrough file="tests/e2e/specs/12-blocks.spec.js" name="admin">
+  <Step lines="1">The name and its <Term k="argument">argument</Term>. `async` means it waits inside with `await`.</Step>
+  <Step lines="2">Signs in as `admin` with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="3">Opens `/wp-admin/`.</Step>
+  <Step lines="4">Asks [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) for a nonce and hands it back as the `X-WP-Nonce` header.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every test here starts with it. Without the header, WordPress would refuse to make or delete the test pages with a `401` answer.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). Specs 13, 14, 19 and 21 have their own `admin` doing much the same.
+</Function>
+
+<Function file="tests/e2e/specs/12-blocks.spec.js" name="patterns" hash="eacdc43e25">
+<Summary>Lists the theme's block patterns: every pattern WordPress knows whose name starts with `careers-industry/`.</Summary>
+
+**When it runs.** In the first two tests.
+
+**What goes in / what comes out.** A Playwright `page` and `h`, the header [`admin`](#fn-admin) handed back. It hands back a list of patterns, each with its `name` and `content` (its blocks as text) among other fields.
+
+<Walkthrough file="tests/e2e/specs/12-blocks.spec.js" name="patterns">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Asks WordPress for every registered pattern (`GET /wp-json/wp/v2/block-patterns/patterns`), with the header, and reads the answer as <Term k="json">JSON</Term>.</Step>
+  <Step lines="3">Keeps only those whose name starts with `careers-industry/`: `indexOf(…) === 0` means "found at the very start".</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The section patterns share the `careers-industry/` start, so they are checked here too. A narrower filter would leave them to [spec 20](/codebase/checking-and-shipping/tests/e2e/specs/20-patternsspec/).
+
+**Related.** The page patterns are files in [`patterns/`](/codebase/careers-industry/patterns/), which WordPress registers by itself for a block theme. The section patterns come from [`ci_section_patterns`](/codebase/careers-industry/inc/section-patterns/#fn-ci_section_patterns).
+</Function>
+
+<Function file="tests/e2e/specs/12-blocks.spec.js" name="walk" hash="4d0530d5e7">
+<Summary>Visits one block and every block inside it, noting each that the editor finds invalid or doesn't know.</Summary>
+
+**When it runs.** Inside the editor page, from the first test, once for each top-level block of each pattern. It runs in the browser, not in Node.js, because the test hands it to `page.evaluate`.
+
+**What goes in / what comes out.** `name`, the pattern's name, and `b`, a block as `wp.blocks.parse` gives it. It hands back nothing. It adds a line like `careers-industry/page-landing: core/missing` to `out` for each bad block.
+
+<Walkthrough file="tests/e2e/specs/12-blocks.spec.js" name="walk">
+  <Step lines="1">If the block isn't valid, or its name is `core/missing` (a block type WordPress doesn't know), adds a line to `out`. Then it calls itself on each inner block, so nested blocks are checked too. A function that calls itself is <Term k="recursion">recursion</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** A walk that skipped inner blocks would miss a broken block inside columns or groups, where most of a pattern's blocks are.
+
+**Related.** Specs 14, 15 and 20 have their own `walk` doing the same for their content.
+</Function>
+
+<Function file="tests/e2e/specs/12-blocks.spec.js" name="make" hash="52b9062fea">
+<Summary>Publishes a page with a title, an excerpt and the given content, and hands back what WordPress answers about it.</Summary>
+
+**When it runs.** Twice in the fifth test: once for the page with its own H1, once for the page with only an H2.
+
+**What goes in / what comes out.** `title` and `content`, the page's blocks as text. It hands back the new page as WordPress describes it, with its `id` and `link`.
+
+<Walkthrough file="tests/e2e/specs/12-blocks.spec.js" name="make">
+  <Step lines="1">Sends `POST /wp-json/wp/v2/pages` with the header `h`, the title, `status: 'publish'`, the excerpt "An excerpt that must not show" and the content, then reads the answer as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The excerpt is what the test checks never shows. Without it, the "never the excerpt" half of the test could not fail.
+
+**Related.** The page is drawn by [`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area).
+</Function>
+
+<Function file="tests/e2e/specs/12-blocks.spec.js" name="cover" hash="46557a5c3e">
+<Summary>Writes a photo hero as block text: a cover block in the `photo-hero` style holding one heading at the level given, followed by a paragraph.</Summary>
+
+**When it runs.** Twice in the fifth test, with level 1 and level 2.
+
+**What goes in / what comes out.** `level`, a heading level. It hands back the blocks as one <Term k="string">string</Term>.
+
+<Walkthrough file="tests/e2e/specs/12-blocks.spec.js" name="cover">
+  <Step lines="1">Opens a cover block (`wp:cover`) with the class `is-style-photo-hero`, its dark overlay and its inner container.</Step>
+  <Step lines="2">Adds a heading block at `level`, with the text "Hero heading".</Step>
+  <Step lines="3">Closes the cover and adds a paragraph, "More content.", after it.</Step>
+</Walkthrough>
+
+**If you changed this.** The H1 must sit inside the cover for the test to prove that [`ci_has_h1_block`](/codebase/careers-industry/inc/blocks/#fn-ci_has_h1_block) looks inside other blocks, not only at the top level.
+
+**Related.** It is a small copy of the shape of the theme's [photo hero pattern](/codebase/careers-industry/patterns/photo-hero/).
+</Function>
+
+<Function file="tests/e2e/specs/12-blocks.spec.js" name="main" hash="9e502969f5">
+<Summary>Cuts a page's HTML down to its `<main>` area, from `<main` to the point before `</main>`.</Summary>
+
+**When it runs.** Twice in the fifth test, once for each page.
+
+**What goes in / what comes out.** `html`, the page's HTML as text. It hands back the part from the first `<main` to the first `</main>`.
+
+<Walkthrough file="tests/e2e/specs/12-blocks.spec.js" name="main">
+  <Step lines="1">`indexOf` finds where each tag starts, and `slice` keeps the text between.</Step>
+</Walkthrough>
+
+**If you changed this.** The cut matters. The excerpt does still appear outside `<main>`: the theme hands it to the page's script as the page's `lede`, in the `window.CI` data printed near the end of the page ([`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data)). So a check on the whole HTML would always find it. (The comment above this line in the test says the excerpt is the page's search snippet in `<head>`. Since 1.46.0 it is not: [`ci_meta_description`](/codebase/careers-industry/inc/setup/#fn-ci_meta_description) never uses a page's excerpt.)
+
+**Related.** Spec 15's [`serverMain`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/#fn-serverMain) does a similar cut.
+</Function>

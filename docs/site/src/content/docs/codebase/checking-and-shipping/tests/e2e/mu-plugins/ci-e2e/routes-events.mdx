@@ -1,0 +1,95 @@
+---
+title: "Routes: Events and Review Events"
+description: The fourth part of ci-e2e.php. The test routes that make and change Events through the plugin's own save, read and write their sign-ups, put Reviewers and Review Sessions on a Review Event, hold the locks a booking or sign-up holds, and stage half-finished saves.
+source: tests/e2e/mu-plugins/ci-e2e.php
+sidebar:
+  label: "Routes: Events and Review Events"
+  order: 4
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+
+## What this part is for
+
+This is the fourth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> set up and inspect [Events](/domain-words/#event) and Portfolio reviews for the <Term k="end-to-end-test">end-to-end tests</Term>. They fall into four kinds:
+
+- **Doing what a staff button does**, without the screen: make or change an Event, duplicate, publish, cancel or restore one, approve a [Reviewer](/domain-words/#reviewer). These call the same <Term k="function">functions</Term> the screens call, so the test checks the real behavior.
+- **Writing rows directly**, to set up a scene the screens can't make quickly: people already signed up, a Reviewer with a booked [Review Session](/domain-words/#review-session), a Review Event left half-moved.
+- **Holding a <Term k="lock">lock</Term>** for a few seconds, as a booking or sign-up in progress does, so a test can check what another request does meanwhile.
+- **Reading** what a page doesn't show: an Event's [Review Event](/domain-words/#review-event) row, its sign-up rows, the cached list of Events.
+
+How a route is added, and why every one is open to anyone, is on [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/#how-a-route-is-added).
+
+## Where it fits
+
+Specs `33-site-events`, `34-event-sign-ups`, `35-review-events-on-events` and `36-series-and-site-calendar` call most of these. The Portfolio reviews specs (`11-admin-workflow`, `16-privacy` and `22-portfolio-reviews`) call `rev-seed`, `rev-event` and the Reviewer routes. The Event code they reach is in `careers-industry-core/inc/events/`: [`admin.php`](/codebase/careers-industry-core/inc/events/admin/) (the Details box's save), [`store.php`](/codebase/careers-industry-core/inc/events/store/), [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/), [`series.php`](/codebase/careers-industry-core/inc/events/series/) and [`booking.php`](/codebase/careers-industry-core/inc/events/booking/).
+
+## Before reading this
+
+Read [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) and the [events folder overview](/codebase/careers-industry-core/inc/events/overview/), which explains how an Event gets its Review Event. [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/) explains the <Term k="plugin">plugin</Term>'s locks.
+
+## The routes
+
+The address of each is `/wp-json/ci-e2e/v1` and the path shown. "The body" means the <Term k="json">JSON</Term> or form fields a `POST` sends.
+
+### Making and changing Events
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/rev-event` | GET | The ID of the first `active` Review Event, not the [Expo](/domain-words/#expo)'s, that starts more than two days from now. When there is none, it makes the test ones with [`ci_e2e_seed_rev_events`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_seed_rev_events) and looks again. |
+| `/event` | POST | Makes an Event, or with `id` changes one, through `cic_event_apply`, the Details box's own save. See below. |
+| `/event-duplicate` | POST | Duplicates the Event `id` as its Duplicate button does (`cic_event_duplicate`), signed in as the account `admin` for the call. Answers the copy's `id` and `key`, or `error`. |
+| `/post-exists` | GET | Whether the <Term k="post">post</Term> `?id=` still exists, and its type. The tests use it to see whether an Event photo was deleted with its Event. |
+| `/event-publish/<id>` | POST | Publishes a scheduled Event now with `wp_publish_post`, as <Term k="wordpress">WordPress</Term>'s scheduled tasks would when its time comes. 404 when the ID isn't an Event. |
+| `/event-cancel` | POST | Cancels the Event `id` as the confirmation screen does (`cic_event_cancel`), and answers `mailed`, the count `cic_event_cancel` hands back (the sign-ups it closed, plus the people on its Review Event it told), or `error`. With `ago` (seconds), it then moves the cancel and the Event's last change that far into the past, so a later Restore is clearly a later change. |
+| `/event-restore` | POST | Restores a [Cancelled](/domain-words/#cancelled) Event as its Restore button does (`cic_event_restore`). Answers `{ ok: true }` or `error`. |
+| `/nonce` | GET | A <Term k="nonce">nonce</Term> for the action `?action=`, for whoever the request is signed in as. A test uses it to send a staff form the screen doesn't show, with a nonce that is otherwise valid, and see what the plugin does with it. |
+
+**`POST /event` in detail.** The body can hold the Event's title, content, status, `date_gmt` (with status `future`, a scheduled Event) and post password, which go straight to the post. It can also hold any of the Details box's fields: `date`, `end_date`, `from`, `to`, `allday`, `loc`, `desc`, `type`, `aud`, `signup`, `cap`, `booking`, `link` and `link_label`. A `true` or `false` becomes `'1'` or `'0'`, as a form would send it.
+
+- **With `id`**, the Event must exist (404 if not). The route reads its current facts, as the Details box would show them, and lays the fields sent on top, so only those change.
+- **Without `id`**, it makes a new Published Event called "Event", with sign-ups on, and the fields sent.
+- Then it calls `cic_event_apply`, which checks and saves the facts exactly as staff's save does. A refusal comes back as `error`, not as a failed request.
+- **With `photo: true`**, it copies `logo.png` from the fixtures folder into the uploads folder under a new name, adds it to the Media Library attached to the Event, and makes it the Event's photo.
+
+Before it saves anything, it calls `kses_remove_filters()`. KSES is WordPress's cleaner that strips risky <Term k="html">HTML</Term> from what people save; Administrators normally skip it. Turning it off lets a test save a hostile title, like a `<script>` tag, and check that the site shows it as plain text. It answers the Event's `id`, `key`, `url`, `slug`, `thumb` (its photo, 0 for none) and `error`.
+
+### Sign-ups and their lock
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/event-hold` | GET, POST | The sign-up lock of an Event's start. POST takes it (waiting up to a second), keeps it for `seconds` (1 to 60, 5 by default), lets go, and only then answers `{ held: true }`, or `{ held: false }` if someone else had it. GET says whether anyone holds it now, so a test can wait until the hold has started. The lock's name is `signup_` and a <Term k="hash">hash</Term> of the Event's key and start, the same name a sign-up in progress takes. |
+| `/event-signups` | GET, POST | An Event's sign-up rows. See below. |
+| `/signup-reminders` | POST | Runs the day-before reminders of sign-ups now (`cic_signup_queue_reminders`). For that one run it turns the Accounts setting "Event reminders" on, or off with `on: false`, and puts the setting back as it was afterward, even if the run fails. Answers whether it was on before, as `was`. |
+| `/events-cache` | GET, POST | The cached list of Events, the <Term k="transient">transient</Term> `cic_ev_site`. GET builds it if it isn't there and hands back its rows. POST first puts the rows sent back into the cache for ten minutes, as a page view that started before a save would. |
+
+**`/event-signups` in detail.** GET `?id=` answers whether the Event is Cancelled, how many were emailed about it, its start, its [Series](/domain-words/#series) ID, and its sign-up rows (`rows`: who and their status; `all`: also each row's time and whether it was reminded). For an Event deleted since, it still finds the rows under its key, and says `gone: true`.
+
+POST writes rows straight into the sign-ups <Term k="table">table</Term>, as if those people had signed up, without any <Term k="email">email</Term>. Each row names a person by `login` or `user_id` (a `user_id` with no account stands for an account deleted since), a status (`confirmed` by default) and a time (the Event's start by default, or `ts`, a start it no longer has). The "when" text each row keeps is made by `cic_event_signup_copy`, as a real sign-up's is. With `test: true` instead of `id`, the rows belong to the plugin's test Event. A row that already exists is replaced. A failed write answers with [`ci_e2e_db_error`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_db_error).
+
+### An Event's Review Event
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/event-rev` | GET | Everything about the Review Event of the Event `?id=`: the Event's key; a dozen columns of its row (or `null`); its counts (`cic_event_rev_counts`); its Reviewers with the [Slots](/domain-words/#slot) each offers; its Review Sessions with their Slot, status and `seq` (how many times the session's calendar invite has changed); whether it is open to the public (`cic_event_rev_live`); and whether the Reviews page's list of dates holds it. |
+| `/event-rev-seed` | POST | Puts someone on an Event's Review Event, written straight into the tables: an approved Reviewer, "Rory Reviewer", with a new random `example.com` address, offering the first three Slots; and a booked Review Session at the second Slot for the student `login` (`student` by default). Answers the Reviewer's and session's IDs, the Slots, the Reviewer's own private link, and the student's [Session Survey](/domain-words/#session-survey) link for that session. |
+| `/event-rev-hold` | GET, POST | Like `/event-hold`, for the Review Event's booking lock, `rev_book_` and its ID. A booking in progress holds it, and while it is held a save that moves the Event can't move its Review Event. |
+| `/event-rev-stuck` | POST | Leaves the Review Event as a save that stopped halfway would. See below. |
+
+**`/event-rev-stuck` in detail.** When an Event moves, `cic_event_rev_follow` in `booking.php` first marks its Review Event as `moved`, with the new times in `new_start` and `new_end`, and then asks for the move. This route stages the moment between the two. It moves the Review Event's row, its Reviewers' Slots and its sessions a day earlier than the Event, and marks it `moved` to the Event's real times. With `same: true`, it only sets the mark, on a row that already has the Event's times. Either way it forgets the cached lists of Events and answers the row, so a test can check what the plugin does with a Review Event left marked but not moved.
+
+### Portfolio reviews
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/rev-seed` | POST | Puts the Session Survey's questions back to the starting ones (it deletes the <Term k="option">option</Term> `cic_rev_survey`), then makes the test Review Events with [`ci_e2e_seed_rev_events`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_seed_rev_events). |
+| `/rev-reviewer` | GET | The ID of a Reviewer's sign-up, by the Review Event `?event=` and the address `?email=` (lowercased). 0 when there is none. |
+| `/rev-approve/<rid>` | POST | Approves a Reviewer the way staff do, through `cic_rev_set_status` in [`reviews/reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/), which also emails them. Answers whether it worked. |
+| `/can-view` | GET | Whether one person may open another's file: `?viewer=` and `?owner=` are logins, `?slot=` the file's kind, like `portfolio`. It asks `cic_file_can_view` in [`accounts/files.php`](/codebase/careers-industry-core/inc/accounts/files/), the check the plugin itself uses. |
+| `/rev-hold/<id>` | GET, POST | Holds the booking lock of the Review Event with that ID for `?secs=` seconds (1 to 25), without waiting if someone has it. The privacy tests erase a person meanwhile. GET says whether anyone holds it now. |
+
+## Two things to notice
+
+**A hold answers late on purpose.** POST on a hold route takes the lock, sleeps, lets go, and answers only then. So the test sends it without waiting for the answer, asks GET until the lock is held, does what it wants to test, and then waits for the hold's answer. GET asks the <Term k="database">database</Term> whether the lock is in use (`IS_USED_LOCK`) without trying to take it, so asking never gets in the hold's way.
+
+**Direct writes skip the plugin's rules.** `event-signups`, `event-rev-seed` and `event-rev-stuck` write rows the plugin's own code would only write after its checks. That is the point: they build a scene quickly, or one the plugin should never make but must cope with. If the plugin's tables change, these routes must change with them, or they will write rows the plugin no longer expects.

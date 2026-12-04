@@ -51,13 +51,13 @@ The careers site has a button style it uses all over the site, called `btn`. Her
 
 ## Design tokens: one name for one value
 
-Look at that value again: `var(--radius-pill)`. It isn't a size, it is a name. The careers site keeps its colors, sizes and fonts as design tokens: named values, kept in one file, `careers-industry/assets/css/tokens.css`, that every rule uses by name.
+Look at that value again: `var(--radius-pill)`. It isn't a size, it is a name. The careers site keeps its colors, sizes and fonts as design tokens: named values, kept in one file, [`careers-industry/assets/css/tokens.css`](/codebase/careers-industry/assets/css/tokens/), that every rule uses by name.
 
 So `--ink` is the site's dark blue text color, and every rule that wants that blue writes `var(--ink)` instead of the color itself. If the careers office ever changed its blue, one line in `tokens.css` would change it on every page. In dark mode, when your device is set to show light text on a dark background, the same file gives `--ink` a light value, so all those rules follow at once.
 
 ## Try it: the site's real button
 
-The CSS pane below starts with the real `.btn` rule, copied from `careers-industry/assets/css/site.css` when this site was built. After it come the real `.btn:hover` rule, which says how the button looks while you point at it ("hover" over it), and the values of the tokens those rules use, read from `tokens.css`. The HTML and the JavaScript are written for this example.
+The CSS pane below starts with the real `.btn` rule, copied from [`careers-industry/assets/css/site.css`](/codebase/careers-industry/assets/css/site/) when this site was built. After it come the real `.btn:hover` rule, which says how the button looks while you point at it ("hover" over it), and the values of the tokens those rules use, read from `tokens.css`. The HTML and the JavaScript are written for this example.
 
 The button's font, Inter Tight, isn't loaded inside the preview, so it shows the first of the other fonts listed in `--font-sans` that your device has.
 

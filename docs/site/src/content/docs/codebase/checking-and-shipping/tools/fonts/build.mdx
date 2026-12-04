@@ -1,0 +1,60 @@
+---
+title: build.py
+description: The Python script that turns the four original font files in tools/fonts/src into the theme's trimmed WOFF2 web fonts.
+source: tools/fonts/build.py
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+
+## What this file is for
+
+The site's fonts, Fraunces and Inter Tight, come as big font files that hold every weight, many alphabets and extra drawing notes. A browser would download all of that before it could draw a heading. This <Term k="python">Python</Term> script makes each one small: it fixes the font's adjustable settings the site doesn't use, keeps only the letters the site needs, and saves the result as a compressed WOFF2 <Term k="web-font">web font</Term> in the <Term k="theme">theme</Term>.
+
+You run it by hand, from a <Term k="shell">shell</Term>, when a font changes: `python3 tools/fonts/build.py`. It needs fontTools, a Python <Term k="library">library</Term> for reading and writing fonts (`pip install fonttools`). No workflow runs it, and its output is saved in <Term k="git">Git</Term>.
+
+## Where it fits
+
+- **Reads**: the four `.ttf` files in `tools/fonts/src/`, described on [the fonts tool folder's page](/codebase/checking-and-shipping/tools/fonts/).
+- **Writes**: the four `.woff2` files of the same names in [`careers-industry/assets/fonts/`](/codebase/careers-industry/assets/fonts/), replacing them.
+- **Uses**: [`brotli.py`](/codebase/checking-and-shipping/tools/fonts/brotli/), in the same folder, for the compressing WOFF2 needs.
+- **Then**: [`fonts.css`](/codebase/careers-industry/assets/css/fonts/) and [`ci_local_inter_css`](/codebase/careers-industry/inc/setup/#fn-ci_local_inter_css) in `inc/setup.php` tell browsers where the files are, and the preload lines in `setup.php` name them too.
+
+## Before reading this
+
+[The fonts tool folder](/codebase/checking-and-shipping/tools/fonts/) explains what a <Term k="variable-font">variable font</Term>'s axes are, and which ones Fraunces and Inter Tight have. [What code is](/learn/00-foundations/04-what-is-code/) shows what code looks like. In Python, `import` loads a library, `{ … }` makes a dictionary (a list of names and values), and `for name, axes in FONTS.items():` repeats the indented lines under it once for each entry.
+
+## What runs when the file loads
+
+The whole file is one short script with no <Term k="function">functions</Term>. It runs from top to bottom.
+
+<Code file="tools/fonts/build.py" />
+
+- **The top <Term k="comment">comment</Term>** (between the `"""` marks) says what the script does to each font and how to run it.
+- **The imports.** `io` lets it keep a file in memory, `os` and `sys` handle paths and Python's list of places to look for libraries. The line `sys.path.append(…)` adds this script's own folder to the end of that list. Its comment says this is for the `brotli.py` stand-in; the note under the script says what really happens. Then it loads three parts of fontTools: `TTFont` reads and writes a font, `instancer` fixes or narrows a variable font's axes, and `subset` keeps only some letters.
+- **`HERE`, `SRC` and `OUT`** are this script's folder, `tools/fonts/src/`, and `careers-industry/assets/fonts/`. They are found from the script's own place, so it works from any folder you start it in, though its comment says to run it from the top of the <Term k="repository">repository</Term>.
+- **`UNI`** lists the letters to keep, as ranges of Unicode numbers (every character has one): `0000-00FF` is the basic Latin letters, digits and punctuation with the Western European accented letters; `0100-017F` the rest of the Latin accented letters (it already covers the few listed beside it, like `0152-0153` for Œ and œ); `2000-206F` punctuation like dashes and curly quotes; `2190-21FF` arrows; and single symbols such as € (`20AC`), ™ (`2122`), ✓ (`2713`) and ✕ (`2715`).
+- **`FONTS`** says what to do with each font's axes. For both Fraunces files, `SOFT` is fixed at 0 and `WONK` at 1, which removes those axes, and weight and optical size stay adjustable. For both Inter Tight files, weight is narrowed to 400 to 800, the weights the site asked Google Fonts for before it kept its own copy. A request for a lighter or heavier weight gets the nearest one.
+- **The loop**, once per font:
+  1. Opens `src/<name>.ttf`.
+  2. `instantiateVariableFont` applies `FONTS`: an axis given one number is fixed there and removed, an axis given a range is narrowed, and every other axis stays as it is.
+  3. Saves the result into memory and opens it again, so the next step starts from a clean font.
+  4. Sets the trimming options: keep every typographic feature (like ligatures and figure styles) and every name record, keep the shape of the "missing letter" box, drop the letters' internal names and the hinting (drawing notes for small sizes on old screens), and make WOFF2.
+  5. Trims the font to the letters in `UNI`.
+  6. Saves it as `careers-industry/assets/fonts/<name>.woff2`. WOFF2 is compressed with brotli, so this is where `brotli.py` is used.
+  7. Prints the name and both sizes in whole kilobytes: the name, the `.ttf` size, `KB ->`, the `.woff2` size and `KB`.
+
+The top comment says Fraunces "pins SOFT/WONK at their defaults". In these source files, `SOFT`'s default is 0 and `WONK`'s is 1, so `FONTS` does pin them at their defaults.
+
+The same comment says `brotli.py` stands in for the real `brotli` module only "if brotli isn't installed". When you start the script with `python3 tools/fonts/build.py`, though, Python looks first in the script's own folder for anything it loads, so `tools/fonts/brotli.py` is found before an installed `brotli`, and the `sys.path.append` line adds nothing new. The stand-in is used every time unless `brotlicffi` is installed, which recent versions of fontTools try before `brotli`. So <Term k="node">Node.js</Term> must usually be installed.
+
+## Functions
+
+This file has no functions. Everything it does is in the script above.
+
+## If you changed this
+
+- **`UNI`**: a letter left out is drawn in the fallback font, like Georgia for headings. Add its range and run the script again.
+- **`FONTS`**: keeping `SOFT` or `WONK` adjustable makes Fraunces bigger, and changing their fixed values changes how every heading looks. Widening Inter Tight's weights makes its files bigger; narrowing them makes text asking for a missing weight use the nearest one.
+- **The options**: keeping hinting or glyph names makes the files bigger. Dropping layout features could lose ligatures or other letter swaps the site's text uses.
+- After any change, run the script, look at the site's headings and text, and save the new `.woff2` files. Browsers keep a font for a while after downloading it, so a changed file may take a visit or two to show.

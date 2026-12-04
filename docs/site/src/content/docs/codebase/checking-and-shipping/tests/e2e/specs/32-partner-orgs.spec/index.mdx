@@ -1,0 +1,70 @@
+---
+title: 32-partner-orgs.spec.js
+description: The Partner Organizations spec. What its tests prove about the organization's edit screen, Members editing their own organization, asking to be Listed, the public Employers page and the strip, old cached site data, and the one-time move of the old partner lists, with a map of the file's parts.
+source: tests/e2e/specs/32-partner-orgs.spec.js
+sidebar:
+  label: About 32-partner-orgs.spec.js
+  order: 0
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> for [Partner Organizations](/domain-words/#partner-organization). Staff set an organization's details, its [Partnership level](/domain-words/#partnership-level), whether it is [Listed](/domain-words/#listed) and whether it is [In the Strip](/domain-words/#in-the-strip). Its [Members](/domain-words/#member) edit some of those details themselves and ask to be Listed or taken off. The public Employers page and the strip of names on the home page then show the result.
+
+The file's first comment sums it up: what staff set on the edit screen, and the Ways engaged line, as the public pages show them. The last part tests something that happens once on a real site: moving the old Employers, Community Partners and Alumni lists into Partner Organizations.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file. The file marks each part after the first with a comment like `/* ---------- Deciding requests to be listed ---------- */`.
+
+| Page | What it covers |
+|---|---|
+| [Details, Members and asking to be Listed](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/) | The file's first helpers, then staff saving the edit screen, a refused website, Ways engaged, a Member's own edits and logo, what a Member may not change, a removed Member, and asking to be Listed or removed. |
+| [The public pages read Partner Organizations](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/public-pages/) | Who shows on the Employers page and in what order, the strip, a `javascript:` website, an alum's company, the Expo's "List it" hint, draft organizations, and an Expo logo. |
+| [Site data cached before 1.47.0](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/old-site-data/) | The pages still draw when the cached site data was made by an older plugin. |
+| [Deciding requests to be listed](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/deciding-requests/) | Enter in a note never approves, a Member who leaves takes their request, and an organization that isn't published can't be approved. |
+| [Moving the old partner lists](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/moving-old-lists/) | The move screen, its matches and its lock, the clean-up route, the alumni box, the two <Term k="csv">CSV</Term> downloads, the staff notices, the page snapshots, and the Site Content screen. |
+
+## Where it fits
+
+A typical test here acts as a Member through the plugin's <Term k="rest-api">REST API</Term>, then as staff in wp-admin, then checks the result. Choose Next to follow one: a Member asks to be Listed and staff approve.
+
+<Flow title="One test, step by step">
+  <Stage label="Reset" who="server">[`reset`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/#fn-reset) asks the test site's `org-reset` <Term k="route">route</Term> to clear Beta Co's details, logo and listing, and gets back its ID.</Stage>
+  <Stage label="Ask" who="browser">Signed in as Bea Four (`employer4`), Beta Co's only Member, the test posts `{ ask: 'list' }` to `me/org/listing` with [`api`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/#fn-api).</Stage>
+  <Stage label="Save" who="plugin">[`cic_org_list_ask`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_ask) saves the request under a <Term k="lock">lock</Term> and emails Industry Relations, "Beta Co asked to be listed".</Stage>
+  <Stage label="Decide" who="browser">Signed in as `admin`, the test opens Accounts, finds Beta Co's row under "Asking to be listed" and presses Approve.</Stage>
+  <Stage label="Check" who="plugin">[`cic_org_list_decide`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_decide) ticks Listed and emails Bea. The test checks the edit screen's Listed box and waits for her email.</Stage>
+</Flow>
+
+What it borrows:
+
+- From [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/): `login`, `clearMail`, `waitForMail`, `watchErrors` and `restNonce`.
+- From the test site's helper routes in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/): `org-reset`, `org-activity`, `org-status`, `org-request`, `org-meta`, `org-find`, `legacy-seed`, `legacy-clean`, `site-data-old` and `snap-fake` (on [the Partner Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/)); `expo-unlink`, `expo-relink` and `expo-alum-employer` (on [the accounts and Program routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)); `expo-seed` (on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/)); and `latest` and the mailbox (on [the mail and privacy routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)).
+- The test people: `admin`; Bea Four (`employer4`), Beta Co's Member; Gus Five (`employer5`), Gamma Studio's; `alum2`; and `editor`. [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes Acme Labs, Beta Co and Gamma Studio and links them.
+- The product code it reaches is mostly in `careers-industry-core/inc/accounts/`: the edit screen in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), the details, listing rules and the Member's routes in [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/), the move in [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), and the staff screens in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/). The public data is built by [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data), and the theme draws it with [`partnerCards`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-partnerCards) and [`marquee`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-marquee).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists it in shard 1. Its comment counts this file among the slow specs.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built from `test`, `expect`, `page` and `request`. The tour [Partners, inquiries and the job board](/learn/05-features/07-partners/) explains the feature, under "Partner Organizations on the public pages".
+
+## How the tests depend on each other
+
+The file sets `test.describe.configure({ mode: 'serial' })`, so one failed test skips every test after it. Unlike some serial specs, the tests here don't pass a story along: the top comment says every test sets its own organization state first. Almost every test starts with [`reset`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/#fn-reset) on the organization it uses, and the move tests start with [`legacySeed`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/moving-old-lists/#fn-legacySeed), which cleans up first.
+
+The tests share the three organizations with other specs, so the file puts them back when it ends, and several tests put back what they changed in a `finally` block, which runs even when a check fails.
+
+## What runs when the file loads
+
+- It loads `test` and `expect` from <Term k="playwright">Playwright</Term>, Node's `path` and `fs`, and the five helpers listed above.
+- It sets the whole file to serial mode.
+- It sets `ORGS`, the three organizations' names, and two addresses: `R`, the test site's helper routes (`/wp-json/ci-e2e/v1/`), and `REST`, the plugin's own (`/wp-json/ci/v1/`).
+- `contexts` is a list that [`newContext`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/#fn-newContext) adds every browser window to. The first `test.afterAll` closes them all after the last test.
+- `LOGO` holds the bytes of `tests/e2e/fixtures/logo.png`, read once, for every upload.
+- The second `test.afterAll` asks `legacy-clean` to put back what a move changed, then resets all three organizations.
+- Each later part declares its own helpers before its tests: [`staffSet`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/public-pages/#fn-staffSet) and [`cardNames`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/public-pages/#fn-cardNames) for the public pages, and `MOVE` (the move screen's address) with four helpers for the move. No test runs until the whole file has loaded.

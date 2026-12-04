@@ -1,0 +1,70 @@
+{
+ "root": {
+  "assumes": ["PURE. Follows `.object` through member expressions; `null` when the innermost part isn't an `Identifier`."]
+ },
+ "writes": {
+  "calls": ["root"],
+  "assumes": ["PURE. Only `AssignmentExpression` (any operator) and `UpdateExpression` count as writes."]
+ },
+ "effects": {
+  "reads": [
+   { "kind": "global", "name": "PURE", "note": "the set of call names that don't count as effects" }
+  ],
+  "assumes": [
+   "PURE. A call counts as pure by its last name alone (`esc`, `A.esc`, `list.map`), whatever it is called on and whatever function it is handed.",
+   "Walks into nested functions too, so a function expression containing a call counts as an effect."
+  ]
+ },
+ "reads": {
+  "calls": ["writes"],
+  "assumes": [
+   "PURE. No scope analysis: every `Identifier` with the name counts, including one that belongs to an inner function's own variable of the same name.",
+   "A use anywhere inside a write to the name (target or value) is not a read.",
+   "Its checks for a property name after a dot and for an object key never skip anything: acorn-walk never visits those names, so they are never counted in the first place."
+  ]
+ },
+ "onlyWrites": {
+  "calls": ["onlyWrites", "writes", "effects"],
+  "assumes": ["PURE. Accepts only blocks, `if` without `else`, plain writes and a one-callback `forEach` whose block body only writes the name."]
+ },
+ "mentions": {
+  "assumes": ["PURE. Any `Identifier` with the name that acorn-walk visits counts. acorn-walk never visits a non-computed property name (`a.x`) or object key (`{ x: 1 }`), so those don't count; a shorthand `{ x }` does."]
+ },
+ "writesOf": {
+  "calls": ["mentions"],
+  "assumes": ["PURE. Looks only at statements directly in the body; a mention nested deeper is part of its enclosing top-level statement."]
+ },
+ "removable": {
+  "calls": ["effects", "reads", "writesOf", "onlyWrites"],
+  "assumes": ["PURE. `d.id` is an `Identifier` (the caller checks)."]
+ },
+ "prune": {
+  "triggers": [
+   { "kind": "call", "name": "tools/prune-sections.js", "note": "once per file in `FILES`, in write mode and with `--check`" },
+   { "kind": "cli", "name": "node tools/prune-sections.js", "note": "add `--check` to change nothing; the Checks workflow's `site` job runs it so" }
+  ],
+  "calls": ["removable", "writesOf", "prune.line"],
+  "assumes": [
+   "PURE: hands back the new text, the removal list and the renderer count; the caller saves the file.",
+   "A renderer is a `SECTION(…)` call whose third argument is a `function` expression (not an arrow function).",
+   "Any `VariableDeclaration` directly in the renderer's body is considered, whatever its kind (`var`, `let` or `const`).",
+   "Stops after 10 passes even if more could be removed."
+  ]
+ },
+ "prune.line": {
+  "assumes": ["PURE. Reads the enclosing `src`; widens the cut over spaces and tabs before the statement and one `\\n` after it."]
+ },
+ "selfTest": {
+  "triggers": [
+   { "kind": "call", "name": "tools/prune-sections.js", "note": "before the real files, only with `--check`" },
+   { "kind": "cli", "name": "node tools/prune-sections.js --check" }
+  ],
+  "calls": ["prune"],
+  "reads": [
+   { "kind": "global", "name": "SELF_TEST", "note": "the made-up renderer" }
+  ],
+  "sends": [
+   { "kind": "log", "name": "prune-sections.js self-test: removed <names>, expected d,f,h,s", "note": "to standard error, then `process.exit(1)`" }
+  ]
+ }
+}

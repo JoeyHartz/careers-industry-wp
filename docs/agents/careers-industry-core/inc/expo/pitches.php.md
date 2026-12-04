@@ -18,6 +18,7 @@ A pitch's status in the words people read: "Waiting for staff", "Changes asked f
 - Called by:
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
   - `careers-industry-core/inc/expo/day.php#cic_expo_report_pitch_label`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Assumes:
   - PURE. The four statuses have labels; any other is shown with a capital first letter. `cic_expo_report_pitch_label` gives "Withdrawn" itself.
 

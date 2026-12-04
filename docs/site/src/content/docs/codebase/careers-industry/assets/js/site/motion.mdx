@@ -1,0 +1,466 @@
+---
+title: Motion and the home page
+description: The ninth part of site.js. Counting figures, fading in as things scroll into view, buttons that lean toward the pointer, confetti, the toast, the home page's search box and year-by-year path, and everything that follows the scroll.
+source: careers-industry/assets/js/site.js
+sidebar:
+  label: Motion and the home page
+  order: 9
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+The site moves a little: figures count up, sections fade in as they scroll into view, the progress bar along the top follows the scroll. Most <Term k="function">functions</Term> here check `RM` first: it is true when the visitor's computer asks for reduced motion (`prefers-reduced-motion`), and then the motion is skipped and things appear at once.
+
+The home page has three pieces of its own: the search box whose placeholder types itself ([`typewriter`](#fn-window-CI_SITE-typewriter)), the suggestion chips under it ([`renderHomeChips`](#fn-window-CI_SITE-renderHomeChips)), and the year-by-year path, whose number and rail follow the scroll ([`updatePath`](#fn-window-CI_SITE-updatePath)).
+
+Three page-wide <Term k="event-listener">listeners</Term> sit in this part:
+
+- `visibilitychange`: when the tab is shown again, the typewriter carries on.
+- `scroll`: runs [`onScroll`](#fn-window-CI_SITE-onScroll). It is `passive`, which tells the browser it never stops the scroll.
+- `resize`: at most once a frame, moves the spring fair's tab marker ([`moveInd`](#fn-window-CI_SITE-moveInd)) and runs `onScroll`.
+
+## Where it fits
+
+- [`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render), [`rerender`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-rerender) and [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount) call [`setupReveals`](#fn-window-CI_SITE-setupReveals), [`setupMagnetic`](#fn-window-CI_SITE-setupMagnetic) and `onScroll` after drawing. [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) starts the home page's pieces.
+- Sections mark what should move: `data-reveal` to fade in, `data-count` to count up (with `data-dec` and `data-suf`), `magnetic` to lean toward the pointer. `home.js` draws `#home-find`, `#home-chips`, `.chapter` and `#rail`.
+- The toast's box, `#toast`, is printed on every page by `wp_footer` in [parts.php](/codebase/careers-industry/inc/parts/). The progress bar, `#progress`, comes from [chrome.php](/codebase/careers-industry/inc/chrome/).
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains what runs in the <Term k="browser">browser</Term>.
+
+## Functions
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.countTo" hash="d4353151e5">
+<Summary>Counts a figure on the page up (or down) to a new number over about a second.</Summary>
+
+**When it runs.** From [`renderJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs) and [`updateHomeJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-updateHomeJobs) for the number of roles, and from [`fire`](#fn-window-CI_SITE-fire) for a figure marked `data-count` as it scrolls into view.
+
+**What goes in / what comes out.** The <Term k="element">element</Term>, the number to reach, how many decimals, and words after it (like `%`). Nothing comes back. It remembers the number shown in `data-cur`, and counts from there.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.countTo">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No element: nothing.</Step>
+  <Step lines="3">No decimals and no words, unless given.</Step>
+  <Step lines="4">Where it starts: the number shown last, or 0.</Step>
+  <Step lines="5">The new number is remembered.</Step>
+  <Step lines="6">Reduced motion: the number at once.</Step>
+  <Step lines="7">The start time, and 900 milliseconds to count.</Step>
+  <Step lines="8">[`f`](#fn-window-CI_SITE-countTo-f) draws one frame.</Step>
+  <Step lines="9">`requestAnimationFrame` asks the browser to call it before the next frame is painted.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** All counting figures change. `toFixed` writes the decimals, so a figure like `3.3` keeps its form while counting.
+
+**Related.** Calls [`f`](#fn-window-CI_SITE-countTo-f).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.countTo.f" hash="44dbe1979f">
+<Summary>Draws one frame of a count: the number partway, slowing as it nears the end.</Summary>
+
+**When it runs.** On each frame the browser paints, while a count runs.
+
+**What goes in / what comes out.** The time the browser gives. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.countTo.f">
+  <Step lines="1">`k` is how far through, from 0 to 1. `1 - (1 - k)³` eases it, so it slows at the end. The number between start and end is written. Until it is done, it asks for another frame.</Step>
+</Walkthrough>
+
+**If you changed this.** The feel of every count changes.
+
+**Related.** Called by [`countTo`](#fn-window-CI_SITE-countTo) and by itself, through `requestAnimationFrame`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupReveals" hash="f49688af5f">
+<Summary>Watches everything on the page that should move as it scrolls into view, and starts what is already in view.</Summary>
+
+**When it runs.** After a page or section is drawn: from [`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render), [`rerender`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-rerender) and [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount).
+
+**What goes in / what comes out.** The part of the page to look in. Nothing comes back. It looks for `data-reveal`, `data-count`, `#timeline` and `.timeline`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupReveals">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The last watcher stops watching.</Step>
+  <Step lines="3">The elements to watch.</Step>
+  <Step lines="4">A browser without `IntersectionObserver` starts them all at once.</Step>
+  <Step lines="5-7">The watcher. `IntersectionObserver` tells it when an element comes into view, 12% of it at least, above the bottom 8% of the screen. Each is started ([`fire`](#fn-window-CI_SITE-fire)) once, then no longer watched.</Step>
+  <Step lines="8">The screen's height, and where each element's top is now. All are read before anything is changed, so the browser lays the page out once.</Step>
+  <Step lines="9">For each:</Step>
+  <Step lines="10">Already in view (top above 92% of the screen): started at once.</Step>
+  <Step lines="11">Otherwise, one that fades in is hidden (`pending`) until then. With reduced motion it isn't.</Step>
+  <Step lines="12">And watched.</Step>
+  <Step lines="13-14">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Things in view when the page opens must start at once, or the top of the page would flash empty.
+
+**Related.** Calls [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$) and [`fire`](#fn-window-CI_SITE-fire).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.fire" hash="f5697797ee">
+<Summary>Starts one element's motion: shows it, starts a timeline's drawing, or counts its figure up.</Summary>
+
+**When it runs.** From [`setupReveals`](#fn-window-CI_SITE-setupReveals): at once for elements in view, and when the watcher sees one come into view.
+
+**What goes in / what comes out.** The element, and `immediate`, which [`setupReveals`](#fn-window-CI_SITE-setupReveals) passes as `true` for those in view but which this function doesn't read. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.fire">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">It is no longer hidden. The <Term k="css">CSS</Term> fades it in.</Step>
+  <Step lines="3">A timeline gets `go`, which draws its line.</Step>
+  <Step lines="4">A figure with `data-count` counts up from 0 ([`countTo`](#fn-window-CI_SITE-countTo)). The job board's figure is left alone: [`renderJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs) counts that one.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every moving element on the site starts here.
+
+**Related.** Calls [`countTo`](#fn-window-CI_SITE-countTo).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.moveInd" hash="2e47e0cb5c">
+<Summary>Moves a tab row's marker under the chosen tab.</Summary>
+
+**When it runs.** From [`renderFairPanel`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderFairPanel); when the window is resized; and once the page's fonts have loaded, as the file starts, since the tabs' widths change then.
+
+**What goes in / what comes out.** The tab row, or nothing. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.moveInd">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No row: nothing.</Step>
+  <Step lines="3">The chosen tab (`aria-selected="true"`) and the marker (`.ind`).</Step>
+  <Step lines="4">Either missing: nothing.</Step>
+  <Step lines="5">The marker takes the tab's left edge and width. The CSS slides it.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the spring fair's tabs use a marker today.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupMagnetic" hash="74d33453a3">
+<Summary>Makes buttons marked `magnetic` lean a little toward the mouse pointer.</Summary>
+
+**When it runs.** After a page or section is drawn, with [`setupReveals`](#fn-window-CI_SITE-setupReveals).
+
+**What goes in / what comes out.** The part of the page to look in. Nothing comes back. Nothing happens with reduced motion, or without a precise pointer (`FINE`, false on a touch screen).
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupMagnetic">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Reduced motion or no mouse: nothing.</Step>
+  <Step lines="3">For each `.magnetic`:</Step>
+  <Step lines="4">One already set up (`data-mag`) is skipped, so a button drawn once never gets two listeners.</Step>
+  <Step lines="5">As the pointer moves over it, it shifts by part of the distance from its center: 18% across, 30% up and down.</Step>
+  <Step lines="6">When the pointer leaves, it goes back.</Step>
+  <Step lines="7-8">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Larger factors than `.18` and `.3` would make buttons hard to press.
+
+**Related.** Calls [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.burst" hash="bad8bfe290">
+<Summary>Throws 26 pieces of confetti from a point on the screen.</Summary>
+
+**When it runs.** When a form is sent successfully: the booking form and the contact form, from the send button's position.
+
+**What goes in / what comes out.** The point, in pixels from the top left of the window. Nothing comes back. With reduced motion, nothing happens.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.burst">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Reduced motion: nothing.</Step>
+  <Step lines="3">Three shapes (round, a quarter round, square) and four of the theme's colors.</Step>
+  <Step lines="4">26 times:</Step>
+  <Step lines="5">A new `<span>`, 8 to 22 pixels across.</Step>
+  <Step lines="6">The class `particle`.</Step>
+  <Step lines="7">Its place, size, color and shape.</Step>
+  <Step lines="8">It is added to the page.</Step>
+  <Step lines="9">A random direction and distance.</Step>
+  <Step lines="10">`animate` moves it there, a little downward, spins it and fades it out over about a second.</Step>
+  <Step lines="11">When the animation ends, [`onfinish`](#fn-window-CI_SITE-burst-anim-onfinish) removes it. The inner function keeps hold of this piece (`el`), since `p` changes on each turn.</Step>
+  <Step lines="12-13">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It adds elements to the page each time; without removing them, they would pile up.
+
+**Related.** Calls [`onfinish`](#fn-window-CI_SITE-burst-anim-onfinish).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.burst.anim.onfinish" hash="bdc079433f">
+<Summary>Removes one piece of confetti once it has finished moving.</Summary>
+
+**When it runs.** When that piece's animation finishes.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.burst.anim.onfinish">
+  <Step lines="1">The surrounding function hands it the piece as `el`, and `onfinish` removes it from the page.</Step>
+</Walkthrough>
+
+**If you changed this.** The page would fill with invisible spans.
+
+**Related.** Set up by [`burst`](#fn-window-CI_SITE-burst).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.toast" hash="fd6a988559">
+<Summary>Shows a short message at the bottom of the screen for 2.6 seconds.</Summary>
+
+**When it runs.** After many actions: saving a role, signing up for an Event, copying, sending a form, a failed save. Section files use it too (`A.toast`).
+
+**What goes in / what comes out.** The message, as <Term k="html">HTML</Term> (so it may hold `<b>`). Nothing comes back. Callers escape any text they didn't write.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.toast">
+  <Step lines="1">It fills `#toast` and shows it. A new message cancels the last one's timer, so each gets its full time, and hides it after 2,600 milliseconds.</Step>
+</Walkthrough>
+
+**If you changed this.** `#toast` is printed by the footer on every page, with `role="status"` so <Term k="screen-reader">screen readers</Term> read it. A page without it would throw an error here.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.typewriter" hash="18ce9f01c0">
+<Summary>Makes the home page's search box placeholder type and delete suggestions, pausing while the box is out of view or the tab is hidden.</Summary>
+
+**When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) when the page has `#home-chips`.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It writes the placeholder of `#home-find`. With reduced motion, the placeholder is fixed: "Try "credit", "portfolio" or "sponsor"".
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.typewriter">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No search box: nothing.</Step>
+  <Step lines="3">Any earlier run's timer is stopped.</Step>
+  <Step lines="4">And its watcher.</Step>
+  <Step lines="5">Reduced motion: the fixed placeholder.</Step>
+  <Step lines="6">The five phrases.</Step>
+  <Step lines="7">Which phrase, how many letters, whether deleting, and whether the box is in view.</Step>
+  <Step lines="8-20">[`step`](#fn-window-CI_SITE-typewriter-step) types or deletes one letter.</Step>
+  <Step lines="21">[`typeGo`](#fn-window-CI_SITE-typewriter-typeGo) starts it again after a pause.</Step>
+  <Step lines="22">An `IntersectionObserver` notes whether the box is in view, and starts it again when it comes back.</Step>
+  <Step lines="23">The first letter.</Step>
+  <Step lines="24">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It runs a timer as long as the box is shown. The pauses keep it from using the computer when nobody can see it.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$) and [`step`](#fn-window-CI_SITE-typewriter-step).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.typewriter.step" hash="72a95b770a">
+<Summary>Types or deletes one letter of the placeholder, then sets a timer for the next.</Summary>
+
+**When it runs.** From [`typewriter`](#fn-window-CI_SITE-typewriter) and [`typeGo`](#fn-window-CI_SITE-typewriter-typeGo), then from its own timer.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.typewriter.step">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No timer is waiting now.</Step>
+  <Step lines="3">The box has left the page (another page was drawn): it stops for good.</Step>
+  <Step lines="4">The tab is hidden or the box out of view: it pauses, with no timer.</Step>
+  <Step lines="5">The person is in the box or has typed: it waits 600 milliseconds and looks again.</Step>
+  <Step lines="6">The phrase.</Step>
+  <Step lines="7">One letter more, or one less.</Step>
+  <Step lines="8">The placeholder is the phrase's first letters. The added `(… ? '' : '')` gives `''` either way, so it adds nothing.</Step>
+  <Step lines="9">Quick when deleting, a little slower when typing.</Step>
+  <Step lines="10">The whole phrase is shown: it waits 1.6 seconds, then deletes.</Step>
+  <Step lines="11">Deleted down to "Try ": the next phrase.</Step>
+  <Step lines="12">The next letter's timer.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Deleting stops at four letters, leaving "Try " for the next phrase to carry on from. Every phrase starts with those words.
+
+**Related.** Calls itself through `setTimeout`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.typewriter.typeGo" hash="5521bd141b">
+<Summary>Starts the typewriter again after a pause, unless a timer is already waiting.</Summary>
+
+**When it runs.** When the tab is shown again (`visibilitychange`), and when the search box comes back into view.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.typewriter.typeGo">
+  <Step lines="1">Only when no timer is waiting, so it never runs two at once.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the check, each return to the tab would add another typewriter, typing faster.
+
+**Related.** Calls [`step`](#fn-window-CI_SITE-typewriter-step).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.matchIntents" hash="c337940f6e">
+<Summary>Finds the home page's suggestions that match what's typed: every word must appear in the suggestion.</Summary>
+
+**When it runs.** From [`renderHomeChips`](#fn-window-CI_SITE-renderHomeChips), when Enter is pressed in the home page's search box, and from [`renderPal`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-renderPal) for Quick find.
+
+**What goes in / what comes out.** The words typed. It hands back the matching suggestions from `INTENTS`, an editable list ("Quick find › Suggestions on the home page"): each has its words, the page it goes to, who it is for, and an optional contact-form interest. Nothing typed gives them all.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.matchIntents">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The words, in lower case.</Step>
+  <Step lines="3">With words, the suggestions whose words, page and audience together contain every one. Otherwise all.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The home page's chips, its Enter key and Quick find's suggestions change together.
+
+**Related.** Called by [`renderHomeChips`](#fn-window-CI_SITE-renderHomeChips), [`renderPal`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-renderPal) and the keydown listener.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderHomeChips" hash="af95893905">
+<Summary>Draws up to six suggestion chips under the home page's search box, or "No match. Ask Industry Relations".</Summary>
+
+**When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), and each time someone types in `#home-find`.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It fills `#home-chips`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderHomeChips">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No chips box: nothing.</Step>
+  <Step lines="3">What's typed.</Step>
+  <Step lines="4">The first six matches.</Step>
+  <Step lines="5">Each is a button with `data-action="intent"`, its page and interest. None: a button to the contact page.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The click listener sends people to the page named in `data-r`, so it must be a page the site has.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`matchIntents`](#fn-window-CI_SITE-matchIntents), [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr) and [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupPath" hash="f503185639">
+<Summary>Gets the home page's year-by-year path ready: forgets the year shown and works it out again.</Summary>
+
+**When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) when the page has `#path-list`.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupPath">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">An old watcher, if any, stops. Nothing in the file starts one today.</Step>
+  <Step lines="3">No year is shown.</Step>
+  <Step lines="4">[`updatePath`](#fn-window-CI_SITE-updatePath) works it out.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** After the path is drawn again, the first update must set its number, which is why the year shown is forgotten.
+
+**Related.** Calls [`updatePath`](#fn-window-CI_SITE-updatePath).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.updatePath" hash="c22b46cb10">
+<Summary>Works out which year of the path is at the middle of the screen, and stretches the rail to match.</Summary>
+
+**When it runs.** From [`setupPath`](#fn-window-CI_SITE-setupPath), and from [`onScroll`](#fn-window-CI_SITE-onScroll) while the page has `#path-list`.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.updatePath">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The years (`.chapter`). None: nothing.</Step>
+  <Step lines="3">The middle of the screen, and each year's top.</Step>
+  <Step lines="4">The last year whose top is above the middle.</Step>
+  <Step lines="5">[`setChapter`](#fn-window-CI_SITE-setChapter) shows it.</Step>
+  <Step lines="6">The distance from the first year's top to the last's.</Step>
+  <Step lines="7">How far through, from 0 to 1.</Step>
+  <Step lines="8">The rail (`#rail`) is stretched across, from 4% to all of it.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It runs on every scroll frame on the home page, so it reads positions only.
+
+**Related.** Calls [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$), [`setChapter`](#fn-window-CI_SITE-setChapter) and [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.setChapter" hash="20e178e425">
+<Summary>Shows a year of the path as the current one: its number flips, its name shows, the other years dim, and its tick is marked.</Summary>
+
+**When it runs.** From [`updatePath`](#fn-window-CI_SITE-updatePath), on each scroll frame. It does nothing unless the year has changed.
+
+**What goes in / what comes out.** The year's place, from 0. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.setChapter">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The same year: nothing. Otherwise it is remembered.</Step>
+  <Step lines="3">The big number and the year's name.</Step>
+  <Step lines="4">The number, two digits. Removing and adding `flip` replays its animation; reading `offsetWidth` in between makes the browser notice the class was gone.</Step>
+  <Step lines="5">The year's element.</Step>
+  <Step lines="6">Its name from `data-when`, or from `PATH`, in capitals.</Step>
+  <Step lines="7">The other years are dimmed.</Step>
+  <Step lines="8">Its tick gets `aria-current="step"`, which screen readers announce.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The ticks are buttons (`data-action="path-go"`) that scroll to their year.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$) and [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupScroller" hash="e5ade65949">
+<Summary>Lets a mouse drag the side-scrolling row of dates, and stops the drag from counting as a click.</Summary>
+
+**When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) when the page has `#scroller`.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. Touch screens scroll the row themselves; this is for a mouse.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupScroller">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No row, or already set up (`data-bound`): nothing.</Step>
+  <Step lines="3">Whether the button is down, where it started, where the row was, and whether it moved.</Step>
+  <Step lines="4">A mouse press notes where.</Step>
+  <Step lines="5">Moving with it down scrolls the row by the distance. More than 4 pixels counts as a drag.</Step>
+  <Step lines="6">Letting go ends it.</Step>
+  <Step lines="7">A click after a drag is stopped before it reaches a link (`true` catches it on the way down).</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The move and release listeners are on the window, so a drag that leaves the row still ends. They are added once per row; `data-bound` keeps it once.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$) and [`on`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-on).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.onScroll" hash="111634a2c9">
+<Summary>Updates everything that follows the scroll, once per frame: the progress bar, the home page's path, the stacking cards, and the steps' lines.</Summary>
+
+**When it runs.** On every scroll (the `scroll` listener), on resize, and after a page or section is drawn.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.onScroll">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">A frame is already asked for: nothing. Otherwise it notes one is.</Step>
+  <Step lines="3">The work waits for the next frame.</Step>
+  <Step lines="4">A new frame may be asked for again.</Step>
+  <Step lines="5">How far the page can scroll.</Step>
+  <Step lines="6">The progress bar is stretched to how far through.</Step>
+  <Step lines="7">The home page's path.</Step>
+  <Step lines="8">Reduced motion: the rest is skipped.</Step>
+  <Step lines="9">The comment explains the order below.</Step>
+  <Step lines="10">The stacking cards.</Step>
+  <Step lines="11-15">For each card with another after it: how far the next card has slid over it, from 0 to 1. The last card gets -1.</Step>
+  <Step lines="16">The credit page's steps (`#steps`), how far its line has grown, and which steps are lit.</Step>
+  <Step lines="17-19">With the steps: how far the middle of the screen is through them.</Step>
+  <Step lines="20">Each step is lit once its top is above that line.</Step>
+  <Step lines="21">The end of the steps' reading.</Step>
+  <Step lines="22-26">Now the writing: each card shrinks and darkens a little as the next covers it.</Step>
+  <Step lines="27-30">The steps' line grows, and the steps light up.</Step>
+  <Step lines="31">The comment: steps lists on pages built from blocks work the same way.</Step>
+  <Step lines="32-35">Each `.ci-steps-live` list's progress and its items' lighting are read first.</Step>
+  <Step lines="36-38">Then written.</Step>
+  <Step lines="39">The end of the frame's work.</Step>
+  <Step lines="40">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading every position before writing any style keeps the browser from laying out the page many times a frame, which makes scrolling stutter. Keep new reads with the reads.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`updatePath`](#fn-window-CI_SITE-updatePath) and [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$).
+</Function>

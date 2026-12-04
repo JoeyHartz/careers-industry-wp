@@ -1,0 +1,263 @@
+{
+ "ci_sections_json": {
+  "reads": [
+   { "kind": "file", "name": "careers-industry/inc/site-text.json", "note": "read and decoded once per request; kept in a `static` variable" }
+  ],
+  "assumes": [
+   "A missing or unreadable `site-text.json` gives `[]`, with no warning: `@` hides the error, and every caller then sees no sections, keys or fields.",
+   "The file is built by `tools/site-text.js`; this function never writes it."
+  ]
+ },
+ "ci_page_sections": {
+  "calls": ["ci_sections_json"],
+  "reads": [
+   { "kind": "file", "name": "careers-industry/inc/site-text.json", "note": "its `sections` list, through `ci_sections_json`" },
+   { "kind": "global", "name": "CI_FEATURE_ONLY", "note": "the Expo features left out of every page's default sections" },
+   { "kind": "global", "name": "CI_EVENT_VIEWS", "note": "the five Event page views" }
+  ],
+  "assumes": [
+   "A section id is `<view>.<name>`; the part before the first `.` is the view it belongs to.",
+   "`any.*` sections and the ids in `CI_FEATURE_ONLY` are never part of a page's default sections.",
+   "Each Event page view (`workshops`, `speakers`, `exhibitions`, `reviews`, `field-trips`) always gets `head`, `next`, `expect`, `dates`, `involved`, in that order, whatever `site-text.json` lists for it."
+  ]
+ },
+ "ci_section_keys": {
+  "calls": ["ci_sections_json"],
+  "reads": [
+   { "kind": "transient", "name": "ci_section_keys", "note": "`{ sig, keys }`; used when `sig` matches" },
+   { "kind": "file", "name": "careers-industry/inc/site-text.json", "note": "its modified time for the signature, and its `sectionKeys` only when the signature changed" },
+   { "kind": "global", "name": "CI_THEME_VERSION" },
+   { "kind": "global", "name": "CI_EVENT_VIEWS" }
+  ],
+  "writes": [
+   { "kind": "transient", "name": "ci_section_keys", "note": "`{ sig, keys }`, with no expiry, whenever the stored signature is missing or different" }
+  ],
+  "assumes": [
+   "The answer is kept in a `static` variable for the rest of the request.",
+   "The signature is the theme version and the modified time of `site-text.json`: a change to the file's keys with the same modified time and version is not seen.",
+   "The Event page views' keys are not in the transient: they are added from `CI_EVENT_VIEWS` each time it builds the answer.",
+   "A key ending in `=` means \"this key exactly\"; any other key is a prefix (`ci_view_to_sections` and `ci_page_intro` read them that way)."
+  ]
+ },
+ "ci_site_keys": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the P2 checks" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "CI_SECTION_SITE" }
+  ],
+  "assumes": [
+   "PURE apart from the constant. A section file not in `CI_SECTION_SITE` adds nothing; each key comes once, in the order first met."
+  ]
+ },
+ "ci_section_files": {
+  "triggers": [
+   { "kind": "hook", "name": "wp_enqueue_scripts", "note": "`setup.php`'s anonymous function that loads the site's scripts: the section files it loads before `site.js`, and whether the Career Interests script loads" }
+  ],
+  "calls": [
+   "careers-industry/inc/pages.php#ci_current_view",
+   "careers-industry-core/inc/events/store.php#cic_event_view"
+  ],
+  "reads": [
+   { "kind": "post", "name": "the queried post", "note": "its `post_content`, on a single view of any post type" },
+   { "kind": "global", "name": "CI_SECTION_FILES" }
+  ],
+  "assumes": [
+   "It runs during a front-end request after WordPress has worked out the queried object (`is_singular`, `get_queried_object`).",
+   "It finds sections by searching the content's text with a regular expression, so a section held in a synced pattern or a template part is not seen; the expression needs `\"s\"` before any `}` in the block's settings, which is how PHP and the editor write them.",
+   "An Event (`ci_event`) whose `cic_event_view` says `booking` also gets `review-event`, only when the Core plugin is active."
+  ]
+ },
+ "ci_section_mount": {
+  "triggers": [
+   { "kind": "block", "name": "ci/section", "note": "the block's `render_callback`, registered by this file's anonymous function at `init`, priority 20" }
+  ],
+  "calls": ["careers-industry/inc/snapshot.php#ci_snapshot_mount"],
+  "reads": [
+   { "kind": "global", "name": "$GLOBALS['ci_native_render']", "note": "set by `ci_render_page_area` while it draws a page built from blocks" },
+   { "kind": "global", "name": "$GLOBALS['ci_in_synced']", "note": "above 0 inside a synced pattern (this file's `render_block_data` filter)" },
+   { "kind": "global", "name": "static $n", "note": "the number of the page's own sections drawn so far in this request" }
+  ],
+  "sends": [
+   { "kind": "output", "name": "div.ci-mount", "note": "returned: `data-ci-sec` (the cleaned section id) and `data-ci-n` (its number, or -1), holding the stored snapshot's HTML or a `<noscript>` line; `''` outside a page built from blocks" }
+  ],
+  "assumes": [
+   "Its count of the page's own sections runs in step with `ci_page_blocks_build`'s list (`CI.blocks`), so `data-ci-n` points at the right wording.",
+   "Only `page` posts get a place; anywhere else it prints nothing."
+  ]
+ },
+ "ci_clean_t": {
+  "calls": [
+   "careers-industry/inc/site-text.php#ci_text_fields",
+   "careers-industry/inc/site-text.php#ci_text_clean",
+   "careers-industry/inc/guide-layout.php#ci_pg_added_key"
+  ],
+  "assumes": [
+   "Keys that are not in the field list are dropped, except an added design type's example (`Portfolio guide|Example: <name>`), cleaned against the Product Design example and kept only when it has `stages`.",
+   "`Text section|Button link` goes through `esc_url_raw` and is dropped when that leaves nothing.",
+   "Every other value is cleaned by `ci_text_clean` (simple HTML for a field whose default has HTML, plain text otherwise) and kept only when its PHP type matches the default's."
+  ]
+ },
+ "ci_clean_step": {
+  "calls": ["careers-industry/inc/site-text.php#ci_text_clean"],
+  "assumes": [
+   "A key must start with a letter and have at most 21 letters, digits or underscores; others are dropped.",
+   "`n`, `k` and `ann` are cleaned as plain text; every other key may keep simple HTML. A value `ci_text_clean` turns into `null` is dropped."
+  ]
+ },
+ "ci_clean_rlayout": {
+  "reads": [
+   { "kind": "global", "name": "CI_RESUME_SECS" }
+  ],
+  "assumes": [
+   "PURE apart from the constant. An example's name is 1 to 12 lowercase letters and its value an array; anything else is dropped.",
+   "`order`, `hidden` and `side` keep only names in `CI_RESUME_SECS`, each once; `cols` is 2 only when it is 2, otherwise 1; `spacing` and `scale` are kept only when they are one of the three known presets."
+  ]
+ },
+ "ci_page_blocks": {
+  "triggers": [
+   { "kind": "filter", "name": "ci_front_data", "note": "this file's anonymous function, on a single post or page view, for `window.CI.blocks`" }
+  ],
+  "calls": [
+   "ci_page_blocks_build",
+   "careers-industry/inc/convert-admin.php#ci_conv_preview_request"
+  ],
+  "reads": [
+   { "kind": "post", "name": "page", "note": "`post_content` and `post_modified_gmt`" },
+   { "kind": "post-meta", "name": "_ci_blocks_cache", "note": "`{ sig, blocks }`" },
+   { "kind": "file", "name": "careers-industry/inc/site-text.json", "note": "its modified time, for the signature" },
+   { "kind": "global", "name": "CI_THEME_VERSION" }
+  ],
+  "writes": [
+   { "kind": "post-meta", "name": "_ci_blocks_cache", "note": "`{ sig, blocks }` when the stored copy is missing or out of date, during the page view; never in a preview or a converter preview" }
+  ],
+  "assumes": [
+   "Anything but a `page` holding a `ci/section` block gives `[]`, revisions included.",
+   "The stored copy is used while the page's modified time, its content, the theme version and `site-text.json`'s modified time are unchanged."
+  ]
+ },
+ "ci_section_blocks": {
+  "assumes": [
+   "PURE. It goes into the inner blocks of any block except a `ci/section` (calling itself), so a section inside a group or columns is found, in the order the page draws them; a section's own inner blocks (guide steps) are not searched."
+  ]
+ },
+ "ci_is_section_page": {
+  "calls": ["ci_is_section_page_check"],
+  "reads": [
+   { "kind": "post", "name": "page", "note": "`post_content`" },
+   { "kind": "global", "name": "static $memo", "note": "answers by page ID and an `md5` of its content, for the rest of the request" }
+  ],
+  "assumes": [
+   "Only a `page` holding a `ci/section` block can be a section page."
+  ]
+ },
+ "ci_is_section_page_check": {
+  "calls": ["ci_parsed_blocks"],
+  "assumes": [
+   "Every top-level block must be a `ci/section`; blank text between blocks is ignored, and any other block, even an empty paragraph, makes the answer `false`."
+  ]
+ },
+ "ci_parsed_blocks": {
+  "reads": [
+   { "kind": "post", "name": "page", "note": "`post_content`" },
+   { "kind": "global", "name": "static $memo", "note": "parsed blocks by post ID and an `md5` of its content, for the rest of the request" }
+  ]
+ },
+ "ci_page_blocks_build": {
+  "calls": ["ci_section_blocks", "ci_clean_t", "ci_clean_rlayout", "ci_clean_step"],
+  "reads": [
+   { "kind": "post", "name": "page", "note": "`post_content`, parsed with `parse_blocks`" },
+   { "kind": "global", "name": "CI_STEP_DEFAULT", "note": "for a guide step block whose `step` setting is missing" }
+  ],
+  "assumes": [
+   "Each entry is `{ s, t }`, plus `h: 1`, `num` (digits and dots only), `c: 1`, `l` (only for `resume.guide`) and `steps` when they apply.",
+   "It works on any post it is given (no post type check), which lets `guide-layout.php` build a revision's sections."
+  ]
+ },
+ "ci_section_block": {
+  "assumes": [
+   "PURE. `t` is added only when it is not empty; with `$steps` (even an empty list) the section gets one `ci/guide-step` block per step, its `kind` the part of `$id` before the `.`."
+  ]
+ },
+ "ci_view_to_sections": {
+  "calls": [
+   "ci_page_sections",
+   "ci_section_keys",
+   "ci_section_block",
+   "careers-industry/inc/site-text.php#ci_text_fields",
+   "careers-industry/inc/setup.php#ci_plain"
+  ],
+  "reads": [
+   { "kind": "option", "name": "ci_site_text", "note": "`CI_TEXT_OPT`: wording saved on the old Site Text screen" },
+   { "kind": "post", "name": "page", "note": "the page's `post_excerpt`, when a post is given" }
+  ],
+  "assumes": [
+   "A view with no default sections gives `''`.",
+   "Saved wording goes to every section whose keys match it, so wording shared by the five Event pages is copied into each.",
+   "With `$post` null (a new page from `ci_create_pages`), the excerpt is not read."
+  ]
+ },
+ "ci_fix_unslashed_steps": {
+  "triggers": [
+   { "kind": "hook", "name": "init", "note": "this file's anonymous function, priority 30, once per site (option `ci_steps_slash_v`), for each page whose content holds `wp:ci/guide-step`" }
+  ],
+  "assumes": [
+   "PURE. Only self-closing `ci/guide-step` block comments are changed, and only the six codes `u003c`, `u003e`, `u0026`, `u0022`, `u0027` and `u002d` that have no backslash before them."
+  ]
+ },
+ "ci_migrate_sections": {
+  "triggers": [
+   { "kind": "hook", "name": "init", "note": "this file's anonymous function, priority 40, once: when option `ci_sections_v` is not `1` and option `ci_pages` is set" }
+  ],
+  "calls": ["ci_view_to_sections"],
+  "reads": [
+   { "kind": "option", "name": "ci_pages", "note": "view => page ID" },
+   { "kind": "post", "name": "page", "note": "each of the site's own pages; only one whose whole content is one `ci/view` block is switched" },
+   { "kind": "option", "name": "ci_site_text" }
+  ],
+  "writes": [
+   { "kind": "post", "name": "page", "note": "new `post_content` through `wp_update_post`, with WordPress's HTML cleaning (kses) turned off for the save" },
+   { "kind": "option", "name": "ci_site_text", "note": "keeps only keys starting `Header & footer|`; autoloaded" }
+  ],
+  "sends": [
+   { "kind": "event", "name": "save_post", "note": "and the other save hooks, through `wp_update_post`, once per switched page" }
+  ],
+  "assumes": [
+   "It runs once; the caller marks it done before it starts, so a failure part way is not tried again."
+  ]
+ },
+ "ci_add_meeting_section": {
+  "triggers": [
+   { "kind": "hook", "name": "init", "note": "this file's anonymous function, priority 45, once (option `ci_meeting_sec_v`), on the Contact page from `ci_pages`" }
+  ],
+  "calls": [
+   "careers-industry/inc/convert.php#ci_conv_generators",
+   "careers-industry/inc/section-patterns.php#ci_pat_wording"
+  ],
+  "reads": [
+   { "kind": "global", "name": "CI_CONV_SN", "note": "the numbered sections, counted for the meeting's number" },
+   { "kind": "global", "name": "CI_CONV_PAGE_NUMS", "note": "the Contact page's number, `09`" }
+  ],
+  "assumes": [
+   "Content that already holds `contact.meeting`, or holds no `contact.form`, comes back unchanged.",
+   "The meeting goes after the first top-level block that holds `contact.form`: a plain `ci/section` block when that block is the full section, otherwise the converter's `contact.meeting` blocks numbered `9.<n+1>`.",
+   "Without the converter's `contact.meeting` generator it gives back the content unchanged."
+  ]
+ },
+ "ci_page_intro": {
+  "triggers": [
+   { "kind": "hook", "name": "wp_after_insert_post", "note": "this file's anonymous function (priority 10, 2 arguments), for a page that is not a revision or autosave and has no Search snippet" }
+  ],
+  "calls": [
+   "careers-industry/inc/site-text.php#ci_text_fields",
+   "ci_section_keys"
+  ],
+  "reads": [
+   { "kind": "post", "name": "page", "note": "`post_content`" }
+  ],
+  "assumes": [
+   "Only the first top-level `ci/section` block is looked at; a section inside a group is never the head.",
+   "The intro is the first of that section's keys ending in `|Intro` that is a known field: its edited wording when it is text, otherwise the default, with tags and entities removed and spaces collapsed."
+  ]
+ }
+}

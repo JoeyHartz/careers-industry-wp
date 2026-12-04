@@ -1,0 +1,148 @@
+---
+title: careers-industry-core.php
+description: The plugin's main file. WordPress reads the plugin's name and version from its top comment; then it loads every code file in inc/, in a fixed order, and says what happens when staff turn the plugin on or off.
+source: careers-industry-core/careers-industry-core.php
+---
+
+import Term from '../../../../components/Term.astro';
+import Function from '../../../../components/Function.astro';
+import Summary from '../../../../components/Summary.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Code from '../../../../components/Code.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+
+## What this file is for
+
+This is where the <Term k="plugin">plugin</Term> starts. <Term k="wordpress">WordPress</Term> opens one <Term k="file">file</Term> for each plugin that is turned on, on every <Term k="request">request</Term>, and for Careers & Industry Core this is that file.
+
+It does four jobs. Its top comment tells WordPress the plugin's name, version and needs. It loads every other <Term k="php">PHP</Term> file of the plugin, in a fixed order. It says what happens when staff turn the plugin on (activate it) or off (deactivate it). And it sets up the two background tasks that keep the job board feed and the advising calendar fresh.
+
+## Where it fits
+
+Choose Next to follow what happens on every request, from WordPress opening this file to the page being built.
+
+<Flow title="How the plugin starts on every request">
+  <Stage label="Open" who="wordpress">Early in each request, before any page is chosen, WordPress opens the main file of each plugin that is turned on. It keeps a list of them, and this file is on it.</Stage>
+  <Stage label="Name" who="plugin">The file names four <Term k="constant">constants</Term>: the plugin's version, this file, the plugin's <Term k="folder">folder</Term> on the <Term k="server">server</Term> and its web address. Other files use the folder and the address to find the plugin's own files.</Stage>
+  <Stage label="Load" who="plugin">It loads the plugin's other files in `inc/`, all but one, one after another, in the order listed under "The files it loads, in order" below. Most of each file is <Term k="function">functions</Term>, which wait to be called. The rest adds code to WordPress's <Term k="hook">hooks</Term>, for later.</Stage>
+  <Stage label="Updates" who="plugin">It registers the plugin with the updater, so WordPress's Updates screen can offer new versions from GitHub (see [`updater.php`](/codebase/careers-industry-core/inc/updater/)).</Stage>
+  <Stage label="Hooks" who="wordpress">WordPress carries on. As it reaches each hook (`init`, `rest_api_init`, `admin_init` and many more), it runs the code the plugin's files added there. That code answers the request.</Stage>
+</Flow>
+
+Activation and deactivation are different: they happen once, when staff press Activate or Deactivate on the Plugins screen. [`cic_activate`](#fn-cic_activate) and [`cic_deactivate`](#fn-cic_deactivate) run then.
+
+Deleting the plugin is different again. WordPress then opens [`uninstall.php`](/codebase/careers-industry-core/uninstall/) instead of this file, and this file isn't loaded.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains plugins and hooks, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read the functions below. The [plugin overview](/codebase/careers-industry-core/) says what each folder holds.
+
+## What runs when the file loads
+
+Here is the whole file. Everything outside the three functions runs from top to bottom each time WordPress opens it.
+
+<Code file="careers-industry-core/careers-industry-core.php" />
+
+From the top:
+
+- **The header comment.** WordPress reads these lines to show the plugin on the Plugins screen: its name, description and version, the oldest WordPress and PHP it needs, its author and license. `Update URI` tells WordPress the updates come from somewhere other than wordpress.org. The version in the <Term k="repository">repository</Term> is not kept up to date by hand: when a release is made, the Release workflow ([`.github/workflows/release.yml`](/codebase/checking-and-shipping/github/workflows/release/)) writes the number from the top-level [`VERSION`](/codebase/checking-and-shipping/version/) file into this comment and into `CIC_VERSION`, and writes the newest WordPress the tests passed on into `Tested up to`.
+- **The `ABSPATH` check.** WordPress sets `ABSPATH` before it loads anything. If it isn't set, someone opened this file directly from the web, and the file stops.
+- **Four constants.** `CIC_VERSION` is the version. `updater.php` compares it with the latest release, and `site-data.php` keeps its stored copy of the site's lists only while the version is the same. `CIC_FILE` is this file's <Term k="path">path</Term>; nothing in the repository reads it today. `CIC_DIR` is the plugin's folder on the server and `CIC_URL` its web address.
+- **The files.** One `require_once` line for each file, then a <Term k="loop">loop</Term> for each of the accounts, reviews and Expo folders. The next section lists them.
+- **The updater.** `CI_GitHub_Updater::register` adds this plugin to the list of things that update from GitHub.
+- **Activation and deactivation.** `register_activation_hook` and `register_deactivation_hook` tell WordPress which function to run when staff turn the plugin on and off.
+- **Two new <Term k="cron">cron</Term> schedules**, through the <Term k="filter">filter</Term> `cron_schedules`: `cic_5min`, every 5 minutes, and `cic_10min`, every 10 minutes. WordPress only offers hourly, twice daily, daily and weekly on its own. The accounts code uses `cic_5min` for its email queue too.
+- **What the two background tasks do.** At the <Term k="action">action</Term> `cic_cron_feeds`, an <Term k="anonymous-function">anonymous function</Term> reads the job board feed again, but only once the stored copy is older than the "Refresh every" time on the Job Board settings page, or the last read failed (`cic_jobs_fresh` in `inc/jobs.php` says). With the usual 15 minutes, that is about every 20 minutes. At `cic_cron_advising`, another reads the adviser's calendar every time ([`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch)) and releases advising requests nobody answered ([`cic_adv_expire_pending`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_expire_pending)).
+- **A safety net.** [`cic_schedule_cron`](#fn-cic_schedule_cron) is added to `admin_init`, so opening any <Term k="dashboard">dashboard</Term> page puts the two tasks back if they went missing.
+
+## The files it loads, in order
+
+The order matters in two ways. A file's top-level code can use only what earlier lines have loaded: `updater.php` must come before the `register` line that uses it. And when two files add code to the same hook, WordPress runs it in the order it was added, unless a priority number says otherwise. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks two orders that matter: `inc/events/lifecycle.php` comes after `routes.php` and before `admin.php`, and `inc/events/calendar.php` comes after `series.php`.
+
+1. `inc/helpers.php`: small tools many files share, like fetching from the web, the Chicago <Term k="time-zone">time zone</Term> and signed links.
+2. `inc/emails.php`: every automatic <Term k="email">email</Term>, and Settings › Email, where staff edit their wording.
+3. `inc/ics.php`: reads a <Term k="calendar-file">calendar file</Term>, for the advising calendar.
+4. `inc/collections.php`: the content staff edit, like Student Portfolios, [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry), and the list of majors.
+5. `inc/pathways.php` and `inc/pathway-pages.php`: Pathways, and the pages a Pathway or Industry can have.
+6. `inc/jobs.php`: the job board feed.
+7. The [Events](/domain-words/#event) files: `inc/events/rules.php`, then `inc/events.php`, then `inc/events/` [`store.php`](/codebase/careers-industry-core/inc/events/store/), [`routes.php`](/codebase/careers-industry-core/inc/events/routes/), [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/), [`booking.php`](/codebase/careers-industry-core/inc/events/booking/), [`series.php`](/codebase/careers-industry-core/inc/events/series/), [`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/) and [`admin.php`](/codebase/careers-industry-core/inc/events/admin/). The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) explains them.
+8. [`inc/advising.php`](/codebase/careers-industry-core/inc/advising/): the advising scheduler.
+9. `inc/contact.php` and `inc/inquiries-admin.php`: the inquiry <Term k="form">form</Term>, and the inquiries staff see in the dashboard.
+10. `inc/site-data.php`: everything the <Term k="theme">theme</Term> needs from the collections, shaped and stored.
+11. [`inc/seed.php`](/codebase/careers-industry-core/inc/seed/): the starter content made on activation.
+12. `inc/admin.php`, `inc/admin-menu.php` and `inc/admin-help.php`: the Careers & Industry screens, menus and Help tabs in the dashboard.
+13. [`inc/updater.php`](/codebase/careers-industry-core/inc/updater/): updates from GitHub.
+14. `inc/security.php`: security settings for the whole site.
+15. [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/): personal data, and Settings › Personal data.
+16. The [accounts folder](/codebase/careers-industry-core/inc/accounts/), in this order: `core`, `policies`, `signin`, `files`, `signups`, `seniors`, `external`, `orgs`, `org-public`, `org-move`, `perms`, `invites`, `submissions`, `directory`, `career-interests`, `alumni`, `convert`, `actas`, `reports`, `rest`, `manage`, `admin` and `dashboard`.
+17. The [reviews folder](/codebase/careers-industry-core/inc/reviews/): `schema`, `events`, `sessions`, `notify`, `reviewers`, `change`, `lifecycle`, `survey`, `rest` and `admin`.
+18. The [expo folder](/codebase/careers-industry-core/inc/expo/): `schema`, `rules`, `expos`, `registrations`, `attendees`, `review`, `reps`, `schedule`, `program`, `pitches`, `myexpo`, `day`, `survey`, `returns`, `notify`, `rest` and `admin`.
+
+Each of those folders is loaded with a loop over a list of names: each name gets the folder in front and `.php` at the end. One file in `inc/` is left out on purpose: [`inc/uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/), which only `uninstall.php` loads.
+
+## Functions
+
+<Function file="careers-industry-core/careers-industry-core.php" name="cic_activate" hash="b64b0a73a6">
+<Summary>Gets a site ready the moment staff turn the plugin on: makes the plugin's <Term k="table">tables</Term> and <Term k="role">roles</Term>, adds the starter content once, schedules the background tasks, makes the policy pages, and reads the feeds once.</Summary>
+
+**When it runs.** When staff press Activate for the plugin on the Plugins screen, or someone runs `wp plugin activate careers-industry-core` on the <Term k="shell">command line</Term>, as [`tests/e2e/setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) does. The line `register_activation_hook( __FILE__, 'cic_activate' )` arranges it. It does **not** run when the plugin is updated with one click, because WordPress doesn't activate a plugin again after an update.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. All its work is saved in the <Term k="database">database</Term>.
+
+<Walkthrough file="careers-industry-core/careers-industry-core.php" name="cic_activate">
+  <Step lines="1-2">`$fresh` is `true` when the <Term k="option">option</Term> `cic_seeded` has no value: the plugin has never been activated on this site. It is read now, because seeding is about to set it.</Step>
+  <Step lines="3">Registers the content collections' <Term k="post-type">post types</Term> and the majors (`cic_register_collections` in `inc/collections.php`). The same function runs at the `init` hook on every request, but by the time a plugin is activated that hook has already passed.</Step>
+  <Step lines="4">Makes the accounts tables ([`cic_acct_install_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_install_tables)). This comes before seeding because the starter [Partner Organizations](/domain-words/#partner-organization) are written to the activity log, which is one of those tables.</Step>
+  <Step lines="5">Adds the starter content: [`cic_seed_all`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_all).</Step>
+  <Step lines="6-8">On a brand-new site only, sets `cic_adv_v` to `'2'`. `inc/advising.php` has one-time code, at `init`, that copies the first adviser's calendar link, Bookings page and name into the advising settings of any site set up before those settings were blank. Setting this option tells that code a new site doesn't need it.</Step>
+  <Step lines="9">Schedules the two background tasks ([`cic_schedule_cron`](#fn-cic_schedule_cron)).</Step>
+  <Step lines="10-12">Makes the Portfolio reviews tables ([`cic_rev_install_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_install_tables)), the plugin's roles ([`cic_acct_install_roles`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_install_roles)), and the Privacy Notice and Terms of Use pages ([`cic_policy_pages_install`](/codebase/careers-industry-core/inc/accounts/policies/#fn-cic_policy_pages_install)).</Step>
+  <Step lines="13">WordPress's `flush_rewrite_rules` works out again which web addresses lead where, and saves that list. The plugin's own address rules (an Event's page, a Pathway's page, the Site calendar) are not in it: the plugin adds them at `init`, which ran before the plugin was turned on, and the collections' post types have no addresses of their own. Each of those rules saves itself on a later request, when its record of what it last saved (such as `cic_event_rewrite`) doesn't match. On a site that had the plugin on before, the records already match, so nothing in the plugin puts those rules back until one of them changes.</Step>
+  <Step lines="14-16">Reads the job board feed and the advising calendar now, skipping any stored copy, so the site has them the moment it loads. A failure is noted on each feed's settings page; activation carries on.</Step>
+  <Step lines="17-18">Two one-time tidy-ups from older versions: [`cic_events_v2_clear`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_v2_clear) clears what the [Webtools calendar](/domain-words/#webtools-calendar) left behind, and [`cic_events_v3_reslug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_v3_reslug) gives the [Expo](/domain-words/#expo)'s [Review Events](/domain-words/#review-event) their newer address. Each does its work only once per site.</Step>
+  <Step lines="19-20">Saves the time of this activation in `cic_activated_at`, and ends.</Step>
+</Walkthrough>
+
+**If you changed this.** A change reaches only sites where staff activate the plugin again, because an update doesn't run this function. That is why the two tidy-ups also run at `plugins_loaded` in `store.php`, and why `cic_schedule_cron` also runs at `admin_init`: anything an updated site needs has to run somewhere else too. Moving the seeding above `cic_acct_install_tables` would break a new site's first activation, because the activity log table wouldn't exist yet. The end-to-end tests activate the plugin on a new site in `tests/e2e/setup.sh`, so they show whether activation still works.
+
+**Related.** Calls [`cic_seed_all`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_all), [`cic_schedule_cron`](#fn-cic_schedule_cron) and the functions named in the steps. [`cic_deactivate`](#fn-cic_deactivate) is its opposite.
+</Function>
+
+<Function file="careers-industry-core/careers-industry-core.php" name="cic_deactivate" hash="6d70b61dc4">
+<Summary>Stops the plugin's background tasks when staff turn it off.</Summary>
+
+**When it runs.** When staff press Deactivate for the plugin on the Plugins screen. `register_deactivation_hook( __FILE__, 'cic_deactivate' )` arranges it.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/careers-industry-core.php" name="cic_deactivate">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2-4">For each of the plugin's cron hooks in the list, WordPress's `wp_clear_scheduled_hook` removes every planned run. The list covers this file's two tasks, the email queue, the accounts' daily task, the Portfolio reviews' hourly task, the Expo's daily and hourly tasks, and the one-off refreshes of the advising calendar and the job feed.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A hook missing from the list would keep firing while the plugin is off. WordPress would find no code waiting at it, so nothing would happen, but the planned runs would stay in the `cron` option. The tasks come back when the plugin runs again: [`cic_schedule_cron`](#fn-cic_schedule_cron) puts back its two, and each feature's own code at `init` puts back the rest. Data is never touched here. `dev/checks.php` checks that `cic_expo_daily` is in this list.
+
+**Related.** [`cic_activate`](#fn-cic_activate) is its opposite. [`cic_uninstall_wipe`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_uninstall_wipe) clears the same hooks, and `cic_ev_refresh`, when the plugin is deleted with its data.
+</Function>
+
+<Function file="careers-industry-core/careers-industry-core.php" name="cic_schedule_cron" hash="d9e760e24b">
+<Summary>Makes sure the two background tasks this file runs are scheduled: the feeds every 10 minutes, the advising calendar every 5.</Summary>
+
+**When it runs.** From [`cic_activate`](#fn-cic_activate), and at the action `admin_init` on every dashboard page, through `add_action( 'admin_init', 'cic_schedule_cron' )` at the end of the file. The second is a safety net for a site whose scheduled tasks went missing, for example after it was moved to another server.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/careers-industry-core.php" name="cic_schedule_cron">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2-4">WordPress's `wp_next_scheduled` says when `cic_cron_feeds` is next due, or `false` when it isn't scheduled. Only then, `wp_schedule_event` schedules it to start in 60 seconds and repeat on the `cic_10min` schedule.</Step>
+  <Step lines="5-7">The same for `cic_cron_advising`: first in 90 seconds, then on the `cic_5min` schedule.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Changing the schedule here changes only sites where the task isn't scheduled yet: a task already planned keeps its old timing until it is cleared (by deactivating the plugin, for example). WordPress cron runs only when someone visits the site, so these times are the soonest a task can run, not a promise. The README explains how to make the timing exact with a server's own cron.
+
+**Related.** Called by [`cic_activate`](#fn-cic_activate). [`cic_deactivate`](#fn-cic_deactivate) clears what it schedules. The code that runs at the two hooks is described under "What runs when the file loads".
+</Function>

@@ -1,0 +1,178 @@
+---
+title: pathways.js
+description: The Pathways page's sections, drawn in the browser, and the tick boxes a student uses to save their Career Interests.
+source: careers-industry/assets/js/sections/pathways.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+The Pathways page shows where a Graphic Design or Industrial Design degree can lead. This <Term k="file">file</Term> holds its five sections, drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>: the page heading, how job titles grow, the two programs with their [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry), the strip of names, and three buttons.
+
+It also does one live job. A signed-in student gets a tick box beside every Pathway and Industry, and each tick saves to their [Career Interests](/domain-words/#career-interests) straight away. Six small <Term k="function">functions</Term> share that work.
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks them from the list `CI_SECTION_FILES`, where `pathways` is this file and the Pathways page. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before `site.js`.
+- The file adds one function to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
+- The programs come from `A.OUTCOMES`: the plugin's Pathways and Industries, grouped by program by [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data), or a built-in list when the plugin is missing. What can be ticked, with each entry's ID and address, comes from `A.SITE.pathwayPick`, made by [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options).
+- The ticks are changed and sent by [`interests.js`](/codebase/careers-industry/assets/js/interests/), which the account page uses too, so the two can't drift apart. The plugin's [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) answers each change.
+- The search box filters the lists through `filterPW` in `site.js` ([its entry](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-filterPW)), which reads the `data-r` <Term k="attribute">attribute</Term> this file puts on each item.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it explains how a section file registers its sections. [`interests.js`](/codebase/careers-industry/assets/js/interests/) explains `toggle`, `sender` and `order`, which this file uses.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps six helpers from `A` under short names (`SECTION`, `T`, `TD`, `esc`, `marquee` and `pageHead`), then:
+
+- registers **`pathways.head`, Page heading**: number `07`, "Everyone", the title "Pathways", and an intro that reminds the reader titles vary by company.
+- registers **`pathways.ladder`, How titles grow**: a numbered list of eight titles from "Intern or co-op" to "Head or VP of design" (a list staff can change, through `TD`), then the search box `#pw-q`, "Find a role or industry", and `#pw-count`, where `filterPW` says how many match.
+- sets up three <Term k="variable">variables</Term> for Career Interests. `I` is `window.CI_INTERESTS`, the toolbox [`interests.js`](/codebase/careers-industry/assets/js/interests/) leaves, or nothing when that file isn't loaded. `LIST` is this page's copy of the student's ticks, empty until [`mine`](#fn-mine) fills it. `change` is one sender made by `I.sender( A.api )`, which sends each tick to the server on its own, in order.
+- adds an <Term k="event-listener">event listener</Term> for `change` anywhere on the page. When a box with the class `pw-tick` changes, and `LIST` has been filled:
+  1. It makes the change in `LIST` at once with `I.toggle`, and [`pickSync`](#fn-pickSync) shows it on every box. A Pathway under both programs has two boxes, and both follow.
+  2. It sends the change with `change( kind, id, on )`, which hands back a <Term k="promise">promise</Term>.
+  3. When the server answers, and no other change is still waiting (`change.busy()` is 0), it takes the server's list as the truth and shows it. That list includes ticks made in another tab.
+  4. If the save fails, it undoes only this one tick and shows a message: "That didn’t save." with the reason.
+- adds an event listener for clicks. A click on a link with `data-pw-jump` moves to the element it names, without a page change, and gives that element <Term k="focus">focus</Term> so a keyboard or <Term k="screen-reader">screen reader</Term> user lands there too. The "Also see" link above the programs uses it.
+- registers **`pathways.programs`, Programs: roles and industries**, the main section. For each program it draws the degree, the name, how many roles it has across how many areas, a box for each Pathway with its Role Titles, and the Industries. More below.
+- registers **`pathways.strip`, Partner names strip**: when any names are [In the Strip](/domain-words/#in-the-strip), the label "Students and alumni have joined" and the moving line of names from `marquee`; otherwise nothing. Its `core` version, used when the section is placed as a feature, cuts the label off.
+- registers **`pathways.buttons`, Buttons**: Students: open roles, Talk through your options, and Employers: recruit. The last has `data-action="inquire"` and `data-interest="Recruiting"`, so `site.js` opens the Contact <Term k="form">form</Term> with Recruiting chosen.
+
+### How the programs section is drawn
+
+Choose Next to follow, one step at a time, what `pathways.programs` does each time it is drawn.
+
+<Flow title="Drawing the programs section">
+  <Stage label="Who is looking?" who="browser">[`mine`](#fn-mine) answers with a student's ticks, or nothing. For a student the programs are put in order with their own major first (`I.order`).</Stage>
+  <Stage label="Count shared titles" who="browser">It counts how many times each Role Title appears across all the programs. A title seen more than once gets the mark "ID + GD", "Open to both majors".</Stage>
+  <Stage label="Draw each program" who="browser">Its degree and name, how many Role Titles in how many Pathways, then a box per Pathway. Each Pathway's name is drawn by [`pickBox`](#fn-pickBox) for a student and by [`pickName`](#fn-pickName) for anyone else. The Industries follow, drawn the same way. The first program's Industries get the id `pw-industries`, the place the plugin's `/industries/` address leads to.</Stage>
+  <Stage label="The line above" who="browser">A student gets [`pickLine`](#fn-pickLine)'s count in `#pw-pick`, and, when their own program comes first, an "Also see" link to the other one. A signed-out visitor gets "Sign in to save your interests", once sign-in is open to the public (`A.ACCT.visible`). Anyone else gets nothing.</Stage>
+  <Stage label="Ready for search" who="browser">Every Role Title and Industry carries its name in lowercase in `data-r`, and an empty "Nothing matches that search." waits, hidden, for `filterPW`.</Stage>
+</Flow>
+
+## If you changed this
+
+The Pathways page would show your change, for any wording staff haven't changed. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date. The end-to-end test `38-career-interests` ticks, unticks and fails saves on this page, and checks it meets WCAG 2 AA, the accessibility standard, in both themes.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/pathways.js" name="mine" hash="1847f58795">
+<Summary>Finds the signed-in student's Career Interests, and the first time it finds them, makes this page's own copy, `LIST`.</Summary>
+
+**When it runs.** First thing, each time the `pathways.programs` section is drawn.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the student's Career Interests, an <Term k="object">object</Term> with `pathways`, `industries` (lists of IDs) and `major`, or `null`.
+
+<Walkthrough file="careers-industry/assets/js/sections/pathways.js" name="mine">
+  <Step lines="1">All on one line. `m` is the Career Interests only when the page is not in the <Term k="block-editor">block editor</Term> (`A.CI.editor`), `interests.js` is loaded (`I`), and someone is signed in (`A.ME`). The plugin sets `careerInterests` only for someone who may change them: a student, or a new account waiting for approval as one. For everyone else `m` is `null`. If there is an `m` and no `LIST` yet, it copies the two lists into `LIST` (`slice()` makes a copy, so changing `LIST` leaves the original alone). Then it hands back `m`.</Step>
+</Walkthrough>
+
+**If you changed this.** Who sees tick boxes would change. `LIST` is filled only once, so drawing the page again keeps the ticks made since it loaded. If `mine` filled `LIST` every time, a redraw would bring back the ticks from page load and lose the newer ones.
+
+**Related.** Its answer decides between [`pickBox`](#fn-pickBox) and [`pickName`](#fn-pickName), and whether [`pickLine`](#fn-pickLine) runs. The plugin side is [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/pathways.js" name="pickEntry" hash="7d7df7475d">
+<Summary>Looks up a Pathway or Industry by its name in the site's list of what can be ticked, and hands back its entry: its ID, name, majors and page address.</Summary>
+
+**When it runs.** [`pickName`](#fn-pickName) and [`pickBox`](#fn-pickBox) call it for every Pathway and Industry name the programs section draws.
+
+**What goes in / what comes out.** `kind` is `'pathways'` or `'industries'`, `name` is the name as the page shows it, and `major` is the program's short name, like `gd`. It hands back `{ id, name, majors, url }`, or `null` when nothing matches. `url` is `''` while the entry doesn't [have a page](/domain-words/#has-a-page).
+
+<Walkthrough file="careers-industry/assets/js/sections/pathways.js" name="pickEntry">
+  <Step lines="1">The name and its three <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">The list for this kind from `A.SITE.pathwayPick`. Each `|| {}` and `|| []` gives an empty stand-in, so a page without the plugin's list gets an empty list instead of an error.</Step>
+  <Step lines="3">A <Term k="loop">loop</Term> through the list. An entry matches when its name is the same and, for a Pathway, its majors include this program's. So a Pathway's name is only matched within a program it belongs to. An Industry is matched by name alone. The first match is handed back.</Step>
+  <Step lines="4-5">No match: `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every tick box and every link to a Pathway's or Industry's own page depends on this match. If a name in `A.OUTCOMES` and in `pathwayPick` ever differed, that name would show as plain text with no box and no link.
+
+**Related.** Called by [`pickName`](#fn-pickName) and [`pickBox`](#fn-pickBox). Its list is made by [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/pathways.js" name="pickName" hash="daf68364c8">
+<Summary>Writes a Pathway's or Industry's name: as a link to its own page when it has one, or as plain text.</Summary>
+
+**When it runs.** While the programs section is drawn, for every Pathway and Industry name when the viewer is not a student with ticks. [`pickBox`](#fn-pickBox) also calls it for a name that has a page.
+
+**What goes in / what comes out.** The same three arguments as [`pickEntry`](#fn-pickEntry). It hands back <Term k="html">HTML</Term> as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry/assets/js/sections/pathways.js" name="pickName">
+  <Step lines="1-2">The name and arguments, then the entry from `pickEntry`.</Step>
+  <Step lines="3">With an entry that has an address, a link with the class `pw-name`. `safeUrl` lets through only a web address, an address on this site, or a `mailto:` or `tel:` link, and refuses any other kind, such as one starting `javascript:`, and `attr` makes it safe inside the `href` attribute. Otherwise the name alone. Either way, `esc` <Term k="escape">escapes</Term> the name.</Step>
+  <Step lines="4">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The links on the Pathways page would change for everyone. The end-to-end test `39-pathway-pages` turns pages on and off and follows the addresses.
+
+**Related.** Uses [`pickEntry`](#fn-pickEntry), [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl), [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr) and [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc). Called by [`pickBox`](#fn-pickBox). The pages it links to are served by the plugin's [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/pathways.js" name="pickBox" hash="126b9f1eaf">
+<Summary>Writes a student's tick box for a Pathway or Industry, ticked when it is already in their Career Interests, with its name beside it or inside its label.</Summary>
+
+**When it runs.** While the programs section is drawn, for every Pathway and Industry name, when [`mine`](#fn-mine) found a student's ticks.
+
+**What goes in / what comes out.** The same three arguments as [`pickEntry`](#fn-pickEntry). It hands back HTML as a string.
+
+<Walkthrough file="careers-industry/assets/js/sections/pathways.js" name="pickBox">
+  <Step lines="1-2">The name and arguments, then the entry from `pickEntry`.</Step>
+  <Step lines="3">A name the site's list doesn't have gets no box: the name alone, escaped.</Step>
+  <Step lines="4">The tick box. Its class `pw-tick` is what the page's `change` listener looks for. `data-kind` and `data-id` say what it ticks, and `aria-label` names it for a screen reader. It starts `checked` when the entry's ID is in `LIST`.</Step>
+  <Step lines="5">With a page, the box sits in its own label, beside the name as a link from [`pickName`](#fn-pickName), so choosing the name opens the page and the box stays a separate target. With no page, the name is inside the box's label, so choosing the name ticks the box.</Step>
+  <Step lines="6">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A student's view of the Pathways page would change. Keep the class and the two `data-` attributes: the `change` listener and [`pickSync`](#fn-pickSync) read them. The end-to-end test `38-career-interests` ticks these boxes and reads the saved list back.
+
+**Related.** Uses [`pickEntry`](#fn-pickEntry), [`pickName`](#fn-pickName), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr). The same kind of box on a Pathway's own page is drawn by `pageTicks` in `site.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/pathways.js" name="pickLine" hash="794a33d115">
+<Summary>Writes the line above the programs that tells a student what they have ticked, like "2 Pathways and 1 Industry ticked."</Summary>
+
+**When it runs.** When the programs section is drawn for a student, and again from [`pickSync`](#fn-pickSync) after every change.
+
+**What goes in / what comes out.** Nothing goes in; it reads `LIST`. It hands back the line as a string.
+
+<Walkthrough file="careers-industry/assets/js/sections/pathways.js" name="pickLine">
+  <Step lines="1">The name. It needs nothing.</Step>
+  <Step lines="2">How many Pathways (`p`) and Industries (`n`) are ticked.</Step>
+  <Step lines="3">Nothing ticked: the prompt "Tick the Pathways and Industries you’re interested in.", from `T`, so staff can change it.</Step>
+  <Step lines="4">Otherwise the count, with "Pathway" or "Pathways" and "Industry" or "Industries" to match the numbers. When more are ticked than is useful (`I.over`: more than 5 Pathways or 8 Industries), it adds the note "The fewer you pick, the more useful this is to the people helping you." Nothing stops the student ticking more.</Step>
+  <Step lines="5">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The line in `#pw-pick` would change. The end-to-end test `38-career-interests` checks its exact wording before and after ticking, and the note.
+
+**Related.** Uses [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T) and [`over`](/codebase/careers-industry/assets/js/interests/#fn-over). Called by [`pickSync`](#fn-pickSync).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/pathways.js" name="pickSync" hash="8a18a2aedb">
+<Summary>Makes every tick box on the page, and the line above the programs, match `LIST`.</Summary>
+
+**When it runs.** From the page's `change` listener: right after a box is ticked or unticked, again when the server's list arrives, and when a save fails and the tick is undone.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes out. It changes the page.
+
+<Walkthrough file="careers-industry/assets/js/sections/pathways.js" name="pickSync">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Every box with the class `pw-tick` is set to ticked or not from `LIST`. `+b.dataset.id` turns the ID, which an attribute holds as text, into a <Term k="number">number</Term>, because `LIST` holds numbers. `Array.prototype.forEach.call` lets it loop over the boxes, which the browser hands back as a list that isn't quite an array.</Step>
+  <Step lines="3">If the line `#pw-pick` is on the page, its text becomes [`pickLine`](#fn-pickLine)'s.</Step>
+  <Step lines="4">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A Pathway under both programs has two boxes. Without this, ticking one would leave the other unticked until the page was drawn again. The end-to-end test "a Pathway under both majors is one tick" checks it.
+
+**Related.** Uses [`pickLine`](#fn-pickLine). The lists it shows are changed by [`toggle`](/codebase/careers-industry/assets/js/interests/#fn-toggle) and sent by [`sender`](/codebase/careers-industry/assets/js/interests/#fn-sender).
+</Function>

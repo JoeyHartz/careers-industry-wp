@@ -1,0 +1,33 @@
+{
+ "alumniCards": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the alumni.now section",
+    "note": "only when `A.ALUMNI` is not empty"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "careers-industry/assets/js/site.js#window.CI_SITE.initials"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_SITE.SITE.majors",
+    "note": "through `A.SITE`; each major's short name, from `CI.site.majors`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.pt-grid.al",
+    "note": "returned HTML: one `.pt-card` per alumnus or alumna, with a photo or initials, name, title and company, majors and year, about, a Portfolio link and the ways they help"
+   }
+  ],
+  "assumes": [
+   "Its list is `A.ALUMNI`, the Public Alumni Profiles `cic_alumni_public` gives the page as `CI.site.alumni`, already cut down to what each person chose to show.",
+   "`a.photo` is a safe address from the server: it is escaped but not checked with `safeUrl`. `a.url` is checked to start `http://` or `https://`."
+  ]
+ }
+}

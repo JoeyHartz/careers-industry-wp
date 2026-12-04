@@ -1,0 +1,199 @@
+---
+title: Fixtures, outside requests and mail
+description: The second part of ci-e2e.php. The made-up data the test site answers with, how it stops every request to the internet, and how it keeps each email in a test mailbox instead of sending it.
+source: tests/e2e/mu-plugins/ci-e2e.php
+sidebar:
+  label: Fixtures, outside requests and mail
+  order: 2
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+import Flow from '../../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../../components/Stage.astro';
+
+## What this part is for
+
+This is the second part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> that only the test site loads. It holds all six named <Term k="function">functions</Term> of the <Term k="file">file</Term>, and two pieces of code that wait at <Term k="wordpress">WordPress</Term> <Term k="filter">filters</Term>:
+
+- **Made-up data.** A test should see the same thing every time it runs. So the test site never asks the internet for anything. It answers with <Term k="fixture">fixtures</Term> instead: a busy calendar for the adviser, a list of job postings from a file, and three [Review Events](/domain-words/#review-event) to book against.
+- **No outside requests.** One filter answers the two outside addresses the site uses from those fixtures, and refuses every other one.
+- **No real email.** Another filter keeps each <Term k="email">email</Term> in the <Term k="database">database</Term>, as a test mailbox, and sends nothing. Two functions read and empty that mailbox.
+
+## Where it fits
+
+The <Term k="end-to-end-test">end-to-end tests</Term> reach these functions through the test site's own <Term k="route">routes</Term>, described on the routes pages:
+
+- [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail) and [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail) in `tests/e2e/helpers.js` ask `GET /wp-json/ci-e2e/v1/mail`, which calls [`ci_e2e_mail_list`](#fn-ci_e2e_mail_list). [`clearMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-clearMail) asks `DELETE` on the same address, which calls [`ci_e2e_mail_clear`](#fn-ci_e2e_mail_clear). The test site's setup script, [`tests/e2e/setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/), calls `ci_e2e_mail_clear` once more near its end.
+- The routes `rev-seed` and `rev-event` call [`ci_e2e_seed_rev_events`](#fn-ci_e2e_seed_rev_events).
+- Every route that writes rows straight into a <Term k="table">table</Term> answers with [`ci_e2e_db_error`](#fn-ci_e2e_db_error) when the write fails.
+
+The test site's settings, in `tests/e2e/docker-compose.yml`, put the folder `tests/e2e/fixtures/` inside the site as `wp-content/ci-e2e-fixtures/`. The file's first part names that folder `CI_E2E_FIX`. It holds `postings.json` and `logo.png`.
+
+## Before reading this
+
+Read [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) first, for what a must-use plugin is and why the tests need one. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term> and filters.
+
+## What runs at the hooks
+
+Two <Term k="anonymous-function">anonymous functions</Term> in this part wait at WordPress filters. They have no names, so they have no entries of their own. Here is what each does.
+
+### Outside requests: `pre_http_request`
+
+WordPress sends every outgoing <Term k="request">request</Term> through its own functions, like `wp_remote_get`. Before it sends one, it runs the filter `pre_http_request`. If anything on that filter hands back an answer, WordPress uses that answer and never sends the request. This file adds a function there, early (priority 1), that reads the request's <Term k="url">address</Term> and decides:
+
+- **The site itself.** When the host (the name between `https://` and the next `/`) is empty, is the site's own host, or is <Term k="localhost">`localhost`</Term> or `127.0.0.1`, it hands back what it was given, so WordPress sends the request as usual. WordPress makes requests like that to itself, for example to start a background task.
+- **The adviser's calendar.** The host `outlook.e2e.test` gets [`ci_e2e_outlook_ics`](#fn-ci_e2e_outlook_ics)'s calendar, as a <Term k="response">response</Term> with status 200 and the type `text/calendar`. That host is made up: `setup.sh` sets the advising calendar feed to `https://outlook.e2e.test/calendar.ics`, so this is the only place it can be answered.
+- **The job postings.** A request to `raw.githubusercontent.com` whose address contains `postings.json` gets the file `postings.json` from the fixtures folder, as `application/json`. That is where the plugin's job feed (`careers-industry-core/inc/jobs.php`) reads the postings from on a real site.
+- **Anything else** gets a `WP_Error` with the code `ci_e2e_offline` and the message "The test site makes no outside requests (" and the host ")". To the code that asked, it looks like the network failed.
+
+A small inner function, `$ok`, builds the pretend answer in the shape WordPress's own answers have: <Term k="header">headers</Term>, the body, a status of 200 "OK", no <Term k="cookie">cookies</Term> and no file.
+
+So the tests never depend on the internet, and they see the same postings every time. Busy times are counted from today, so the calendar is never out of date.
+
+### Email: `pre_wp_mail`
+
+`wp_mail` is WordPress's function for sending email. Before it sends anything, it runs the filter `pre_wp_mail`. Anything other than `null` from that filter stops the sending, and `wp_mail` hands that value back to whoever called it. This file's function always hands back `true`, so every email counts as sent, and none leaves the site. Choose Next to follow one email.
+
+<Flow title="An email on the test site">
+  <Stage label="Send" who="plugin">The <Term k="plugin">plugin</Term> sends an email through `cic_mail` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), which calls `wp_mail`. To attach a calendar invite, `cic_mail` first adds a small function at the <Term k="action">action</Term> `phpmailer_init`, the moment WordPress normally hands the email to its mailer, PHPMailer.</Stage>
+  <Stage label="Stop" who="wordpress">`wp_mail` runs the filter `pre_wp_mail`, with the email's parts: who it is to, the subject, the message, the headers and the attachments. This file's function takes it from here.</Stage>
+  <Stage label="Invites" who="plugin">WordPress never reaches `phpmailer_init` now, so the invite would be lost. The function loads PHPMailer itself, makes an empty mailer, and runs `phpmailer_init` on it. `cic_mail`'s function adds the invite to that mailer, and this function reads each attachment back: its name, its type and its text.</Stage>
+  <Stage label="Number" who="database">It takes the database's <Term k="lock">lock</Term> named `ci_e2e_mail`, waiting up to 10 seconds, so that two requests sending at once can't take the same number. It reads the counter, the <Term k="option">option</Term> `ci_e2e_mail_next`, afresh (it first forgets any copy WordPress kept in memory), and saves the counter plus one.</Stage>
+  <Stage label="Keep" who="database">It saves the email as a new option of its own, `ci_e2e_m_` and the number: the number as `i`, the recipients joined with commas, the subject, the message, the headers that are text, the attachments, and the time as `at`. Then it lets go of the lock.</Stage>
+  <Stage label="Read" who="browser">A test asks `GET /wp-json/ci-e2e/v1/mail`, and [`ci_e2e_mail_list`](#fn-ci_e2e_mail_list) hands back the mailbox, oldest first.</Stage>
+</Flow>
+
+Each email is its own option, rather than one option holding a list, so saving a new email never rewrites the others. The counter is never reset, so an email's number is never used twice, even after the mailbox is emptied.
+
+The function waits for the lock but never checks that it got it. A code note under [`ci_e2e_mail_clear`](#fn-ci_e2e_mail_clear) explains what can happen when the wait runs out.
+
+## Functions
+
+<Function file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_ics_time" hash="05276a6cad">
+<Summary>Writes a moment as an iCal date and time in UTC: so many days from today, at a given hour on the clock in Chicago.</Summary>
+
+**When it runs.** Only inside [`ci_e2e_outlook_ics`](#fn-ci_e2e_outlook_ics), twice, for the start and end of the adviser's busy time.
+
+**What goes in / what comes out.** Three <Term k="argument">arguments</Term>: how many days from today, the hour, and the minute (0 if left out). Its <Term k="return-value">return value</Term> is a <Term k="string">string</Term> like `20270209T150000Z`: the year, month and day, a `T`, the hours, minutes and seconds, and `Z`, which means the time is in UTC, the clock the world's computers share. iCal is the format of <Term k="calendar-file">calendar files</Term>.
+
+<Walkthrough file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_ics_time">
+  <Step lines="1">The function's name and its three arguments. `$min = 0` gives the minute a default.</Step>
+  <Step lines="2">Today at midnight, in the Chicago <Term k="time-zone">time zone</Term>. `DateTime` is <Term k="php">PHP</Term>'s own kind of value for a date and time.</Step>
+  <Step lines="3">Moves it on by the number of days, then sets the hour and minute on Chicago's clock.</Step>
+  <Step lines="4">Changes the time zone to UTC. The moment stays the same; only the clock it is read on changes.</Step>
+  <Step lines="5-6">Writes it in iCal's form. The backslashes in `'Ymd\THis\Z'` make `T` and `Z` plain letters rather than codes.</Step>
+</Walkthrough>
+
+**If you changed this.** The adviser's busy time would move, and the advising tests that expect tomorrow morning to be busy would see a free time instead. Nothing stores the result: the calendar is made again each time the site asks for it.
+
+**Related.** Called by [`ci_e2e_outlook_ics`](#fn-ci_e2e_outlook_ics).
+</Function>
+
+<Function file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_db_error" hash="f247cbf6f3">
+<Summary>Makes the error a test route answers with when it couldn't write a row: a server error that carries the database's own message.</Summary>
+
+**When it runs.** When a write into a table fails, in [`ci_e2e_seed_rev_events`](#fn-ci_e2e_seed_rev_events) and in the routes that write rows straight into the plugin's tables: `privacy/setup`, `event-rev-seed`, `event-signups`, `expo-returns-fail`, `expo-surveys`, `expo-priv-seed`, `org-activity`, `expo-attendee`, `rev-session`, `rev-answer` and `rev-wait`. WordPress's `$wpdb->insert` (or `$wpdb->replace`, in `event-signups`) hands back `false` when the database refuses a row, and each of these checks for that.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a `WP_Error`, WordPress's kind of value for "this went wrong", with the code `ci_e2e_db`, the message "The test helper could not write to the database: " and the database's last error (or "no error given"), and the <Term k="status-code">status code</Term> 500. A route that hands this back makes WordPress answer the test with that error.
+
+<Walkthrough file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_db_error">
+  <Step lines="1">The function's name. It takes nothing.</Step>
+  <Step lines="2">`global $wpdb` lets the function use WordPress's database helper, which lives outside it.</Step>
+  <Step lines="3-4">Builds the error. `?:` uses the right side when the left is empty, so the message is never left hanging.</Step>
+</Walkthrough>
+
+**If you changed this.** A test that asks for a row which is never made would fail later and in a puzzling place, on the missing row, instead of at the route with the database's reason. Only the tests see this answer.
+
+**Related.** Called by [`ci_e2e_seed_rev_events`](#fn-ci_e2e_seed_rev_events) and the routes named under "When it runs", on the routes pages.
+</Function>
+
+<Function file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_seed_rev_events" hash="e413b3d9aa">
+<Summary>Makes the three test Review Events the Portfolio reviews tests book against, writing them straight into the Review Events table. Any that is already there is left as it is.</Summary>
+
+**When it runs.** From two routes. `POST /wp-json/ci-e2e/v1/rev-seed` calls it, after it puts the [Session Survey](/domain-words/#session-survey)'s questions back to the starting ones. `GET /wp-json/ci-e2e/v1/rev-event` calls it when it can't find an `active` Review Event, not the [Expo](/domain-words/#expo)'s, that starts more than two days from now. The specs `11-admin-workflow`, `16-privacy`, `22-portfolio-reviews` and `33-site-events` use these routes.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true`, or the `WP_Error` from [`ci_e2e_db_error`](#fn-ci_e2e_db_error) when a row couldn't be written. The rows it makes:
+
+| Title | Starts | Where |
+|---|---|---|
+| Portfolio Review Night | In 3 days, 17:00 Chicago | Art and Design Building, Room 120 |
+| Virtual Portfolio Reviews | In 6 days, 18:00 Chicago | A Zoom address |
+| Virtual Portfolio Reviews | In 13 days, 18:00 Chicago | A Zoom address |
+
+Each lasts two hours, is `active`, and has empty settings (`{}`), so it uses the plugin's starting settings. None belongs to an [Event](/domain-words/#event) or the Expo. The comment above the function says why they are written directly: Events no longer come from a calendar feed.
+
+<Walkthrough file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_seed_rev_events">
+  <Step lines="1-2">The function's name, and WordPress's database helper.</Step>
+  <Step lines="3-5">The Chicago time zone from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), the Review Events table's name from [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables), and the time now in UTC, to stamp the rows with.</Step>
+  <Step lines="6-10">A small inner function, `$at`: today in Chicago, so many days on, at an hour on the hour. It hands back a <Term k="timestamp">timestamp</Term>.</Step>
+  <Step lines="11-15">The three rows to make, each as a list: a uid (the name the Review Event is known by), the title, the start, the place and the description. The two virtual ones share a uid.</Step>
+  <Step lines="16">A comment for PHPCS, the code style checker, saying why this file may write to the table directly.</Step>
+  <Step lines="17-21">For each row, [`cic_rev_id`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_id) makes its ID from the uid and the Chicago date, which is why two rows can share a uid. If a row with that ID is already in the table, it goes on to the next.</Step>
+  <Step lines="22-27">Adds the row. [`cic_rev_slug`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_slug) makes its address from the title and date, given every address already taken, so the new one is unique.</Step>
+  <Step lines="28-40">The rest of the row: the title, the place and the description, no extra link, a start and an end two hours later, not all-day, `active`, no settings, no Zoom link of its own, and the time stamps.</Step>
+  <Step lines="41-44">If the database refused it, stop and hand back the error.</Step>
+  <Step lines="45-48">Turns the style checker back on, then calls [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust), as the plugin does after an Event changes. It deletes the site's kept lists of Events, and deleting that list also makes the Expo code forget its cached public data. Hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** The Portfolio reviews tests would book against other dates or places, and those that look for "Portfolio Review Night" by its title would fail. These rows don't go through the plugin's own save, so they skip its checks and send no email. A row is found by its ID, and the ID holds the date, so running it again on a later day adds new rows rather than finding the old ones. On the test site that does no harm: `docker-compose.yml` keeps its database only in memory, so the database starts empty each time the test site starts.
+
+**Related.** Uses [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables), [`cic_rev_id`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_id), [`cic_rev_slug`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_slug), [`ci_e2e_db_error`](#fn-ci_e2e_db_error) and [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust).
+</Function>
+
+<Function file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_outlook_ics" hash="9ac3ca8b4f">
+<Summary>Makes the adviser's pretend Outlook calendar: busy tomorrow from 9 to 11 in the morning, free the rest of the time.</Summary>
+
+**When it runs.** When the site asks for the advising calendar feed. The `pre_http_request` function above answers any request to the host `outlook.e2e.test` with this function's calendar.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the text of a calendar file with one event: `Busy`, with the uid `busy1@e2e`, from 9:00 to 11:00 tomorrow in Chicago, marked busy the way Outlook marks it (`X-MICROSOFT-CDO-BUSYSTATUS:BUSY`). Each line ends in `\r\n`, a return and a new line, as the format asks.
+
+<Walkthrough file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_outlook_ics">
+  <Step lines="1">The function's name. It takes nothing.</Step>
+  <Step lines="2-3">Joins the calendar's lines into one string. [`ci_e2e_ics_time`](#fn-ci_e2e_ics_time) gives the start (tomorrow at 9) and the end (tomorrow at 11).</Step>
+</Walkthrough>
+
+**If you changed this.** The open advising times the site offers tomorrow would change, and the tests that expect the morning to be taken would fail. [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch) keeps the calendar it read in a <Term k="transient">transient</Term>, so a running test site could go on showing the old busy time until that copy runs out.
+
+**Related.** Uses [`ci_e2e_ics_time`](#fn-ci_e2e_ics_time). The site reads the feed in [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch), in [`advising.php`](/codebase/careers-industry-core/inc/advising/).
+</Function>
+
+<Function file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_mail_list" hash="e3687d54af">
+<Summary>Reads the test mailbox: every email the site has "sent", oldest first, or only those after a given one.</Summary>
+
+**When it runs.** When a test asks `GET /wp-json/ci-e2e/v1/mail`. [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail) in `helpers.js` asks again and again until the email it wants arrives, each time passing `?after=` with the number of the last email it has seen, so it gets only the new ones.
+
+**What goes in / what comes out.** One optional argument, `$after`: an email's number. Without it, every email comes back. With it, only those numbered higher. It hands back an <Term k="array">array</Term> of emails, each with `i` (its number), `to`, `subject`, `message`, `headers`, `attachments` and `at` (when it was kept).
+
+<Walkthrough file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_mail_list">
+  <Step lines="1-2">The function's name, its argument (`null`, meaning none, if left out), and the database helper.</Step>
+  <Step lines="3">A comment telling the style checker why this function asks the database directly.</Step>
+  <Step lines="4">One <Term k="query">query</Term> for every option whose name starts `ci_e2e_m_`. `SUBSTRING( option_name, 10 )` cuts off those nine characters, leaving the number, and `CAST … AS UNSIGNED` reads it as a number, so email 10 sorts after email 9 rather than after email 1. It keeps those numbered at least `after + 1`, or at least 0 when there is no `after`.</Step>
+  <Step lines="5-6">Each value was stored in PHP's saved form, so `maybe_unserialize` turns it back into an array. Anything that isn't an array is dropped, and `array_values` numbers the list from 0 again.</Step>
+</Walkthrough>
+
+**If you changed this.** Every test that checks an email reads it through here. If the order or the `after` rule broke, `waitForMail` could miss an email or pick up an old one from an earlier test.
+
+**Related.** The emails are written by the `pre_wp_mail` function above and removed by [`ci_e2e_mail_clear`](#fn-ci_e2e_mail_clear).
+</Function>
+
+<Function file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_mail_clear" hash="48e4625a22">
+<Summary>Empties the test mailbox. The counter that numbers emails is kept, so a number is never used twice.</Summary>
+
+**When it runs.** When a test asks `DELETE /wp-json/ci-e2e/v1/mail` ([`clearMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-clearMail) in `helpers.js`), and once near the end of `tests/e2e/setup.sh`, through WP-CLI's `wp eval`, so the tests start with an empty mailbox.
+
+**What goes in / what comes out.** Nothing goes in, and it hands back nothing.
+
+<Walkthrough file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_mail_clear">
+  <Step lines="1-2">The function's name, and the database helper.</Step>
+  <Step lines="3">Deletes every option whose name starts `ci_e2e_m_` in one query. `esc_like` stops the underscores in the name from counting as the "any one character" they mean in SQL's `LIKE`. The counter, `ci_e2e_mail_next`, doesn't match, so it stays.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** If clearing reset the counter too, a test that remembered an email's number could later be handed a new email with the same number. Clearing is all at once, for every test: emails another test is still waiting for go too.
+
+**Related.** [`ci_e2e_mail_list`](#fn-ci_e2e_mail_list) reads what this empties.
+</Function>

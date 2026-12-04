@@ -1,0 +1,394 @@
+---
+title: The example portfolio
+description: The fourth part of guides.js. Which design type and format the reader is looking at, the small drawn pieces of the example pages (a ring chart, a sketch progression, a timeline, a journey map, a QR code), and drawing the example portfolio page by page.
+source: careers-industry/assets/js/guides.js
+sidebar:
+  label: The example portfolio
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fourth part of [`guides.js`](/codebase/careers-industry/assets/js/guides/). The portfolio guide shows a made-up student's portfolio, one example per design type (Product Design, CMF, Branding, Marketing, Service Design, UI/UX), each as a website or as a PDF.
+
+Before the functions, the <Term k="file">file</Term> sets up the examples:
+
+- `PGP` holds one example per design type, by code. The Product Design example, `id`, is written in this file: Dash, a modular desk caddy. Each example has the opening pages' words (`intro`, `tiles`, `title`, `sum`, `meta`, `tools`), the case study's `stages`, the outcome (`fin`, `stat`, `reflect`) and the About page (`bio`, `edu`, `exp`, `skl`), plus tips the steps fill in. Each stage is `[key, step name, heading, tips, page, pins]`, sometimes with a seventh item, the pages its step shows in each format, and its page is a label and a list of blocks.
+- `PG_TYPES` lists the design types: `[code, name, short name]`, editable by staff. The other examples come with the page as `CI.pgWords`, from the theme's [`careers-industry/assets/data/pg-examples.json`](/codebase/careers-industry/assets/data/pg-examples/). A type added in the layout editor is a row with two more items, hidden and the type it starts from, and its example is saved as site text.
+- `PGP_KEY` records where each example's wording is kept, `PGT_BASE` the type each added type borrows its default layouts from, and `PGT_HIDE` the hidden types. `PG_SHOW` is the types readers can pick: the ones not hidden, or the first one when every type is hidden.
+
+The functions here then answer which example and format to show, and draw it:
+
+- [`pgOk`](#fn-window-CI_GUIDES-pgOk), [`pgK`](#fn-window-CI_GUIDES-pgK), [`pgP`](#fn-window-CI_GUIDES-pgP) and [`pgF`](#fn-window-CI_GUIDES-pgF) pick the design type and the format.
+- [`pgDonut`](#fn-window-CI_GUIDES-pgDonut), [`pgProg`](#fn-window-CI_GUIDES-pgProg), [`pgTl`](#fn-window-CI_GUIDES-pgTl), [`pgJourney`](#fn-window-CI_GUIDES-pgJourney) and [`pgQr`](#fn-window-CI_GUIDES-pgQr) draw pieces the pages are made of.
+- [`pgDoc`](#fn-window-CI_GUIDES-pgDoc) draws the whole example as <Term k="html">HTML</Term>: the opening page, the contents, the project's cover, a page per stage, the outcome, About, and a closing page.
+
+## Where it fits
+
+- [`pgDocL`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgDocL), on [Saved layouts](/codebase/careers-industry/assets/js/guides/layout-data/), always starts from `pgDoc`'s pages, then moves their blocks where the saved layout says. Its smart blocks draw with `pgProg`, `pgTl` and `pgQr`, and its frames with `pgDonut` and `pgJourney`.
+- The portfolio guide's steps, on [The portfolio guide's steps](/codebase/careers-industry/assets/js/guides/portfolio-steps/), use `pgK`, `pgP` and `pgF` to know what to show.
+- The drawings come from [`pgArt`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgArt).
+
+## Before reading this
+
+Read [About guides.js](/codebase/careers-industry/assets/js/guides/) and [The placeholder drawings](/codebase/careers-industry/assets/js/guides/placeholder-art/) first.
+
+## Functions
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgOk" hash="8a83d4df9e">
+<Summary>Says whether a design type can be shown: it has an example and isn't hidden.</Summary>
+
+**When it runs.** In [`pgK`](#fn-window-CI_GUIDES-pgK), and in [`pgSetProg`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSetProg) before switching.
+
+**What goes in / what comes out.** `k`, a type's code. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgOk">
+  <Step lines="1">`!!PGP[k]` is true when there is an example. `!PGT_HIDE[k]` is true when it isn't hidden.</Step>
+</Walkthrough>
+
+**If you changed this.** Readers could land on a hidden type, or be kept from a shown one.
+
+**Related.** Called by [`pgK`](#fn-window-CI_GUIDES-pgK) and [`pgSetProg`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSetProg).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgK" hash="19c6e212e9">
+<Summary>The design type to show: the one the reader picked, or the program they picked in the resume guide, or the first type shown.</Summary>
+
+**When it runs.** Whenever the portfolio guide needs its type: drawing it, switching type, and when a layout arrives.
+
+**What goes in / what comes out.** Nothing goes in. It reads `S.pgType` and `S.rgProg`, which `site.js` read from the browser's storage (`ci-pg-type`, `ci-rg-prog`). It hands back a type's code.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgK">
+  <Step lines="1">The type picked, if it can be shown. If not, the program picked in the resume guide, when a type has the same code: the resume's Industrial Design (`id`) leads to Product Design, and its Graphic Design (`gd`) to Branding. If not, the first type in `PG_SHOW`, or `id`.</Step>
+</Walkthrough>
+
+**If you changed this.** A reader coming from the resume guide would see another example first.
+
+**Related.** Calls [`pgOk`](#fn-window-CI_GUIDES-pgOk). Called by [`pgP`](#fn-window-CI_GUIDES-pgP), [`pgLayLoad`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgLayLoad), [`pgSection`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSection) and [`pgSetProg`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSetProg).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgP" hash="ee525970fe">
+<Summary>The example portfolio for the design type shown.</Summary>
+
+**When it runs.** When the portfolio guide is drawn ([`pgSection`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSection)) or redrawn after a layout arrives ([`pgRedraw`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgRedraw)).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the example from `PGP`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgP">
+  <Step lines="1">Looks up [`pgK`](#fn-window-CI_GUIDES-pgK)'s type in `PGP`.</Step>
+</Walkthrough>
+
+**If you changed this.** The guide would draw another example.
+
+**Related.** Calls [`pgK`](#fn-window-CI_GUIDES-pgK).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgF" hash="d40fd466ad">
+<Summary>The format to show: `pdf` when the reader picked PDF, `web` otherwise.</Summary>
+
+**When it runs.** Whenever the portfolio guide needs its format: drawing, redrawing, switching, and working out which pages a step shows.
+
+**What goes in / what comes out.** Nothing goes in. It reads `S.pgFmt`, kept in the browser's storage as `ci-pg-fmt`. It hands back `'pdf'` or `'web'`.
+
+The comment above it, "a kettle drawn in the 300 x 200 art space", describes [`kettleG`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-kettleG), not this function.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgF">
+  <Step lines="1">Anything but `'pdf'`, including nothing stored, counts as the website.</Step>
+</Walkthrough>
+
+**If you changed this.** First-time readers would start on the other format.
+
+**Related.** Called by [`pgRedraw`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgRedraw), [`pgSection`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSection), [`pgShows`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgShows), [`pgAll`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgAll), [`pgApply`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgApply) and [`pgSetFmt`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSetFmt).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDonut" hash="f2cf1014b6">
+<Summary>Draws a small ring chart showing a percentage.</Summary>
+
+**When it runs.** For a research page's key finding (a `stat` block in [`blocks`](#fn-window-CI_GUIDES-pgDoc-blocks)), and for a `stat` frame with a percentage in [`pfHtml`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfHtml).
+
+**What goes in / what comes out.** `pct`, a number from 0 to 100. It hands back an <Term k="svg">SVG</Term>: a gray ring with an orange arc over that share of it.
+
+The comments above it talk about drawings filling their frames. They describe [`pgArt`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgArt) and [`pgFit`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgFit), earlier in the file.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDonut">
+  <Step lines="1">`c` is the ring's length around. The orange circle's line is drawn as a dash `pct` percent of that long, then a gap, so only that share shows. It is turned a quarter back so it starts at the top.</Step>
+</Walkthrough>
+
+**If you changed this.** Every ring chart in the examples and in saved frames would change.
+
+**Related.** Called by [`blocks`](#fn-window-CI_GUIDES-pgDoc-blocks) (as `donut`) and [`pfHtml`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgProg" hash="3a83c7b04d">
+<Summary>Draws a sketch progression: a grid of rough thumbnails, a few developed concepts, and the refined sketch, each group with a caption.</Summary>
+
+**When it runs.** For a `prog` block on an Ideation page in [`blocks`](#fn-window-CI_GUIDES-pgDoc-blocks), and for a smart block with its own counts or captions in [`pfSmartC`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfSmartC).
+
+**What goes in / what comes out.** `b`, the block: three drawing kinds (`rough`, `mid`, `fin`), three captions (`caps`), and optionally how many thumbnails (`nr`, 1 to 24, 12 when missing) and concepts (`nm`, 1 to 6, 3 when missing). It hands back the HTML.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgProg">
+  <Step lines="1">The function's name and the block.</Step>
+  <Step lines="2">[`wn`](#fn-window-CI_GUIDES-pgProg-wn) makes wireframes look sketched. The counts are kept within their limits.</Step>
+  <Step lines="3">`own` is true when the counts aren't the usual 12 and 3. Then the thumbnails need their own grid: `cols` columns, close to a 4 by 3 shape.</Step>
+  <Step lines="4">Each thumbnail is a drawing numbered `k`, so each is a little different.</Step>
+  <Step lines="5">Each concept likewise. With its own counts, each is placed by hand: alternately left and right, spread from top to bottom.</Step>
+  <Step lines="6">The outer box. With its own counts, it carries the number of columns and rows as <Term k="css">CSS</Term> variables. A dashed orange line joins the groups.</Step>
+  <Step lines="7-9">The three groups, each with its caption, tagged `rough`, `mid` and `final` so a step can pin them.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every sketch progression would change, in the examples and in saved smart blocks.
+
+**Related.** Calls [`wn`](#fn-window-CI_GUIDES-pgProg-wn) and [`pgArt`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgArt).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgProg.wn" hash="792dbbab16">
+<Summary>Gives a wireframe drawing a number of 100 or more, which [`pgArt0`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgArt0) draws as a sketch.</Summary>
+
+**When it runs.** Inside [`pgProg`](#fn-window-CI_GUIDES-pgProg), for every drawing it adds.
+
+**What goes in / what comes out.** A drawing kind and a number. It hands back the number plus 100 for `wire`, and the number unchanged for anything else.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgProg.wn">
+  <Step lines="1">Only `wire` changes.</Step>
+</Walkthrough>
+
+**If you changed this.** A UI/UX progression's wireframes would be drawn as finished screens instead of sketches.
+
+**Related.** Part of [`pgProg`](#fn-window-CI_GUIDES-pgProg).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgTl" hash="2750b00d35">
+<Summary>Draws a timeline: a row of items, each with a colored mark, a small label, a bold title and a line of text.</Summary>
+
+**When it runs.** For a `timeline` block in [`blocks`](#fn-window-CI_GUIDES-pgDoc-blocks), and for a timeline smart block with its own items in [`pfSmartC`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfSmartC).
+
+**What goes in / what comes out.** `items`, each `[label, title, text]`. It hands back the HTML, tagged `frames`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgTl">
+  <Step lines="1">Four items fit the style sheet's grid. Any other number sets its own number of columns. The marks take four colors in turn.</Step>
+</Walkthrough>
+
+**If you changed this.** Every timeline would change.
+
+**Related.** Called by [`blocks`](#fn-window-CI_GUIDES-pgDoc-blocks) and [`pfSmartC`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfSmartC).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgJourney" hash="566c98719b">
+<Summary>Draws a journey map with its own stage names written under the line.</Summary>
+
+**When it runs.** In [`pfHtml`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfHtml), for a frame holding the `journey` drawing with a list of stages.
+
+**What goes in / what comes out.** `items`, the stage names. It hands back an SVG like the `journey` drawing, with 2 to 8 evenly spaced stages, each labeled.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgJourney">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">`n`, the number of stages, between 2 and 8, and `st`, the space between them. `s` starts with a white background and the line.</Step>
+  <Step lines="3">A dot for each stage, and its name under it, made plain by [`plainName`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-plainName), <Term k="escape">escaped</Term>, then cut to 40 characters. More than six stages use smaller type.</Step>
+  <Step lines="4-5">Hands back the SVG with the orange curve on top.</Step>
+</Walkthrough>
+
+**If you changed this.** Saved journey maps would draw differently. The name is cut after escaping, so a name with `&` near the 40th character can be cut in the middle of `&amp;`.
+
+**Related.** Calls [`plainName`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-plainName). Called by [`pfHtml`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgQr" hash="7e8b64f818">
+<Summary>Draws a real QR code for an address, when the QR script is on the page.</Summary>
+
+**When it runs.** In [`pfSmartC`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfSmartC), for a QR code smart block with an address.
+
+**What goes in / what comes out.** `url`, the address. It hands back the QR code's HTML, or `null` when there is no address, no QR script, or the code couldn't be made. The caller then draws the placeholder.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgQr">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">`window.CIQR`, from [`qr.js`](/codebase/careers-industry/assets/js/qr/), makes the code. Its black is swapped for the brand's navy. A failure is caught and ignored.</Step>
+  <Step lines="3-4">Otherwise, `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** QR code smart blocks would stop pointing at their addresses.
+
+**Related.** Calls [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR). Called by [`pfSmartC`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfSmartC).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc" hash="5ff3f59662">
+<Summary>Draws an example portfolio as HTML, page by page, as a website or a PDF.</Summary>
+
+**When it runs.** Inside [`pgDocL`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgDocL), which every drawing of the portfolio goes through. [`pfSmart`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfSmart) also draws a type's example to copy a smart block out of it.
+
+**What goes in / what comes out.** `P`, an example, and `F`, `'web'` or `'pdf'`. It hands back the HTML: a browser bar, then a `.pd-body` holding one `.rd-sec` per page.
+
+The pages, in order: `head` (name, menu or cover line, the one-line intro), `grid` (the projects), `cover` (the case study's opener), one page per stage, `outcome`, `about` and `end`. Each page after the first carries a footer line in `data-folio`, like "Your Name · 01 Dash · 05".
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc">
+  <Step lines="1">The function's name, the example and the format.</Step>
+  <Step lines="2">The `data-k` codes the project tiles get, in order (the fourth tile has none), and the page counter.</Step>
+  <Step lines="3">[`sec`](#fn-window-CI_GUIDES-pgDoc-sec) wraps a page.</Step>
+  <Step lines="4">`last`, the number of the last page of the project (the outcome page), for the contents page's page range: "pp. 03–14" for Dash's ten stages.</Step>
+  <Step lines="5">`donut` is another name for [`pgDonut`](#fn-window-CI_GUIDES-pgDonut).</Step>
+  <Step lines="6">[`qr`](#fn-window-CI_GUIDES-pgDoc-qr) draws a placeholder QR code.</Step>
+  <Step lines="7">[`ul`](#fn-window-CI_GUIDES-pgDoc-ul) draws a list.</Step>
+  <Step lines="8">[`fig`](#fn-window-CI_GUIDES-pgDoc-fig) draws a figure.</Step>
+  <Step lines="9-69">[`blocks`](#fn-window-CI_GUIDES-pgDoc-blocks) draws a stage's page from its blocks.</Step>
+  <Step lines="70">[`stages`](#fn-window-CI_GUIDES-pgDoc-stages) draws every stage's page.</Step>
+  <Step lines="71">[`opSplit`](#fn-window-CI_GUIDES-pgDoc-opSplit) draws the split opener.</Step>
+  <Step lines="72">A drawn browser bar with a made-up address (`yourname.com`, editable), then the body begins.</Step>
+  <Step lines="73">`head`: a cover drawing (shown in the PDF only), the name, and a line that is the PDF cover line or the website menu, then the intro.</Step>
+  <Step lines="74">`grid`: a Contents heading (PDF only) and a tile per project, numbered, the first one wide. In a PDF, the first tile shows its page range instead of its subtitle.</Step>
+  <Step lines="75">`cover`: the split opener when the example asks for it (`openSplit`), or a full-page hero with the number, title, summary and tools on top, then the facts (role, timeline and so on).</Step>
+  <Step lines="76">The stages' pages.</Step>
+  <Step lines="77">`outcome`: the final design full page, its tagline, the result and the reflection.</Step>
+  <Step lines="78">`about`: a portrait, the bio, what they're looking for, education, experience, skills and links.</Step>
+  <Step lines="79">`end`: Thank you, the QR code and contact details.</Step>
+  <Step lines="80-81">The body closes, and the HTML is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** The example portfolio would change on the Portfolio page and in the layout editor. The default layouts in `careers-industry/assets/data/pg-layout-<type>.json` were measured from these pages by [`tools/guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/), and [`pgDocL`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgDocL) uses them only while a page's wording and blocks still match. Change a page's structure and run `node tools/guide-capture.js` against a site to measure them again. The end-to-end tests `13-features-in-blocks` and `19-features` check that the guide appears.
+
+**Related.** Calls [`sec`](#fn-window-CI_GUIDES-pgDoc-sec), [`qr`](#fn-window-CI_GUIDES-pgDoc-qr), [`fig`](#fn-window-CI_GUIDES-pgDoc-fig), [`stages`](#fn-window-CI_GUIDES-pgDoc-stages), [`opSplit`](#fn-window-CI_GUIDES-pgDoc-opSplit) and [`pgArt`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgArt). Called by [`pgDocL`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgDocL) and [`pfSmart`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfSmart).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc.sec" hash="3c9c7a597b">
+<Summary>Wraps one page of the example portfolio, numbers it, and gives it its footer line.</Summary>
+
+**When it runs.** Inside [`pgDoc`](#fn-window-CI_GUIDES-pgDoc), once per page, in page order.
+
+**What goes in / what comes out.** `key`, the page's name; `inner`, its HTML; `cls`, extra classes; and `proj`, whether it belongs to the project. It hands back `<section class="rd-sec" data-sec="…" data-folio="…" data-proj="…">`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc.sec">
+  <Step lines="1">Adds one to the page count. From the second page on, the footer is "Your Name · " (editable), then "01 " and the project's title or "Portfolio", then the page number with two digits. `data-proj` keeps the middle part for the footer line built later by [`pgDocL`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgDocL).</Step>
+</Walkthrough>
+
+**If you changed this.** Every page's footer would change, and the master's footer, which reads `data-folio` and `data-proj`, could lose its project name.
+
+**Related.** Part of [`pgDoc`](#fn-window-CI_GUIDES-pgDoc). Called by [`stages`](#fn-window-CI_GUIDES-pgDoc-stages) too.
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc.qr" hash="275186e0a3">
+<Summary>Draws a made-up QR code: real-looking corner squares and a fixed pattern of dots, pointing nowhere.</Summary>
+
+**When it runs.** Inside [`pgDoc`](#fn-window-CI_GUIDES-pgDoc), for the closing page.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a 21 by 21 SVG, tagged `pd-qrc`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc.qr">
+  <Step lines="1">Two loops go over every square. In three corners, the squares draw the finder pattern: a ring and a solid middle. Everywhere else, a little sum on the square's position decides whether it is dark, so the pattern is always the same. The first `lx` and `ly` it works out are replaced on the next line before they are used.</Step>
+</Walkthrough>
+
+**If you changed this.** The closing page's QR code would look different. A real code for an address comes from [`pgQr`](#fn-window-CI_GUIDES-pgQr) instead, in a smart block.
+
+**Related.** Part of [`pgDoc`](#fn-window-CI_GUIDES-pgDoc). [`pfSmart`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfSmart) copies it out for a QR smart block with no address.
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc.ul" hash="7a90a77464">
+<Summary>Draws a list, tagged so a step can pin it.</Summary>
+
+**When it runs.** Inside [`pgDoc`](#fn-window-CI_GUIDES-pgDoc)'s blocks, for a block's `list`.
+
+**What goes in / what comes out.** `l`, the items, and `k`, the `data-k` code (`list` when missing). It hands back a `<ul>`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc.ul">
+  <Step lines="1">One `<li>` per item.</Step>
+</Walkthrough>
+
+**If you changed this.** Every list on the example pages would change.
+
+**Related.** Part of [`pgDoc`](#fn-window-CI_GUIDES-pgDoc). Called by [`blocks`](#fn-window-CI_GUIDES-pgDoc-blocks).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc.fig" hash="b8b9769ff5">
+<Summary>Draws a figure: a drawing with an optional caption.</Summary>
+
+**When it runs.** Inside [`pgDoc`](#fn-window-CI_GUIDES-pgDoc), for galleries, splits and the About portrait.
+
+**What goes in / what comes out.** `a`, a drawing kind; `n`, its number; `cap`, the caption; `cls`, a class. It hands back a `<figure>`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc.fig">
+  <Step lines="1">The drawing from [`pgArt`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgArt), and a `<figcaption>` when there is a caption.</Step>
+</Walkthrough>
+
+**If you changed this.** Every figure on the example pages would change.
+
+**Related.** Part of [`pgDoc`](#fn-window-CI_GUIDES-pgDoc).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc.blocks" hash="1198461f65">
+<Summary>Draws one stage's page from its list of blocks: full-page images, splits, galleries, sketch progressions, statements, statistics, callouts, colorways, tables and notes.</Summary>
+
+**When it runs.** Inside [`pgDoc`](#fn-window-CI_GUIDES-pgDoc), through [`stages`](#fn-window-CI_GUIDES-pgDoc-stages), once per stage.
+
+**What goes in / what comes out.** `label`, the page's heading, and `bl`, its blocks. Each block has a type, `t`, and the settings for it. It hands back the page's HTML.
+
+The first gallery-like block on a page is tagged `frames`, and later ones `gal`, so a step's pins can tell them apart.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc.blocks">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">`seen` counts picture blocks. When the first block is a full-page image, a split or a statement, the heading goes inside it (`inner`).</Step>
+  <Step lines="3">Otherwise the heading comes first.</Step>
+  <Step lines="4">For each block, numbered `bi`:</Step>
+  <Step lines="5">`at0` notes where this block's HTML starts. `vk` is `frames` for the first full-page image, gallery or split, and `gal` after that.</Step>
+  <Step lines="6-8">`bleed`: a full-page drawing, with the heading (first block only), a statement, a quote, a list and a caption laid over it.</Step>
+  <Step lines="9-10">`split`: a figure on one side and words on the other; `flip` swaps the sides.</Step>
+  <Step lines="11-12">`gal`: a gallery of captioned figures, in equal sizes (`eq`) or in a grid by count.</Step>
+  <Step lines="13-14">`prog`: a sketch progression from [`pgProg`](#fn-window-CI_GUIDES-pgProg).</Step>
+  <Step lines="15-16">`state`: a split whose words are one large statement.</Step>
+  <Step lines="17-18">`stat`: a big number, what it means, its source, a ring chart and a quote.</Step>
+  <Step lines="19-27">`call`: the product with thin leader lines out to labeled features on both sides. The product is the desk caddy, drawn here from its own copy of the shapes, or the kettle from [`kettleG`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-kettleG). Each point is `[x, y, side, label height, name, description]`.</Step>
+  <Step lines="28-30">`cw`: a grid of colorways and a labeled palette, with a note.</Step>
+  <Step lines="31-35">`brand`: the mark, four lockups, the palette and a type specimen.</Step>
+  <Step lines="36-37">`bento`: figures in a mixed grid, each with its own class.</Step>
+  <Step lines="38-39">`personas`: cards with a colored avatar, a name, a line and a need.</Step>
+  <Step lines="40-41">`timeline`: from [`pgTl`](#fn-window-CI_GUIDES-pgTl).</Step>
+  <Step lines="42-44">`kpi`: numbers with labels, and a bar chart scaled to the largest bar, the last bar orange.</Step>
+  <Step lines="45-46">`mats`: material samples with names.</Step>
+  <Step lines="47-48">`paldev`: drawings with the palette taken from each.</Step>
+  <Step lines="49-50">`spec`: a table of color, part, material, finish and process.</Step>
+  <Step lines="51-52">`bom`: a bill of materials with an estimated total.</Step>
+  <Step lines="53-54">`note`: a short paragraph.</Step>
+  <Step lines="55-57">`list`: a list. A block of any other type adds nothing.</Step>
+  <Step lines="58">A block without its own tag that drew `frames` inside it (a timeline, personas) counts as the page's first pictures, so a gallery after it is tagged `gal`.</Step>
+  <Step lines="59-61">Hands back the page's HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** Every stage's page in every example would change. A new block type needs a branch here, and a `data-k` code that the steps' pins use.
+
+**Related.** Calls [`ul`](#fn-window-CI_GUIDES-pgDoc-ul), [`fig`](#fn-window-CI_GUIDES-pgDoc-fig), [`pgArt`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgArt), [`pgProg`](#fn-window-CI_GUIDES-pgProg), [`pgDonut`](#fn-window-CI_GUIDES-pgDonut), [`kettleG`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-kettleG) and [`pgTl`](#fn-window-CI_GUIDES-pgTl).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc.stages" hash="fcc711b1bf">
+<Summary>Draws a page for each stage of the example's case study.</Summary>
+
+**When it runs.** Inside [`pgDoc`](#fn-window-CI_GUIDES-pgDoc), between the cover and the outcome.
+
+**What goes in / what comes out.** Nothing goes in. It hands back every stage's page, joined.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc.stages">
+  <Step lines="1">For each stage, its page (`st[4]`) is drawn by [`blocks`](#fn-window-CI_GUIDES-pgDoc-blocks) and wrapped by [`sec`](#fn-window-CI_GUIDES-pgDoc-sec) under the stage's key. A page that is one full-page image gets `pd-full`; one that starts with a statement gets `pd-statepg`. Each counts as part of the project.</Step>
+</Walkthrough>
+
+**If you changed this.** The stage pages would be wrapped differently. Each page's `data-sec` is the stage's key, which is how a step finds its page.
+
+**Related.** Calls [`blocks`](#fn-window-CI_GUIDES-pgDoc-blocks) and [`sec`](#fn-window-CI_GUIDES-pgDoc-sec).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc.opSplit" hash="6098e4bf9e">
+<Summary>The project's opener as a split: the number, title, category, summary and a table of facts on one side, the hero drawing on the other.</Summary>
+
+**When it runs.** Inside [`pgDoc`](#fn-window-CI_GUIDES-pgDoc), for the `cover` page, when the example has `openSplit` set.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the opener's HTML.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDoc.opSplit">
+  <Step lines="1">The title, category (`cat`), summary and facts, each tagged for pins. A fact named Tools is tagged `tools`. Then the hero drawing, tagged `hero`.</Step>
+</Walkthrough>
+
+**If you changed this.** The cover of every example with `openSplit` would change.
+
+**Related.** Calls [`pgArt`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgArt).
+</Function>

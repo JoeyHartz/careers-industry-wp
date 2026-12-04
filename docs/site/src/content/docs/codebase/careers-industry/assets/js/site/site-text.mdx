@@ -1,0 +1,237 @@
+---
+title: Site text
+description: The second part of site.js. How every piece of wording on a section is looked up from what editors saved, kept as plain text when it should be, and marked so the block editor can edit it in place.
+source: careers-industry/assets/js/site.js
+sidebar:
+  label: Site text
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`site.js`](/codebase/careers-industry/assets/js/site/) decides what each piece of wording on a section says. Every heading, button label and message the sections draw is written in the code like this: `T('Open roles|No matches › Heading', 'No positions match these filters right now.')`. The first <Term k="string">string</Term> is the wording's key; the second is its default, the wording until someone edits it.
+
+Editors change wording in the <Term k="block-editor">block editor</Term>, and each section <Term k="block">block</Term> keeps its own edits. Messages like "Saved." are edited on the theme's Site Content screen. All of these reach the page in its facts, and this part looks them up.
+
+It also keeps wording safe. Wording whose default has no <Term k="html">HTML</Term> tags is plain text, so an edit can never add a tag.
+
+## Where it fits
+
+- As the <Term k="file">file</Term> starts, it gathers the page's wording into one <Term k="object">object</Term>, `TXO`: first each block's own edits (`CI.blocks[].t`), then `CI.text` (the edited messages, the page's share of wording edited on another page, and in the editor the block's wording). A later one wins.
+- `T`, `TR` and `TD` are handed to every section file through `SEC_API`, and to `guides.js`.
+- [`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/) reads every `T(…)`, `TR(…)` and `TD(…)` call in this file, in the section files and in `guides.js`, and the `ci_t(…)` calls in three of the theme's PHP files, without running them, to build `careers-industry/inc/site-text.json`: the list of editable wording the editor's side panels show. That is why each default must be a plain value written in the call. [site-text.php](/codebase/careers-industry/inc/site-text-php/) reads that list on the server.
+- In the editor, `CI.editor` and `CI.mark` are set. Then wording comes back wrapped in invisible markers, which `editor.js` finds to make each piece editable where it stands.
+
+## Before reading this
+
+Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, for [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr). [What code is](/learn/00-foundations/04-what-is-code/) explains strings and tags.
+
+## Functions
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.on" hash="8a75411f8a">
+<Summary>Adds an <Term k="event-listener">event listener</Term>, except in the block editor, where the site's copies must not answer clicks.</Summary>
+
+**When it runs.** Each time the file adds a page-wide listener (clicks, typing, scrolling and the rest), and inside some setup functions. It is handed to `guides.js` too.
+
+**What goes in / what comes out.** The <Term k="element">element</Term>, the event's name, the <Term k="function">function</Term> to run, and optional settings. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.on">
+  <Step lines="1">It adds the listener only outside the editor (`EDIT` is `CI.editor`) and only when the element exists, so `on($('#pal-list'), …)` is safe on a page without it.</Step>
+</Walkthrough>
+
+**If you changed this.** In the editor, each drawing makes a fresh copy of the whole script. Without this check every copy would add its own listeners to the editor's page, and one click would run many times.
+
+**Related.** Used throughout the file for its listeners, and by [`pageTicks`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-pageTicks) and [`setupScroller`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupScroller).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.raw" hash="de01405531">
+<Summary>Finds the saved wording for a key, as it was saved, or the default.</Summary>
+
+**When it runs.** Each time [`T`](#fn-window-CI_SITE-T), [`TR`](#fn-window-CI_SITE-TR) or [`TD`](#fn-window-CI_SITE-TD) looks up wording. `guides.js` gets it too.
+
+**What goes in / what comes out.** The key and the default. It hands back `TXO`'s value for the key, unless there is none or it is `null`; then the default.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.raw">
+  <Step lines="1">`hasOwnProperty.call` asks whether `TXO` holds the key itself, not a built-in name every object has (like `constructor`).</Step>
+</Walkthrough>
+
+**If you changed this.** All wording is read through it. It doesn't clean anything: the three functions that call it do.
+
+**Related.** Called by [`T`](#fn-window-CI_SITE-T), [`TR`](#fn-window-CI_SITE-TR), [`TD`](#fn-window-CI_SITE-TD) and `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.mark" hash="349b63ae3c">
+<Summary>In the block editor, wraps a piece of wording in invisible markers that say which key it is, so the editor can make it editable where it stands.</Summary>
+
+**When it runs.** From [`T`](#fn-window-CI_SITE-T) for every piece of wording, from [`markDeep`](#fn-window-CI_SITE-markDeep) for each string in a list, and from the editor's [`render`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-render) for the page's own title.
+
+**What goes in / what comes out.** The text, its key, its place in a list (`path`, or `null`), and its default. On the site it hands back the text unchanged. In the editor it adds an entry to `KEYLOG` and hands back the text between three private characters: ``, the entry's number, ``, the text, ``.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.mark">
+  <Step lines="1">Nothing is marked outside the editor, when marking is off (`CI.mark`), or when the key is in `CI.lock`: wording this page shows from another page is edited on that page. Otherwise the key, place and default go into `KEYLOG`, and the text comes back wrapped with the entry's number.</Step>
+</Walkthrough>
+
+**If you changed this.** `editor.js` reads these exact characters and numbers. A change here must match it, or no wording could be edited in place.
+
+**Related.** Called by [`T`](#fn-window-CI_SITE-T), [`markDeep`](#fn-window-CI_SITE-markDeep) and [`render`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-render).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.isCode" hash="3d1e7a4567">
+<Summary>Guesses whether a string in a list is a short code (like `jobs` or `id`) rather than wording, so it isn't marked for editing.</Summary>
+
+**When it runs.** For every string [`markDeep`](#fn-window-CI_SITE-markDeep) meets.
+
+**What goes in / what comes out.** A string. It hands back `true` for up to 14 lowercase letters, digits, `_`, `#`, `.` or `-`, unless it is a number of two or more digits; otherwise `false`. `advising` is a code; `2025` and `Yr 1` are wording.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.isCode">
+  <Step lines="1">Two <Term k="regular-expression">regular expressions</Term>: the first allows the short code shape, the second rules out years and other numbers, which are wording people may edit.</Step>
+</Walkthrough>
+
+**If you changed this.** In the editor, list values like a page name would become editable text, and editing one could break the link it names.
+
+**Related.** Called by [`markDeep`](#fn-window-CI_SITE-markDeep).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.markDeep" hash="9ac151e060">
+<Summary>Marks every piece of wording inside a list or object for editing, and leaves codes alone.</Summary>
+
+**When it runs.** From [`TD`](#fn-window-CI_SITE-TD) in the editor, and from the editor's [`step`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-step).
+
+**What goes in / what comes out.** The value, its key, the place reached so far (a list of indexes and names), and the default. It hands back a copy with each wording string wrapped by [`mark`](#fn-window-CI_SITE-mark).
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.markDeep">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">A string is marked unless it looks like a code.</Step>
+  <Step lines="3">A list: each item, with its index added to the place. The function calls itself for each one, which is called <Term k="recursion">recursion</Term>.</Step>
+  <Step lines="4">An object: each value, with its name added to the place.</Step>
+  <Step lines="5">Anything else (a number, `true`) is handed back as it is.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The place recorded for each string is how the editor knows which cell of a list a person edited.
+
+**Related.** Calls [`isCode`](#fn-window-CI_SITE-isCode), [`mark`](#fn-window-CI_SITE-mark) and itself. Called by [`TD`](#fn-window-CI_SITE-TD) and [`step`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-step).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.fill" hash="26a0c1a818">
+<Summary>Fills `{name}` placeholders in a message, like `{count}` in `Live feed. {count} open positions`.</Summary>
+
+**When it runs.** When the job board's status line counts roles ([`renderFeedStatus`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderFeedStatus)) and when the booker has no open times ([`renderAdv`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-renderAdv)).
+
+**What goes in / what comes out.** The message and an object of values. It hands back the message with each `{name}` it has a value for replaced; one it has no value for stays as written.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.fill">
+  <Step lines="1">`/\{(\w+)\}/g` finds each `{word}`. For each, the function inside looks the word up in `v` and gives its value, or the placeholder itself.</Step>
+</Walkthrough>
+
+**If you changed this.** An editor who changed the wording but kept `{count}` would still see the number. The values are not escaped here: the callers pass numbers or wording already cleaned.
+
+**Related.** Called by [`renderFeedStatus`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderFeedStatus) and [`renderAdv`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-renderAdv).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.hasTag" hash="995dc7f02d">
+<Summary>Says whether a piece of wording may hold HTML: when its default has a tag, or it belongs to the resume guide.</Summary>
+
+**When it runs.** From [`T`](#fn-window-CI_SITE-T), [`TR`](#fn-window-CI_SITE-TR) and [`TD`](#fn-window-CI_SITE-TD), for every piece of wording.
+
+**What goes in / what comes out.** The default and the key. It hands back `true` if the key starts with `Resume guide|` or `Resume|Section by section` (the resume guide's wording takes bold, italic and links everywhere), or if the default holds something that looks like a tag (`<b>`, `</i>`, `<!--`). For a list, it looks at the whole list written as <Term k="json">JSON</Term>.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.hasTag">
+  <Step lines="1">`RICH`, defined above it, is the pattern for the two resume keys. `/<[a-z!\/]/i` looks for `<` followed by a letter, `!` or `/`.</Step>
+</Walkthrough>
+
+**If you changed this.** It decides what edited wording may hold. Making it say `true` more often would let edits add tags where the default had none. The server cleans wording too (`inc/site-text.php` says which keys take bold, italic and links).
+
+**Related.** Called by [`T`](#fn-window-CI_SITE-T), [`TR`](#fn-window-CI_SITE-TR) and [`TD`](#fn-window-CI_SITE-TD).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.plain" hash="ad7a9ed2c4">
+<Summary>Makes edited wording plain text by turning `<` and `>` into `&lt;` and `&gt;`, so it can't add a tag.</Summary>
+
+**When it runs.** From [`T`](#fn-window-CI_SITE-T), [`TR`](#fn-window-CI_SITE-TR) and [`plainDeep`](#fn-window-CI_SITE-plainDeep), for wording whose default has no tag.
+
+**What goes in / what comes out.** A value. A string comes back with the two characters replaced; anything else comes back as it is.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.plain">
+  <Step lines="1">Only strings are changed. `&` and quotes are left alone, because the wording is drawn as page text, where only `<` starts a tag.</Step>
+</Walkthrough>
+
+**If you changed this.** [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr) undoes exactly these two replacements before escaping wording for an attribute. Change one and change the other.
+
+**Related.** Called by [`T`](#fn-window-CI_SITE-T), [`TR`](#fn-window-CI_SITE-TR) and [`plainDeep`](#fn-window-CI_SITE-plainDeep).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.plainDeep" hash="bd255897e1">
+<Summary>Makes every string inside a list or object plain text.</Summary>
+
+**When it runs.** From [`TD`](#fn-window-CI_SITE-TD), when a list was edited and its default has no tags.
+
+**What goes in / what comes out.** A value. It hands back a copy with every string passed through [`plain`](#fn-window-CI_SITE-plain).
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.plainDeep">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">A string is made plain.</Step>
+  <Step lines="3">A list: each item, by the same function.</Step>
+  <Step lines="4">An object: each value, by the same function.</Step>
+  <Step lines="5">Anything else as it is.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every edited list whose default has no tags, like the home page's years or the fair checklists, is cleaned here.
+
+**Related.** Calls [`plain`](#fn-window-CI_SITE-plain) and itself. Called by [`TD`](#fn-window-CI_SITE-TD).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.T" hash="29c863c52c">
+<Summary>Gives the wording for a key: the saved edit, made plain unless its default has tags, or the default. In the editor it is marked for editing in place.</Summary>
+
+**When it runs.** Every time a section draws wording. It is one of the most used functions in the theme's scripts: the section files and `guides.js` call it too.
+
+**What goes in / what comes out.** The key and the default. It hands back a string ready to go into page HTML (not into an attribute: [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr) is for that). If the saved value isn't a string, it hands back the default.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.T">
+  <Step lines="1">It looks the key up with [`raw`](#fn-window-CI_SITE-raw). Something that isn't a string gives the default. Otherwise the value is kept as it is when [`hasTag`](#fn-window-CI_SITE-hasTag) says it may hold HTML, or made plain, and then [`mark`](#fn-window-CI_SITE-mark) wraps it in the editor.</Step>
+</Walkthrough>
+
+**If you changed this.** Every heading and label on the site passes through it. Renaming a key in a `T(…)` call orphans any edit saved under the old key, and `tools/site-text.js` must be run again to rebuild the list of wording.
+
+**Related.** Calls [`raw`](#fn-window-CI_SITE-raw), [`hasTag`](#fn-window-CI_SITE-hasTag), [`plain`](#fn-window-CI_SITE-plain) and [`mark`](#fn-window-CI_SITE-mark). Called throughout this file, by every section file and by `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.TR" hash="984b122134">
+<Summary>Like [`T`](#fn-window-CI_SITE-T), but never marked for editing. It is for wording that isn't drawn on the section itself: messages, link addresses, a date.</Summary>
+
+**When it runs.** For pop-up messages (the toast's "Saved." or "Couldn't save"), status lines, the text section's button link, the spring fair's date, and a few labels.
+
+**What goes in / what comes out.** The key and the default. It hands back the saved value as it is when the default has tags or looks like an address (starting `http:`, `https:`, `mailto:`, `#` or `/`), the value made plain otherwise, or the default if the saved value isn't a string.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.TR">
+  <Step lines="1">The same lookup as `T`, without `mark`. A default that looks like an address lets the saved value through unplained. No `TR` call in the theme's scripts has such a default today: the text section's button link has the default `''`, so it is made plain, then checked with [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl) and escaped with `attr` where it is used.</Step>
+</Walkthrough>
+
+**If you changed this.** A message edited on the Site Content screen reaches the page through it. Marking it would put invisible characters into pop-ups and addresses.
+
+**Related.** Calls [`raw`](#fn-window-CI_SITE-raw), [`hasTag`](#fn-window-CI_SITE-hasTag) and [`plain`](#fn-window-CI_SITE-plain). Called throughout this file and by `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.TD" hash="775c007d55">
+<Summary>Gives a list or a set of values for a key, like the home page's years or the fair checklists: the saved one if it has the default's shape, made plain unless the default has tags.</Summary>
+
+**When it runs.** As the file starts, for the lists other parts read (`MODES`, `WAYS`, `PROJ_STEPS`, `PROJECTS`, `PATH`, `INTENTS`, the two example resumes), and when a section draws a list, like [`renderFairPanel`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderFairPanel). Section files and `guides.js` call it too.
+
+**What goes in / what comes out.** The key and the default. A third argument, the names of the list's columns (like `['When', 'Step', 'Detail']`), is not read here: `tools/site-text.js` reads it from the source to label the editor's table. It hands back the saved value if it has the default's type (a list for a list), or the default. In the editor it is marked throughout.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.TD">
+  <Step lines="1">It looks the key up. When the default is a list, the saved value must be a list too; otherwise both must be the same type, or the default is used. An edited value is made plain throughout unless the default has tags. In the editor, with marking on, each string is marked by [`markDeep`](#fn-window-CI_SITE-markDeep).</Step>
+</Walkthrough>
+
+**If you changed this.** Lists edited in the side panel reach the page through it. The type check is what keeps a damaged saved value from breaking a section that expects a list.
+
+**Related.** Calls [`raw`](#fn-window-CI_SITE-raw), [`hasTag`](#fn-window-CI_SITE-hasTag), [`plainDeep`](#fn-window-CI_SITE-plainDeep) and [`markDeep`](#fn-window-CI_SITE-markDeep). Called by [`renderFairPanel`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderFairPanel), as the file starts, by section files and by `guides.js`.
+</Function>

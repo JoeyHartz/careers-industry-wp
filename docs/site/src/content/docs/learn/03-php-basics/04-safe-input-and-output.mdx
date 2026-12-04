@@ -1,0 +1,131 @@
+---
+title: Safe input and output
+description: Say why the plugin never trusts what arrives, clean values on the way in with sanitize_text_field and absint, escape them on the way out with esc_html, esc_attr, esc_url and wp_kses, and spot what goes wrong when one is missing.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Sandbox from '../../../../components/Sandbox.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+The <Term k="plugin">plugin</Term> handles a lot of text that other people typed: a search, a name, an [Event](/domain-words/#event)'s title. In [Changing the page](/learn/02-javascript/03-the-page-and-events/) you saw <Term k="javascript">JavaScript</Term> <Term k="escape">escape</Term> text before putting it in a page. This lesson shows how the plugin's <Term k="php">PHP</Term> guards text twice: once when it arrives, and once when it leaves.
+
+## What you'll learn
+
+- Say why code treats everything that arrives as possibly hostile.
+- Read how a <Term k="function">function</Term> cleans a value on the way in, with `sanitize_text_field` and `absint`.
+- Pick the right escaping function for each place text is printed: `esc_html`, `esc_attr`, `esc_url` or `wp_kses`.
+- Explain what <Term k="cross-site-scripting">cross-site scripting</Term> is, and find the missing step that allows it.
+
+## Never trust what arrives
+
+Anything that reaches the <Term k="server">server</Term> from outside is input: a <Term k="form">form</Term>'s fields, the part of a <Term k="url">web address</Term> after `?`, a <Term k="request">request</Term> from the site's JavaScript. Anyone can type any address, or send any request, by hand. So the code never assumes input is the shape it expects.
+
+Two habits cover most of it:
+
+- **Sanitize on the way in.** When a value arrives, <Term k="sanitize">sanitize</Term> it: make it the kind of value the code expects, like a whole number or a line of plain text, and throw the rest away.
+- **Escape on the way out.** When a value is printed into a page, escape it for the exact place it goes, so the <Term k="browser">browser</Term> shows it as text and never runs it.
+
+Two other questions, whether a request really came from the site's own page and whether the person is allowed to do this, are answered by a <Term k="nonce">nonce</Term> and a <Term k="capability">capability</Term>. [REST routes, nonces and permissions](/learn/04-wordpress/03-rest-routes-nonces-and-permissions/), in Part 4, covers both.
+
+## Sanitizing a staff list's address
+
+Long staff lists in the <Term k="dashboard">dashboard</Term> are split into pages, and the Advising requests list has a search box too. The page number and the search words travel in the address, like `admin.php?page=cic-advising&paged=2&s=Lee`, which anyone can edit. Choose each step in turn, or use Next and Back.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_list_q">
+  <Step lines="1-2">The name, and the start of the pair it hands back: two values in square brackets, a list as in [Strings and arrays](/learn/03-php-basics/02-strings-and-arrays/).</Step>
+  <Step lines="3">`$_GET` is an <Term k="array">array</Term> PHP fills from the part of the address after `?`. `?? 1` gives 1 when the address has no `paged`. WordPress's `absint` makes it a whole number that isn't negative: `-3` becomes 3, and `abc` becomes 0. Then `max( 1, … )` raises anything below 1 to 1.</Step>
+  <Step lines="4">The search words. WordPress puts a `\` in front of every quote in `$_GET`, and `wp_unslash` takes those back out. Then `sanitize_text_field` removes <Term k="html">HTML</Term> tags, line breaks, tabs, extra spaces and `%` codes, and `trim` cuts spaces off the ends. So `?s=<b>Lee</b>` arrives as `Lee`.</Step>
+  <Step lines="5-6">The end of the pair and of the function.</Step>
+</Walkthrough>
+
+Whatever the address says, the lists get a page number of at least 1 and one line of plain text. See [`cic_list_q`](/codebase/careers-industry-core/inc/helpers/#fn-cic_list_q).
+
+## Choose the cleaner for the kind of value
+
+Other values need other cleaners. When staff save a collection entry, the plugin cleans each field by its type, with a `switch` ([Decisions and loops](/learn/03-php-basics/03-decisions-and-loops/) explains it):
+
+<Code file="careers-industry-core/inc/collections.php" name="cic_clean_field" />
+
+A number becomes a whole number. A long text keeps its line breaks with `sanitize_textarea_field`. A web address goes through `esc_url_raw`, which empties one starting with a protocol WordPress doesn't allow, like `javascript:`. `select` keeps the value only if it is exactly one of the field's options, and `checks` keeps only the ticked values that are. Naming what is allowed, rather than what isn't, leaves nothing to forget. See [`cic_clean_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_clean_field).
+
+## Escaping for the place it goes
+
+Cleaning isn't enough. `sanitize_text_field` removes tags but leaves quotes, and a quote means something inside an HTML <Term k="attribute">attribute</Term>. So the plugin escapes again when it prints, with WordPress's function for each place:
+
+- `esc_html` for text between tags.
+- `esc_attr` for a value inside an attribute's quotes.
+- `esc_url` for a web address in `href` or `action`. It also empties an address with a protocol that isn't allowed.
+
+This function draws the search box for the Advising requests list. Choose each step and look for the `esc_` functions.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_list_search">
+  <Step lines="1">The name. `$placeholder` is the grey hint in the empty box. `$anchor` is a part of the page to jump to.</Step>
+  <Step lines="2">The search words, already sanitized by `cic_list_q`. The empty first place in `[ , $s ]` skips the page number.</Step>
+  <Step lines="3">The form starts. Its address goes through `esc_url` before it is put in `action="…"`.</Step>
+  <Step lines="4-8">The address's other values go along as hidden fields, so the screen keeps its filter. Each name is cleaned with `sanitize_key` and each value with `sanitize_text_field`, then both go through `esc_attr`: cleaned and escaped in one line.</Step>
+  <Step lines="9">The label's text goes through `esc_html`. The search words in `value="…"` and the hint in `placeholder="…"` go through `esc_attr`. The Clear link's address goes through `esc_url`.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+Every value from outside is escaped for its place. See [`cic_list_search`](/codebase/careers-industry-core/inc/helpers/#fn-cic_list_search).
+
+## What goes wrong: cross-site scripting
+
+Suppose someone sends a staff member a link to the requests list with this search in it:
+
+```text
+Pat" onfocus="document.body.style.background='tomato'
+```
+
+It has no tags and no `%` codes, so `sanitize_text_field` lets it through. Without `esc_attr`, the search's own `"` would end the `value` early, and the rest would become a new attribute that runs JavaScript. That is cross-site scripting: someone else's script running on this site, in a signed-in person's browser. A real attacker's script would act as that staff member.
+
+Both boxes below were written by hand for this lesson, to show what `cic_list_search` would print. In the preview, click in each box in turn.
+
+<Sandbox
+  html={`<p>With esc_attr, as the plugin prints it:</p>\n<input type="search" value="Pat&quot; onfocus=&quot;document.body.style.background=&#039;tomato&#039;">\n<p>Without esc_attr:</p>\n<input type="search" value="Pat" onfocus="document.body.style.background='tomato'">`}
+  height="14rem"
+/>
+
+The first box shows the whole search as text: `esc_attr` turned each quote into an <Term k="html-entity">HTML entity</Term>. The second shows only `Pat`, and clicking in it runs the script.
+
+## When some HTML is allowed: wp_kses
+
+Sometimes text may hold a little HTML: staff can put `<b>` or `<br>` in two lines of the footer's wording. Escaping would show those tags as text, so the <Term k="theme">theme</Term>'s footer uses `wp_kses`, which keeps only the tags and attributes on a list it is given and removes every other tag and attribute. The footer allows five tags, `<i>`, `<b>`, `<em>`, `<strong>` and `<br>`, and no attributes at all (see [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer)). The plugin's one-time staff notices, saved by [`cic_flash`](/codebase/careers-industry-core/inc/helpers/#fn-cic_flash), may carry HTML too, and allow only links: `<a>` with its `href`.
+
+## Escape late, every time
+
+Escape at the moment of printing, for that place, and exactly once. Then the protection doesn't depend on how the value was saved. The repository's <Term k="end-to-end-test">end-to-end tests</Term> check this in [`08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/). One test saves an Event whose title holds a `<script>`, as an Administrator may: the title is kept as typed. It then opens the home page, the Events pages and the Event's own page, and checks that the script never ran on any of them. Last, it checks that the Events page shows the title as text.
+
+Three Known quirks, from the repository's code notes, show a step gone wrong:
+
+- **Not escaped.** [`revRows`](/codebase/careers-industry/assets/js/sections/event-pages/#fn-revRows) strips tags from a label but doesn't escape it, so a `"` in it would end the link's `aria-label` early: this lesson's attack, in JavaScript.
+- **The wrong cleaner.** [`cic_sub_decide`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide) cleans a job's note with `sanitize_text_field` when staff decide it, so the note loses its line breaks. `sanitize_textarea_field` would keep them.
+- **Cleaned too hard.** [`cic_email_save`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_save) cleans edited email wording, which removes `%` codes, so a link written with `%20` in it changes when it is saved.
+
+## Check your understanding
+
+<Quiz question="A staff member opens the requests list with ?s=<b>Lee</b> in the address. What is in the search box?">
+  <Choice>The word Lee, in bold<span slot="why">The tags never reach the page: `sanitize_text_field` in `cic_list_q` removes them first.</span></Choice>
+  <Choice>&lt;b&gt;Lee&lt;/b&gt;, shown as text<span slot="why">That is what escaping alone would show. But the search is sanitized first, which removes the tags.</span></Choice>
+  <Choice correct>Lee<span slot="why">Yes. `sanitize_text_field` removes the tags on the way in, and `esc_attr` has nothing left to change on the way out.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone removes esc_attr from around $s in cic_list_search, but keeps the sanitizing in cic_list_q. What happens?">
+  <Choice>Nothing changes, because the search was already sanitized<span slot="why">A common guess. But `sanitize_text_field` leaves quotes, and a quote is what ends an attribute. Cleaning and escaping guard against different things.</span></Choice>
+  <Choice correct>A search with a quote in it can end the value early and add an attribute that runs JavaScript<span slot="why">Yes. That is the attack in the sandbox. `esc_attr` is what turns the quote into `&quot;`.</span></Choice>
+  <Choice>PHP stops with an error<span slot="why">PHP joins the text without complaint. The mistake shows only in the browser, which makes it easy to miss.</span></Choice>
+</Quiz>
+
+<Quiz question="An Administrator saves an Event title holding a script, and the title is kept as typed. What keeps visitors safe?">
+  <Choice>The title was cleaned when it was saved<span slot="why">In the test the title is kept as typed, script and all. So the protection has to come later.</span></Choice>
+  <Choice correct>The title is escaped each time it is printed<span slot="why">Yes. Escaping at the moment of printing protects the page however the value was saved.</span></Choice>
+  <Choice>Browsers never run scripts found in a title<span slot="why">A browser runs any script that reaches it as HTML. The escaping makes the title arrive as text.</span></Choice>
+</Quiz>
+
+## Next
+
+[Hooks: actions and filters](/learn/04-wordpress/01-hooks-actions-and-filters/) starts Part 4, and shows how WordPress decides when each of the plugin's functions runs.

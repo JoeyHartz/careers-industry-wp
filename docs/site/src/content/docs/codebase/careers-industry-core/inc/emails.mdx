@@ -1,0 +1,496 @@
+---
+title: emails.php
+description: Every automatic email the site sends. How each email's wording is registered, saved when staff edit it, turned into a finished email and sent, who gets staff alerts, and the Settings › Email screens where staff edit, preview and test the wording.
+source: careers-industry-core/inc/emails.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+The site sends many automatic <Term k="email">emails</Term>: a sign-in code, a booking confirmation, a reminder the day before, an alert to staff. Staff want to change their wording without asking a developer. This <Term k="file">file</Term> makes that possible.
+
+Each email is registered once, with an id, its default wording and the blanks it has to fill in, next to the code that sends it. Staff can then open Careers & Industry › Settings › Email, change the wording, preview it, and send themselves a test. When the code sends the email, this file takes the wording in use (staff's edit, or the default), fills in the blanks, turns it into a styled email, and hands it on to be sent.
+
+The wording is plain text with a few marks, so staff never touch <Term k="html">HTML</Term>. The file's top comment lists them:
+
+- A blank line starts a new paragraph.
+- A paragraph that starts with `# ` is the heading.
+- `**words**` are bold.
+- `{first}` is a placeholder: a blank the code fills in, like the person's first name.
+- `[words](address)` is a link. A paragraph of nothing but links shows them as buttons, the first one orange.
+- A paragraph that starts with `~ ` is a small, quiet line.
+- A placeholder like `{details}` alone on its own line puts in a prepared block, like a table of details, or nothing when there is none.
+
+The end-to-end test [`tests/e2e/specs/10-emails.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/10-emailsspec/) types this wording into one email, which uses all but one of them:
+
+```text
+# Hello {first}
+
+We’ll confirm soon.
+
+{details}
+
+~ [Cancel]({cancel_url})
+```
+
+## Where it fits
+
+Here is what happens when the code sends an email. Choose Next to follow it.
+
+<Flow title="Sending one email">
+  <Stage label="Register" who="plugin">When the plugin loads, each feature's file calls [`cic_email_def`](#fn-cic_email_def) for each of its emails, with its default wording. Nothing is sent yet.</Stage>
+  <Stage label="Send" who="plugin">Later, something happens, like a booking. The feature's code calls [`cic_email`](#fn-cic_email) (send now) or [`cic_email_queue`](#fn-cic_email_queue) (send soon) with the email's id, the address and the values for its placeholders.</Stage>
+  <Stage label="Wording" who="database">[`cic_email_text`](#fn-cic_email_text) picks the wording: staff's edit from the <Term k="option">option</Term> `cic_emails`, or the default.</Stage>
+  <Stage label="Render" who="plugin">[`cic_email_render_text`](#fn-cic_email_render_text) fills in the placeholders and turns each paragraph into HTML.</Stage>
+  <Stage label="Hand on" who="wordpress">`cic_mail` in `helpers.php` wraps it in the branded frame and gives it to <Term k="wordpress">WordPress</Term> to send. Or the mail queue keeps it, and a <Term k="cron">cron</Term> task sends the queue in batches.</Stage>
+</Flow>
+
+- The emails themselves are defined in the feature files: [`advising.php`](/codebase/careers-industry-core/inc/advising/), the files in [`inc/accounts/`](/codebase/careers-industry-core/inc/accounts/), `contact.php`, [`inc/expo/notify.php`](/codebase/careers-industry-core/inc/expo/notify/) and [`inc/reviews/notify.php`](/codebase/careers-industry-core/inc/reviews/notify/).
+- Sending uses `cic_mail` and the branded frame `cic_mail_wrap` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/), [`cic_mail_system`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_system) for sign-in emails, and [`cic_mailq_add`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_add) for the mail queue.
+- The Settings › Email tab is listed in [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub). [`cic_site_settings_page`](/codebase/careers-industry-core/inc/admin/#fn-cic_site_settings_page) in `admin.php` would show the same screen, but nothing in the repository calls it.
+- The Dashboard's "Recently changed" list, drawn by [`cic_dashboard_edit`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_edit), shows edited emails.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Several functions here work through text with <Term k="regular-expression">regular expressions</Term>, patterns that describe what to look for. Each step below says in words what its pattern finds.
+
+## What runs when the file loads
+
+After the usual first lines (the file stops if WordPress didn't load it), the file sets one <Term k="constant">constant</Term>, `CIC_EMAILS_OPT`, the name of the option that holds staff's edits: `cic_emails`. Then it adds one <Term k="anonymous-function">anonymous function</Term> to the hook `admin_init`, which runs at the start of every staff screen. It has two jobs.
+
+**The "Who gets notified" setting.** It registers the option `cic_notify` in the settings group `cic_site`, so the form on the Email screen can save it through WordPress's `options.php`. Before saving, it keeps only four keys, `accounts`, `submissions`, `reviews` and `expo`, and blanks any value that isn't a valid email address.
+
+**The edit form of one email.** It acts only when the form sent the field `cic_email_act` and the person may change settings (the <Term k="capability">capability</Term> `manage_options`). Then:
+
+1. `check_admin_referer` checks the form's <Term k="nonce">nonce</Term>, and stops with an error if it is wrong.
+2. It reads the email's id and gives up unless that email is registered. It cleans the action, the subject and the wording.
+3. **Back to the original** (`reset`): it deletes any unsaved draft, saves empty wording with [`cic_email_save`](#fn-cic_email_save), which removes the edit, and <Term k="redirect">redirects</Term> to the email with `msg=reset`.
+4. For any other action, [`cic_email_check`](#fn-cic_email_check) checks that the required placeholders are still there. If one is missing, the wording and the problem are kept for 10 minutes in the <Term k="transient">transient</Term> `cic_email_draft_` and the person's number, and it redirects with `msg=draft`. Nothing is saved.
+5. **Save** (`save`): it deletes the draft, saves with [`cic_email_save`](#fn-cic_email_save), and redirects with `msg=saved`.
+6. **Preview** and **Send me a test** use the wording in the form without saving it. It keeps the wording as a draft for 10 minutes first.
+7. **Send me a test** (`test`): it renders the wording with example values ([`cic_email_sample_vars`](#fn-cic_email_sample_vars)) and sends it with `cic_mail` to the signed-in person's own address, with `[Test] ` before the subject. It redirects with `msg=sent`, or `msg=notsent` if WordPress couldn't send it. Because a test always goes through `cic_mail`, a test of a sign-in email comes from the "Emails come from" sender, not from the address the real email uses.
+8. **Preview**, and any other action: it redirects with `msg=draft` and `#cic-email-preview`, which scrolls the screen down to the preview.
+
+Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_page`](#fn-cic_email_edit_page), which reads the `msg` and the draft.
+
+## Functions
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_def" hash="ceb7ac68e5">
+<Summary>Registers one email: its id, where it is listed, who gets it, its default subject and wording, and its placeholders.</Summary>
+
+**When it runs.** When the feature files load. Each calls it once per email, outside any function, so every email is registered on every request, before anything could send one. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) loads it too, to check the [Event](/domain-words/#event) emails defined in `accounts/signups.php`.
+
+**What goes in / what comes out.** `$id`, a short name like `event_changed`, and `$def`, an <Term k="array">array</Term> with any of these keys: `group` and `label` (where it is listed and what it is called), `to` (who receives it, as words for the screen), `subject` and `body` (the default wording), `vars` (each placeholder and what it means), `required` (placeholders the wording must keep, like a sign-in link) and `sample` (an example value for each placeholder). Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_def">
+  <Step lines="1">The function's name and its two <Term k="argument">arguments</Term>. `array $def` says the second must be an array.</Step>
+  <Step lines="2-11">`$GLOBALS['cic_email_defs']` is a list every part of the code can reach. The email goes in it under its id. `$def + [ … ]` adds each key the caller left out, with a default: the group `Other`, the id as its label, and empty values for the rest.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A new default here would reach every email that leaves that key out. A later call with the same id replaces the earlier email whole. `dev/checks.php` checks that the Event change email has its group, subject, and a description and sample for every placeholder.
+
+**Related.** [`cic_email_defs`](#fn-cic_email_defs) reads what this stores.
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_defs" hash="e45114b1e1">
+<Summary>Hands back every registered email, by id.</Summary>
+
+**When it runs.** Before each email is sent or rendered, on the Settings › Email screens, in the `admin_init` code above (to check the form's email is registered), in the Dashboard's "Recently changed" list, and in `advising.php`, which copies its advising emails into a second set for meetings.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the array that [`cic_email_def`](#fn-cic_email_def) filled, or an empty one.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_defs">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">`?? []` gives an empty array when nothing was registered yet.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email goes through it: if it handed back nothing, no email would be sent and the Email screen would be empty.
+
+**Related.** Called by most functions in this file.
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_saved" hash="fc96457f3c">
+<Summary>Hands back staff's edits to the emails, by id.</Summary>
+
+**When it runs.** In [`cic_email_text`](#fn-cic_email_text), [`cic_email_save`](#fn-cic_email_save), on the Email screens, and in the Dashboard's "Recently changed" list ([`cic_dashboard_edit`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_edit)).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the option `cic_emails`: for each edited email, its `subject`, `body`, when it was saved (`at`) and by whom (`by`). An empty subject or body means that part is the default.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_saved">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">Reads the option, and hands back an empty array if it is missing or isn't an array.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every edited email would follow. The option is saved without being loaded on every page, so reading it costs one database lookup the first time on each request.
+
+**Related.** Called by [`cic_email_text`](#fn-cic_email_text), [`cic_email_save`](#fn-cic_email_save), [`cic_email_settings_page`](#fn-cic_email_settings_page), [`cic_email_edit_page`](#fn-cic_email_edit_page) and [`cic_dashboard_edit`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_edit).
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_text" hash="efc8ae7422">
+<Summary>Picks the wording in use for one email: staff's edit where there is one, the default otherwise.</Summary>
+
+**When it runs.** In [`cic_email_render`](#fn-cic_email_render) before every send, and on the Email screens.
+
+**What goes in / what comes out.** The email's id. It hands back two <Term k="string">strings</Term>, the subject and the wording. An unknown id gives two empty strings.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_text">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-5">The email's registration, or nothing if the id is unknown.</Step>
+  <Step lines="6">Staff's edit for this email, or an empty array.</Step>
+  <Step lines="7-10">The subject and the wording are chosen one at a time: the edit's, when it has one that isn't only spaces, or the default.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email would follow, and the list on Settings › Email shows each email's subject from here.
+
+**Related.** Uses [`cic_email_defs`](#fn-cic_email_defs) and [`cic_email_saved`](#fn-cic_email_saved). Called by [`cic_email_render`](#fn-cic_email_render), [`cic_email_settings_page`](#fn-cic_email_settings_page) and [`cic_email_edit_page`](#fn-cic_email_edit_page).
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_block" hash="91a4e2d7be">
+<Summary>Wraps ready-made HTML so it can be put into an email as a block, in place of a placeholder that stands alone on its line.</Summary>
+
+**When it runs.** Wherever the plugin prepares a block for an email. For example: a table of details in `advising.php` and `contact.php`, an Event's card in `accounts/signups.php`, a schedule in `reviews/notify.php`, and an empty block in `reviews/notify.php`, `reviews/change.php` and `reviews/survey.php` when there is nothing to say. Also in [`cic_email_note`](#fn-cic_email_note) and [`cic_email_sample_vars`](#fn-cic_email_sample_vars).
+
+**What goes in / what comes out.** Some HTML, or `''` for nothing. It hands back an array with one key, `__html`. The array is the sign: a plain string is text to escape, an array is HTML to put in as it is.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_block">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The HTML, made a string, under the key `__html`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The key `__html` is what [`cic_email_render_text`](#fn-cic_email_render_text) and [`cic_email_fill`](#fn-cic_email_fill) look for, so all three must agree. The HTML inside is trusted, so whoever builds it must <Term k="escape">escape</Term> anything a person typed.
+
+**Related.** Called by [`cic_email_note`](#fn-cic_email_note), [`cic_email_sample_vars`](#fn-cic_email_sample_vars), and feature files across the plugin.
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_note" hash="d213c3b26f">
+<Summary>Makes a highlighted box for a message someone wrote, like an adviser's reply or a student's note to their [Reviewer](/domain-words/#reviewer), or nothing when the message is empty.</Summary>
+
+**When it runs.** When a feature puts a person's message into an email. For example: an adviser's reply in `advising.php`, a staff member's note in `accounts/core.php`, `accounts/orgs.php`, `accounts/org-public.php`, `accounts/invites.php` and `accounts/submissions.php`, a follow-up message in `accounts/manage.php`, and a student's note and what changed in `reviews/notify.php` and `reviews/change.php`. Also for example values in [`cic_email_sample_vars`](#fn-cic_email_sample_vars).
+
+**What goes in / what comes out.** The message, and `$warm`: `true` for a peach background, `false` for the usual pale one. It hands back a block from [`cic_email_block`](#fn-cic_email_block).
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_note">
+  <Step lines="1">The function's name, and `$warm`, `false` unless the caller says otherwise.</Step>
+  <Step lines="2">The message, made a string and trimmed of spaces.</Step>
+  <Step lines="3">An empty message makes an empty block. Otherwise a paragraph with padding and a background. `esc_html` escapes the message, so whatever someone typed shows as text, and `nl2br` keeps their line breaks.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email with a note would look different. Emails already in the mail queue keep the old look, because they are stored finished.
+
+**Related.** Uses [`cic_email_block`](#fn-cic_email_block). Called by [`cic_email_sample_vars`](#fn-cic_email_sample_vars) and feature files.
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_fill" hash="23ae62ad2f">
+<Summary>Replaces each `{placeholder}` in a line with its value, as plain text.</Summary>
+
+**When it runs.** In [`cic_email_render_text`](#fn-cic_email_render_text) for the subject, and in [`cic_email_inline`](#fn-cic_email_inline) and [`cic_email_text_html`](#fn-cic_email_text_html) for the wording.
+
+**What goes in / what comes out.** A line of wording and the values, an array from placeholder name to value. It hands back the line with each known placeholder replaced. An unknown placeholder stays as it was written, braces and all. It doesn't escape: its callers do.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_fill">
+  <Step lines="1">The function's name. The comment above says "escaped", but escaping happens in the callers.</Step>
+  <Step lines="2-4">PHP's `preg_replace_callback` finds each match of the pattern and replaces it with what the small function hands back. The pattern is a `{`, one or more letters, digits or underscores, and a `}`. `use ( $vars )` lets the small function see the values.</Step>
+  <Step lines="5-7">A name with no value is left alone.</Step>
+  <Step lines="8-9">A block (an array) used inside a line becomes its text, with the HTML tags stripped. Anything else becomes a string.</Step>
+  <Step lines="10-13">The line the pattern works on, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email's subject and wording would fill differently. Leaving unknown placeholders visible lets staff spot a misspelled one in the preview.
+
+**Related.** Called by [`cic_email_render_text`](#fn-cic_email_render_text), [`cic_email_inline`](#fn-cic_email_inline) and [`cic_email_text_html`](#fn-cic_email_text_html).
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_inline" hash="2e1becece8">
+<Summary>Turns one line of wording into HTML: links first, then the text around them, with placeholders, bold and escaping.</Summary>
+
+**When it runs.** In [`cic_email_render_text`](#fn-cic_email_render_text), for each line of a paragraph and the heading, and once more for the whole paragraph to collect its links.
+
+**What goes in / what comes out.** The line, the values, and `&$links`. The `&` means the function can fill the caller's own `$links` <Term k="variable">variable</Term>: it puts there each link it found, as an address and a label. It hands back the HTML.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_inline">
+  <Step lines="1">The function's name and its three arguments.</Step>
+  <Step lines="2-4">Starts with no links, no output, and at the start of the line.</Step>
+  <Step lines="5">The comment says why links go first: a placeholder in a link's address is filled in as it is and then checked as an address.</Step>
+  <Step lines="6">Finds every `[words](address)`. The pattern's two parts in brackets capture the words and the address. `PREG_OFFSET_CAPTURE` also records where each match starts.</Step>
+  <Step lines="7-8">For each link, the text before it goes through [`cic_email_text_html`](#fn-cic_email_text_html).</Step>
+  <Step lines="9-10">The address is filled in and cleaned by WordPress's `esc_url`, which gives back `''` for an address that isn't safe. The label is filled in, with any HTML stripped.</Step>
+  <Step lines="11">The link is added to `$links`.</Step>
+  <Step lines="12">A link in the email's orange, or only the label if the address was refused.</Step>
+  <Step lines="13">Moves past the link.</Step>
+  <Step lines="14-15">The end of the loop and of the `if`.</Step>
+  <Step lines="16-17">The rest of the line goes through [`cic_email_text_html`](#fn-cic_email_text_html), and the whole HTML goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link in every email would follow. `esc_url` is what stops an address like `javascript:` from reaching an email, so keep it.
+
+**Related.** Uses [`cic_email_text_html`](#fn-cic_email_text_html) and [`cic_email_fill`](#fn-cic_email_fill). Called by [`cic_email_render_text`](#fn-cic_email_render_text).
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_text_html" hash="25bc4a12e2">
+<Summary>Turns a piece of wording with no links into HTML: fills its placeholders, escapes it, then makes `**words**` bold.</Summary>
+
+**When it runs.** In [`cic_email_inline`](#fn-cic_email_inline), for the text before, between and after links.
+
+**What goes in / what comes out.** The text and the values. It hands back HTML.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_text_html">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Fills the placeholders, then escapes the whole: a `<` in a person's name is written as `&lt;`, so it shows as `<` instead of starting a tag.</Step>
+  <Step lines="3">Replaces each `**…**` with `<b>…</b>`. `.+?` takes the shortest text that ends at the next `**`. The bold marks survive escaping, because `*` isn't special in HTML.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Escaping after filling is what keeps people's names and messages safe. Bold is applied after the values are filled in, so a value that contains `**` would be bold too.
+
+**Related.** Uses [`cic_email_fill`](#fn-cic_email_fill). Called by [`cic_email_inline`](#fn-cic_email_inline).
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_render_text" hash="c5b76e4672">
+<Summary>Turns a subject and wording into a finished subject line and the HTML of the email's body, paragraph by paragraph.</Summary>
+
+**When it runs.** In [`cic_email_render`](#fn-cic_email_render) for every email sent, and with the wording from the form for a preview ([`cic_email_edit_page`](#fn-cic_email_edit_page)) or a test (the `admin_init` code above).
+
+**What goes in / what comes out.** The subject, the wording and the values. It hands back two strings: the subject as plain text, and the body's HTML, which `cic_mail_wrap` later puts inside the branded frame.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_render_text">
+  <Step lines="1">The function's name and its three arguments.</Step>
+  <Step lines="2">The subject: placeholders filled, any HTML stripped, every run of spaces and line breaks made one space, and trimmed.</Step>
+  <Step lines="3">The body starts empty.</Step>
+  <Step lines="4-8">The wording is split into paragraphs wherever there is a blank line (`\r` from Windows line endings is removed first). Each paragraph is trimmed, and an empty one skipped.</Step>
+  <Step lines="9-12">A paragraph that is only one placeholder, whose value is a block: the block's HTML goes in as it is.</Step>
+  <Step lines="13-16">A paragraph starting with `# `: the heading, large and in a serif font.</Step>
+  <Step lines="17-18">`$quiet` is whether it starts with `~ `. Each line of the paragraph goes through [`cic_email_inline`](#fn-cic_email_inline), and the lines are joined with `<br>`, a line break.</Step>
+  <Step lines="19-20">The comment says what comes next: a paragraph of only links. The whole paragraph goes through `cic_email_inline` once more, only to collect its links.</Step>
+  <Step lines="21-28">If the paragraph isn't quiet, has links, and nothing is left once the links are taken out, each link with a safe address becomes a button from `cic_mail_button` in `helpers.php`. The first (`$i === 0`) is the orange one.</Step>
+  <Step lines="29-31">A paragraph with no text left, like a line holding only a placeholder whose value was empty, is skipped, so the email has no empty gap.</Step>
+  <Step lines="32">Anything else is a paragraph: small and blue-gray when quiet, the usual size otherwise.</Step>
+  <Step lines="33-35">The end of the loop, the subject and body handed back, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email's look would change at once, and so would the preview staff see. Emails in the mail queue were rendered before they were queued, so they keep the old look. The end-to-end test `tests/e2e/specs/10-emails.spec.js` sends a test of an edited email and checks its words arrive.
+
+**Related.** Uses [`cic_email_fill`](#fn-cic_email_fill), [`cic_email_inline`](#fn-cic_email_inline) and `cic_mail_button` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/). Called by [`cic_email_render`](#fn-cic_email_render) and [`cic_email_edit_page`](#fn-cic_email_edit_page).
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_render" hash="f9bbdabb13">
+<Summary>Renders one email by its id, with the wording in use.</Summary>
+
+**When it runs.** In [`cic_email`](#fn-cic_email) and [`cic_email_queue`](#fn-cic_email_queue).
+
+**What goes in / what comes out.** The id and the values. It hands back the subject and the body's HTML.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_render">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">`[ $s, $b ] = …` takes the two strings [`cic_email_text`](#fn-cic_email_text) hands back and names them.</Step>
+  <Step lines="3">Hands them to [`cic_email_render_text`](#fn-cic_email_render_text).</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email sent would follow. The preview and test don't go through here: they render the form's wording directly.
+
+**Related.** Uses [`cic_email_text`](#fn-cic_email_text) and [`cic_email_render_text`](#fn-cic_email_render_text). Called by [`cic_email`](#fn-cic_email) and [`cic_email_queue`](#fn-cic_email_queue).
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email" hash="8f22c7a8a8">
+<Summary>Sends one registered email now: renders it and hands it to WordPress.</Summary>
+
+**When it runs.** Whenever a feature sends an email at once: in `advising.php`, `contact.php`, files in `inc/accounts/`, `inc/expo/` and `inc/reviews/`. Most sign-in emails, where someone is waiting, go this way with `system`. A password reset link is queued with `system` instead ([`cic_email_queue`](#fn-cic_email_queue)).
+
+**What goes in / what comes out.** The id, the address, the values, and `$args`, passed on to `cic_mail` (like `reply_to`, `from` or a calendar invite in `ical`). With `$args['system']` set, it goes through [`cic_mail_system`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_system) instead, and the other `$args` are ignored. It hands back `true` when WordPress accepted the email, and `false` otherwise, including for an id that isn't registered.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email">
+  <Step lines="1">The function's name and its four arguments.</Step>
+  <Step lines="2-4">An id nobody registered sends nothing and hands back `false`, with no message anywhere.</Step>
+  <Step lines="5">Renders the email.</Step>
+  <Step lines="6-8">A sign-in email goes through `cic_mail_system`, which sets no sender of its own, so the site's mail plugin decides it.</Step>
+  <Step lines="9-10">Everything else goes through `cic_mail` in `helpers.php`, which adds the "Emails come from" sender, the frame and any invite.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email sent at once would follow. A mistyped id at a call site fails without a trace, so after renaming an email check every place that sends it.
+
+**Related.** Uses [`cic_email_defs`](#fn-cic_email_defs), [`cic_email_render`](#fn-cic_email_render), [`cic_mail_system`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_system) and `cic_mail` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/).
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_queue" hash="156323d711">
+<Summary>Renders one registered email and puts it in the mail queue, which a cron task sends in batches.</Summary>
+
+**When it runs.** For emails that can wait a few minutes, often many at once: reminders, changes to an Event or a [Review Event](/domain-words/#review-event), and [Expo](/domain-words/#expo) emails. Callers are in `inc/accounts/`, `inc/events/`, `inc/expo/` and `inc/reviews/`.
+
+**What goes in / what comes out.** The same as [`cic_email`](#fn-cic_email). The `$args` are stored with the email. One with `system` is marked, sent before the others, and goes out through `cic_mail_system`. It hands back `true` when the email was added to the queue, and `false` for an unknown id or when the row couldn't be written.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_queue">
+  <Step lines="1">The function's name and its four arguments.</Step>
+  <Step lines="2-4">An unknown id queues nothing.</Step>
+  <Step lines="5">Renders the email now, with the wording in use now.</Step>
+  <Step lines="6-7">[`cic_mailq_add`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_add) writes it, finished, into the mail queue <Term k="table">table</Term>, and its answer is passed on.</Step>
+</Walkthrough>
+
+**If you changed this.** The email is stored finished, so a wording edit saved after it was queued doesn't reach it. `dev/checks.php` checks that this function passes on `cic_mailq_add`'s answer.
+
+**Related.** Uses [`cic_email_defs`](#fn-cic_email_defs), [`cic_email_render`](#fn-cic_email_render) and [`cic_mailq_add`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_add).
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_notify_to" hash="d0942ffa8b">
+<Summary>Gives Industry Relations' address for one kind of staff alert, as set under "Who gets notified".</Summary>
+
+**When it runs.** Before a staff alert is sent: new accounts to review (`accounts`), submitted jobs and proposals (`submissions`), Reviewer cancellations and withdrawals (`reviews`), and Expo registrations and requests (`expo`). `reviews/notify.php` also uses the `reviews` address as the organizer of a review's calendar invite.
+
+**What goes in / what comes out.** The kind of alert. It hands back an email address as a string.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_notify_to">
+  <Step lines="1">The function's name. The comment above it lists three kinds; the code also uses `expo`.</Step>
+  <Step lines="2">The option `cic_notify`, an array from kind to address.</Step>
+  <Step lines="3-5">A valid address set for this kind is used.</Step>
+  <Step lines="6-7">Otherwise the advising Notify address from [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), which is the site's admin email when that is empty too. The comment says this is how all alerts went before version 1.20.0.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff alerts would go elsewhere. The e2e test `tests/e2e/specs/10-emails.spec.js` sets the `accounts` address, has a partner sign up, and checks the alert arrives there.
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts). Called from `accounts/core.php`, `accounts/orgs.php`, `accounts/org-public.php`, `accounts/external.php`, `accounts/submissions.php`, `reviews/notify.php` and the Expo's files.
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_check" hash="b76b536d56">
+<Summary>Checks an edit before it is saved or tried: every placeholder the email needs is still there.</Summary>
+
+**When it runs.** In the `admin_init` code above, for Save, Preview and Send me a test.
+
+**What goes in / what comes out.** The id, the subject and the wording. It hands back `''` when all is well, or a sentence saying what to keep, like "Keep `{code}` in the email: without it the email doesn't work."
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_check">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">The registration, and an empty list of what is missing.</Step>
+  <Step lines="4-8">For each required placeholder, it looks for `{name}` in the subject or the wording. PHP's `strpos` gives `false` when the text isn't found.</Step>
+  <Step lines="9-10">The sentence, with the missing ones joined by "and", or `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could save a sign-in email without its code or link, and people would get emails they can't use. The test `tests/e2e/specs/10-emails.spec.js` removes `{code}` from a sign-in email and checks that it isn't saved.
+
+**Related.** Uses [`cic_email_defs`](#fn-cic_email_defs).
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_save" hash="30ff52f6ad">
+<Summary>Saves staff's wording for one email, or removes the edit when the wording is back to the default.</Summary>
+
+**When it runs.** In the `admin_init` code above, for Save and for Back to the original.
+
+**What goes in / what comes out.** The id, the subject and the wording. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_save">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">All saved edits, and this email's registration.</Step>
+  <Step lines="4-5">The subject and wording are cleaned with WordPress's `sanitize_text_field` and `sanitize_textarea_field`, which remove HTML tags. `\r` is removed and both are trimmed.</Step>
+  <Step lines="6-7">If each part is empty or the same as the default, the edit is removed: the email is back to its original.</Step>
+  <Step lines="8-15">Otherwise the edit is stored. A part that matches the default is stored empty, so a later change to the default still reaches it. It records the time and the person's number.</Step>
+  <Step lines="16">Saves all edits in the option `cic_emails`, not loaded on every page.</Step>
+  <Step lines="17-19">If the accounts code is loaded, `cic_log` records `email_edited` with the email's label in the activity log.</Step>
+  <Step lines="20">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The next email sent would use the new wording. The two WordPress cleaners also delete anything that looks like `%` and two letters or digits, so an address typed with `%20` loses it.
+
+**Related.** Uses [`cic_email_saved`](#fn-cic_email_saved), [`cic_email_defs`](#fn-cic_email_defs) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log).
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_sample_vars" hash="838a1be9bc">
+<Summary>Makes the example values for an email's preview and test, from the samples its registration gives.</Summary>
+
+**When it runs.** For a preview ([`cic_email_edit_page`](#fn-cic_email_edit_page)) and for Send me a test.
+
+**What goes in / what comes out.** The id. It hands back the values: each sample as text, a block, or what a sample function made.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_sample_vars">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">The registration, and an empty list.</Step>
+  <Step lines="4">For each sample.</Step>
+  <Step lines="5-6">A sample that is the name of a plugin function (it starts with `cic_` and exists) is called, and its result used. `advising.php` uses this for a real details table: `cic_adv_sample_details` and `cic_mtg_sample_details`.</Step>
+  <Step lines="7-8">A sample that is already an array, a block, is used as it is.</Step>
+  <Step lines="9-10">A sample for a placeholder that stands alone on its line in the default wording becomes a block: kept as HTML (with only safe tags, through `wp_kses_post`) if it contains `<`, or a highlighted note otherwise.</Step>
+  <Step lines="11-12">Any other sample is used as text.</Step>
+  <Step lines="13-16">The values go back.</Step>
+</Walkthrough>
+
+**If you changed this.** Only previews and tests would change. Real emails get their values from the code that sends them.
+
+**Related.** Uses [`cic_email_defs`](#fn-cic_email_defs), [`cic_email_block`](#fn-cic_email_block), [`cic_email_note`](#fn-cic_email_note), and the sample functions in [`advising.php`](/codebase/careers-industry-core/inc/advising/emails/).
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_settings_page" hash="a3db3ed6d1">
+<Summary>Draws Settings › Email: the sender, who gets staff alerts, and the list of every email, grouped and searchable. With `?email=` in the address, it draws that one email's screen instead.</Summary>
+
+**When it runs.** When staff open the Email tab of Careers & Industry › Settings ([`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub)). [`cic_site_settings_page`](/codebase/careers-industry-core/inc/admin/#fn-cic_site_settings_page) calls it too, but nothing calls that function.
+
+**What goes in / what comes out.** Nothing goes in; it reads `email` from the address. It prints the screen.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_settings_page">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">Only Administrators (`manage_options`) see anything.</Step>
+  <Step lines="5-9">With a registered email's id in the address, [`cic_email_edit_page`](#fn-cic_email_edit_page) draws its screen instead, and this stops.</Step>
+  <Step lines="10-13">The sender (`cic_mail_from`), the alert addresses (`cic_notify`), the advising address they fall back to, and the saved edits.</Step>
+  <Step lines="14-16">A form that saves through WordPress's `options.php`, for the settings group `cic_site`.</Step>
+  <Step lines="17-18">Sending: the name and address emails come from. The help text says sign-in emails and WordPress's own use the mail plugin's address instead.</Step>
+  <Step lines="19">Who gets notified: the heading, and that an empty field falls back to the advising address.</Step>
+  <Step lines="20-27">One email field for each kind of alert, with a sentence saying when it is sent. The advising address shows as the hint inside each empty field.</Step>
+  <Step lines="28-29">Two rows that only point elsewhere: advising requests and inquiries have their own settings.</Step>
+  <Step lines="30-32">The end of the table, the Save button and the end of the form.</Step>
+  <Step lines="33-35">The heading "The emails", a sentence, and a search box.</Step>
+  <Step lines="36-40">The emails are sorted into their groups, and the groups put in alphabetical order.</Step>
+  <Step lines="41-42">For each group, a heading and a table.</Step>
+  <Step lines="43-46">For each email: its edit, the link to its screen, and the words the search box looks in (label, who gets it, group and subject), in lowercase.</Step>
+  <Step lines="47-48">Its row: the label as a link with the subject under it, who gets it, and "Edited" with the date, or "Original".</Step>
+  <Step lines="49-51">In the Inquiries group, one more row for the inquiry confirmation, which is edited on Settings › Inquiries.</Step>
+  <Step lines="52-53">The end of each table and of the groups.</Step>
+  <Step lines="54">A small <Term k="javascript">JavaScript</Term>: as staff type in the search box, it hides each row whose words don't contain what they typed, and hides a group's heading and table when none of its rows are left.</Step>
+  <Step lines="55-56">The end of the screen and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see it the next time they open the tab. The test `tests/e2e/specs/10-emails.spec.js` expects more than 40 rows, the group headings, 17 emails under Portfolio reviews, and a search for "password" that leaves fewer than 10.
+
+**Related.** Uses [`cic_email_edit_page`](#fn-cic_email_edit_page), [`cic_email_defs`](#fn-cic_email_defs), [`cic_email_saved`](#fn-cic_email_saved), [`cic_email_text`](#fn-cic_email_text), [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url) and [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time).
+</Function>
+
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_edit_page" hash="546491f67a">
+<Summary>Draws one email's screen: the subject and wording to edit, the buttons, its placeholders, and a preview with example details.</Summary>
+
+**When it runs.** From [`cic_email_settings_page`](#fn-cic_email_settings_page), when the address names a registered email.
+
+**What goes in / what comes out.** The email's id; it also reads `msg` from the address and the person's draft. It prints the screen.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_edit_page">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-5">The registration, this person's draft (if any), the message from the address, and the wording in use.</Step>
+  <Step lines="6">No problem to show yet.</Step>
+  <Step lines="7-10">After a preview, a test or a refused save, the form shows the draft's wording and its problem instead, if the draft is for this email. `[ , $sub, $body, $err ]` skips the draft's first item, the id.</Step>
+  <Step lines="11">Whether this email has a saved edit.</Step>
+  <Step lines="12-13">A link back to all emails, the title, the group, who gets it, and "edited" when it is.</Step>
+  <Step lines="14-19">The message for each `msg`. The test message names the person's own address.</Step>
+  <Step lines="20-22">After a preview or test with no problem: "These changes aren’t saved yet." This doesn't check that the draft still exists.</Step>
+  <Step lines="23-27">The problem, in red, ending "Not saved.", or the message for `msg`.</Step>
+  <Step lines="28-30">The form, posting back to this screen, with its nonce and the email's id.</Step>
+  <Step lines="31-34">The Subject field, the wording's text box, and a line explaining the marks.</Step>
+  <Step lines="35-43">Save, Preview and Send me a test. Each button's `onclick` writes its action into the hidden field before the form is sent. Back to the original shows only for an edited email, and asks first.</Step>
+  <Step lines="44">The hidden field `cic_email_act`, `save` unless a button changed it.</Step>
+  <Step lines="45-49">The placeholders beside the form, each a button with what it means, and "Required." for the ones [`cic_email_check`](#fn-cic_email_check) asks for.</Step>
+  <Step lines="50">The end of the columns and the form.</Step>
+  <Step lines="51-53">The preview: the wording in the form rendered with example values, and its subject.</Step>
+  <Step lines="54">The body inside the branded frame, shown in an `iframe`, a page within the page. `sandbox` stops anything in it from running.</Step>
+  <Step lines="55">A small JavaScript: clicking a placeholder puts it into the text box where the cursor is. If the cursor is at the very start, `selectionStart` is 0, which `||` treats as "none", so it goes at the end instead.</Step>
+  <Step lines="56-57">The end of the screen and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see it on each email's screen. The test `tests/e2e/specs/10-emails.spec.js` previews, tests, saves, and goes back to the original through these buttons, by their names `cic_email_act_save`, `cic_email_act_preview` and `cic_email_act_test`, so keep those.
+
+**Related.** Uses [`cic_email_defs`](#fn-cic_email_defs), [`cic_email_text`](#fn-cic_email_text), [`cic_email_saved`](#fn-cic_email_saved), [`cic_email_render_text`](#fn-cic_email_render_text), [`cic_email_sample_vars`](#fn-cic_email_sample_vars), [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url) and `cic_mail_wrap` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/). Called by [`cic_email_settings_page`](#fn-cic_email_settings_page).
+</Function>

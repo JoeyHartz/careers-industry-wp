@@ -1,0 +1,51 @@
+---
+title: Site data cached before 1.47.0
+description: The third part of 32-partner-orgs.spec.js. The home, Pathways and Employers pages still draw when the cached site data was made by a plugin older than 1.47.0, whether the plugin builds it again or serves the old copy.
+source: tests/e2e/specs/32-partner-orgs.spec.js
+sidebar:
+  label: Old site data
+  order: 3
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+
+## What this part is for
+
+This is the third part of [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/). The plugin keeps a copy of the site data in a <Term k="transient">transient</Term>, and an update can leave an old copy there, shaped the way the older plugin made it. Before version 1.47.0 that copy had no strip of names and no Ways engaged on each employer. The two <Term k="end-to-end-test">end-to-end tests</Term> here put such a copy in place and check that the pages still draw without a script error.
+
+The part names no helpers of its own, so this page has no function entries.
+
+## Where it fits
+
+- [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data) stamps its copy with the plugin's version, `CIC_VERSION`, and treats a copy with any other stamp as no copy at all. Its comment says why: an update changes the data's shape, and nothing else clears the copy then.
+- The theme reads what it may be missing with a fallback: [`site.js`](/codebase/careers-industry/assets/js/site/) takes the strip as `SITE.strip || []`, and [`partnerCards`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-partnerCards) takes the Ways engaged tags as `p.engaged || []`.
+- The helper <Term k="route">route</Term> `site-data-old` writes the old-shaped copy. It is on [the Partner Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/).
+
+## Before reading this
+
+The [second part](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/public-pages/) explains what the strip and the Employers page's cards draw from.
+
+## The tests
+
+Both tests visit the same three pages, `/`, `/pathways/` and `/employers/`, and check each the same way:
+
+- [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) starts collecting the page's script errors before it opens.
+- The page's `#view` must not be empty, and must hold at least one section (`[data-sec]`), so the theme's scripts drew something.
+- After a pause of 300 milliseconds, for anything drawn late, the page must have had no script error.
+
+Both clear the copy in `finally`, with `site-data-old?clear=1`, so the next test starts from fresh data.
+
+### Site data cached before the update is rebuilt, and the home and Pathways pages draw
+
+`site-data-old` writes the old copy unstamped, as the old plugin left it. On the home page, `window.CI.site.strip` must be a list. The old copy has no strip, so a list there proves the plugin ignored the old copy and built the data again. The test checks this on the home page, whose sections read the strip and so are sent it (`CI_SECTION_SITE` in the theme's `sections.php`).
+
+### The pages draw even from site data that has no strip and no Ways engaged
+
+`site-data-old?stamped=1` writes the same old copy, but stamped with this version, as if the cache had kept it across the update. Its answer must count at least one employer. This time the old copy is what the pages draw from: on the home page `window.CI.site.strip` must be missing. The three pages must still draw without errors, and the Employers page must show a partner card.
+
+So this test checks the theme's fallbacks, which the first test can't reach, because the plugin rebuilds the data there.
+
+## If you changed this part
+
+- If `cic_site_data` took any cached copy as it is, without checking its shape and its stamp, the first test would fail on its check of `window.CI.site.strip`, and real sites would serve the old copy after an update until it expired. The first test's copy is the bare data, so the shape check alone already refuses it: a copy stamped with an older version, the case the stamp check exists for, is not tested here.
+- If the theme read `SITE.strip.length` or `p.engaged.map` without its fallback, the second test would catch the script error.

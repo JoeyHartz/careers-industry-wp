@@ -210,7 +210,7 @@ It is read only this once. Once the link has been loaded, [`dropAfterFromUrl`](#
 
 **If you changed this.** The server checks each answer again (`cic_rev_survey_value`). The end-to-end test `30-expo-after`, "a required question left out gets 400 with the field, and stores nothing", checks the error.
 
-**Related.** Uses [`svHint`](#fn-svHint), [`svRadios`](#fn-svRadios) and `T`/`esc` from `site.js`. Called by [`surveyForm`](#fn-surveyForm).
+**Related.** Uses [`svHint`](#fn-svHint), [`svRadios`](#fn-svRadios) and `T`/`esc` from [`site.js`](/codebase/careers-industry/assets/js/site/). Called by [`surveyForm`](#fn-surveyForm).
 </Function>
 
 <Function file="careers-industry/assets/js/sections/expo-live.js" name="svItem" hash="465ea1cc49">
@@ -354,7 +354,7 @@ It is read only this once. Once the link has been loaded, [`dropAfterFromUrl`](#
   <Step lines="1">[`surveyInner`](#fn-surveyInner)'s content in a box. It is drawn for visitors too, since the link works without signing in.</Step>
 </Walkthrough>
 
-**If you changed this.** Hiding it from visitors would break the emailed links for anyone not signed in. `dev/checks.php` checks the section is there.
+**If you changed this.** Hiding it from visitors would break the emailed links for anyone not signed in. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks the section is there.
 
 **Related.** Uses [`box`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-box) and [`surveyInner`](#fn-surveyInner).
 </Function>

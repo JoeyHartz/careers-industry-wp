@@ -1,0 +1,150 @@
+---
+title: ci.yml
+description: The Checks workflow. PHP syntax and dev/checks.php on two PHP versions, the coding standards, the tools' own checks, known security problems in the tools, and the Learn site's checks, on every pull request and before every release.
+source: .github/workflows/ci.yml
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> is the <Term k="workflow">workflow</Term> GitHub calls **Checks**. It runs the quick checks of the <Term k="theme">theme</Term> and the <Term k="plugin">plugin</Term>: that every <Term k="php">PHP</Term> file can be read, that the rules in `dev/checks.php` hold, that the code follows the coding standards, that the files the tools make are up to date, and that none of the tools has a known security problem. It can also check this Learn site.
+
+It is the <Term k="ci">CI</Term> of the <Term k="repository">repository</Term>. Every <Term k="pull-request">pull request</Term> runs it, and the Release workflow runs it again before it publishes anything.
+
+## Where it fits
+
+- GitHub starts it for each new <Term k="commit">commit</Term> on a pull request, and when someone presses **Run workflow** on the Actions tab.
+- [`release.yml`](/codebase/checking-and-shipping/github/workflows/release/)'s `checks` job runs it as part of a release. If any job here fails, nothing is published.
+- Its jobs run the repository's checks and tools: [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/), the rules in [`.phpcs.xml.dist`](/codebase/checking-and-shipping/phpcsxml/) with the versions in [`composer.json`](/codebase/checking-and-shipping/composer/), the tools in `tools/` with the versions in [`package.json`](/codebase/checking-and-shipping/package/), and the Learn site's own scripts in `docs/site/`.
+- The [workflows folder overview](/codebase/checking-and-shipping/github/workflows/) shows how it fits with the other workflows.
+
+## Before reading this
+
+Read the [workflows folder overview](/codebase/checking-and-shipping/github/workflows/) first: it explains <Term k="github-actions">GitHub Actions</Term>, <Term k="workflow-job">workflow jobs</Term> and <Term k="runner">runners</Term>. [Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/) shows where `.github/` sits.
+
+## What GitHub reads before the jobs
+
+The lines above `jobs:` are settings, not jobs.
+
+- `name: Checks` is the name GitHub shows on the pull request and the Actions tab.
+- `on:` lists three triggers. `pull_request` runs it on each new commit of a pull request. `workflow_call` lets another workflow run it; that caller may pass `docs`, which is off unless the caller turns it on. `workflow_dispatch` adds the **Run workflow** button, with a `docs` box that starts ticked.
+- `permissions: contents: read` lets every job read the code and change nothing.
+- `concurrency` puts each run in a group named from the kind of event and the pull request's number (or, for any other event, the commit). On a pull request, `cancel-in-progress` is true: a newer commit stops the older commit's run, since its result no longer matters. For any other event, nothing is stopped.
+
+## Functions
+
+<Function file=".github/workflows/ci.yml" name="jobs.php" hash="f5e7a29433">
+<Summary>Checks that every PHP file of the theme and plugin can be read by PHP, and runs `dev/checks.php`, once on PHP 8.0 and once on PHP 8.3.</Summary>
+
+**When it runs.** In every run of this workflow: each new commit on a pull request, **Run workflow**, and the Release workflow's `checks` job.
+
+**What goes in / what comes out.** It takes the code of the commit being checked. It passes or fails, and it keeps nothing. Because of its `matrix`, GitHub runs it as two jobs, one per PHP version, and both must pass.
+
+<Walkthrough file=".github/workflows/ci.yml" name="jobs.php">
+  <Step lines="1-2">The job's name, `php`, and the kind of runner it gets.</Step>
+  <Step lines="3-5">The `matrix`: run the whole job once for each value in the list. 8.0 is the oldest PHP the theme and plugin say they support ("Requires PHP: 8.0" in `style.css` and the plugin's header), and 8.3 is a current one.</Step>
+  <Step lines="6-7">The steps begin. `actions/checkout` copies the commit's files onto the runner.</Step>
+  <Step lines="8-11">`setup-php` installs the PHP version this copy of the job is for, with no extra tools.</Step>
+  <Step lines="12-13">`find` lists every `.php` file in the theme and plugin <Term k="folder">folders</Term>, and `php -l` reads each one without running it. A file PHP can't read, such as one with a missing bracket, fails the step.</Step>
+  <Step lines="14-15">Runs [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/), which tries the theme's and plugin's rules with known inputs and fails if any answer is wrong.</Step>
+</Walkthrough>
+
+**If you changed this.** Taking 8.0 out of the list would let code that needs a newer PHP reach a release, while the theme and plugin still promise PHP 8.0; sites on 8.0 would then break after updating. Taking out a step lets that kind of mistake through to the end-to-end <Term k="test">tests</Term>, or to the site. Run the workflow by hand on your branch to see the change.
+
+**Related.** [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/). Run by [`release.yml`'s `checks` job](/codebase/checking-and-shipping/github/workflows/release/#fn-jobs-checks).
+</Function>
+
+<Function file=".github/workflows/ci.yml" name="jobs.phpcs" hash="65cee1b438">
+<Summary>Checks the theme's and plugin's PHP against the WordPress coding standards, the formatting and security rules set in `.phpcs.xml.dist`.</Summary>
+
+**When it runs.** In every run of this workflow, like the other jobs.
+
+**What goes in / what comes out.** It takes the commit's code, plus the PHP_CodeSniffer tools at the exact versions `composer.lock` records. It fails when any line breaks a rule, and keeps nothing.
+
+<Walkthrough file=".github/workflows/ci.yml" name="jobs.phpcs">
+  <Step lines="1-3">The job's name, its runner, and the start of its steps.</Step>
+  <Step lines="4">Copies the commit's files onto the runner.</Step>
+  <Step lines="5-8">Installs PHP 8.3 with Composer, PHP's tool for downloading other people's PHP code.</Step>
+  <Step lines="9-10">`composer install` downloads the coding-standards tools into `vendor/`, at the versions `composer.lock` records. `--no-interaction` stops it from asking questions nobody is there to answer.</Step>
+  <Step lines="11-12">Runs PHP_CodeSniffer. With no other words, it reads its settings from [`.phpcs.xml.dist`](/codebase/checking-and-shipping/phpcsxml/): which folders to check and which rules apply.</Step>
+</Walkthrough>
+
+**If you changed this.** Without this job, a pull request could add output that isn't <Term k="escape">escaped</Term> or a form handler that doesn't check its <Term k="nonce">nonce</Term>, and nothing would stop it before a release. To change what is checked, change `.phpcs.xml.dist`, not this job. `composer lint` runs the same check on your own computer.
+
+**Related.** [`.phpcs.xml.dist`](/codebase/checking-and-shipping/phpcsxml/) and [`composer.json`](/codebase/checking-and-shipping/composer/). Run by [`release.yml`'s `checks` job](/codebase/checking-and-shipping/github/workflows/release/#fn-jobs-checks).
+</Function>
+
+<Function file=".github/workflows/ci.yml" name="jobs.site" hash="651822974f">
+<Summary>Checks that the theme's and plugin's copies of the update checker match, that they agree on the oldest <Term k="wordpress">WordPress</Term>, that every script can be read, and that each file a tool makes is up to date; then makes sure the release's smaller files can be <Term k="build">built</Term>.</Summary>
+
+**When it runs.** In every run of this workflow.
+
+**What goes in / what comes out.** It takes the commit's code and the build tools at the versions `package-lock.json` records. It fails at the first step that fails. The `.min` files it builds stay on the runner and are thrown away with it.
+
+<Walkthrough file=".github/workflows/ci.yml" name="jobs.site">
+  <Step lines="1-4">The job's name, its runner, the start of its steps, and the copy of the commit's files.</Step>
+  <Step lines="5-6">`diff` compares the two copies of the update checker, [`careers-industry/inc/updater.php`](/codebase/careers-industry/inc/updater/) and [`careers-industry-core/inc/updater.php`](/codebase/careers-industry-core/inc/updater/). Any difference fails the step, so a fix made to one copy must be made to the other.</Step>
+  <Step lines="7-11">`sed` picks a version number out of three places: "Requires at least" in the theme's `style.css`, the same line in the plugin's header, and `MIN_WP` in the theme's `updater.php`. Each is kept in a shell <Term k="variable">variable</Term>: `T`, `P` and `U`.</Step>
+  <Step lines="12-13">Prints the three, then tests them. The step fails if the theme's is empty or either of the others differs from it.</Step>
+  <Step lines="14-15">`node --check` reads each <Term k="javascript">JavaScript</Term> file of the theme, the plugin and `tools/` without running it, and fails on one it can't read. There is no step to install Node, so it uses the Node the runner comes with.</Step>
+  <Step lines="16-17">`npm ci` installs the build tools at the versions `package-lock.json` records. `--ignore-scripts` stops any of them running its own install code.</Step>
+  <Step lines="18-19">[`tools/prune-sections.js`](/codebase/checking-and-shipping/tools/prune-sections/) `--check` fails if a section's drawing code has a local variable that nothing reads.</Step>
+  <Step lines="20-21">[`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/) `--check` fails if the saved list of the site's wording is out of date with the code.</Step>
+  <Step lines="22-23">[`tools/guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/) `--validate` checks, without a browser, that every design type of the portfolio guide has a well-formed layout file.</Step>
+  <Step lines="24-25">[`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/) `--check` fails if the saved block patterns are out of date with the program that makes them. It runs with the runner's own Python.</Step>
+  <Step lines="26-27">[`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) <Term k="minify">minifies</Term> the theme's scripts and stylesheets, as the release does. Here it only proves that the build works.</Step>
+</Walkthrough>
+
+**If you changed this.** Each step guards one mistake that would otherwise reach a release: two update checkers that behave differently, sites told a different oldest WordPress by the theme, the plugin and the Updates screen, a broken script, a stale generated file. The release job repeats some of these steps after it writes the version in (see [`jobs.release`](/codebase/checking-and-shipping/github/workflows/release/#fn-jobs-release)), so a step dropped here may still run there, but only at release time.
+
+**Related.** The tools pages linked in the steps, and both `updater.php` pages. Run by [`release.yml`'s `checks` job](/codebase/checking-and-shipping/github/workflows/release/#fn-jobs-checks).
+</Function>
+
+<Function file=".github/workflows/ci.yml" name="jobs.audit" hash="c08c2b7335">
+<Summary>Asks <Term k="npm">npm</Term> and Composer whether any tool the checks and tests use, at the exact version installed, has a known security problem.</Summary>
+
+**When it runs.** In every run of this workflow.
+
+**What goes in / what comes out.** It reads `package-lock.json` and `composer.lock`. npm and Composer send the list of tools and versions to their public lists of known problems and fail the step when one matches. The npm step fails only for problems rated high or critical.
+
+<Walkthrough file=".github/workflows/ci.yml" name="jobs.audit">
+  <Step lines="1-4">The job's name, a comment saying what it checks, its runner, and the start of its steps.</Step>
+  <Step lines="5-9">Copies the commit's files, and installs PHP 8.3 with Composer.</Step>
+  <Step lines="10-11">`npm audit --audit-level=high` checks the tools in `package-lock.json`, with the npm that comes with the runner's Node. Problems rated low or moderate are printed but don't fail the step.</Step>
+  <Step lines="12-13">`composer audit --locked` checks the tools in `composer.lock`, as they are recorded there rather than as installed.</Step>
+</Walkthrough>
+
+**If you changed this.** None of these tools is shipped in the zips, so a problem here never reaches the site directly. But a problem in a tool can reach the computer that builds a release. A new problem announced in a tool can turn this job red with no change to the code: update that tool's version in `package-lock.json` or `composer.lock` to fix it.
+
+**Related.** [`package.json`](/codebase/checking-and-shipping/package/) and [`composer.json`](/codebase/checking-and-shipping/composer/). Run by [`release.yml`'s `checks` job](/codebase/checking-and-shipping/github/workflows/release/#fn-jobs-checks).
+</Function>
+
+<Function file=".github/workflows/ci.yml" name="jobs.docs" hash="6f50909b92">
+<Summary>Checks this Learn site in `docs/site/`: that its agent reference is up to date, that it builds, and that its own tests pass.</Summary>
+
+**When it runs.** On every pull request, and on **Run workflow** unless the `docs` box is unticked. When another workflow calls this one, if it passes `docs: true`. (The test reads the event that started the whole run, so a caller started by a pull request would get this job too; no caller is started that way now.) The Release workflow is started by a push or **Run workflow** and passes nothing, so a release never runs it.
+
+**What goes in / what comes out.** It takes the commit's code, including `docs/site/`, and the Learn site's tools at the versions its own `package-lock.json` records. It fails when the site's check fails, and keeps nothing.
+
+<Walkthrough file=".github/workflows/ci.yml" name="jobs.docs">
+  <Step lines="1-5">The job's name and a comment saying what it checks and when.</Step>
+  <Step lines="6">`if:` runs the job when the event is a pull request or the `docs` input is true. Otherwise GitHub marks it skipped, which doesn't count as a failure.</Step>
+  <Step lines="7-8">Its runner, and a limit: GitHub stops it after 20 minutes.</Step>
+  <Step lines="9-10">The start of its steps, and the copy of the commit's files.</Step>
+  <Step lines="11-14">Installs PHP 8.3. The Learn site's index uses PHP to find the PHP <Term k="function">functions</Term> in each file.</Step>
+  <Step lines="15-19">Installs Node 24, which a part of the Learn site needs. `cache: npm` keeps npm's downloads between runs, keyed on the Learn site's `package-lock.json`.</Step>
+  <Step lines="20-21">Installs the Learn site's tools.</Step>
+  <Step lines="22-24">`npm run agents -- --check` fails if `docs/agents/` doesn't match what the pages, facts and code notes would make now.</Step>
+  <Step lines="25-26">Installs the Chromium <Term k="browser">browser</Term>, and what it needs from the system, for the Learn site's browser tests.</Step>
+  <Step lines="27-28">`npm run check` rebuilds the index, runs the coverage check, checks the agent reference again, builds the site, and runs its unit and browser tests.</Step>
+</Walkthrough>
+
+**If you changed this.** Without this job, nothing would run the Learn site's unit and browser tests or the agent reference check on a pull request. A broken build would still show in Docs site's own build, but only when the Cloudflare secrets are set. The comment at the top of the file says why Release leaves this job out: the docs don't ship in the theme or plugin, so a docs problem must not hold a release back. The coverage check inside `npm run check` fails the job on any problem (a stale or orphan entry, or a file or function with no page), because `docs/site/coverage.config.json` has `strict` set to true. Facts and notes problems stay warnings.
+
+**Related.** [`docs.yml`](/codebase/checking-and-shipping/github/workflows/docs/), which builds and deploys the same site.
+</Function>

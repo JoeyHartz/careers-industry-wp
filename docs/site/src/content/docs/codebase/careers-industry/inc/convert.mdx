@@ -1,0 +1,487 @@
+---
+title: convert.php
+description: The page converter's core. Small helpers that write one block each, the reader for a page's wording, and the function that turns a page made of sections into ordinary blocks.
+source: careers-industry/inc/convert.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+Many of the site's pages started as a list of the <Term k="theme">theme</Term>'s own sections, which the theme's <Term k="javascript">JavaScript</Term> draws in the <Term k="browser">browser</Term>. Staff can't move a heading or add a picture inside one of those sections. The page converter rewrites such a page as ordinary <Term k="block">blocks</Term>, the kind any <Term k="wordpress">WordPress</Term> page is made of, so staff can edit every part in the <Term k="block-editor">block editor</Term>.
+
+This <Term k="file">file</Term> is the converter's core. It holds small helpers that write one block each, as text. It holds the reader for a page's wording. And it holds [`ci_conv_page`](#fn-ci_conv_page), which walks through a page's sections and hands each one to its **generator**: a small <Term k="function">function</Term> that writes that one section as blocks. A part that needs live information or a script, like the job board or a <Term k="form">form</Term>, stays a section block. Nothing is saved here: saving happens only when staff press Convert, in [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/).
+
+A block is stored in a page as an <Term k="html">HTML</Term> comment like `<!-- wp:paragraph -->`, then the block's HTML, then a closing comment. So most functions here hand back a <Term k="string">string</Term> of that markup.
+
+## Where it fits
+
+- The generators live in three files. [`convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) has the ones for sections that are only wording and layout. [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) has the ones for sections with a live part. [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/) has the ones for sections that were animated or drawn. [`ci_conv_generators`](#fn-ci_conv_generators) gathers them.
+- [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/) is the Appearance › Convert pages screen. It calls [`ci_conv_page`](#fn-ci_conv_page) to preview, list and convert pages.
+- [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/) runs the same generators with the original wording to make the block editor's ready-made patterns.
+- [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) writes the [Expo](/domain-words/#expo)'s pages from the `ci_b_…` helpers here, and puts the converted Expo landing page in order.
+- [`ci_add_meeting_section`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_add_meeting_section) in `sections.php` reads the numbering lists below and runs the meeting section's generator.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains blocks and <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. [The section blocks](/codebase/careers-industry/inc/sections/blocks/) explains what a section block is and what its settings `s` (which section), `t` (its wording edits) and `c` (a feature) mean.
+
+Two more ideas help. An <Term k="attribute">attribute</Term> of a block is one of its settings, saved as <Term k="json">JSON</Term> inside the opening comment: `<!-- wp:heading {"level":3} -->`. And a **feature** is a section block with `c` set to true: it draws only the section's live part, so the heading and intro around it can be ordinary blocks.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets three <Term k="constant">constants</Term>, fixed lists used for the numbers in section eyebrows (the small label above a heading):
+
+- `CI_CONV_PAGE_NUMS` gives each numbered page its number: `jobs` is `01`, `credit` is `02`, up to `contact`, `09`. Its comment says it matches `PAGE_NUMS` in [`site.js`](/codebase/careers-industry/assets/js/site/).
+- `CI_CONV_SN` lists the sections whose eyebrow is a section number like `2.1`: the page's number, a dot, and the section's place among them.
+- `CI_CONV_HN` lists the home page's three numbered sections, which count `01`, `02`, `03`.
+
+Everything else is a function, run when other code calls it.
+
+## Functions
+
+<Function file="careers-industry/inc/convert.php" name="ci_b_attrs" hash="45d9b18b0f">
+<Summary>Writes a block's settings as the JSON that goes in its opening comment, or nothing when it has none.</Summary>
+
+**When it runs.** Inside almost every block writer: [`ci_b_p`](#fn-ci_b_p), [`ci_b_pc`](#fn-ci_b_pc), [`ci_b_h`](#fn-ci_b_h), [`ci_b_btn`](#fn-ci_b_btn), [`ci_b_btns`](#fn-ci_b_btns), [`ci_b_group`](#fn-ci_b_group), [`ci_b_cols`](#fn-ci_b_cols), [`ci_b_list`](#fn-ci_b_list) and [`ci_b_details`](#fn-ci_b_details) here, and `ci_b_img`, `ci_b_gallery` and `ci_b_cover` in [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/).
+
+**What goes in / what comes out.** An <Term k="array">array</Term> of settings, like `[ 'level' => 3 ]`. It hands back a space and the JSON (` {"level":3}`), or an empty string for an empty array.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_b_attrs">
+  <Step lines="1">The name and its one <Term k="argument">argument</Term>.</Step>
+  <Step lines="2-4">No settings: hand back nothing, so the comment stays `<!-- wp:paragraph -->`.</Step>
+  <Step lines="5">WordPress's `wp_json_encode` writes the settings as JSON. The two flags keep `/` and letters like `é` as they are. Then every `--` becomes `\u002d\u002d`, the same two dashes written as codes, because `--` can end an HTML comment early. WordPress does the same with `--` when it saves a block, but it also writes `<`, `>`, `&` and `\"` as codes, and this function doesn't.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every block the converter, the patterns and the Expo pages write would change. If the settings could no longer be read back from the comment (for example, without the `--` rule a value holding `--` could break the comment), the editor would lose those settings or the block. The end-to-end <Term k="test">test</Term> [`tests/e2e/specs/15-convert.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) loads every converted page in the editor and checks that no block is invalid. [`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/) has its own copy of this rule for the theme's pattern files.
+
+**Related.** Called by the block writers named under "When it runs".
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_b_cls" hash="efd3d1e5ce">
+<Summary>Joins class names with spaces, leaving out the empty ones.</Summary>
+
+**When it runs.** Whenever a block writer builds a `class="…"`: in [`ci_b_p`](#fn-ci_b_p), [`ci_b_h`](#fn-ci_b_h), [`ci_b_btn`](#fn-ci_b_btn), [`ci_b_group`](#fn-ci_b_group), [`ci_b_cols`](#fn-ci_b_cols) and [`ci_b_list`](#fn-ci_b_list) here, in `ci_b_img` and `ci_b_cover` in `convert-drawn.php`, and in [`ci_conv_tiles`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_tiles).
+
+**What goes in / what comes out.** Any number of class names (`...$c` gathers them all into one array). Some may be empty strings. It hands back one string like `wp-block-group is-style-section`.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_b_cls">
+  <Step lines="1">The name. The three dots before `$c` mean "however many arguments are given".</Step>
+  <Step lines="2">PHP's `array_filter` drops the empty ones, and `implode` joins the rest with a space.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The `class` of most converted blocks would change, and the block editor checks a block's HTML against what it expects. A different spacing or order would make blocks invalid.
+
+**Related.** Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_b_p" hash="9886762713">
+<Summary>Writes a paragraph block, with an optional style from the design system.</Summary>
+
+**When it runs.** In nearly every generator, and in the Expo pages' helpers in [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/).
+
+**What goes in / what comes out.** `$text` is the paragraph's HTML, used as it is. `$style` is a style name like `eyebrow`, `lede` or `muted`, which becomes the class `is-style-eyebrow`. `$extra` adds more settings; with `align` it also adds the class `has-text-align-…`. It hands back the paragraph block's markup.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_b_p">
+  <Step lines="1">The name. `$style` and `$extra` may be left out.</Step>
+  <Step lines="2">With a style, the block's settings get `className`. Otherwise they start empty.</Step>
+  <Step lines="3">`$extra` is added on top. The theme's code never passes `$extra` today.</Step>
+  <Step lines="4">The paragraph's classes: the style's class and, if `$extra` has `align`, the alignment class.</Step>
+  <Step lines="5">The markup: the opening comment with its settings, the `<p>` with its classes (or none), the text, and the closing comment.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every paragraph the converter writes would change, on pages converted from then on. Pages already converted keep the blocks they were given. `$text` is not <Term k="escape">escaped</Term> here, so callers must pass safe HTML.
+
+**Related.** Uses [`ci_b_attrs`](#fn-ci_b_attrs) and [`ci_b_cls`](#fn-ci_b_cls). Called by most generators and by [`ci_b_split`](#fn-ci_b_split), [`ci_b_details`](#fn-ci_b_details) and [`ci_conv_head`](#fn-ci_conv_head).
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_b_pc" hash="67545afe0b">
+<Summary>Writes a paragraph block with a class of its own, the kind staff could add under Advanced › Additional CSS classes.</Summary>
+
+**When it runs.** When a generator needs a paragraph the design system's styles don't cover: the hero's intro and the guides' intro in [`convert-features.php`](/codebase/careers-industry/inc/convert-features/), and the parts of each tile in [`ci_conv_tiles`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_tiles).
+
+**What goes in / what comes out.** `$text` is HTML, used as it is, and `$class` the class, like `ci-k` or `lede`. It hands back the paragraph block's markup.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_b_pc">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">The setting `className` and the same class on the `<p>`, then the text and the closing comment.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The tiles' parts and the two intros would lose or change their class, so the theme's <Term k="css">CSS</Term> for them would stop matching.
+
+**Related.** Uses [`ci_b_attrs`](#fn-ci_b_attrs). Called by [`ci_conv_tiles`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_tiles) and [`ci_conv_feature_generators`](/codebase/careers-industry/inc/convert-features/#fn-ci_conv_feature_generators).
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_b_h" hash="e7cf85d005">
+<Summary>Writes a heading block, level 2 unless told otherwise, with an optional style.</Summary>
+
+**When it runs.** In nearly every generator, in [`ci_b_split`](#fn-ci_b_split) for each pinned heading, and in the Expo pages' helpers.
+
+**What goes in / what comes out.** `$text` is the heading's HTML, used as it is. `$level` is 1 to 6 (the `<h2>` in HTML is level 2). `$style` is a style name like `aside` or `card-title`. It hands back the heading block's markup.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_b_h">
+  <Step lines="1">The name and its arguments. Level 2 is the default.</Step>
+  <Step lines="2">The settings start empty.</Step>
+  <Step lines="3-5">Only a level other than 2 is written, because the block editor leaves out a setting that has its default value.</Step>
+  <Step lines="6-8">A style becomes the setting `className`.</Step>
+  <Step lines="9">The markup: `<h2 class="wp-block-heading …">` (or another level), the text, and the closing comment.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every converted heading would change. Level 2 is the heading block's default, which is why it is left out of the settings.
+
+**Related.** Uses [`ci_b_attrs`](#fn-ci_b_attrs) and [`ci_b_cls`](#fn-ci_b_cls). Called by [`ci_b_split`](#fn-ci_b_split), the generators and the Expo pages' helpers.
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_b_btn" hash="2e6909d5b9">
+<Summary>Writes one button block: a label, a link and an optional style.</Summary>
+
+**When it runs.** Through [`ci_conv_btns`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_btns), which writes a row of them for the generators and the Expo pages.
+
+**What goes in / what comes out.** `$label` is HTML, used as it is. `$url` is the link, escaped here. `$style` is a style name like `hot` or `solid`. `$opts` may hold `newtab` (open in a new tab) and `noarrow` (no arrow after the label). It hands back the button block's markup.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_b_btn">
+  <Step lines="1">The name and its arguments.</Step>
+  <Step lines="2">The settings start empty.</Step>
+  <Step lines="3-5">`noarrow` becomes the theme's own setting `ciNoArrow`.</Step>
+  <Step lines="6-8">A style becomes `className`.</Step>
+  <Step lines="9">`newtab` adds `target="_blank"`, which opens a new tab, and `rel="noreferrer noopener"`, which stops the new tab reaching back to this one.</Step>
+  <Step lines="10">The markup: a `<div>` with the button's classes, and inside it the `<a>` link. WordPress's `esc_url` cleans the address so it can't break out of the `href`.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every converted button would change. Its link is escaped here, so a link from staff's wording, like the credit forms' addresses, can't add HTML of its own.
+
+**Related.** Uses [`ci_b_attrs`](#fn-ci_b_attrs) and [`ci_b_cls`](#fn-ci_b_cls). Called by [`ci_conv_btns`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_btns).
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_b_btns" hash="eabeb49737">
+<Summary>Wraps buttons in a buttons block, the row they sit in.</Summary>
+
+**When it runs.** In [`ci_conv_btns`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_btns).
+
+**What goes in / what comes out.** `$buttons` is a list of button blocks (or one). `$layout` is an optional layout setting. It hands back the buttons block's markup.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_b_btns">
+  <Step lines="1">The name and its arguments.</Step>
+  <Step lines="2">A layout, if given, becomes the setting `layout`.</Step>
+  <Step lines="3">The markup: `(array)` turns one button into a list of one, `array_filter` drops empty ones, and the rest go inside `<div class="wp-block-buttons">`, a blank line apart.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every row of buttons on a converted page would change. No caller passes `$layout` today.
+
+**Related.** Uses [`ci_b_attrs`](#fn-ci_b_attrs). Called by [`ci_conv_btns`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_btns).
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_b_group" hash="60926527aa">
+<Summary>Writes a group block: a box around other blocks, with an optional style, width, layout, HTML tag and class.</Summary>
+
+**When it runs.** In most generators, in [`ci_b_split`](#fn-ci_b_split) and [`ci_conv_head`](#fn-ci_conv_head) here, and in the Expo pages' helpers. It is the converter's most used writer.
+
+**What goes in / what comes out.** `$inner` is the blocks inside. `$style` is a style name like `section` or `card-navy`. `$align` is `wide` or `full`. `$layout` is a layout setting like `[ 'type' => 'flex' ]`. `$tag` is an HTML tag other than `div`. `$class` is a class of its own, and `$extra` more settings, like `ciShowTo`. It hands back the group block's markup.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_b_group">
+  <Step lines="1">The name and its seven arguments. Only `$inner` must be given.</Step>
+  <Step lines="2">The settings start empty.</Step>
+  <Step lines="3-5">A tag other than `div` becomes `tagName`.</Step>
+  <Step lines="6-8">A width becomes `align`.</Step>
+  <Step lines="9-12">The style's class and the group's own class, joined, become `className`.</Step>
+  <Step lines="13-15">A layout becomes `layout`.</Step>
+  <Step lines="16">`$extra` is added last.</Step>
+  <Step lines="17">The tag to write: `$tag`, or `div` when it is empty (`?:` picks the right side when the left is empty).</Step>
+  <Step lines="18">The markup: the opening comment, the tag with its classes (`alignwide` for a wide group), the inner blocks a blank line apart, and the closing comment.</Step>
+  <Step lines="19">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Almost every converted section, every pattern and the Expo's pages would change on their next build. Pages already converted keep the blocks they were given.
+
+**Related.** Uses [`ci_b_attrs`](#fn-ci_b_attrs) and [`ci_b_cls`](#fn-ci_b_cls). Called by [`ci_b_split`](#fn-ci_b_split), [`ci_conv_head`](#fn-ci_conv_head), the generators and the Expo pages' helpers.
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_b_cols" hash="6c895093f1">
+<Summary>Writes a columns block: side-by-side columns, each holding its own blocks.</Summary>
+
+**When it runs.** In [`ci_b_split`](#fn-ci_b_split) for the two sides of every pinned-heading section, and in generators that put things side by side, like the partner levels' cards.
+
+**What goes in / what comes out.** `$columns` is a list of columns, and each column a list of blocks. `$style`, `$align` and `$class` work as in [`ci_b_group`](#fn-ci_b_group). It hands back the columns block's markup.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_b_cols">
+  <Step lines="1">The name and its arguments.</Step>
+  <Step lines="2">The settings start empty.</Step>
+  <Step lines="3-5">A width becomes `align`.</Step>
+  <Step lines="6-8">The style's class and the own class, joined, become `className`.</Step>
+  <Step lines="9">The columns' markup starts empty.</Step>
+  <Step lines="10-12">A <Term k="loop">loop</Term> writes each column as a column block with its blocks inside.</Step>
+  <Step lines="13">The markup: the columns block around them. `rtrim` drops the blank lines after the last column.</Step>
+  <Step lines="14">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every two-sided section would change, since [`ci_b_split`](#fn-ci_b_split) uses this.
+
+**Related.** Uses [`ci_b_attrs`](#fn-ci_b_attrs) and [`ci_b_cls`](#fn-ci_b_cls). Called by [`ci_b_split`](#fn-ci_b_split), the generators and the Expo pages' helpers.
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_b_list" hash="e04efaf00a">
+<Summary>Writes a list block, with bullets or numbers, from a list of items.</Summary>
+
+**When it runs.** In generators that show steps, rows or pills, like the credit page's steps, and through [`ci_conv_rows`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_rows).
+
+**What goes in / what comes out.** `$items` is a list of HTML, used as it is. `$style` is a style name like `rows`, `steps` or `timeline`. `$ordered` true gives a numbered list. It hands back the list block's markup.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_b_list">
+  <Step lines="1">The name and its arguments.</Step>
+  <Step lines="2">The settings start empty.</Step>
+  <Step lines="3-5">A numbered list gets `ordered`.</Step>
+  <Step lines="6-8">A style becomes `className`.</Step>
+  <Step lines="9">The tag: `ol` for numbered, `ul` for bullets.</Step>
+  <Step lines="10-13">Each item becomes a list-item block with its `<li>`.</Step>
+  <Step lines="14">The markup: the list block around the items.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every list on a converted page would change. Items aren't escaped here, so callers escape them first (most use [`ci_conv_e`](#fn-ci_conv_e)).
+
+**Related.** Uses [`ci_b_attrs`](#fn-ci_b_attrs) and [`ci_b_cls`](#fn-ci_b_cls). Called by [`ci_conv_rows`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_rows), the generators and the Expo pages' helpers.
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_b_details" hash="4245bf965f">
+<Summary>Writes one question that opens to show its answer, in the design system's FAQ style.</Summary>
+
+**When it runs.** For the credit page's Questions (in [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list)) and the Expo pages' questions (`ci_expo_faq` in [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/#fn-ci_expo_faq)).
+
+**What goes in / what comes out.** `$summary` is the question and `$answer_html` the answer, both HTML used as they are. `$open` true shows the answer from the start. It hands back the details block's markup.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_b_details">
+  <Step lines="1">The name and its arguments.</Step>
+  <Step lines="2">The style `faq` is always set.</Step>
+  <Step lines="3-5">An open question gets `showContent`. The `+` joins the two arrays with `showContent` first.</Step>
+  <Step lines="6">The markup: `<details>` (with `open` when open), the question in `<summary>`, and the answer as a paragraph block from [`ci_b_p`](#fn-ci_b_p).</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The questions on the credit page and the Expo's pages would change. The preview test in `15-convert.spec.js` looks for `.wp-block-details.is-style-faq` on a converted credit page.
+
+**Related.** Uses [`ci_b_attrs`](#fn-ci_b_attrs) and [`ci_b_p`](#fn-ci_b_p). Called by [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list) and `ci_expo_faq`.
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_b_split" hash="4390f3f88a">
+<Summary>Writes the site's usual section layout: the eyebrow and heading pinned on the left, the section's blocks on the right.</Summary>
+
+**When it runs.** In most generators, and in the Expo pages' helpers. [`ci_b_split_x`](/codebase/careers-industry/inc/convert-features/#fn-ci_b_split_x) is the same layout with more on the left.
+
+**What goes in / what comes out.** `$eyebrow` is HTML for the small label, or `''` for none. `$heading` is the heading's HTML. `$body` is a list of blocks for the right side. It hands back the section's markup.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_b_split">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2">From the inside out: a left column with the eyebrow (style `eyebrow`, left out when empty) and a level-2 heading in style `aside`; a right column with `$body`. The two go in a columns block in style `split`, wide. That goes in a group in style `section`, also wide.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Most converted sections would be laid out differently, and so would most patterns and Expo pages. The design system's styles for `split` and `aside` (in `inc/block-styles.php`) are what pin the heading.
+
+**Related.** Uses [`ci_b_group`](#fn-ci_b_group), [`ci_b_cols`](#fn-ci_b_cols), [`ci_b_p`](#fn-ci_b_p) and [`ci_b_h`](#fn-ci_b_h). Called by the generators and the Expo pages' helpers.
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_conv_kses" hash="5260ebc430">
+<Summary>Cleans wording that may hold HTML, keeping only italic, bold, line breaks and links.</Summary>
+
+**When it runs.** Whenever a generator asks for wording as HTML: through the reader from [`ci_conv_wording`](#fn-ci_conv_wording), through [`ci_conv_h`](#fn-ci_conv_h), in [`ci_conv_page`](#fn-ci_conv_page), and in `ci_pat_wording` in [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/#fn-ci_pat_wording).
+
+**What goes in / what comes out.** Any value. It hands back a string of HTML with only `<i>`, `<em>`, `<b>`, `<strong>`, `<br>` and `<a href>`.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_conv_kses">
+  <Step lines="1">The name and its one argument.</Step>
+  <Step lines="2-3">HTML comments go first, whole. The <Term k="regular-expression">regular expression</Term> matches `<!--` up to the next `-->`, or to the end when there is none. A block is written as a comment, so a comment kept in the wording could sneak a block into the converted page.</Step>
+  <Step lines="4">Any `<!--` or `-->` left over is removed too.</Step>
+  <Step lines="5-15">WordPress's `wp_kses` keeps only the tags listed, and only the `href` of a link. It also drops a link to an unsafe kind of address, like one starting `javascript:`.</Step>
+  <Step lines="16">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Allowing another tag would let it into every converted page and pattern. The wording is cleaned once already when staff save it ([`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t)), so this is a second guard, at the point it becomes blocks.
+
+**Related.** Called by [`ci_conv_wording`](#fn-ci_conv_wording), [`ci_conv_h`](#fn-ci_conv_h), [`ci_conv_page`](#fn-ci_conv_page) and `ci_pat_wording`.
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_conv_wording" hash="2489f1e32d">
+<Summary>Gathers the wording a page shows and hands back a small function that reads one piece of it by its name.</Summary>
+
+**When it runs.** Once per page, at the start of [`ci_conv_page`](#fn-ci_conv_page).
+
+**What goes in / what comes out.** The page. It hands back an <Term k="anonymous-function">anonymous function</Term>, the **reader**, called `$w` in the generators. `$w( 'Contact|Write to us › Heading' )` gives that wording as it is, which may be a list. `$w( key, 'html' )` gives it cleaned by [`ci_conv_kses`](#fn-ci_conv_kses). `$w( key, 'text' )` gives it escaped as plain text.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_conv_wording">
+  <Step lines="1">The name and the page.</Step>
+  <Step lines="2">Every wording field, from `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields). Each has its original wording in `d`.</Step>
+  <Step lines="3">The page's own edits start empty.</Step>
+  <Step lines="4-6">The page's content is read into blocks, and [`ci_section_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_blocks) finds every section block, even inside groups and columns. Each one's edits `t`, cleaned by [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t), are added. A key edited in two sections takes the later one.</Step>
+  <Step lines="7">Wording the page shows from another page is added on top: `ci_shared_text_for` in [`shared-text.php`](/codebase/careers-industry/inc/shared-text/#fn-ci_shared_text_for) gives the owner page's edits, like the ways to partner that the home page borrows.</Step>
+  <Step lines="8">The reader it hands back. `use` lets it keep the fields and the edits.</Step>
+  <Step lines="9">The value: the page's edit if there is one, else the original, else `''`.</Step>
+  <Step lines="10-12">With `'html'`, cleaned.</Step>
+  <Step lines="13-15">With `'text'`: `wp_specialchars_decode` first turns stored codes like `&amp;` back into `&`, then `esc_html` escapes it once, so it is never escaped twice.</Step>
+  <Step lines="16-18">Otherwise the value as it is. Then the end of the reader and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every converted page would take its words from somewhere else. A page's own edits win over the original, so a converted page says what the page said before. [`ci_conv_page`](#fn-ci_conv_page) puts each section's own edits ahead of this reader.
+
+**Related.** Uses [`ci_section_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_blocks), [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t), `ci_text_fields`, `ci_shared_text_for` and [`ci_conv_kses`](#fn-ci_conv_kses). Called by [`ci_conv_page`](#fn-ci_conv_page).
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_conv_h" hash="7c062aa504">
+<Summary>Cleans a piece of wording to safe inline HTML. Another name for <code>ci_conv_kses</code>, for use inside a block.</Summary>
+
+**When it runs.** In generators that take wording out of a list, like a row's text or a tile's heading: [`ci_conv_rows`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_rows), [`ci_conv_paras`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_paras), [`ci_conv_tiles`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_tiles), and the generators in `convert-sections.php` and `convert-drawn.php`.
+
+**What goes in / what comes out.** A value. It hands back what [`ci_conv_kses`](#fn-ci_conv_kses) hands back.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_conv_h">
+  <Step lines="1">The name and the value.</Step>
+  <Step lines="2">Passes it to [`ci_conv_kses`](#fn-ci_conv_kses).</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Wording read from inside a list would be cleaned differently from wording read through `$w( key, 'html' )`. Keeping both on `ci_conv_kses` keeps them the same.
+
+**Related.** Uses [`ci_conv_kses`](#fn-ci_conv_kses). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_conv_e" hash="af46bcba06">
+<Summary>Escapes a piece of wording as plain text, without escaping it twice.</Summary>
+
+**When it runs.** In [`ci_conv_page`](#fn-ci_conv_page)'s reader, [`ci_conv_head`](#fn-ci_conv_head), the generators, `ci_pat_wording` in [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/#fn-ci_pat_wording), and anywhere the converter shows wording that may not hold HTML.
+
+**What goes in / what comes out.** A value. It hands back escaped text: `<` becomes `&lt;`, `&` becomes `&amp;`.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_conv_e">
+  <Step lines="1">The name and the value.</Step>
+  <Step lines="2">Decode first, then escape once, as in the reader from [`ci_conv_wording`](#fn-ci_conv_wording).</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Leaving out the decode would show `&amp;amp;` on the page for an `&` that was stored escaped. Leaving out the escape would let wording add HTML.
+
+**Related.** Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_conv_url" hash="3cf6502d36">
+<Summary>Turns one of the site's own short links, like <code>#jobs</code> or <code>#partners/levels</code>, into the real page address.</Summary>
+
+**When it runs.** In the generators, for every button or link that the drawn sections wrote as a short link, and in [`ci_conv_tiles`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_tiles).
+
+**What goes in / what comes out.** A link. A short link names a view (a page's short name, like `jobs`), and may add a part of the page after a `/`. It hands back the page's address, with `#levels` after it for `#partners/levels`. Any other link comes back as it is.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_conv_url">
+  <Step lines="1-2">The name, and the link made a string.</Step>
+  <Step lines="3">The regular expression matches `#`, a view of small letters and dashes, and maybe `/` and a part's name.</Step>
+  <Step lines="4">[`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url) gives the view's address. `outcomes`, an old name, means `pathways`, as it does in `site.js`.</Step>
+  <Step lines="5">The address, with `#` and the part's name when there is one. If the address were empty, the home page. `ci_page_url` never hands back an empty address, so that fallback doesn't happen.</Step>
+  <Step lines="6-8">Any other link, like a full web address, as it is. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Converted buttons would point somewhere else. The address is worked out when the page is converted and saved in the page, so if a page's address changes later, its converted links keep the old one.
+
+**Related.** Uses [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url). Called by [`ci_conv_tiles`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_tiles) and the generators.
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_conv_inquire" hash="28b2614835">
+<Summary>Gives the Contact page's address with an interest already chosen in its form, what the drawn sections' "inquire" buttons did.</Summary>
+
+**When it runs.** In generators for buttons that open the inquiry form on a topic, like "Career fair" or "Recruiting", and in [`ci_conv_tiles`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_tiles).
+
+**What goes in / what comes out.** `$interest`, the topic, or nothing. It hands back the Contact page's address, with `?interest=` and the topic when one is given.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_conv_inquire">
+  <Step lines="1">The name. The topic may be left out.</Step>
+  <Step lines="2">The Contact page's address from [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url).</Step>
+  <Step lines="3">With a topic, `add_query_arg` adds `?interest=` and the topic. `rawurlencode` writes spaces and other signs as codes, like `%20`, so the address stays whole.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Converted "inquire" buttons would open the Contact page with another topic, or none. `go` in `site.js` builds the same kind of address, `?interest=` and the topic, for the drawn sections' buttons.
+
+**Related.** Uses [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url). Called by [`ci_conv_tiles`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_tiles) and [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list).
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_conv_page" hash="ded0bc7d89">
+<Summary>Writes a whole page as blocks: each section with a generator becomes ordinary blocks, and the rest stay section blocks. It saves nothing.</Summary>
+
+**When it runs.** Only from the converter. In [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/): [`ci_conv_can`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_can) asks it whether a page has anything to convert, [`ci_conv_apply`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_apply) saves what it gives, [`ci_conv_screen`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_screen) lists what each page would become, and the Preview, at the `wp` <Term k="action">action</Term>, shows it without saving. The end-to-end tests read its result for every page through a test-only address.
+
+**What goes in / what comes out.** A page, or its ID. It hands back an array of three things: `content`, the page's new markup; `converted`, the sections that became blocks; and `kept`, the sections that stayed section blocks.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_conv_page">
+  <Step lines="1-2">The name, and the page fetched in full with `get_post`.</Step>
+  <Step lines="3">The page's wording reader, from [`ci_conv_wording`](#fn-ci_conv_wording).</Step>
+  <Step lines="4-5">Which view the page is, from `ci_view_for_page` in [`menus.php`](/codebase/careers-industry/inc/menus/#fn-ci_view_for_page), and its number from `CI_CONV_PAGE_NUMS`, or `''` for a page without one.</Step>
+  <Step lines="6-7">Two counters for section numbers, one for the numbered pages and one for the home page.</Step>
+  <Step lines="8">Every generator, from [`ci_conv_generators`](#fn-ci_conv_generators).</Step>
+  <Step lines="9-12">Four lists: the markup so far, which section each part came from, the sections converted, and the sections kept.</Step>
+  <Step lines="13">WordPress's `parse_blocks` reads the content into blocks, and the loop takes them one at a time. Only the top level: a section inside a group is copied as part of its group.</Step>
+  <Step lines="14-20">A block that isn't a section block is kept as it is. `serialize_block` writes it back as markup. Blocks that are only blank space are dropped.</Step>
+  <Step lines="21-25">A section block that is already a feature (`c`) is kept too. It is noted as coming from its section with a `*` after the name, like `expo.when*`.</Step>
+  <Step lines="26">The section's name from `s`, or `any.text` when it has none. That is the block's default.</Step>
+  <Step lines="27-32">Its number. A section in `CI_CONV_SN` on a numbered page gets the page's number, a dot, and the next count: `2.1`, `2.2`. A home page section in `CI_CONV_HN` gets `01`, `02`, `03`. The counts include only section blocks still on the page.</Step>
+  <Step lines="33">The section's own wording edits, cleaned.</Step>
+  <Step lines="34-40">The reader this section's generator gets, `$wb`: the section's own edit first, else the page's reader.</Step>
+  <Step lines="41">If the section has a generator, and isn't drawn without its own heading (`h`), the generator runs with the reader, the number, the page and the block. `call_user_func` calls a function kept in a <Term k="variable">variable</Term>. Otherwise there is no result.</Step>
+  <Step lines="42">The section is noted as the source of this part.</Step>
+  <Step lines="43-52">A result that is a string with something in it goes in, and the section is converted. Anything else keeps the section block, with its number saved in the attribute `num` so it shows the same number on a page built from blocks, and the section is kept.</Step>
+  <Step lines="53">The end of the loop.</Step>
+  <Step lines="54-56">On the Expo page, when anything was converted, `ci_conv_expo_landing` in [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/#fn-ci_conv_expo_landing) puts the parts in the landing page's own order.</Step>
+  <Step lines="57-62">The markup, parts a blank line apart, and the two lists. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** What every page becomes on Convert would change, and so would the Preview and the lists on Appearance › Convert pages. Pages converted already keep their blocks until someone presses Restore and converts again. The end-to-end test `15-convert.spec.js` checks that every page converts with nothing kept, that every block is valid, and that the credit page's eligibility check comes after an eyebrow with the number `2.2`.
+
+**Related.** Uses [`ci_conv_wording`](#fn-ci_conv_wording), [`ci_conv_generators`](#fn-ci_conv_generators), [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t), [`ci_conv_kses`](#fn-ci_conv_kses), [`ci_conv_e`](#fn-ci_conv_e), `ci_view_for_page` and `ci_conv_expo_landing`. Called by [`ci_conv_can`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_can), [`ci_conv_apply`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_apply) and [`ci_conv_screen`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_screen).
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_conv_generators" hash="80187547f2">
+<Summary>Gives the list of every generator, keyed by section name, built once per request.</Summary>
+
+**When it runs.** In [`ci_conv_page`](#fn-ci_conv_page), in `ci_section_patterns` in [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/#fn-ci_section_patterns), and in [`ci_add_meeting_section`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_add_meeting_section) in `sections.php`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array like `[ 'credit.faq' => function…, 'jobs.board' => function… ]`.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_conv_generators">
+  <Step lines="1-2">The name, and a `static` variable: it keeps its value between calls in the same request.</Step>
+  <Step lines="3-5">Built already: hand it back.</Step>
+  <Step lines="6">The list from [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list), passed through the <Term k="filter">filter</Term> `ci_conv_generators`, so a <Term k="plugin">plugin</Term> could add or change one. Nothing in this repository uses that filter.</Step>
+  <Step lines="7-8">Hand back the list. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Adding a generator to the list, here or through the filter, converts that section from then on and gives it a pattern.
+
+**Related.** Uses [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list). Called by [`ci_conv_page`](#fn-ci_conv_page), `ci_section_patterns` and [`ci_add_meeting_section`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_add_meeting_section).
+</Function>
+
+<Function file="careers-industry/inc/convert.php" name="ci_conv_head" hash="dcc3edab25">
+<Summary>Writes a page's heading: the breadcrumbs, an eyebrow like "02 — For students", the page's title, and its intro.</Summary>
+
+**When it runs.** In each page's `….head` generator in [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list), and for the Expo's pages in [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for).
+
+**What goes in / what comes out.** `$num` is the page's number or label, like `02` or `Events`, or `''`. `$aud` is the audience line, as HTML. `$lede` is the intro, as HTML, or `''`. It hands back a wide group's markup.
+
+<Walkthrough file="careers-industry/inc/convert.php" name="ci_conv_head">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2-3">A group, holding:</Step>
+  <Step lines="4">The theme's breadcrumbs block, the trail of links to the page.</Step>
+  <Step lines="5">The eyebrow: the number, escaped, and a dash, when there is a number; then the audience.</Step>
+  <Step lines="6">WordPress's post-title block at level 1, which shows the page's own title. So renaming the page renames its heading.</Step>
+  <Step lines="7">The intro in style `lede`, when there is one.</Step>
+  <Step lines="8-15">The group is wide, with the class `ci-phead`. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The top of every converted page and of the Expo's pages would change.
+
+**Related.** Uses [`ci_b_group`](#fn-ci_b_group), [`ci_b_p`](#fn-ci_b_p) and [`ci_conv_e`](#fn-ci_conv_e). Called by [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list) and `ci_page_blocks_for`.
+</Function>

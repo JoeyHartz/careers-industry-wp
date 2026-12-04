@@ -35,14 +35,14 @@ The file adds two <Term k="anonymous-function">anonymous functions</Term> at Wor
 - **`admin_post_cic_expo_runofshow`**: anyone who may not `manage_options` (in practice, anyone but an Administrator) gets "Not allowed." with the <Term k="status-code">status code</Term> 403. Then `check_admin_referer( 'cic_expo_runofshow' )` checks the link's nonce, and stops the request when it is wrong or old. The Expo's ID comes from `expo` in the address (`absint` makes it a whole number, never below 0). No such Expo gets "No such Expo." with 404. Otherwise [`cic_expo_runofshow`](#fn-cic_expo_runofshow) prints the page, and `exit` stops WordPress from adding anything after it.
 - **`admin_post_cic_expo_schedule_csv`**: the same checks, with the nonce `cic_expo_schedule_csv`, then [`cic_expo_schedule_csv`](#fn-cic_expo_schedule_csv) sends the file.
 
-The person check comes before the nonce check. The end-to-end tests "the run of show lists the entries under their Spaces" and "the CSV holds a row for each entry" in `tests/e2e/specs/28-expo-program.spec.js` open both links as a student, get 403, and find no entry's title in the answer.
+The person check comes before the nonce check. The end-to-end tests "the run of show lists the entries under their Spaces" and "the CSV holds a row for each entry" in [`tests/e2e/specs/28-expo-program.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/) open both links as a student, get 403, and find no entry's title in the answer.
 
 ## Functions
 
 <Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_runofshow_grid" hash="7dd68c3ea0">
 <Summary>Lays out the run of show's grid: the 15-minute rows from the first entry to the last, the columns (each Space, with as many lanes as its overlapping entries need), and where each entry starts and how many rows it spans.</Summary>
 
-**When it runs.** In [`cic_expo_runofshow`](#fn-cic_expo_runofshow). `dev/checks.php` lifts it out of the file and tests it, because it is a <Term k="pure-function">pure function</Term>: it reads nothing and changes nothing.
+**When it runs.** In [`cic_expo_runofshow`](#fn-cic_expo_runofshow). [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) lifts it out of the file and tests it, because it is a <Term k="pure-function">pure function</Term>: it reads nothing and changes nothing.
 
 **What goes in / what comes out.** The entries (each with `id`, `start_ts`, `end_ts` and `space_id`) and the Spaces' IDs in their order. It hands back an <Term k="array">array</Term> with three parts:
 
@@ -110,7 +110,7 @@ The person check comes before the nonce check. The end-to-end tests "the run of 
   <Step lines="6-9">Chicago's time zone, every entry (with or without a time), the Spaces, and each entry's presenters.</Step>
   <Step lines="10-12">Headers: no copy kept, the type `text/csv`, and `Content-Disposition: attachment` with the file's name, which holds the Expo's date.</Step>
   <Step lines="13-15">`php://output` is what PHP is sending to the browser, opened like a file. The first three <Term k="encoding">bytes</Term> are a mark that tells a spreadsheet the text is UTF-8. Then `fputcsv` writes the header row.</Step>
-  <Step lines="16-33">One row per entry: start and end as `2027-04-16 13:00` (empty when there is no time), the Space's name, the title, the kind's and audience's labels, Yes or No for fixed, and the presenters joined by semicolons. Every cell passes through `cic_csv_safe` in `careers-industry-core/inc/helpers.php`, which puts a `'` in front of a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return, so a spreadsheet won't run it as a formula. Plain numbers pass through unchanged.</Step>
+  <Step lines="16-33">One row per entry: start and end as `2027-04-16 13:00` (empty when there is no time), the Space's name, the title, the kind's and audience's labels, Yes or No for fixed, and the presenters joined by semicolons. Every cell passes through `cic_csv_safe` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), which puts a `'` in front of a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return, so a spreadsheet won't run it as a formula. Plain numbers pass through unchanged.</Step>
   <Step lines="34-35">The output is closed.</Step>
 </Walkthrough>
 

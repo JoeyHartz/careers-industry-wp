@@ -1,0 +1,401 @@
+---
+title: The portfolio guide's steps
+description: The sixth part of guides.js. The portfolio guide's steps, drawing the guide, working out which step is being read, lighting up the example's pages and zooming in on them, and switching design type or format.
+source: careers-industry/assets/js/guides.js
+sidebar:
+  label: The portfolio guide's steps
+  order: 6
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the sixth part of [`guides.js`](/codebase/careers-industry/assets/js/guides/). It runs the portfolio guide on the Portfolio page: the steps on the left, the example portfolio on the right, and what happens as the reader scrolls. It works like [the resume guide's steps](/codebase/careers-industry/assets/js/guides/resume-steps/), with two choices instead of one: the design type and the format, website or PDF.
+
+The steps are a list called `PG`. Each step is an <Term k="object">object</Term>: its key (`k`), name (`n`), heading (`h`), an optional lead (`lead`), its paragraphs (`body`), the example's pages it lights up (`secs`), and its pins (`ann`). The last step has `done`, which adds buttons.
+
+The list is built from three parts:
+
+- `PG_OPEN`, the fixed opening steps: Start, Website or PDF, Choose your work, Open the case study.
+- The middle steps, one for each stage of the example's own process. They change with the design type.
+- `PG_CLOSE`, the fixed closing steps: Outcome, About & contact, Share it.
+
+`PG_OPEN` and `PG_CLOSE` come from `TD`, so staff can edit their wording. When the page's Portfolio guide <Term k="block">block</Term> has its own steps, they replace the list, and a step marked `process` stands for the middle steps.
+
+A step lights up pages by their section (`secs`). A step made in the [layout editor](/codebase/careers-industry/assets/js/guide-editor/) can instead list pages by their ID, for each format (`pg`). `all` lights up the whole document.
+
+The functions, in the order a visit uses them:
+
+- [`pgSection`](#fn-window-CI_GUIDES-pgSection) draws the guide, with the steps from [`pgSteps`](#fn-window-CI_GUIDES-pgSteps) and each step's text from [`pgStepHtml`](#fn-window-CI_GUIDES-pgStepHtml).
+- [`renderPG`](#fn-window-CI_GUIDES-renderPG) sets it going. Then [`pgActive`](#fn-window-CI_GUIDES-pgActive) says which step is being read, and [`pgApply`](#fn-window-CI_GUIDES-pgApply) shows it. [`pgCamera`](#fn-window-CI_GUIDES-pgCamera) zooms in.
+- [`pgSetProg`](#fn-window-CI_GUIDES-pgSetProg) and [`pgSetFmt`](#fn-window-CI_GUIDES-pgSetFmt) switch type and format, and [`pgRebuild`](#fn-window-CI_GUIDES-pgRebuild) draws the guide again. [`pgGo`](#fn-window-CI_GUIDES-pgGo) jumps to a step.
+
+## Where it fits
+
+- The section file `sections/portfolio.js` puts `pgSection`'s HTML on the page.
+- `site.js` calls `renderPG` in [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), and answers the guide's buttons in its page-wide click <Term k="event-listener">listener</Term>: `pg-go` calls `pgGo`, `pg-prog` calls `pgSetProg`, and `pg-fmt` calls `pgSetFmt`. `pg-rs`, the button in the Outcome step, opens the resume guide at its Quantify impact step.
+- The file adds its own listeners while it starts: scrolling and resizing call `pgApply`. See [What the file hands back](/codebase/careers-industry/assets/js/guides/what-it-hands-back/).
+- In the block editor, `editorApi.step` in `site.js` draws one step with `pgStepHtml`, and `editorApi.pgTypes` and `editorApi.pgPages` name the types and pages with `plainName`.
+- The example comes from [The example portfolio](/codebase/careers-industry/assets/js/guides/portfolio-example/) and [Saved layouts](/codebase/careers-industry/assets/js/guides/layout-data/).
+
+## Before reading this
+
+Read [The resume guide's steps](/codebase/careers-industry/assets/js/guides/resume-steps/) first: this part follows it closely. The shared state `S` and the browser's storage are explained in [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/).
+
+## Functions
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.plainName" hash="cf65df9fc6">
+<Summary>Turns a name that may hold HTML into plain text: tags removed, and the common <Term k="escape">escaped</Term> characters turned back.</Summary>
+
+**When it runs.** In [`pgSteps`](#fn-window-CI_GUIDES-pgSteps), for each stage's step name, in [`pgSection`](#fn-window-CI_GUIDES-pgSection), for the step list, and in [`pgJourney`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgJourney), for a journey map's stage names. In the editor, through `editorApi.pgTypes` and `editorApi.pgPages` in `site.js`.
+
+**What goes in / what comes out.** `v`, a value. It hands back text: `Research &amp; <i>CMF</i>` becomes `Research & CMF`. `null` and `undefined` become an empty string.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.plainName">
+  <Step lines="1">Removes every tag with a <Term k="regular-expression">regular expression</Term>, then turns `&nbsp;`, `&lt;`, `&gt;`, `&quot;`, `&#39;` and `&amp;` back into their characters. `&amp;` goes last, so `&amp;lt;` becomes `&lt;`, not `<`.</Step>
+</Walkthrough>
+
+**If you changed this.** Names in the step list and in the editor would show tags or codes. Its answer is plain text, not HTML, so code that puts it on a page must escape it again, as `pgSection` does.
+
+**Related.** Called by [`pgSteps`](#fn-window-CI_GUIDES-pgSteps), [`pgSection`](#fn-window-CI_GUIDES-pgSection) and [`pgJourney`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgJourney).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgSteps" hash="310c240d31">
+<Summary>Builds the list of steps for an example: the opening steps, one step for each stage of its process, and the closing steps.</Summary>
+
+**When it runs.** Once while the file starts, for the Product Design example, and in [`pgSection`](#fn-window-CI_GUIDES-pgSection), for the example picked.
+
+**What goes in / what comes out.** `P`, an example. It hands back the steps.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgSteps">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">Each stage `[key, name, heading, tips, page, pins, pages]` becomes a step. Its tips become paragraphs, and it lights up its own page. `pg` is its list of pages for each format, when the layout editor gave it one.</Step>
+  <Step lines="5-6">When the Portfolio guide block has its own steps (from `blockSteps`), they are used, with the stage steps put where a `process` step sits.</Step>
+  <Step lines="7-8">Otherwise, `PG_OPEN`, the stage steps, then `PG_CLOSE`.</Step>
+</Walkthrough>
+
+**If you changed this.** The portfolio guide's steps would change for every type.
+
+**Related.** Calls [`plainName`](#fn-window-CI_GUIDES-plainName) and `blockSteps` in `site.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgOrder" hash="0985f21dd9">
+<Summary>Lists the example's pages by section, in the order they appear.</Summary>
+
+**When it runs.** Nothing in the repository calls it, and the file doesn't hand it back.
+
+**What goes in / what comes out.** Nothing goes in. It would hand back each page's `data-sec`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgOrder">
+  <Step lines="1">Finds every page of the example and reads its section.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing would change, since nothing runs it.
+
+**Related.** [`pgVisited`](#fn-window-CI_GUIDES-pgVisited) reads the pages the same way.
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgStepHtml" hash="40cdb5f01a">
+<Summary>The HTML of one step: its counter, heading, lead, paragraphs, pin labels and, on the last step, its buttons.</Summary>
+
+**When it runs.** In [`pgSection`](#fn-window-CI_GUIDES-pgSection), for each step. In the editor, through `editorApi.step` in `site.js`, which sets `STEP_TOTAL` first.
+
+**What goes in / what comes out.** `s`, the step; `i`, its number; `P`, the example; `F`, the format. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgStepHtml">
+  <Step lines="1-2">The function's name, and the step's pins.</Step>
+  <Step lines="3">The small line above the heading: "Portfolio guide" on the opening step, or "Step 3 of 9". The count is `STEP_TOTAL` from `site.js` when the editor set it, or the number of steps, less the opening one. Then the heading, the lead, and each paragraph filled in by [`tpl`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-tpl) with the example and format.</Step>
+  <Step lines="4">A numbered list of pin labels. Each is a button that names the part it pins (`data-ann`), so pointing at it lights that part up.</Step>
+  <Step lines="5">The last step gets three buttons: Portfolio reviews, Book career advising and Resume guide.</Step>
+  <Step lines="6-7">Hands back the HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** Every step's text would change, on the Portfolio page and in the editor. The words in it are site text (`T`), so staff can edit them. The counter's words are looked up under the resume guide's names (`Resume guide|Step counter`), so one edit changes the counter in both guides.
+
+**Related.** Calls [`tpl`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-tpl). The resume's version is [`rgStepHtml`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgStepHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgSection" hash="477cc522b2">
+<Summary>Draws the whole portfolio guide: the top bar with the design type and format buttons, the step list, every step, and the example.</Summary>
+
+**When it runs.** When `sections/portfolio.js` draws the Portfolio guide section, and in [`pgRebuild`](#fn-window-CI_GUIDES-pgRebuild).
+
+**What goes in / what comes out.** Nothing goes in. It hands back HTML. In the editor, when the guide's place is kept for a block (`GUIDE_SLOT`), it hands back an empty `ci-slot` box. It also sets `PG` to this example's steps.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgSection">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">In the editor's slot, an empty box.</Step>
+  <Step lines="3-4">The example ([`pgP`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgP)), the format ([`pgF`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgF)), and its steps from [`pgSteps`](#fn-window-CI_GUIDES-pgSteps).</Step>
+  <Step lines="5-6">The guide's box and its top bar: the counter, which a <Term k="screen-reader">screen reader</Term> reads out when it changes (`aria-live`), and the progress bar.</Step>
+  <Step lines="7">A button for each type that is shown (`PG_SHOW`). `aria-pressed` marks the one picked ([`pgK`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgK)).</Step>
+  <Step lines="8">The Website and PDF buttons.</Step>
+  <Step lines="9">The step list: a button for each step, with its number in two digits and its name as plain text from [`plainName`](#fn-window-CI_GUIDES-plainName), escaped.</Step>
+  <Step lines="10">Every step's box, its text from [`pgStepHtml`](#fn-window-CI_GUIDES-pgStepHtml).</Step>
+  <Step lines="11-13">The stage with the example's pages from [`pgDocL`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgDocL), classed by format.</Step>
+</Walkthrough>
+
+**If you changed this.** The guide's layout would change. [`pgApply`](#fn-window-CI_GUIDES-pgApply), [`pgActive`](#fn-window-CI_GUIDES-pgActive), [`pgCamera`](#fn-window-CI_GUIDES-pgCamera), [`pgGo`](#fn-window-CI_GUIDES-pgGo) and the end-to-end tests find the guide by these IDs (`#pg`, `#pg-top`, `#pg-stage`, `#pd-page`).
+
+**Related.** Calls [`pgP`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgP), [`pgF`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgF), [`pgSteps`](#fn-window-CI_GUIDES-pgSteps), [`pgK`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgK), [`plainName`](#fn-window-CI_GUIDES-plainName), [`pgStepHtml`](#fn-window-CI_GUIDES-pgStepHtml) and [`pgDocL`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgDocL). The resume's version is [`rgSection`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgSection).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgIdOf" hash="7cb5845600">
+<Summary>A page's ID: an added page's own ID, or its section.</Summary>
+
+**When it runs.** In [`pgShows`](#fn-window-CI_GUIDES-pgShows), [`pgVisited`](#fn-window-CI_GUIDES-pgVisited) and [`pgApply`](#fn-window-CI_GUIDES-pgApply).
+
+**What goes in / what comes out.** `sec`, a page. It hands back its `data-pg`, or its `data-sec`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgIdOf">
+  <Step lines="1">`dataset` reads the element's `data-` attributes.</Step>
+</Walkthrough>
+
+**If you changed this.** Steps and faint pages would track pages by another name.
+
+**Related.** [`pgDocL`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgDocL) sets `data-pg` on added pages.
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgShows" hash="58a2aad2b1">
+<Summary>Says whether a step lights up a page.</Summary>
+
+**When it runs.** In [`pgVisited`](#fn-window-CI_GUIDES-pgVisited) and [`pgApply`](#fn-window-CI_GUIDES-pgApply).
+
+**What goes in / what comes out.** `s`, a step; `sec`, a page; `F`, the format (the current one when missing). It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgShows">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The step's own list of pages for this format, when it has one.</Step>
+  <Step lines="3">With a list, the page's ID from [`pgIdOf`](#fn-window-CI_GUIDES-pgIdOf) must be in it. Without, the page's section must be in the step's `secs`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Steps would light up other pages.
+
+**Related.** Calls [`pgF`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgF) and [`pgIdOf`](#fn-window-CI_GUIDES-pgIdOf).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgAll" hash="d4504bcf8d">
+<Summary>Says whether a step shows the whole document.</Summary>
+
+**When it runs.** In [`pgVisited`](#fn-window-CI_GUIDES-pgVisited) and [`pgApply`](#fn-window-CI_GUIDES-pgApply).
+
+**What goes in / what comes out.** `s`, a step. It hands back `true` when the first entry of its list of pages for this format (or of its `secs`) is `all`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgAll">
+  <Step lines="1">Takes the same list as [`pgShows`](#fn-window-CI_GUIDES-pgShows) and checks its first entry.</Step>
+</Walkthrough>
+
+**If you changed this.** The Share it step would no longer show the whole portfolio.
+
+**Related.** Calls [`pgF`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgF).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgVisited" hash="3e255083b9">
+<Summary>The pages the reader has reached by a step: every page lit up by that step or one before it.</Summary>
+
+**When it runs.** In [`pgApply`](#fn-window-CI_GUIDES-pgApply), each time a step is shown.
+
+**What goes in / what comes out.** `i`, a step number. It hands back an object with a key for each page reached, by its ID.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgVisited">
+  <Step lines="1-2">An empty object, and the example's pages.</Step>
+  <Step lines="3">For each step up to `i`, each page it lights up is marked, or every page for an `all` step.</Step>
+  <Step lines="4-5">Hands back the marks.</Step>
+</Walkthrough>
+
+**If you changed this.** Pages would turn from faint to drawn at other steps.
+
+**Related.** Calls [`pgAll`](#fn-window-CI_GUIDES-pgAll), [`pgShows`](#fn-window-CI_GUIDES-pgShows) and [`pgIdOf`](#fn-window-CI_GUIDES-pgIdOf). The resume's version is [`rgVisited`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgVisited).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgActive" hash="58b628b08b">
+<Summary>Works out which step the reader is reading: the last one whose top has passed a line about a third of the way down the space below the guide's top bar.</Summary>
+
+**When it runs.** After each scroll and resize (at most once per frame, from the listeners this file adds), and in [`renderPG`](#fn-window-CI_GUIDES-renderPG).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a step number, 0 when there are no steps.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgActive">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Every step's box, or 0 when there are none.</Step>
+  <Step lines="3">`top` is where the top bar ends on screen, and `st` the stage's place.</Step>
+  <Step lines="4">On a narrow screen the style sheet puts the example above the steps (its `order` is `-1`). While the example sits near the bar, the reading space starts below it.</Step>
+  <Step lines="5-6">The reading line is 35% of the way down the space left. Each step whose top is above it becomes the answer, so the last one wins.</Step>
+  <Step lines="7-8">Hands back that step.</Step>
+</Walkthrough>
+
+**If you changed this.** Steps would change earlier or later as the reader scrolls.
+
+**Related.** Its answer goes to [`pgApply`](#fn-window-CI_GUIDES-pgApply). The resume's version is [`rgActive`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgActive), which also checks that the example ends above 70% of the window's height.
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.renderPG" hash="341a1db975">
+<Summary>Sets the portfolio guide going once it is on the page: measures the top bar, watches for size changes, and shows the step being read.</Summary>
+
+**When it runs.** In `site.js`'s [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), when the page has the guide, and in [`pgRebuild`](#fn-window-CI_GUIDES-pgRebuild).
+
+**What goes in / what comes out.** Nothing goes in and nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.renderPG">
+  <Step lines="1-2">Stops when the guide isn't on the page.</Step>
+  <Step lines="3">Forgets the step shown, so the next one is drawn in full.</Step>
+  <Step lines="4">`--rgtop`, a <Term k="css">CSS</Term> variable, holds the top bar's height, so the stage can stick below it.</Step>
+  <Step lines="5">Stops the watcher from the last time, if any.</Step>
+  <Step lines="6-9">Where the browser has `ResizeObserver`, a watcher that runs when the stage or top bar changes size: it measures the bar again and calls [`pgCamera`](#fn-window-CI_GUIDES-pgCamera) at once, without gliding.</Step>
+  <Step lines="10-11">Shows the step being read, in full, with [`pgApply`](#fn-window-CI_GUIDES-pgApply) and [`pgActive`](#fn-window-CI_GUIDES-pgActive).</Step>
+</Walkthrough>
+
+**If you changed this.** The guide would start in another state, or stop following size changes.
+
+**Related.** Calls [`pgCamera`](#fn-window-CI_GUIDES-pgCamera), [`pgApply`](#fn-window-CI_GUIDES-pgApply) and [`pgActive`](#fn-window-CI_GUIDES-pgActive). The resume's version is [`renderRG`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-renderRG).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgApply" hash="a82f5bace7">
+<Summary>Shows one step: updates the counter, the progress bar and the step list, lights up the step's pages of the example, adds its pins, and asks the camera to zoom in.</Summary>
+
+**When it runs.** After every scroll and resize, through the listeners this file adds (at most once per frame); and from [`renderPG`](#fn-window-CI_GUIDES-renderPG), [`pgRebuild`](#fn-window-CI_GUIDES-pgRebuild) and [`pgRedraw`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgRedraw).
+
+**What goes in / what comes out.** `i`, the step to show, and `force`, whether to redraw when it is already the step shown. Nothing comes out. It sets `S.pg` to the step.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgApply">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">When forced, fits the example's drawings to their frames with [`pgFit`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgFit).</Step>
+  <Step lines="3">Stops when the guide isn't on the page.</Step>
+  <Step lines="4">Keeps `i` within the steps.</Step>
+  <Step lines="5">When it is the step already shown and `force` isn't set, there is nothing to do.</Step>
+  <Step lines="6">Remembers the step in `S.pg`.</Step>
+  <Step lines="7">The step, the format and its pins. `ann` is used as a function when it is one; the steps' pins are always lists, so that branch doesn't run.</Step>
+  <Step lines="8">The counter: "Start · 9 steps" on the opening step, or "Step 3 of 9".</Step>
+  <Step lines="9">The progress bar is stretched to the share of steps passed.</Step>
+  <Step lines="10">In the step list, this step's button is marked as the current one (`aria-current`), and earlier ones get the class `seen`.</Step>
+  <Step lines="11">Only this step's box gets `is-on`.</Step>
+  <Step lines="12-13">The step list scrolls sideways so the current step sits in its middle, gliding unless the reader asked for less motion (`RM`).</Step>
+  <Step lines="14">`all` from [`pgAll`](#fn-window-CI_GUIDES-pgAll), `seen` from [`pgVisited`](#fn-window-CI_GUIDES-pgVisited), and the example.</Step>
+  <Step lines="15-16">A step none of whose pages are on the example (removed, or only in the other format) shows the whole document instead.</Step>
+  <Step lines="17">The opening step and an `all` step show the whole document (`overview`).</Step>
+  <Step lines="18-23">Each page is faint (`todo`) until reached, and lit (`on`) when this step is about it. A page lit for the first time replays its "writing" animation: removing the class, reading `offsetWidth` to make the browser notice, then adding it again.</Step>
+  <Step lines="24">Clears the last step's marks and pins.</Step>
+  <Step lines="25-27">For each pin, every part with that `data-k` on a lit page is marked and gets a numbered pin, each appearing a little after the one before.</Step>
+  <Step lines="28-30">Remembers the step, and calls [`pgCamera`](#fn-window-CI_GUIDES-pgCamera) on the next frame, once the page has its new classes.</Step>
+</Walkthrough>
+
+**If you changed this.** What the reader sees at each step would change. The counter's words ("Start", "steps", "Step", "of") are written here in English and can't be edited as site text, while the step's own counter in [`pgStepHtml`](#fn-window-CI_GUIDES-pgStepHtml) can. The two can also count differently: this one always counts the steps on the page, while `pgStepHtml` uses `STEP_TOTAL` when the editor set it.
+
+**Related.** Calls [`pgFit`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgFit), [`pgF`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgF), [`pgAll`](#fn-window-CI_GUIDES-pgAll), [`pgVisited`](#fn-window-CI_GUIDES-pgVisited), [`pgShows`](#fn-window-CI_GUIDES-pgShows), [`pgIdOf`](#fn-window-CI_GUIDES-pgIdOf) and [`pgCamera`](#fn-window-CI_GUIDES-pgCamera). The resume's version is [`rgApply`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgApply).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgCamera" hash="0136cd33c4">
+<Summary>Moves and scales the example so it fits the stage: the whole document, or a close view of the pages the step is about.</Summary>
+
+**When it runs.** On the frame after [`pgApply`](#fn-window-CI_GUIDES-pgApply), and from the size watcher [`renderPG`](#fn-window-CI_GUIDES-renderPG) sets up.
+
+**What goes in / what comes out.** `instant`: when `true`, the move is made at once, not glided. Nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgCamera">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The stage and the example, or stop.</Step>
+  <Step lines="3">When the guide has left the page, the size watcher is stopped.</Step>
+  <Step lines="4">The stage's size (`W`, `H`) and the example's (`pw`, `ph`).</Step>
+  <Step lines="5">Whether this is the PDF format.</Step>
+  <Step lines="6">`fit` is the scale that shows the whole example, with a little room. By default the camera aims at its middle.</Step>
+  <Step lines="7">The lit pages.</Step>
+  <Step lines="8-11">Showing the whole document. On the opening step the width fits, up to full size, and when that is taller than the stage the camera aims near the top, so it starts at the beginning, not shrunk to a sliver. On any other overview step, `fit` shows all of it.</Step>
+  <Step lines="12-14">With lit pages: the box around all of them, measured from their offsets.</Step>
+  <Step lines="15-16">Its width and height. The scale fills most of the stage with the box, never less than `fit` and never more than 1.45 times.</Step>
+  <Step lines="17">The camera aims at the box's middle.</Step>
+  <Step lines="18-20">When the example is wider or taller than the stage at that scale, the aim is kept within its edges, with a 20-pixel margin. Otherwise it stays centered that way.</Step>
+  <Step lines="21">The end of the cases.</Step>
+  <Step lines="22">The move that puts the aim in the stage's middle.</Step>
+  <Step lines="23-24">An instant move, or less motion, keeps only the fade in the transition. The move and scale are set as a <Term k="css">CSS</Term> `transform`.</Step>
+  <Step lines="25">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The view of the example would change at every step. The style sheet's transition makes the glide.
+
+**Related.** Called by [`pgApply`](#fn-window-CI_GUIDES-pgApply) and [`renderPG`](#fn-window-CI_GUIDES-renderPG). The resume's version is [`rgCamera`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgCamera).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgRebuild" hash="dcd97e6489">
+<Summary>Draws the portfolio guide again after the design type or format changes, and lands on the same step, or the nearest one.</Summary>
+
+**When it runs.** In [`pgSetProg`](#fn-window-CI_GUIDES-pgSetProg) and [`pgSetFmt`](#fn-window-CI_GUIDES-pgSetFmt).
+
+**What goes in / what comes out.** Nothing goes in and nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgRebuild">
+  <Step lines="1-2">Stops when the guide isn't on the page.</Step>
+  <Step lines="3">The key and number of the step being read.</Step>
+  <Step lines="4">The example fades out (`reprog`).</Step>
+  <Step lines="5-6">After the fade (at once with less motion), the guide is replaced with a new one from [`pgSection`](#fn-window-CI_GUIDES-pgSection).</Step>
+  <Step lines="7-8">The step with the same key, or the same number, kept within the new steps.</Step>
+  <Step lines="9-10">The new example starts faded, and [`renderPG`](#fn-window-CI_GUIDES-renderPG) sets the guide going.</Step>
+  <Step lines="11">Scrolls to that step at once with [`pgGo`](#fn-window-CI_GUIDES-pgGo).</Step>
+  <Step lines="12">On the next frame, shows that step in full with [`pgApply`](#fn-window-CI_GUIDES-pgApply), then on the frame after, fades the example back in.</Step>
+  <Step lines="13-14">The fade lasts 220 milliseconds.</Step>
+</Walkthrough>
+
+**If you changed this.** Switching type or format would lose the reader's place, or flash.
+
+**Related.** Calls [`pgSection`](#fn-window-CI_GUIDES-pgSection), [`renderPG`](#fn-window-CI_GUIDES-renderPG), [`pgGo`](#fn-window-CI_GUIDES-pgGo) and [`pgApply`](#fn-window-CI_GUIDES-pgApply).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgSetProg" hash="90556bfe32">
+<Summary>Switches the example to another design type, and remembers it in the browser.</Summary>
+
+**When it runs.** When the reader presses a design type button (`data-action="pg-prog"`), through the click listener in `site.js`.
+
+**What goes in / what comes out.** `k`, the type's code. Nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgSetProg">
+  <Step lines="1-2">Stops when the type can't be shown ([`pgOk`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgOk)) or is already the one picked ([`pgK`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgK)).</Step>
+  <Step lines="3">Sets `S.pgType`, saves it in <Term k="local-storage">local storage</Term> as `ci-pg-type`, and draws the guide again with [`pgRebuild`](#fn-window-CI_GUIDES-pgRebuild).</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The type buttons would stop working, or the choice would be forgotten on the next visit.
+
+**Related.** Calls [`pgOk`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgOk), [`pgK`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgK), `store.set` in `site.js` and [`pgRebuild`](#fn-window-CI_GUIDES-pgRebuild).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgSetFmt" hash="3ac9ae1ef9">
+<Summary>Switches the example between website and PDF, and remembers it in the browser.</Summary>
+
+**When it runs.** When the reader presses the Website or PDF button (`data-action="pg-fmt"`), through the click listener in `site.js`.
+
+**What goes in / what comes out.** `f`, `web` or `pdf`. Nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgSetFmt">
+  <Step lines="1-2">Stops when it is already the format shown.</Step>
+  <Step lines="3">Sets `S.pgFmt`, saves it as `ci-pg-fmt`, and draws the guide again with [`pgRebuild`](#fn-window-CI_GUIDES-pgRebuild).</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The format buttons would stop working, or the choice would be forgotten. It doesn't check the value; [`pgF`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgF) reads anything but `pdf` as the website.
+
+**Related.** Calls [`pgF`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgF), `store.set` in `site.js` and [`pgRebuild`](#fn-window-CI_GUIDES-pgRebuild).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgGo" hash="673045d01b">
+<Summary>Scrolls the window so a step sits right below the guide's top bar.</Summary>
+
+**When it runs.** When the reader presses a step in the step list (`data-action="pg-go"`), through the click listener in `site.js`, and in [`pgRebuild`](#fn-window-CI_GUIDES-pgRebuild).
+
+**What goes in / what comes out.** `i`, the step, and `instant`, to jump without gliding. Nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgGo">
+  <Step lines="1-2">The step's box, its number kept within the steps, or stop.</Step>
+  <Step lines="3-4">How far down the screen the step should land: below the site header and the guide's top bar, and below the example too when a narrow screen puts it above the steps.</Step>
+  <Step lines="5">The scroll position that puts the step there.</Step>
+  <Step lines="6">The opening step scrolls to the top of the guide instead, 16 pixels below the header.</Step>
+  <Step lines="7-8">Scrolls, gliding unless asked not to or the reader asked for less motion. Scrolling then makes [`pgApply`](#fn-window-CI_GUIDES-pgApply) show the step.</Step>
+</Walkthrough>
+
+**If you changed this.** Steps picked from the list would land in the wrong place.
+
+**Related.** The resume's version is [`rgGo`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgGo).
+</Function>

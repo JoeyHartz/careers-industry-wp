@@ -18,8 +18,8 @@ The facts come from the <Term k="plugin">plugin</Term>. [`cic_event_view`](/code
 
 ## Where it fits
 
-- `ci_render_page_area` in `careers-industry/inc/blocks.php` draws the main part of every page (WordPress calls it to draw the theme's Page content block, which every template holds). After its checks for a page that isn't found and for a Pathway's or an Industry's own page, it asks whether the page is an Event, and hands it to [`ci_render_event`](#fn-ci_render_event) before the branches for the site's own pages and their saved copies (snapshots). So an Event never shows a saved copy of an older page.
-- The page's sign-up and booking places are left empty here. The theme's `assets/js/site.js` fills them in the <Term k="browser">browser</Term>: `fillEvSignups` puts the sign-up button in the place marked `data-ev-signup`, and `fillEvBooking` draws the [Review Event](/domain-words/#review-event)'s booking area in the place marked `data-ev-booking`. `ci_section_files` in `careers-industry/inc/sections.php` loads the Review Event section's <Term k="javascript">JavaScript</Term> on an Event's page with booking, for that.
+- `ci_render_page_area` in [`careers-industry/inc/blocks.php`](/codebase/careers-industry/inc/blocks/) draws the main part of every page (WordPress calls it to draw the theme's Page content block, which every template holds). After its checks for a page that isn't found and for a Pathway's or an Industry's own page, it asks whether the page is an Event, and hands it to [`ci_render_event`](#fn-ci_render_event) before the branches for the site's own pages and their saved copies (snapshots). So an Event never shows a saved copy of an older page.
+- The page's sign-up and booking places are left empty here. The theme's [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) fills them in the <Term k="browser">browser</Term>: `fillEvSignups` puts the sign-up button in the place marked `data-ev-signup`, and `fillEvBooking` draws the [Review Event](/domain-words/#review-event)'s booking area in the place marked `data-ev-booking`. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) loads the Review Event section's <Term k="javascript">JavaScript</Term> on an Event's page with booking, for that.
 - The plugin asks this file for an Event's default picture, through the <Term k="filter">filter</Term> `cic_event_default_img` (in `cic_event_view` and in the site's lists of Events).
 
 ## Before reading this
@@ -28,7 +28,7 @@ Read [`store.php`](/codebase/careers-industry-core/inc/events/store/) for [`cic_
 
 ## What runs when the file loads
 
-The theme's `functions.php` loads this file with the others in `inc/`. One <Term k="anonymous-function">anonymous function</Term> waits at a <Term k="hook">hook</Term>:
+The theme's [`functions.php`](/codebase/careers-industry/functions/) loads this file with the others in `inc/`. One <Term k="anonymous-function">anonymous function</Term> waits at a <Term k="hook">hook</Term>:
 
 - **At the filter `cic_event_default_img`**, it answers the plugin's question "which picture for an Event of this type with no photo?" with [`ci_event_default_img`](#fn-ci_event_default_img). The plugin asks with an empty answer, so a site without this theme gets no picture rather than a broken one.
 
@@ -56,7 +56,7 @@ The theme's `functions.php` loads this file with the others in `inc/`. One <Term
   <Step lines="66-67">It hands back the HTML.</Step>
 </Walkthrough>
 
-**If you changed this.** Every Event's page would change. A value printed without escaping would let an Event's title or place add its own HTML to the page. `dev/checks.php` checks this function with made-up views: the audience line, the notices, the escaped sign-up key and Review Event ID, which place is printed when, Other dates and Add to calendar.
+**If you changed this.** Every Event's page would change. A value printed without escaping would let an Event's title or place add its own HTML to the page. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks this function with made-up views: the audience line, the notices, the escaped sign-up key and Review Event ID, which place is printed when, Other dates and Add to calendar.
 
 **Related.** Called by [`ci_render_event`](#fn-ci_render_event). Its facts come from [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view).
 </Function>
@@ -87,7 +87,7 @@ The theme's `functions.php` loads this file with the others in `inc/`. One <Term
 **What goes in / what comes out.** The Event's [Event Type](/domain-words/#event-type), like `workshops`. It hands back the picture's address.
 
 <Walkthrough file="careers-industry/inc/event-page.php" name="ci_event_default_img">
-  <Step lines="1-4">The five types with their own picture. Any other type, or none, gets `default.svg`. The pictures are in the theme's `assets/img/events/` <Term k="folder">folder</Term>, and `CI_THEME_URI` is the theme's address.</Step>
+  <Step lines="1-4">The five types with their own picture. Any other type, or none, gets `default.svg`. The pictures are in the theme's [`assets/img/events/`](/codebase/careers-industry/assets/img/events/) <Term k="folder">folder</Term>, and `CI_THEME_URI` is the theme's address.</Step>
 </Walkthrough>
 
 **If you changed this.** Events without a photo would show other pictures. A new Event Type gets the general picture until its name is added here and its picture is added to the folder. `dev/checks.php` checks that the plugin asks through the filter and the theme answers.

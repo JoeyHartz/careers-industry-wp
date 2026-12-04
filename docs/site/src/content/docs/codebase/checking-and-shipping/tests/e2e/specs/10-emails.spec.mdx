@@ -1,0 +1,101 @@
+---
+title: 10-emails.spec.js
+description: The emails spec. Settings › Email lists every automatic email and can be searched; an edited email is the one sent, a test goes to the editor and Back to the original restores it; an email can't lose the code it needs; and alerts about new partner accounts go to the address set for them.
+source: tests/e2e/specs/10-emails.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Code from '../../../../../../../components/Code.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+The plugin sends many automatic <Term k="email">emails</Term>, and staff can change the wording of each on Settings › Email without touching code. This <Term k="file">file</Term>'s four <Term k="end-to-end-test">end-to-end tests</Term> check that screen and what it controls: the list, an edit reaching real emails, the guard that keeps an email working, and where staff alerts go.
+
+<Code file="tests/e2e/specs/10-emails.spec.js" />
+
+## Where it fits
+
+- It loads `login`, `clearMail`, `waitForMail` and `linkIn` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- The screen is drawn by [`cic_email_settings_page`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_settings_page) and, for one email, [`cic_email_edit_page`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_edit_page), both in [`emails.php`](/codebase/careers-industry-core/inc/emails/). That file also handles the edit form's buttons.
+- Before every test it clears the rate limits with `DELETE /wp-json/ci-e2e/v1/limits` ([the mail and privacy routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) leaves it out of the first three lists, so it runs in shard 4.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. The [advising tour](/learn/05-features/05-advising/) explains the advising request the second test makes.
+
+## What runs when the file loads
+
+`EMAILS` is the screen's address, `admin.php?page=cic-settings&tab=email`. `test.beforeEach` clears the rate limits before every test, because the tests send forms more often than a person would. It also defines [`openEmail`](#fn-openEmail) and [`act`](#fn-act).
+
+## The tests
+
+### Every email is listed, and the list can be searched
+
+Signed in as the Administrator, it opens the screen. The tables must hold more than 40 emails, with the groups Accounts, Advising, Sign-in, Partners, Events and Portfolio reviews among their headings. The table right after the Portfolio reviews heading must hold exactly 17 rows: the plugin defines 17 emails in that group with [`cic_email_def`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_def). Typing "password" into the search box `#cic-em-q` must leave between one and nine rows on show. The screen's own script hides the rest.
+
+### An edited email is the one sent; a test goes to you; back to the original restores it
+
+It works on "Request received (to the student)", the email a student gets after asking for an advising time.
+
+1. It opens the email with [`openEmail`](#fn-openEmail), changes the subject to `Thanks {first}, your request is in` and the body to a short text that keeps `{details}` and `{cancel_url}`, and presses **Preview** with [`act`](#fn-act). The preview must show "Thanks". Preview doesn't save.
+2. It empties the test mailbox and presses **Send me a test**. The screen must say "Test sent", and an email whose subject starts "[Test] Thanks" must reach `admin@example.com`, the Administrator's address on the test site, with the new body. The test uses example details from [`cic_email_sample_vars`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_sample_vars).
+3. It presses **Save**: "Saved". [`cic_email_save`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_save) keeps the edit in an <Term k="option">option</Term>.
+4. As an anonymous visitor, it books an open advising time through `POST /ci/v1/advising/request` for "Edie Check". The email to her address must have the subject "Thanks Edie, your request is in", say "Hello Edie", and hold a cancel link. So the saved wording is the one real emails use, with `{first}` filled in.
+5. It opens the email again and presses **Back to the original**, accepting the browser's confirm box. The screen must mention "original" and the subject box must show the original subject, "We got your advising request".
+
+The last step is the only clean-up. It isn't in a `finally`, so if the test fails before it, the edited wording stays on the test site for the rest of the shard. No later spec in shard 4 reads that email today: a meeting request in spec 23 gets its own email, "We got your meeting request".
+
+### An email can't be saved without the code or link it needs
+
+It finds the first email whose row mentions "code", opens it, and checks its body holds `{code}`. It replaces every `{code}` with the words "your code" and presses **Save**. The screen must show an error naming `{code}`: [`cic_email_check`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_check) refuses an edit that drops a placeholder the email's definition marks as required. Back on the list, that row must still say "Original": nothing was saved.
+
+### Alerts about new partner accounts go to the address set for them
+
+1. It sets the alert address for new partner accounts, `#cic-notify-accounts`, to `accounts-desk@example.com` and saves the settings form. That address is kept in the option `cic_notify`, and [`cic_notify_to`](/codebase/careers-industry-core/inc/emails/#fn-cic_notify_to) reads it.
+2. Inside a `try`, a partner joins through `POST /ci/v1/auth/join`, opens the `cic_verify=` link from the "Confirm your email" message, signs in, asks for two-step codes by email, and confirms the six-digit code from the next email.
+3. An email to `accounts-desk@example.com` that names the partner must arrive. Finishing two-step setup put the account in staff's queue through [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review), which sends that alert to `cic_notify_to( 'accounts' )`.
+
+The `finally` empties the alert address again.
+
+## Functions
+
+<Function file="tests/e2e/specs/10-emails.spec.js" name="openEmail" hash="596783f4cc">
+<Summary>Opens one email's edit form on Settings › Email, by the email's name.</Summary>
+
+**When it runs.** Twice in "an edited email is the one sent", and once in "an email can't be saved without the code".
+
+**What goes in / what comes out.** The `page`, signed in as the Administrator, and `label`, the email's name as the list shows it. It hands back nothing. When it ends, the edit form for that email is open.
+
+<Walkthrough file="tests/e2e/specs/10-emails.spec.js" name="openEmail">
+  <Step lines="1">The name and its two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Opens the list.</Step>
+  <Step lines="3">Clicks the link in the list whose text is exactly the label. Characters that mean something in a <Term k="regular-expression">regular expression</Term>, like `(` and `)`, are escaped first, so "Request received (to the student)" matches as typed.</Step>
+  <Step lines="4">The form's heading must be the label, so the right email is open.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** If two emails ever had the same name, the click would fail, because Playwright refuses to click a locator that matches more than one element.
+
+**Related.** Opens the form [`cic_email_edit_page`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_edit_page) draws.
+</Function>
+
+<Function file="tests/e2e/specs/10-emails.spec.js" name="act" hash="f6ca7c72f2">
+<Summary>Presses one of the edit form's buttons: Save, Preview or Send me a test.</Summary>
+
+**When it runs.** Three times in the second test (Preview, Send me a test, then Save) and once in the third (Save).
+
+**What goes in / what comes out.** The `page` and `name`: `save`, `preview` or `test`. It hands back the click's <Term k="promise">promise</Term>.
+
+<Walkthrough file="tests/e2e/specs/10-emails.spec.js" name="act">
+  <Step lines="1">Clicks the button named `cic_email_act_<name>`. Each button, when pressed, sets the form's hidden `cic_email_act` field to its action before the form is sent.</Step>
+</Walkthrough>
+
+**If you changed this.** "Back to the original" is a different kind of button, with no such name, so the test clicks it by its text instead.
+
+**Related.** The buttons are drawn by [`cic_email_edit_page`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_edit_page) and handled in `emails.php`'s `admin_init` code.
+</Function>

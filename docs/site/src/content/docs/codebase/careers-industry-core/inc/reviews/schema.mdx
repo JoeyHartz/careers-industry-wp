@@ -18,13 +18,13 @@ This <Term k="file">file</Term> sets those five tables out: their names, their c
 
 ## Where it fits
 
-Most of the other files in `careers-industry-core/inc/reviews/` read and write these tables, and ask [`cic_rev_tables`](#fn-cic_rev_tables) for their names. Two, `lifecycle.php` and `rest.php`, never touch a table themselves: they call the other files' functions. So do parts of the plugin outside that <Term k="folder">folder</Term>: the Review Event of an Event in [`booking.php`](/codebase/careers-industry-core/inc/events/booking/), the [Expo](/domain-words/#expo)'s Review Event in [`inc/expo/review.php`](/codebase/careers-industry-core/inc/expo/review/), and the export and erasing of a person's data in `inc/privacy.php`.
+Most of the other files in `careers-industry-core/inc/reviews/` read and write these tables, and ask [`cic_rev_tables`](#fn-cic_rev_tables) for their names. Two, `lifecycle.php` and `rest.php`, never touch a table themselves: they call the other files' functions. So do parts of the plugin outside that <Term k="folder">folder</Term>: the Review Event of an Event in [`booking.php`](/codebase/careers-industry-core/inc/events/booking/), the [Expo](/domain-words/#expo)'s Review Event in [`inc/expo/review.php`](/codebase/careers-industry-core/inc/expo/review/), and the export and erasing of a person's data in [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/).
 
-The plugin's main file, `careers-industry-core.php`, loads this file first of the reviews files, so the names are ready before anything asks for them.
+The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads this file first of the reviews files, so the names are ready before anything asks for them.
 
 ## Before reading this
 
-[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains the database and <Term k="hook">hooks</Term>. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains the database and <Term k="hook">hooks</Term>. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 3, PHP basics, covers the <Term k="php">PHP</Term> in more depth, starting with [PHP files and functions](/learn/03-php-basics/01-php-files-and-functions/).
 
 ## What runs when the file loads
 
@@ -50,7 +50,7 @@ This matters because an update to the plugin doesn't run its activation again. W
   <Step lines="3-10">Each name is the site's table prefix, `$wpdb->prefix`, joined to the table's own name. On most sites the prefix is `wp_`, so the Reviewers table is `wp_cic_rev_reviewers`. The prefix lets two sites share one database without their tables mixing.</Step>
 </Walkthrough>
 
-**If you changed this.** Renaming a table here would point every function at a table that doesn't exist yet. [`cic_rev_install_tables`](#fn-cic_rev_install_tables) would make a new, empty one at the next raise of `CIC_REV_DB`, and every Review Event, Reviewer and Review Session would seem to vanish, though the old table would still hold them. `dev/checks.php` checks that all five tables are named here with the `cic_rev_` prefix.
+**If you changed this.** Renaming a table here would point every function at a table that doesn't exist yet. [`cic_rev_install_tables`](#fn-cic_rev_install_tables) would make a new, empty one at the next raise of `CIC_REV_DB`, and every Review Event, Reviewer and Review Session would seem to vanish, though the old table would still hold them. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that all five tables are named here with the `cic_rev_` prefix.
 
 **Related.** Used by [`cic_rev_install_tables`](#fn-cic_rev_install_tables) and by nearly every reviews function, such as [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer).
 </Function>

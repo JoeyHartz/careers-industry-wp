@@ -14,7 +14,7 @@ import Step from '../../../../../../components/Step.astro';
 
 A [Review Session](/domain-words/#review-session) is one student meeting one [Reviewer](/domain-words/#reviewer) for one [Slot](/domain-words/#slot). This <Term k="file">file</Term> holds the rules and the doors for them. It works out a [Review Event](/domain-words/#review-event)'s Slots, says whether a student may book one, and takes a student's booking, edit or cancel. It keeps the waitlist of a full Review Event, decides who may open a student's portfolio, and builds the list of sessions each side sees on their page.
 
-Its top comment says how it is laid out. The first <Term k="function">functions</Term> are <Term k="pure-function">pure</Term>: they work only with what they are given, so `dev/checks.php` can <Term k="test">test</Term> them without a <Term k="database">database</Term>. The ones from [`cic_rev_session`](#fn-cic_rev_session) down read and write the Review Sessions. A change that books, cancels or moves a session is never written here, though. It is handed to a [Session Change](/domain-words/#session-change) in `change.php`, which takes the Review Event's <Term k="lock">lock</Term> and checks the rules again inside it.
+Its top comment says how it is laid out. The first <Term k="function">functions</Term> are <Term k="pure-function">pure</Term>: they work only with what they are given, so [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) can <Term k="test">test</Term> them without a <Term k="database">database</Term>. The ones from [`cic_rev_session`](#fn-cic_rev_session) down read and write the Review Sessions. A change that books, cancels or moves a session is never written here, though. It is handed to a [Session Change](/domain-words/#session-change) in `change.php`, which takes the Review Event's <Term k="lock">lock</Term> and checks the rules again inside it.
 
 ## Where it fits
 
@@ -464,7 +464,7 @@ After the usual first lines (the file stops if <Term k="wordpress">WordPress</Te
 <Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_portfolio_link">
   <Step lines="1-2">`cic_file_url` in `files.php` makes the usual file link, which works for 10 minutes for a person allowed to open it.</Step>
   <Step lines="3">`parse_str` reads that link's parts into `$q`, to get `e`, the moment it stops working.</Step>
-  <Step lines="4-11">It adds two parts: `rs`, the session's ID, and `rv`, a signature from `cic_sign` in `inc/helpers.php` over the words `filerev`, the session, the student and that end time. Only the site knows the secret the signature is made with, so nobody can make one for another session.</Step>
+  <Step lines="4-11">It adds two parts: `rs`, the session's ID, and `rv`, a signature from `cic_sign` in [`inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/) over the words `filerev`, the session, the student and that end time. Only the site knows the secret the signature is made with, so nobody can make one for another session.</Step>
 </Walkthrough>
 
 **If you changed this.** If the parts or the signed words changed here but not in the `cic_file_anon_ok` filter above, which checks them, every such link would be refused.

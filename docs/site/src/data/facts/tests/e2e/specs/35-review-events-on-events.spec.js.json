@@ -1,0 +1,481 @@
+{
+ "save": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "through `event`, and directly in the tests that expect a save to be refused"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event",
+    "note": "the Event's fields as JSON, with `id` to change one"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ id, key, url, slug, thumb, error }",
+    "note": "the route's answer; fails the test unless the request worked"
+   }
+  ]
+ },
+ "event": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "almost every test, for each Event it makes or changes"
+   }
+  ],
+  "calls": [
+   "save"
+  ],
+  "assumes": [
+   "The save is meant to go through: a refusal (`error` not empty) fails the test."
+  ]
+ },
+ "rev": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "almost every test, before and after each change"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/event-rev?id=<Event ID>"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ key, row, counts, reviewers, sessions, live, dates }",
+    "note": "not checked for success"
+   }
+  ]
+ },
+ "carried": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "the tests that make, remove, move or delete a Review Event"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/rev-counts?event=<Review Event ID>",
+    "note": "callers may append `&sessions=<id>`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ events, reviewers, sessions, waitlist, answers, all }"
+   }
+  ]
+ },
+ "reviews": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "as the body of almost every Event the file makes, and through `make`"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#day"
+  ]
+ },
+ "chicago": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "wherever a test compares a Slot, a session or a Review Event's start with a date and time of day"
+   }
+  ]
+ },
+ "flushQueue": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "before a test clears the mailbox and before it reads what a change sent"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#runCron"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/cron/cic_acct_mailq",
+    "note": "through `runCron`"
+   }
+  ]
+ },
+ "about": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "to check nobody was emailed about an Event, and to find the cancel emails"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#mail"
+  ]
+ },
+ "kept": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "\"while its Review Event is busy, the save puts the time and place back…\", after each refused save"
+   }
+  ],
+  "calls": [
+   "rev"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/events"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the public list of Events",
+    "note": "the Event's entry, found by its key"
+   }
+  ]
+ },
+ "GUARD": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "\"leaving Published is refused with the sentence about the Review Event's people\""
+   }
+  ]
+ },
+ "cancelEvent": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "the cancel, guard and delete tests, and the later tests that need a Cancelled Event"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event-cancel",
+    "note": "`{ id }`; the route runs `cic_event_cancel`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ mailed } or { error }"
+   }
+  ]
+ },
+ "restoreEvent": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "the tests that expect Restore to be refused, and \"a Cancelled, Draft or trashed Event's Review Event…\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event-restore",
+    "note": "`{ id }`; the route runs `cic_event_restore`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ ok: true } or { error }"
+   }
+  ]
+ },
+ "rest": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "for REST requests as a signed-in student or staff, in every group but \"The Review Event follows its Event\" and \"Staff screens\""
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "<method> /wp-json<path>",
+    "note": "with the tab's sign-in, the header `X-WP-Nonce` and `data` as the body"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the status and the JSON body"
+   }
+  ]
+ },
+ "publicly": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "\"a Cancelled, Draft or trashed Event's Review Event takes no booking…\", six times"
+   }
+  ],
+  "calls": [
+   "rev",
+   "rest",
+   "tests/e2e/helpers.js#uniq"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/reviews/event-<Event ID>",
+    "note": "signed out"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/reviews/<id>/book",
+    "note": "as the student, with a Reviewer ID that does not exist"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/reviews/<id>/waitlist",
+    "note": "as the student; when it answers 200, a DELETE to the same address follows"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/reviews/<id>/reviewers",
+    "note": "signed out, a Reviewer \"Nadia Nope\" with a new example.com address"
+   },
+   {
+    "kind": "http",
+    "name": "GET /events/portfolio-reviews/event-<Event ID>/",
+    "note": "without following redirects"
+   },
+   {
+    "kind": "http",
+    "name": "GET <the Event's address>",
+    "note": "without following redirects"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "each answer's status, and the booking's message"
+   }
+  ]
+ },
+ "make": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "\"a Cancelled, Draft or trashed Event's Review Event takes no booking…\", for the Draft and the Cancelled Event"
+   }
+  ],
+  "calls": [
+   "event",
+   "reviews",
+   "tests/e2e/helpers.js#uniq",
+   "tests/e2e/helpers.js#day"
+  ]
+ },
+ "signedIn": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "the tests of \"The Event's page and the lists\" that need a student or admin beside the test's tab"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#login"
+  ],
+  "assumes": [
+   "The caller closes the returned context."
+  ]
+ },
+ "timesOf": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "\"a student books and cancels a Slot…\" and \"two Review Events' pages…\""
+   }
+  ],
+  "calls": [
+   "rest"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/reviews/event-<Event ID>",
+    "note": "through `rest`, as the signed-in tab"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "each Reviewer's `times` labels"
+   }
+  ]
+ },
+ "shown": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "\"two Review Events' pages visited one after the other…\", once on each page"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".rev-reviewer .rev-time",
+    "note": "the text of each time button, after the first `.rev-reviewer` is visible"
+   }
+  ]
+ },
+ "moveExpo": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "\"the Expo's Review Event answers at its new-form address…\": a day forward, and a day back in its `finally` block"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/admin.php?page=cic-events&tab=expo&expo=<id>"
+   },
+   {
+    "kind": "http",
+    "name": "POST the Expo screen's form",
+    "note": "by pressing Save details"
+   },
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/expo"
+   },
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/expo-review"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#expo-date"
+   },
+   {
+    "kind": "dom",
+    "name": ".notice-success",
+    "note": "must say \"Saved.\""
+   },
+   {
+    "kind": "request",
+    "name": "the Expo's public start and end, and its Review Event row"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#expo-date",
+    "note": "the date moved by `days`"
+   }
+  ]
+ },
+ "editLink": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "the tests that check an \"Edit the Event\" link"
+   }
+  ]
+ },
+ "detailsBox": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "\"Add a Review Event opens a new Event…\" and the end-to-end test, twice each"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "window.wp.data",
+    "note": "whether the editor knows the post's ID"
+   },
+   {
+    "kind": "dom",
+    "name": "#cic-ev-date"
+   },
+   {
+    "kind": "dom",
+    "name": "the \"Meta Boxes\" button",
+    "note": "pressed when the box is folded away"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the block editor preference core/edit-post welcomeGuide",
+    "note": "set to false"
+   }
+  ]
+ },
+ "forge": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "\"an Event's Review Event screen has no time, place or cancel controls…\", for `cancel_event` and `shift`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/nonce?action=cic_rev_<what>",
+    "note": "as the signed-in tab, with `X-WP-Nonce`"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/admin.php?page=cic-events&tab=reviews&ev=<id>",
+    "note": "a form with `_wpnonce`, `cic_rev_do` and `ev`, following the redirect"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the HTML it ends on",
+    "note": "must hold the `OWNS` error notice"
+   }
+  ]
+ }
+}

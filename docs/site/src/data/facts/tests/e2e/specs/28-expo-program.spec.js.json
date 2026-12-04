@@ -1,0 +1,360 @@
+{
+ "newContext": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "through `signedIn`, once for each person a test acts as"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "contexts",
+    "note": "each new browser context, closed by the file's `test.afterAll`"
+   }
+  ]
+ },
+ "signedIn": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "`test.beforeAll` (as `admin`), and the tests that act as `reviewer`, `student`, `employer2`, `alum2`, `employer3` and `faculty2`"
+   }
+  ],
+  "calls": [
+   "newContext",
+   "tests/e2e/helpers.js#login"
+  ]
+ },
+ "api": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "most tests that act as a Reviewer, student, partner, alum or faculty member, and through `mySession`"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "<method> /wp-json/ci/v1/<path>",
+    "note": "from `page.request`, with `X-WP-Nonce`"
+   }
+  ]
+ },
+ "submit": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "every staff test, for each button on the Expo screen that sends a form"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the clicked button",
+    "note": "a click that sends the form"
+   }
+  ],
+  "assumes": [
+   "The click loads a new page; if it doesn't, the wait for navigation times out."
+  ]
+ },
+ "schedule": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "most tests of the schedule and Program Items parts, \"after the Pitches close date…\", and the last test"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/expo-schedule?expo=<id>",
+    "note": "without `?expo=` for the current Expo"
+   }
+  ]
+ },
+ "expoReview": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "\"the Review Event follows its entry\" (twice) and the last test"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/expo-review"
+   }
+  ]
+ },
+ "flushQueue": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "before and after each step whose emails go through the mail queue"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#runCron"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/cron/cic_acct_mailq",
+    "note": "through `runCron`: runs the mail queue's cron task now"
+   }
+  ]
+ },
+ "chicago": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "\"moving the Expo by 7 days…\", \"New Expo copies Spaces and entries\" and \"after the Pitches close date…\""
+   }
+  ],
+  "assumes": [
+   "The runtime's `Intl` knows the `America/Chicago` time zone."
+  ]
+ },
+ "addDays": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "\"moving the Expo by 7 days…\", \"New Expo copies Spaces and entries\", \"moving the Expo to a new date…\" and \"after the Pitches close date…\""
+   }
+  ]
+ },
+ "row": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "the first four tests of the file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#expo-entries tbody tr",
+    "note": "the row whose `input[name=title]` holds exactly the title"
+   }
+  ],
+  "assumes": [
+   "The title holds no `\"`."
+  ]
+ },
+ "mySession": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "\"the Review Event follows its entry\", three times"
+   }
+  ],
+  "calls": [
+   "api"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "stu",
+    "note": "the student's tab, from the test around it"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/expo/my",
+    "note": "through `api`"
+   }
+  ],
+  "assumes": [
+   "The student takes part in the Expo, so the answer has `entries`."
+  ]
+ },
+ "itemEntry": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "\"staff create a Workshop…\", \"moving its entry emails the presenters\" and \"cancelling the item…\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "ITEM"
+   },
+   {
+    "kind": "dom",
+    "name": "#expo-entries tr[data-kind=\"item\"]",
+    "note": "the row whose text holds `ITEM`"
+   }
+  ]
+ },
+ "program": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "the Program Items, Program Pitches and Panels parts, to see what a visitor sees"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/expo",
+    "note": "signed out; keeps `program`"
+   }
+  ]
+ },
+ "pitchBody": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "each pitch sent in the Program Pitches part"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PITCH"
+   }
+  ]
+ },
+ "pitchRow": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "the staff tests of the Program Pitches part"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#expo-pitch-list tbody tr",
+    "note": "rows whose text holds the title"
+   }
+  ]
+ },
+ "mailBody": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "\"staff ask for changes…\" and \"a decline emails the note…\""
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#waitForMail"
+  ]
+ },
+ "params": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "\"staff invite Panelists from the pool…\" and \"an invitation not answered in 5 days…\""
+   }
+  ]
+ },
+ "look": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "\"an invitation link shows the invitation…\" and \"an invitation not answered in 5 days…\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/expo/panel?panel=&do=&sig=",
+    "note": "signed out"
+   }
+  ]
+ },
+ "answer": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "the Panels part's tests that send an answer by link"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/expo/panel",
+    "note": "signed out, with `panel`, `do` and `sig` as the JSON body"
+   }
+  ]
+ },
+ "groups": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "\"staff invite Panelists from the pool…\", once"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "admin",
+    "note": "the staff tab"
+   },
+   {
+    "kind": "dom",
+    "name": "#expo-panel-pick optgroup",
+    "note": "each group's label and its options' text"
+   }
+  ]
+ },
+ "drop": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "the last test, as `drop('fair')` and `drop('')`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PK",
+    "note": "`PK.id`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/expo-entries-drop?expo=<PK.id>&kinds=<kinds>"
+   }
+  ]
+ },
+ "kinds": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/28-expo-program.spec.js",
+    "note": "the last test, on the schedule before and after the career fair entry is put back"
+   }
+  ]
+ }
+}

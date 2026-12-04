@@ -1,0 +1,75 @@
+---
+title: 01-public.spec.js
+description: The first end-to-end spec. The job feed, the Events list and the advising times answer; every public page loads and draws real content with no script errors; and the guide script loads only where a guide is shown.
+source: tests/e2e/specs/01-public.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Code from '../../../../../../../components/Code.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds three <Term k="end-to-end-test">end-to-end tests</Term> about what any visitor sees. They check the public data the pages are drawn from, then open every page the site has, then check that the heavy guide script stays off the pages that don't need it.
+
+If this spec fails, something a visitor would notice is broken: a page that is blank, a page whose <Term k="javascript">JavaScript</Term> stops with an error, or a list with nothing in it.
+
+<Code file="tests/e2e/specs/01-public.spec.js" />
+
+## Where it fits
+
+- It loads `watchErrors` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors), which collects the errors a page's own scripts throw.
+- It makes an [Event](/domain-words/#event) through the test site's route `POST /wp-json/ci-e2e/v1/event`, which [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/) of `ci-e2e.php` explains.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 3.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains `test`, `expect`, `page` and `request`. [Browser and server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term>.
+
+## The tests
+
+### The job feed, the Events and advising times come through
+
+This test sends no browser tab anywhere. It asks the site's <Term k="rest-api">REST API</Term> for the data three pages are drawn from, the way the site's own scripts do.
+
+1. **Jobs.** It asks `GET /wp-json/ci/v1/jobs` and expects more than five jobs. The route hands back the approved jobs people submitted, from [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public), followed by the job feed from [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch). On the test site the feed comes from the <Term k="fixture">fixture</Term> [`postings.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/postings/), so this proves the feed is read, kept and sent on.
+2. **Events.** It works out the date a week from today in Chicago, makes a Published Event called "Career Fair" on that day through the test route, and asks `GET /wp-json/ci/v1/events`. The answer must hold an item whose `t` (title) is "Career Fair". The route answers with [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists), which takes the Events from [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site), where each item is shaped by [`cic_event_row`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_row). So this proves a new Event reaches the lists.
+3. **Advising.** It asks `GET /wp-json/ci/v1/advising` and expects the text `"open"` somewhere in the answer. [`cic_adv_public`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_public) sends only open times, each with `open: true`, so the word appears only when at least one time is open.
+
+### Every page draws its content
+
+This test asks WordPress's own route `GET /wp-json/wp/v2/pages` for up to 100 Published pages, and expects more than 15. The five [Expo](/domain-words/#expo) pages under `/events/illinois-design-expo/` must be among them.
+
+Then it opens each page in turn and checks four things:
+
+- the <Term k="server">server</Term> answered `200`;
+- the page's `#view`, the `<main>` area every page draws into, isn't empty;
+- after a 400-millisecond pause, `#view` holds more than 100 characters of text;
+- no script on the page threw an error while it loaded.
+
+The pages are drawn in two ways. A page made of the site's own view is drawn by `site.js` into the `<main>` that [`ci_render_view`](/codebase/careers-industry/inc/blocks/#fn-ci_render_view) prints. A page built from blocks is drawn by WordPress, with the site's sections filling their places. So one test covers both. Event pages are not WordPress pages, so this list doesn't include them; later specs open those.
+
+### The guides load only where a guide is shown
+
+The resume and portfolio guides are a large script, `guides.js`. [`ci_needs_guides`](/codebase/careers-industry/inc/setup/#fn-ci_needs_guides) decides which pages load it. The test opens `/resume/` and finds `guides.js` (or `guides.min.js`) among the page's scripts, and the guide area `#rg` on show. Then it opens `/jobs/` and expects no such script. If `ci_needs_guides` said yes everywhere, every page would load the large script and only this test would notice.
+
+## Functions
+
+<Function file="tests/e2e/specs/01-public.spec.js" name="scripts" hash="41c26934d3">
+<Summary>Lists the addresses of every script the open page loaded from a file, as one line of text.</Summary>
+
+**When it runs.** Twice in the test "the guides load only where a guide is shown": once on `/resume/`, once on `/jobs/`.
+
+**What goes in / what comes out.** Nothing goes in: it uses the test's `page`. It hands back a <Term k="promise">promise</Term> of one <Term k="string">string</Term>: every `<script>` element's `src`, joined by spaces. Scripts written into the page have no `src` and are left out.
+
+<Walkthrough file="tests/e2e/specs/01-public.spec.js" name="scripts">
+  <Step lines="1">`page.evaluate` runs the function inside the <Term k="browser">browser</Term> tab. There, `document.scripts` lists the page's scripts; `.map` takes each one's `src`, `.filter(Boolean)` drops the empty ones, and `.join(' ')` makes one line. The test then matches `guides.js` against that line.</Step>
+</Walkthrough>
+
+**If you changed this.** It only reads the page. If it listed the wrong thing, the test could pass while the guides load everywhere, or fail while they don't.
+
+**Related.** It checks the choice [`ci_needs_guides`](/codebase/careers-industry/inc/setup/#fn-ci_needs_guides) makes.
+</Function>

@@ -1,0 +1,236 @@
+---
+title: The Site calendar
+description: The last part of 36-series-and-site-calendar.spec.js. The tests of the Site calendar's address, headers and lines, what it holds and never holds, a hostile title, a move, a cancel and a restore, all-day Events, the Expo and its Review Event, Add to calendar, and Subscribe and Copy the address.
+source: tests/e2e/specs/36-series-and-site-calendar.spec.js
+sidebar:
+  label: The Site calendar
+  order: 3
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the last part of [`36-series-and-site-calendar.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/), "The Site calendar". The [Site calendar](/domain-words/#site-calendar) is a <Term k="calendar-file">calendar file</Term> at one public address, `/site-calendar.ics`, that a calendar app can subscribe to and check about every hour. Its <Term k="end-to-end-test">end-to-end tests</Term> read it the way a calendar app does: they unfold its lines, split each into a name and a value, and group them into entries. Then they check what is in it, what never is, and how an entry changes when its [Event](/domain-words/#event) does.
+
+## Where it fits
+
+- The address is a <Term k="rewrite-rule">rewrite rule</Term> for `site-calendar.ics` and a <Term k="query-variable">query variable</Term>, `ci_calendar`, both in [`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/). Without pretty addresses, `/?ci_calendar=1` does the same.
+- [`cic_event_cal_entries`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_entries) gathers the entries: the Events from [`cic_event_cal_events`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_events), and the [Expo](/domain-words/#expo) and its [Review Event](/domain-words/#review-event) from [`cic_event_cal_expo`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_expo).
+- [`cic_event_cal_entry`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_entry) writes one entry; [`cic_event_cal_text`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_text) writes the whole file and folds every line to at most 75 bytes; [`cic_event_cal_send`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_send) sends it with its <Term k="header">headers</Term>.
+- An entry's `LAST-MODIFIED` is [`cic_event_cal_stamp`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_stamp): the latest of the post's last change, when it was cancelled, and the <Term k="post-meta">post meta</Term> `_cic_ev_touched`, which Cancel and Restore set.
+- An Event page's Add to calendar link is the Event's address with `?ics=1`, made by [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) only for a [Published](/domain-words/#published) Event that is neither [Cancelled](/domain-words/#cancelled) nor [Past](/domain-words/#past). The download itself is served for any Published Event.
+- The Subscribe line at the end of Fairs & Events is [`evSubscribe`](/codebase/careers-industry/assets/js/sections/events/#fn-evSubscribe) in the <Term k="theme">theme</Term>'s `events.js`, which also handles Copy the address.
+
+## Before reading this
+
+[Duplicate and Series](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/) explains the file's shared helpers.
+
+## What runs when this part loads
+
+The group sets `CAL`, `/site-calendar.ics`, and declares [`parseCal`](#fn-parseCal), [`text`](#fn-text), [`one`](#fn-one), [`calendar`](#fn-calendar), [`byUid`](#fn-byUid), [`ymd`](#fn-ymd), [`utc`](#fn-utc) and [`unixUtc`](#fn-unixUtc). One test declares [`stampMs`](#fn-stampMs) inside itself.
+
+## The tests
+
+### The address answers with the calendar
+
+The full name lists what must hold: its type and <Term k="cache">cache</Term>, lines of at most 75 bytes ending CRLF; each Published Event once with its page; no Draft, scheduled or trashed Event, no free area, nobody signed up.
+
+1. It makes a Published workshop with a description holding `<b>` and `&amp;`, a free area with a secret word, and `student` signed up. It also makes a [Draft](/domain-words/#draft), a scheduled Event, and two Published ones it reads into the calendar first, so the calendar has them, then puts one back to Draft and moves the other to the Trash.
+2. The calendar answers 200, `text/calendar; charset=utf-8`, `public, max-age=900` (a cache may keep it 15 minutes), `X-Robots-Tag: noindex` and `nosniff`.
+3. Every line ends with CR and LF together, with no stray CR or LF, and none is longer than 75 bytes. The calendar's name ends " events", and it asks apps to check every hour (`PT1H`).
+4. The workshop's entry, found by its `UID` (its key `@` the site's host), is there once, with its page's address, its title, its start and end in <Term k="time-zone">UTC</Term>, "Room 145", and the description as plain text followed by the address.
+5. No `UID` appears twice. The two that left, and the Draft and scheduled ones, are nowhere in the text. Neither are the free area's words, the student's name or address.
+6. `/?ci_calendar=1` answers the same calendar.
+
+### A hostile title is one SUMMARY; a change of time keeps the UID with the new time; Cancel marks it CANCELLED; all-day and multi-day Events are dates
+
+1. A title with a comma, a semicolon, a backslash, a line break followed by `END:VEVENT`, and an emoji. The entry has one `SUMMARY`, which reads back as exactly that title, and no second entry was made from it. The line break was written as `\n`, so it couldn't end the entry early.
+2. A new date and times: the same `UID`, the new `DTSTART` and `DTEND`, `STATUS:CONFIRMED`.
+3. Cancelled a day ago (the route's `ago`): the same `UID`, `STATUS:CANCELLED`, and a `LAST-MODIFIED` more than 23 hours old.
+4. Restored: `CONFIRMED`, with a `LAST-MODIFIED` from the last hour, later than the cancel's, and `DTSTAMP` equal to it. Without the restore's own stamp, the entry would fall back to the day-old change, and a subscriber's app would keep the cancellation.
+5. An all-day Event is `DTSTART;VALUE=DATE` on its day and `DTEND` the next day. One from day 12 to day 14 ends on day 15: a calendar's all-day end is the day after.
+
+### A public Expo is an all-day entry on its day linking to the Expo page, and its Review Event an entry at its own times, whose UID stays when the Expo moves
+
+1. After `expo-seed`, one entry has a `UID` like `site-expo-<id>@<host>`: "Illinois Design Expo (e2e)", all day on the day 40 days away, at "Krannert Center", linking to the Expo page.
+2. Once the Expo's Review Event is made, it has an entry with the `UID` `site-expo-<Expo id>-review@<host>`, not the row's own ID, at the row's start and end, linking under `/events/`. There is still one Expo entry.
+3. Staff move the Expo a day later on its screen ("Saved."). Its Review Event moves with it and gets a new row ID. The entry keeps its `UID`, with the new start, and no entry carries the new row's ID.
+
+### An Event's page has Add to calendar, whose download is that one Event; a Draft's download is not found; Fairs & Events ends with Subscribe
+
+1. A Published workshop's page has one "Add to calendar" button linking to its address and `?ics=1`. The download answers 200, `text/calendar`, `attachment; filename="<slug>.ics"`, `noindex`, and holds one entry with the same `UID` as the Site calendar's entry for that page, so an app never shows the two as two Events.
+2. A Draft (published first, so it has an address, then put back) answers 404 to `?ics=1`, for a visitor and for the signed-in Administrator, and not as a calendar.
+3. Once the workshop is cancelled, its page says Cancelled and has no Add to calendar link, but the download still answers 200.
+4. On `/events/`, Subscribe links to `webcal://<host>/site-calendar.ics` (the `webcal:` start makes a calendar app open it), and Copy the address links to the ordinary web address of the same file, a real link for a <Term k="browser">browser</Term> without scripts.
+5. With permission to use the copy-and-paste memory, pressing Copy the address fills it with the address, and a status line (read by a <Term k="screen-reader">screen reader</Term>) says "Address copied."; the page doesn't leave `/events/`.
+6. In a new tab where the browser has no copy-and-paste memory at all, the link opens the address as an ordinary link would.
+
+## Functions
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="parseCal" hash="156eb90bd7">
+<Summary>Reads a calendar file's text the way a calendar app does, into the calendar's own lines and a list of entries.</Summary>
+
+**When it runs.** Through [`calendar`](#fn-calendar), and directly on the Add to calendar download.
+
+**What goes in / what comes out.** `text`, the file. It hands back `{ props, events }`. `props` holds the calendar's own lines; each entry in `events` holds its lines. Both are keyed by name, each name holding a list of `{ params, value }`.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="parseCal">
+  <Step lines="1">The function and its <Term k="argument">argument</Term>.</Step>
+  <Step lines="2-3">An empty result, and `cur`, the entry being read (none yet).</Step>
+  <Step lines="4">Unfolds the lines first: a line break followed by a space or tab means the line goes on. Then it splits the text at each CR LF.</Step>
+  <Step lines="5">Skips an empty line.</Step>
+  <Step lines="6-7">The name ends at the first `;` if that comes before the first `:`, else at the `:`.</Step>
+  <Step lines="8">Cuts the line into its name, its parameters (from the `;`, so `;VALUE=DATE`, or nothing) and its value (after the `:`).</Step>
+  <Step lines="9">`BEGIN:VEVENT` starts a new entry and adds it to the list.</Step>
+  <Step lines="10">`END:VEVENT` ends it.</Step>
+  <Step lines="11-12">Any other line goes into the current entry, or into the calendar's own lines outside one, added to a list under its name.</Step>
+  <Step lines="13-15">Hands back the result.</Step>
+</Walkthrough>
+
+**If you changed this.** It splits only at CR LF, so a bare line break would stay inside a value. The first test checks first that the file has none.
+
+**Related.** The file is written by the plugin's [`cic_event_cal_text`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_text).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="text" hash="3efad8778e">
+<Summary>Undoes a calendar text value's escapes: `\,`, `\;`, `\\` and `\n`.</Summary>
+
+**When it runs.** Whenever a test compares a `SUMMARY`, `LOCATION` or `DESCRIPTION`.
+
+**What goes in / what comes out.** `v`, a value. It hands back the plain text.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="text">
+  <Step lines="1">A <Term k="regular-expression">regular expression</Term> finds each backslash followed by `\`, `;`, `,`, `n` or `N`. `n` or `N` becomes a line break; the others become the character itself.</Step>
+</Walkthrough>
+
+**If you changed this.** The hostile-title test relies on it to read the title back exactly.
+
+**Related.** The plugin escapes with [`cic_ics_escape`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_ics_escape), in `advising.php`.
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="one" hash="fc167e74b0">
+<Summary>Hands back the values of one name in an entry, or in the calendar's own lines.</Summary>
+
+**When it runs.** In nearly every check of this part.
+
+**What goes in / what comes out.** `ev` and a `name` like `UID`. It hands back a list of values, empty when there is none.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="one">
+  <Step lines="1">The list under that name, or an empty one, with only each line's value kept.</Step>
+</Walkthrough>
+
+**If you changed this.** It hands back a list, so a test can check a name appears exactly once (`toEqual([ … ])`).
+
+**Related.** Used by [`byUid`](#fn-byUid).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="calendar" hash="34cf7fdf42">
+<Summary>Reads the Site calendar, or another calendar address, as anyone would, and hands back the response, its text and its entries.</Summary>
+
+**When it runs.** In every test of this part.
+
+**What goes in / what comes out.** `request` and `path` (the Site calendar unless given). It hands back `{ res, raw, cal }`.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="calendar">
+  <Step lines="1">The function; `path = CAL` is the value when none is given.</Step>
+  <Step lines="2-3">Asks for it with no sign-in, and reads the text.</Step>
+  <Step lines="4-5">Hands back the response, the text, and the text read by [`parseCal`](#fn-parseCal).</Step>
+</Walkthrough>
+
+**If you changed this.** It asks without signing in, the way a calendar app does, so it sees only what the public may.
+
+**Related.** Calls [`parseCal`](#fn-parseCal).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="byUid" hash="d3e7d2ece1">
+<Summary>Finds the entries whose UID is a given one.</Summary>
+
+**When it runs.** Whenever a test looks for one Event's entry.
+
+**What goes in / what comes out.** `cal` and `uid`. It hands back the entries, so a test can check there is exactly one.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="byUid">
+  <Step lines="1">Keeps the entries whose first `UID` is `uid`.</Step>
+</Walkthrough>
+
+**If you changed this.** An Event's `UID` is its key, `@`, and the site's host. A calendar app matches entries by it, so it must never change while the Event lives.
+
+**Related.** Calls [`one`](#fn-one).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="ymd" hash="d8abc4ae14">
+<Summary>Writes the date `n` days from today as a calendar date value, like `20270209`.</Summary>
+
+**When it runs.** In the all-day and Expo checks.
+
+**What goes in / what comes out.** `n`. It hands back the date without dashes.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="ymd">
+  <Step lines="1">Takes [`day(n)`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-day) and removes the dashes.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else depends on it.
+
+**Related.** Calls [`day`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-day).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="utc" hash="be80c4abea">
+<Summary>Turns a Chicago date and clock time into the calendar's UTC form, like `20270209T220000Z`.</Summary>
+
+**When it runs.** Whenever a test checks a timed entry's `DTSTART` or `DTEND`.
+
+**What goes in / what comes out.** `date` (`YYYY-MM-DD`) and `hm` (`HH:MM`), both in Chicago. It hands back the UTC value, or stops the test when that time doesn't exist in Chicago.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="utc">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2">Splits both into <Term k="number">numbers</Term>.</Step>
+  <Step lines="3">Chicago is 5 hours behind UTC in summer and 6 in winter, so it tries both.</Step>
+  <Step lines="4">Makes the UTC time that offset would give.</Step>
+  <Step lines="5">Writes that time back in Chicago, as `YYYY-MM-DD HH:MM`.</Step>
+  <Step lines="6">If that is the date and time asked for, the guess was right: it hands back the time without dashes, colons or milliseconds.</Step>
+  <Step lines="7">The end of the loop.</Step>
+  <Step lines="8">Neither offset fits: an hour skipped when the clocks go forward. It stops with an error.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** On the night the clocks go back, an hour happens twice and both offsets fit; it picks the summer one. The tests use times that never fall in that hour.
+
+**Related.** [`unixUtc`](#fn-unixUtc) writes the same form from seconds.
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="unixUtc" hash="40b2a3832c">
+<Summary>Writes a time in seconds in the calendar's UTC form.</Summary>
+
+**When it runs.** In the Expo test, for its Review Event's start and end.
+
+**What goes in / what comes out.** `ts`, seconds. It hands back the UTC value.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="unixUtc">
+  <Step lines="1">Makes the date, writes it in the standard form, and removes the dashes, colons and milliseconds.</Step>
+</Walkthrough>
+
+**If you changed this.** The Review Event's row stores seconds, so this lets the test compare without a Chicago date.
+
+**Related.** [`utc`](#fn-utc).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="stampMs" hash="6750a1c79e">
+<Summary>Reads a calendar UTC value back into milliseconds, so two stamps can be compared with the clock.</Summary>
+
+**When it runs.** Twice in the hostile-title test, on the cancel's and the restore's `LAST-MODIFIED`.
+
+**What goes in / what comes out.** `v`, like `20270209T220000Z`. It hands back milliseconds since 1970.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="stampMs">
+  <Step lines="1">Cuts out the year, month (counted from 0 in JavaScript, so minus 1), day, hour, minute and second, skipping the `T` at position 8, and passes them to `Date.UTC`.</Step>
+</Walkthrough>
+
+**If you changed this.** The test compares it with `Date.now()`, so it must read the value as UTC.
+
+**Related.** None in this file.
+</Function>

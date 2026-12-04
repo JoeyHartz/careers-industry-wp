@@ -1,0 +1,46 @@
+---
+title: placeholder.svg
+description: The stand-in photo in the theme's block patterns and converted pages. Staff replace it with a real photo; until they do, the site draws one of its own shapes in its place.
+covers:
+  - careers-industry/assets/patterns/placeholder.svg
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+A <Term k="block-pattern">block pattern</Term> is a ready-made group of <Term k="block">blocks</Term> that staff can drop into a page in the <Term k="block-editor">block editor</Term>, like a photo strip or a hero with a photo behind its heading. A pattern can't know which photos staff will want, so it needs a stand-in. This <Term k="file">file</Term> is that stand-in: a simple picture that says "a photo goes here" until staff choose a real one.
+
+It is not in the <Term k="theme">theme</Term>'s [`patterns/`](/codebase/careers-industry/patterns/) <Term k="folder">folder</Term>, which holds the patterns themselves, but in `assets/patterns/`, beside the theme's other pictures.
+
+## What is in it
+
+<Code file="careers-industry/assets/patterns/placeholder.svg" />
+
+It is an <Term k="svg">SVG</Term>, a picture written as text, 1200 by 800 points (a 3:2 shape like most photos). It has three shapes: a pale paper-colored background, an orange drop in the middle, and a navy band along the bottom. Its colors are written into the file, so they stay the same in dark mode. `aria-label="Placeholder image"` is the name a <Term k="screen-reader">screen reader</Term> would read for it.
+
+## Where it fits
+
+Every place that uses it asks for its address with <Term k="wordpress">WordPress</Term>'s `get_theme_file_uri( 'assets/patterns/placeholder.svg' )`, so the address is right on any site.
+
+- **The theme's block patterns** in `careers-industry/patterns/`: Photo strip, Recap, Photo and figures, Wide image, Image and text, Photo hero and the whole page "Illinois Design Expo". [`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/), which writes those patterns, holds the address once, as `IMG`.
+- **Converted pages.** When staff convert a page made of the theme's sections into blocks, the drawings on it become image blocks with this placeholder. [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/) makes them: [`ci_b_img`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_b_img) for one picture, [`ci_b_gallery`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_b_gallery) for a gallery, and [`ci_b_cover`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_b_cover) for a photo behind a heading.
+
+A visitor would rarely see the placeholder itself, because the site swaps it for a drawing:
+
+<Flow title="A pattern's photo before staff replace it">
+  <Stage label="Save" who="wordpress">Staff add the Photo strip pattern and publish the page without changing its photos. Each image block still points at `placeholder.svg`.</Stage>
+  <Stage label="Find" who="browser">On the page, [`setupMotion`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion) in `site.js` finds every image in an image block whose address contains `/assets/patterns/placeholder.svg`.</Stage>
+  <Stage label="Draw" who="browser">Before each one it adds a drawing made of the site's colored shapes, one of three in turn, with the image's description as its name for screen readers. It hides the placeholder.</Stage>
+</Flow>
+
+The swap only reaches image blocks. The Photo hero uses a cover block, whose photo is a background, so the placeholder shows there, under the hero's navy veil.
+
+## If you changed this
+
+- **The picture** changes every pattern and converted page that still has it, including those already saved, because they point at this file rather than holding a copy. In image blocks the site hides it anyway, so the change mostly shows in the editor and behind a Photo hero.
+- **The file renamed or moved**: every pattern, `tools/patterns.py`, `convert-drawn.php`, and the address `site.js` looks for would all need the new name. Pages already saved would keep pointing at the old address and show a broken picture.
+- The end-to-end test [`15-convert.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) checks that a converted Partners page holds the placeholder's address, and [`12-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) checks that every one of the theme's patterns is valid in the editor.

@@ -1,0 +1,80 @@
+{
+ "ci_conv_rows": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_conv_e",
+   "careers-industry/inc/convert.php#ci_conv_h",
+   "careers-industry/inc/convert.php#ci_b_list"
+  ],
+  "assumes": [
+   "PURE. Each row is `[ title, text ]`: the title is escaped as text, the text cleaned as HTML."
+  ]
+ },
+ "ci_conv_paras": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_p",
+   "careers-industry/inc/convert.php#ci_conv_h"
+  ],
+  "assumes": [
+   "PURE. With any `<p>…</p>` in the wording, only their insides are kept; without, the whole wording is one paragraph."
+  ]
+ },
+ "ci_conv_btns": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_btn",
+   "careers-industry/inc/convert.php#ci_b_btns"
+  ],
+  "assumes": [
+   "PURE. Each button is `[ label HTML, url, style?, opts? ]`; empty ones are dropped."
+  ]
+ },
+ "ci_conv_tiles": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_conv_inquire",
+   "careers-industry/inc/convert.php#ci_conv_url",
+   "careers-industry/inc/convert.php#ci_b_group",
+   "careers-industry/inc/convert.php#ci_b_pc",
+   "careers-industry/inc/convert.php#ci_b_h",
+   "careers-industry/inc/convert.php#ci_conv_e",
+   "careers-industry/inc/convert.php#ci_conv_h",
+   "careers-industry/inc/convert.php#ci_b_cls"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "page addresses, through `ci_conv_inquire` and `ci_conv_url`"
+   }
+  ],
+  "assumes": [
+   "A tile with `action` links to the Contact page with `interest` (or the `action` itself) as the topic; any other to its `href`, or `#contact`.",
+   "`k` and `go` are escaped as text; `t` and `d` cleaned as HTML."
+  ]
+ },
+ "ci_conv_generators_list": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_conv_head",
+   "careers-industry/inc/convert.php#ci_conv_e",
+   "careers-industry/inc/convert.php#ci_conv_h",
+   "careers-industry/inc/convert.php#ci_b_split",
+   "careers-industry/inc/convert.php#ci_b_group",
+   "careers-industry/inc/convert.php#ci_b_p",
+   "careers-industry/inc/convert.php#ci_b_h",
+   "careers-industry/inc/convert.php#ci_b_list",
+   "careers-industry/inc/convert.php#ci_b_details",
+   "careers-industry/inc/convert.php#ci_b_cols",
+   "careers-industry/inc/convert.php#ci_conv_url",
+   "careers-industry/inc/convert.php#ci_conv_inquire",
+   "ci_conv_rows",
+   "ci_conv_paras",
+   "ci_conv_btns",
+   "ci_conv_tiles",
+   "careers-industry/inc/convert-features.php#ci_conv_feature_generators",
+   "careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators"
+  ],
+  "assumes": [
+   "Most calls listed are made by the generators it returns, when they run; it calls `ci_conv_feature_generators` and `ci_conv_drawn_generators` itself.",
+   "`array_merge` lets a later list replace a key: the drawn `exhibitions.expect` and `reviews.expect` replace this file's, so their `null` branch never runs.",
+   "Each generator returns block markup, or `null` to keep the section whole."
+  ]
+ }
+}

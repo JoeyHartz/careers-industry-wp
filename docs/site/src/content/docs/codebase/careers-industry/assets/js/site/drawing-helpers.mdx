@@ -1,0 +1,216 @@
+---
+title: Drawing helpers
+description: The fourth part of site.js. Small builders of HTML that the job board and the section files share - tags, page headings, the heading-and-body layout, the strip of names, partner cards and the drawn pictures.
+source: careers-industry/assets/js/site.js
+sidebar:
+  label: Drawing helpers
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Each of these <Term k="function">functions</Term> hands back a piece of <Term k="html">HTML</Term> as a <Term k="string">string</Term>, ready to be joined into a section. They keep the site's sections looking alike: every page heading comes from [`pageHead`](#fn-window-CI_SITE-pageHead), and most sections lay out their eyebrow, heading and body with [`split`](#fn-window-CI_SITE-split).
+
+## Where it fits
+
+- The section files in `assets/js/sections/` get most of these through `SEC_API` ([Sections and their toolbox](/codebase/careers-industry/assets/js/site/sections/)). [events.js](/codebase/careers-industry/assets/js/sections/events/) uses `pageHead` and `split`; `home.js` uses `marquee` and `countdownDays`; `employers.js` and `community.js` use `partnerCards`.
+- The job board ([`renderJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs)) uses [`tag`](#fn-window-CI_SITE-tag), [`dlText`](#fn-window-CI_SITE-dlText) and [`urgent`](#fn-window-CI_SITE-urgent).
+
+## Before reading this
+
+Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) for [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl), which every builder here uses on text it didn't write itself.
+
+## Functions
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.tag" hash="5d37b04feb">
+<Summary>Draws a role's small program tag: ID, GD, UI/UX or ID+GD.</Summary>
+
+**When it runs.** For each role on the job board, each of the home page's three roles, and the job details drawer.
+
+**What goes in / what comes out.** A program code, `ID`, `GD`, `UX` or `Both`. It hands back a `<span class="tag t-ID">ID</span>`. The visible name comes from `TAGL`, which writes `UX` as `UI/UX` and `Both` as `ID+GD`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.tag">
+  <Step lines="1">The class `t-` and the code gives each program its color in the theme's <Term k="css">CSS</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** The tags on the board, the home page and the drawer change together. The code is one of four the feed's cleaning allows, so it is not escaped.
+
+**Related.** Called by [`renderJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs), [`updateHomeJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-updateHomeJobs) and [`openDrawer`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openDrawer).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.dlText" hash="b4066e2415">
+<Summary>Gives a role's deadline as words: "Apply by Feb 10", or "Rolling" when it has none.</Summary>
+
+**When it runs.** For each role on the job board.
+
+**What goes in / what comes out.** A role. It hands back the text.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.dlText">
+  <Step lines="1">With an apply-by date, [`fmtD`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-fmtD) writes it.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the job board's rows change.
+
+**Related.** Calls [`fmtD`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-fmtD). Called by [`renderJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.urgent" hash="63d43e2b8a">
+<Summary>Says whether a role's apply-by date is two weeks away or less.</Summary>
+
+**When it runs.** For each role on the job board, to color its deadline.
+
+**What goes in / what comes out.** A role. It hands back `true` or `false`. A role with no apply-by date (`daysLeft` is `null`) is never urgent.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.urgent">
+  <Step lines="1">`!= null` is true for any number, including `0`, the last day.</Step>
+</Walkthrough>
+
+**If you changed this.** More or fewer deadlines on the board would be drawn as urgent.
+
+**Related.** Called by [`renderJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.pageHead" hash="f070f940f8">
+<Summary>Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title and the lede.</Summary>
+
+**When it runs.** From the first section of most of the site's own pages, in the section files (`A.pageHead`).
+
+**What goes in / what comes out.** The page's number (like `03`), its audience, its title and its lede. It hands back the HTML. When the page has its own title or lede in `CI.page`, those win: the title always, the lede only on a page not built from blocks. A number made only of digits also starts the page's section numbering.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.pageHead">
+  <Step lines="1">The name and its four <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">A number like `03` becomes `PAGE_NUM`, and the section count goes back to 0, so the next section is numbered 3.1.</Step>
+  <Step lines="3">The page's own title and lede, from WordPress, replace the section's defaults. A page built from blocks keeps the section's lede, which its editors can change in the block.</Step>
+  <Step lines="4-5">The heading. The breadcrumb links Home. The title and audience are escaped with [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc). The number isn't: it comes from the section file's code.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page's heading changes together. The title is escaped, so an editor's `<i>` in a page title would show as text.
+
+**Related.** Calls [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc). Called by the section files through `SEC_API`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.split" hash="b27650ed2e">
+<Summary>Lays out a section as a heading beside its body, or only the body when the section is shown without its heading.</Summary>
+
+**When it runs.** From most sections, in the section files (`A.split`), and from the text section `any.text`.
+
+**What goes in / what comes out.** The section's number or eyebrow, its heading (HTML), its body (HTML) and extra classes. It hands back one of three layouts:
+
+- In a feature (`CORE`, a block that shows only a section's live part): only the body, in `<div class="split ci-core">`.
+- When the section leaves out its heading (`BODY_ONLY` or `CI.bodyOnly`): only the body, with `ci-body-only`, inside the page's width.
+- Otherwise: an `<aside>` with the eyebrow and heading, and the body beside it.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.split">
+  <Step lines="1">The name and its four arguments.</Step>
+  <Step lines="2-3">A feature draws only its live part; its heading and intro are ordinary blocks around it.</Step>
+  <Step lines="4">Body only. `data-reveal` makes it fade in as it scrolls into view ([`setupReveals`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupReveals)).</Step>
+  <Step lines="5">The full layout. The heading isn't escaped: it is wording the section looked up with [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T), which may hold `<i>`.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Nearly every section on the site would change. `BODY_ONLY` is set by [`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection) for a section block set to leave out its heading; `CI.bodyOnly` is set by the block editor's preview (`editor.js`) for the same setting.
+
+**Related.** Called by the section files and the text section.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.marquee" hash="0c3a66af0d">
+<Summary>Draws the strip of partner names that scrolls across the page, or nothing when there are none.</Summary>
+
+**When it runs.** From the home page's names strip and the Pathways page, in `home.js` and `pathways.js`.
+
+**What goes in / what comes out.** A style for the strip, or `''`, and the label read aloud before the names. It hands back the HTML. It reads `PARTNERS`: the strip's names from the site data (`SITE.strip`), or five sample company names when the page has no site data.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.marquee">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No names: nothing.</Step>
+  <Step lines="3">Fewer than four names are repeated three times, so the strip is long enough to fill the screen.</Step>
+  <Step lines="4">The list twice over, each name escaped and followed by a star. The CSS moves the track by half its length and starts again, so the second copy hides the jump.</Step>
+  <Step lines="5">The track is hidden from <Term k="screen-reader">screen readers</Term> (`aria-hidden`), which read the label and the names once instead.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The names strip on the home page and the Pathways page changes together.
+
+**Related.** Calls [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc). Called by `home.js` and `pathways.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.initials" hash="4c5638e14f">
+<Summary>Gives up to two capital initials from a name: "Acme Design Co" gives `AD`.</Summary>
+
+**When it runs.** From [`partnerCards`](#fn-window-CI_SITE-partnerCards), for a partner with no logo, and from `alumni.js` for an alum with no photo.
+
+**What goes in / what comes out.** A name. It hands back the initials, or `''` for no name.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.initials">
+  <Step lines="1">It splits the name at spaces, drops empty pieces, keeps the first two words, takes each word's first letter, and makes them capitals.</Step>
+</Walkthrough>
+
+**If you changed this.** The stand-in logos and photos change. `expo-live.js` has its own copy.
+
+**Related.** Called by [`partnerCards`](#fn-window-CI_SITE-partnerCards) and `alumni.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.partnerCards" hash="9410b94caa">
+<Summary>Draws a grid of partner cards, each with a logo or initials, the name, a short line and, for an employer, the ways it works with the program.</Summary>
+
+**When it runs.** From the Employers and Community pages' partner lists, in `employers.js` and `community.js`.
+
+**What goes in / what comes out.** A list of partners (`name`, `url`, `logo`, `level`, `focus`, `loc`, `summary`, `engaged`) and the kind, `employer` or `community`. It hands back the grid's HTML. A card with a safe address is a link that opens in a new tab; without one, it is a plain box.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.partnerCards">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The grid opens, and for each partner:</Step>
+  <Step lines="3">[`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl) checks its address. With one, the card is an `<a>` that opens in a new tab with `rel="noopener"`, so the new tab can't reach back into this one.</Step>
+  <Step lines="4">The logo, when its address is safe; otherwise the name's [`initials`](#fn-window-CI_SITE-initials).</Step>
+  <Step lines="5">The short line: focus and place for community partners, level and place for employers, joined by `·`.</Step>
+  <Step lines="6">The card: logo, name (with ↗ when it links), the short line, a community partner's summary, and an employer's ways of working with the program. Every piece of text is escaped.</Step>
+  <Step lines="7">The cards are joined and the grid closes.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The partner pages' cards change. Their data is the plugin's [Partner Organization](/domain-words/#partner-organization) list, which staff edit, so keep escaping everything.
+
+**Related.** Calls [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`initials`](#fn-window-CI_SITE-initials). Called by `employers.js` and `community.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.countdownDays" hash="f065a6e586">
+<Summary>Says how far away a date is: "Today", "Tomorrow" or "In 5 days".</Summary>
+
+**When it runs.** From [`nextUp`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-nextUp) and the home page's "This week" tile in `home.js`.
+
+**What goes in / what comes out.** A date, or anything `new Date` can read. It hands back the words. A date in the past counts as "Today".
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.countdownDays">
+  <Step lines="1">It moves the date to its midnight, takes away `today` (this midnight), divides by a day's milliseconds and rounds. `Math.round` absorbs the hour a daylight-time change adds or takes away. `Math.max(0, …)` keeps it from going below 0.</Step>
+</Walkthrough>
+
+**If you changed this.** The "next up" Events and the home page's tile change together.
+
+**Related.** Called by [`nextUp`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-nextUp) and `home.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.art" hash="c7ca00838b">
+<Summary>Draws one of three simple pictures, made of colored shapes, that stand in for a photo.</Summary>
+
+**When it runs.** From the partners, community and Event pages' project galleries in the section files; from [`setupMotion`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion) for an Image block still showing the theme's placeholder image. (The guide editor's `art` in [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-art) draws `guides.js`'s pictures, not this one.)
+
+**What goes in / what comes out.** `0`, `1` or `2`. It hands back a `<div class="art">` with the picture and the words "IMAGE PLACEHOLDER". Any other number throws an error, because `sets[i]` is then missing.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.art">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-6">The three pictures. Each has a background color, two shapes placed with `style`, and the color of its words. The colors are the theme's own (`var(--navy)` and others), so they follow dark mode.</Step>
+  <Step lines="7">The picture, with the words over it.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every placeholder picture on the site changes. `setupMotion` calls it with `i % 3`, so it stays within the three.
+
+**Related.** Called by [`setupMotion`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion), and the section files (`community.js`, `event-pages.js` and `partners.js`).
+</Function>

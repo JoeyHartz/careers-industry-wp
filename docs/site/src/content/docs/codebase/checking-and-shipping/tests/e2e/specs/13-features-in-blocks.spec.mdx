@@ -1,0 +1,135 @@
+---
+title: 13-features-in-blocks.spec.js
+description: The end-to-end tests of the site's sections placed on a page built from blocks. Each one fills its place among the other blocks and works as it does on its own page.
+source: tests/e2e/specs/13-features-in-blocks.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+The site's lively parts, like the job board, the [Event](/domain-words/#event) calendar, the advising booking and the inquiry form, are sections. Each section is a `ci/section` <Term k="block">block</Term>, so staff can place it on any page built from blocks, between their own paragraphs and headings. This <Term k="file">file</Term> holds three <Term k="end-to-end-test">end-to-end tests</Term>. They build such pages and check that each section is drawn in its place and still works: the board fills from the job feed, the forms send, the tabs switch, and nothing on the page throws an error.
+
+## Where it fits
+
+- It borrows `login`, `clearMail`, `waitForMail` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- It asks the test site's <Term k="route">route</Term> `POST /wp-json/ci-e2e/v1/event` for an upcoming Event, made by the test site's <Term k="must-use-plugin">must-use plugin</Term> ([`ci-e2e.php`'s Event routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/)).
+- On the server, a section block on a page built from blocks is drawn by [`ci_section_mount`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_mount) as an empty place marked with the section's name (`data-ci-sec`), inside the page area that [`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area) draws.
+- In the <Term k="browser">browser</Term>, [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount) in `site.js` finds those places, and [`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection) fills each one with its section, drawn by the section's own file in [`assets/js/sections/`](/codebase/careers-industry/assets/js/sections/).
+
+## Before reading this
+
+The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite runs, and the [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`. [Spec 12](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) checks pages built from ordinary blocks.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the helpers. `test.beforeEach` sends `DELETE /wp-json/ci-e2e/v1/limits` before every test, so the forms are never refused for coming too fast. Then come the small <Term k="function">functions</Term> below and three tests.
+
+## The tests
+
+1. **Features fill their places among blocks and work.** It first makes an Event three days ahead, because a new site has none to list. Then it publishes a page holding, in order: a paragraph, the job board (`jobs.board`), another paragraph, the Event calendar (`events.season`, with its heading turned off), the credit questions (`credit.faq`), the advising times and form (`advising.times`, `advising.form`), and the inquiry form (`contact.form`). A visitor's tab opens it, and every page error is collected.
+   - The page area is `main.ci-native` and holds the first paragraph.
+   - The job board says "Live feed" within 15 seconds and lists more than three entries, from the made-up job feed the test site points at.
+   - The Event calendar lists an Event, and its left column (`.split > aside`, where its heading would be) is hidden. That is the block's `h` setting, "Show its heading" turned off in the editor, which `mountSection` reads.
+   - Clicking the second question opens it (it gets the class `open`).
+   - It empties the caught <Term k="email">email</Term>, picks the first open advising time, fills in a name and an address, chooses a topic and sends. A message saying "Request sent" appears.
+   - It notes the inquiry form's number (the text of its first `.eyebrow`) with [`num`](#fn-num), fills in the form and sends it, and waits for the email that names "Ivy Blocks". Then it presses the button to write another inquiry. The form is back, and the number reads the same as before. On this page, though, the number is empty both times, so this check can't fail: see [`num`](#fn-num).
+   - No page errors happened.
+2. **The guides and the home page's scroll sections work among blocks.** It publishes a page with a paragraph, the home page's year-by-year path (`home.path`), the resume and portfolio guides (`resume.guide`, `portfolio.guide`) and the fair (`events.fair`). Both guides draw their steps, and the path draws its years (`#path-list .chapter`). The fair has two tabs, For students and For partners, and clicking the second selects it (`aria-selected="true"`). No page errors happened.
+3. **A page someone makes from sections alone draws them in place, like a page built from blocks.** It publishes one page holding only the credit questions, and one holding a paragraph and then the questions. Both pages' <Term k="html">HTML</Term> has `<main id="view" class="ci-native"` and the section's place, the questions show, and the page's `h1` is its title. The first page is the interesting one. [`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area) hands a page made only of sections to `site.js` to draw whole, but only when it is one of the site's own pages, with a view ([`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view)). A page a person made has no view, so it is drawn like any page built from blocks. The comment in the test says that before 1.28.0 such a page showed the home page's sections.
+
+Every test deletes the pages it made at the end (`finally`), even after a failure. The Event from the first test stays on the site.
+
+## Functions
+
+<Function file="tests/e2e/specs/13-features-in-blocks.spec.js" name="admin" hash="8227d60c88">
+<Summary>Signs the page in as the test Administrator, opens the dashboard, and hands back the header that lets the page's requests change things through WordPress's <Term k="rest-api">REST API</Term>.</Summary>
+
+**When it runs.** At the start of every test in this file.
+
+**What goes in / what comes out.** A Playwright `page`. It hands back an object with one header, `X-WP-Nonce`, holding a REST <Term k="nonce">nonce</Term>.
+
+<Walkthrough file="tests/e2e/specs/13-features-in-blocks.spec.js" name="admin">
+  <Step lines="1">The name and its <Term k="argument">argument</Term>.</Step>
+  <Step lines="2">Signs in as `admin` with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="3">Opens `/wp-admin/`.</Step>
+  <Step lines="4">Asks [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) for a nonce and hands it back as the `X-WP-Nonce` header.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the header, WordPress would refuse to make or delete the test pages.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). The same as [`admin`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/#fn-admin) in spec 12.
+</Function>
+
+<Function file="tests/e2e/specs/13-features-in-blocks.spec.js" name="sec" hash="20025ab374">
+<Summary>Writes one section block as block text, with the section's name and any other settings given.</Summary>
+
+**When it runs.** In every test, once for each section placed on a test page.
+
+**What goes in / what comes out.** `s`, the section's name like `credit.faq`, and `extra`, optional settings like `{ h: true }`. It hands back a self-closing block like `<!-- wp:ci/section {"s":"credit.faq"} /-->`.
+
+<Walkthrough file="tests/e2e/specs/13-features-in-blocks.spec.js" name="sec">
+  <Step lines="1">`Object.assign` puts `s` and the extra settings into one object, `JSON.stringify` writes it as <Term k="json">JSON</Term>, and the block comment is built around it.</Step>
+</Walkthrough>
+
+**If you changed this.** The text must be what WordPress saves for a `ci/section` block. A different shape would not be read as that block, and the page would show none of the sections.
+
+**Related.** The block is registered in [`sections.php`](/codebase/careers-industry/inc/sections/), and drawn on the server by [`ci_section_mount`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_mount).
+</Function>
+
+<Function file="tests/e2e/specs/13-features-in-blocks.spec.js" name="para" hash="ad73c93e71">
+<Summary>Writes one paragraph block holding the text given.</Summary>
+
+**When it runs.** In every test, for the paragraphs placed between the sections.
+
+**What goes in / what comes out.** `t`, the paragraph's text. It hands back the block as text, over three lines.
+
+<Walkthrough file="tests/e2e/specs/13-features-in-blocks.spec.js" name="para">
+  <Step lines="1">Puts the text in a `<p>` between WordPress's opening and closing paragraph comments, with `\n`, a line break, between the parts.</Step>
+</Walkthrough>
+
+**If you changed this.** The paragraphs prove the sections sit among ordinary blocks. Without them, the first two tests would be pages of sections alone, which the third test covers.
+
+**Related.** [`sec`](#fn-sec).
+</Function>
+
+<Function file="tests/e2e/specs/13-features-in-blocks.spec.js" name="makePage" hash="6087886021">
+<Summary>Publishes a page made of the blocks given, and hands back what WordPress answers about it.</Summary>
+
+**When it runs.** Once in each of the first two tests, and twice in the third.
+
+**What goes in / what comes out.** A Playwright `page`, `h`, the header from [`admin`](#fn-admin), and `parts`, a list of blocks as text. It hands back the new page as WordPress describes it, with its `id`, `link` and `title`.
+
+<Walkthrough file="tests/e2e/specs/13-features-in-blocks.spec.js" name="makePage">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2">Sends `POST /wp-json/wp/v2/pages` with a title like "Features 1780000000000", `status: 'publish'`, and the parts joined with a blank line between each.</Step>
+  <Step lines="3">WordPress must answer `201`, "created".</Step>
+  <Step lines="4">Hands back the answer read as JSON.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A page that wasn't published could not be opened by the visitor's tab, which isn't signed in.
+
+**Related.** The page is drawn by [`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area).
+</Function>
+
+<Function file="tests/e2e/specs/13-features-in-blocks.spec.js" name="num" hash="c565c2d1b3">
+<Summary>Reads the inquiry form's number: the text of the first small label (`.eyebrow`) in the `contact.form` section.</Summary>
+
+**When it runs.** Twice in the first test: before the form is sent, and after it is drawn again.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the label's text. On the page this test makes, that text is empty, for the reason below.
+
+<Walkthrough file="tests/e2e/specs/13-features-in-blocks.spec.js" name="num">
+  <Step lines="1">Finds the first `.eyebrow` inside `[data-ci-sec="contact.form"]` in the visitor's tab `v`, and reads its text.</Step>
+</Walkthrough>
+
+**If you changed this.** It is meant to check that a section drawn again keeps its number. A section's number comes from [`SN`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-SN) in `site.js`, which numbers sections only on the site's own numbered pages (Jobs is `01`, Contact is `09`, and so on). This test's page is one a person made, so it has no view, and its section block carries no kept number of its own (`num`, which only converted pages have). So `SN` gives an empty number, and `num` reads an empty label before and after. The comparison is always equal. To make the check real, the test would place the form on a page with a number, or check that the label isn't empty.
+
+**Related.** [`SN`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-SN) gives the numbers.
+</Function>

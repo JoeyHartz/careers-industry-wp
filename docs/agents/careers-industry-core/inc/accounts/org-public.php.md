@@ -175,6 +175,7 @@ Gathers everything the public pages and the Member's form know about one organiz
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_ways_all`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_front`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields`
+  - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
 - Reads:
   - post-meta `cic_org_site`
   - post-meta `cic_org_loc`
@@ -283,7 +284,8 @@ Builds what the public pages show: the Listed employers and the Listed community
   - `careers-industry-core/inc/accounts/orgs.php#cic_orgs_all`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_details`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_compare`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/site-data.php#cic_site_data`
 - Reads:
   - post `ci_org`: every one, through `cic_orgs_all`; only `publish` ones are used
   - post-meta `cic_org_listed, cic_org_strip and the other details`: through `cic_org_details`
@@ -366,6 +368,7 @@ Lists the waiting requests to be Listed one person made, on any organization, wi
 
 - Called by:
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_req_drop`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - table `wp_postmeta`: every row with `meta_key` `cic_org_list_req`, unserialized and filtered by `by`, whatever the post's type or status
 
@@ -382,6 +385,7 @@ Removes the waiting requests to be Listed one person made: all of them, or only 
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
   - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_remove_member`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Writes:
   - post-meta `cic_org_list_req`: deleted on each organization with a request by this account, or only on `$oid`
 - Assumes:
@@ -416,6 +420,7 @@ Gives the address of the public page an organization is Listed on: Community for
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_get`
 - Called by:
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide`
+  - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
 - Reads:
   - post-meta `cic_type`: through `cic_org_get`
 - Assumes:

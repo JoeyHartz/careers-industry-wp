@@ -1,0 +1,227 @@
+{
+ "cic_jobs_opts": {
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_jobs",
+    "note": "each missing key filled from `CIC_JOBS_DEFAULTS`"
+   }
+  ],
+  "assumes": [
+   "Hands back `repo`, `branch`, `path` and `cache` (minutes); a saved option is not checked again here, only by the setting's sanitize callback when it is saved."
+  ]
+ },
+ "cic_jobs_feed_url": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "sanitize_option_cic_jobs",
+    "note": "the `register_setting` sanitize callback at `admin_init` calls it with the cleaned settings, to delete that address's saved copy"
+   }
+  ],
+  "calls": [
+   "cic_jobs_opts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_jobs",
+    "note": "through `cic_jobs_opts`, only when no settings are passed"
+   }
+  ],
+  "assumes": [
+   "PURE when settings are passed.",
+   "A `raw.githubusercontent.com` link, any link ending in `.json` (with or without a query) and anything unrecognized are used as typed; a `github.com/…/blob/…` link becomes its raw address; a plain `github.com/owner/repo` link is joined with `branch` (default `main`) and `path` (default `postings.json`)."
+  ]
+ },
+ "cic_jobs_key": {
+  "calls": [
+   "cic_jobs_feed_url",
+   "cic_jobs_opts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_jobs",
+    "note": "through `cic_jobs_opts`"
+   }
+  ],
+  "assumes": [
+   "Each feed address has its own transient name, so changing the address never serves the old feed's copy."
+  ]
+ },
+ "cic_jobs_fresh": {
+  "triggers": [
+   {
+    "kind": "cron",
+    "name": "cic_cron_feeds",
+    "note": "every 10 minutes, from the closure in `careers-industry-core.php`, which fetches with `cic_jobs_fetch( true )` when this is false"
+   }
+  ],
+  "calls": [
+   "cic_jobs_key"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_jobs_<md5 of the feed address>"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_jobs_fail"
+   }
+  ],
+  "assumes": [
+   "True only while the copy's transient exists and no failure is recorded; after a failed fetch that fell back to the last good copy, the 5-minute copy also counts as fresh."
+  ]
+ },
+ "cic_jobs_fetch": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/jobs",
+    "note": "public; the closure merges approved submitted jobs (`cic_jobsub_public`) before the feed's postings, answers 502 with `{error}` only when the feed failed and there are none, and sends `Cache-Control: public, max-age=300`"
+   },
+   {
+    "kind": "cron",
+    "name": "cic_jobs_refresh",
+    "note": "a single event this function schedules; the closure calls it with `$force = true`"
+   },
+   {
+    "kind": "cron",
+    "name": "cic_cron_feeds",
+    "note": "from the closure in `careers-industry-core.php`, with `$force = true`, when `cic_jobs_fresh()` is false"
+   },
+   {
+    "kind": "admin",
+    "name": "Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)",
+    "note": "`manage_options` and the `cic_jobs_refresh` nonce; forced; the result is flashed with `cic_flash` and `cic_flash_back`"
+   },
+   {
+    "kind": "cli",
+    "name": "tests/e2e/setup.sh",
+    "note": "`wp eval 'cic_jobs_fetch( true ); …'`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/01-public.spec.js",
+    "note": "through `GET /wp-json/ci/v1/jobs`"
+   }
+  ],
+  "calls": [
+   "cic_jobs_opts",
+   "cic_jobs_feed_url",
+   "cic_jobs_key",
+   "careers-industry-core/inc/helpers.php#cic_feed_copy",
+   "careers-industry-core/inc/helpers.php#cic_http_get"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_jobs_<md5 of the feed address>",
+    "note": "skipped when `$force`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs_stale",
+    "note": "the last good copy `{key, time, data}`, used through `cic_feed_copy` while under `CIC_JOBS_STALE_MAX` (one day) old and for the same key"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_jobs_fail",
+    "note": "skipped when `$force`"
+   },
+   {
+    "kind": "option",
+    "name": "cron",
+    "note": "`wp_next_scheduled( 'cic_jobs_refresh' )`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs",
+    "note": "through `cic_jobs_opts`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_jobs_<md5 of the feed address>",
+    "note": "the list for `cache` minutes (at least 1) on success; the last good copy for 5 minutes after a failure; deleted after a failure with no usable copy"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_jobs_fail",
+    "note": "the error message for 5 minutes when a fetch fails with no usable copy; deleted on success"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs_stale",
+    "note": "`{key, time, data}` on success, not autoloaded"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs_last_ok",
+    "note": "the time of the success, not autoloaded"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs_last_error",
+    "note": "`{time, msg}` on failure, not autoloaded; deleted on success"
+   },
+   {
+    "kind": "option",
+    "name": "cron",
+    "note": "a single `cic_jobs_refresh` event for now, when an old copy is handed out and none is waiting"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET <feed address>",
+    "note": "through `cic_http_get`, `Accept: application/json`, 12-second timeout; only when no copy can be used, or when forced"
+   }
+  ],
+  "assumes": [
+   "Hands back an array of postings or a `WP_Error` (`cic_jobs_http` or `cic_jobs_json`).",
+   "Any JSON array is accepted, including an empty list or an object: only its array-valued items are kept, renumbered from 0."
+  ]
+ },
+ "cic_jobs_settings_page": {
+  "calls": [
+   "cic_jobs_opts",
+   "cic_jobs_feed_url",
+   "cic_jobs_fetch",
+   "careers-industry-core/inc/helpers.php#cic_status_line"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_jobs"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs_last_error"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs_last_ok"
+   },
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`manage_options`, through `current_user_can`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "the Job Board settings form (posts to `options.php` with `settings_fields( 'cic_jobs' )`), the feed being read and its status, and a separate Refresh feed now form with the `cic_jobs_refresh` nonce"
+   }
+  ],
+  "assumes": [
+   "Prints nothing for anyone without `manage_options`.",
+   "Calls `cic_jobs_fetch()` unforced, so it can wait up to 12 seconds on the feed when no copy is saved."
+  ]
+ }
+}

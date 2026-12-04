@@ -1,0 +1,70 @@
+---
+title: The fonts folder
+description: The site's two fonts, Fraunces for headings and Inter Tight for text, as four trimmed variable font files, with their open font licenses, and how the theme loads them.
+covers:
+  - careers-industry/assets/fonts/*.woff2
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+The `careers-industry/assets/fonts/` <Term k="folder">folder</Term> holds the site's two fonts. The <Term k="theme">theme</Term> sends them to every visitor's <Term k="browser">browser</Term> itself, as <Term k="web-font">web fonts</Term>, rather than asking another site like Google Fonts for them. So the site looks the same everywhere, and a visitor's browser doesn't have to ask another company's site for the fonts.
+
+## The files
+
+| File | What it is |
+|---|---|
+| `Fraunces-Variable.woff2` | Fraunces, upright. The serif font of the site's headings and big numbers. |
+| `Fraunces-Italic-Variable.woff2` | Fraunces, italic, like the orange italic words in the home page's heading. |
+| `InterTight-Variable.woff2` | Inter Tight, upright. The sans-serif font of all other text. |
+| `InterTight-Italic-Variable.woff2` | Inter Tight, italic. |
+| [`Fraunces-OFL.txt`](/codebase/careers-industry/assets/fonts/fraunces-ofl/) | Fraunces' license. |
+| [`InterTight-OFL.txt`](/codebase/careers-industry/assets/fonts/intertight-ofl/) | Inter Tight's license. |
+
+The four font <Term k="file">files</Term> are not text, so this site can't show what's inside them. What matters about them:
+
+- **They are <Term k="variable-font">variable fonts</Term>.** An ordinary font file holds one weight, so a site with light, regular and bold text needs a file for each. A variable font holds a range in one file, and the browser draws any weight in it. Fraunces keeps every weight from 100 to 900, and its optical size, which draws big headings with finer details than small text. Inter Tight keeps the weights 400 to 800, the ones the site used when it loaded Inter Tight from Google Fonts.
+- **They are trimmed.** Each keeps only the Latin letters (with their accented forms), punctuation, and a few symbols the site uses, like arrows, the euro sign and check marks. A word in another alphabet would be drawn in a fallback font instead.
+- **They are WOFF2**, a compressed format made for the web. The comment in `fonts.css` says they are about a quarter of the size of the original files.
+
+## How the theme loads them
+
+<Flow title="How a heading gets Fraunces">
+  <Stage label="Name" who="theme">The <Term k="design-token">design tokens</Term> in [`tokens.css`](/codebase/careers-industry/assets/css/tokens/) name the fonts: `--font-display` asks for Fraunces, then Georgia, then any serif, and `--font-sans` for Inter Tight, then Helvetica Neue or Arial. The site's stylesheets use these tokens.</Stage>
+  <Stage label="Point" who="theme">[`fonts.css`](/codebase/careers-industry/assets/css/fonts/) tells the browser where Fraunces' two files are. For Inter Tight, [`ci_local_inter_css`](/codebase/careers-industry/inc/setup/#fn-ci_local_inter_css) in `inc/setup.php` writes the same kind of rules into the page.</Stage>
+  <Stage label="Hurry" who="theme">`setup.php` also puts `<link rel="preload">` lines in the page's head for the upright Fraunces and Inter Tight files (and italic Fraunces on the home page), so the browser starts downloading them before it has read the styles.</Stage>
+  <Stage label="Draw" who="browser">If the file hasn't arrived when the heading is drawn, the browser draws it in Georgia first, then swaps in Fraunces once the file is there.</Stage>
+</Flow>
+
+- [`theme.json`](/codebase/careers-industry/theme/) names both fonts in the <Term k="block-editor">block editor</Term>'s font list, pointing at the same two tokens. It doesn't load the files.
+- [`ci_has_local_inter`](/codebase/careers-industry/inc/setup/#fn-ci_has_local_inter) checks that the upright Inter Tight file is in this folder. If it weren't, the theme would load Inter Tight from Google Fonts instead. It is here, so it never does.
+- The block editor's canvas gets `fonts.css`, so it has Fraunces, from `setup.php` and from [`inc/sections.php`](/codebase/careers-industry/inc/sections/). Nothing gives the canvas Inter Tight's rules, though: `sections.php` hands them only to the resume layout window, which draws its previews outside the canvas. So the canvas shows text in the next font in `--font-sans`, Helvetica Neue or Arial, unless the computer has Inter Tight installed.
+- This site you are reading copies the four files when it is built (`docs/site/scripts/copy-brand.mjs`), so its headings are in Fraunces too.
+
+## Where the files come from
+
+The original fonts are bigger `.ttf` files, kept in `tools/fonts/src`, outside the theme, so the theme's release <Term k="zip">zip</Term> doesn't carry them. [`tools/fonts/build.py`](/codebase/checking-and-shipping/tools/fonts/build/), a Python program, makes this folder's four `.woff2` files from them: it fixes the axes the site doesn't use, keeps the weights above, trims the letters, and compresses the result. Run it as `python3 tools/fonts/build.py` from the top of the <Term k="repository">repository</Term>, after installing its helper, `fonttools`. The developer notes (`docs/developing.md`, "Fonts") say the same.
+
+## The licenses, in plain words
+
+Both fonts are free to use under the SIL Open Font License, version 1.1 (the OFL). Each license file starts with a line naming who holds the font's copyright, followed by the license itself, word for word the same in both. In plain words, it says:
+
+- **You may** use the font, study it, change it, and give it to others, with your own work or on its own, even inside something you sell.
+- **You may not** sell the font by itself.
+- **Every copy** you hand on, changed or not, must carry the copyright line and the license, and stay under this license. The theme does this by keeping each license file in this folder, beside its font, so it goes into every release.
+- **A changed font** may not use a name the authors reserved, without their permission. Neither file's first line reserves a name, so the trimmed files here keep the names Fraunces and Inter Tight.
+- **Pages made with the font**, like this site, are not bound by the license.
+- **No promise**: the font comes as it is, and its authors aren't responsible for any harm from using it.
+
+This is a summary for reading the code, not legal advice. The license files are the real terms.
+
+## If you changed this
+
+- **A new or updated font**: put its `.ttf` in `tools/fonts/src`, update `build.py`, run it, and keep the license file beside the `.woff2`. Then check `fonts.css`, `ci_local_inter_css` and the preload lines in `setup.php`, which name the files and their weight ranges.
+- **A file renamed or removed**: `fonts.css`, `setup.php` and this site's `copy-brand.mjs` all name the files, and this site's build stops when `copy-brand.mjs` can't find one. Taking away the upright Inter Tight file would make the theme load Inter Tight from Google Fonts.
+- **A letter outside the trimmed set**, such as one from another alphabet, shows in the fallback font. To add it, add its range to `UNI` in `build.py` and build the files again.
+- A browser keeps a font for a while after downloading it, so a changed file may take a visit or two to show.

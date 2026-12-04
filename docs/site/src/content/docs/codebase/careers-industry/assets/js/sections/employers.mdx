@@ -1,0 +1,55 @@
+---
+title: employers.js
+description: The Employers page's five sections, drawn in the browser. Ways to hire, the programs employers meet, the employers the program works with, and annual partnership.
+source: careers-industry/assets/js/sections/employers.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this file is for
+
+The Employers page shows companies how to recruit the School of Art & Design's designers. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its five sections: the page heading, ways to hire, who you'll meet, the employers the program works with, and "Go further".
+
+Every piece of wording here is a default. Staff can change each one, and the section shows their version instead. Buttons with an interest open the Contact page's <Term k="form">form</Term> with that interest already chosen.
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks them from the list `CI_SECTION_FILES`, where `employers` is this file and the Employers page. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before `site.js`.
+- The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
+- Two lists come from the plugin, and `sections.php` lets this page's `CI.site` hold only them: `employers` and `pathways`. `employers` is every [Listed](/domain-words/#listed) employer [Partner Organization](/domain-words/#partner-organization), gathered by [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists); `site.js` gives it to this file as `A.EMPLOYERS`. `pathways` becomes [`A.OUTCOMES`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-OUTCOMES): one entry for each major that has Pathways or industries, or two built-in examples (Graphic Design and Industrial Design) when no major has a Pathway yet.
+- The Community page, [`community.js`](/codebase/careers-industry/assets/js/sections/community/), has the same shape for community partners.
+- Staff can turn the page into ordinary <Term k="block">blocks</Term> on Appearance › Convert pages. The theme's [`inc/convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) then writes blocks for Ways to hire and Go further from the same wording.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it is a section file with a function of its own to walk through. The tour [Partners](/learn/05-features/07-partners/) explains Partner Organizations and how one becomes Listed.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps eight helpers from `A` under short names (`SECTION`, `T`, `TD`, `esc`, `pageHead`, `partnerCards`, `split` and `waysGrid`). `T` gives a piece of wording, staff's version when they changed it and the default otherwise, and `TD` does the same for a table. `split` lays out a section with its eyebrow and heading pinned beside its body.
+
+Then it registers five sections with `SECTION`. Each drawing function inside is anonymous, so none has a name of its own to explain here:
+
+- **`employers.head`, Page heading.** The eyebrow "Partners — For employers" (a group name, which staff can change, stands where student pages have a number), the title "Employers", and the intro.
+- **`employers.hire`, Ways to hire.** Four tiles drawn by [`waysGrid`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-waysGrid), from a table staff can change through `TD`:
+  - Share a role. It has an `action`, so it is a button that opens the Contact form with "Recruiting" chosen.
+  - Spring career fair, which links to `#events`.
+  - Illinois Design Expo, which links to `#expo`.
+  - Sponsor a studio, which links to `#partners/studios`.
+
+  Each tile has a small label (`k`, like "Any time"), a headline (`t`), text (`d`), the link's words (`go`) and an optional color (`tone`, `hot` or `dark`). The third thing given to `TD`, an object of names for those parts, is not used here: [`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/) copies it, and the block editor's side panel shows the names. The fair's date and the Expo's season are words in the default wording, not read from the [Event](/domain-words/#event) or the [Expo](/domain-words/#expo).
+- **`employers.meet`, Who you'll meet.** A card for each of `A.OUTCOMES`: the degree (like BFA) as the eyebrow, the major's name, and its usual roles joined by " · ". With the plugin, a major's roles are its description, split at each "·". Under the cards, a note with a link to the Pathways page.
+- **`employers.partners`, Partner logos.** When there is at least one Listed employer, "Who we work with" and a card for each, drawn by [`partnerCards`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-partnerCards) with the kind `employer`: a logo or initials, the name, its [Partnership level](/domain-words/#partnership-level) and place, and the ways it has worked with the program. A card with a website links to it. With none, the section is left out.
+- **`employers.further`, Go further.** A short paragraph about annual partnership, a link to the Partnership levels (`#partners/levels`), and a Talk to Industry Relations button with `data-action="inquire"` and `data-interest="Recruiting"`.
+
+The text in `employers.meet` goes through `esc`, which <Term k="escape">escapes</Term> it: it comes from the plugin, where staff typed it.
+
+## If you changed this
+
+The Employers page would show your change, for any wording staff haven't changed. A change to how the cards look in `partnerCards` or `waysGrid` means changing `site.js`, and it reaches the Community page too, which draws its cards and tiles with the same helpers. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date. The converter on Appearance › Convert pages reads its defaults from that copy.
+
+Staff can place Who you'll meet and Partner logos on a page built from blocks as features (Program cards and Employer logos, in `inc/convert-features.php`). There `split` draws only the section's body, without its eyebrow and heading, which are ordinary blocks around it.
+
+## Functions
+
+This file has no named functions: each section's drawing function is anonymous, and is explained in the list above.

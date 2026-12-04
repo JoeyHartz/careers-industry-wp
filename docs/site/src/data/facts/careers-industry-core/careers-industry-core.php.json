@@ -1,0 +1,60 @@
+{
+ "cic_activate": {
+  "triggers": [
+   { "kind": "hook", "name": "activate_careers-industry-core/careers-industry-core.php", "note": "`register_activation_hook`: staff press Activate on the Plugins screen, or `wp plugin activate careers-industry-core` (as `tests/e2e/setup.sh` does). Never on a one-click update." }
+  ],
+  "calls": [
+   "careers-industry-core/inc/collections.php#cic_register_collections",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_install_tables",
+   "careers-industry-core/inc/seed.php#cic_seed_all",
+   "cic_schedule_cron",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_install_tables",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_install_roles",
+   "careers-industry-core/inc/accounts/policies.php#cic_policy_pages_install",
+   "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
+   "careers-industry-core/inc/advising.php#cic_adv_fetch",
+   "careers-industry-core/inc/events/store.php#cic_events_v2_clear",
+   "careers-industry-core/inc/events/store.php#cic_events_v3_reslug"
+  ],
+  "reads": [
+   { "kind": "option", "name": "cic_seeded", "note": "read first, before seeding: no value means a site the plugin has never been activated on" }
+  ],
+  "writes": [
+   { "kind": "option", "name": "cic_adv_v", "note": "`'2'`, autoloaded, only on a never-seeded site, so advising.php's one-time copy of the first adviser's settings never runs there" },
+   { "kind": "option", "name": "rewrite_rules", "note": "rebuilt by `flush_rewrite_rules`, without the plugin's own address rules: they are added at `init`, which ran before the plugin was loaded on this request" },
+   { "kind": "option", "name": "cic_activated_at", "note": "the time, not autoloaded; nothing in the repository reads it" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "the job board feed and the advising calendar", "note": "through `cic_jobs_fetch( true )` and `cic_adv_fetch( true )`, which skip the cached copy (the calendar only when a calendar link is set)" }
+  ],
+  "assumes": [
+   "The accounts tables exist before seeding: `cic_seed_all` makes Partner Organizations through `cic_org_create`, which writes to the activity log.",
+   "Expo tables are not made here: `inc/expo/schema.php` makes them on the first request after the plugin loads."
+  ]
+ },
+ "cic_deactivate": {
+  "triggers": [
+   { "kind": "hook", "name": "deactivate_careers-industry-core/careers-industry-core.php", "note": "`register_deactivation_hook`: Deactivate on the Plugins screen" }
+  ],
+  "writes": [
+   { "kind": "option", "name": "cron", "note": "every scheduled `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_mailq`, `cic_acct_daily`, `cic_expo_daily`, `cic_expo_hourly`, `cic_rev_hourly`, `cic_adv_refresh` and `cic_jobs_refresh` removed (`wp_clear_scheduled_hook`)" }
+  ],
+  "assumes": [
+   "Each task is put back when the plugin runs again: `cic_schedule_cron` at activation and `admin_init`, the others by their own `init` code."
+  ]
+ },
+ "cic_schedule_cron": {
+  "triggers": [
+   { "kind": "hook", "name": "admin_init", "note": "every dashboard page, so a task lost in a move is put back" }
+  ],
+  "reads": [
+   { "kind": "option", "name": "cron", "note": "`wp_next_scheduled` for each of the two hooks" }
+  ],
+  "writes": [
+   { "kind": "option", "name": "cron", "note": "`cic_cron_feeds` every 10 minutes (`cic_10min`), first in 60 seconds; `cic_cron_advising` every 5 minutes (`cic_5min`), first in 90 seconds; each only when not already scheduled" }
+  ],
+  "assumes": [
+   "The `cic_5min` and `cic_10min` schedules exist: this file's `cron_schedules` filter adds them as it loads."
+  ]
+ }
+}

@@ -18,7 +18,7 @@ Before anyone but an Administrator sees a student, they agree to the **student i
 
 ## Where it fits
 
-- The account page's script, `careers-industry/assets/js/account.js`, calls the file's three addresses: one to agree to the terms, one for the list of students, and one for a single student's profile.
+- The account page's script, [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/), calls the file's three addresses: one to agree to the terms, one for the list of students, and one for a single student's profile.
 - The account page learns whether someone has agreed, and gets the terms' text, from `cic_me_data` in `accounts/rest.php`, which asks [`cic_student_terms_ok`](#fn-cic_student_terms_ok) and [`cic_student_terms_html`](#fn-cic_student_terms_html).
 - The [Expo](/domain-words/#expo) shows its attending students with the same rules: [`cic_expo_students_viewer`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students_viewer) asks [`cic_dir_viewer`](#fn-cic_dir_viewer), and [`cic_expo_students`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students) builds its cards with [`cic_dir_card`](#fn-cic_dir_card).
 - Portfolio reviews use the same terms for [Reviewers](/domain-words/#reviewer). [`cic_rev_terms_ok`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_terms_ok) and [`cic_rev_can_view_portfolio`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_can_view_portfolio) in `sessions.php` ask `cic_student_terms_ok`, and a Reviewer without an account reads the same text on their own page, from [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view).
@@ -27,7 +27,7 @@ Before anyone but an Administrator sees a student, they agree to the **student i
 
 ## Before reading this
 
-[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, covers the <Term k="php">PHP</Term> in more depth, starting with [PHP files and functions](/learn/03-php-basics/01-php-files-and-functions/).
 
 Two <Term k="wordpress">WordPress</Term> ideas come up here. Each account has a <Term k="role">role</Term>, like `ci_student` or `ci_faculty`, and each role gives a set of <Term k="capability">capabilities</Term>: named permissions. The capability `cic_directory` is the permission to use the directory. Faculty, partners, alumni and Administrators have it. Students don't. Administrators can switch it off for a whole group, or for one account, under Settings › Permissions (`perms.php`), but can never give it to students.
 
@@ -69,7 +69,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/directory.php" name="cic_student_terms_ok" hash="5e683a1c43">
 <Summary>Says whether an account has agreed to the current version of the student information terms.</Summary>
 
-**When it runs.** Whenever something needs to know. [`cic_dir_viewer`](#fn-cic_dir_viewer) asks it. `cic_me_data` in `accounts/rest.php` asks it for the account page. In `sessions.php`, [`cic_rev_terms_ok`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_terms_ok), [`cic_rev_can_view_portfolio`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_can_view_portfolio) and [`cic_rev_reviewer_sessions`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_reviewer_sessions) ask it about a Reviewer with an account. The end-to-end tests' helper plugin, `tests/e2e/mu-plugins/ci-e2e.php`, asks it after it sets or clears the agreement for a test account.
+**When it runs.** Whenever something needs to know. [`cic_dir_viewer`](#fn-cic_dir_viewer) asks it. `cic_me_data` in `accounts/rest.php` asks it for the account page. In `sessions.php`, [`cic_rev_terms_ok`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_terms_ok), [`cic_rev_can_view_portfolio`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_can_view_portfolio) and [`cic_rev_reviewer_sessions`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_reviewer_sessions) ask it about a Reviewer with an account. The end-to-end tests' helper plugin, [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), asks it after it sets or clears the agreement for a test account.
 
 **What goes in / what comes out.** An account's ID. It hands back `true` or `false`.
 
@@ -142,7 +142,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="49-50">The card goes back.</Step>
 </Walkthrough>
 
-**If you changed this.** You would change what faculty, partners and alumni see about each student, in the directory and on the Expo's list. Whatever you add goes to everyone who may see the student, so check it against what the student agreed to share. The file links in a full profile stop working after 10 minutes. The end-to-end tests in `tests/e2e/specs/38-career-interests.spec.js` read both cards and check that Career Interests appear only when shared.
+**If you changed this.** You would change what faculty, partners and alumni see about each student, in the directory and on the Expo's list. Whatever you add goes to everyone who may see the student, so check it against what the student agreed to share. The file links in a full profile stop working after 10 minutes. The end-to-end tests in [`tests/e2e/specs/38-career-interests.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/38-career-interestsspec/) read both cards and check that Career Interests appear only when shared.
 
 **Related.** Uses [`cic_student_shares`](#fn-cic_student_shares), `cic_profile` and `cic_user_major_label` in `core.php`, `cic_files` and `cic_file_url` in `files.php`, and `cic_career_interests` and `cic_ci_names` in `career-interests.php`. Called by [`cic_expo_students`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students) and this file's two GET addresses.
 </Function>

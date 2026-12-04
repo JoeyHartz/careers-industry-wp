@@ -1,0 +1,49 @@
+{
+ "api": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/25-expo-pages.spec.js", "note": "`test.beforeAll`, and the tests about a package no longer offered, waiting for approval, and an Expo that is over" }
+  ],
+  "calls": ["tests/e2e/helpers.js#restNonce"],
+  "sends": [
+   { "kind": "http", "name": "<method> /wp-json/ci/v1/<path>", "note": "from `page.request`, with `X-WP-Nonce`" }
+  ]
+ },
+ "thumb": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/25-expo-pages.spec.js", "note": "the test \"a partner registers a table through the form and sees it pending\", three times" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci-e2e/v1/expo-thumb?org=Beta%20Co&att=0" }
+  ]
+ },
+ "active": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/25-expo-pages.spec.js", "note": "the test \"a confirmed registration whose package is no longer offered still saves…\": off, then on in `finally`" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "PK", "note": "`PK.table`" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/expo-pkg-active?id=<PK.table>&on=<0|1>" }
+  ]
+ },
+ "pend": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/25-expo-pages.spec.js", "note": "the test \"waiting for approval…\", for `alum2` and `employer5`: on, then off in `finally`" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/pending-account?login=<login>&on=<0|1>" }
+  ]
+ },
+ "end": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/25-expo-pages.spec.js", "note": "the test \"once the Expo is over…\": on, then off in `finally`" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "PK", "note": "`PK.id`" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/expo-end?id=<PK.id>&on=<0|1>" }
+  ]
+ }
+}

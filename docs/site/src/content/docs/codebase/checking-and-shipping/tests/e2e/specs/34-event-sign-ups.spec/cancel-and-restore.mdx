@@ -1,0 +1,349 @@
+---
+title: Cancel and restore
+description: The first part of 34-event-sign-ups.spec.js. The file's shared helpers, then the tests of cancelling an Event (who is emailed, and only once), restoring one nobody was told about, and the guards on the Cancel, Restore and Delete permanently forms.
+source: tests/e2e/specs/34-event-sign-ups.spec.js
+sidebar:
+  label: Cancel and restore
+  order: 1
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/). It opens with the <Term k="function">functions</Term> the whole <Term k="file">file</Term> shares, then the "Cancel and restore" group. Its <Term k="end-to-end-test">end-to-end tests</Term> check that cancelling an [Event](/domain-words/#event) tells the people signed up exactly once, that an Event can be brought back only when nobody was told, and that the three staff forms (Cancel, Restore and Delete permanently) refuse anyone without the right <Term k="nonce">nonce</Term> or the right to manage the site.
+
+## Where it fits
+
+- Cancelling is [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel). It closes every live sign-up (`confirmed` or `waitlist`), records when and how many in the <Term k="post-meta">post meta</Term> `cic_ev_cancelled` and `cic_ev_cancel_mailed`, and queues a "Cancelled:" <Term k="email">email</Term> for each person who still has an account and an address.
+- Restoring is [`cic_event_restore`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_restore). It refuses when anyone was emailed, with the sentence the spec keeps in `P7`.
+- The forms post to `admin-post.php`. Their handlers are in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/): each refuses anything but a POST with 405, checks the form's nonce with `check_admin_referer` (403 when it is wrong), then checks the <Term k="capability">capability</Term> `manage_options` (`wp_die`, which answers 500).
+- The confirmation screen is [`cic_event_cancel_screen`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_cancel_screen), and its sentence comes from [`cic_event_cancel_says`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel_says).
+
+## Before reading this
+
+[About this spec](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/) explains how the tests are built. [The Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/) explains the helper <Term k="route">routes</Term> these helpers call.
+
+## What runs when the file loads
+
+The file loads Playwright's `test` and `expect`, and nine helpers from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/). It then declares the twelve shared helpers below, from [`event`](#fn-event) to [`dayName`](#fn-dayName), and the <Term k="constant">constant</Term> `P7`, between [`titlesIn`](#fn-titlesIn) and [`rowIn`](#fn-rowIn). The group declares no helpers of its own; one test declares four inside itself: [`nonceOf`](#fn-nonceOf), [`target`](#fn-target), [`post`](#fn-post) and [`unchanged`](#fn-unchanged).
+
+## The tests
+
+### Cancel emails everyone who can be emailed, counts every live sign-up, and a second cancel emails nobody
+
+1. It makes an Event five days away and writes three rows: `student` `confirmed`, `user_id` 987654321 on the `waitlist` (no such account: it stands for one deleted since), and `student2` `cancelled` (someone who had already left).
+2. Cancelling answers `{ mailed: 2 }`. The rows are now `closed`, `closed` and `cancelled`: the person who had left is left alone. The count is 2 because it counts every live sign-up, the deleted account's too, the same count the confirmation screen showed.
+3. Only one "Cancelled: …" email goes out, to the `student` account's address, naming the Event. The deleted account gets nothing, since it has no address. The Event is gone from the list's <Term k="rest-api">REST API</Term> answer.
+4. Cancelling again answers "This Event is already Cancelled.", `mailed` stays 2, and nobody is emailed.
+5. Restoring is refused with `P7`, and the Event stays Cancelled.
+
+### A GET to the cancel or restore address changes nothing
+
+Signed in as the Administrator, the test opens the confirmation screen (it says nobody will be emailed) and takes the form's real nonce. A GET to `admin-post.php?action=cic_event_cancel` with that nonce answers 405, and the Event is still listed. It then cancels with the button ("Cancelled. 0 people were emailed."), takes the row's Restore nonce from All events, and sends a GET to restore: 405 again, and the Event stays Cancelled.
+
+The handlers check the method before the nonce, so this test proves the method check. Cancel and Restore can't happen from a link someone is tricked into opening.
+
+### Cancel, Restore and Delete permanently need their own Event's nonce, and staff
+
+It makes three Events: `e`, `other`, and `binned`, which it moves to the Trash, because Delete permanently only works on an Event in the Trash.
+
+1. As the Administrator, each form sent with a nonce made for `other` answers 403.
+2. As `student`, each form sent with a nonce made for the right Event, for the student, answers 500 and says "You can’t cancel Events.", "…restore…" or "…delete…".
+3. After each round, [`unchanged`](#fn-unchanged) checks `e` is still there, not Cancelled and still listed, and `binned` still exists.
+
+### Restoring an Event nobody was told about brings it back to the lists and out of the Cancelled view
+
+It cancels an Event nobody signed up for (`{ mailed: 0 }`). All events › Cancelled lists it. Pressing the row's Restore button shows "Restored: …". Then `cancelled` is false, and `mailed` is `null`, not 0: `cic_event_restore` deletes both post meta, because the lists ask whether `cic_ev_cancelled` exists at all. The Event is back on the public list and in All events › Upcoming, and gone from Cancelled.
+
+## Functions
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="event" hash="6157295f12">
+<Summary>Makes an Event, or changes one, through the test site's `event` route, and fails the test unless the save went through.</Summary>
+
+**When it runs.** In almost every test of the file, to make the Events it needs and to change them as staff would.
+
+**What goes in / what comes out.** `request`, Playwright's way to send <Term k="request">requests</Term> without a browser tab, and `body`, the Event's fields (`title`, `date`, `from`, `to`, `loc`, `type`, `cap` and so on, or `id` to change one). It hands back the route's answer: the Event's `id`, `key`, `url`, `slug`, `thumb` and `error`.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="event">
+  <Step lines="1">An <Term k="async-function">async function</Term> with two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Posts the body to `/wp-json/ci-e2e/v1/event` as <Term k="json">JSON</Term>.</Step>
+  <Step lines="3">Checks the request worked. The answer's text is the message shown if it didn't.</Step>
+  <Step lines="4-5">Reads the answer and checks `error` is empty: the plugin's save refused nothing.</Step>
+  <Step lines="6-7">Hands the answer back.</Step>
+</Walkthrough>
+
+**If you changed this.** A test that expects a refusal can't use it: those tests post to the route themselves ([`save~2`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-save~2) does) and read `error`.
+
+**Related.** The route is on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/#making-and-changing-events). Spec 36 has its own copy, [`event`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/#fn-event).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="signups" hash="38445876d9">
+<Summary>Writes sign-up rows for an Event, or reads them back with whether the Event is Cancelled.</Summary>
+
+**When it runs.** In nearly every test: to seed the people signed up, and afterward to see what happened to them.
+
+**What goes in / what comes out.** `request`, the Event's `id`, and `rows`, a list of `{ login | user_id, status, ts }`. With `rows` it writes them; without, it only reads. Either way it hands back the route's answer: `rows` (each person and status), `all` (with each row's time and `reminded`), `cancelled`, `mailed`, `start`, `series` and `gone`.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="signups">
+  <Step lines="1">The function and its three arguments.</Step>
+  <Step lines="2">With rows, a POST to `/wp-json/ci-e2e/v1/event-signups` carrying the ID and the rows; without, a GET with `?id=`.</Step>
+  <Step lines="3">Checks the request worked.</Step>
+  <Step lines="4-5">Hands back the answer, read as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The rows go straight into the <Term k="table">table</Term>, with no email and none of the plugin's checks. That is the point: a test can seed a scene in one call. See [the route](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/#sign-ups-and-their-lock).
+
+**Related.** Used by [`unchanged`](#fn-unchanged). Spec 36 has its own copy, [`signups`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/#fn-signups).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="cancel" hash="8148923b66">
+<Summary>Cancels an Event the way the confirmation screen's button does, and hands back what the plugin answered.</Summary>
+
+**When it runs.** In the cancel tests of this part, and in tests in other parts that need a Cancelled Event.
+
+**What goes in / what comes out.** `request` and the Event's `id`. It hands back `{ mailed }` (how many were counted as emailed) or `{ error }`.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="cancel">
+  <Step lines="1">Posts `{ id }` to `/wp-json/ci-e2e/v1/event-cancel`, which runs `cic_event_cancel`, and hands back the answer read as JSON. It doesn't check the request worked: the tests compare the whole answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The answer is compared with `toEqual`, so a new key in it would break every test that cancels.
+
+**Related.** The plugin's [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="restore" hash="edda4a03f3">
+<Summary>Restores a Cancelled Event the way its Restore button does.</Summary>
+
+**When it runs.** Once, in the first test, which expects it to be refused.
+
+**What goes in / what comes out.** `request` and the Event's `id`. It hands back `{ ok: true }` or `{ error }`.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="restore">
+  <Step lines="1">Posts `{ id }` to `/wp-json/ci-e2e/v1/event-restore`, which runs `cic_event_restore`, and hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the first test uses it. The test that restores successfully presses the real button instead.
+
+**Related.** The plugin's [`cic_event_restore`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_restore).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="userId" hash="3d4f6dec23">
+<Summary>Looks up a test account's ID by its login.</Summary>
+
+**When it runs.** In the first test, to know which `user_id` each sign-up row should have.
+
+**What goes in / what comes out.** `request` and a `login`. It hands back the ID, a <Term k="number">number</Term> (0 when there is no such account).
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="userId">
+  <Step lines="1">Asks `/wp-json/ci-e2e/v1/user/<login>` and takes `id` from the answer. The function's own argument is also called `login`, which hides the helper of that name inside it; it doesn't need the helper.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else depends on it.
+
+**Related.** The route is on [the mail and privacy routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="sent" hash="1cff192111">
+<Summary>Sends the queued emails now, and hands back every caught email with one exact subject.</Summary>
+
+**When it runs.** Whenever a test wants to know who got "Cancelled: …", "Changed: …" or "You’re in: …".
+
+**What goes in / what comes out.** `request` and `subject`. It hands back a list of emails, each with `to`, `subject` and `message`.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="sent">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2">Runs the background task `cic_acct_mailq`, which sends the queued emails. The plugin queues an Event's emails rather than sending them during the save.</Step>
+  <Step lines="3-4">Reads the caught mail and keeps those whose subject is exactly `subject`.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads everything since the last [`clearMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-clearMail), so the tests clear the mailbox first. A test that wants "nobody was emailed" expects an empty list.
+
+**Related.** Calls [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron) and [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="listed" hash="2b8120176a">
+<Summary>Hands back the sign-up keys of every Event on the public list.</Summary>
+
+**When it runs.** In many tests, to check whether an Event is on the lists (by its `key`).
+
+**What goes in / what comes out.** `request`. It hands back an <Term k="array">array</Term> of keys.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="listed">
+  <Step lines="1">Asks the plugin's own `/wp-json/ci/v1/events`, the answer the Events pages draw from, and keeps each entry's `id`, which is the Event's key.</Step>
+</Walkthrough>
+
+**If you changed this.** The answer is built from a cached copy, the <Term k="transient">transient</Term> `cic_ev_site`. The tests rely on the plugin clearing it on every change; the stale-list test on [Cancelling from the list](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancelling-from-the-list/) puts an old copy back on purpose.
+
+**Related.** The list is built by [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site). Used by [`unchanged`](#fn-unchanged).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="titlesIn" hash="e77aeff574">
+<Summary>Collects the titles in one view of Events › All events that hold a given word, across every page of the view.</Summary>
+
+**When it runs.** In the restore test, to check which views list the Event.
+
+**What goes in / what comes out.** `page` (a signed-in tab), `view` (`upcoming`, `cancelled` and so on) and `tag`, the test's unique word. It hands back the titles found.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="titlesIn">
+  <Step lines="1-2">Opens All events at the view.</Step>
+  <Step lines="3">An empty list for the titles.</Step>
+  <Step lines="4-5">A <Term k="loop">loop</Term> with no end condition of its own. On each page, it takes the rows holding `tag` and adds the bold title in their second cell.</Step>
+  <Step lines="6-8">If there is no Next link, this was the last page, and `break` leaves the loop. Otherwise it clicks Next.</Step>
+  <Step lines="9-11">Hands back the titles.</Step>
+</Walkthrough>
+
+**If you changed this.** The view's other Events, from other tests, may fill several pages, which is why it walks them all.
+
+**Related.** [`rowIn`](#fn-rowIn) walks the pages the same way to find one row. The screen is drawn by [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="rowIn" hash="68023b6b9e">
+<Summary>Finds an Event's row in one view of All events, walking the view's pages until it is there.</Summary>
+
+**When it runs.** Through [`staffSees`](#fn-staffSees), and in the test on [Cancelling from the list](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancelling-from-the-list/).
+
+**What goes in / what comes out.** `page`, `view` and the Event's `title`. It hands back a Playwright locator for the row.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="rowIn">
+  <Step lines="1-2">Opens All events at the view.</Step>
+  <Step lines="3-5">On each page, the row whose bold title holds `title`. If there is one, it is handed back at once.</Step>
+  <Step lines="6-8">Otherwise there must be a Next link (the test fails with "… is in …" if not), and it clicks it.</Step>
+  <Step lines="9-10">The end of the loop and the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It fails the test when the row isn't anywhere in the view, so a caller can trust the row it gets.
+
+**Related.** Used by [`staffSees`](#fn-staffSees). Spec 36's [`rows`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/#fn-rows) is similar but hands back an empty match instead of failing.
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="staffSees" hash="80f03b3af1">
+<Summary>Opens the staff Sign-ups screen for an Event from its row in All events, and hands back the email address of each person it lists.</Summary>
+
+**When it runs.** In the page sign-up test and the move test, to check staff see the person.
+
+**What goes in / what comes out.** `page` (signed in as staff) and the Event's `title`. It hands back the addresses.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="staffSees">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2">Finds the row in the Upcoming view and clicks the link in its fifth cell, the Sign-ups count.</Step>
+  <Step lines="3-4">Waits for a heading with the Event's title and the table of people, `table.cic-people`.</Step>
+  <Step lines="5-6">Reads each person's grey line and keeps the part after its last " · ", the address.</Step>
+</Walkthrough>
+
+**If you changed this.** It depends on the screen's column order and on the address being last in the line.
+
+**Related.** Calls [`rowIn`](#fn-rowIn). The screen is on [the accounts admin Sign-ups page](/codebase/careers-industry-core/inc/accounts/admin/signups/).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="account" hash="4f0c86a2d2">
+<Summary>Opens a student's account page on its Events tab, and hands back each upcoming sign-up's title, time and place as the page shows them.</Summary>
+
+**When it runs.** In the tests that change or cancel an Event, to check the student's account follows.
+
+**What goes in / what comes out.** `page`, signed in as a student. It hands back a list of `{ title, when, loc }`.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="account">
+  <Step lines="1">The function and its argument.</Step>
+  <Step lines="2">Opens `/account/` with a new `?at=` each time, then `#events`. Changing only the part after `#` would not load the page again, so the new number forces a fresh load.</Step>
+  <Step lines="3">Waits for the "Your sign-ups" heading.</Step>
+  <Step lines="4">Keeps the items with a cancel button (`[data-ac=ev-cancel]`), which only upcoming sign-ups have.</Step>
+  <Step lines="5-6">Inside the tab, reads each item's heading, its small line above (the time) and its grey line (the place, or '').</Step>
+</Walkthrough>
+
+**If you changed this.** It reads the theme's markup, so a change to the Events tab's <Term k="html">HTML</Term> must change it too.
+
+**Related.** The tab is drawn by [`account.js`](/codebase/careers-industry/assets/js/account/student-tabs/).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="dayName" hash="abd0f15473">
+<Summary>Writes a date as the sign-up emails and the account word a day, like "Friday, November 27".</Summary>
+
+**When it runs.** In the move test, to find the old and new days in the "Changed" email and the account.
+
+**What goes in / what comes out.** A date as `YYYY-MM-DD`. It hands back the words, as a <Term k="string">string</Term>.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="dayName">
+  <Step lines="1">Makes a date at noon <Term k="time-zone">UTC</Term> on that day and writes it in US English in UTC, so the day can't shift whatever the computer's own time zone is.</Step>
+</Walkthrough>
+
+**If you changed this.** If the plugin worded the day differently, the move test would fail to find it.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="nonceOf" hash="28d95a98e9">
+<Summary>Gets a real nonce for one form and one Event, for whoever is signed in on a tab.</Summary>
+
+**When it runs.** In the guard test, once for each form: first for staff with the ID of `other`, then for the student with the right Event's ID.
+
+**What goes in / what comes out.** `p` (a tab), `act` (`cancel`, `restore` or `delete`) and the Event's `id`. It hands back the nonce.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="nonceOf">
+  <Step lines="1">The helper is made inside the test, with three arguments.</Step>
+  <Step lines="2">Gets the tab's REST nonce, which proves to the REST API who is asking.</Step>
+  <Step lines="3">Asks the test site's `nonce` route for one with the action `cic_event_<act>_<id>`, the name each form's handler checks, and hands back its `nonce`.</Step>
+  <Step lines="4">The end of the helper.</Step>
+</Walkthrough>
+
+**If you changed this.** A nonce belongs to one person and one action, so the test can make a nonce that is valid in every way but the one it wants to test.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). Spec 36 makes the same request inline.
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="target" hash="92dafba906">
+<Summary>Picks which Event a form is sent for: `binned`, the Event in the Trash, for Delete permanently, and `e`, the test's main Event, for Cancel and Restore.</Summary>
+
+**When it runs.** In [`post`](#fn-post), and for the student's nonces.
+
+**What goes in / what comes out.** `act`. It hands back the `binned` Event or `e`.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="target">
+  <Step lines="1">`delete` goes to `binned`, the Event in the Trash, because only an Event in the Trash can be deleted permanently. Anything else goes to `e`.</Step>
+</Walkthrough>
+
+**If you changed this.** Pointing `delete` at `e` would weaken the test: the handler deletes nothing that isn't in the Trash, so a delete that got past the guards would leave `e` as it was, and only the checks on each answer's number (403 or 500) could catch it.
+
+**Related.** Used by [`post`](#fn-post).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="post" hash="0046c02de1">
+<Summary>Sends one of the three staff forms by hand, with a chosen nonce, and hands back the response without following its redirect.</Summary>
+
+**When it runs.** Six times in the guard test.
+
+**What goes in / what comes out.** `p` (a tab), `act` and `nonce`. It hands back the response, whose <Term k="status-code">status code</Term> the test checks.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="post">
+  <Step lines="1">Posts `action`, `id` and `_wpnonce` as a <Term k="form">form</Term> to `/wp-admin/admin-post.php`, with the tab's sign-in. `maxRedirects: 0` keeps the first answer, so a 302 (done) can't hide behind the page it leads to.</Step>
+</Walkthrough>
+
+**If you changed this.** The status codes the test expects (403 for the wrong nonce, 500 for a student) come from the handlers' order: nonce first, then the capability.
+
+**Related.** Calls [`target`](#fn-target).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="unchanged" hash="cc2c8f2cda">
+<Summary>Checks that none of the forms did anything: the Event exists, isn't Cancelled and is listed, and the Event in the Trash still exists.</Summary>
+
+**When it runs.** Twice in the guard test: after the staff round and after the student round.
+
+**What goes in / what comes out.** Nothing; it fails the test if something changed.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="unchanged">
+  <Step lines="1">The helper takes no arguments.</Step>
+  <Step lines="2-4">Reads `e`'s rows: it must not be gone, and must not be Cancelled.</Step>
+  <Step lines="5">It must still be on the public list.</Step>
+  <Step lines="6">The Event in the Trash must not be gone.</Step>
+  <Step lines="7">The end of the helper.</Step>
+</Walkthrough>
+
+**If you changed this.** It can see a cancel or a delete that slipped through. A restore that slipped through would change nothing here, because `e` isn't Cancelled.
+
+**Related.** Calls [`signups`](#fn-signups) and [`listed`](#fn-listed).
+</Function>

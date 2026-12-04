@@ -1,0 +1,82 @@
+---
+title: The inc folder
+description: What each file in careers-industry/inc/ does, and how they work together to draw one page, from the header to the facts the site's script draws with.
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../components/Term.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+The `careers-industry/inc/` <Term k="folder">folder</Term> holds the <Term k="theme">theme</Term>'s <Term k="php">PHP</Term>: everything the theme does on the <Term k="server">server</Term>. It makes the site's pages and knows their addresses, draws the header and footer, adds the styles and scripts each page needs, and hands the site's <Term k="javascript">JavaScript</Term> the facts it draws with. It also gives staff their tools in the editor: the section <Term k="block">blocks</Term>, the block styles and patterns, and the screens that turn a page of sections into ordinary blocks.
+
+Most of what a visitor sees inside a page is drawn in the <Term k="browser">browser</Term> by [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) and the section files in `assets/js/sections/`. The PHP here gets the page ready for them. The facts themselves (jobs, [Events](/domain-words/#event), accounts, the [Expo](/domain-words/#expo)) come from the <Term k="plugin">plugin</Term>. The PHP asks for them, and asks `function_exists` first, so the theme keeps working with the plugin off.
+
+## The files
+
+Each file has one job. The theme's start file, [`functions.php`](/codebase/careers-industry/functions/), loads the PHP files in a fixed order; the table groups them by job instead. The longest, `sections.php`, is explained on a few pages, from an overview page you reach by its link.
+
+| File | Its job |
+|---|---|
+| **Pages and their addresses** | |
+| [`pages.php`](/codebase/careers-industry/inc/pages/) | The list of the site's own pages (each a **view**, like `jobs`), their addresses, which view a page is, and making the pages when the theme is turned on or updated. |
+| [`menus.php`](/codebase/careers-industry/inc/menus/) | The header, footer and Expo menus staff edit in Appearance › Menus, made once from the theme's built-in navigation, and the links read from them. |
+| **What frames every page** | |
+| [`chrome.php`](/codebase/careers-industry/inc/chrome/) | The header's and footer's <Term k="html">HTML</Term>: the logo, the menu panels, the account button and the footer's columns. |
+| [`parts.php`](/codebase/careers-industry/inc/parts/) | The header and footer as template parts staff edit in the Site Editor, their wording and switches, and the job drawer, Quick find and toast printed at the end of every page. |
+| [`setup.php`](/codebase/careers-industry/inc/setup/) | The styles, fonts and scripts each page loads, the facts handed to `site.js` as `window.CI`, light or dark before the first paint, the page's description, and a leaner `<head>`. |
+| [`snippet.php`](/codebase/careers-industry/inc/snippet/) | Each page's Search snippet: the text search results show, which a page needs before it can be published. |
+| **What fills a page** | |
+| [`blocks.php`](/codebase/careers-industry/inc/blocks/) | The theme's own blocks: the header, the footer, and the page's main area, which decides how each kind of page is drawn. |
+| [`sections.php`](/codebase/careers-industry/inc/sections/) | The section blocks the site's own pages are made of, which section scripts a page loads, and their side of the block editor. |
+| [`site-text.php`](/codebase/careers-industry/inc/site-text-php/) | The site's wording: the defaults, cleaning what staff type, and the Site messages screen. The list of every piece of wording is `site-text.json`, made by [`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/). |
+| [`shared-text.php`](/codebase/careers-industry/inc/shared-text/) | Wording one page owns and other pages show, like the partnership options. |
+| [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/) | The portfolio guide's example page layouts: the defaults, staff's saved changes, and their history. `guide-layout.md` describes their format. |
+| [`event-page.php`](/codebase/careers-industry/inc/event-page/) | An Event's own page, drawn from the plugin's facts. |
+| [`pathway-page.php`](/codebase/careers-industry/inc/pathway-page/) | A [Pathway](/domain-words/#pathway)'s or an [Industry](/domain-words/#industry)'s own page, drawn from the plugin's facts. |
+| [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) | The blocks the Expo's pages are made of. |
+| [`snapshot.php`](/codebase/careers-industry/inc/snapshot/) | Page snapshots: the HTML `site.js` drew for a page, saved so the server can print real content before the script runs. |
+| **The block editor's design system** | |
+| [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) | Named styles for WordPress's own blocks, motion options on every block, and the Careers & Industry pattern category. |
+| [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/) | A ready-made pattern for every section, built by the converter. |
+| **Turning sections into ordinary blocks** | |
+| [`convert.php`](/codebase/careers-industry/inc/convert/) | The converter: which sections it can write as ordinary blocks, and how. |
+| [`convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) | The converter's writers for the sections that are only wording and layout. |
+| [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) | The converter's writers for sections with a live part, like a form or a feed, which stays a section block. |
+| [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/) | The converter's writers for the animated and drawn sections. |
+| [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/) | The Appearance › Convert pages screen: preview, convert, and put a page back. |
+| **Updates** | |
+| [`updater.php`](/codebase/careers-industry/inc/updater/) | Updates from the project's GitHub releases. The plugin has the same file; whichever loads first is used. |
+
+## How they work together
+
+Every page passes through most of these files. Choose Next to follow a visit to the Jobs & Internships page.
+
+<Flow title="A visitor opens /jobs/">
+  <Stage label="Start" who="theme">WordPress runs `functions.php`, which loads every file here. Each one defines its <Term k="function">functions</Term> and joins them to WordPress's <Term k="hook">hooks</Term>. Nothing is drawn yet.</Stage>
+  <Stage label="Which page" who="theme">WordPress finds the page for `/jobs/`. [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view) in `pages.php` says it is the view `jobs`, from the list of pages `pages.php` keeps.</Stage>
+  <Stage label="Files" who="theme">At `wp_enqueue_scripts`, `setup.php` adds the styles and the scripts. `sections.php` says which section script the page needs, and [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) gathers the facts: every page's address from `pages.php`, Quick find's list from `menus.php`, and the plugin's site data.</Stage>
+  <Stage label="Head" who="theme">At `wp_head`, `setup.php` prints the light/dark script and the description from the page's Search snippet (`snippet.php` makes sure it has one).</Stage>
+  <Stage label="Frame" who="theme">The template's header and footer blocks are drawn by `chrome.php`, with links from `menus.php` and wording from `parts.php`.</Stage>
+  <Stage label="Main" who="theme">The Page content block is drawn by `blocks.php`. The jobs page is made of sections, so it prints an empty place for the script, or the page's saved snapshot from `snapshot.php`. An Event's page would go to `event-page.php` instead, and a Pathway's to `pathway-page.php`.</Stage>
+  <Stage label="Draw" who="browser">In the browser, `site.js` reads `window.CI` and the page's section blocks, and draws the sections with the wording `site-text.php` and `shared-text.php` supplied.</Stage>
+</Flow>
+
+Three files are used by nearly all the others:
+
+- **`pages.php`**: almost every file asks it for an address ([`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url)) or for the page's view.
+- **`setup.php`**: its small helpers give every stylesheet and script its address ([`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset)), turn titles into plain text ([`ci_plain`](/codebase/careers-industry/inc/setup/#fn-ci_plain)), and read "done once" settings ([`ci_flag`](/codebase/careers-industry/inc/setup/#fn-ci_flag)).
+- **`sections.php`**: it knows which sections exist and which script draws each, so `setup.php`, `blocks.php` and the Convert pages screen ask it.
+
+Two groups work mostly on their own:
+
+- **The converter** (`convert.php`, its three writer files and `convert-admin.php`) runs only when staff press Preview or Convert on Appearance › Convert pages. `section-patterns.php` runs the same writers to make its patterns, and `expo-pages.php` builds the Expo's pages from the converter's small block-writing helpers.
+- **`updater.php`** works only with WordPress's update screens and GitHub.
+
+As in the plugin's folders, the files call each other in both directions, like `pages.php` and `menus.php`. That works because none of them calls another's functions while it is loading. The calls happen later, at the hooks, by which time every file has loaded.
+
+## Before reading the files
+
+Start with [`functions.php`](/codebase/careers-industry/functions/), which shows how the theme starts. Then [`pages.php`](/codebase/careers-industry/inc/pages/), which every other file leans on, and [`setup.php`](/codebase/careers-industry/inc/setup/), which shows what a page loads. [`chrome.php`](/codebase/careers-industry/inc/chrome/) and `blocks.php` come next: between them they draw every page. [What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains themes, plugins and hooks.

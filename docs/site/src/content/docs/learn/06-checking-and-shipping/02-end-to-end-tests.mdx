@@ -1,0 +1,114 @@
+---
+title: End-to-end tests
+description: Say what an end-to-end test is, follow how the test site starts, read a real Playwright test step by step, and explain why the test site's helper plugin must never reach a real site.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+The quick checks in the last lesson test the plugin's own logic, with stand-ins where <Term k="wordpress">WordPress</Term> would be. They can't tell you whether a visitor who fills in a real form gets the right page and the right <Term k="email">email</Term>. The tests in this lesson can: they start a real WordPress and use it as a person does.
+
+## What you'll learn
+
+- Say what an <Term k="end-to-end-test">end-to-end test</Term> is, and what it can catch that a quick check can't.
+- Follow how the test site starts, from one <Term k="command">command</Term> to the first test.
+- Read a real test step by step, and predict when it fails.
+- Explain why the test site's helper <Term k="plugin">plugin</Term> must never ship, and how the suite is split into <Term k="shard">shards</Term>.
+
+## Testing the whole journey
+
+A quick check tests one part on a workbench. An end-to-end test takes the car for a drive. One test passes through the <Term k="theme">theme</Term>'s <Term k="html">HTML</Term> and <Term k="javascript">JavaScript</Term>, the plugin's <Term k="route">routes</Term>, WordPress, the <Term k="database">database</Term> and the email the plugin sends. If any part breaks, the test fails. The price is speed: each test takes seconds, and it needs a whole site running first.
+
+## Playwright drives the browser
+
+The tests are JavaScript, run by <Term k="playwright">Playwright</Term>, a tool that drives a real <Term k="browser">browser</Term>, here Chromium, the open-source core of Google Chrome. Each test file is called a spec, and its name ends in `.spec.js`. [`playwright.config.js`](/codebase/checking-and-shipping/tests/e2e/playwrightconfig/) runs one test at a time, because every test shares one site, and gives each 60 seconds. When a test fails, it keeps a screenshot and a trace: every step, with the page as it stood.
+
+## How the test site starts
+
+The test site runs in <Term k="docker">Docker</Term>, on your computer or on one of GitHub's. Choose Next to follow it from the first command to the first test.
+
+<Flow title="From npm run e2e:start to the first test">
+  <Stage label="Start" who="server">`npm run e2e:start` asks Docker to start what [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) describes: a MariaDB database, kept in memory, and a WordPress <Term k="server">server</Term> running this repository's theme and plugin <Term k="folder">folders</Term>. It answers only on that computer, at `127.0.0.1:8888`. Its settings define `CI_E2E`, say the site is `local`, and turn off WordPress's scheduled tasks.</Stage>
+  <Stage label="Set up" who="wordpress">[`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) runs WP-CLI, a tool that does WordPress jobs from a command line. It empties the database, installs WordPress, switches on the theme and the plugin, adds test accounts (students, faculty, partners, an alum, staff), and empties the test mailbox and the PHP error log. So running `npm run e2e:start` again gives you a clean site.</Stage>
+  <Stage label="Before" who="browser">`npm run e2e` starts Playwright. [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) asks the site for its mailbox, and stops with "Start it with: npm run e2e:start" if nothing answers. Then it signs each test account in once.</Stage>
+  <Stage label="Specs" who="browser">The specs run, one test at a time, in the order of their file names.</Stage>
+  <Stage label="After" who="server">[`global-teardown.js`](/codebase/checking-and-shipping/tests/e2e/global-teardown/) reads the PHP error log. A line that names the theme, the plugin or the test helpers, or any PHP fatal or parse error, fails the run, even if every test passed.</Stage>
+</Flow>
+
+## The test site's back door
+
+The test site runs one file no real site has: [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), a <Term k="must-use-plugin">must-use plugin</Term>. WordPress runs every file in its `mu-plugins` folder on every <Term k="request">request</Term>, and `docker-compose.yml` puts `tests/e2e/mu-plugins/` there. It makes the site predictable:
+
+- **Outside requests** get made-up answers that never change: the job feed comes from a <Term k="fixture">fixture</Term> file, and the adviser's Outlook calendar from a few lines in `ci-e2e.php` itself. Every other outside host is refused.
+- **Email** is never sent. Each message is kept in the database for the tests to read.
+- **Helper routes** under `/wp-json/ci-e2e/v1/` let a test read the mailbox and error log, make an [Event](/domain-words/#event) in one step, or run a background task now.
+
+Those routes have no lock. Each one's permission check is `__return_true`, WordPress's ready-made "yes". On a site anyone could reach, they would hand out password reset links, change accounts and delete data: see [what each would open](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/#what-would-be-dangerous-on-a-real-site). That is why it must never ship.
+
+Two things keep it off real sites. The release zips only the theme's and plugin's folders, so `tests/` never leaves the repository. And the file's guards stop it unless the site defines `CI_E2E`, calls itself `local` or `development`, and has its home address at `localhost` or `127.0.0.1`. A [security note](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_mail_list) records the gap: the guards check the address the site says it has, not where a request came from.
+
+## Reading a real test
+
+Here is the whole of [`03-forms.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/03-formsspec/). Read its first test, `an inquiry reaches Industry Relations`.
+
+<Code file="tests/e2e/specs/03-forms.spec.js" />
+
+`test` takes a name, a sentence that must be true, and an <Term k="async-function">async function</Term> that does the work. Playwright hands it a `page` (a fresh browser tab) and `request` (a way to ask the site things with no tab). Then, in order:
+
+1. `clearMail` empties the test mailbox, so an old email can't count. `watchErrors` starts collecting every JavaScript error the page throws and doesn't catch.
+2. `page.goto` opens the Contact page with Recruiting already chosen.
+3. Three `page.fill` lines type a name, an email address and a message into the boxes with those ids. `page.click` presses the form's Send inquiry button.
+4. The first `expect` checks the page now thanks "Pat". It keeps trying for up to ten seconds, because the answer arrives after the click.
+5. `waitForMail` waits for an email whose subject says "Inquiry: Recruiting from Pat Partner", and the next line checks the message is in it.
+6. Last, the list of JavaScript errors must be empty.
+
+The test calls no plugin function by name. It acts as a visitor, and checks only what a visitor or Industry Relations' inbox would see.
+
+## Waiting for an email
+
+The email may land a moment after the page answers, so the test can't look once and give up. Choose each step of [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail), in `helpers.js`, and watch which lines light up.
+
+<Walkthrough file="tests/e2e/helpers.js" name="waitForMail">
+  <Step lines="1">It takes `request`, `match` (a function that answers yes or no for one email) and `timeout`: ten seconds unless the test gives another.</Step>
+  <Step lines="2-3">`end` is the moment to give up. `seen` is a list of every email read so far, empty to start.</Step>
+  <Step lines="4-7">Until `end`, it asks the helper route for mail with `mail`: the whole mailbox while `seen` is empty, then only the emails after the last one seen. It adds them to `seen`.</Step>
+  <Step lines="8-9">`find` runs `match` on each new email. The first that matches is handed back, and the wait ends.</Step>
+  <Step lines="10-11">No match yet: it waits 300 milliseconds, using a <Term k="promise">promise</Term> that settles when the timer ends, and goes round again.</Step>
+  <Step lines="12-13">Time ran out. It throws an error listing the recipient and subject of every email in the mailbox, so you see what did arrive.</Step>
+</Walkthrough>
+
+## Shards: four sites at once
+
+Run one after another, the specs take about half an hour, by the timings in [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/)'s comment. So the suite is cut into four shards: shares of the tests, each run on its own test site at the same time.
+
+`shard.sh` names the specs of shards 1 to 3, chosen so each takes about as long. Shard 4 takes every spec not named, so a new spec always runs. Inside a shard, specs run in name order, which matters once: spec 35 must follow spec 22 on the same site, so both stay in shard 4. On GitHub, the [End-to-end suite](/codebase/checking-and-shipping/github/workflows/e2e-suite/) gives each shard a computer of its own, and [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) starts its site and runs its specs.
+
+## Check your understanding
+
+<Quiz question="Someone changes the inquiry email's subject to 'New inquiry from Pat Partner'. What happens when the first test in 03-forms.spec.js runs?">
+  <Choice>It passes, because an email was still sent<span slot="why">An email does arrive, but waitForMail hands back only one that matches. The new subject doesn't contain 'Inquiry: Recruiting from Pat Partner', so it never counts.</span></Choice>
+  <Choice correct>It fails after about ten seconds, listing the subject that did arrive<span slot="why">Yes. waitForMail keeps asking until its time runs out, then throws an error naming each email's recipient and subject. The new subject in that list points straight at the change.</span></Choice>
+  <Choice>It fails at once, at the click<span slot="why">The form still works and the page still thanks Pat. Only the wait for the email fails.</span></Choice>
+</Quiz>
+
+<Quiz question="You add a new spec, 40-badges.spec.js, and don't touch shard.sh. What happens to it?">
+  <Choice>It never runs until you add it to a list<span slot="why">That would be true if every shard listed its specs. Shard 4 lists none.</span></Choice>
+  <Choice correct>It runs in shard 4<span slot="why">Yes. Shard 4 is every spec the first three don't name. If it grows much slower than the rest, shard.sh's comment asks you to move a spec so the four stay about even.</span></Choice>
+  <Choice>It runs in all four shards<span slot="why">Each spec runs in one shard only: shard 4 leaves out every spec the first three name.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone copies ci-e2e.php into a real site's mu-plugins folder. The site's settings define CI_E2E and say it is local, but its home address is a real domain. What do the helper routes do?">
+  <Choice>They open, because CI_E2E is defined<span slot="why">CI_E2E is only the first guard. All three must pass, and the home address doesn't.</span></Choice>
+  <Choice correct>Nothing: the file stops before it adds them<span slot="why">Yes. The third guard reads the home address, finds a host that isn't localhost or 127.0.0.1, and stops the file. No route is ever added.</span></Choice>
+  <Choice>They open, but only for Administrators<span slot="why">The routes never look at who is asking: their permission check is __return_true. What keeps them shut here is the guard, which stops the file before any route exists.</span></Choice>
+</Quiz>
+
+## Next
+
+[From pull request to release](/learn/06-checking-and-shipping/03-from-pull-request-to-release/) follows a change from the moment it is proposed, through these checks and tests on GitHub, to the release real sites install.

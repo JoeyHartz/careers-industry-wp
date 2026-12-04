@@ -1,0 +1,108 @@
+---
+title: docker-compose.yml
+description: The end-to-end test site as three Docker containers. A real WordPress with the theme and plugin mounted from the repository, a MariaDB database, and WP-CLI for setting it up, reachable from this computer only.
+source: tests/e2e/docker-compose.yml
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+
+## What this file is for
+
+The <Term k="end-to-end-test">end-to-end tests</Term> need a real <Term k="wordpress">WordPress</Term> site to test. This <Term k="file">file</Term> describes one, for <Term k="docker">Docker</Term> Compose: a tool that starts several Docker containers together from one description and connects them. A container is a sealed-off box that runs one program with everything it needs, the same on every computer.
+
+The site has three parts:
+
+- **`db`**: the <Term k="database">database</Term>, MariaDB, where WordPress keeps everything it saves.
+- **`wordpress`**: the official WordPress image, with its web <Term k="server">server</Term>, Apache, and <Term k="php">PHP</Term> 8.3. The <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term> are this <Term k="repository">repository</Term>'s own <Term k="folder">folders</Term>, mounted into it.
+- **`cli`**: WP-CLI, WordPress's <Term k="command">command</Term>-line tool, for setting the site up. It starts only when asked.
+
+It is written in <Term k="yaml">YAML</Term>. It has no <Term k="function">functions</Term>, so this page walks through its parts.
+
+<Code file="tests/e2e/docker-compose.yml" />
+
+## Where it fits
+
+- `npm run e2e:start` runs `docker compose -f tests/e2e/docker-compose.yml up -d --wait` and then [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/). `npm run e2e:stop` runs `down -v`. Both are in [`package.json`](/codebase/checking-and-shipping/package/).
+- [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) starts one copy per shard, each under its own project name and <Term k="port">port</Term>. The End-to-end suite <Term k="workflow">workflow</Term> runs it.
+- [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) runs its WP-CLI commands in the `cli` container.
+- It mounts the test helpers from `mu-plugins/`, the fake outside answers from [`fixtures/`](/codebase/checking-and-shipping/tests/e2e/fixtures/postings/), and the web server setting in [`apache-e2e.conf`](/codebase/checking-and-shipping/tests/e2e/apache-e2e/).
+
+## Before reading this
+
+The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite starts the site. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains WordPress, its theme and its plugins.
+
+## The parts of the file
+
+### The project name
+
+`name: ci-e2e` names the project. Docker Compose names each container and the volume after it, like `ci-e2e-wordpress-1`. A second site beside this one needs another name, given with the <Term k="environment-variable">environment variable</Term> `COMPOSE_PROJECT_NAME`, which wins over this line. [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/#fn-site) sets it.
+
+### x-wp-env: WordPress's settings
+
+A name starting `x-` is ignored by Docker Compose, so it can hold a block to reuse. `&wp-env` names the block, and `*wp-env` below pastes it in, so `wordpress` and `cli` get the same settings.
+
+The WordPress image turns these <Term k="variable">variables</Term> into WordPress's settings file, `wp-config.php`:
+
+| Variable | Value | What it does |
+|---|---|---|
+| `WORDPRESS_DB_HOST`, `_USER`, `_PASSWORD`, `_NAME` | `db`, `wp`, `wp`, `wordpress` | Where the database is and how to sign in to it. `db` is the database container's name on the network Docker Compose makes. |
+| `WORDPRESS_DEBUG` | `1` | Turns on WordPress's debug mode, so PHP reports every notice and warning. |
+| `WORDPRESS_CONFIG_EXTRA` | seven `define` lines | Added to `wp-config.php` as they are. |
+
+The seven `define` lines each set a <Term k="constant">constant</Term>:
+
+- `CI_E2E`: true. The test helpers in `ci-e2e.php` do nothing without it.
+- `WP_DEBUG_LOG` true and `WP_DEBUG_DISPLAY` false: PHP's notices go to `wp-content/debug.log`, not onto the page. [`global-teardown.js`](/codebase/checking-and-shipping/tests/e2e/global-teardown/) reads that log.
+- `DISABLE_WP_CRON`: WordPress's background tasks never run by themselves. A test runs one when it wants, with [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron).
+- `WP_ENVIRONMENT_TYPE` `local`: the site says it is a local one. The test helpers also refuse to work without this.
+- `WP_DEVELOPMENT_MODE` `theme`: the theme's files are mounted live, so WordPress keeps no saved copy of the theme's patterns or `theme.json` settings, and an edit shows at once.
+- `DISALLOW_FILE_MODS`: nobody can install, update or edit a plugin or theme from the <Term k="dashboard">dashboard</Term>. The comment says why: the theme and plugin folders are your working copy of the repository.
+
+### x-wp-volumes: what is mounted into WordPress
+
+A mount makes a folder of this computer appear inside the container. Each line is "from : to", and `:ro` means read-only.
+
+| From | To, inside the container | Why |
+|---|---|---|
+| the volume `wp` | `/var/www/html` | WordPress's own files, kept in a Docker volume (a store Docker manages) so they last while the site does. |
+| `../../careers-industry` | `wp-content/themes/careers-industry` | The theme, live from the repository. |
+| `../../careers-industry-core` | `wp-content/plugins/careers-industry-core` | The plugin, live from the repository. |
+| `./mu-plugins` | `wp-content/mu-plugins`, read-only | The test helpers, as a <Term k="must-use-plugin">must-use plugin</Term>. The comment says it is a whole folder so edits show without a restart. |
+| `./fixtures` | `wp-content/ci-e2e-fixtures`, read-only | The fake job feed and the logo picture the helpers use. |
+| `./apache-e2e.conf` | Apache's `conf-enabled/zz-ci-e2e.conf`, read-only | Turns off kept-alive connections. Its page says why. |
+
+The <Term k="path">paths</Term> on the left start from this file's folder, `tests/e2e/`.
+
+### services: db
+
+- **`image`**: MariaDB 11.4, pinned by its digest, the long `sha256:` <Term k="hash">hash</Term>. A digest names one exact build, so every run gets the same database. The comment says how to move to a newer one.
+- **`environment`**: makes the database `wordpress` and the user `wp` with password `wp`, the same as WordPress's settings above.
+- **`healthcheck`**: every 2 seconds, up to 30 times, MariaDB's own `healthcheck.sh` checks that it accepts connections and its storage is ready. `up --wait` and `depends_on` wait for this.
+- **`tmpfs`**: the database's folder lives in memory, not on disk. It is faster, and it is gone when the container stops.
+
+### services: wordpress
+
+- **`image`**: `WP_IMAGE`, or `wordpress:php8.3-apache` when it isn't set. That tag always means the newest WordPress, and is not pinned on purpose: the suite tests the newest WordPress. The End-to-end suite workflow can set `WP_IMAGE` to test the oldest supported version instead.
+- **`depends_on`**: starts only once the database's health check passes.
+- **`ports`**: `127.0.0.1:${E2E_PORT:-8888}:80`. Port 80 in the container, where Apache listens, is reached at port 8888 of this computer, or `E2E_PORT`. `127.0.0.1` means only this computer can reach it. The comment says why that matters: the site has a known admin password and helper routes open to anyone.
+- **`environment`** and **`volumes`**: the two blocks above.
+
+### services: cli
+
+- **`image`**: `CLI_IMAGE`, or WP-CLI with PHP 8.3, pinned by digest.
+- **`profiles: ["cli"]`**: `up` doesn't start it. It runs only when named, as `docker compose … run --rm cli <command>`, and `--rm` deletes it after.
+- **`user: "33:33"`**: it runs as the web server's own user (`www-data`), so the files WP-CLI writes belong to the site.
+- **`depends_on`**: `wordpress`, so running it starts the site if it isn't running.
+- **`environment`** and **`volumes`**: the same as `wordpress`, so it sees the same files and database.
+
+### volumes
+
+Declares the volume `wp`. `docker compose down -v` deletes it.
+
+## If you changed this
+
+- **`127.0.0.1` in `ports`.** Anyone on your network could reach a site whose admin password is in this repository, and whose helper routes read email and delete people. Keep it.
+- **The `define` lines.** Without `CI_E2E` or `WP_ENVIRONMENT_TYPE`, the test helpers turn themselves off, and `global-setup.js` stops the run at once. With <Term k="cron">cron</Term> on, background tasks would run at random moments and tests would see their effects. With `WP_DEBUG_DISPLAY` on, notices would also be printed into the pages and into the <Term k="rest-api">REST API</Term>'s answers, breaking them, on top of being logged.
+- **An image.** A new MariaDB or WP-CLI digest is a deliberate update. A pinned WordPress would stop the suite following new WordPress versions, and the release's "Tested up to" would stop moving.
+- **The mounts.** The test site would run code other than your working copy, or lose its helpers or fixtures.

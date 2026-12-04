@@ -1,0 +1,488 @@
+---
+title: Toolbars, callouts and pins
+description: The eighth part of editor.js. Inside the resume guide window's preview, the small toolbars that add, move and remove entries and bullets, the formatting and callout bar for selected words, dragging a callout's pin, and clicking a spot to place a callout.
+source: careers-industry/assets/js/editor.js
+sidebar:
+  label: Toolbars, callouts and pins
+  order: 8
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+In the resume guide window, staff can do more in the preview than type. This part of [`editor.js`](/codebase/careers-industry/assets/js/editor/) holds the <Term k="function">functions</Term> that answer the mouse there:
+
+- **Entry toolbars.** Pointing at an entry of the example resume (a job, a project) shows a small dark toolbar beside it: move it up or down, add one below, remove it. Pointing at a bullet shows **+ Bullet** and **×**.
+- **The selection bar.** Selecting words shows a bar. In wording that takes formatting it offers Bold, Italic, Underline, Link and Clear. In a section the step lights up, it offers **+ Callout on this text** and a button per callout to move it onto those words.
+- **Callouts.** A callout points at a tagged part of a section (like a job's company), a spot in a section, or some words. Clicking its number in the step lets staff point it somewhere else, × removes it, and its pin on the example can be dragged anywhere in a lit section.
+- **Placing a callout.** After **Add a callout**, the next click on the example places it.
+
+A callout's place is stored as text: a part's key like `co`, a spot like `@experience:40.0:62.5` (left and down, as percents of the section's size), or words like `~experience:Fathom Product Studio`.
+
+## Where it fits
+
+All of these live inside [`ResumeGuideWindow`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow), in two `useEffect` blocks. The first (clicks, toolbars, selection and dragging) is set up again whenever the preview is drawn again. The second (placing a callout) runs only while `pick` is set. Each change goes into the window's draft through [`annGet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-annGet) and [`annSet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-annSet), or [`exGet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-exGet) and [`exSet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-exSet).
+
+The callouts are drawn on the example by [`rgPins`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgPins) in `guides.js`, the same way the site draws them.
+
+## Before reading this
+
+Read [The resume guide window](/codebase/careers-industry/assets/js/editor/resume-window/).
+
+Every listener here is on the preview's own page, inside its <Term k="iframe">iframe</Term> (`d`, with its window `W`). The toolbars are elements in the layer on top of the preview (`r.ly`), placed by measuring where things are on screen.
+
+## Functions
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.rel" hash="2fb9f796ef">
+<Summary>Measures where an element is, relative to the preview's top-left corner, so a toolbar can be placed beside it.</Summary>
+
+**When it runs.** When an entry or bullet toolbar is shown.
+
+**What goes in / what comes out.** An element. It hands back its left, top, right and bottom edges and its width and height, in pixels from the preview's corner.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.rel">
+  <Step lines="1">Measures the element and the preview with `getBoundingClientRect`, and subtracts the preview's corner.</Step>
+</Walkthrough>
+
+**If you changed this.** The toolbars would appear in the wrong place.
+
+**Related.** Used by [`showIt`](#fn-ResumeGuideWindow-showIt) and [`showB`](#fn-ResumeGuideWindow-showB).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.lit" hash="61720dddec">
+<Summary>Says whether a section is one the step on show lights up.</Summary>
+
+**When it runs.** Before a callout is added on selected words or a pin is dropped.
+
+**What goes in / what comes out.** A section element, or nothing. It hands back `true` when it is in the example and has the class `on`.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.lit">
+  <Step lines="1">Checks it exists, is inside the example, and is lit.</Step>
+</Walkthrough>
+
+**If you changed this.** Callouts could be placed in sections the step doesn't show, where the site never draws them.
+
+**Related.** Used by [`selInfo`](#fn-ResumeGuideWindow-selInfo) and [`dup`](#fn-ResumeGuideWindow-dup).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.bar" hash="97d1f62f1d">
+<Summary>Makes one empty, hidden toolbar in the layer over the preview.</Summary>
+
+**When it runs.** Three times each time the clicks effect is set up: for entries, for bullets and for selections.
+
+**What goes in / what comes out.** `cls`, an extra class. It hands back the toolbar.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.bar">
+  <Step lines="1">A `div` with the class `ci-tb` and `cls`, hidden, added to the layer.</Step>
+</Walkthrough>
+
+**If you changed this.** The toolbars' look comes from the styles the window writes into the preview's page.
+
+**Related.** Used inside [`ResumeGuideWindow`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow). The effect's cleanup removes the three toolbars.
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.btn" hash="90bfb7192f">
+<Summary>Adds one button to a toolbar, one that doesn't take the focus or the selection away.</Summary>
+
+**When it runs.** Each time a toolbar is filled.
+
+**What goes in / what comes out.** `b`, the toolbar; `label`; `title`, its tooltip and name for <Term k="screen-reader">screen readers</Term>; `act`, what it does; `off`, whether it is turned off. It hands back the button.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.btn">
+  <Step lines="1">Makes the button. A mouse press on it is cancelled, so the selection stays. A click is stopped from reaching the preview, then runs `act`.</Step>
+</Walkthrough>
+
+**If you changed this.** Pressing Bold would lose the selected words before it could act.
+
+**Related.** Used by [`showIt`](#fn-ResumeGuideWindow-showIt), [`showB`](#fn-ResumeGuideWindow-showB), [`linkUi`](#fn-ResumeGuideWindow-linkUi) and [`showSel`](#fn-ResumeGuideWindow-showSel).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.listOf" hash="ab15a10ffc">
+<Summary>Reads which list and which entry an element of the example stands for, from its `data-it`, like `jobs.1`.</Summary>
+
+**When it runs.** When an entry's toolbar is shown.
+
+**What goes in / what comes out.** An entry element. It hands back `{ k, n }` (the list's key and the entry's position), or `null`.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.listOf">
+  <Step lines="1">Matches `data-it` against a word, a dot and a number.</Step>
+</Walkthrough>
+
+**If you changed this.** The entry toolbar would act on the wrong entry.
+
+**Related.** Used by [`showIt`](#fn-ResumeGuideWindow-showIt).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.editList" hash="4e18023da2">
+<Summary>Changes one list of the example resume, then stores the example and draws the preview again.</Summary>
+
+**When it runs.** When staff press a button on an entry or bullet toolbar.
+
+**What goes in / what comes out.** `k`, the list's key, and `fn`, a function that changes the list. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.editList">
+  <Step lines="1">Reads the example, copies the list, lets `fn` change it, then [`exSet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-exSet), [`bumpEdit`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-bumpEdit) and [`redraw`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-redraw).</Step>
+</Walkthrough>
+
+**If you changed this.** The toolbars' changes would not show, or would not reach the draft.
+
+**Related.** Uses [`exGet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-exGet) and the three above.
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.showIt" hash="3a69272696">
+<Summary>Shows the entry toolbar beside one entry of the example resume (move up, move down, add one below, remove), or hides it.</Summary>
+
+**When it runs.** When the mouse moves onto an entry, and to hide it half a second after the mouse leaves.
+
+**What goes in / what comes out.** `it`, the entry, or `null` to hide. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.showIt">
+  <Step lines="1-2">Takes the outline off the last entry. With no entry, hides the toolbar.</Step>
+  <Step lines="3">Finds the list and entry, how many entries the list has, and what an entry is called ("job", "project"…).</Step>
+  <Step lines="4-6">Empties the toolbar, then adds ↑ and ↓ (off at the ends).</Step>
+  <Step lines="7">**+ Job** (or the entry's own name) adds a blank entry from `RS_TPL` below this one.</Step>
+  <Step lines="8">**×** removes this entry. With only one left, it is off, with the tooltip "The last job can’t be removed (hide the section in Layout instead)".</Step>
+  <Step lines="9-11">Outlines the entry, and places the toolbar to its right, inside the page, in a column.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would add, move and remove example entries differently. Each button goes through [`editList`](#fn-ResumeGuideWindow-editList).
+
+**Related.** Uses [`listOf`](#fn-ResumeGuideWindow-listOf), [`btn`](#fn-ResumeGuideWindow-btn), [`editList`](#fn-ResumeGuideWindow-editList), [`rel`](#fn-ResumeGuideWindow-rel), [`exGet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-exGet) and [`clone`](/codebase/careers-industry/assets/js/editor/setup/#fn-clone). Called by [`move`](#fn-ResumeGuideWindow-move) and [`leave`](#fn-ResumeGuideWindow-leave).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.showB" hash="ab064a673a">
+<Summary>Shows the bullet toolbar above one bullet of an entry (**+ Bullet** and **×**), or hides it.</Summary>
+
+**When it runs.** When the mouse moves onto a bullet, and to hide it half a second after the mouse leaves.
+
+**What goes in / what comes out.** `li`, the bullet, or `null` to hide. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.showB">
+  <Step lines="1-2">With no bullet, hides the toolbar.</Step>
+  <Step lines="3-4">Reads the bullet's `data-b`, like `jobs.0.2`: the list, the entry and the bullet. Counts the entry's bullets.</Step>
+  <Step lines="5-6">**+ Bullet** adds "New bullet" below this one.</Step>
+  <Step lines="7">**×** removes this bullet, off when it is the last one.</Step>
+  <Step lines="8-10">Places the toolbar right above the bullet. The left edge is set twice: the second value, the bullet's left edge but never left of the page, is the one that counts.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would add and remove example bullets differently.
+
+**Related.** Uses [`btn`](#fn-ResumeGuideWindow-btn), [`editList`](#fn-ResumeGuideWindow-editList), [`rel`](#fn-ResumeGuideWindow-rel) and [`exGet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-exGet). Called by [`move`](#fn-ResumeGuideWindow-move) and [`leave`](#fn-ResumeGuideWindow-leave).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.selInfo" hash="45eb120a35">
+<Summary>Reads the words staff selected in a lit section of the example, as a callout's place.</Summary>
+
+**When it runs.** When the selection bar is shown ([`showSel`](#fn-ResumeGuideWindow-showSel)), on a step that has sections to point at.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ code, words, l, t }`: the place (`~section:words`), the words, and where the selection starts. Or `null` when nothing useful is selected.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.selInfo">
+  <Step lines="1-2">No selection, or an empty one: `null`.</Step>
+  <Step lines="3-4">Both ends must be in the same section, and that section must be lit.</Step>
+  <Step lines="5-6">Copies the selection without pins, and keeps up to 120 characters of its words, spaces tidied.</Step>
+  <Step lines="7-9">Measures the selection and hands back the place, the words and the position.</Step>
+</Walkthrough>
+
+**If you changed this.** Callouts on selected words would point at different text. The site finds the words again by searching the section for them, so words that change later stop matching.
+
+**Related.** Uses [`lit`](#fn-ResumeGuideWindow-lit). Called by [`showSel`](#fn-ResumeGuideWindow-showSel).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.richHost" hash="14bffe097f">
+<Summary>Finds the box of formatted wording the selection is in, if any.</Summary>
+
+**When it runs.** When the selection bar is shown.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the box when the selection isn't empty and sits in a box that takes formatting, or `null`.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.richHost">
+  <Step lines="1">From where the selection starts, finds the nearest `.ci-edit` box, and keeps it only when it takes formatting (`contentEditable` is `true`).</Step>
+</Walkthrough>
+
+**If you changed this.** The formatting buttons would show in plain-text wording, where formatting can't be saved.
+
+**Related.** Called by [`showSel`](#fn-ResumeGuideWindow-showSel).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.fmt" hash="c5b762f742">
+<Summary>Runs one formatting command on the selection in the preview, then shows the selection bar again.</Summary>
+
+**When it runs.** When staff press B, I, U or Clear on the selection bar.
+
+**What goes in / what comes out.** `c`, the command, and `v`, its value. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.fmt">
+  <Step lines="1">Runs `execCommand` on the preview's page. The browser then fires `input`, which stores the change. A moment later, [`showSel`](#fn-ResumeGuideWindow-showSel) runs again.</Step>
+</Walkthrough>
+
+**If you changed this.** Formatting in the preview would stop working.
+
+**Related.** Calls [`showSel`](#fn-ResumeGuideWindow-showSel) through a timer.
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.linkUi" hash="48f29a66f6">
+<Summary>Turns the selection bar into a box for a link's address, with Apply and Cancel.</Summary>
+
+**When it runs.** When staff press **Link** on the selection bar.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.linkUi">
+  <Step lines="1-2">Sets `linking`, so the bar stays while the address is typed.</Step>
+  <Step lines="3">Remembers the selection, and the link it starts in, if any.</Step>
+  <Step lines="4">Empties the bar and adds the address box, with that link's address in it.</Step>
+  <Step lines="5">[`apply`](#fn-ResumeGuideWindow-linkUi-apply) sets the link.</Step>
+  <Step lines="6-7">**Apply** and **Cancel**. In the box, Enter applies and Escape cancels.</Step>
+  <Step lines="8-9">Puts the cursor in the box.</Step>
+</Walkthrough>
+
+**If you changed this.** Adding links in the preview would change.
+
+**Related.** Uses [`btn`](#fn-ResumeGuideWindow-btn) and [`linkUi.apply`](#fn-ResumeGuideWindow-linkUi-apply).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.linkUi.apply" hash="bf71d1ac92">
+<Summary>Sets, changes or takes off the link on the remembered words in the preview, then hides the bar.</Summary>
+
+**When it runs.** When staff press **Apply**, or Enter in the address box.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.linkUi.apply">
+  <Step lines="1">Selects the remembered words again. An empty address takes the link off. An address starting with `http://`, `https://`, `mailto:`, `tel:`, `#` or `/` becomes the link, and any other is ignored. Then `linking` ends and the bar hides.</Step>
+</Walkthrough>
+
+**If you changed this.** The same rule as [`RichText.apply`](/codebase/careers-industry/assets/js/editor/resume-text-boxes/#fn-RichText-apply) keeps other kinds of address out.
+
+**Related.** Set up by [`linkUi`](#fn-ResumeGuideWindow-linkUi).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.showSel" hash="4317701677">
+<Summary>Shows the selection bar above the selected words: formatting buttons in formatted wording, and callout buttons in a lit section.</Summary>
+
+**When it runs.** A moment after the mouse button or a key is let go in the preview, and after a formatting command.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.showSel">
+  <Step lines="1-2">While a link's address is being typed, it leaves the bar alone.</Step>
+  <Step lines="3">`s`, the selected words as a callout's place (only on a step with sections, and not while placing a callout), and `w`, the formatted box they are in. With neither, the bar hides.</Step>
+  <Step lines="4">Reads the callouts and empties the bar.</Step>
+  <Step lines="5-8">In a formatted box: **B**, **I**, **U**, **Link** and **Clear**.</Step>
+  <Step lines="9">With no callout place, it places the formatting bar above the selection and stops.</Step>
+  <Step lines="10">With both, a `|` between the two groups.</Step>
+  <Step lines="11">**+ Callout on this text** adds a callout on the words, labeled with them (cut to 40 characters), and puts the cursor in its label.</Step>
+  <Step lines="12">With callouts already, "Move" and one numbered button per callout, which points it at these words.</Step>
+  <Step lines="13-14">Places the bar right above the selection.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would format and place callouts on words differently.
+
+**Related.** Uses [`selInfo`](#fn-ResumeGuideWindow-selInfo), [`richHost`](#fn-ResumeGuideWindow-richHost), [`btn`](#fn-ResumeGuideWindow-btn), [`fmt`](#fn-ResumeGuideWindow-fmt), [`linkUi`](#fn-ResumeGuideWindow-linkUi), [`annGet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-annGet) and [`annSet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-annSet).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.move" hash="f718dbdf59">
+<Summary>Follows the mouse over the preview, showing the entry and bullet toolbars for what it is over, and hiding them half a second after it leaves.</Summary>
+
+**When it runs.** On every mouse move in the preview.
+
+**What goes in / what comes out.** The mouse event. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.move">
+  <Step lines="1-2">While a pin is being dragged, it does nothing.</Step>
+  <Step lines="3">Over a toolbar, it keeps the toolbars up.</Step>
+  <Step lines="4">While placing a callout, the toolbars hide.</Step>
+  <Step lines="5-6">Finds the entry and the bullet under the mouse, and remembers them.</Step>
+  <Step lines="7-8">Shows the toolbar of a new entry or bullet.</Step>
+  <Step lines="9-11">When the mouse has left an entry or bullet that has a toolbar, a timer hides it after 500 milliseconds, unless the mouse comes back. Over one, the timer is cancelled.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the delay, the toolbars would vanish before the mouse could reach them.
+
+**Related.** Calls [`showIt`](#fn-ResumeGuideWindow-showIt) and [`showB`](#fn-ResumeGuideWindow-showB).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.leave" hash="a2cd8e7029">
+<Summary>Hides the toolbars half a second after the mouse leaves the preview altogether.</Summary>
+
+**When it runs.** When the mouse leaves an element in the preview (`mouseout`).
+
+**What goes in / what comes out.** The mouse event. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.leave">
+  <Step lines="1">Only when the mouse went nowhere inside the page (`relatedTarget` is empty): a 500 millisecond timer hides both toolbars.</Step>
+</Walkthrough>
+
+**If you changed this.** Toolbars could stay up after the mouse left the window.
+
+**Related.** Calls [`showIt`](#fn-ResumeGuideWindow-showIt) and [`showB`](#fn-ResumeGuideWindow-showB).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.click" hash="bd41eb6d2d">
+<Summary>Handles clicks in the preview: a callout's × removes it, its number starts pointing it somewhere else, a strength chip switches the example bullet, and a section is picked.</Summary>
+
+**When it runs.** On every click in the preview.
+
+**What goes in / what comes out.** The click. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.click">
+  <Step lines="1-2">The name, and what was clicked.</Step>
+  <Step lines="3">A callout's ×: removes that callout.</Step>
+  <Step lines="4">A callout's number in the step: sets `pick` to move that callout, so the next click on the example places it.</Step>
+  <Step lines="5">A strength chip (OK, Better, Best) other than the one shown: shows that strength.</Step>
+  <Step lines="6">A click on a toolbar is left to its buttons.</Step>
+  <Step lines="7-8">A section of the example: picks it, for the Section and Layout tabs.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would manage callouts and pick sections differently.
+
+**Related.** Uses [`annGet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-annGet) and [`annSet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-annSet).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.up" hash="1174706cc6">
+<Summary>Shows the selection bar a moment after the mouse button or a key is let go.</Summary>
+
+**When it runs.** On `mouseup` and `keyup` in the preview.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.up">
+  <Step lines="1">Runs [`showSel`](#fn-ResumeGuideWindow-showSel) after a zero-length timer, once the browser has finished updating the selection.</Step>
+</Walkthrough>
+
+**If you changed this.** The selection bar would read the selection before it was final.
+
+**Related.** Calls [`showSel`](#fn-ResumeGuideWindow-showSel).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.down" hash="f562054c89">
+<Summary>Starts dragging a callout's pin when the pointer is pressed on it.</Summary>
+
+**When it runs.** On `pointerdown` in the preview, before other listeners.
+
+**What goes in / what comes out.** The pointer event. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.down">
+  <Step lines="1-2">Only on a pin in the example, with the main button, and not while placing a callout.</Step>
+  <Step lines="3-4">Cancels the press (so no text is selected) and remembers which callout and where the press started.</Step>
+</Walkthrough>
+
+**If you changed this.** Pins could no longer be dragged, or a press on a pin would select text.
+
+**Related.** [`dmove`](#fn-ResumeGuideWindow-dmove) and [`dup`](#fn-ResumeGuideWindow-dup) carry on the drag.
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.dmove" hash="e6cd5dd087">
+<Summary>Moves a ghost of the pin with the pointer while it is dragged.</Summary>
+
+**When it runs.** On every `pointermove` in the preview.
+
+**What goes in / what comes out.** The pointer event. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.dmove">
+  <Step lines="1-2">Only while dragging.</Step>
+  <Step lines="3">The ghost appears once the pointer has moved 4 pixels, so a plain click isn't a drag. It is a pin with the callout's number.</Step>
+  <Step lines="4-5">Puts the ghost under the pointer.</Step>
+</Walkthrough>
+
+**If you changed this.** Clicking a pin could move it by accident.
+
+**Related.** Follows [`down`](#fn-ResumeGuideWindow-down).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.dup" hash="2202142452">
+<Summary>Drops a dragged pin: the callout now points at that spot of a lit section.</Summary>
+
+**When it runs.** On `pointerup` in the preview.
+
+**What goes in / what comes out.** The pointer event. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.dup">
+  <Step lines="1-2">Ends the drag. With no ghost (the pointer barely moved), nothing changes. Otherwise the ghost goes.</Step>
+  <Step lines="3-4">Finds the section under the pointer. Dropped outside a lit section, nothing changes.</Step>
+  <Step lines="5-7">The callout's place becomes `@section:left:top`, as percents of the section's size with one decimal, and the callouts are stored.</Step>
+</Walkthrough>
+
+**If you changed this.** Spots are stored as percents so they stay on the same place when the example is shown at another size.
+
+**Related.** Uses [`lit`](#fn-ResumeGuideWindow-lit), [`annGet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-annGet) and [`annSet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-annSet).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.spot" hash="638137f14e">
+<Summary>Works out what a click would point a callout at: the tagged part under the pointer, or, with Alt held or with no part, that exact spot.</Summary>
+
+**When it runs.** While placing a callout, on every mouse move and on the click.
+
+**What goes in / what comes out.** The mouse event. It hands back `{ code, name, el }` (the place, a name for it, and the part's element), or `null` outside a lit section.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.spot">
+  <Step lines="1-2">The pointer must be over a lit section of the example.</Step>
+  <Step lines="3">Unless Alt is held, the nearest tagged part (`data-k`) inside that section.</Step>
+  <Step lines="4">A part: its key as the place, and its name from `partName`.</Step>
+  <Step lines="5-7">Otherwise the spot, as `@section:left:top` in percents, named "this spot".</Step>
+</Walkthrough>
+
+**If you changed this.** Callouts would be placed on different things. A part follows its text wherever the layout puts it, which a spot doesn't.
+
+**Related.** Used by [`mv`](#fn-ResumeGuideWindow-mv) and [`ck`](#fn-ResumeGuideWindow-ck).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.mv" hash="c95f130a75">
+<Summary>While placing a callout, shows a tag by the pointer saying what a click would point at.</Summary>
+
+**When it runs.** On every mouse move in the preview while placing a callout.
+
+**What goes in / what comes out.** The mouse event. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.mv">
+  <Step lines="1-2">Asks [`spot`](#fn-ResumeGuideWindow-spot). Nothing to point at: the tag hides.</Step>
+  <Step lines="3-4">The tag reads "Add a callout to …" or "Point callout 2 at …", then the part's name with "(Alt-click: this exact spot)", or "this spot".</Step>
+  <Step lines="5-6">Places the tag right above and right of the pointer.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would place callouts without seeing where they land.
+
+**Related.** Calls [`spot`](#fn-ResumeGuideWindow-spot).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.dn" hash="a40b10e972">
+<Summary>While placing a callout, stops a press on the example from selecting text.</Summary>
+
+**When it runs.** On `mousedown` in the preview, before other listeners, while placing a callout.
+
+**What goes in / what comes out.** The mouse event. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.dn">
+  <Step lines="1">Cancels the press when it is on the example.</Step>
+</Walkthrough>
+
+**If you changed this.** Placing a callout could also start a text selection.
+
+**Related.** Works with [`ck`](#fn-ResumeGuideWindow-ck).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.ck" hash="b7855361bd">
+<Summary>Places a callout with a click: moves the one being pointed elsewhere, or adds a new one in reading order.</Summary>
+
+**When it runs.** On a click on the example while placing a callout, before other listeners.
+
+**What goes in / what comes out.** The click. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.ck">
+  <Step lines="1-3">Only for clicks on the example. The click goes no further.</Step>
+  <Step lines="4-5">Asks [`spot`](#fn-ResumeGuideWindow-spot), and reads the callouts.</Step>
+  <Step lines="6">Moving a callout: its place changes, placing ends, and the callouts are stored.</Step>
+  <Step lines="7-9">A new callout goes before the first callout whose mark comes later on the page, so their numbers follow reading order.</Step>
+  <Step lines="10-11">It is added with the part's name as its label (or "Callout"), placing ends, and the cursor goes into its label.</Step>
+</Walkthrough>
+
+**If you changed this.** Callouts would be numbered in the order they were added rather than down the page.
+
+**Related.** Uses [`spot`](#fn-ResumeGuideWindow-spot), [`annGet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-annGet) and [`annSet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-annSet).
+</Function>

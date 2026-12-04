@@ -1,0 +1,207 @@
+---
+title: parts.php
+description: The header and footer as template parts staff edit in the Site Editor. Their wording and on/off settings, the school band's block markup, the one-time move of wording from the old Header & footer screen, and the job drawer, Quick find box and toast printed at the end of every page.
+source: careers-industry/inc/parts.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+Every page's header and footer are **template parts**: pieces of a page that <Term k="wordpress">WordPress</Term> keeps once and puts into every <Term k="template">template</Term>. Staff edit them in the Site Editor, under Appearance › Editor › Patterns › Header and Footer. The <Term k="theme">theme</Term>'s own copies are [`parts/header.html`](/codebase/careers-industry/parts/header/) and [`parts/footer.html`](/codebase/careers-industry/parts/footer/).
+
+The header part holds one <Term k="block">block</Term>, `ci/header`. The footer part holds the school band ("Part of the School of Art & Design", with two buttons) as ordinary blocks staff edit in place, then one block, `ci/footer`. This <Term k="file">file</Term> says which wording and which on/off switches those two blocks have, and fills in the original wording where staff left a setting empty.
+
+It does three more jobs: it moves wording saved on the old "Header & footer" screen into the parts, once; it prints the job drawer, the Quick find box and the toast message at the end of every page, whatever the parts hold; and it hands the editor what the two blocks' settings panels show.
+
+## Where it fits
+
+- [`blocks.php`](/codebase/careers-industry/inc/blocks/) registers `ci/header` and `ci/footer`, with their settings from [`ci_part_attributes`](#fn-ci_part_attributes).
+- [`chrome.php`](/codebase/careers-industry/inc/chrome/) draws the two blocks. [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header), [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button) and [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) ask [`ci_part_text`](#fn-ci_part_text) for each piece of wording, and `ci_render_header` and `ci_render_footer` ask [`ci_part_on`](#fn-ci_part_on) for each switch.
+- The wording saved on the old screen is in the <Term k="option">option</Term> `ci_site_text`, which `ci_t` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_t) reads.
+- [`assets/js/block-options.js`](/codebase/careers-industry/assets/js/block-options/) draws the two blocks' settings panels in the editor from `window.CI_PARTS`, which this file prints.
+- [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) opens and fills the job drawer, Quick find and the toast that this file prints.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains themes and <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [Blocks and the block editor](/learn/04-wordpress/04-blocks-and-the-editor/), in Part 4, covers blocks in more depth, and [How the theme builds a page](/learn/01-html-and-css/02-how-the-theme-builds-a-page/) explains what the Site Editor changes.
+
+A block is saved in a page as an <Term k="html">HTML</Term> comment, like `<!-- wp:ci/header {"menu":"Browse"} /-->`. The part in curly brackets is the block's settings, written as <Term k="json">JSON</Term>; WordPress calls them the block's attributes. A setting that is left out takes its default.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets three <Term k="constant">constants</Term>:
+
+- `CI_PART_TEXT`: each block's wording settings. For each setting it keeps two things: the key the old Header & footer screen saved it under (like `Header › Menu button`), and the original wording (`Menu`). The header has ten, including the four pieces of Quick find wording; the footer has four.
+- `CI_PART_TOGGLES`: each block's on/off switches and their labels. The header has three (the Quick find button, the light/dark switch, the sign-in or account button) and the footer two (the Elsewhere links, and the privacy notice and terms links).
+- `CI_SCHOOL_TEXT`: the school band's original wording and its two buttons' links, with their old keys.
+
+Then it joins functions to WordPress's hooks:
+
+- **At `init`, priority 30**, [`ci_parts_migrate`](#fn-ci_parts_migrate), by name.
+- **At `wp_footer`, priority 1**, an <Term k="anonymous-function">anonymous function</Term> prints three things at the end of every page. The job drawer: an empty dialog `site.js` fills with a job's details. The Quick find box: a search field and an empty list of results, with its placeholder and its three key hints from [`ci_part_text`](#fn-ci_part_text), using the header block's settings that [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) left in the global `ci_header_attrs`. And the toast: an empty box for short messages, which a <Term k="screen-reader">screen reader</Term> reads out when it changes. All three print even when staff have taken the header out of its part.
+- **At the <Term k="filter">filter</Term> `render_block_data`**, before WordPress draws any block: when the block is a template part (`core/template-part`), it adds one to the global `ci_in_part`.
+- **At the filter `render_block_core/template-part`**, after a template part is drawn, it takes one off again (never below 0). Between the two, `ci_in_part` says "we are inside a template part". [`ci_part_text`](#fn-ci_part_text) and the footer block in `blocks.php` use it to tell the parts apart from a header or footer placed straight in a template staff customized before the parts existed.
+- **At the filter `render_block_core/group`**, after a Group block is drawn: when it is the school band (a `<section>` with the class `school`, holding the heading `school-h`), it adds `aria-labelledby="school-h"` to the section, unless it has one. A screen reader then names that region after its heading. It uses WordPress's `WP_HTML_Tag_Processor`, which changes one tag's <Term k="attribute">attributes</Term> without rewriting the rest.
+- **At `enqueue_block_editor_assets`, priority 11**, it prints `window.CI_PARTS` before the editor script `ci-block-options` (which [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) adds at priority 10): the address of Appearance › Menus, and for each block its wording settings (key, label, original wording) and its switches (key, label). The labels are the old keys with `Header › ` and `Footer › ` taken off, and `Quick find › ` written as `Quick find: `.
+- **At `enqueue_block_assets`, priority 21**, in the Site Editor only, it adds [`assets/css/account.css`](/codebase/careers-industry/assets/css/account/), so the header's account button and the footer's legal links look as they do on the site.
+
+The end-to-end <Term k="test">tests</Term> in [`tests/e2e/specs/14-site-parts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/14-site-partsspec/) check that the parts are valid blocks in the editor, that edits to them show on the site, that old wording moves once, that a template customized before the parts still shows the whole footer, and that pages keep working with the header block removed.
+
+## Functions
+
+<Function file="careers-industry/inc/parts.php" name="ci_part_attributes" hash="0323f07947">
+<Summary>Lists the settings a header or footer block accepts: one text setting for each piece of wording, empty by default, and one on/off switch for each part that can be hidden, on by default.</Summary>
+
+**When it runs.** At `init`, when `blocks.php` registers `ci/header` and `ci/footer`.
+
+**What goes in / what comes out.** The block's name, `ci/header` or `ci/footer`. It hands back an <Term k="array">array</Term> of settings, each with a `type` and a `default`, in the shape `register_block_type` expects.
+
+<Walkthrough file="careers-industry/inc/parts.php" name="ci_part_attributes">
+  <Step lines="1-2">The name, and an empty array for the answer.</Step>
+  <Step lines="3-8">For each piece of wording in `CI_PART_TEXT`, a setting of type `string` whose default is empty. Empty means "use the original wording".</Step>
+  <Step lines="9-14">For each switch in `CI_PART_TOGGLES`, a setting of type `boolean` whose default is `true`.</Step>
+  <Step lines="15-16">Hands back the settings.</Step>
+</Walkthrough>
+
+**If you changed this.** The block editor saves only the settings a block lists, so a new piece of wording needs an entry in `CI_PART_TEXT` before staff can set it. Giving the wording a non-empty default would hide any old saved wording that [`ci_part_text`](#fn-ci_part_text) falls back to.
+
+**Related.** Used at `init` by `blocks.php`.
+</Function>
+
+<Function file="careers-industry/inc/parts.php" name="ci_part_text" hash="50df7f1385">
+<Summary>Hands back one piece of a header or footer block's wording: what staff set on the block, or else the original wording. A block outside a template part falls back to the wording saved on the old Header & footer screen.</Summary>
+
+**When it runs.** Whenever the header or footer is drawn: [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header), [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button) and [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) in `chrome.php` ask for each label. This file's `wp_footer` function asks for the Quick find box's four pieces of wording.
+
+**What goes in / what comes out.** The block's name, its settings, and the wording's key (like `menu`). It hands back the wording as a <Term k="string">string</Term>, not yet <Term k="escape">escaped</Term>.
+
+<Walkthrough file="careers-industry/inc/parts.php" name="ci_part_text">
+  <Step lines="1-2">The setting, with spaces trimmed off both ends, or an empty string when it isn't set.</Step>
+  <Step lines="3-6">Empty, and not inside a template part (`ci_in_part` is 0)? Then this is a header or footer placed straight in a template staff customized before 1.24, and it hands back the wording saved then: `ci_t` with the key `Header & footer|` and the old key, and the original wording as the fallback.</Step>
+  <Step lines="7-8">Otherwise: the setting when it has one, or the original wording.</Step>
+</Walkthrough>
+
+**If you changed this.** Every label in the header, the footer and the Quick find box goes through here. The Quick find box is printed at `wp_footer`, after every template part is drawn, so for it `ci_in_part` is always 0 and an empty setting falls back to the old screen's wording. Run `tests/e2e/specs/14-site-parts.spec.js` after a change.
+
+**Related.** Uses `ci_t` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_t). Called by [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header), [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button) and [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) in `chrome.php`, and this file's `wp_footer` function.
+</Function>
+
+<Function file="careers-industry/inc/parts.php" name="ci_part_on" hash="b16b2f83fd">
+<Summary>Says whether one of a header or footer block's switches is on. A switch that isn't set is on.</Summary>
+
+**When it runs.** When `chrome.php` draws the header or footer, before each part that can be hidden: the Quick find button, the light/dark switch, the account button, the Elsewhere links, and the privacy notice and terms links.
+
+**What goes in / what comes out.** The block's name, its settings and the switch's key. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/inc/parts.php" name="ci_part_on">
+  <Step lines="1">The name and its three <Term k="argument">arguments</Term>. The block's name isn't used.</Step>
+  <Step lines="2-3">`true` when the setting isn't there, or else the setting turned into `true` or `false` with `(bool)`.</Step>
+</Walkthrough>
+
+**If you changed this.** Counting a missing switch as off would hide those five parts on every site whose blocks were never edited, because WordPress leaves a setting at its default out of the saved block.
+
+**Related.** Called by [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) and [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) in `chrome.php`.
+</Function>
+
+<Function file="careers-industry/inc/parts.php" name="ci_block_comment" hash="0a209c596b">
+<Summary>Writes one self-closing block as WordPress saves it, like `<!-- wp:ci/header {"menu":"Browse"} /-->`.</Summary>
+
+**When it runs.** When [`ci_part_header_markup`](#fn-ci_part_header_markup) and [`ci_part_footer_markup`](#fn-ci_part_footer_markup) build a part.
+
+**What goes in / what comes out.** The block's name and its settings. It hands back the comment as a string.
+
+<Walkthrough file="careers-industry/inc/parts.php" name="ci_block_comment">
+  <Step lines="1-3">`<!-- wp:`, the name, then a space and the settings as JSON when there are any, then ` /-->`. The JSON keeps slashes and letters as they are, and writes `<`, `>` and `&` as codes like `\u003C`, so wording can never close the comment early.</Step>
+</Walkthrough>
+
+**If you changed this.** WordPress reads these comments back as blocks. A comment it can't read would leave the header or footer as an invalid block in the Site Editor.
+
+**Related.** Called by [`ci_part_header_markup`](#fn-ci_part_header_markup) and [`ci_part_footer_markup`](#fn-ci_part_footer_markup).
+</Function>
+
+<Function file="careers-industry/inc/parts.php" name="ci_part_header_markup" hash="50f2670902">
+<Summary>Writes the header part's content: the one `ci/header` block, with the settings given.</Summary>
+
+**When it runs.** In [`ci_parts_migrate`](#fn-ci_parts_migrate), when there is header wording to move.
+
+**What goes in / what comes out.** The header's settings that differ from the defaults. It hands back the block's comment and a line break.
+
+<Walkthrough file="careers-industry/inc/parts.php" name="ci_part_header_markup">
+  <Step lines="1-3">Asks [`ci_block_comment`](#fn-ci_block_comment) for `ci/header` and adds a line break. With no settings it is exactly what `parts/header.html` holds.</Step>
+</Walkthrough>
+
+**If you changed this.** Only a site that still had old wording to move would see it, in its header part.
+
+**Related.** Uses [`ci_block_comment`](#fn-ci_block_comment). Called by [`ci_parts_migrate`](#fn-ci_parts_migrate).
+</Function>
+
+<Function file="careers-industry/inc/parts.php" name="ci_part_footer_markup" hash="b926b6bae7">
+<Summary>Writes the footer part's content: the school band as ordinary blocks, then the `ci/footer` block. It can write the school band alone.</Summary>
+
+**When it runs.** In [`ci_parts_migrate`](#fn-ci_parts_migrate), when there is footer or school band wording to move. And whenever the `ci/footer` block is drawn outside a template part (in a template staff customized before the parts existed), when the request isn't a <Term k="rest-api">REST API</Term> request: then `blocks.php` asks for the band alone, so that footer still has its band.
+
+**What goes in / what comes out.** The school band's wording (fields of `CI_SCHOOL_TEXT`), the footer block's settings, and `$band_only`. It hands back block markup as a string.
+
+<Walkthrough file="careers-industry/inc/parts.php" name="ci_part_footer_markup">
+  <Step lines="1-5">For each field of the school band, the wording given, or the original when it is missing or blank.</Step>
+  <Step lines="6-12">The tags the eyebrow and the heading may keep: italic, bold, emphasis, strong and line breaks.</Step>
+  <Step lines="13-17">`$btn`, a short anonymous function that writes one Button block with a style (like `hot`), a label and a link. The label is escaped with `esc_html` and the link with `esc_url`. Each button opens in a new tab.</Step>
+  <Step lines="18-21">Opens three Group blocks: the band (a `<section>` with the classes `wrap school`), its inner box, and the box for its words.</Step>
+  <Step lines="22-23">The eyebrow, a Paragraph block, with only the allowed tags kept (`wp_kses`).</Step>
+  <Step lines="24-27">The heading, a Heading block with the id `school-h`, then the words' box closes.</Step>
+  <Step lines="28-32">The two buttons, Orange (`hot`) and Light (`light`), inside a Buttons block. Their labels are first turned back from codes like `&amp;` into plain letters, so they are escaped only once. Then the other two groups close.</Step>
+  <Step lines="33-34">Unless only the band was asked for, the `ci/footer` block follows after a blank line, from [`ci_block_comment`](#fn-ci_block_comment).</Step>
+</Walkthrough>
+
+**If you changed this.** With nothing given it writes what `parts/footer.html` holds, so the two should change together. A footer placed straight in an old customized template draws its band from here with the original wording: wording saved for the band on the old screen isn't used there. The test "a page template customized before the parts still shows the whole footer" checks the band appears.
+
+**Related.** Uses [`ci_block_comment`](#fn-ci_block_comment). Called by [`ci_parts_migrate`](#fn-ci_parts_migrate) and the `ci/footer` block in [`blocks.php`](/codebase/careers-industry/inc/blocks/).
+</Function>
+
+<Function file="careers-industry/inc/parts.php" name="ci_parts_migrate" hash="968712a464">
+<Summary>Once: moves the wording staff saved on the old Header & footer screen into the header and footer parts, then records that it is done.</Summary>
+
+**When it runs.** At `init`, priority 30, on every request until it has run once. The test-only route `POST /ci-e2e/v1/parts-migrate` in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) saves some old wording, clears the "done" option and runs it again.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It may save two template parts and an option.
+
+<Walkthrough file="careers-industry/inc/parts.php" name="ci_parts_migrate">
+  <Step lines="1-4">When the option `ci_parts_v` is set, the move is done, and it stops.</Step>
+  <Step lines="5">Reads the site's saved wording, the option `ci_site_text` (`CI_TEXT_OPT`).</Step>
+  <Step lines="6-15">`$pick` goes through one list of wording and keeps what staff saved under `Header & footer|` and the old key, when it is text, isn't blank, and differs from the original.</Step>
+  <Step lines="16-18">Picks the header's, the footer's and the school band's wording.</Step>
+  <Step lines="19-22">If there is header wording, it saves a header part holding the header block with those settings ([`ci_parts_save`](#fn-ci_parts_save)). `$done` stays true only if each save works.</Step>
+  <Step lines="23-25">If there is footer or band wording, it saves a footer part with the band and the footer block.</Step>
+  <Step lines="26-31">When everything worked, it sets `ci_parts_v` to 1. The old wording stays in `ci_site_text` for headers and footers placed straight in old customized templates.</Step>
+</Walkthrough>
+
+**If you changed this.** It runs once per site. A change reaches a site that hasn't run it yet, or one where `ci_parts_v` is deleted. If a save fails it tries again on the next request. A part staff already customized is left alone and counts as done, so its blocks keep their own settings and the old wording isn't moved into it. `tests/e2e/specs/14-site-parts.spec.js` checks the move: a saved menu label, school band heading and copyright holder all show on the site afterwards.
+
+**Related.** Uses [`ci_parts_save`](#fn-ci_parts_save), [`ci_part_header_markup`](#fn-ci_part_header_markup) and [`ci_part_footer_markup`](#fn-ci_part_footer_markup).
+</Function>
+
+<Function file="careers-industry/inc/parts.php" name="ci_parts_save" hash="3374b5412b">
+<Summary>Saves a header or footer part as the Site Editor would, unless the site already has its own copy of that part, which it leaves alone.</Summary>
+
+**When it runs.** In [`ci_parts_migrate`](#fn-ci_parts_migrate).
+
+**What goes in / what comes out.** The part's slug (`header` or `footer`), its title and its content. It hands back `true` when the part is saved or one was already there, and `false` when saving failed.
+
+<Walkthrough file="careers-industry/inc/parts.php" name="ci_parts_save">
+  <Step lines="1-2">The theme's folder name, from `get_stylesheet`. WordPress files each saved part under its theme's name.</Step>
+  <Step lines="3-20">Looks for a saved part (type `wp_template_part`) with this slug, published or draft, filed under this theme, and asks for its ID only.</Step>
+  <Step lines="21-23">If one exists, staff have customized the part: it leaves it alone and says done.</Step>
+  <Step lines="24-33">Otherwise it makes a published part with this slug, title and content. `wp_slash` adds the backslashes `wp_insert_post` takes off, so the content is saved exactly.</Step>
+  <Step lines="34-36">If that fails, it hands back `false`.</Step>
+  <Step lines="37-40">It files the part under this theme and under the area with the same name, `header` or `footer`, as the Site Editor does. Then it hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the theme's term, WordPress wouldn't count the saved part as this theme's, and the header or footer would keep showing the theme's own copy in [`parts/`](/codebase/careers-industry/parts/).
+
+**Related.** Called by [`ci_parts_migrate`](#fn-ci_parts_migrate).
+</Function>

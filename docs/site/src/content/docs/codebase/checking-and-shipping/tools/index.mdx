@@ -1,0 +1,62 @@
+---
+title: The tools folder
+description: The small programs in tools/ that build parts of the theme from other parts, and the checks that make sure what is saved matches what they would build.
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../components/Term.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+The `tools/` <Term k="folder">folder</Term> holds small programs that write parts of the <Term k="theme">theme</Term> for you. Some parts of the theme are tedious or easy to get wrong by hand: the exact markup of a <Term k="block-pattern">block pattern</Term>, the list of every piece of wording staff can change, the measured positions of the Portfolio guide's example pages. So a tool writes them from the code, and the result is saved in the theme like any other <Term k="file">file</Term>.
+
+Nothing in this folder is shipped. The release <Term k="zip">zips</Term> hold only the theme's and the <Term k="plugin">plugin</Term>'s folders, so the tools never run on the real site. They run on a developer's own computer and in <Term k="ci">CI</Term>.
+
+## The files
+
+Each tool is run by typing a <Term k="command">command</Term> in a <Term k="shell">shell</Term>, from the top of the <Term k="repository">repository</Term>. Three are written in <Term k="javascript">JavaScript</Term> and run with <Term k="node">Node.js</Term>, two in <Term k="python">Python</Term>, and one is a shell script.
+
+| File | What it writes | Who runs it |
+|---|---|---|
+| [`build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) | A smaller copy (`name.min.js`, `name.min.css`) beside each of the theme's scripts and stylesheets. | The Checks and Release workflows, and `npm run build`. |
+| [`guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/) | The Portfolio guide's layout files, `careers-industry/assets/data/pg-layout-<type>.json`, measured from the pages as a real browser draws them. | A developer, against a copy of the site running on their computer. The workflows run only its shape check, `--validate`. |
+| [`patterns.py`](/codebase/checking-and-shipping/tools/patterns/) | Every block pattern in `careers-industry/patterns/`. | A developer, after changing a pattern. The Checks workflow runs `--check`. |
+| [`prune-sections.js`](/codebase/checking-and-shipping/tools/prune-sections/) | Nothing new: it edits `site.js` and the section files, removing <Term k="variable">variables</Term> a section never uses. | A developer, after editing sections. The Checks workflow runs `--check`. |
+| [`site-text.js`](/codebase/checking-and-shipping/tools/site-text/) | `careers-industry/inc/site-text.json`, the list of the site's editable wording. | A developer, after changing wording. The Checks and Release workflows run `--check`. |
+| [`fonts/`](/codebase/checking-and-shipping/tools/fonts/) | The four web fonts in `careers-industry/assets/fonts/`, from the original font files kept here. | A developer, when a font changes. No workflow runs it. |
+
+## Generate, then check
+
+Four of the tools follow one idea. The tool writes or edits files, and the result is saved in <Term k="git">Git</Term> beside the code it came from. Then the same tool, run with `--check`, works the result out again and compares it with what is saved, without writing anything. If they differ, it prints which file is out of date and the command that fixes it, and ends with an <Term k="exit-code">exit code</Term> other than 0, which makes the CI step fail.
+
+So a <Term k="pull-request">pull request</Term> that changes a pattern in `patterns.py` but forgets to run it fails its checks. Choose Next to follow it.
+
+<Flow title="A pattern changed, but not rebuilt">
+  <Stage label="Edit" who="server">A developer changes a button's wording in `tools/patterns.py` and opens a pull request. They forget to run `python3 tools/patterns.py`, so `careers-industry/patterns/` still has the old wording.</Stage>
+  <Stage label="Check" who="server">The Checks workflow's `site` job runs `python3 tools/patterns.py --check`. It writes every pattern again into a temporary folder and compares each with the saved file.</Stage>
+  <Stage label="Fail" who="server">One file differs, so the tool prints `Patterns differ from tools/patterns.py:` and the file's name, and stops with exit code 1. The step "Block patterns are current" fails, and so does the pull request's check.</Stage>
+  <Stage label="Fix" who="server">The developer runs `python3 tools/patterns.py`, which writes the new file, and adds it to the pull request. The next run passes.</Stage>
+</Flow>
+
+The four are `patterns.py`, `site-text.js`, `prune-sections.js` and `guide-capture.js`. `guide-capture.js` is the odd one: its `--check` needs a copy of the site running in a browser, so CI runs only `--validate`, which checks that each layout file has the right shape. `build-assets.sh` has no `--check`. Its output isn't saved in Git, and CI runs it to make sure every script and stylesheet can be made smaller without an error.
+
+The CI steps are in the `site` job of [`.github/workflows/ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/). The [release workflow](/codebase/checking-and-shipping/github/workflows/release/) runs the whole Checks workflow first, then runs `site-text.js --check` and `guide-capture.js --validate` again, and `build-assets.sh` before it makes the zips. The Checks workflow also asks Node.js to read every `tools/*.js` file in its "JavaScript syntax" step, so a typo in a tool fails there.
+
+## What each tool reads and writes
+
+| Tool | Reads | Writes |
+|---|---|---|
+| `build-assets.sh` | `careers-industry/assets/js/*.js`, `assets/js/sections/*.js`, `assets/css/*.css` | A `.min` copy of each. [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset) in `setup.php` sends that copy to browsers when it is there. |
+| `guide-capture.js` | The running site's Portfolio page; with `--validate`, [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) and the layout files | The `pg-layout-<type>.json` files, one per design type, described on [the data folder's page](/codebase/careers-industry/assets/data/). |
+| `patterns.py` | Nothing: every pattern is written in the script | [`careers-industry/patterns/*.php`](/codebase/careers-industry/patterns/) |
+| `prune-sections.js` | [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) and [`assets/js/sections/*.js`](/codebase/careers-industry/assets/js/sections/) | The same files, with unused variables removed |
+| `site-text.js` | `site.js`, `guides.js`, the section files, `inc/sections.php`, `assets/data/pg-examples.json` and three <Term k="php">PHP</Term> files | [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) |
+| `fonts/build.py` | `tools/fonts/src/*.ttf` | [`careers-industry/assets/fonts/*.woff2`](/codebase/careers-industry/assets/fonts/) |
+
+`docs/developing.md`, the developer notes, says when to run each one.
+
+## Before reading the files
+
+[Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/) shows where `tools/` sits, and [What code is](/learn/00-foundations/04-what-is-code/) and [Reading a function](/learn/00-foundations/05-reading-a-function/) cover the code itself. [From pull request to release](/learn/06-checking-and-shipping/03-from-pull-request-to-release/), in Part 6, covers CI in more depth. Start with [`build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/), the shortest, then [`site-text.js`](/codebase/checking-and-shipping/tools/site-text/) or [`patterns.py`](/codebase/checking-and-shipping/tools/patterns/).

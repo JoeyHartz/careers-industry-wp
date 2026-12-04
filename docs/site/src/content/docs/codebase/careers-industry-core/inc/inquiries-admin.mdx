@@ -1,0 +1,160 @@
+---
+title: inquiries-admin.php
+description: The Inquiries screens in the dashboard. Each inquiry gets a status (New, Replied or Closed), the list shows who wrote and about what, and one inquiry opens as a details box with a Reply by email button.
+source: careers-industry-core/inc/inquiries-admin.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+Every inquiry sent from the Start an inquiry page is kept as a private <Term k="post">post</Term> of the <Term k="post-type">post type</Term> `ci_inquiry`, made by [`contact.php`](/codebase/careers-industry-core/inc/contact/). Its text is a few plain lines: the topic, name, organization and email address, then the message.
+
+This <Term k="file">file</Term> makes those posts easy for Industry Relations to work through in the <Term k="dashboard">dashboard</Term>. It gives each inquiry a status, New, Replied or Closed, kept in the <Term k="post-meta">post meta</Term> `ci_inq_status`. The list of inquiries shows who wrote, the topic and the status, with links to change the status in one click and to reply by <Term k="email">email</Term>. A badge on the menu counts the new ones. Opening one inquiry shows its details in a box instead of the raw text.
+
+## Where it fits
+
+Here is what happens when staff mark an inquiry Replied from the list. Choose Next to follow it.
+
+<Flow title="Staff mark an inquiry Replied">
+  <Stage label="List" who="wordpress">Staff open Careers & Industry › Inquiries. <Term k="wordpress">WordPress</Term> draws its own list of posts, and the <Term k="hook">hooks</Term> in this file change its columns, the links under each row and the links above the list.</Stage>
+  <Stage label="Click" who="browser">Under a row, staff choose "Mark replied". The link goes to WordPress's `admin-post.php` with `action=cic_inq_status`, the inquiry's ID, `s=replied` and a <Term k="nonce">nonce</Term>.</Stage>
+  <Stage label="Check" who="plugin">The <Term k="anonymous-function">anonymous function</Term> waiting at `admin_post_cic_inq_status` checks the nonce and that the person may edit this inquiry.</Stage>
+  <Stage label="Save" who="database">[`cic_inq_set_status`](#fn-cic_inq_set_status) saves `replied` in the post meta and forgets the saved count of new inquiries.</Stage>
+  <Stage label="Back" who="browser">A <Term k="redirect">redirect</Term> sends the <Term k="browser">browser</Term> back to the list, where the row now says Replied and the badge counts one fewer.</Stage>
+</Flow>
+
+Other code that uses this file:
+
+- The Dashboard's "New inquiries" card, in [`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page), shows [`cic_inq_new_count`](#fn-cic_inq_new_count) and links to the list's New view.
+- `careers-industry-core/inc/privacy.php` lists `ci_inq_status` as the Status when it gathers a person's inquiries for their personal data.
+- The end-to-end <Term k="test">test</Term> [`tests/e2e/specs/11-admin-workflow.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/11-admin-workflowspec/) sends an inquiry, checks the From and Status columns and the menu badge, marks it Replied from the row, uses the New and Replied views, and opens it to find the message and the Reply by email button.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains hooks, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 3, PHP basics, covers the <Term k="php">PHP</Term> in more depth, starting with [PHP files and functions](/learn/03-php-basics/01-php-files-and-functions/). [`contact.php`](/codebase/careers-industry-core/inc/contact/) explains how an inquiry is saved.
+
+WordPress lets a <Term k="plugin">plugin</Term> change its list screens through hooks. An <Term k="action">action</Term> runs your code at a moment, and a <Term k="filter">filter</Term> hands your code a value to change and hand back, like the list's columns.
+
+## What runs when the file loads
+
+After the usual first lines (the file stops if WordPress didn't load it), the file sets one <Term k="constant">constant</Term>, `CIC_INQ_STATUS`. It maps each status's key to its label: `new` to New, `replied` to Replied, `closed` to Closed. Everything else adds anonymous functions to hooks. They have no names, so they have no entries of their own below.
+
+**Forget the count on every save** (`save_post_ci_inquiry`). Whenever an inquiry is saved, including when the form makes a new one, it deletes the <Term k="transient">transient</Term> `cic_inq_new`, the saved count of new inquiries.
+
+**The one-time status for older inquiries** (`admin_init`). Inquiries had no status before version 1.21.0. The first time any dashboard request runs after the update, this runs once: it sets the <Term k="option">option</Term> `cic_inq_v` to `1` first, so it never runs again, then marks every inquiry older than 14 days that has no status, outside the Trash, as `closed`. Newer ones stay without a status, which counts as New. Then it deletes `cic_inq_new`.
+
+**The menu badge** (`admin_menu`, late, at priority 99). For someone with `manage_options`, it finds the Inquiries entry in the Careers & Industry collections menu and adds WordPress's round count to its name when [`cic_inq_new_count`](#fn-cic_inq_new_count) is above 0.
+
+**The columns** (the filter `manage_ci_inquiry_posts_columns`). It replaces the list's columns with: the checkbox, Inquiry (the title), From, Topic, Status and Received (the date).
+
+**What the new columns show** (`manage_ci_inquiry_posts_custom_column`). For each row it reads the inquiry's parts with [`cic_inq_fields`](#fn-cic_inq_fields). From shows the name, then the organization and a link that starts an email, when there are any. Topic shows the topic. Status shows the label from [`cic_inq_status`](#fn-cic_inq_status), inside a tag with the class `cic-inq-<status>` for its color. Every value is <Term k="escape">escaped</Term>.
+
+**The links under each row** (the filter `post_row_actions`). For an inquiry only, it takes away WordPress's Quick Edit and View. It adds "Reply by email" when the address is a real one: a `mailto:` link that opens the reader's email program with the subject `Re: <topic> (Careers & Industry)`. Then it adds "Mark new", "Mark replied" or "Mark closed" for each status the inquiry doesn't have, as nonce-checked links to `admin-post.php`. Its links come before the ones WordPress left.
+
+**Mark one inquiry** (`admin_post_cic_inq_status`). It reads the ID, checks the nonce `cic_inq_status_<ID>` with `check_admin_referer`, and stops with "You can’t change that inquiry." for someone who may not edit it. Then it calls [`cic_inq_set_status`](#fn-cic_inq_set_status) with the status from `s`, and sends the browser back to the page it came from, or to the list.
+
+**Bulk actions** (the filters `bulk_actions-edit-ci_inquiry` and `handle_bulk_actions-edit-ci_inquiry`). The first adds "Mark new", "Mark replied" and "Mark closed" to the list's Bulk actions menu. The second handles them: for an action whose name starts `cic_mark_`, it takes the status from the rest of the name and sets it on every chosen inquiry the person may edit. It adds `cic_marked` and the number of inquiries chosen to the address it returns to.
+
+**The status links above the list** (the filter `views_edit-ci_inquiry`). It replaces WordPress's links with its own: All, New (with the count from [`cic_inq_new_count`](#fn-cic_inq_new_count)), Replied and Closed. Each adds `inq_status` to the list's address, and the one in use is marked current.
+
+**Filter the list by status** (`pre_get_posts`). This runs before WordPress fetches posts. Only for the dashboard's main list of inquiries, it reads `inq_status`. For `new` it keeps inquiries with no status or with `new`. For `replied` or `closed` it keeps inquiries with that status. Anything else changes nothing.
+
+**The "updated" notice** (`admin_notices`). After a bulk action, on the Inquiries list, it prints "1 inquiry updated." or "3 inquiries updated.", using the number in `cic_marked`.
+
+**No text editor** (`admin_init`). It takes the text editor away from inquiries, so one inquiry's screen shows its title and the box below, with no text to edit.
+
+**The details box** (`add_meta_boxes_ci_inquiry`). It adds the <Term k="meta-box">meta box</Term> "Inquiry", at the top of the screen. The box shows the name, organization, email (as a `mailto:` link when it is a real address) and topic, each only when it isn't empty, then the message, or "No message.". Under them come three radio buttons for the status, with the current one chosen. When the address is real, a "Reply by email" button follows, with the hint "Then mark it Replied." The box also holds the nonce `cic_inq_nonce` for saving.
+
+**Save the status from the box** (`save_post_ci_inquiry`, at priority 20). When staff press Update, it checks the box's nonce and that the person may edit the inquiry. Then it calls [`cic_inq_set_status`](#fn-cic_inq_set_status) with the chosen radio button. A save without the box, like the form making a new inquiry, has no nonce, so nothing changes.
+
+## Functions
+
+<Function file="careers-industry-core/inc/inquiries-admin.php" name="cic_inq_fields" hash="00a50cce5b">
+<Summary>Reads an inquiry's saved text back into its parts: the topic, name, organization, email address and message.</Summary>
+
+**When it runs.** Four times for each row of the Inquiries list: once for each of the three new columns, From, Topic and Status (the column function reads the parts before it checks which column it is drawing), and once for the links under the row. Once more for the details box on one inquiry's screen.
+
+**What goes in / what comes out.** The inquiry, as a post or its ID. It hands back an <Term k="array">array</Term> with five keys: `Interest`, `Name`, `Organization`, `Email` and `message`. A part that is missing is an empty <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/inquiries-admin.php" name="cic_inq_fields">
+  <Step lines="1">The function's name and the post it is given.</Step>
+  <Step lines="2">WordPress's `get_post` turns an ID into the post, or hands back `null` when there is none.</Step>
+  <Step lines="3-9">The answer starts with every part empty.</Step>
+  <Step lines="10-12">With no post, it hands back the empty parts.</Step>
+  <Step lines="13">Splits the text at the first blank line, into at most two pieces: the lines of details, and the message. `\R\R` in the <Term k="regular-expression">regular expression</Term> is two line breaks in a row. A blank line inside the message stays in the message.</Step>
+  <Step lines="14-18">Goes through the detail lines. A line that starts `Interest:`, `Name:`, `Organization:` or `Email:` fills that part with the rest of the line, trimmed. Any other line is skipped.</Step>
+  <Step lines="19">The message is the second piece, trimmed, or empty when there was no blank line.</Step>
+  <Step lines="20-21">Hands back the parts.</Step>
+</Walkthrough>
+
+**If you changed this.** The list, the row links and the details box would all read the inquiry differently. This must match the text [`contact.php`](/codebase/careers-industry-core/inc/contact/)'s route writes. Changing either alone would leave the From and Topic columns empty for some inquiries.
+
+**Related.** Called by the anonymous functions for the columns, the row links and the details box, described above.
+</Function>
+
+<Function file="careers-industry-core/inc/inquiries-admin.php" name="cic_inq_status" hash="4048f6a894">
+<Summary>Gives an inquiry's status: `new`, `replied` or `closed`. An inquiry with no status, or an unknown one, is `new`.</Summary>
+
+**When it runs.** For the Status column of each row, for the "Mark …" links under it (to leave out the status it already has), and for the radio buttons in the details box.
+
+**What goes in / what comes out.** The inquiry's ID. It hands back the status's key.
+
+<Walkthrough file="careers-industry-core/inc/inquiries-admin.php" name="cic_inq_status">
+  <Step lines="1">The name and the ID it is given.</Step>
+  <Step lines="2">Reads the post meta `ci_inq_status`. The `true` asks WordPress for one value, which is an empty string when there is none.</Step>
+  <Step lines="3">If the value is a key of `CIC_INQ_STATUS`, it hands it back. Anything else becomes `new`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Inquiries without a status would show differently. [`cic_inq_new_count`](#fn-cic_inq_new_count) and the New view above the list count "no status" as new in their own way, in the <Term k="database">database</Term>, so they would need the same change.
+
+**Related.** Called by the anonymous functions for the Status column, the row links and the details box.
+</Function>
+
+<Function file="careers-industry-core/inc/inquiries-admin.php" name="cic_inq_new_count" hash="c58bb7f3e8">
+<Summary>Counts the inquiries that are still New, keeping the count for up to 5 minutes.</Summary>
+
+**When it runs.** For the badge on the Inquiries menu entry (on every dashboard page an Administrator opens), for the New link above the list, and for the Dashboard's "New inquiries" card in [`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a whole <Term k="number">number</Term>.
+
+<Walkthrough file="careers-industry-core/inc/inquiries-admin.php" name="cic_inq_new_count">
+  <Step lines="1">The function's name. It takes nothing.</Step>
+  <Step lines="2">Reads the transient `cic_inq_new`. WordPress hands back `false` when there is none.</Step>
+  <Step lines="3-4">With no saved count, it counts afresh. `global $wpdb` lets it use WordPress's connection to the database.</Step>
+  <Step lines="5-8">One <Term k="sql">SQL</Term> <Term k="query">query</Term> counts the inquiries that are private or published and either have no `ci_inq_status` row or have `new`. The `LEFT JOIN` keeps inquiries with no status row, where the status reads as empty (`NULL`). The `(int)` turns the answer into a number.</Step>
+  <Step lines="9">Saves the count for 5 minutes.</Step>
+  <Step lines="10-12">The end of the `if`, then it hands back the count as a whole number.</Step>
+</Walkthrough>
+
+**If you changed this.** The badge, the New link and the Dashboard card would change together. Because the count is saved, a change shows within 5 minutes, or at once after any inquiry is saved or marked, since those delete the transient. Deleting an inquiry for good doesn't delete it, so the count can be 5 minutes behind after the daily clean-up in [`contact.php`](/codebase/careers-industry-core/inc/contact/).
+
+**Related.** Called by [`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page) and the anonymous functions for the menu badge and the status links.
+</Function>
+
+<Function file="careers-industry-core/inc/inquiries-admin.php" name="cic_inq_set_status" hash="f1c623d1c7">
+<Summary>Saves an inquiry's new status, if it is a real status and the post is an inquiry, and forgets the saved count of new inquiries.</Summary>
+
+**When it runs.** When staff choose "Mark …" under a row (`admin_post_cic_inq_status`), use a "Mark …" bulk action, or press Update on one inquiry's screen with a status chosen in the details box. Each of those checks the nonce and the person first.
+
+**What goes in / what comes out.** The inquiry's ID and the status's key. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/inquiries-admin.php" name="cic_inq_set_status">
+  <Step lines="1">The name and its two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Goes on only when the status is a key of `CIC_INQ_STATUS` and the post is an inquiry. Anything else is ignored without a word.</Step>
+  <Step lines="3">Saves the status in the post meta `ci_inq_status`.</Step>
+  <Step lines="4">Deletes the transient `cic_inq_new`, so the next count is made afresh.</Step>
+  <Step lines="5-6">The end of the `if` and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every way of changing a status goes through here, so a new rule here (like recording who replied) would cover all three. The checks on who may change a status are in the callers, not here: any new caller needs its own.
+
+**Related.** Called by the anonymous functions for `admin_post_cic_inq_status`, the bulk actions and the details box's save.
+</Function>

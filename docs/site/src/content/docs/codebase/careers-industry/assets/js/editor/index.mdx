@@ -1,0 +1,68 @@
+---
+title: editor.js
+description: The block editor's script. It draws each Careers & Industry section with the site's own code so staff can click its text and edit it in place, builds the section's Wording panel, runs the resume guide's editing window, and adds the Find wording and Search snippet panels.
+source: careers-industry/assets/js/editor.js
+sidebar:
+  label: About editor.js
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+The site's pages are built in the <Term k="block-editor">block editor</Term> out of **Careers & Industry section** <Term k="block">blocks</Term>. Each one stands for one section of the site, like the Events page's calendar or the home page's hero. This <Term k="file">file</Term> is what staff see and use when they edit those blocks:
+
+- **The section block.** In the editor, each section is drawn by the site's own <Term k="code">code</Term> (`site.js`), so it looks the way it will on the site. Staff click any piece of wording on it and type. Wording that isn't on show (lists, link addresses, what shows when nothing is scheduled) is in the block's **Wording** panel, in the side panel.
+- **The guides.** The Resume guide and Portfolio guide sections hold **Guide step** blocks, one per step. The resume guide is edited in one full-screen window: its heading, each step's text, the example resume, the callouts that point at parts of it, and the example's layout. The portfolio guide's example pages are edited in a separate window, from [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/), which this file loads when staff ask for it.
+- **The page's settings.** Two panels in the page's settings: **Find wording**, which finds the section that holds some words (shown when the page has a section block), and **Search snippet**, the text search results show (on pages). It also hides WordPress's Excerpt panel on pages.
+- **Snapshots.** After a page made of sections is published, it has the page draw itself in a hidden frame, so the <Term k="server">server</Term> can store that drawing.
+- **The blocks themselves.** It registers the section block, the Guide step block, the old one-piece page block and the Page content block.
+
+Nothing staff change here is saved until they press Update (or Publish). Until then, every change lives in the editor, as the block's settings or the page's unsaved <Term k="post-meta">post meta</Term>.
+
+The file is written with <Term k="wordpress">WordPress</Term>'s copy of <Term k="react">React</Term>. React builds a screen out of <Term k="component">components</Term>, <Term k="function">functions</Term> that hand back what to draw. A component draws itself again whenever a value it remembers, its <Term k="state">state</Term>, changes, or when the block it belongs to changes.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [Setup and the site's code](/codebase/careers-industry/assets/js/editor/setup/) | What the file reads when it starts, the copy of `site.js`'s code it makes for each drawing, loading the portfolio layout editor, and section names and numbers. |
+| [Making marked text editable](/codebase/careers-industry/assets/js/editor/editable-text/) | How the hidden marks around each piece of wording become boxes staff can type in, and how typing reaches the block. |
+| [The Wording panel](/codebase/careers-industry/assets/js/editor/wording-panel/) | Which wording a section uses, and the cards of the side panel's Wording panel, with their filter. |
+| [The section block](/codebase/careers-industry/assets/js/editor/section-block/) | `SectionEdit`, what a section block shows and does in the editor, guides included. |
+| [The example resume's layout](/codebase/careers-industry/assets/js/editor/resume-layout/) | The order, columns, spacing and type size of the resume guide's examples, and the one-line summaries of both guides' layouts. |
+| [Text boxes for the window](/codebase/careers-industry/assets/js/editor/resume-text-boxes/) | The plain and the formatted text boxes the resume guide window uses. |
+| [The resume guide window](/codebase/careers-industry/assets/js/editor/resume-window/) | `ResumeGuideWindow`: its draft, the preview it draws, and typing in it. |
+| [Toolbars, callouts and pins](/codebase/careers-industry/assets/js/editor/resume-toolbars-and-pins/) | Hovering, clicking and selecting in the preview: the small toolbars, adding and moving callouts, and dragging their pins. |
+| [The window's side panel](/codebase/careers-industry/assets/js/editor/resume-side-panel/) | Closing the window, and its three tabs: Steps and callouts, Section, and Layout. |
+| [Guide steps](/codebase/careers-industry/assets/js/editor/guide-steps/) | `StepEdit`, what one Guide step block shows and does. |
+| [Page panels, snapshots and the blocks](/codebase/careers-industry/assets/js/editor/panels-and-blocks/) | The Excerpt panel, Find wording, Search snippet, the snapshot after a save, and registering the four blocks. |
+
+## Where it fits
+
+Choose Next to follow one change, from a click on a section to the live site.
+
+<Flow title="Staff change a heading on the Events page">
+  <Stage label="Open" who="wordpress">Staff open the Events page in the block editor. WordPress runs this file, after `site.js` and [`field-editor.js`](/codebase/careers-industry/assets/js/field-editor/). [`sections.php`](/codebase/careers-industry/inc/sections/editor/) has already written `window.CI_ED`: the wording fields, the site's data and the page's addresses.</Stage>
+  <Stage label="Draw" who="browser">For each section block, [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit) asks [`lib`](/codebase/careers-industry/assets/js/editor/setup/#fn-lib) for a copy of the site's code and draws the section with it. Every piece of wording comes out wrapped in hidden marks.</Stage>
+  <Stage label="Mark" who="browser">[`process`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-process) turns each pair of marks into a box. A box whose text is exactly the wording, unchanged, becomes one staff can type in.</Stage>
+  <Stage label="Type" who="browser">Staff click the heading and type. [`useLive`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-useLive) hears each change, and the block's [`onEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit-onEdit) puts the new text in the block's `t`, its own wording. The section isn't drawn again while staff type, so the text cursor stays put.</Stage>
+  <Stage label="Save" who="wordpress">Staff press Update. WordPress saves the page, with each section block's `t` in it. Because the page is published, and staff may store a snapshot, the page then draws itself in a hidden frame for [the snapshot](/codebase/careers-industry/assets/js/editor/panels-and-blocks/#fn-done).</Stage>
+  <Stage label="Show" who="theme">A visitor opens the Events page. [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t) cleans each section's `t` on the server, and `site.js` draws the section with the new heading.</Stage>
+</Flow>
+
+The file works with:
+
+- **`site.js`**, the site's own drawing code. The file calls `window.CI_SITE` with `editor: true`, and gets back [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi)'s functions, which draw a section, a guide's example or one step.
+- **[`field-editor.js`](/codebase/careers-industry/assets/js/field-editor/)**, through `window.CIFields`, for the fields of the Wording panel and a portfolio step's side panel.
+- **[`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/)**, loaded when staff press **Edit layouts** on the Portfolio guide. This file hands it `window.CI_ED_API` and takes its draft back.
+- **The server.** [`blocks.php`](/codebase/careers-industry/inc/blocks/) registers this file as `ci-editor`, and [`sections.php`](/codebase/careers-industry/inc/sections/editor/) writes `window.CI_ED` before it, which [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) and [`shared-text.php`](/codebase/careers-industry/inc/shared-text/) add to. The Search snippet is the post meta `_ci_snippet` from [`snippet.php`](/codebase/careers-industry/inc/snippet/), and the snapshot is stored by [`snapshot.php`](/codebase/careers-industry/inc/snapshot/).
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains blocks and the block editor, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Part 2, JavaScript, covers the language in depth, starting with [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/). [What the block editor asks for](/codebase/careers-industry/assets/js/site/editor/) explains the `site.js` side of drawing in the editor. Start with [Setup and the site's code](/codebase/careers-industry/assets/js/editor/setup/), then [Making marked text editable](/codebase/careers-industry/assets/js/editor/editable-text/).

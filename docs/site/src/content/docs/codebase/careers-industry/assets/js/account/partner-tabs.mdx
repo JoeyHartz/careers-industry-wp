@@ -1,0 +1,299 @@
+---
+title: Partner, alumni and faculty tabs
+description: The thirteenth part of account.js. The Jobs, Proposals, Invite, Organization, Profile and Security tabs for faculty, partners and alumni.
+source: careers-industry/assets/js/account.js
+sidebar:
+  label: Partner tabs
+  order: 13
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`account.js`](/codebase/careers-industry/assets/js/account/) draws the tabs that faculty, [Employer Partners and Community Partners](/domain-words/#partner-organization), and Alumni use to give something to students:
+
+| Tab | Function | What it does |
+|---|---|---|
+| Jobs | [`jobsTab`](#fn-jobsTab) | Post a job for review; see, close or withdraw their organization's jobs |
+| Proposals, or Submit events | [`propsTab`](#fn-propsTab) | Send an Event, an Event idea or a sponsored project idea |
+| Invite | [`inviteTab`](#fn-inviteTab) | Invite a colleague, a fellow alum, or (faculty) partners and students |
+| Organization | [`orgTab`](#fn-orgTab) | See their organization's people; keep its public details |
+| Profile, or Your details | [`profile2`](#fn-profile2) | Their own details; for an alum, a photo and a [Public Alumni Profile](/domain-words/#public-alumni-profile) |
+| Security | [`securityTab`](#fn-securityTab) | Switch two-step verification, and change the password |
+
+Their buttons (`data-ax`) and forms (`ax-` ids) are answered on [What partners do](/codebase/careers-industry/assets/js/account/partner-actions/#what-this-part-listens-for). Each form's route is in the plugin: jobs and proposals in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/), invitations in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/), the organization's public details in [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/), an alum's photo and public profile in [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/), and the password and two-step routes in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/routes/).
+
+## Where it fits
+
+- [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) calls each one on its tab. It calls [`profile2`](#fn-profile2) on the Profile tab for anyone but a student.
+- A few drafts are kept in memory between drawings: `JOB_OPEN` (the job form is open), `PROP_KIND` (the kind of proposal chosen), and `SEC.setup` (a two-step switch waiting for its code).
+- `D.opts` holds the job form's choices (`programs`, `types`, `regions`) and `subLabels`, each status in words.
+
+## Before reading this
+
+Read [Partner, alumni and faculty Overview](/codebase/careers-industry/assets/js/account/partner-overview/) first.
+
+## Functions
+
+<Function file="careers-industry/assets/js/account.js" name="jobsTab" hash="b1044dc82e">
+<Summary>Draws the Jobs tab: the form to post a job (or a button to open it), and the jobs their organization posted, with their status.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Jobs tab.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.opts`, `D.jobs`, `D.org`, `D.user.name` and `JOB_OPEN`. It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="jobsTab">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The form's choices, their jobs, and their organization.</Step>
+  <Step lines="3">The `#ax-job` form shows when it was opened, or when they have no jobs yet.</Step>
+  <Step lines="4">Role, and Company or organization (filled in with theirs).</Step>
+  <Step lines="5">Best for (ID + GD reads Industrial and Graphic Design) and Kind of job.</Step>
+  <Step lines="6">Location and Region.</Step>
+  <Step lines="7">When and Pay, both optional.</Step>
+  <Step lines="8">Where students apply (a link or an email address), and Apply by.</Step>
+  <Step lines="9">Anything students should know.</Step>
+  <Step lines="10">Send for review, and Cancel when they have jobs.</Step>
+  <Step lines="11">A line: Industry Relations reviews every job, usually within two business days, under the terms of use.</Step>
+  <Step lines="12">Otherwise, a Post a job button (`data-ax="job-new"`).</Step>
+  <Step lines="13">Their jobs, each:</Step>
+  <Step lines="14">its status in words, from `D.opts.subLabels`.</Step>
+  <Step lines="15">The status pill, kind and program, title, company, place and apply-by date.</Step>
+  <Step lines="16">Industry Relations' reply, and when it was submitted, with who submitted it when that wasn't them.</Step>
+  <Step lines="17">On the board ↗ when live, and Close (live) or Withdraw (waiting) (`data-ax="job-close"`).</Step>
+  <Step lines="18">The end of the list.</Step>
+  <Step lines="19">Post a job, with the form or the button.</Step>
+  <Step lines="20">Acme's jobs (or Your jobs), saying everyone in the organization can see and close them.</Step>
+  <Step lines="21">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads `D.opts.subLabels` without checking that `D.opts` is there, while the form's lines do check; see the Known quirk below. The form's required fields are checked again by the `ax-job` `submit` listener before sending.
+
+**Related.** Uses [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="propsTab" hash="bda0195504">
+<Summary>Draws the Proposals tab: a form whose fields follow the kind chosen (an Event, an Event idea, or a sponsored project), and what they have sent.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Proposals tab, and again each time the kind menu changes.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.can`, `D.user.kind`, `D.proposals`, `D.org` and `D.opts.subLabels`, and sets `PROP_KIND`. It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="propsTab">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">What they may do, their kind, and the kinds they may send.</Step>
+  <Step lines="3">An upcoming Event for the calendar.</Step>
+  <Step lines="4">An Event idea (worded for faculty, or with examples for partners).</Step>
+  <Step lines="5">A sponsored project idea.</Step>
+  <Step lines="6">Keeps the kind chosen, or the first they may send.</Step>
+  <Step lines="7">The kind, in short.</Step>
+  <Step lines="8">What they sent.</Step>
+  <Step lines="9">The `#ax-prop` form, starting with What are you submitting?</Step>
+  <Step lines="10">Title, or Project title, with an example for the kind.</Step>
+  <Step lines="11">An Event: Date and time (needed) and Location.</Step>
+  <Step lines="12">Otherwise: Which semester?, or Preferred timing, and Format.</Step>
+  <Step lines="13">For: both majors, or one.</Step>
+  <Step lines="14">The brief, or Tell us about it.</Step>
+  <Step lines="15">Submit, and a line saying it creates no agreement by the University.</Step>
+  <Step lines="16">What they sent, each:</Step>
+  <Step lines="17">its status in words.</Step>
+  <Step lines="18">The pill, its kind, title and when.</Step>
+  <Step lines="19">Industry Relations' reply, and when it was submitted, with who submitted it when that wasn't them.</Step>
+  <Step lines="20">Withdraw (`data-ax="prop-withdraw"`) while it waits.</Step>
+  <Step lines="21">The end of the list.</Step>
+  <Step lines="22">Events and ideas (faculty), or Propose an event or project.</Step>
+  <Step lines="23">What you've submitted, including the organization's.</Step>
+  <Step lines="24">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** With no kind allowed, choosing the first kind throws an error before anything is drawn, so the page goes on showing the tab that was open before. The server's tab list only offers Proposals to someone with a kind, but typing `#proposals` reaches it anyway (the Known quirk on [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab)).
+
+**Related.** Uses [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="inviteTab" hash="2102c37561">
+<Summary>Draws the Invite tab: who they can invite, the invitation form, and the invitations they sent with their status.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Invite tab.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.can.invite` (the kinds they may invite), `D.user.kind`, `D.org` and `D.invites`. It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="inviteTab">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The kinds they may invite, their kind, and their organization.</Step>
+  <Step lines="3">Faculty: employers, community partners, alumni and students.</Step>
+  <Step lines="4">An alum: fellow alumni. A partner: colleagues, at their organization's email domains.</Step>
+  <Step lines="5">The `#ax-invite` form: Invite as, when there is a choice, or a hidden field with the one kind.</Step>
+  <Step lines="6">Their email.</Step>
+  <Step lines="7">A note, put in the email.</Step>
+  <Step lines="8">Send invitation, and what happens next: they still confirm their email, Industry Relations approves every account, and the person who invited is emailed.</Step>
+  <Step lines="9">Each invitation sent: its status in words (Sent, Signed up, Waiting for approval, Approved, Not approved or Expired), its kind, the email and the date.</Step>
+  <Step lines="10">Invite someone, and Your invitations when there are any.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The list shows each invitation's kind as the server sends it, already in words (Employer Partner, Alumni…); `INV_LABEL` names the kinds only in the form's menu. The domains go in without escaping; the plugin keeps them to letters, numbers, dots and hyphens.
+
+**Related.** Uses [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="orgTab" hash="99f77f9296">
+<Summary>Draws the Organization tab: its name, kind and email domains, its people, and its public details for those who may change them.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Organization tab.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.org` (`name`, `type`, `domains`, `members`, `canEdit` and `details`) and `D.can.invite`. It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="orgTab">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The organization.</Step>
+  <Step lines="3">None yet: "Not linked yet", which Industry Relations does on approval.</Step>
+  <Step lines="4">Its name as the heading, then Employer partner or Community partner and its domains.</Step>
+  <Step lines="5">A line: everyone here manages its jobs and proposals equally, and what someone leaves behind stays.</Step>
+  <Step lines="6">Each [Member](/domain-words/#member): name, "(you)", job title and email, and their status when not approved.</Step>
+  <Step lines="7">Invite a colleague, when they may.</Step>
+  <Step lines="8">Someone left? Tell Industry Relations.</Step>
+  <Step lines="9">Its public details ([`orgPublic`](#fn-orgPublic)), when they may change them.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads `D.can.invite` without checking `D.can`; the server always sends it.
+
+**Related.** Uses [`orgPublic`](#fn-orgPublic), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="orgPublic" hash="e2f4acef82">
+<Summary>Draws the organization's public side: whether it is Listed on the Employers or Community page, with a button to ask or to come off, and its logo and details.</Summary>
+
+**When it runs.** From [`orgTab`](#fn-orgTab), when the person may change the organization's details.
+
+**What goes in / what comes out.** The organization. It reads `details` (`listed`, `request`, `logo`, `site`, `loc`, `summary`, `focus`, `industries` and `majors`), `industryChoices` and `majorChoices`. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="orgPublic">
+  <Step lines="1">The function's name and the organization.</Step>
+  <Step lines="2">Its details, whether it is an employer, and the page it would be on.</Step>
+  <Step lines="3">Its status: [Listed](/domain-words/#listed) on the page, Waiting for Industry Relations, or Not listed.</Step>
+  <Step lines="4">Remove us from the page (`org-unlist`), nothing while waiting, or Ask to be listed (`org-list`).</Step>
+  <Step lines="5">The status pill and the button, read out when they change.</Step>
+  <Step lines="6">Who can see the details, or that Industry Relations approves each organization first.</Step>
+  <Step lines="7">[`grp`](#fn-orgPublic-grp) draws a group of tick boxes.</Step>
+  <Step lines="8">The logo, or its initials.</Step>
+  <Step lines="9">Upload logo or Replace logo (a file box, `data-ax-orglogo`), Remove (`org-logo-del`), and a place for an error.</Step>
+  <Step lines="10">The `#ax-org` form.</Step>
+  <Step lines="11">Website.</Step>
+  <Step lines="12">Location, and for a community partner, Focus area.</Step>
+  <Step lines="13">Summary, up to 300 characters.</Step>
+  <Step lines="14">For an employer: Industries, and Majors you hire.</Step>
+  <Step lines="15">Save details.</Step>
+  <Step lines="16">On the employers page (or community page), saying the [Partnership level](/domain-words/#partnership-level), Listed and the logo strip ([In the Strip](/domain-words/#in-the-strip)) are set by Industry Relations.</Step>
+  <Step lines="17">Logo and details: PNG, JPEG or WebP, up to 2 MB.</Step>
+  <Step lines="18">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The public Employers and Community pages show these details for a Listed organization. The end-to-end tests in [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) use this form.
+
+**Related.** Uses [`orgPublic.grp`](#fn-orgPublic-grp), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`initials`](/codebase/careers-industry/assets/js/account/shared/#fn-initials) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="orgPublic.grp" hash="2ba4c0d1a2">
+<Summary>Draws a group of tick boxes with a legend, ticking those already chosen.</Summary>
+
+**When it runs.** Twice in [`orgPublic`](#fn-orgPublic), for an employer: Industries and Majors you hire.
+
+**What goes in / what comes out.** The legend, the boxes' `name`, the choices as `[value, label]` pairs, and the values picked. It hands back a `fieldset`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="orgPublic.grp">
+  <Step lines="1">A `fieldset` with its legend, and a tick box for each choice, ticked when its value is among those picked.</Step>
+</Walkthrough>
+
+**If you changed this.** The `ax-org` `submit` listener reads the boxes by their `name` (`orgind`, `orgmaj`), and sends Industries as numbers.
+
+**Related.** Uses [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="profile2" hash="9c3e1697ce">
+<Summary>Draws the Profile tab for anyone but a student: a short form for faculty and partners, and for an alum, a photo, a full profile and the public profile choices.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Profile tab, for faculty, partners and alumni.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.user`, `D.profile`, `D.org` and, for an alum, `D.alumni` (`photo`, `public`, `missing`, `page`, `isPublic`, `fields` and `ways`). It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="profile2">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The person, their profile, and their kind.</Step>
+  <Step lines="3">Their name, email and organization, which they can't change here.</Step>
+  <Step lines="4">Faculty and partners:</Step>
+  <Step lines="5">Your profile, or Your details (seen by Industry Relations and colleagues, never public).</Step>
+  <Step lines="6">The `#ax-prof` form with Job title and Phone, and Delete account.</Step>
+  <Step lines="7">The end of that part.</Step>
+  <Step lines="8">An alum: their alumni settings, and their public profile's choices.</Step>
+  <Step lines="9">Your photo, needed for a public profile.</Step>
+  <Step lines="10">The photo, or their initials.</Step>
+  <Step lines="11">Upload photo or Replace photo (`data-ax-photo`), Remove (`photo-del`), and a place for an error.</Step>
+  <Step lines="12">What is still missing for a public profile.</Step>
+  <Step lines="13">Public profile: show it on the Alumni page, what it needs, and that nobody reviews it.</Step>
+  <Step lines="14">The `#ax-public` form.</Step>
+  <Step lines="15">"Add your photo to go public", or "Your profile is on the Alumni page."</Step>
+  <Step lines="16">Show my profile on the Alumni page, turned off while something is missing (unless it is already on).</Step>
+  <Step lines="17">Also show: the other parts they may make public.</Step>
+  <Step lines="18">Ways I can help students.</Step>
+  <Step lines="19">Save public profile.</Step>
+  <Step lines="20">The photo, then Your profile, seen only by Industry Relations unless made public.</Step>
+  <Step lines="21">The `#ax-prof` form.</Step>
+  <Step lines="22">Program and Graduation year.</Step>
+  <Step lines="23">Job title, and Company, read-only when their organization sets it.</Step>
+  <Step lines="24">About you, Experience and Education.</Step>
+  <Step lines="25">Portfolio or website, and Phone.</Step>
+  <Step lines="26">Save profile, then the public profile and Delete account.</Step>
+  <Step lines="27">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Both forms have the id `ax-prof`; the `submit` listener sends the alum's extra fields only for an alum. The alum's choices for the public profile come from the server (`fields` and `ways`), so adding one is a plugin change.
+
+**Related.** Uses [`deleteSec`](#fn-deleteSec), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`years`](/codebase/careers-industry/assets/js/account/shared/#fn-years), [`initials`](/codebase/careers-industry/assets/js/account/shared/#fn-initials) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="deleteSec" hash="19a6ae049b">
+<Summary>Draws the Delete account section for faculty, partners and alumni.</Summary>
+
+**When it runs.** At the end of [`profile2`](#fn-profile2).
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.org`. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="deleteSec">
+  <Step lines="1">Delete account: what is deleted, that their organization keeps what it submitted (when they have one), and Delete my account (`data-ac="delete"`).</Step>
+</Walkthrough>
+
+**If you changed this.** The button opens the same dialog as a student's, [`openDelete`](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#fn-openDelete).
+
+**Related.** Uses [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="securityTab" hash="c5335b2163">
+<Summary>Draws the Security tab for password accounts: how they get their code now, a form to switch, and Change password.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Security tab.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.user` (`twofa` and `email`), `SEC.setup` (what the server sent to start a switch) and `window.CIQR`. It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="securityTab">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The person, and a switch in progress.</Step>
+  <Step lines="3">Switching to an app: the `#ax-2fa-confirm` form with the QR code, its key, a Code box, Switch to this app, and Cancel (`2fa-cancel`).</Step>
+  <Step lines="4">Switching to email: the same form, saying a code was emailed, and Switch to email codes.</Step>
+  <Step lines="5">Otherwise, how they sign in now (an authenticator app, a code by email, or no second step yet), and the `#ax-2fa-start` form.</Step>
+  <Step lines="6">Switch to: a new app or phone, or codes by email.</Step>
+  <Step lines="7">Your password, and Continue.</Step>
+  <Step lines="8">Two-step verification.</Step>
+  <Step lines="9">Change password: Current password, New password with its rules ([`pwField`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-pwField)), and Change password.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A switch asks for the password first, so someone at an unlocked computer can't move the codes to their own phone. Changing the password gives a new <Term k="nonce">nonce</Term>, which the `ax-pw` `submit` listener keeps.
+
+**Related.** Uses [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`pwField`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-pwField) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>

@@ -1,0 +1,114 @@
+---
+title: Check-in and the report
+description: The second part of 30-expo-after.spec.js. Check-in refused before the Expo's day, checking people in at phone width, tables that arrived, the two CSVs, walk-ins, and the report with its CSV.
+source: tests/e2e/specs/30-expo-after.spec.js
+sidebar:
+  label: Check-in and the report
+  order: 2
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the second part of [`30-expo-after.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/). Its <Term k="end-to-end-test">end-to-end tests</Term> follow staff through the [Expo](/domain-words/#expo)'s day on the check-in screen, which is built for a phone. Staff find a person, check them in, mark a table arrived and add a walk-in. Then the tests read the report staff see from the Expo's start, and its <Term k="csv">CSV</Term>.
+
+The file's comment names the rules this part covers, R4 (check-in) and R16 (the report).
+
+## Where it fits
+
+- The check-in screen is drawn by [`cic_expo_admin_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_checkin). Its search box is filtered in the browser by [`admin.js`](/codebase/careers-industry-core/assets/admin-js/).
+- Each button sends a <Term k="form">form</Term> to [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions), which passes it to [`cic_expo_do_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_do_checkin). That calls [`cic_expo_checkin`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_checkin), [`cic_expo_arrived`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_arrived) or [`cic_expo_checkin_add`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_checkin_add).
+- Whether check-in is open is [`cic_expo_checkin_ok`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_checkin_ok): from midnight Chicago time on the Expo's date until the [Expo Survey](/domain-words/#expo-survey) is sent.
+- The report is counted by [`cic_expo_report`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_report), drawn by [`cic_expo_admin_report`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_report) and downloaded through [`cic_expo_report_csv`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_report_csv). The other two CSVs are [`cic_expo_csv`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_csv) and [`cic_expo_attend_csv`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_attend_csv).
+
+## Before reading this
+
+The [overview of this file](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/) explains how the tests depend on each other and move the Expo's day. The tour [The Illinois Design Expo](/learn/05-features/02-expo/), under "The day before, the day, and after", explains check-in.
+
+## What this part declares
+
+Before its tests, the part sets:
+
+- `CLOSED`, the words staff see when check-in isn't open;
+- `TALK`, the Talk's title `=Type at scale`. It starts with `=`, so a spreadsheet would read it as a formula, which the report CSV test checks is made harmless;
+- [`checkinUrl`](#fn-checkinUrl) and [`findRow`](#fn-findRow);
+- `dayMoved`, set once a test has moved the Expo's day to today, so the part's last test knows to put it back.
+
+## The tests
+
+### Check-in: a fresh Expo with two students, two confirmed tables and a Talk student3 chose
+
+The setup test. It seeds a fresh Expo with its starting schedule. `student2` and `student3` sign up. The helper route `expo-item` adds the Talk `TALK` at 11:00 in Room 101, and `student3` chooses it (answer 200). Emma Ployer (`employer2`, Acme Labs) and `employer4` (Beta Co) each register a table with one [Representative](/domain-words/#representative), and the helper route `expo-act` confirms both. It runs the mail queue and empties the mailbox.
+
+### Before the Expo's day, Check in is refused, and there is no report yet
+
+The Expo is still 40 days away. The Expo screen has no report: [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo) draws it only from the Expo's start. The "Check-in" link opens the check-in screen, whose heading says "0 of 2 checked in · 0 of 2 tables arrived". Pressing Check in on `student2`'s row must show the error notice `CLOSED`, and the row must not gain a ✓.
+
+### On the day, at phone width: find, Check in keeps the search, Undo clears it
+
+1. The helper route `expo-day?on=1` moves the Expo's day to today, and the test sets `dayMoved`.
+2. In a new window 390 pixels wide, as a phone is, the page must not be wider than the screen. The search box must be a search field with 16-pixel text, as the check-in styles in `admin.css` set it.
+3. Typing `student2` must leave one row showing. Pressing Check in must reload the screen with `q=student2` in the address and in the box, still one row showing. Each row's form carries the search as `q`, and `cic_expo_admin_actions` sends the browser back to [`checkinUrl`](#fn-checkinUrl) with it.
+4. The row must show ✓ and a time like "10:05 am", and the heading "1 of 2 checked in". Undo must take the ✓ away and the count back to 0. A second Check in puts `student2` back in, for the report, and the page must still fit the screen.
+
+### Marking a table arrived, and the CSVs say who checked in and which tables arrived
+
+1. It searches for "Acme" and presses Arrived on Acme Labs' row. The row must show ✓ with an Undo button, and the heading "1 of 2 checked in · 1 of 2 tables arrived".
+2. On the Expo screen it downloads the Table Registrations CSV (`#expo-csv`). The header line must end with `Arrived`, Acme Labs' line with a date and time, and Beta Co's line with an empty cell.
+3. It downloads the Expo Attendees CSV (`#expo-attend-csv`). The header must end with `"Checked in"`, `student2`'s line with a date and time, and `student3`'s with an empty cell.
+4. As the student, both download addresses must answer 403, with neither `student2@` nor "Acme Labs" in the answer. Each download checks for staff before anything else, as the test's comment says.
+
+### Add and check in: a walk-in is added and checked in
+
+It types Al Umna's address in the walk-in box and presses "Add and check in". The success notice must name Al Umna, Al Umna's row must show ✓, and the heading must say "2 of 3 checked in". `cic_expo_checkin_add` signs the person up as an [Expo Attendee](/domain-words/#expo-attendee), then checks them in.
+
+### The report: groups, interest against check-ins, tables that didn't arrive
+
+On the Expo screen, the report must say "Students 2 / 1" and "Alumni 1 / 1": signed up, then checked in. Beta Co must be listed among the tables that didn't arrive, and Acme Labs must not. The Talk's row must read Talk, 1, 0: one person chose it (`student3`) and none of them checked in.
+
+### The report CSV: four columns, and formulas are defused
+
+It downloads the report CSV as staff (answer 200). The text must start with the invisible mark that tells a spreadsheet the text is UTF-8. Then the header `Section,Label,Count,"Checked in"`, the line `Attendees,Students,2,1`, and the Talk's line, `Interest,"'=Type at scale",1,0`. The apostrophe before `=` comes from [`cic_csv_safe`](/codebase/careers-industry-core/inc/helpers/#fn-cic_csv_safe), so a spreadsheet shows the title instead of running it. A "Not arrived" line names Beta Co. Signed out, the address must not answer 200. As the student it must answer 403, without "Beta Co" in the answer.
+
+### Put the Expo's day back and reseed
+
+When `dayMoved` is set, `expo-day?on=0` puts the Expo's day back. Then it runs the mail queue and asks `expo-seed` for a clean Expo.
+
+## Functions
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="checkinUrl" hash="49c8568889">
+<Summary>Builds the address of the current Expo's check-in screen.</Summary>
+
+**When it runs.** In the check-in tests here, and later in the file wherever staff check people in on "the day" before the survey tests.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the Expo screen's address with `&expo=` and `PK.id`, and `&checkin=1`.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="checkinUrl">
+  <Step lines="1">Joins `EXPO_ADMIN`, the current Expo's ID and `&checkin=1`. It reads `PK` each time it runs, so it follows the file to each new Expo.</Step>
+</Walkthrough>
+
+**If you changed this.** [`cic_expo_admin_page`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_page) shows the check-in screen only when both `expo` and `checkin` are in the address. Without `checkin=1`, the tests would land on the Expo screen, and every check-in button they look for would be missing.
+
+**Related.** The plugin builds the same address with [`cic_expo_checkin_url`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_checkin_url).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="findRow" hash="f8d96f84a5">
+<Summary>Finds the row on the check-in screen that holds some text: a person's name or address, or an organization's name.</Summary>
+
+**When it runs.** In every check-in test, to press a row's button or check its ✓.
+
+**What goes in / what comes out.** `page`, the staff tab, and `text`, what the row must contain. It hands back a Playwright locator for the matching rows.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="findRow">
+  <Step lines="1">Looks for table rows with a `data-find` <Term k="attribute">attribute</Term>, which only the check-in screen's people and table rows have, and keeps the ones containing `text`.</Step>
+</Walkthrough>
+
+**If you changed this.** A text found in two rows would match both, and Playwright would refuse to click an unclear target. The tests pick texts only one row holds: a login like `student2`, a full address, or an organization's name.
+
+**Related.** The rows are drawn by [`cic_expo_admin_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_checkin), which puts each row's searchable words in `data-find`.
+</Function>

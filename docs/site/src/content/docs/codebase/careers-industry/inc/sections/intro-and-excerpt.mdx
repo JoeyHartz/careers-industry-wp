@@ -1,0 +1,74 @@
+---
+title: The intro and the excerpt
+description: The fifth part of sections.php. The Search snippet's post meta, and how each page's excerpt is kept in step with its Search snippet, or else with the intro of its first section, every time it is saved.
+source: careers-industry/inc/sections.php
+sidebar:
+  label: The intro and the excerpt
+  order: 5
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+<Term k="wordpress">WordPress</Term> keeps a short summary with every post and page, its <Term k="excerpt">excerpt</Term>. On this site, staff never type a page's excerpt: the <Term k="block-editor">block editor</Term>'s Excerpt panel is hidden on pages. Instead, this part of [`sections.php`](/codebase/careers-industry/inc/sections/) keeps it in step each time a page is saved. It becomes the page's Search snippet when it has one, or else the intro of the page's first section, the line under its title.
+
+The part also registers the Search snippet itself, the <Term k="post-meta">post meta</Term> `_ci_snippet`. [`snippet.php`](/codebase/careers-industry/inc/snippet/) explains what the snippet is for: it is the only text a page's <Term k="meta-description">meta description</Term> shows.
+
+## Where it fits
+
+- The excerpt is still read in a few places: [`snapshot.php`](/codebase/careers-industry/inc/snapshot/) includes it in a page's signature, so a changed excerpt means the saved copy of the page is out of date, and `ci_front_data` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) hands it to [`site.js`](/codebase/careers-industry/assets/js/site/) as `page.lede`.
+- The Search snippet panel in [`assets/js/editor.js`](/codebase/careers-industry/assets/js/editor/) reads and saves `_ci_snippet` through the <Term k="rest-api">REST API</Term>, which the registration below allows.
+- The intro's wording key comes from [`ci_section_keys`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_keys), and its default from `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields).
+
+## Before reading this
+
+Read [About sections.php](/codebase/careers-industry/inc/sections/) and [The list of sections](/codebase/careers-industry/inc/sections/the-section-list/), then [`snippet.php`](/codebase/careers-industry/inc/snippet/). [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>.
+
+## What runs at the hooks
+
+The part starts with a <Term k="constant">constant</Term>, `CI_SNIPPET_META`, which holds the name `_ci_snippet`. Then two <Term k="anonymous-function">anonymous functions</Term> wait at WordPress's hooks.
+
+**Registering the Search snippet, at the <Term k="action">action</Term> `init`.** `register_post_meta` tells WordPress about `_ci_snippet` on pages:
+
+- It is one piece of text per page, empty when it hasn't been set.
+- `show_in_rest` lets the editor read and save it through the REST API, which shows only post meta registered this way.
+- Before it is saved, `sanitize_textarea_field` cleans it: tags are removed, and line breaks are kept.
+- Only someone who may edit that page (`edit_post`) may change it.
+
+**Keeping the excerpt in step, at the action `wp_after_insert_post`.** WordPress runs this action once a post has been saved, with its post meta. The <Term k="function">function</Term>:
+
+- Does nothing unless the post is a page, and not a revision (an old copy WordPress keeps) or an autosave.
+- Reads the page's Search snippet, trimmed. If there is one, that is what the excerpt should be. If not, the intro from [`ci_page_intro`](#fn-ci_page_intro).
+- Stops if there is nothing to want (no snippet and no intro), or the excerpt already says it.
+- Otherwise writes the new excerpt straight into the `posts` <Term k="table">table</Term> with `$wpdb->update`, rather than saving the page again. Saving again would make another revision and run every save hook a second time. `clean_post_cache` then throws away WordPress's kept copy of the page, so the next read gets the new excerpt.
+
+The comment above this code says the excerpt is "used for search results, link previews and snapshots". Since version 1.46.0, search results and link previews read only the snippet, never the excerpt (see [`snippet.php`](/codebase/careers-industry/inc/snippet/)).
+
+## Functions
+
+<Function file="careers-industry/inc/sections.php" name="ci_page_intro" hash="013003fc34">
+<Summary>Finds a page's visible intro, the line under its title, as plain text: the intro wording of its first section, as staff edited it or as it was by default.</Summary>
+
+**When it runs.** When a page with no Search snippet is saved, from the code at `wp_after_insert_post` described above.
+
+**What goes in / what comes out.** A page, or its ID. It hands back the intro as a <Term k="string">string</Term>, or `null` when the page has no section, or its first section has no intro.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_page_intro">
+  <Step lines="1-5">A page with no section block has no intro: `null`.</Step>
+  <Step lines="6">Every wording field, from `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields).</Step>
+  <Step lines="7-10">A <Term k="loop">loop</Term> over the page's top-level <Term k="block">blocks</Term>. Anything that isn't a section block is skipped, so a section inside a group is never looked at.</Step>
+  <Step lines="11-12">For the first section, a loop over its wording keys from [`ci_section_keys`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_keys). `rtrim` takes off a final `=`, which only marks an exact key.</Step>
+  <Step lines="13-17">The first key that ends in `|Intro` and is a real field, like `Contact|Intro`. Its value is staff's wording when the section has it as text, or else the default. `html_entity_decode` turns codes like `&amp;` back into letters, `wp_strip_all_tags` removes tags, and the spaces are squeezed to one and trimmed.</Step>
+  <Step lines="18-20">The first section had no intro key: `null`. The `return` inside the loop means only the first section is ever looked at: it is the page's head.</Step>
+  <Step lines="21-22">No section at the top level at all: `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Pages with no Search snippet would get another excerpt the next time they are saved, and their saved snapshots would go out of date. Pages are not saved by this change, so the old excerpts stay until then.
+
+**Related.** Uses `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields) and [`ci_section_keys`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_keys). Called by the code at `wp_after_insert_post` described above.
+</Function>

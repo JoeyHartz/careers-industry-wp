@@ -11,13 +11,13 @@ import Term from '../../../../../../../components/Term.astro';
 
 ## What this part is for
 
-The first half of [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/) is not <Term k="function">functions</Term>. It is data: one call to `cic_email_def` for each <Term k="email">email</Term> Portfolio reviews can send. Each call gives the email a name and its starting wording. `cic_email_def`, in `careers-industry-core/inc/emails.php`, keeps them all in one list while the page loads. Settings › Email reads that list to show staff every email, and lets them change the wording without touching the <Term k="code">code</Term>.
+The first half of [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/) is not <Term k="function">functions</Term>. It is data: one call to `cic_email_def` for each <Term k="email">email</Term> Portfolio reviews can send. Each call gives the email a name and its starting wording. `cic_email_def`, in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), keeps them all in one list while the page loads. Settings › Email reads that list to show staff every email, and lets them change the wording without touching the <Term k="code">code</Term>.
 
 So when you want to know what an email says, look here. When you want to know when it goes out and to whom, look at the code that names it, listed at the end of this page.
 
 ## Before reading this
 
-Read [About this file](/codebase/careers-industry-core/inc/reviews/notify/) first. Part 3, PHP basics, will cover <Term k="array">arrays</Term>, which is what each definition is.
+Read [About this file](/codebase/careers-industry-core/inc/reviews/notify/) first. [Strings and arrays in PHP](/learn/03-php-basics/02-strings-and-arrays/), in Part 3, covers <Term k="array">arrays</Term>, which is what each definition is.
 
 ## What one definition holds
 

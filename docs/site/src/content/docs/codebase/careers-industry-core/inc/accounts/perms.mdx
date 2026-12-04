@@ -150,7 +150,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="24-25">Everyone else gets their own group's answer. `! empty( … )` reads a missing answer as `false`.</Step>
 </Walkthrough>
 
-**If you changed this.** What people see and can do would change at once: tabs on the account page, buttons on Events, the student directory, the job and proposal forms, and invitations. Nothing stores the answer, except what a page has already drawn. The end-to-end test in `tests/e2e/specs/26-expo-attendees.spec.js` sets "See the student directory" to "Don't allow" for one Member of a [Partner Organization](/domain-words/#partner-organization) and checks that the Member is then refused the list of students attending the [Expo](/domain-words/#expo).
+**If you changed this.** What people see and can do would change at once: tabs on the account page, buttons on Events, the student directory, the job and proposal forms, and invitations. Nothing stores the answer, except what a page has already drawn. The end-to-end test in [`tests/e2e/specs/26-expo-attendees.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/26-expo-attendeesspec/) sets "See the student directory" to "Don't allow" for one Member of a [Partner Organization](/domain-words/#partner-organization) and checks that the Member is then refused the list of students attending the [Expo](/domain-words/#expo).
 
 **Related.** Uses [`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_perm_locked`](#fn-cic_perm_locked), [`cic_perm_overrides`](#fn-cic_perm_overrides), [`cic_perms`](#fn-cic_perms) and `cic_is_alum_employer`. Called by [`cic_account_perms_section`](#fn-cic_account_perms_section), the `user_has_cap` filter, and the functions named under "Where it fits".
 </Function>
@@ -177,7 +177,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 <Function file="careers-industry-core/inc/accounts/perms.php" name="cic_perms_actions" hash="25c8e3fc89">
 <Summary>Handles the two permissions forms: saving or resetting the group permissions, and saving one person's own permissions. It logs each change and hands back a message for staff.</Summary>
 
-**When it runs.** When an Administrator sends either form. The code at `admin_init` in `inc/admin-menu.php` runs it for any form an Administrator sends in the dashboard, then shows its message once and sends the browser back to the page, so refreshing can't send the form twice. `cic_hub` in the same file and [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) in `admin.php` call it too.
+**When it runs.** When an Administrator sends either form. The code at `admin_init` in [`inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) runs it for any form an Administrator sends in the dashboard, then shows its message once and sends the browser back to the page, so refreshing can't send the form twice. `cic_hub` in the same file and [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) in `admin.php` call it too.
 
 **What goes in / what comes out.** Nothing as arguments: it reads the form. `cic_perms_do` says which form: `reset`, `save` or `user`. It hands back the message, or an empty string when the form wasn't one of these.
 
@@ -206,7 +206,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 <Function file="careers-industry-core/inc/accounts/perms.php" name="cic_accounts_perms" hash="b7ed3be271">
 <Summary>Draws Settings › Permissions: a table of every feature against every group with a box to tick, the safeguards that can't change, and the people who have permissions of their own.</Summary>
 
-**When it runs.** When an Administrator opens the Permissions tab of Careers & Industry › Settings. `cic_settings_hub` in `inc/admin-menu.php` lists it as that tab. The end-to-end test `tests/e2e/specs/06-admin.spec.js` opens every Settings tab and checks none of them fails.
+**When it runs.** When an Administrator opens the Permissions tab of Careers & Industry › Settings. `cic_settings_hub` in `inc/admin-menu.php` lists it as that tab. The end-to-end test [`tests/e2e/specs/06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) opens every Settings tab and checks none of them fails.
 
 **What goes in / what comes out.** Nothing goes in. It prints <Term k="html">HTML</Term> and hands back nothing.
 

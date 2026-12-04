@@ -1,0 +1,99 @@
+---
+title: The templates folder
+description: What the six templates in careers-industry/templates/ are, which kind of page WordPress draws with each one, and why all six hold the same three blocks.
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+The `careers-industry/templates/` <Term k="folder">folder</Term> holds the <Term k="theme">theme</Term>'s <Term k="template">templates</Term>: the outlines <Term k="wordpress">WordPress</Term> fills in to make a page. There is one <Term k="file">file</Term> for each kind of page, such as the home page, an ordinary page, or a page that isn't found.
+
+Each template is a short list of <Term k="block">blocks</Term>: the header, the page's content, the footer. Today all six files hold exactly the same three blocks. The real decisions about what a page shows are made in <Term k="php">PHP</Term>, after the template is picked.
+
+## How WordPress picks a template
+
+When someone asks for an address, WordPress first works out what it means: the home page, one page, one post, a list of posts, or nothing at all. Then it looks for the template that fits best. It has a fixed list of names to try for each kind of page, from the most exact to the most general, and it takes the first one the theme has. This list is called the template hierarchy.
+
+This theme has six of those names. The table shows which file each kind of page ends up with.
+
+| The address means | WordPress tries, in order | This theme's file |
+|---|---|---|
+| The site's front page | `front-page.html`, then the page's own templates | [`front-page.html`](/codebase/careers-industry/templates/front-page/) |
+| Any other page, such as Advising or a privacy notice | a template named for that page (`page-advising.html`), then `page.html` | [`page.html`](/codebase/careers-industry/templates/page/) |
+| One post that isn't a page: a news post, or an [Event](/domain-words/#event) | a template named for the post type (`single-ci_event.html`), then `single.html` | [`single.html`](/codebase/careers-industry/templates/single/) |
+| A list of news posts by category, tag, author or date | a template named for that kind of list (`category.html`), then `archive.html` | [`archive.html`](/codebase/careers-industry/templates/archive/) |
+| Nothing: no page has this address | `404.html` | [`404.html`](/codebase/careers-industry/templates/404/) |
+| Anything else, such as search results | a template for that kind of page (`search.html`), then `index.html` | [`index.html`](/codebase/careers-industry/templates/index-html/) |
+
+The theme has none of the more exact names, so every page ends up with one of these six. `index.html` is the last name on every list. A block theme must have it, and WordPress falls back to it whenever nothing else fits.
+
+Some addresses look like their own pages but are served through a page. A [Pathway](/domain-words/#pathway)'s or an [Industry](/domain-words/#industry)'s address is served through the Pathways page, for example, so WordPress treats it as a page and picks `page.html`.
+
+## What a template holds
+
+Every file in this folder is the same five lines:
+
+<Code file="careers-industry/templates/index.html" />
+
+Each line that isn't blank is one block, written as an <Term k="html">HTML</Term> comment. This is how WordPress saves blocks, in templates and in pages alike:
+
+- `wp:` and a name say which block it is. A name with no `/`, like `template-part`, is one of WordPress's own (its full name is `core/template-part`). A name like `ci/page` is this theme's own.
+- The part in curly brackets is the block's settings, written as <Term k="json">JSON</Term>. A block with no settings has none.
+- The `/` at the end, before `-->`, says the block holds nothing inside it. It is complete in one comment.
+
+The first and last lines are Template Part blocks. Each one puts a <Term k="template-part">template part</Term> into the page: a piece of the page kept in the `parts/` folder, so every template can share it. Their settings say:
+
+- **`slug`**: which part. `header` is [`parts/header.html`](/codebase/careers-industry/parts/header/), and `footer` is [`parts/footer.html`](/codebase/careers-industry/parts/footer/). The [parts folder](/codebase/careers-industry/parts/) explains what each holds.
+- **`tagName`**: the HTML tag WordPress wraps the part in. Without it, a part in the header area would be wrapped in a `<header>` tag, and the footer in `<footer>`. The theme's header and footer blocks print their own `<header>` and `<footer>`, so the wrapper is a plain `<div>` instead.
+- **`className`**: a class for that wrapper, `ci-part`. In [`blocks.css`](/codebase/careers-industry/assets/css/blocks/), the rule `.wp-block-template-part.ci-part` sets `display: contents`, so the wrapper takes up no room of its own. The <Term k="css">CSS</Term> comment there gives the reason: the header sticks to the top of the screen as it did before the parts existed.
+
+The middle line is the Page content block, `ci/page`. It holds no settings and nothing inside. Its whole content comes from PHP.
+
+## Which PHP fills in each block
+
+None of the three blocks draws anything from this folder. Choose Next to follow one page view from the address to the finished page.
+
+<Flow title="Drawing a page from a template">
+  <Stage label="Pick" who="wordpress">WordPress works out what the address means and picks a template from this folder, as the table above shows.</Stage>
+  <Stage label="Header" who="theme">The Template Part block reads `parts/header.html`, which holds one block, `ci/header`. Its <Term k="callback">callback</Term>, [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) in `inc/chrome.php`, prints the site's header with its menus and buttons.</Stage>
+  <Stage label="Content" who="theme">The `ci/page` block runs [`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area) in `inc/blocks.php`. It asks WordPress what was found and draws the right main area: a page not found, a Pathway's or an Industry's own page, an Event, one of the site's own pages, a page built from blocks, or a list of posts.</Stage>
+  <Stage label="Footer" who="theme">The second Template Part block reads `parts/footer.html`: the school band, made of ordinary blocks, then `ci/footer`, which [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) draws.</Stage>
+  <Stage label="Wrap" who="wordpress">WordPress wraps the result in the rest of the page: the `<html>`, `<head>` and `<body>` tags. Before it closes the `<body>`, it runs the `wp_footer` <Term k="hook">hook</Term>, where [`inc/parts.php`](/codebase/careers-industry/inc/parts/) prints the job drawer, the Quick find box and the toast.</Stage>
+</Flow>
+
+[`inc/blocks.php`](/codebase/careers-industry/inc/blocks/) registers these three blocks, `ci/header`, `ci/page` and `ci/footer`, with `register_block_type`, and names the PHP <Term k="function">function</Term> that draws each.
+
+## Why all six files are the same
+
+`ci_render_page_area` decides what to draw from what WordPress found for the address, such as "this is a page not found" or "this is one post". It never asks which template was picked. So whichever of the six WordPress chooses, the page comes out the same.
+
+The separate files are still useful. Staff can change one of them in the Site Editor (Appearance › Editor › Templates), and that change reaches only that kind of page. They could, for example, add a block below the content of every news post and every Event by changing the Single template.
+
+When staff save a template there, WordPress keeps their copy in the <Term k="database">database</Term> and uses it instead of the file. A later change to the file in this folder doesn't reach that kind of page until staff reset the template to the theme's own.
+
+## The files
+
+| File | Used for |
+|---|---|
+| [`404.html`](/codebase/careers-industry/templates/404/) | A page that isn't found. |
+| [`archive.html`](/codebase/careers-industry/templates/archive/) | Lists of news posts by category, tag, author or date. |
+| [`front-page.html`](/codebase/careers-industry/templates/front-page/) | The home page. |
+| [`index.html`](/codebase/careers-industry/templates/index-html/) | Anything no other template fits, such as search results. |
+| [`page.html`](/codebase/careers-industry/templates/page/) | Every other page, including the Pathway, Industry and [Review Event](/domain-words/#review-event) pages served through a page. |
+| [`single.html`](/codebase/careers-industry/templates/single/) | One news post, or one Event. |
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains themes, blocks and templates. [Blocks and the block editor](/learn/04-wordpress/04-blocks-and-the-editor/), in Part 4, covers the block editor in more depth, and [How the theme builds a page](/learn/01-html-and-css/02-how-the-theme-builds-a-page/) explains what the Site Editor changes.
+
+## If you changed this
+
+- **A change to one file** reaches only its kind of page. To change every page, change all six, or change a template part or `ci_render_page_area` instead.
+- **Taking out the header or footer part** removes it from that kind of page. The job drawer, Quick find box and toast still print, because they come from the `wp_footer` hook, not the parts.
+- **Taking out `ci/page`** leaves that kind of page with no main area at all.
+- **Sites where staff customized a template** keep their copy, so a change here reaches them only after a reset. The end-to-end test [`tests/e2e/specs/14-site-parts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/14-site-partsspec/) saves an old-style page template, with `ci/header`, `ci/page` and `ci/footer` placed straight in it, and checks that the page still shows the whole header and footer.

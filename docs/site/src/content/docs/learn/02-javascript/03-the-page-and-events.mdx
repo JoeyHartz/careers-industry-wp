@@ -1,0 +1,199 @@
+---
+title: "Changing the page: the DOM and events"
+description: Find elements on a page with querySelector, read and change their text and classes, run code on a click, a keystroke or a form being sent, and escape text before it goes into a page as HTML.
+---
+
+import { Code as Excerpt } from '@astrojs/starlight/components';
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Sandbox from '../../../../components/Sandbox.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+import { getCode } from '../../../../lib/source.mjs';
+import { cssRule, tokenRule } from '../../../../lib/real-css.mjs';
+
+export const ACCOUNT = 'careers-industry/assets/js/account.js';
+
+export const real = (file, name) => {
+  const code = getCode(file, name).code;
+  const indent = /^ */.exec(code)[0].length;
+  return code.split('\n').map((l) => l.slice(Math.min(indent, /^ */.exec(l)[0].length))).join('\n');
+};
+
+export const listener = (file, start, has) => {
+  const lines = getCode(file).code.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].includes(start)) continue;
+    const end = lines.findIndex((l, j) => j > i && l === '  });');
+    const block = lines.slice(i, end + 1);
+    if (end > i && block.join('\n').includes(has)) return block.map((l) => l.replace(/^ {2}/, '')).join('\n');
+  }
+  throw new Error(`${file} no longer has a listener starting "${start}" that holds "${has}"`);
+};
+
+export const clickListener = listener('careers-industry/assets/js/sections/events.js', "document.addEventListener('click'", 'ev-sub-copy');
+export const inputListener = listener(ACCOUNT, "document.addEventListener('input'", ".field.bad");
+
+export const fieldCss = [
+  '/* The next three rules are also from site.css. */',
+  cssRule('careers-industry/assets/css/site.css', '.field input, .field textarea'),
+  cssRule('careers-industry/assets/css/site.css', '.field.bad input'),
+  cssRule('careers-industry/assets/css/site.css', '.field .err'),
+  '/* The values of the tokens these rules use, from tokens.css. */',
+  tokenRule(['--ink', '--card', '--orange', '--orange-ink', '--sans', '--font-sans']),
+].join('\n\n');
+
+export const tryJs = [
+  '// Copied from account.js when this site was built.',
+  real(ACCOUNT, '$'),
+  real(ACCOUNT, '$$'),
+  real(ACCOUNT, 'esc'),
+  real(ACCOUNT, 'field'),
+  real(ACCOUNT, 'clearBad'),
+  real(ACCOUNT, 'showBad'),
+  '',
+  '// Written for this example: put one real field and a button into the form.',
+  "$('#form').innerHTML = field('name', 'Your first name', { req: true }) + '<button type=\"submit\">Send</button>';",
+  '',
+  '// Copied from account.js: typing in a field marked wrong clears its error.',
+  inputListener,
+  '',
+  '// Written for this example: what happens when the form is sent.',
+  "document.addEventListener('submit', function (e) {",
+  '  e.preventDefault();',
+  '  var form = e.target;',
+  '  clearBad(form);',
+  "  var name = $('#f-name', form).value.trim();",
+  "  if (!name) { showBad(form, { name: 'Type your first name.' }); return; }",
+  "  $('#said').innerHTML = 'Thanks, <b>' + esc(name) + '</b>.';",
+  '});',
+].join('\n');
+
+The scripts you have read so far worked out values: a price, an address, a role. None of them changed what you see. Now <Term k="javascript">JavaScript</Term> meets the page. You'll find parts of the page, change them, run code when someone clicks or types, and keep text people type from being read as code.
+
+## What you'll learn
+
+- Say what the <Term k="dom">DOM</Term> is, and find <Term k="element">elements</Term> in it with `querySelector`.
+- Read and change an element's text and <Term k="css-class">classes</Term>.
+- Read an <Term k="event-listener">event listener</Term> for a click, typing or a <Term k="form">form</Term> being sent, and say when it runs.
+- Explain why text is <Term k="escape">escaped</Term> before it goes in as <Term k="html">HTML</Term>, and spot where it is missing.
+
+## The page is a tree of objects
+
+When the <Term k="browser">browser</Term> reads a page's HTML, it doesn't keep it as text. It builds one <Term k="object">object</Term> for each element, with the elements inside it as its children, like a family tree. That tree is the DOM, short for Document Object Model.
+
+JavaScript reaches the tree through one name, `document`. Change an object in the tree, and the browser redraws that part of the screen at once. Nothing reaches the <Term k="server">server</Term>.
+
+## Finding elements with querySelector
+
+`document.querySelector` takes a <Term k="css">CSS</Term> <Term k="selector">selector</Term>, the kind you wrote in [CSS rules and selectors](/learn/01-html-and-css/03-css-rules-and-selectors/), and hands back the first element that matches, or <Term k="null">null</Term> if none does. `querySelectorAll` hands back all of them.
+
+`account.js`, the script behind the Sign In and Your Account pages, uses these so often that it gives them short names:
+
+<Code file="careers-industry/assets/js/account.js" name="$" />
+
+<Code file="careers-industry/assets/js/account.js" name="$$" />
+
+`$` and `$$` are ordinary <Term k="variable">variable</Term> names, each holding a <Term k="function">function</Term>. The second <Term k="argument">argument</Term>, `r`, says where to look: `(r || document)` searches inside `r` when it is given, and the whole page when it isn't. `$$` also copies the matches into a real <Term k="array">array</Term>, so `map` and `filter` from [Objects, arrays and JSON](/learn/02-javascript/02-objects-arrays-and-json/) work on it. Their entries are [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$) and [`$$`](/codebase/careers-industry/assets/js/account/shared/#fn-$$).
+
+## Changing an element
+
+Each element in the tree is an object, and its <Term k="property">properties</Term> are what you see. Set one with `=`, and the page changes:
+
+- `textContent` is the element's text. Setting it replaces everything inside with plain text.
+- `classList` holds its classes. `classList.add('bad')` and `classList.remove('bad')` add and take one away, so CSS rules for `.bad` start or stop applying.
+- `value` is what is typed in a box.
+- `focus()` moves the <Term k="focus">focus</Term> there, as if the person had clicked into it.
+
+`account.js` marks a form's fields with problems with this function, whether it found them itself or the server named them. `fields` is an object like `{ name: 'Type your first name.' }`. Choose each step in turn, or use Next and Back.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="showBad">
+  <Step lines="1">The name, and the form and messages it is given.</Step>
+  <Step lines="2">`first` will hold the first place to type in a field with a problem.</Step>
+  <Step lines="3">`Object.keys` hands back an array of the object's property names, like `['name']`. `forEach` runs the <Term k="callback">callback</Term> once for each, with the name in `k`.</Step>
+  <Step lines="4">Each field `account.js` draws sits in a box whose `id` is `ff-` and the field's name. `$` looks for it inside this form.</Step>
+  <Step lines="5">If the box is there, `classList.add('bad')` marks it, and the CSS turns the line under it orange. The message goes into the box's `.err` line as `textContent`. `first || …` keeps the first input, menu or text area found.</Step>
+  <Step lines="6">A few fields, like the tick box for agreeing to the privacy notice, mark the place for their message with a `data-err` <Term k="attribute">attribute</Term> instead. The message goes there, and the first `input` around it is kept for the focus.</Step>
+  <Step lines="7">The end of the callback.</Step>
+  <Step lines="8">The focus moves to the first place kept, so someone using the keyboard or a <Term k="screen-reader">screen reader</Term> lands on it.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+Its partner, [`clearBad`](/codebase/careers-industry/assets/js/account/shared/#fn-clearBad), takes the `bad` marks and most messages away before each try. The entry for [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad) lists where both run.
+
+## Listening for something to happen
+
+An event is anything that happens on the page: a click, a key press, a form being sent. It has nothing to do with the careers office's [Events](/domain-words/#event). `addEventListener` takes the event's name and a function, and the browser runs the function each time the event happens. It hands the function an object, `e`, describing what happened:
+
+- `e.target` is the element it happened to.
+- `e.preventDefault()` stops what the browser would do by itself, like following a link.
+
+This listener, from the Fairs & events page's script `sections/events.js`, turns the Copy the address link into a copy button. It is copied here from the file when this site is built:
+
+<Excerpt code={clickListener} lang="js" />
+
+It listens on the whole `document`. A click travels up from the element clicked through every element around it, so a listener there hears clicks anywhere. `e.target.closest('a.ev-sub-copy')` finds the link, if the click landed on it or on something inside it. If not, or if a key like Ctrl is held, `return` ends the function and the click goes on as usual. So does a click another script handled, or a browser with no clipboard. Otherwise `preventDefault` stops the link from opening, and once the address is copied, `textContent` says so beside the link. If copying fails, the address opens after all. ([Talking to the server](/learn/02-javascript/04-talking-to-the-server/) explains `.then`.) The file's page describes it under [What runs when the file loads](/codebase/careers-industry/assets/js/sections/events/#what-runs-when-the-file-loads).
+
+Two more events you'll meet often are `input`, on every keystroke in a box, and `submit`, when a form is sent. `account.js` [listens for both](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#what-this-part-listens-for).
+
+## Try it: a real field, marked and cleared
+
+The JavaScript pane holds the real `$`, `$$`, `esc`, `field`, `clearBad`, `showBad` and `input` listener, copied from `account.js` when this site was built. The `submit` listener and the line that draws the form are written for this example. The CSS is from `site.css` and `tokens.css`.
+
+Try these, one at a time, and press Reset between them:
+
+1. Press Send with the box empty. Then type one letter, and watch the `input` listener clear the error.
+2. Type `<i>Ana</i>` and press Send.
+3. In the `submit` listener, change `esc(name)` to `name`, then do step 2 again.
+4. In `showBad`, change `classList.add('bad')` to `classList.add('good')`, then press Send with the box empty. The message appears, but the line stays dark blue: the CSS rule asks for `.field.bad`.
+
+<Sandbox
+  from="careers-industry/assets/css/site.css"
+  css-rule=".field"
+  css={fieldCss}
+  html={`<form id="form" novalidate></form>\n<p id="said"></p>`}
+  js={tryJs}
+  height="20rem"
+/>
+
+## Escaping text before it goes in as HTML
+
+There are two ways to put text into an element. `textContent` always treats it as text. `innerHTML` reads it as HTML, so the browser builds elements from any <Term k="tag">tags</Term> in it. The theme's scripts build whole sections as <Term k="string">strings</Term> of HTML, and `site.js` puts each page in with `innerHTML` (see [`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render)).
+
+That is safe for HTML the code wrote itself. Text from elsewhere, like a name someone typed, must be escaped first: each character that means something in HTML becomes an <Term k="html-entity">HTML entity</Term> that only displays it.
+
+<Code file="careers-industry/assets/js/account.js" name="esc" />
+
+Missing text (`null` or `undefined`) becomes empty. Then each `&`, `<`, `>`, `"` and `'` becomes its entity, so `<i>` comes out as `&lt;i&gt;`, as you saw in step 2. In step 3 the browser made a real `<i>` element. Here it was only italics, but a tag can as easily run JavaScript.
+
+So: escape exactly once, and only for `innerHTML`. Three known quirks show how this goes wrong:
+
+- **Not escaped.** [`revRows`](/codebase/careers-industry/assets/js/sections/event-pages/#fn-revRows) escapes most of its text, but not the label in its link's `aria-label` attribute, so a `"` that staff put in that label would end the attribute early.
+- **Escaped twice.** [`pickLine`](/codebase/careers-industry/assets/js/sections/pathways/#fn-pickLine) hands back staff's wording already escaped, and its callers treat it as plain text, so a `<` in it would show as `&lt;`.
+- **Escaped, then put in as text.** [`cic_invite_allows`](/codebase/careers-industry-core/inc/accounts/invites/#fn-cic_invite_allows), in the <Term k="plugin">plugin</Term>, escapes its messages, but `showBad` puts them in with `textContent`, so an `&` in an organization's name would show as `&amp;`.
+
+## Check your understanding
+
+<Quiz question="In the sandbox, the submit listener has no esc. Someone types <i>Sam</i> as their name. What appears under the form?">
+  <Choice>Thanks, &lt;i&gt;Sam&lt;/i&gt;. with the tags showing<span slot="why">That is what `esc` gives. Without it, `innerHTML` reads the tags as HTML.</span></Choice>
+  <Choice correct>Thanks, Sam. with Sam in italics, and no tags showing<span slot="why">Yes. `innerHTML` builds a real `i` element. Another tag could run someone's JavaScript, which is why `esc` is there.</span></Choice>
+  <Choice>Nothing: JavaScript stops with an error<span slot="why">`innerHTML` accepts any text, so nothing complains. That is what makes the mistake easy to miss.</span></Choice>
+</Quiz>
+
+<Quiz question="The server refuses a form with { email: 'Type your email.' }. The form has no box with the id ff-email, and no data-err place for email. What does showBad do?">
+  <Choice>It shows the message at the top of the form<span slot="why">A fair guess, but `showBad` has no such fallback.</span></Choice>
+  <Choice correct>Nothing visible: the message is written nowhere and the focus doesn't move<span slot="why">Yes. `$` hands back `null` both times, so neither `if` runs and `first` stays `null`.</span></Choice>
+  <Choice>JavaScript stops with an error<span slot="why">It would if the code used the missing box. But each `if` checks what `$` found first, so a missing box is skipped quietly.</span></Choice>
+</Quiz>
+
+<Quiz question="A visitor holds Ctrl and clicks Copy the address. What happens?">
+  <Choice>The address is copied, and Address copied. appears<span slot="why">The listener does run, but its second line sees `e.ctrlKey` and returns before it copies anything.</span></Choice>
+  <Choice correct>Nothing is copied, and the browser handles the click as on any link, usually by opening a new tab<span slot="why">Yes. The function returns before `preventDefault`, so the browser does what it always does.</span></Choice>
+  <Choice>Nothing at all happens<span slot="why">The listener stops early, but without calling `preventDefault`, so the link still works.</span></Choice>
+</Quiz>
+
+## Next
+
+[Talking to the server: fetch and REST](/learn/02-javascript/04-talking-to-the-server/) follows a form past `preventDefault`: how the scripts send what was typed to the server, and what they do with the answer.

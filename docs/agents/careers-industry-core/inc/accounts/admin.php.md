@@ -146,7 +146,8 @@ Draws Reports › Activity log: a filter by kind of action and the log, newest f
   - `careers-industry-core/inc/helpers.php#cic_list_pager`
   - `careers-industry-core/inc/accounts/core.php#cic_log_label`
   - `careers-industry-core/inc/accounts/admin.php#cic_log_table`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
 - Reads:
   - request `act, paged`: from the address
   - table `wp_cic_log`: a count and 100 rows a page, newest first
@@ -182,7 +183,8 @@ Draws Settings › Accounts and sign-in: a setup check with a green tick or red 
   - `careers-industry-core/inc/accounts/external.php#cic_turnstile_ready`
   - `careers-industry-core/inc/security.php#cic_htaccess_status_html`
   - `careers-industry-core/inc/accounts/policies.php#cic_policy_url`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 - Reads:
   - option `cic_acct`: through `cic_acct_opts`
   - table `wp_cic_mailq`: waiting and given-up counts
@@ -226,6 +228,7 @@ Receives a form sent from the Accounts screens, does the action it names, and ha
   - `careers-industry-core/inc/accounts/invites.php#cic_invite_send`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_hub`
 - Reads:
   - request `cic_acct_do`: which action
   - request `_wpnonce`: checked against `cic_acct_do`
@@ -414,6 +417,8 @@ Makes the address of the Accounts screen, with any extra settings added to it.
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_page`
   - `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
+  - `careers-industry-core/inc/admin-menu.php#cic_content_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Assumes:
   - PURE apart from `admin_url`: `admin.php?page=cic-accounts` plus `$args`, not escaped.
 
@@ -432,6 +437,7 @@ Prints a moment kept as a timestamp the way the staff screens show dates, like "
   - `careers-industry-core/inc/accounts/admin.php#cic_queue_props`
   - `careers-industry-core/inc/accounts/convert.php#cic_accounts_graduating`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_page`
+  - `careers-industry-core/inc/emails.php#cic_email_settings_page`
 - Assumes:
   - `''` for an empty or 0 timestamp; otherwise `M j, Y g:i a` in the site's time zone.
 
@@ -768,7 +774,8 @@ Draws Events › Sign-ups and check-in: the upcoming Events with their counts, o
   - `careers-industry-core/inc/accounts/core.php#cic_user_major_label`
   - `careers-industry-core/inc/events.php#cic_events_for_site`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_enabled`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 - Reads:
   - request `key, ts`: which Event
   - request `cic_checkin, undo, _wpnonce`: a check-in form, nonce `cic_checkin`

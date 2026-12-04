@@ -1,0 +1,115 @@
+---
+title: PHP files and functions
+description: Follow how the server runs a PHP file from top to bottom, read the PHP tags, variables and functions with default values, and say why every name in the plugin starts with cic_.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+In Part 0 you read one <Term k="php">PHP</Term> <Term k="function">function</Term>, `cic_event_slug`, line by line. Part 3 teaches the language itself, so you can read any PHP <Term k="file">file</Term> in this <Term k="repository">repository</Term>. This lesson starts with the outside of things: how a file runs, how a function is built, and how its name is chosen.
+
+## What you'll learn
+
+- Say when the <Term k="server">server</Term> runs a PHP file, and in what order.
+- Tell PHP from the text around it, by its tags.
+- Read a function's <Term k="parameter">parameters</Term>, including one with a default value, and say what it hands back.
+- Explain why the <Term k="plugin">plugin</Term>'s names start with `cic_` and the <Term k="theme">theme</Term>'s with `ci_`.
+
+## A PHP file runs from top to bottom
+
+PHP runs on the server, never in the <Term k="browser">browser</Term>. When a <Term k="request">request</Term> arrives, <Term k="wordpress">WordPress</Term> loads the plugin's main file and the theme's `functions.php`. The server reads each one and does what it says, one line after another, from the first line to the last.
+
+Here is the theme's whole `functions.php`:
+
+<Code file="careers-industry/functions.php" />
+
+- **It starts with `<?php`.** That tag says "PHP from here on". The next section explains it.
+- **The first `if` stops the file** unless WordPress loaded it. `exit` ends the run at once. Someone who opens the file's address directly gets nothing.
+- **Each `require_once` line runs another file**, there and then, before the next line. So the order of the lines is the order the theme's files run in.
+
+The [`functions.php` page](/codebase/careers-industry/functions/) goes through each line. The plugin's [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/) has the same shape.
+
+## The PHP tags: `<?php` and `?>`
+
+A PHP file can mix PHP with plain text. Anything between `<?php` and `?>` is PHP, and the server runs it. Anything outside the tags is printed as it is, into the <Term k="response">response</Term>. The browser never sees PHP, only what it printed.
+
+The theme's smallest <Term k="block-pattern">block pattern</Term>, a ready-made group of parts staff can add to a page, shows both:
+
+<Code file="careers-industry/patterns/wide-image.php" />
+
+The first `<?php … ?>` holds only a <Term k="comment">comment</Term>, the text between `/**` and `*/`, which PHP skips. WordPress reads it for the pattern's name and settings. After the `?>` comes <Term k="html">HTML</Term>, printed unchanged, and WordPress keeps what the file prints as the pattern. Inside the `<img>` tag, one short piece of PHP runs: `echo` prints what follows it, the address of a placeholder picture. Its [page](/codebase/careers-industry/patterns/wide-image/) explains the rest, and [Safe input and output](/learn/03-php-basics/04-safe-input-and-output/) explains `esc_url`.
+
+## Defining a function doesn't run it
+
+Most PHP files in the plugin are lists of functions, like [`inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/). When the file runs, each `function … { … }` gives PHP a name and the steps that go with it. Nothing inside the braces happens yet. The steps run only when some code calls the function by its name, and again on every call.
+
+So loading a file and running a function are two different moments. Loading happens once per request. A function can run many times, or never.
+
+## Variables hold values inside a function
+
+You met <Term k="variable">variables</Term> in Part 0: names that start with `$`. `=` puts a value in one. Here is a short function that writes a green or red line on the plugin's staff screens, saying whether something, like the job board feed, is working:
+
+<Code file="careers-industry-core/inc/helpers.php" name="cic_status_line" />
+
+The first line inside makes `$color`, and the second makes `$mark`. The `return` line then uses both. Each one gets its value from a question, the `? … :` you read in `cic_event_slug`.
+
+A function's variables belong to one run. Each call starts afresh, and they are gone when it ends. Code outside can't see them, and the function sees only what it is handed. To reach a variable from outside, it must ask by name with `global`, as [`cic_lock_name`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock_name) does for WordPress's `$wpdb`.
+
+## Parameters, and a default value
+
+The names in a function's first line are its parameters. Each call fills them with <Term k="argument">arguments</Term>, in the same order. A parameter can also have a default value, written with `=`: the value it gets when the call leaves that argument out.
+
+[`cic_rate_key`](/codebase/careers-industry-core/inc/helpers/#fn-cic_rate_key) has one. It names the <Term k="transient">transient</Term> that counts tries for one limit, like the five messages an hour the contact form allows. Choose each step in turn and watch which line lights up.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_rate_key">
+  <Step lines="1">`function` starts it, and `cic_rate_key` is its name. It has two parameters. `$bucket` is the limit's name, like `inq` for the contact form. `$uid = 0` is an account's ID, and the `= 0` is its default: a call that gives only one argument gets `0` here. No type is written in front of either.</Step>
+  <Step lines="2">`return` hands back the answer and ends the function. The `.` joins pieces of text, as in `cic_event_slug`: `cic_rl_`, the bucket, then `_`. The bracket at the end picks the last piece. When `$uid` holds an account's ID, it is `u` and the ID: `(int)` turns the value into a whole number. When `$uid` is `0`, which counts as "no", it is a code made from the visitor's <Term k="ip-address">IP address</Term>. [`cic_client_ip`](/codebase/careers-industry-core/inc/helpers/#fn-cic_client_ip) finds the address, and PHP's `md5` turns it into 32 letters and digits.</Step>
+  <Step lines="3">The `}` closes the function.</Step>
+</Walkthrough>
+
+So `cic_rate_key( 'file', 7 )` gives `cic_rl_file_u7`, a count for account 7 alone. `cic_rate_key( 'join' )` gives `cic_rl_join_` and the code: a count for whoever is on this connection. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the two kinds never share a name.
+
+[`cic_rate_ok`](/codebase/careers-industry-core/inc/helpers/#fn-cic_rate_ok), which does the counting, has its own `$uid = 0` and passes it on. The contact form calls it with three arguments, so it counts per connection. A file upload adds a fourth, the account's ID, so it counts per account.
+
+## What `return` gives back
+
+`return` does two things: it says what the answer is, and it ends the function at once. Any line after it in the same run is skipped.
+
+A function doesn't have to return anything. [`cic_bust_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_bust_site_data) deletes a saved copy and stops at its `}`. Code that asked such a function for an answer gets `null`, PHP's word for "no value".
+
+<Code file="careers-industry-core/inc/site-data.php" name="cic_bust_site_data" />
+
+## Why every name starts with cic_ or ci_
+
+Everything WordPress loads shares one list of function names: WordPress's own, every plugin's, and the theme's. If two files define a function with the same name, PHP stops with an error, and the page fails. Nobody can see every other plugin's names, so each one starts its names with its own <Term k="prefix">prefix</Term>.
+
+In this repository, every function the plugin defines starts with `cic_`, after its name, Careers & Industry Core. Every function the theme defines starts with `ci_`, after Careers & Industry. The only exceptions are functions inside a <Term k="class">class</Term>, like the updater, `CI_GitHub_Updater`. Many of the names the plugin saves data under start the same way: the transient above is `cic_rl_…`, and `cic_bust_site_data` deletes `cic_site_data`.
+
+The prefix also tells you at a glance which part a function comes from. When the theme wants a plugin function, it checks first. [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button) asks `function_exists( 'cic_acct_visible' )` before it calls it. When the plugin is switched off, the account button is left out, instead of the page stopping with an error.
+
+## Check your understanding
+
+<Quiz question="Some code calls cic_rate_key( 'join' ), with one argument. What does it give back?">
+  <Choice>Nothing: PHP stops, because the second argument is missing<span slot="why">That would happen if `$uid` had no default. The `= 0` in the first line fills it in, so the call is complete.</span></Choice>
+  <Choice>cic_rl_join_u0<span slot="why">A close reading, but the bracket asks whether `$uid` holds an account's ID first. `0` counts as "no", so the `u` piece is never used.</span></Choice>
+  <Choice correct>cic_rl_join_ followed by a code made from the visitor's address<span slot="why">Yes. `$uid` gets its default, `0`, which counts as "no". So the last piece is the md5 code of the address that `cic_client_ip` finds.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone deletes '= 0' from cic_rate_key's first line, and nothing else. What happens?">
+  <Choice>Nothing changes, because cic_rate_ok always passes two arguments<span slot="why">Half right: `cic_rate_ok` has its own default and always passes `$uid` on, so its calls still work. But it isn't the only caller.</span></Choice>
+  <Choice correct>Calls through cic_rate_ok still work, but any call with one argument now stops with an error<span slot="why">Yes. The [Expo](/domain-words/#expo)'s route for [Representative](/domain-words/#representative) links calls `cic_rate_key( 'expo_rep_bad' )` directly, with one argument. Without the default, PHP refuses a call that is missing an argument, and that route stops with an error.</span></Choice>
+  <Choice>Every limit starts counting per account<span slot="why">The bracket on the return line chooses the kind of count, and nothing there changed. A one-argument call now fails before it gets there.</span></Choice>
+</Quiz>
+
+<Quiz question="WordPress loads helpers.php, which defines cic_rate_key. Has cic_rate_key run?">
+  <Choice>Yes: loading a file runs every line in it<span slot="why">Loading runs the file's lines, but a definition only gives PHP the name and its steps. The steps wait for a call.</span></Choice>
+  <Choice correct>No: it runs only when some code calls it by its name<span slot="why">Yes. Loading the file gives PHP the function. It runs each time a caller, such as `cic_rate_ok`, uses its name.</span></Choice>
+</Quiz>
+
+## Next
+
+[Strings and arrays in PHP](/learn/03-php-basics/02-strings-and-arrays/) looks inside the values these functions pass around: joining and cutting text, and the lists and labeled lists PHP keeps them in.

@@ -1,0 +1,216 @@
+---
+title: guide-capture.js
+description: The tool that opens the Portfolio guide in a real browser, measures where each block of each example page sits, and writes the layout files, or checks that they are current or well formed.
+source: tools/guide-capture.js
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+The Portfolio guide shows example portfolio pages for each design type (Product Design, Branding and the others), as a website and as a PDF. The theme's code draws those pages. They can also be drawn from layout data: a list of frames, each with a position and size, that staff can move in the editor. The starting layout for each design type is in [`careers-industry/assets/data/pg-layout-<type>.json`](/codebase/careers-industry/assets/data/).
+
+This tool makes those files. It opens the guide in a real <Term k="browser">browser</Term>, shows each design type in each format, and measures where every block of every page is drawn. So the layout files draw exactly the pages the code draws. The format of the files is described in [`guide-layout.md`](/codebase/careers-industry/inc/guide-layout-md/).
+
+It has three ways to run:
+
+- `node tools/guide-capture.js [site address]` measures and writes the files. The address is `http://localhost:8099` when you leave it out.
+- `node tools/guide-capture.js [site address] --check` measures, writes nothing, and fails if a file differs from what it measured.
+- `node tools/guide-capture.js --validate` opens no browser. It checks that each design type has a layout file with the right shape.
+
+## Where it fits
+
+<Flow title="Measuring the guide's pages">
+  <Stage label="Open" who="browser">The tool starts Chromium, the browser Google Chrome is built on, through Playwright, a <Term k="library">library</Term> that lets a program drive a browser. It opens the site's home page and reads the Portfolio page's address from `window.CI.routes.portfolio`.</Stage>
+  <Stage label="Show" who="theme">For each design type and each format, it saves the choice in the browser's <Term k="local-storage">local storage</Term> under `ci-pg-type` and `ci-pg-fmt`, the same places the guide keeps a visitor's choice, and reloads the page. `?pglayout=classic` in the address makes the guide draw from the code, not from the layout files.</Stage>
+  <Stage label="Measure" who="browser">It runs [`measure`](#fn-measure) inside the page, which hands back each page's frames: position and size as percentages of the page, plus what kind of block each is.</Stage>
+  <Stage label="Write" who="server">It saves the frames for both formats in `pg-layout-<type>.json`, or with `--check` compares them with the saved file.</Stage>
+  <Stage label="Use" who="theme">On the site, [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/) hands the page the layout data, or the address to fetch it from, and `guides.js` draws from it, but only while a page's wording and blocks are still the ones measured (its [`pgTextSig`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgTextSig) and the `kids` counts). Otherwise it falls back to the code's own drawing.</Stage>
+</Flow>
+
+- **`--validate`** is what <Term k="ci">CI</Term> runs: in the Checks workflow's step "Portfolio guide layouts" ([`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/)) and the release workflow's step "Check portfolio guide layouts" ([`release.yml`](/codebase/checking-and-shipping/github/workflows/release/)). It reads the design types from [`site-text.json`](/codebase/careers-industry/inc/site-text-json/).
+- **Measuring and `--check`** need a copy of the site running with this theme, using the same fonts as the live site, because a frame's size follows its text. No workflow runs them. A developer runs the tool after changing how the guide's pages are drawn.
+
+## Before reading this
+
+[Browser and server](/learn/00-foundations/02-browser-and-server/) explains what a browser does with a page, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 2, <Term k="javascript">JavaScript</Term>, covers the language, starting with [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/). The page's parts are <Term k="element">elements</Term>, found with <Term k="selector">selectors</Term> like `#pd-page .rd-sec`.
+
+A few words from the guide's code:
+
+- `#pd-page` is the example page area, and each `.rd-sec` inside it is one page of the example.
+- `sec.dataset.sec` is a page's id, like `cover` or `about`, from its `data-sec` <Term k="attribute">attribute</Term>.
+- `data-k` marks a block staff can pin a note to; it becomes the frame's `role`.
+
+## What runs when the file loads
+
+The tool is run with <Term k="node">Node.js</Term>. The code outside its functions runs from top to bottom:
+
+1. **Settings.** It reads the words typed after the <Term k="command">command</Term>: `check` is whether `--check` is among them, and `base` is the first word that doesn't start with `--`, or `http://localhost:8099`, without a `/` at the end. `OUT` is `careers-industry/assets/data`.
+2. **`--validate`.** It reads `careers-industry/inc/site-text.json` and finds the field `Portfolio guide|Design types`. Its default is a list of design types, and the first item of each is its code (`id`, `cmf`, `gd`, `mkt`, `svc`, `uiux`). No design types stops the tool with <Term k="exit-code">exit code</Term> 1. For each code, it reads `pg-layout-<code>.json`. For each format, `web` and `pdf`, it checks there is a non-empty list of pages, and that each page has an `id`, a numeric `h` and a list of frames. Each frame must have a `src` like `0` or `1.2.0` and numbers for `x`, `y`, `w` and `h`; [`num`](#fn-num) decides what counts as a number. It prints each problem, then either `Guide layouts OK` with the codes, or how many problems, and ends with exit code 0 or 1. It never reaches the browser part.
+3. **Playwright.** It loads Playwright. If it isn't installed, it prints `Playwright is needed: npm i -D playwright` and stops with exit code 2.
+4. **The browser part** is an `async` function that runs at once (`(async () => { … })()`), so it can wait for the browser at each step:
+   - It starts Chromium with a window 1500 by 1000 pixels and animations turned down, and collects any errors the page's own code throws.
+   - It opens the home page and reads the Portfolio page's address. With none, it stops with exit code 2.
+   - It opens the Portfolio page with `pglayout=classic`, waits half a second, and reads the design types from the guide's buttons (`#pg .pg-types button[data-p]`).
+   - For each design type, and for `web` then `pdf`: it sets local storage and reloads; waits for the first page, and for the fonts; turns off every animation and transition; removes the example's shrinking (`transform`); and waits another 150 milliseconds. It checks that the right type's button is pressed and the page has the class `fmt-web` or `fmt-pdf`, and stops with exit code 1 if not. Then it runs `measure` in the page.
+   - It builds `{ v: 1, type, web: { pages }, pdf: { pages } }` as <Term k="json">JSON</Term> on one line. With `--check`, it prints `up to date` or `OUT OF DATE` and the file. Otherwise it writes the file and prints its number of frames and its size.
+   - At the end, it prints any page errors it collected, closes the browser, and with `--check` stops with exit code 1 if any file was out of date.
+
+## Functions
+
+<Function file="tools/guide-capture.js" name="num" hash="66ff235d0f">
+<Summary>Says whether a value is a real number: a number that isn't infinite or "not a number".</Summary>
+
+**When it runs.** In `--validate`, for each page's height and each frame's `x`, `y`, `w` and `h`.
+
+**What goes in / what comes out.** Any value. It hands back `true` or `false`.
+
+<Walkthrough file="tools/guide-capture.js" name="num">
+  <Step lines="1">True only when JavaScript says it is of type `number` and `isFinite` agrees. Text like `"12"` is not a number here.</Step>
+</Walkthrough>
+
+**If you changed this.** A layout file with a missing or broken position would pass `--validate`, and the guide's page would be drawn with a frame in the wrong place. Run `node tools/guide-capture.js --validate`.
+
+**Related.** Called by the file's top-level code, in `--validate`.
+</Function>
+
+<Function file="tools/guide-capture.js" name="measure" hash="bda035f960">
+<Summary>Runs inside the guide's page and measures every page of the example as drawn: each block's position and size as a percentage of its page, what kind of block it is, and which way it grows.</Summary>
+
+**When it runs.** In the browser, once for each design type and format, when the main function hands it to Playwright's `page.evaluate`. Playwright copies the function's text into the page and runs it there, so it can use `document` and everything else a page's own JavaScript can.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list with one entry per page of the example: `{ id, w, h, tx, kids, frames }`. `w` and `h` are the page's width and height in pixels, `tx` a short <Term k="hash">hash</Term> of its text, `kids` how many children each container has, and `frames` the blocks.
+
+<Walkthrough file="tools/guide-capture.js" name="measure">
+  <Step lines="1">The function's name. It takes nothing.</Step>
+  <Step lines="2">`DIS` lists the <Term k="css-class">classes</Term> of layout containers: a split, a grid, the sketch progression and the like. When one is only a plain box, its children become frames instead of it.</Step>
+  <Step lines="3">[`r4`](#fn-measure-r4) and [`r2`](#fn-measure-r2) round a number to 4 and 2 decimal places.</Step>
+  <Step lines="4">[`sig`](#fn-measure-sig) makes a page's text hash.</Step>
+  <Step lines="5">[`plainBox`](#fn-measure-plainBox) says whether an element draws nothing of its own.</Step>
+  <Step lines="6-16">[`kind`](#fn-measure-kind) names what kind of block an element is.</Step>
+  <Step lines="17-18">Removes the pinned notes (`.pin`) and the `mk` and `hl` classes that mark and highlight blocks, so they don't change any size.</Step>
+  <Step lines="19-20">For each page (`.rd-sec`) it finds the page's inside box: where it starts on screen, inside its border (`clientLeft`, `clientTop`), and its width and height without the border (`clientWidth`, `clientHeight`).</Step>
+  <Step lines="21">Starts the page's list of frames and its counts of children.</Step>
+  <Step lines="22-44">[`walk`](#fn-measure-walk) goes through the page's blocks and adds a frame for each.</Step>
+  <Step lines="45-48">Walks the page from the top, then hands back its entry. The rounded width and height and the text hash let the site tell later whether the page still matches.</Step>
+</Walkthrough>
+
+**If you changed this.** Every layout file would come out different the next time someone measures, and `--check` would fail until they did. The site uses a page from the file only while the page's text hash and child counts match what `guides.js` sees, so a change to how they are made must match `guides.js` too, or every page falls back to the code's drawing. Measure again with `node tools/guide-capture.js` against your own copy of the site, then look at the guide with the layouts on.
+
+**Related.** Uses [`r4`](#fn-measure-r4), [`r2`](#fn-measure-r2), [`sig`](#fn-measure-sig) and [`walk`](#fn-measure-walk). Run by the file's top-level code, through Playwright.
+</Function>
+
+<Function file="tools/guide-capture.js" name="measure.r4" hash="88c4ec607a">
+<Summary>Rounds a number to 4 decimal places.</Summary>
+
+**When it runs.** In [`walk`](#fn-measure-walk), for each frame's `x`, `y`, `w` and `h`.
+
+**What goes in / what comes out.** A number. It hands back the number rounded, like `12.3457` for `12.34567`.
+
+<Walkthrough file="tools/guide-capture.js" name="measure.r4">
+  <Step lines="1">Multiplies by 10000, rounds to a whole number, and divides again. `r2`, on the same line, does the same with 100.</Step>
+</Walkthrough>
+
+**If you changed this.** More decimal places would make the files bigger, fewer would move frames by a fraction of a pixel. Every file would change when measured again.
+
+**Related.** Called by [`walk`](#fn-measure-walk).
+</Function>
+
+<Function file="tools/guide-capture.js" name="measure.r2" hash="88c4ec607a">
+<Summary>Rounds a number to 2 decimal places.</Summary>
+
+**When it runs.** In [`measure`](#fn-measure), for each page's width and height.
+
+**What goes in / what comes out.** A number. It hands back the number rounded.
+
+<Walkthrough file="tools/guide-capture.js" name="measure.r2">
+  <Step lines="1">Multiplies by 100, rounds, and divides again. `r4`, on the same line, uses 10000.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the page sizes in the files would change.
+
+**Related.** Called by [`measure`](#fn-measure).
+</Function>
+
+<Function file="tools/guide-capture.js" name="measure.sig" hash="5d1df95b63">
+<Summary>Makes a short code from a page's text, without its numbers, so the site can tell later whether the page's wording has changed since it was measured.</Summary>
+
+**When it runs.** In [`measure`](#fn-measure), once per page.
+
+**What goes in / what comes out.** A page's element. It hands back a short code of digits and lowercase letters.
+
+<Walkthrough file="tools/guide-capture.js" name="measure.sig">
+  <Step lines="1">Takes all the page's text and removes the editor's invisible markers (three private characters, with a number between the first two), then turns every run of spaces and line breaks into one space. Then it works out a hash: it starts at 5381 and, for each character, multiplies by 33 and mixes in the character's code. The result is written in base 36, with digits and letters.</Step>
+</Walkthrough>
+
+**If you changed this.** This must give the same answer as [`pgTextSig`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgTextSig) in `guides.js` for the same page, or the site decides every measured page has changed and draws them all from the code. The invisible characters look like nothing in most editors, so take care when you edit this line.
+
+**Related.** Called by [`measure`](#fn-measure). Must match `pgTextSig` in `guides.js`.
+</Function>
+
+<Function file="tools/guide-capture.js" name="measure.plainBox" hash="ddbb15d4c7">
+<Summary>Says whether an element draws nothing of its own: no background, no shadow, no border, and nothing hidden by its edges.</Summary>
+
+**When it runs.** In [`walk`](#fn-measure-walk), for each layout container in `DIS`.
+
+**What goes in / what comes out.** An element. It hands back `true` when it is only a box that arranges its children.
+
+<Walkthrough file="tools/guide-capture.js" name="measure.plainBox">
+  <Step lines="1">Reads the element's computed style, the values the browser really uses. It must have a clear background and no background picture, no shadow, no border on any side, and `overflow` left at `visible`.</Step>
+</Walkthrough>
+
+**If you changed this.** A container with a colored background that counted as plain would vanish from the layout: only its children would become frames, so the background would be lost when the page is drawn from the file.
+
+**Related.** Called by [`walk`](#fn-measure-walk).
+</Function>
+
+<Function file="tools/guide-capture.js" name="measure.kind" hash="bdfaffe273">
+<Summary>Names what kind of block an element is: `smart`, `image`, `drawing`, `quote`, `list`, `table`, `stat`, `text` or `group`.</Summary>
+
+**When it runs.** In [`walk`](#fn-measure-walk), once for each frame.
+
+**What goes in / what comes out.** An element. It hands back one of the kinds above, which becomes the frame's `type`. `guide-layout.md` explains what the layout editor does with each.
+
+<Walkthrough file="tools/guide-capture.js" name="measure.kind">
+  <Step lines="1-2">`t` is the tag's name in lowercase, like `figure`. `c` is the element's classes. A drawing's `className` is not text, so for one of those `c` is empty.</Step>
+  <Step lines="3">The guide's live pieces (sketches, flows, charts, timelines, figures, a QR code) and any drawing are `smart`.</Step>
+  <Step lines="4">A figure, or a block with one of the picture classes, is an `image` if it holds an `<img>`, and a `drawing` if not.</Step>
+  <Step lines="5-7">A quote, a list (`ul`, `ol` or `dl`) and a table are named after themselves.</Step>
+  <Step lines="8">A big number (`st-n`, `pd-stat`) is a `stat`.</Step>
+  <Step lines="9">A heading or a paragraph is `text`.</Step>
+  <Step lines="10-11">Anything else is a `group`.</Step>
+</Walkthrough>
+
+**If you changed this.** The kind decides what staff can do with the frame in the layout editor. A new kind of block in the guide needs its class here, or it is measured as a `group`.
+
+**Related.** Called by [`walk`](#fn-measure-walk).
+</Function>
+
+<Function file="tools/guide-capture.js" name="measure.walk" hash="ab15f8b7ab">
+<Summary>Goes through a page's blocks and adds a frame for each, looking inside plain layout containers instead of making them frames.</Summary>
+
+**When it runs.** In [`measure`](#fn-measure), once per page, and from itself, for each plain layout container it goes into.
+
+**What goes in / what comes out.** An element and its path, a list of positions like `[1, 0]` (the second child, then its first child). It hands back nothing: it adds to the page's `frames` and `kids`.
+
+<Walkthrough file="tools/guide-capture.js" name="measure.walk">
+  <Step lines="1-2">Notes how many children this element has, under its path joined with dots, like `1.0`.</Step>
+  <Step lines="3-4">For each child, its path is this element's path plus its position.</Step>
+  <Step lines="5">A child with a class in `DIS`, no `data-k`, nothing drawn of its own ([`plainBox`](#fn-measure-plainBox)) and at least one child is walked into, so its children become frames.</Step>
+  <Step lines="6-7">Reads the child's box and style. A child that isn't shown (`display: none`) is in the other format only, so it gets no frame.</Step>
+  <Step lines="8-10">The frame: an id (the page's id and a count), `src` (the path, which points back at the block), the `type` from [`kind`](#fn-measure-kind), the `role` from `data-k`, and `x`, `y`, `w`, `h` as percentages of the page's inside box, rounded by [`r4`](#fn-measure-r4). `z` is its stacking order: 0 for a block in the normal flow, or its `z-index` (1 when that is `auto` or 0) for one placed by position.</Step>
+  <Step lines="11-15">Which way it grows when its text gets longer. It adds a 30-pixel block to the end of the child for a moment, measures, and removes it. If it grew by more than 20 pixels, all of it upward, the frame gets `g: 'up'` (it is anchored to the bottom); if it grew both ways, `g: 'mid'`. Drawings and tables are skipped.</Step>
+  <Step lines="16-19">Whether its height follows its content. It sets the height to `auto` and stops a grid or flex row from stretching it, measures, and puts its `style` back. If nothing changed and it grew in the step before, the frame gets `fit: 1`.</Step>
+  <Step lines="20-23">Adds the frame to the list, and ends.</Step>
+</Walkthrough>
+
+**If you changed this.** The frames, their paths or their numbering would change, and every layout file with them. A frame's `src` is how the site finds the block to put in it, so it must keep following the code's own order of children. The test block and the style change are put back at once, but they happen in the page you are measuring, so a measuring run should never be pointed at a page staff are editing.
+
+**Related.** Uses [`plainBox`](#fn-measure-plainBox), [`kind`](#fn-measure-kind), [`r4`](#fn-measure-r4) and itself. Called by [`measure`](#fn-measure).
+</Function>

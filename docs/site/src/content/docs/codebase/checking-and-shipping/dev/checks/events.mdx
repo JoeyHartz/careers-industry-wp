@@ -1,0 +1,138 @@
+---
+title: Events and sign-ups
+description: The fifth part of checks.php. The checks for Events on the site, their addresses and pages, the sign-up table run against a pretend database, changes, cancelling and deleting, and the four stand-ins they need.
+source: dev/checks.php
+sidebar:
+  label: Events and sign-ups
+  order: 5
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`checks.php`](/codebase/checking-and-shipping/dev/checks/) checks [Events](/domain-words/#event): the rules in `careers-industry-core/inc/events/`, the sign-ups in `inc/accounts/signups.php`, and the Event page the <Term k="theme">theme</Term> draws. The comments in the file name the phase and task of the Events work that added each group ("Task 3", "phase 2, task 3", "P11"). This part declares four small <Term k="stand-in">stand-ins</Term>, for <Term k="function">functions</Term> that the lifted code calls but that can't be lifted here.
+
+## What the checks guard against
+
+In the order they appear in the file.
+
+### An Event's facts, address and page
+
+- **Times.** An Event's start and end are read in Chicago time. With no end time it lasts one hour. 11:30 pm stays on its Chicago date. An all-day Event ends at the next local midnight, and a timed run of days keeps its end date. A date or time that doesn't exist is refused.
+- **The rest of the record.** An unknown Event Type or audience falls back to the default. The sign-up limit, the link and the lengths are bounded, and the description is plain text with its paragraphs. The "when" line reads well for one day, a run of days, all day and another year.
+- **Addresses.** An Event's <Term k="slug">slug</Term> uses only what the address rule matches. When it is retitled, its old address keeps working and <Term k="redirect">redirects</Term> to the new one, and going back to an old title takes it back. A real page with the same address wins, and a preview is left alone.
+- **The redirect decision.** An Event's own address is never sent to itself, also when the site lives in a folder. An old address, the wrong base, and `?ci_event=` go to the pretty address. When the site uses WordPress's plain addresses, with no pretty permalinks, nothing is redirected.
+- **The lists.** They read Events, not the old calendar feed, which is gone. An Event that ended since the list was cached is not listed. A Portfolio Reviews Event is an ordinary Event and may use ordinary sign-up.
+- **The one-time clear.** A site upgraded from the Webtools calendar drops the sign-ups and Review Events that calendar left behind. Only those that belong to no Event go, and never without a list of what goes. The `cic_events_v` option records that it ran, so it runs once.
+- **The Event page.** Every fact is escaped text, never markup. There is one main heading, then the notice, the paragraphs, the link and the free area. Each default image is a small <Term k="svg">SVG</Term> with no text and no script, each different.
+- **The staff screens.** The All events list pages through 50 at a time, and its sign-ups cell says the right thing for no limit, a limit, people waiting, or sign-up off. The old calendar screen is gone, and no staff wording says Events come from the Webtools calendar.
+- **A refused save.** When an Event's save is refused, what staff typed is kept and shown in the Details box. A first publish goes back to [Draft](/domain-words/#draft), and an Event already [Published](/domain-words/#published) stays Published with its page unchanged.
+
+### Changes and the guards
+
+- **What counts as a change.** A new start, a new end, all day turned on or off, or another place means an email to the people signed up. The same place with other spacing is not a change. A Cancelled or Past Event emails nobody.
+- **Leaving Published.** An Event with people signed up can't leave Published. Restoring a [Cancelled](/domain-words/#cancelled) Event is allowed only when nobody was emailed yet.
+- **Sign-up is open** only while the Event is Published, has sign-up on, and hasn't started.
+
+### The sign-up table
+
+The sign-up <Term k="table">table</Term> is where each person's place at an Event is kept. These checks put a pretend database in place of WordPress's `$wpdb`: a small object that keeps rows in an <Term k="array">array</Term> and keeps the real table's unique key (one row per Event, start time and person). It can also take <Term k="lock">locks</Term>, run a <Term k="transaction">transaction</Term>, and fail a write on purpose, the way a database error would. The [`cic_acct_tables`](#fn-cic_acct_tables) stand-in gives the sign-up code the table's name.
+
+- **Live sign-ups.** Confirmed and waitlisted rows count, at any start. An Event's people are its live sign-ups, plus the people of its Review Event, read through the [`cic_event_rev`](#fn-cic_event_rev) and [`cic_event_rev_counts`](#fn-cic_event_rev_counts) stand-ins.
+- **Moving sign-ups when an Event moves.** `cic_signup_move` moves every row at the old start to the new one. It takes both starts' locks, the earlier first, so two moves can't wait on each other. A person with a row at both starts keeps one row, the live one, so the unique key never fails. When a lock can't be had, nothing is written and it says so. The writes are one transaction, so a failed write is undone, and the same move goes through once the database is well again.
+- **The move plan.** A later time on the same day moves the rows without sending the reminder again. Another day, including a Chicago date change near midnight, sends it again.
+
+### Emails and the rest of a save
+
+- **The "Event changed" email** is defined next to the other four sign-up emails. Every placeholder is described and has a sample, and the body shows the new details, then the old time and place. The checks find its definition in `signups.php` with [`fn_calls`](/codebase/checking-and-shipping/dev/checks/site-wide/#fn-fn_calls) and run it.
+- **Who it goes to.** `cic_signup_mail_args` addresses it to the person and passes the old time and place through. With no such account, there is no email. The [`get_userdata`](#fn-get_userdata) stand-in answers for the account.
+- **The reminder** goes only for a Published Event that isn't Cancelled, and only for a row at a start the Event still has.
+- **Re-dating a Past Event.** A [Past](/domain-words/#past) Event with live sign-ups, Reviewers or Review Sessions can't be given a date still to come. One with nobody may be.
+- **Signing up** is decided from the Event itself, not from the cached list, and under the sign-up lock, before anything is written.
+- **A save in order.** A refused save keeps every typed field. The old facts are read before the save, and after it the sign-ups move, the waitlist is promoted, and then the change emails are queued.
+
+### Cancel, restore and delete
+
+- **Cancelling** takes a lock per Event and reads the Event again inside it. It refuses an Event already Cancelled, closes the live rows under the sign-up lock, stores how many it emailed, and then queues the "Event cancelled" emails.
+- **Restoring** works only when nobody was emailed, and removes the two stored keys rather than setting them to zero.
+- **The Event page** says Cancelled above the facts. It shows a place for sign-up only when sign-up is open.
+- **Leaving Published and deleting.** Moving a Published Event with people to Draft, to the Trash or to a future date is refused. A permanent delete says how many sign-up records go, and Empty Trash says how many Events it kept. A refusal through the <Term k="rest-api">REST API</Term> is a 409 with the code `cic_event_guard`.
+
+## Where it fits
+
+The code these checks test is explained under [the events folder](/codebase/careers-industry-core/inc/events/overview/), on [`rules.php`](/codebase/careers-industry-core/inc/events/rules/), [`store.php`](/codebase/careers-industry-core/inc/events/store/), [`routes.php`](/codebase/careers-industry-core/inc/events/routes/), [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/) and [`admin.php`](/codebase/careers-industry-core/inc/events/admin/), and on [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/) and the theme's [`event-page.php`](/codebase/careers-industry/inc/event-page/). The next part goes on with Events that own a Review Event.
+
+## Before reading this
+
+Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. [Events](/learn/05-features/01-events/) explains the feature.
+
+## Functions
+
+<Function file="dev/checks.php" name="cic_acct_tables" hash="6ce64e713b">
+<Summary>A stand-in for the plugin's list of account tables. It names only the sign-up table.</Summary>
+
+**When it runs.** Whenever the sign-up functions lifted from `accounts/signups.php` ask for the table's name: `cic_signup_get`, `cic_signup_live` and `cic_signup_move_locked`. It is declared right before they are lifted, inside `if ( ! function_exists( 'cic_acct_tables' ) )`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array with one key, `signups`, set to `wp_cic_signups`.
+
+<Walkthrough file="dev/checks.php" name="cic_acct_tables">
+  <Step lines="1">One line that hands back the one table name the sign-up checks need. The real `cic_acct_tables`, in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), builds every account table's name from the database's prefix.</Step>
+</Walkthrough>
+
+**If you changed this.** The pretend database knows each <Term k="query">query</Term> by its shape and accepts any one-word table name in it, so another name with no spaces would change nothing the checks see. Because this stand-in now exists, a later `lift` of the real `cic_acct_tables` would stop the run.
+
+**Related.** The real one is explained on [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/). The sign-up functions are on [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/).
+</Function>
+
+<Function file="dev/checks.php" name="cic_event_rev" hash="20ce1ac944">
+<Summary>A stand-in for finding an Event's Review Event. It looks the Event up in a list the check filled in.</Summary>
+
+**When it runs.** When `cic_event_people`, lifted from `events/store.php`, counts an Event's people and asks whether the Event has a Review Event. It is declared inside `if ( ! function_exists( 'cic_event_rev' ) )`.
+
+**What goes in / what comes out.** `$id` is the Event's post ID. It hands back the Review Event's row the check stored for that ID, or `null` when there is none.
+
+<Walkthrough file="dev/checks.php" name="cic_event_rev">
+  <Step lines="1">It reads `$GLOBALS['__rev']`, a list keyed by Event ID that the check sets up, and hands back the entry or `null`. The real one, in `events/booking.php`, reads the Review Event from the database.</Step>
+</Walkthrough>
+
+**If you changed this.** The "people of an Event" checks would count the wrong Review Event's people. The real `cic_event_rev` is never lifted in this file, so the stand-in doesn't get in a lift's way.
+
+**Related.** [`cic_event_rev_counts`](#fn-cic_event_rev_counts) is its partner. The real one is explained on [`booking.php`](/codebase/careers-industry-core/inc/events/booking/).
+</Function>
+
+<Function file="dev/checks.php" name="cic_event_rev_counts" hash="21199db275">
+<Summary>A stand-in for counting the people of a Review Event. It reads the count from a list the check filled in.</Summary>
+
+**When it runs.** When `cic_event_people`, lifted from `events/store.php`, adds a Review Event's people to an Event's sign-ups. It is declared inside `if ( ! function_exists( 'cic_event_rev_counts' ) )`.
+
+**What goes in / what comes out.** `$rev_id` is the Review Event's ID. It hands back an array with one key, `people`: the number the check stored for that ID, or 0.
+
+<Walkthrough file="dev/checks.php" name="cic_event_rev_counts">
+  <Step lines="1">It reads `$GLOBALS['__rev_people']` for the ID, with 0 when the check stored nothing. The real one counts Reviewers and Review Sessions in the database, and hands back more keys than `people`.</Step>
+</Walkthrough>
+
+**If you changed this.** The check that an Event's people include its Review Event's would fail, or pass for the wrong reason.
+
+**Related.** [`cic_event_rev`](#fn-cic_event_rev) finds the Review Event first. The real one is in `events/booking.php`.
+</Function>
+
+<Function file="dev/checks.php" name="get_userdata" hash="6e8949d674">
+<Summary>A stand-in for WordPress's `get_userdata`: it finds an account in a list the check filled in.</Summary>
+
+**When it runs.** When `cic_signup_mail_args`, lifted from `accounts/signups.php`, looks up the person an email goes to. `cic_account_url`, lifted from `accounts/signin.php` on the line before, calls it too. It is declared inside `if ( ! function_exists( 'get_userdata' ) )`, because `wp_shim.php` has no `get_userdata`.
+
+**What goes in / what comes out.** `$id` is an account's ID. It hands back the account the check stored, an object with an email and names, or `false` when there is none, as WordPress does.
+
+<Walkthrough file="dev/checks.php" name="get_userdata">
+  <Step lines="1">It reads `$GLOBALS['__users']` for the ID, and hands back `false` when the check stored nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** The mail-args checks depend on it: one stores account 7 and expects an email to it, and one asks for account 99 and expects no email. If it handed back something for an unknown ID, the second would fail.
+
+**Related.** WordPress's real `get_userdata` reads the users table. The code it answers is on [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/).
+</Function>

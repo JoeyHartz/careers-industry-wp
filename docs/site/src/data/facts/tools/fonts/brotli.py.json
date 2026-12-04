@@ -1,0 +1,39 @@
+{
+ "_run": {
+  "sends": [
+   {
+    "kind": "other",
+    "name": "node -e <_JS> <mode>",
+    "note": "a child process; the data goes to its standard input and its standard output comes back"
+   }
+  ],
+  "assumes": [
+   "`node` is on the path; otherwise `subprocess.run` raises `FileNotFoundError`.",
+   "`check=True`: a non-zero exit raises `CalledProcessError`."
+  ]
+ },
+ "compress": {
+  "triggers": [
+   {
+    "kind": "cli",
+    "name": "python3 tools/fonts/build.py",
+    "note": "fontTools calls `brotli.compress` while saving each `.woff2`; this file is the `brotli` it finds, because Python searches the script's folder first; only an installed `brotlicffi`, which recent fontTools tries before `brotli`, takes its place"
+   }
+  ],
+  "calls": [
+   "_run"
+  ],
+  "assumes": [
+   "Ignores `mode`, `quality`, `lgwin` and `lgblock` (fontTools passes only `mode`, `MODE_FONT` or `MODE_TEXT`): always quality 11, font mode, with the data's size as the size hint."
+  ]
+ },
+ "decompress": {
+  "calls": [
+   "_run"
+  ],
+  "assumes": [
+   "Not reached by `build.py`, which only reads `.ttf` files.",
+   "Recent fontTools unpacks WOFF2 with `brotli.Decompressor`, which this stand-in lacks, so it never calls `decompress`; reading a WOFF2 file through the stand-in fails."
+  ]
+ }
+}

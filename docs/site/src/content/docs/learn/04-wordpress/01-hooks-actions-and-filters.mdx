@@ -1,0 +1,135 @@
+---
+title: "Hooks: actions and filters"
+description: Read an add_action or add_filter line and say when its code runs, tell an action from a filter, predict the order a priority sets, follow one page visit through WordPress's hooks, and find what runs at any of them.
+---
+
+import Term from '../../../../components/Term.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+In [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) you met <Term k="hook">hooks</Term>: named moments where <Term k="wordpress">WordPress</Term> runs code that asked to join in. [PHP files and functions](/learn/03-php-basics/01-php-files-and-functions/) showed that defining a <Term k="function">function</Term> doesn't run it. This lesson shows how the <Term k="plugin">plugin</Term> and the <Term k="theme">theme</Term> tell WordPress when each function should run, and how to find that out.
+
+## What you'll learn
+
+- Read an `add_action` or `add_filter` line and say which hook, which function, and in what order.
+- Tell an <Term k="action">action</Term> from a <Term k="filter">filter</Term> by what its function hands back.
+- Predict the order a <Term k="priority">priority</Term> sets when several functions join one hook.
+- Follow one page visit through the hooks WordPress reaches, and find what runs at any of them.
+
+## A hook is a named list
+
+For each hook, WordPress keeps a list of functions under the hook's name. `add_action` and `add_filter` add a function to a list. Nothing runs yet. Later, when WordPress reaches that moment, it fires the hook: it runs every function on the list, one after another.
+
+A line that joins a hook has this shape. The words are placeholders, not real names:
+
+```text
+add_action( 'hook_name', 'function_name', priority, number_of_arguments );
+```
+
+The hook's name comes first, as a <Term k="string">string</Term>. Then the <Term k="callback">callback</Term>: the function's name in quotes, or an <Term k="anonymous-function">anonymous function</Term> written out right there. The last two are optional.
+
+WordPress fires hundreds of hooks of its own, like `init`. Code can fire its own hooks too, with `do_action` and `apply_filters`. The plugin's own hooks start with `cic_`, like `cic_events_for_site`.
+
+## An action: do something now
+
+An action's functions do something at that moment: send, print, save or delete. WordPress ignores whatever they hand back.
+
+[`cic_security_headers`](/codebase/careers-industry-core/inc/security/#fn-cic_security_headers), in the plugin's `security.php`, is one. Three lines under it in that file add it to three actions: `send_headers` (as WordPress sends a public page's <Term k="header">headers</Term>), `login_init` (the sign-in page) and `admin_init` (every staff screen). Choose each step in turn, or use Next and Back.
+
+<Walkthrough file="careers-industry-core/inc/security.php" name="cic_security_headers">
+  <Step lines="1">The function's name. Its brackets are empty: these three actions hand it nothing it needs.</Step>
+  <Step lines="2-4">A check first. If the headers have already gone out, it is too late to add any, so it stops.</Step>
+  <Step lines="5-9">Five headers, each a rule the <Term k="browser">browser</Term> follows for this site, such as "another site may not show this page inside its own".</Step>
+  <Step lines="10-12">One more, only when the page came over a secure connection.</Step>
+  <Step lines="13">The end. There is no `return`: an action's function does its job and hands nothing back.</Step>
+</Walkthrough>
+
+## A filter: pass a value along
+
+A filter passes a value down the list. `apply_filters` gives the value to the first function, which must hand back a value, changed or not. The next function gets that, and so on. What the last one hands back, `apply_filters` hands back to the code that fired it.
+
+[`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site), in the plugin's `events.php`, fires one on the list of upcoming [Events](/domain-words/#event). Choose each step in turn.
+
+<Walkthrough file="careers-industry-core/inc/events.php" name="cic_events_for_site">
+  <Step lines="1">The function's name. `$staff` is false unless the code that calls it says otherwise.</Step>
+  <Step lines="2-3">For staff screens, it builds the list fresh.</Step>
+  <Step lines="4-10">For everyone else, it reads a copy saved for 10 minutes, a <Term k="transient">transient</Term>, and builds and saves the list only when there is no copy.</Step>
+  <Step lines="11">It drops Events that have ended, then `apply_filters` passes the list through the filter `cic_events_for_site`, and `return` hands back what comes out.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+Another file, [`accounts/signups.php`](/codebase/careers-industry-core/inc/accounts/signups/#what-runs-when-the-file-loads), joins that filter. Its anonymous function adds a pretend test Event for administrators and test accounts, while staff have it turned on, and hands the longer list back. Notice that the filter runs after the saved copy is read: the copy is shared, but the filter runs on each visit, so each person gets their own list.
+
+Filters also let the plugin and the theme work together. For an Event with no photo, the plugin asks the filter `cic_event_default_img` for a picture, and the theme's [`event-page.php`](/codebase/careers-industry/inc/event-page/) hands back one of its own. With another theme, the plugin gets back the empty string it started with.
+
+## Priorities: who goes first
+
+When several functions join one hook, the priority, a whole number, decides their order. Leave it out and it is 10. Lower numbers run first. Two with the same priority run in the order they were added.
+
+- **`init`, 10, 20 and 30.** At `init`, [`cic_register_collections`](/codebase/careers-industry-core/inc/collections/#fn-cic_register_collections) (10, left out) registers kinds of content such as [Pathways](/domain-words/#pathway) and [Role Titles](/domain-words/#role-title), [`cic_ensure_majors`](/codebase/careers-industry-core/inc/collections/#fn-cic_ensure_majors) (20) makes sure the two majors exist, and [`cic_pathways_convert`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathways_convert) (30) runs last. Its comment says why: after the collections and the majors.
+- **`save_post_ci_event`, 10 and 99.** The Details box's function (10) saves an Event's facts, then [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) (99) throws away the saved list, so it is built again with them.
+- **`wp_head`, 1 and 2.** The theme's [`setup.php`](/codebase/careers-industry/inc/setup/#what-runs-when-the-file-loads) prints its light-or-dark script at 1, then asks for its fonts early, at 2.
+
+The fourth thing in the line is how many <Term k="argument">arguments</Term> the function wants. WordPress hands over only the first unless you ask for more. The Details box asks for 2: the <Term k="post">post's</Term> ID and the post.
+
+## One page visit, hook by hook
+
+Every visit reaches the hooks in the same order. Press Next to follow a visit to an Event's page.
+
+<Flow title="A visit to an Event's page, through the hooks">
+  <Stage label="Load" who="plugin">WordPress loads every plugin's files, so their `add_action` lines fill the lists. At `plugins_loaded` (priorities 1 to 7), the plugin turns away an old kind of request and brings its stored data up to date.</Stage>
+  <Stage label="Set up" who="theme">WordPress loads the theme's `functions.php`, whose lines join hooks too. At `after_setup_theme`, the theme says what it supports.</Stage>
+  <Stage label="init" who="plugin">At `init`, the plugin tells WordPress about Events, its other kinds of content and its majors, in the order its priorities set.</Stage>
+  <Stage label="Address" who="wordpress">WordPress reads the address. One starting with `/wp-json/` fires `rest_api_init`, where `events.php` adds `/wp-json/ci/v1/events`; WordPress answers with data and stops. This one is a page.</Stage>
+  <Stage label="Headers" who="plugin">At `send_headers`, `cic_security_headers` adds its safety headers.</Stage>
+  <Stage label="Redirect" who="plugin">At `template_redirect`, code may still send the visitor elsewhere: `security.php` sends author pages to the home page.</Stage>
+  <Stage label="Draw" who="theme">WordPress draws the <Term k="template">template's</Term> <Term k="block">blocks</Term>. The theme's Event code runs the filter `the_content` on the Event's text, where WordPress's own functions turn saved blocks into <Term k="html">HTML</Term>.</Stage>
+  <Stage label="Head" who="theme">At `wp_enqueue_scripts`, the theme lists the page's stylesheets and scripts. At `wp_head`, priorities 1 and 2 print the light-or-dark script and the font requests.</Stage>
+  <Stage label="Footer" who="theme">At `wp_footer`, the theme prints empty boxes its script fills later: a job's details panel, Quick find and messages.</Stage>
+  <Stage label="Send" who="server">The <Term k="server">server</Term> sends the finished page to the browser.</Stage>
+</Flow>
+
+Draw comes before Head: a block theme draws the body first, so its blocks can still add stylesheets to the head. [REST routes, nonces and permissions](/learn/04-wordpress/03-rest-routes-nonces-and-permissions/) follows the `/wp-json/` path.
+
+## Finding what runs when
+
+To find what makes a function run:
+
+1. **Search for its name.** Its `add_action` or `add_filter` line names it, usually in the same file, but not always. In a <Term k="shell">shell</Term> at the top of the <Term k="repository">repository</Term>, this <Term k="command">command</Term>, `grep`, prints every line in both folders that holds the name:
+
+   ```text
+   grep -rn "cic_ev_site_bust" careers-industry careers-industry-core
+   ```
+
+2. **Search for the hook's name**, to see everything that joins one moment, such as `'init'`. Anonymous functions have no name of their own: they sit inside the `add_action` line.
+3. **Open the file's Codebase page.** A file's hooks are listed under "What runs when the file loads", and each function's "At a glance" box names them under "Runs when". Open the one on [`cic_security_headers`](/codebase/careers-industry-core/inc/security/#fn-cic_security_headers).
+
+If none of these finds a hook, another function calls it directly.
+
+## Check your understanding
+
+<Quiz question="Someone moves the line that loads pathways.php above the one that loads collections.php. In what order do the three init functions run now?">
+  <Choice>cic_pathways_convert first, because its file loads first<span slot="why">Loading a file only adds its functions to the list. The priorities set the order, and 30 still runs last.</span></Choice>
+  <Choice correct>The same as before: collections at 10, majors at 20, the Pathways conversion at 30<span slot="why">Yes. Lower priorities run first, whatever order the files loaded in. File order matters only between equal priorities.</span></Choice>
+  <Choice>All three at once<span slot="why">WordPress goes down the list, finishing each function before it starts the next.</span></Choice>
+</Quiz>
+
+<Quiz question="A change to the test Event's function on the filter cic_events_for_site deletes the return $out; at its end. What happens for an administrator who should see the test Event?">
+  <Choice>Nothing changes: the filter uses the list it handed in<span slot="why">That is how an action behaves. A filter uses whatever each function hands back, and this one now hands back nothing.</span></Choice>
+  <Choice correct>The list comes back empty: the function hands back nothing, and that nothing replaces the list<span slot="why">Yes. A function with no return hands back nothing, and apply_filters passes that on. Every place that uses the list turns nothing into an empty list. Others still get their list from the earlier return.</span></Choice>
+  <Choice>The site stops with an error, so nobody sees it<span slot="why">A function without return is allowed. The list is quietly lost, which is harder to notice than an error.</span></Choice>
+</Quiz>
+
+<Quiz question="A script asks for /wp-json/ci/v1/events. Which of these runs?">
+  <Choice>The theme's wp_head functions<span slot="why">wp_head belongs to a page's head. A /wp-json/ address gets data, not a page, so WordPress never reaches it.</span></Choice>
+  <Choice correct>The function at rest_api_init that adds the address<span slot="why">Yes. WordPress fires rest_api_init when the address starts with /wp-json/, answers with data, and stops.</span></Choice>
+  <Choice>cic_security_headers, at send_headers<span slot="why">A fair guess, but WordPress answers a /wp-json/ address before send_headers. That is why security.php also calls it from the filter rest_pre_serve_request.</span></Choice>
+</Quiz>
+
+## Next
+
+You know now when the code runs. [Where data lives: posts, meta, options and tables](/learn/04-wordpress/02-where-data-lives/) shows what it reads and writes when it does.

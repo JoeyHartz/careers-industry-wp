@@ -1,0 +1,396 @@
+---
+title: Lists and widgets
+description: The sixth part of site.js. The "I'm interested" ticks, the job board and its filters, the credit check, the spring fair's panel and countdown, the Events list and the student portfolios.
+source: careers-industry/assets/js/site.js
+sidebar:
+  label: Lists and widgets
+  order: 6
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+A section draws its frame once: headings, buttons, empty boxes with known IDs. The live parts inside those boxes are drawn by the <Term k="function">functions</Term> on this page, and drawn again each time the visitor changes something:
+
+| Box | Drawn by | Changed by |
+|---|---|---|
+| `#job-list`, `#job-pager`, `#feed-status` | [`renderJobs`](#fn-window-CI_SITE-renderJobs) | the filter chips, the search box, "Saved only", the page buttons |
+| `#hj-n`, `#hj-list` (home page) | [`updateHomeJobs`](#fn-window-CI_SITE-updateHomeJobs) | the job feed arriving |
+| `#elig-result` | [`renderElig`](#fn-window-CI_SITE-renderElig) | the credit check's three boxes |
+| `#fair-panel` | [`renderFairPanel`](#fn-window-CI_SITE-renderFairPanel) | the Students / Partners tabs |
+| `#ev-list` | [`renderEvents`](#fn-window-CI_SITE-renderEvents) | the audience chips |
+| `#cd-d` and its neighbours | [`tickCountdown`](#fn-window-CI_SITE-tickCountdown) | a timer, every second |
+| `#sp-grid` | [`renderSP`](#fn-window-CI_SITE-renderSP) | the major chips |
+
+[`pageTicks`](#fn-window-CI_SITE-pageTicks), first on this page, fills the "I'm interested" place on a [Pathway](/domain-words/#pathway)'s or [Industry](/domain-words/#industry)'s own page.
+
+## Where it fits
+
+- [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) calls the drawing functions after a page or section is drawn, for each box it finds.
+- The page-wide listeners ([Clicks, forms and dialogs](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/)) change `S`, the shared state, and call them again.
+- The frames come from the section files: `jobs.js` (the board), `credit.js`, [events.js](/codebase/careers-industry/assets/js/sections/events/) (the fair and the Events list), `portfolio.js` and `home.js`.
+
+## Before reading this
+
+Read [The job feed and accounts](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/) for `JOBS`, the cleaned roles. [Career Interests](/domain-words/#career-interests) explains the ticks.
+
+## Functions
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.pageTicks" hash="9a7cf71cf6">
+<Summary>Fills the "I'm interested" place on a Pathway's or Industry's own page: a tick for a student, a sign-in link for a signed-out visitor, or nothing.</Summary>
+
+**When it runs.** Once, as the <Term k="file">file</Term> starts, after [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount). `inc/pathway-page.php` prints the empty place, `[data-ci-tick]`, the same for every viewer ([pathway-page.php](/codebase/careers-industry/inc/pathway-page/)).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. For each place:
+
+- When the person has Career Interests (`ME.careerInterests`, given to students) and `interests.js` is loaded: a checkbox, ticked if this Pathway or Industry is in their list. Each change is sent on its own.
+- When signed out and accounts are shown: "Sign in to save your interests".
+- For anyone else: the place is removed.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.pageTicks">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">`I` is what `interests.js` shares (`window.CI_INTERESTS`); `mine` the person's Career Interests, or `null`.</Step>
+  <Step lines="3">For each place:</Step>
+  <Step lines="4">Its kind (`pathways` or `industries`) and the ID of the Pathway or Industry.</Step>
+  <Step lines="5">A student with a list of this kind, and the helper file loaded:</Step>
+  <Step lines="6">The checkbox, ticked when the ID is in their list.</Step>
+  <Step lines="7">`I.sender(api)` makes a sender for this place: it sends `POST me/career-interests` one change at a time, in order.</Step>
+  <Step lines="8-9">When the box changes, it notes what the person wants.</Step>
+  <Step lines="10">It sends the change.</Step>
+  <Step lines="11-12">The server answers with the account's lists. Once no other change is waiting (`change.busy()` is 0), the box shows what the server has, which may differ if another tab changed it.</Step>
+  <Step lines="13">If it failed, the box goes back, and a toast says "That didn't save." with the server's message, escaped.</Step>
+  <Step lines="14">The end of the listener.</Step>
+  <Step lines="15-16">Signed out with accounts shown: a link to sign in, which brings them back here ([`signinHref`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-signinHref)).</Step>
+  <Step lines="17-19">Anyone else: the place is taken out of the page.</Step>
+  <Step lines="20-21">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The page is cached the same for everyone, so the tick has to be drawn here, in the person's browser. Sending each change on its own means a page left open in another tab can't overwrite ticks made since; the account page uses the same sender.
+
+**Related.** Calls [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$), [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`on`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-on), [`toast`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-toast), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc), [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr), [`signinHref`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-signinHref), [`api`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-api), and `sender` in `interests.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.saveFilters" hash="6a69411087">
+<Summary>Remembers the job board's filters and page size in the browser, for the next visit.</Summary>
+
+**When it runs.** When a filter chip is pressed, when the filters are cleared, and when the page size changes.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It writes `ijb-filters` to the browser's <Term k="local-storage">local storage</Term>: the program (as `disc`), the level, the region and the page size. The search words and "Saved only" are not kept.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.saveFilters">
+  <Step lines="1">[`set`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-set) writes the object as <Term k="json">JSON</Term>. As the file starts, it reads them back into `S`, keeping only values the chips still offer.</Step>
+</Walkthrough>
+
+**If you changed this.** The program is stored as `disc` and read back as `disc`; change both together, or every visitor's saved program is lost once.
+
+**Related.** Calls [`set`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-set). Called by the click and change listeners.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.chipRow" hash="df8f2372a4">
+<Summary>Draws one row of the job board's filter chips, with the chosen one pressed.</Summary>
+
+**When it runs.** From the job board's filter area, in `jobs.js` (`A.chipRow`), once for each of program, level and region.
+
+**What goes in / what comes out.** The filter (`prog`, `level` or `region`) and the row's label. It hands back the row's <Term k="html">HTML</Term>: a group of buttons with `data-action="jf"`, one per choice in `JF`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.chipRow">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">A labeled group (`role="group"`, so <Term k="screen-reader">screen readers</Term> read the label). Each chip carries its filter and value, and `aria-pressed` says whether it is the one chosen in `S`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The click listener reads `data-k` and `data-v`; [`matchJob`](#fn-window-CI_SITE-matchJob) compares the values with each role's fields.
+
+**Related.** Calls [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr) and [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc). Called by `jobs.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.matchJob" hash="393e37d3da">
+<Summary>Says whether a role passes the board's filters and search.</Summary>
+
+**When it runs.** From [`renderJobs`](#fn-window-CI_SITE-renderJobs), once per role.
+
+**What goes in / what comes out.** A role and the search words, in lower case. It hands back `true` or `false`, from the filters in `S`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.matchJob">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Program: the role's program must be the one chosen. A role for both ID and GD (`ID + GD`) matches Industrial and Graphic, but not UI/UX.</Step>
+  <Step lines="3">Level "Internship or co-op": the role must be an internship or a co-op.</Step>
+  <Step lines="4">Level "Entry-level": the role must be entry-level.</Step>
+  <Step lines="5">Region must match exactly.</Step>
+  <Step lines="6">"Saved only": the role's key must be in the saved list.</Step>
+  <Step lines="7">Search: the words must appear, as typed, in the title, company, place, term or note together.</Step>
+  <Step lines="8">Otherwise it passes.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The board's results change. The search looks for the whole phrase, not each word.
+
+**Related.** Called by [`renderJobs`](#fn-window-CI_SITE-renderJobs).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderFeedStatus" hash="dedab6297f">
+<Summary>Writes the job board's status line: loading, live with counts, couldn't load, or sample listings.</Summary>
+
+**When it runs.** Each time [`renderJobs`](#fn-window-CI_SITE-renderJobs) runs.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It fills `#feed-status`, when the page has it, from `FEED_STATE`. Its wording is editable under "Messages › Job feed".
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderFeedStatus">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No status line: it stops.</Step>
+  <Step lines="3">Loading: "Loading the live job feed…".</Step>
+  <Step lines="4">Live: [`fill`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-fill) puts the number of roles into `{count}`, and into `{new}` the words " · 3 new this week" when there are new ones.</Step>
+  <Step lines="5">Couldn't load: the message to refresh or try later.</Step>
+  <Step lines="6">Anything else (`sample`): the sample listings message.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The class (`loading`, `live`, `sample`) colors the dot. The wording comes from [`TR`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TR), so editors' changes may hold `<b>`.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`TR`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TR) and [`fill`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-fill). Called by [`renderJobs`](#fn-window-CI_SITE-renderJobs).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.pageList" hash="eb3486ce0e">
+<Summary>Chooses which page numbers the job board's pager shows: the first, the last, and the pages either side of the current one, with gaps marked.</Summary>
+
+**When it runs.** From [`renderJobs`](#fn-window-CI_SITE-renderJobs), when there is more than one page.
+
+**What goes in / what comes out.** The current page and the number of pages. It hands back a list of numbers, with `null` where pages are left out. On page 5 of 9: `[1, null, 4, 5, 6, null, 9]`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.pageList">
+  <Step lines="1">It takes 1, the last, and the pages either side of `p`; keeps those within range and drops repeats (`indexOf(x) === i` is true only for the first of each); and sorts them. Then it walks the list and puts `null` wherever a number skips.</Step>
+</Walkthrough>
+
+**If you changed this.** The pager's buttons change. [`renderJobs`](#fn-window-CI_SITE-renderJobs) draws `null` as `…`.
+
+**Related.** Called by [`renderJobs`](#fn-window-CI_SITE-renderJobs).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderJobs" hash="226a8492c7">
+<Summary>Draws the job board: the status line, the count, this page of roles that pass the filters, and the pager.</Summary>
+
+**When it runs.** From [`onFeed`](#fn-window-CI_SITE-onFeed) when the feed arrives, from [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), and again when a filter chip, a page button or the page size changes, when "Saved only" is ticked, when a role is saved or unsaved with "Saved only" on, and 150 milliseconds after typing in the search box stops.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It reads `JOBS`, `FEED_STATE` and the filters in `S`, and fills `#job-list`, `#job-pager`, `#job-count`, `#job-count-l` and `#saved-n`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderJobs">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No board on the page: it stops.</Step>
+  <Step lines="3">The status line, by [`renderFeedStatus`](#fn-window-CI_SITE-renderFeedStatus).</Step>
+  <Step lines="4">The saved count beside "Saved only".</Step>
+  <Step lines="5">Still loading: three gray placeholder rows, and it stops.</Step>
+  <Step lines="6">The search words, trimmed and in lower case.</Step>
+  <Step lines="7">The roles that pass, by [`matchJob`](#fn-window-CI_SITE-matchJob).</Step>
+  <Step lines="8">`per` is the page size (`0` is All); `pages` how many pages that makes, at least 1.</Step>
+  <Step lines="9">The current page is kept within range, so a search that leaves fewer roles never shows an empty page.</Step>
+  <Step lines="10">The first and last role of this page.</Step>
+  <Step lines="11">The count counts up to the number of roles ([`countTo`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-countTo)).</Step>
+  <Step lines="12">"open position" or "open positions", with " · sample" for sample listings.</Step>
+  <Step lines="13">For each role on this page:</Step>
+  <Step lines="14">Whether it is saved.</Step>
+  <Step lines="15">The term and pay, joined with `·`.</Step>
+  <Step lines="16">Its first line: the program [`tag`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-tag), the type, NEW when posted this week, and the date it was posted. `--i` staggers each row's fade-in.</Step>
+  <Step lines="17">The title is a button that opens the details drawer (`data-action="job"`).</Step>
+  <Step lines="18">The term and pay, and the note.</Step>
+  <Step lines="19">The company and place, and the deadline ([`dlText`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-dlText)), orange when [`urgent`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-urgent).</Step>
+  <Step lines="20">The bookmark button (`data-action="save"`). `aria-pressed` and its label say whether it is saved.</Step>
+  <Step lines="21">The Details button.</Step>
+  <Step lines="22">"View posting ↗", when the role has a safe link, opening in a new tab.</Step>
+  <Step lines="23">No roles: "No saved roles yet." when "Saved only" is on and nothing is saved; otherwise "No positions match these filters right now." Both are editable.</Step>
+  <Step lines="24">The pager. Not on the page: it stops.</Step>
+  <Step lines="25">It is hidden when there are no roles.</Step>
+  <Step lines="26">And then there is nothing more to draw.</Step>
+  <Step lines="27">`ctl` collects the page buttons.</Step>
+  <Step lines="28">Only with more than one page:</Step>
+  <Step lines="29">"‹ Prev", off on the first page.</Step>
+  <Step lines="30">A button for each page [`pageList`](#fn-window-CI_SITE-pageList) chooses, or `…` for a gap. The current page has `aria-current="page"`.</Step>
+  <Step lines="31">"Next ›", off on the last page.</Step>
+  <Step lines="32">The end of the buttons.</Step>
+  <Step lines="33-34">"Showing 1–25 of 80", the buttons, and the page size menu (`#job-per`), with All for `0`.</Step>
+  <Step lines="35">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The board is drawn again on every change, so any state must live in `S`, not in the drawn HTML. The feed's text is escaped; keep it that way, since the feed is edited outside the site.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`renderFeedStatus`](#fn-window-CI_SITE-renderFeedStatus), [`matchJob`](#fn-window-CI_SITE-matchJob), [`countTo`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-countTo), [`tag`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-tag), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc), [`fmtD`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-fmtD), [`urgent`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-urgent), [`dlText`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-dlText), [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl), [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T) and [`pageList`](#fn-window-CI_SITE-pageList).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.updateHomeJobs" hash="6eaeebfd4f">
+<Summary>Fills the home page's job tile: where the roles came from, how many there are, and the three newest.</Summary>
+
+**When it runs.** From [`onFeed`](#fn-window-CI_SITE-onFeed) when the feed arrives, and from [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) once it has.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It fills `#hj-k`, `#hj-n` and `#hj-list`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.updateHomeJobs">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No tile: it stops.</Step>
+  <Step lines="3">The label: "live feed", "feed unavailable", or "sample data".</Step>
+  <Step lines="4">The count starts from 0 and counts up to the number of roles.</Step>
+  <Step lines="5">The first three roles (the newest, since [`normalize`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-normalize) sorted them), each with its tag, title, company, and "New" or the date posted.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the home page changes. It expects `#hj-k` and `#hj-list` beside `#hj-n`; `home.js` draws all three together.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`countTo`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-countTo), [`tag`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-tag), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`fmtD`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-fmtD).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.onFeed" hash="a466ec72d4">
+<Summary>Draws whatever on the page shows the job feed, once it has arrived.</Summary>
+
+**When it runs.** From [`finish`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-loadFeed-finish), once per page.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.onFeed">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The board, when it's on the page.</Step>
+  <Step lines="3">The home page's tile, when it's on the page.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Something new that shows roles would need adding here, or it would stay empty after the feed arrives.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`renderJobs`](#fn-window-CI_SITE-renderJobs) and [`updateHomeJobs`](#fn-window-CI_SITE-updateHomeJobs).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderElig" hash="db492cc12b">
+<Summary>Shows the internship credit check's answer: "Looks good", or "Not yet" with what's still needed.</Summary>
+
+**When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), and each time one of the check's three boxes (`[data-elig]`) changes.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It reads `S.elig`, three ticks, and fills `#elig-result`. All its wording is editable under "Internship credit › Can I apply?".
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderElig">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No answer box: it stops.</Step>
+  <Step lines="3">The three requirements, as words: 30+ credits, a 3.3 GPA, time before the final semester.</Step>
+  <Step lines="4">Those not ticked.</Step>
+  <Step lines="5">None missing: "Looks good", the next step, and a "Talk it through" link to advising.</Step>
+  <Step lines="6">Otherwise "Not yet", "Still needed:" and the missing ones, escaped, and a note that an advisor can check.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It only reads the ticks; nothing is sent or kept. The real rules live with the advisors.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T) and [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderFairPanel" hash="b06c870370">
+<Summary>Fills the spring fair's panel with the students' checklist or the partners' details, and marks the chosen tab.</Summary>
+
+**When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), and when a tab is pressed (`data-action="fair-tab"`).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It reads `S.fairTab` and fills `#fair-panel`. The two lists are editable wording ("Fairs & events › The spring fair"), each a list of groups with a heading and items.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderFairPanel">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No panel: it stops.</Step>
+  <Step lines="3">The students' checklist, from [`TD`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TD), with its default.</Step>
+  <Step lines="4">The partners' details, the same way.</Step>
+  <Step lines="5">The one for the chosen tab.</Step>
+  <Step lines="6">Each group's heading and its items, escaped.</Step>
+  <Step lines="7">Students get "Prep my portfolio", a link; partners get "Request a table", a button that opens the contact form at "Career fair".</Step>
+  <Step lines="8">Each tab's `aria-selected` says whether it is chosen.</Step>
+  <Step lines="9">[`moveInd`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-moveInd) slides the marker under the chosen tab.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The group headings are not escaped (they may hold editors' `<i>`), the items are.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`TD`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TD), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc), [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T), [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$) and [`moveInd`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-moveInd).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderEvents" hash="66bac13c0b">
+<Summary>Draws the Fairs & Events page's list of Events for the chosen audience, grouped by month, with past ones faded.</Summary>
+
+**When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), and when an audience chip is pressed (`data-action="ev-aud"`).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It reads `EVENTS` and `S.evAud` (`All`, `Students` or `Partners`) and fills `#ev-list`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderEvents">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No list: it stops.</Step>
+  <Step lines="3">The [Events](/domain-words/#event) for the audience. An Event for students and partners (`SP`) is in both.</Step>
+  <Step lines="4">`last` is the month last written.</Step>
+  <Step lines="5">For each Event:</Step>
+  <Step lines="6">A new month gets its heading.</Step>
+  <Step lines="7">`on` checks the old reminders list (`S.remind`, which nothing adds to any more) and is never used. `past` is true for an Event before today.</Step>
+  <Step lines="8">The Event: its day, weekday and time, title, other dates ([`evDates`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-evDates)), place, audience and description, all escaped. A past one is half see-through.</Step>
+  <Step lines="9">A past Event says "Past"; others get their buttons from [`evLink`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-evLink).</Step>
+  <Step lines="10">The end of the loop.</Step>
+  <Step lines="11">The list, or "No events for this audience yet."</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It shows all Events, past ones included, unlike the home page's lists. The Expo's entry is shown here.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc), [`evDates`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-evDates), [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T) and [`evLink`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-evLink).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.tickCountdown" hash="02f898d7af">
+<Summary>Updates the spring fair's countdown: days, hours, minutes and seconds to its start.</Summary>
+
+**When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) when the page has `#cd-d`, then every second from the timer it starts.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It fills `#cd-d`, `#cd-h`, `#cd-m` and `#cd-s` from `FAIR_TS`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.tickCountdown">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The countdown is no longer on the page: the timer stops.</Step>
+  <Step lines="3">In a background tab, once it has a value, it skips the tick.</Step>
+  <Step lines="4">The time left, never below 0.</Step>
+  <Step lines="5">No time left: the timer stops, and the zeros stay.</Step>
+  <Step lines="6">Days, hours, minutes and seconds. `%` keeps each within its range.</Step>
+  <Step lines="7">They are written, hours, minutes and seconds padded to two digits.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The fair's start comes from [`centralTs`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-centralTs), so it is the same moment for every visitor. `expo-live.js` keeps its own countdown timer.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$). Started by [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderSP" hash="a1429b4406">
+<Summary>Draws the Portfolio page's Student portfolios section (`portfolio.students`) for the chosen major: the site's own list, or placeholders until there is one.</Summary>
+
+**When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), and when a major chip is pressed (`data-action="sp-f"`).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It reads `S.spF` and the site data's portfolios (`CI.site.portfolios`, kept as `SPD`), and fills `#sp-grid` and `#sp-count`. When the site data has no portfolios, it shows nine placeholders from `SP`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderSP">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No grid: it stops.</Step>
+  <Step lines="3">The chosen major, if it is one the example resumes know (`RGP`); otherwise `all`.</Step>
+  <Step lines="4">Each major's name, from `RGP`.</Step>
+  <Step lines="5">The chips show which is chosen.</Step>
+  <Step lines="6">With the site's own list:</Step>
+  <Step lines="7">The portfolios of the chosen major.</Step>
+  <Step lines="8">"3 portfolios in Industrial Design".</Step>
+  <Step lines="9">For each:</Step>
+  <Step lines="10">Its cover image, or a drawn cover from `guides.js` (`G.pgArt`).</Step>
+  <Step lines="11">A safe link makes the card a link that opens in a new tab.</Step>
+  <Step lines="12">The cover, with the major's short tag.</Step>
+  <Step lines="13">The name, the major and year, and the focus, escaped.</Step>
+  <Step lines="14">The format, and "View ↗" when it links.</Step>
+  <Step lines="15">None: "Portfolios from recent graduates will appear here."</Step>
+  <Step lines="16-17">And it stops.</Step>
+  <Step lines="18">Without site data, the placeholders of the chosen major.</Step>
+  <Step lines="19">The count, the same way.</Step>
+  <Step lines="20">For each:</Step>
+  <Step lines="21">A drawn cover, "[IMAGE PLACEHOLDER]" and the tag.</Step>
+  <Step lines="22">"[Student name]", the program, year, focus, format and "[Link TBA]".</Step>
+  <Step lines="23">None: "No portfolios in this major yet."</Step>
+  <Step lines="24">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The cover's address is escaped but not checked by [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl); it comes from the plugin's site data, which staff edit.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc), [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl), [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T) and `pgArt` from `guides.js`.
+</Function>

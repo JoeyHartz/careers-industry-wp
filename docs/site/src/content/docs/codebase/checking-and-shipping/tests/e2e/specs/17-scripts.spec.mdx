@@ -1,0 +1,47 @@
+---
+title: 17-scripts.spec.js
+description: The end-to-end tests of which script files each page loads. Every page loads the site script and only the section files it shows, never misses one, the guides' file loads only where a guide or the student grid is, and the editor has every section.
+source: tests/e2e/specs/17-scripts.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Code from '../../../../../../../components/Code.astro';
+
+## What this file is for
+
+The site's <Term k="javascript">JavaScript</Term> is split into files. `site.js` runs on every page, and each page's sections are drawn by a file of their own in `assets/js/sections/`, like `credit.js` or `expo-live.js`. The resume and portfolio guides, and the placeholder art they and the student portfolio grid draw, are in `guides.js`, a large file. A page should load only the files it needs, so it opens quickly, and never miss one, or a section would be missing. This <Term k="file">file</Term> holds four <Term k="end-to-end-test">end-to-end tests</Term> that check both.
+
+All its code is in the four tests and a few lists at the top. Each test runs a <Term k="function">function</Term> with no name, so the source index lists no functions here, and this page walks through the file.
+
+<Code file="tests/e2e/specs/17-scripts.spec.js" />
+
+## Where it fits
+
+- It borrows `login` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/), and asks the test site's <Term k="route">route</Term> `GET /wp-json/ci-e2e/v1/page/<view>` ([`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)) for each page's id.
+- The files a page loads are chosen in the theme. [`ci_section_files`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_files) works out the section files from the page's view and the section <Term k="block">blocks</Term> in its content, using the list `CI_SECTION_FILES` in `sections.php`. [`ci_needs_guides`](/codebase/careers-industry/inc/setup/#fn-ci_needs_guides) says whether `guides.js` is needed. The `wp_enqueue_scripts` code in [`setup.php`](/codebase/careers-industry/inc/setup/) loads them before `site.js`.
+- In the <Term k="browser">browser</Term>, [`renderSection`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-renderSection) writes a warning to the <Term k="console">console</Term> starting `[Careers & Industry] section` when a section's file isn't loaded, and [`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection) writes an error starting the same way when drawing a section fails. The tests watch for both.
+
+## Before reading this
+
+The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite runs, and the [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`.
+
+## What it sets up
+
+1. **`ART_KINDS`** lists the 62 kinds of placeholder art the editor's art picker offered before the art moved into `guides.js`.
+2. **`GUIDES`** names the two pages that load `guides.js`: `resume` and `portfolio`.
+3. **`PAGES`** maps each site page's view name to the section file, or files, it must load. Most load the file of the same name. The five [Event](/domain-words/#event) pages share `event-pages`, and the Reviews page loads `review-event` too. The [Expo](/domain-words/#expo) and its five pages load `expo` and `expo-live`.
+
+## The tests
+
+1. **Each page loads only its own section file, and draws every section.** For every page in `PAGES`, it finds the page's address and opens it. The section files in the page, in order, must be exactly the expected ones, a section (`#view [data-sec]`) must be visible, and `guides.js` must be loaded once on the two guide pages and nowhere else. The Sign In page, which has no sections, loads no section file. No console warning about a section, and no page error, may happen on any page.
+2. **A page built from blocks loads the files for the sections placed on it.** It publishes a page with a paragraph, the credit questions (`credit.faq`) and, inside a group, an Expo section (`expo.posted`). A signed-out tab loads exactly `credit`, `expo` and `expo-live`, the questions and the Expo section draw, no warning happens, and `guides.js` isn't loaded. `ci_section_files` reads the section names from the page's whole content, so a section inside a group counts too.
+3. **The student portfolio grid loads the guides and draws its covers, on its page and placed elsewhere.** It makes a student portfolio (`ci_portfolio`) with no cover picture, and a page holding only the grid (`portfolio.students`). On the Portfolio page and on the new page, `guides.js` is loaded once, and the new portfolio's card shows placeholder art (an <Term k="svg">SVG</Term> picture) as its cover. No page errors happen.
+4. **The editor has every section.** In the <Term k="block-editor">block editor</Term>, the section block has at least 60 variations, one for each section and feature, and all 17 section files are loaded, so any section can be shown. Among the features are the Expo Survey and the Expo opt-out, named "Expo Survey" and "Expo invitations", which `expo-live.js` draws. The portfolio layout editor's art picker, through `CI_ED_API.META`, offers exactly the kinds in `ART_KINDS`, and drawing one gives an SVG with the class `pd-art`. Those come from [`artKinds`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-artKinds) in `guides.js`.
+
+The second and third tests delete what they made at the end (`finally`).
+
+## If you changed this
+
+- **A new section file.** Add it to `CI_SECTION_FILES` in `sections.php`, and to `PAGES` here for the page that loads it. The fourth test's count of 17 changes with it.
+- **A page that moves to another file.** Change its entry in `PAGES`. The order matters: the files are listed in the order `CI_SECTION_FILES` gives them.
+- **A guide on a new page.** `ci_needs_guides` must say so, and `GUIDES` here must name the page, or the first test fails on it.

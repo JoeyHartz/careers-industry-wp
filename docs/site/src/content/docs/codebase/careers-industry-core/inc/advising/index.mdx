@@ -1,0 +1,86 @@
+---
+title: advising.php
+description: The advising scheduler. It reads the adviser's published Outlook calendar, offers open times, holds a request until the adviser confirms or declines it from an email, and sends calendar invites. The same hours serve career advising for students and meetings for partners and alumni.
+source: careers-industry-core/inc/advising.php
+sidebar:
+  label: About advising.php
+  order: 0
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> lets someone book a half hour with the careers adviser from the site, without the adviser signing in to anything. It does five jobs:
+
+- **It reads the adviser's calendar.** The adviser publishes their Outlook calendar as a web address that shows only when they are busy. The file fetches it in the background and keeps a copy.
+- **It works out the open times.** From the weekly hours the adviser sets, it takes away busy times, requests already held, blocked dates and the next 24 hours (by default), and offers what is left.
+- **It holds a request.** A booking is saved as a pending request, so nobody else can take that time. The adviser gets an <Term k="email">email</Term> with Confirm and Decline links, and the person who booked gets an email saying it isn't confirmed yet.
+- **It sends calendar invites.** Once the adviser confirms, both people get a <Term k="calendar-file">calendar file</Term> for their calendar app: an invitation to accept, or, when the adviser sends the invites from their own address, a copy for the adviser to add. Cancelling sends a file that takes it out again.
+- **It gives staff a screen.** Administrators see the next two weeks as a grid, a list of requests with buttons, and the settings.
+
+The same hours serve two kinds of request. **Career advising** is for students, on the Career Advising page. **Meetings** are for signed-in employer partners, community partners and alumni, on the Start an Inquiry page. Each request is saved with its kind, and a meeting's emails have their own wording.
+
+An advising appointment is not a [Review Session](/domain-words/#review-session). Review Sessions happen only inside a [Review Event](/domain-words/#review-event), and this file has nothing to do with them. The Portfolio reviews code borrows three small helpers from here to write its own calendar files.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [Settings and who books what](/codebase/careers-industry-core/inc/advising/settings/) | The default settings, a one-time fix for sites older than 1.19.0, who may book career advising or a meeting, and where requests are kept. |
+| [The calendar and the open times](/codebase/careers-industry-core/inc/advising/open-times/) | Reading the published calendar, turning the weekly hours into times, and deciding which times are open. |
+| [Requests](/codebase/careers-industry-core/inc/advising/requests/) | Reading a request, holding a new one, the signed links, changing a request's status, and releasing requests nobody answered. |
+| [Calendar invites](/codebase/careers-industry-core/inc/advising/invites/) | Making text safe for a calendar file, who the invite comes from, and the invite itself. |
+| [Emails](/codebase/careers-industry-core/inc/advising/emails/) | The table of details in every email, the advising emails, and the meetings' copies of them. |
+| [Booking addresses and email links](/codebase/careers-industry-core/inc/advising/routes-and-links/) | The two addresses the booking form calls, the Confirm, Decline and Cancel links, and the small page those links show. |
+| [The Advising screen](/codebase/careers-industry-core/inc/advising/admin-screen/) | Saving the settings, the screen's buttons, and the screen itself. |
+
+## Where it fits
+
+Follow one booking from start to finish. Choose Next to move through it.
+
+<Flow title="A student books career advising">
+  <Stage label="See times" who="browser">The Career Advising page's script, in [`careers-industry/assets/js/site.js`](/codebase/careers-industry/assets/js/site/), asks the <Term k="rest-api">REST API</Term> address `/wp-json/ci/v1/advising` for the open times.</Stage>
+  <Stage label="Work out" who="plugin">[`cic_adv_public`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_public) asks [`cic_adv_slots`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_slots) for every time and sends back only the open ones. The busy times come from the copy of the calendar that [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch) keeps.</Stage>
+  <Stage label="Book" who="browser">The student picks a time, fills in the <Term k="form">form</Term> and sends it to `/wp-json/ci/v1/advising/request`.</Stage>
+  <Stage label="Hold" who="database">The route checks the form, then [`cic_adv_create`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create) takes a <Term k="lock">lock</Term>, checks the time is still open and saves a pending request in the <Term k="database">database</Term>.</Stage>
+  <Stage label="Ask" who="plugin">[`cic_adv_mail_new`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_new) emails the adviser Confirm and Decline links, and emails the student a Cancel link.</Stage>
+  <Stage label="Confirm" who="browser">The adviser opens the Confirm link and presses the button. The code at WordPress's `template_redirect` <Term k="action">action</Term> checks the link's <Term k="signature">signature</Term>.</Stage>
+  <Stage label="Invite" who="plugin">[`cic_adv_set_status`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status) marks it confirmed, and [`cic_adv_mail_confirmed`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_confirmed) sends both people the invite.</Stage>
+</Flow>
+
+If the adviser never answers, the request is released. A background task, [`cic_adv_expire_pending`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_expire_pending), marks it expired after 48 hours, or 2 hours before its time, whichever comes first, and tells both people. Those are the default numbers, and the adviser can change them.
+
+Other files reach into this one:
+
+- `careers-industry-core/careers-industry-core.php` reads the calendar when the <Term k="plugin">plugin</Term> is turned on, and runs `cic_cron_advising` every 5 minutes with <Term k="cron">cron</Term>. That task re-reads the calendar and releases unanswered requests.
+- `careers-industry-core/inc/admin-menu.php` puts [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page) on the Advising page and on Settings › Advising, and its dashboard reports whether the calendar can be read.
+- On the account page, [`cic_me_advising`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_advising) lists someone's requests, and the routes in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/) cancel or move one. [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising) shows waiting requests on the staff dashboard, with the same Confirm and Decline links.
+- `careers-industry-core/inc/emails.php` uses the adviser's address, from [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), as the address for staff alerts that have none of their own.
+- `careers-industry-core/inc/privacy.php` cancels a person's upcoming requests before it deletes their data.
+- The calendar files of [Events](/domain-words/#event), the [Expo](/domain-words/#expo) and Portfolio reviews use [`cic_ics_escape`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_ics_escape), [`cic_ics_param`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_ics_param) and [`cic_ics_fold`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_ics_fold).
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term> and the <Term k="dashboard">dashboard</Term>. Part 3, PHP basics, covers the <Term k="php">PHP</Term> in more depth, starting with [PHP files and functions](/learn/03-php-basics/01-php-files-and-functions/).
+
+Every time in this file is a <Term k="timestamp">timestamp</Term>, a count of seconds. The code writes `HOUR_IN_SECONDS` and `DAY_IN_SECONDS`, WordPress's names for 3600 and 86400.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>. Then, from top to bottom:
+
+- **Two <Term k="constant">constants</Term>**, `CIC_ADV_DEFAULTS` (every setting's starting value) and `CIC_MEETING_KINDS` (the account kinds that book meetings). [Settings and who books what](/codebase/careers-industry-core/inc/advising/settings/) explains them.
+- **At the action `init`**, with priority 5 so it runs early, a one-time fix writes the first adviser's old settings into sites set up before 1.19.0.
+- **At `init` again**, the <Term k="post-type">post type</Term> `ci_adv_request`, where requests are kept.
+- **At the action `cic_adv_refresh`**, a background read of the calendar, [`cic_adv_fetch( true )`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch).
+- **Twenty-two email definitions**: eleven advising emails, each added with `cic_email_def` in `careers-industry-core/inc/emails.php`, then a <Term k="loop">loop</Term> that adds a meeting copy of each. [Emails](/codebase/careers-industry-core/inc/advising/emails/) lists them.
+- **At the action `rest_api_init`**, the two booking addresses.
+- **At the action `template_redirect`**, the Confirm, Decline and Cancel links.
+- **At the action `admin_init`**, twice: the settings and the rules that clean them when saved, and the buttons on the Advising screen.
+
+The code at those hooks is <Term k="anonymous-function">anonymous functions</Term>, so they have no entry of their own. The pages above explain each one in prose where it belongs.

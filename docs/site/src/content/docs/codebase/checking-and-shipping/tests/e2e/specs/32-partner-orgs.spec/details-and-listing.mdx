@@ -1,0 +1,296 @@
+---
+title: Details, Members and asking to be Listed
+description: The first part of 32-partner-orgs.spec.js. Its helpers, and the tests of staff saving an organization's edit screen, a refused website, Ways engaged, a Member's own edits and logo, what a Member may not change, a removed Member, and asking to be Listed or removed.
+source: tests/e2e/specs/32-partner-orgs.spec.js
+sidebar:
+  label: Details and listing
+  order: 1
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/). It holds the <Term k="file">file</Term>'s first helpers and the <Term k="end-to-end-test">end-to-end tests</Term> of what a [Partner Organization](/domain-words/#partner-organization) keeps: what staff save on its edit screen, what its [Members](/domain-words/#member) may change themselves, and how a Member asks to be [Listed](/domain-words/#listed) or taken off. Most tests use Beta Co, whose only Member is Bea Four, the test account `employer4`.
+
+## Where it fits
+
+- The edit screen's "Organization" box is drawn by an <Term k="anonymous-function">anonymous function</Term> in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) that calls [`cic_org_public_fields`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_public_fields). Its save, at the <Term k="action">action</Term> `save_post_ci_org`, calls [`cic_org_save_public_fields`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_save_public_fields).
+- A Member's changes go to three <Term k="route">routes</Term> that [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/) adds: `POST /wp-json/ci/v1/me/org`, `me/org/logo` and `me/org/listing`. Each lets in only someone [`cic_org_can_edit`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_can_edit) allows, and answers with the account's data, in which [`cic_org_front`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_front) puts the organization.
+- The account page's Organization tab is drawn by [`orgPublic`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-orgPublic) in `account.js`.
+- The staff side of a request is the "Asking to be listed" table, drawn by [`cic_queue_listing`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_listing), whose buttons go to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+
+## Before reading this
+
+The [overview of this file](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) explains what runs when the file loads and how the tests stay apart. The [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `login`, `waitForMail` and `restNonce`.
+
+## The tests
+
+### Staff set Beta Co's details, level, Listed and In the Strip, and they stay after saving
+
+Signed in as `admin`, the test opens Beta Co's edit screen and fills in every public field: a website, a place, a summary, the first Industry and the first major. It picks the [Partnership level](/domain-words/#partnership-level) "Studio Partner", ticks Listed, [In the Strip](/domain-words/#in-the-strip) and the "Field trip" tick (`trip`), and presses Update. The check on the Industry box has a message of its own: the Industries come from the plugin's starting data, so a site without them fails here with a clear reason.
+
+It opens the screen again, and every field must hold what was saved, with the "Sponsored studio" tick (`studio`) still empty. Last, Beta Co's row on Accounts › Organizations ([`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs)) must say "Listed" and show the ✓ of In the Strip.
+
+### A `javascript:` website from staff is not saved, the saved one stays, and staff are told
+
+The inner helper [`save`](#fn-save) saves the edit screen with one website. The test saves `javascript:alert(1)` first, when Beta Co has no website: the notice "Website not saved" shows and the field stays empty. It saves a real website, then `javascript:alert(1)` again: the notice shows, and the screen still holds the real one.
+
+[`cic_org_clean_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_clean_details) leaves a website with a mistake out of what it hands back, so [`cic_org_save_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_save_details) keeps the saved one. `cic_org_save_public_fields` adds the notice.
+
+### A website typed without `https://` is saved with it, by staff and by a Member
+
+Staff save `beta.example.com`, and the field then reads `https://beta.example.com`. Signed in as `employer4` in a window of their own, the Member sends `www.beta-two.example/about` to `me/org`: the answer is 200, and the saved website is `https://www.beta-two.example/about`. Sending `javascript:alert(1)` answers 400, and `GET me` still shows the website from before. Both sides go through `cic_org_clean_details`, which adds `https://` to anything that looks like a host name with no scheme. The test closes the Member's window and resets Beta Co.
+
+### Ways engaged counts the last two academic years
+
+The test gives Beta Co three dated pieces of activity with [`activity`](#fn-activity): a job 30 days ago, an [Expo](/domain-words/#expo) table 30 days ago, and a [Reviewer](/domain-words/#reviewer) 900 days ago. Staff tick "Sponsored studio" and save. The line `#cic-org-ways` on the edit screen must read exactly "Hiring, Illinois Design Expo, Sponsored studio", without "Portfolio reviews".
+
+[`cic_org_ways`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_ways) finds the dated facts with [`cic_org_ways_hits`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_ways_hits), from the start [`cic_org_ways_since`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_ways_since) gives, and [`cic_org_ways_labels`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_ways_labels) puts the tags in their fixed order. The window starts on 1 August of the academic year before this one, so it reaches back between one and two years. 900 days is always outside it, and 30 days always inside, so the test never checks a date near the edge.
+
+### A Member edits their organization's details and logo, and they show at once
+
+As `employer4`, the test sends a website, a place, a summary and the major `id` to `me/org` (200), then uploads `logo.png` to `me/org/logo` with [`postLogo`](#fn-postLogo) (200, and the logo's address is in the uploads folder). [`openOrg`](#fn-openOrg) loads the Organization tab: the place box holds "Urbana, IL" and the logo shows. `GET me` must hold all four details and `canEdit: true`.
+
+Staff then open the edit screen in a window of their own. The place and summary are there, and the logo shows in the Featured image box, `#postimagediv`, because [`cic_org_logo_store`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_logo_store) saves it as the organization's featured image. Last, the Member posts `{ remove: 1 }` to `me/org/logo`, and the answer's logo is empty ([`cic_org_logo_remove`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_logo_remove)).
+
+### A Member edits the details in the account form
+
+This time the Member uses the page itself. The test fills the place and summary boxes on the Organization tab and presses its Save button. The toast, the small message that pops up, must say "Saved", and after a reload the place box still holds "Chicago, IL".
+
+### Level, Listed and In the Strip sent by a Member are ignored
+
+The Member sends a place along with a level, `listed`, `strip`, the tick `studio` and the type `community`. The answer is 200, the place is saved, `listed` is still false, there is no `level` in the details at all, and the type is still `employer`. On the edit screen, staff see the new place and nothing else changed: no level, Listed and In the Strip empty, no tick, type Employer.
+
+The route's own comment says why: `cic_org_clean_details` reads only the website, place, summary, focus, Industries and majors. `cic_org_front` leaves the level, the strip and the ticks out of what a Member is sent.
+
+### A removed Member gets 403
+
+The test takes Gus Five (`employer5`) out of Gamma Studio through the helper route `expo-unlink`, which calls [`cic_org_remove_member`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_remove_member), and signs him in. [`meta`](#fn-meta) reads Gamma Studio's stored details. Then each of the three routes must answer 403: `me/org` with the code `cic_org_forbidden`, `me/org/listing`, and a logo upload. The stored details must be the same as before. In `finally`, the helper route `expo-relink` puts him back.
+
+The route's permission check gives this answer: the unlink removes the link between the account and the organization, so `cic_org_can_edit` finds no organization.
+
+### A `.txt` logo is refused and the old logo stays
+
+The Member uploads `logo.png` (200), then a plain text file named `logo.txt` (400). `GET me` must still show the first logo. `cic_org_logo_store` checks the file's real type before it saves anything.
+
+### Asking to be listed waits in the Review queue; approving lists it and emails the Member
+
+1. The Member posts `{ ask: 'list' }` to `me/org/listing`: 200, and the details now hold a `request`. Asking again answers 409 ([`cic_org_list_ask_locked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_ask_locked)).
+2. An <Term k="email">email</Term> whose subject names Beta Co and "list" arrives, and it isn't to Bea. It is "Beta Co asked to be listed", sent by [`cic_org_list_ask`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_ask) to Industry Relations.
+3. Staff open Accounts. The heading "Asking to be listed" is there. The staff dashboard's data, `GET me/admin`, has a queue item of the type `Listing`, named Beta Co, with the detail "Bea Four" ([`cic_dash_queue`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_queue)).
+4. Staff press Approve on Beta Co's row. The edit screen's Listed box is ticked, and the request box `#cic-org-request` is gone.
+5. Bea gets an email whose subject says "listed" and whose text names Beta Co: "Beta Co is now listed", from [`cic_org_list_decide`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_decide).
+
+### Declining a listing request clears it and emails the Member the note
+
+The Member asks to be Listed. Staff type "Not yet, sorry." in the row's note box and press Decline. Bea gets an email holding the note, and `GET me` shows `listed: false` and `request: null`. Asking again then answers 200, so a decline doesn't stop a Member asking later.
+
+### Ticking Listed on the edit screen while a request waits approves it and emails the Member
+
+The Member asks, and [`staffList`](#fn-staffList) ticks Listed on the edit screen and saves. Bea still gets the "listed" email, and `GET me` shows `listed: true` and `request: null`. `cic_org_save_public_fields` sees the waiting request and hands it to `cic_org_list_decide`, so the Member hears the same news either way.
+
+### Asking to be removed unlists at once and tells staff
+
+1. Asking to be removed while Beta Co isn't Listed answers 409 ([`cic_org_unlist`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_unlist)).
+2. Staff list it with `staffList`. On the Organization tab, the listing line says "Listed on the Employers page".
+3. The test agrees to the browser's "are you sure?" box before it appears (`page.once('dialog', …)`), then presses "Remove us from the page". The line changes to "Not listed".
+4. An email naming Beta Co arrives for someone other than Bea: to `admin@example.com`, which the comment says is where `cic_notify_to('accounts')` sends on the test site. `GET me` shows `listed: false`.
+
+## Functions
+
+<Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="newContext" hash="4e7f17317d">
+<Summary>Opens a new, separate browser window, a "context" with cookies of its own, and remembers it so the file can close it at the end.</Summary>
+
+**When it runs.** Each time [`signedIn`](#fn-signedIn) signs someone in, and twice more on its own: for a signed-out visitor in the alum test of [the public pages part](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/public-pages/), and in the snapshot test of [the move part](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/moving-old-lists/).
+
+**What goes in / what comes out.** Playwright's `browser`. It hands back a <Term k="promise">promise</Term> of the new context.
+
+<Walkthrough file="tests/e2e/specs/32-partner-orgs.spec.js" name="newContext">
+  <Step lines="1">An <Term k="async-function">async function</Term> with one <Term k="argument">argument</Term>, `browser`.</Step>
+  <Step lines="2">Asks the browser for a new context. Nothing in it is signed in yet.</Step>
+  <Step lines="3">Adds it to the list `contexts`, which the first `test.afterAll` empties, closing each one.</Step>
+  <Step lines="4-5">Hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** The comment above `contexts` says why the list exists: a context left open lives as long as the worker, so every test's windows would stay open until the whole run ends. Some tests, and [`staffSet`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/public-pages/#fn-staffSet), close their windows early. The list still holds those, and closing them again at the end doesn't fail the run.
+
+**Related.** Used by [`signedIn`](#fn-signedIn).
+</Function>
+
+<Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="signedIn" hash="9a5322a6ee">
+<Summary>Opens a tab in a new window and signs one test person in there, so staff and a Member can act side by side in one test.</Summary>
+
+**When it runs.** In almost every test, once for each person it acts as: `admin`, `employer4`, `employer5`, `alum2` or `editor`. [`staffList`](#fn-staffList) and [`staffSet`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/public-pages/#fn-staffSet) call it too.
+
+**What goes in / what comes out.** `browser`, and `who`, the test person's name. It hands back the signed-in tab, a Playwright `page`.
+
+<Walkthrough file="tests/e2e/specs/32-partner-orgs.spec.js" name="signedIn">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Opens a new context with [`newContext`](#fn-newContext), and a tab in it.</Step>
+  <Step lines="3">Signs the tab in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="4-5">Hands the tab back.</Step>
+</Walkthrough>
+
+**If you changed this.** Each person gets cookies of their own. If two people shared a context, signing the second in would sign the first out, and a test like "a removed Member gets 403" would be checking the wrong person.
+
+**Related.** Calls [`newContext`](#fn-newContext) and [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).
+</Function>
+
+<Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="api" hash="7905e6e7c9">
+<Summary>Sends one request to the plugin's REST API as the person signed in on a tab, and hands back the status code and the answer.</Summary>
+
+**When it runs.** In every test where a Member, an alum or staff use a `ci/v1` route: `me`, `me/org`, `me/org/logo`, `me/org/listing`, `me/admin`, `me/profile`, `me/public` and `expo/registration`.
+
+**What goes in / what comes out.** A signed-in `page`, the <Term k="request">request</Term>'s method (`GET` or `POST`), `p`, the route after `/wp-json/ci/v1/`, and an optional `body`. It hands back `{ status, body }`: the <Term k="status-code">status code</Term>, and the answer read as <Term k="json">JSON</Term>, or `null` if it isn't JSON.
+
+<Walkthrough file="tests/e2e/specs/32-partner-orgs.spec.js" name="api">
+  <Step lines="1">The name and its four arguments.</Step>
+  <Step lines="2">Gets the tab's REST <Term k="nonce">nonce</Term> with [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).</Step>
+  <Step lines="3">Sends the request from the tab's own `page.request`, which carries its sign-in <Term k="cookie">cookies</Term>, with the nonce in the `X-WP-Nonce` <Term k="header">header</Term> and `body` as the data.</Step>
+  <Step lines="4">Hands back the status and the answer. `.catch(() => null)` turns an answer that isn't JSON into `null` instead of an error.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the nonce, WordPress treats the request as signed out, and every Member route would answer 401 ("Sign in first.") before its own checks. It asks for a fresh nonce on every call, which costs one extra request each time but never sends a stale one.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). The Member routes are added by [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/).
+</Function>
+
+<Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="postLogo" hash="4c0dbe8232">
+<Summary>Uploads a file to `me/org/logo` as the person signed in on a tab, the way a file chooser on a form would send it.</Summary>
+
+**When it runs.** In "a Member edits their organization's details and logo", "a removed Member gets 403" and "a `.txt` logo is refused".
+
+**What goes in / what comes out.** A signed-in `page`, the file's `name`, its claimed `type` (like `image/png`) and its bytes, `buffer`. It hands back `{ status, body }`, like [`api`](#fn-api).
+
+<Walkthrough file="tests/e2e/specs/32-partner-orgs.spec.js" name="postLogo">
+  <Step lines="1">The name and its four arguments.</Step>
+  <Step lines="2">Gets the tab's REST nonce.</Step>
+  <Step lines="3">Posts to `/wp-json/ci/v1/me/org/logo` with `multipart`: the body is sent as a <Term k="form">form</Term> with a file in its `logo` field, as a browser sends an upload.</Step>
+  <Step lines="4-5">Hands back the status and the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The route reads the upload from the field `logo`. A file sent under another name would answer 400 "Choose a logo to upload." whatever the file. The claimed type means nothing to the plugin, which checks the bytes themselves.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). The route hands the file to [`cic_org_logo_store`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_logo_store).
+</Function>
+
+<Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="openOrg" hash="d15922b138">
+<Summary>Opens the account page's Organization tab, freshly loaded from the server.</Summary>
+
+**When it runs.** In "a Member edits their organization's details and logo", "a Member edits the details in the account form" and "asking to be removed unlists at once".
+
+**What goes in / what comes out.** A signed-in `page`. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/32-partner-orgs.spec.js" name="openOrg">
+  <Step lines="1">The name and its one argument.</Step>
+  <Step lines="2">Goes to `/account/#org`.</Step>
+  <Step lines="3">Reloads the page.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The comment above it explains the reload. Signing in lands on `/account/`, and moving from there to `/account/#org` changes only the part after `#`, which doesn't load the page again. Without the reload, the tab would show the data it loaded before the test's changes.
+
+**Related.** The tab is drawn by [`orgPublic`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-orgPublic).
+</Function>
+
+<Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="staffList" hash="caf5f5fe5b">
+<Summary>Signs staff in, ticks Listed on an organization's edit screen and saves it.</Summary>
+
+**When it runs.** In "ticking Listed on the edit screen while a request waits approves it" and "asking to be removed unlists at once".
+
+**What goes in / what comes out.** `browser` and the organization's `id`. It hands back the staff tab, though neither caller uses it.
+
+<Walkthrough file="tests/e2e/specs/32-partner-orgs.spec.js" name="staffList">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Signs `admin` in, in a window of their own, with [`signedIn`](#fn-signedIn).</Step>
+  <Step lines="3">Opens the organization's edit screen.</Step>
+  <Step lines="4">Ticks the Listed box, `cic_org_listed`.</Step>
+  <Step lines="5">Presses Publish or Update, whichever the screen has, and waits for the page the form goes back to. `Promise.all` starts the wait before the click, so a fast answer isn't missed.</Step>
+  <Step lines="6-7">Hands the tab back.</Step>
+</Walkthrough>
+
+**If you changed this.** The whole edit screen's form is sent, so every other field is saved as it stands. That is how the box saves the other public settings too, which is why the tests reset the organization first.
+
+**Related.** Calls [`signedIn`](#fn-signedIn). The save reaches [`cic_org_save_public_fields`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_save_public_fields).
+</Function>
+
+<Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="reset" hash="1c2652dc6b">
+<Summary>Puts an organization back to a clean state through the test site's `org-reset` route, and hands back its ID.</Summary>
+
+**When it runs.** At the start of almost every test, again at the end of some, and for all three organizations in the file's second `test.afterAll`.
+
+**What goes in / what comes out.** Playwright's `request` and the organization's exact `name`. It hands back the organization's ID, a <Term k="number">number</Term>.
+
+<Walkthrough file="tests/e2e/specs/32-partner-orgs.spec.js" name="reset">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Posts to `/wp-json/ci-e2e/v1/org-reset?name=…`.</Step>
+  <Step lines="3">The route must answer with success, or the test stops here.</Step>
+  <Step lines="4">Reads the answer and hands back its `id`.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The route clears every detail stored under `cic_org_`, the logo, and the activity [`activity`](#fn-activity) made. A test that skipped it would start from whatever the test before it left.
+
+**Related.** The route is on [the Partner Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/).
+</Function>
+
+<Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="activity" hash="8080204bd1">
+<Summary>Gives an organization one dated piece of activity, a job, an Expo table or a Reviewer, so many days ago, through the test site's `org-activity` route.</Summary>
+
+**When it runs.** Three times in "Ways engaged counts the last two academic years".
+
+**What goes in / what comes out.** `request`, the organization's `name`, `what` (`job`, `expo` or `reviewer`) and `days`, how long ago. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/32-partner-orgs.spec.js" name="activity">
+  <Step lines="1">The name and its four arguments.</Step>
+  <Step lines="2">Posts to `org-activity` with the name, the kind and `days_ago`.</Step>
+  <Step lines="3">The route must answer with success. The answer's text goes with the check, so a failure shows the route's reason.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A `reviewer` needs an approved Member to stand as the Reviewer, which Beta Co has. With no approved Member the route answers 400, and this check stops the test.
+
+**Related.** The route is on [the Partner Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/). The rows it writes are what [`cic_org_ways_hits`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_ways_hits) reads.
+</Function>
+
+<Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="save" hash="da6f6d6b10">
+<Summary>Saves Beta Co's edit screen with one website typed in, as staff.</Summary>
+
+**When it runs.** Three times in "a `javascript:` website from staff is not saved".
+
+**What goes in / what comes out.** `site`, the text to type in the Website box. Nothing comes back. It uses the test's own `page` and `id`.
+
+<Walkthrough file="tests/e2e/specs/32-partner-orgs.spec.js" name="save">
+  <Step lines="1">An arrow function, a short way to write a function with no name, kept in a `const` inside the test, with one argument.</Step>
+  <Step lines="2">Opens the edit screen afresh, so the box holds what is stored.</Step>
+  <Step lines="3">Types the website into `cic_pub[site]`, replacing what was there.</Step>
+  <Step lines="4">Presses Publish or Update and waits for the page the form goes back to, which shows the save's notices.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The checks after each call read the page the save went back to, so the notice "Website not saved" must be on that page. `cic_flash` keeps it in a <Term k="transient">transient</Term> for the next wp-admin screen this person opens, which shows it once.
+
+**Related.** The save reaches [`cic_org_save_public_fields`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_save_public_fields).
+</Function>
+
+<Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="meta" hash="15eeeb5747">
+<Summary>Reads everything stored about Gamma Studio, its details and its logo, through the test site's `org-meta` route.</Summary>
+
+**When it runs.** Twice in "a removed Member gets 403": before the refused requests and after them.
+
+**What goes in / what comes out.** Nothing. It hands back the route's answer: every `cic_org_` detail and the logo.
+
+<Walkthrough file="tests/e2e/specs/32-partner-orgs.spec.js" name="meta">
+  <Step lines="1">Sends `GET org-meta?name=Gamma Studio` and reads the answer as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The two answers are compared whole, so a refused request that still changed anything, a new place, a waiting request or a new logo, fails the test. A 403 alone wouldn't prove that.
+
+**Related.** The route is on [the Partner Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/). The move part has its own [`meta`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/moving-old-lists/#fn-meta~2), which takes a name.
+</Function>

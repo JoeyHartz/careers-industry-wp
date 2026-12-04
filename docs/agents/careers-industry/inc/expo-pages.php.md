@@ -146,7 +146,8 @@ Puts the Expo landing page's blocks in their order once it is converted, adds th
   - `careers-industry/inc/expo-pages.php#ci_expo_menu_block`
   - `careers-industry/inc/expo-pages.php#ci_expo_recap`
   - `careers-industry/inc/expo-pages.php#ci_expo_faq`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/convert.php#ci_conv_page`
 - Sends:
   - output `the landing page's blocks`: returned as a list in landing order, with every block it doesn't place after it
 - Assumes:
@@ -197,7 +198,8 @@ Writes the starting content of one of the Expo's five pages made from blocks: Ex
   - `careers-industry/inc/convert.php#ci_b_h`
   - `careers-industry/inc/convert-drawn.php#ci_b_gallery`
   - `careers-industry/inc/expo-pages.php#ci_expo_alts`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/pages.php#ci_create_pages`
 - Reads:
   - file `careers-industry/inc/site-text.json`: the default wording of the feature headings, through `ci_pat_wording`
   - option `ci_pages`: through `ci_page_url`, for the links to other pages (the expected address when the page isn't made yet)

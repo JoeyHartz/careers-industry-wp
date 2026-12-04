@@ -1,0 +1,152 @@
+---
+title: Owning the Review Event
+description: The first part of 35-review-events-on-events.spec.js. The file's first helpers, then the tests of when an Event with booking gets its Review Event, when booking can be turned off, and why it can't be turned on while people are signed up.
+source: tests/e2e/specs/35-review-events-on-events.spec.js
+sidebar:
+  label: Owning the Review Event
+  order: 1
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`35-review-events-on-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/). It opens with five small <Term k="function">functions</Term> the whole <Term k="file">file</Term> uses, then the group "An Event with booking owns its Review Event (task 1)". Its <Term k="end-to-end-test">end-to-end tests</Term> check that a Portfolio Reviews [Event](/domain-words/#event) with booking on gets exactly one [Review Event](/domain-words/#review-event), named after the Event, once it is [Published](/domain-words/#published); that booking can be turned off only when nobody is attached; and that booking can't be turned on while people are signed up.
+
+## Where it fits
+
+- The Review Event is a row of the <Term k="table">table</Term> `cic_rev_events`. [`cic_event_rev_ensure`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_ensure) makes it, with the Event's key as its ID and `event-` and the Event's ID as its name (`uid`) and its `slug`.
+- [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) keeps booking only for the [Event Type](/domain-words/#event-type) `reviews`, so a workshop sent `booking: '1'` has booking off.
+- [`cic_event_booking_refusal`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_booking_refusal) gives the two refusals this group expects, `B5` and `RF3`. [`cic_event_refusal`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_refusal) wraps them in "The Details were not saved: …" and, for a Published Event, adds "The Event is still Published with the details it had."
+- [`cic_event_rev_drop`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_drop) deletes the row when booking is turned off with nobody attached.
+
+## Before reading this
+
+[About this spec](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/) explains how the tests are built. [The Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/#an-events-review-event) explains `event-rev` and `event-rev-seed`, and [the reviews and cron routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/#rows-written-directly) explains `rev-counts` and `rev-wait`.
+
+## What runs when the file loads
+
+After `E2E`, the file declares [`save`](#fn-save), [`event`](#fn-event), [`rev`](#fn-rev), [`carried`](#fn-carried) and [`reviews`](#fn-reviews), then two <Term k="constant">constants</Term>: `B5`, the sentence that keeps booking on while anyone is attached, and `RF3`, the sentence that refuses booking while people are signed up. Both are copied word for word from `cic_event_booking_refusal`, so a change of wording there fails these tests.
+
+## The tests
+
+### Publishing with booking makes the Review Event, keyed by the Event; booking replaces sign-up
+
+1. It makes a Portfolio Reviews Event with `booking: '1'`, and also `signup: '1'` and `cap: '12'`.
+2. The Event's row has the Event's key as its `id`, `event-<id>` as its `uid` and `slug`, status `active`, and the Event's title and address. All five counts are 0.
+3. It saves the Event again with a new place. The row keeps the same ID, and [`carried`](#fn-carried) finds exactly one row in `cic_rev_events` with that ID, so no second one was made.
+4. A workshop sent `booking: '1'` has no row.
+
+The title says booking replaces sign-up, and [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) does turn sign-up and the limit off when booking is on. This test never checks that, though: it sends `signup` and `cap` and reads neither back. The page test in [The Event's page and the lists](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/page-and-lists/) checks the page shows no Sign up button.
+
+### A Draft with booking has no Review Event until it is published
+
+It makes the Event as a [Draft](/domain-words/#draft) with booking: no row. Saved again with status `publish`, it has its row, `active`, with the Event's name. `cic_event_rev_ensure` makes a row only for an Event whose state is `published`.
+
+### With someone on the waitlist booking stays on; with nobody attached turning it off removes the Review Event
+
+1. It puts `student` on the Review Event's waitlist with `rev-wait`. The counts show `waitlist: 1` and `people: 1`.
+2. It tries to turn booking off, then to make the Event a workshop. Each save is refused with `B5`, and the waitlist still has one person. The comment calls this rule M1: the student waiting is not dropped quietly.
+3. Signed in as `student` in a window of its own, it sends `DELETE /wp-json/ci/v1/reviews/<id>/waitlist` through [`rest`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/cancel-guards-and-delete/#fn-rest): 200. The counts are 0.
+4. Signed in as `admin`, it opens the staff Review Events list (`ADMIN`, declared in [Staff screens](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/staff-screens/)). The Event's row is there once.
+5. Booking off now goes through. The Event has no row, and `carried` finds nothing left with its ID: no row, waitlist, Reviewer or session.
+6. After a reload, neither of the staff list's tables, Upcoming (`#rev-events`) and Past and cancelled (`#rev-past`), holds it.
+
+### With a Reviewer, booking cannot be turned off nor the Event Type changed (B5)
+
+It signs a [Reviewer](/domain-words/#reviewer) up through the public route `POST /wp-json/ci/v1/reviews/<id>/reviewers`, as anyone could from the Event's page, with a new `example.com` address and the area "Motion": 201. Turning booking off and changing the type are each refused with `B5` and "The Event is still Published with the details it had." The row is still `active` with one Reviewer.
+
+### Booking cannot be turned on while people are signed up (Review Focus 3)
+
+It makes a Portfolio Reviews Event with sign-up on, and writes one `confirmed` sign-up for `student` with `event-signups`. Turning booking on is refused with `RF3`. The Event has no row, and its one sign-up is still `confirmed`.
+
+## Functions
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="save" hash="949c75dfd0">
+<Summary>Saves an Event through the test site's `event` route and hands back what the route answered, a refusal included.</Summary>
+
+**When it runs.** Through [`event`](#fn-event) in almost every test, and on its own in the tests that expect a save to be refused.
+
+**What goes in / what comes out.** `request`, Playwright's way to send <Term k="request">requests</Term> without a browser tab, and `body`, the Event's fields (`title`, `date`, `from`, `to`, `type`, `loc`, `booking` and so on, or `id` to change one). It hands back the route's answer: the Event's `id`, `key`, `url`, `slug`, `thumb` and `error`, the refusal or `''`.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="save">
+  <Step lines="1">An <Term k="async-function">async function</Term> with two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Posts the body to `/wp-json/ci-e2e/v1/event` as <Term k="json">JSON</Term>.</Step>
+  <Step lines="3">Checks the request worked. The answer's text is the message shown if it didn't. A refused save still answers 200, with the reason in `error`.</Step>
+  <Step lines="4-5">Hands back the answer, read as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** Every test that makes or changes an Event goes through it. If it also checked `error`, the refusal tests could no longer use it.
+
+**Related.** Called by [`event`](#fn-event). The route is on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/#making-and-changing-events).
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="event" hash="d23659b0c4">
+<Summary>Saves an Event that must go through: it fails the test if the plugin refused the save.</Summary>
+
+**When it runs.** In nearly every test of the file, to make its Events and change them as staff would.
+
+**What goes in / what comes out.** The same `request` and `body` as [`save`](#fn-save). It hands back the same answer.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="event">
+  <Step lines="1-2">Calls `save` with the same arguments.</Step>
+  <Step lines="3">Checks `error` is empty: nothing was refused.</Step>
+  <Step lines="4-5">Hands the answer back.</Step>
+</Walkthrough>
+
+**If you changed this.** A save that should go through but is quietly refused would no longer fail the test where it happens, only at a later check.
+
+**Related.** Calls [`save`](#fn-save). Spec 34 has its own [`event`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/#fn-event), which does both jobs in one function.
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="rev" hash="5e38b9e51f">
+<Summary>Reads everything about an Event's Review Event from the test site: its row, counts, Reviewers, Review Sessions and whether it is open to the public.</Summary>
+
+**When it runs.** In almost every test, before and after each change, to see what happened to the Review Event.
+
+**What goes in / what comes out.** `request` and the Event's `id`. It hands back `key` (the Event's key), `row` (or `null` when the Event has no Review Event), `counts`, `reviewers` (each with its [Slots](/domain-words/#slot)), `sessions` (each with its Slot, status and `seq`), `live` and `dates`.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="rev">
+  <Step lines="1">Asks `GET /wp-json/ci-e2e/v1/event-rev?id=<id>` and hands back the answer read as JSON. It is an <Term k="anonymous-function">anonymous function</Term> kept in a constant, so it has no `function` line. It doesn't check the request worked.</Step>
+</Walkthrough>
+
+**If you changed this.** Most checks in the file read its answer. The row's numbers come back as <Term k="string">strings</Term> from the <Term k="database">database</Term>, which is why tests compare `new_start: '0'` and wrap `start_ts` in `Number`.
+
+**Related.** Called by [`kept`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/following-the-event/#fn-kept) and [`publicly`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/cancel-guards-and-delete/#fn-publicly). The route is on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/#an-events-review-event); its counts are [`cic_event_rev_counts`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_counts).
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="carried" hash="76e506a1ac">
+<Summary>Counts the rows, in every reviews table, that carry a Review Event's ID, so a test can see that nothing was copied or left behind.</Summary>
+
+**When it runs.** In the tests that make, remove, move or delete a Review Event.
+
+**What goes in / what comes out.** `request` and `revId`, the Review Event's ID. Callers may add `&sessions=<id>` to it, because the function pastes it into the address as it is. It hands back `events`, `reviewers`, `sessions`, `waitlist`, `answers` (with `sessions`) and `all`.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="carried">
+  <Step lines="1">Asks `GET /wp-json/ci-e2e/v1/rev-counts?event=<id>` and hands back the answer read as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The delete test relies on the ID going into the address unchanged: it passes `key + '&sessions=' + seed.sid` to count the survey answers too.
+
+**Related.** The route is on [the reviews and cron routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/#rows-written-directly).
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="reviews" hash="a02ac3685f">
+<Summary>Builds the fields of a Portfolio Reviews Event two weeks away, 10:00 to 14:00 in Art and Design 145, with any other fields laid on top.</Summary>
+
+**When it runs.** Every time a test makes an Event, as the `body` of [`event`](#fn-event).
+
+**What goes in / what comes out.** `title`, and `extra`, an <Term k="object">object</Term> of fields that add to or replace the defaults (`booking`, `date`, `type` and so on). It hands back one object of fields.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="reviews">
+  <Step lines="1">Puts the title, [`day(14)`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-day), the times, the type `reviews` and the place in an object, then spreads `extra` over it (`...extra`), so a field in `extra` wins.</Step>
+</Walkthrough>
+
+**If you changed this.** Many tests expect its values exactly: the place "Art and Design 145" in invites, the start "10:00" after a move, and the Slots 10:00, 10:20 and 10:40 that `event-rev-seed` offers from that start.
+
+**Related.** Calls [`day`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-day). Used by [`make`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/cancel-guards-and-delete/#fn-make).
+</Function>

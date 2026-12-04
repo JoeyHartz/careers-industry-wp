@@ -16,7 +16,7 @@ Like Portfolio reviews, the Expo keeps its records in <Term k="table">tables</Te
 
 ## The files
 
-Each file has one job. The plugin's main file, `careers-industry-core.php`, loads them in this order: `schema.php`, `rules.php`, `expos.php`, `registrations.php`, `attendees.php`, `review.php`, `reps.php`, `schedule.php`, `program.php`, `pitches.php`, `myexpo.php`, `day.php`, `survey.php`, `returns.php`, `notify.php`, `rest.php` and `admin.php`. The table lists them in the same order. The longest ones are each explained on a few pages, from an overview page you reach by the link here.
+Each file has one job. The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads them in this order: `schema.php`, `rules.php`, `expos.php`, `registrations.php`, `attendees.php`, `review.php`, `reps.php`, `schedule.php`, `program.php`, `pitches.php`, `myexpo.php`, `day.php`, `survey.php`, `returns.php`, `notify.php`, `rest.php` and `admin.php`. The table lists them in the same order. The longest ones are each explained on a few pages, from an overview page you reach by the link here.
 
 | File | Its job |
 |---|---|
@@ -75,7 +75,7 @@ Every call between the files of this folder, by file. "Uses" means the file call
 
 Three things to notice. `schema.php` and `rules.php` use nothing in the folder, and most files use both: one names the tables, the other holds the rules. `registrations.php` is used by almost every file, because the Expo's lock lives there. And the files call each other in both directions, like `program.php` and `pitches.php`. That works because none of them calls another's functions while it is loading: the calls happen later, at WordPress's <Term k="hook">hooks</Term> or when a request arrives, by which time every file has loaded.
 
-The folder also works with code outside it. It takes the Chicago <Term k="time-zone">time zone</Term> from [`events.php`](/codebase/careers-industry-core/inc/events/), and `review.php` makes the Expo's Review Event in the [reviews folder](/codebase/careers-industry-core/inc/reviews/). It uses accounts, organizations and the site's log from `inc/accounts/`, sends its emails through `inc/emails.php`, and takes its locks and signed links from `inc/helpers.php`. The <Term k="theme">theme</Term> draws the Expo pages from the public data and the REST addresses.
+The folder also works with code outside it. It takes the Chicago <Term k="time-zone">time zone</Term> from [`events.php`](/codebase/careers-industry-core/inc/events/), and `review.php` makes the Expo's Review Event in the [reviews folder](/codebase/careers-industry-core/inc/reviews/). It uses accounts, organizations and the site's log from `inc/accounts/`, sends its emails through [`inc/emails.php`](/codebase/careers-industry-core/inc/emails/), and takes its locks and signed links from [`inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/). The <Term k="theme">theme</Term> draws the Expo pages from the public data and the REST addresses.
 
 ## Before reading the files
 

@@ -20,18 +20,18 @@ The file writes all of this as text. A block is saved in a page as an <Term k="h
 
 ## Where it fits
 
-- The small `ci_b_…` helpers in `careers-industry/inc/convert.php` write one block each: `ci_b_p` a paragraph, `ci_b_h` a heading, `ci_b_group` a group of blocks, `ci_b_split` a section with its heading pinned on the left, and so on. `ci_b_feature` in `inc/convert-features.php` writes a feature block. This file builds its pages from them.
-- `ci_conv_page` in `inc/convert.php` turns a page's drawn sections into blocks. For the Expo's landing page, it hands the result to [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing) to put in order. Staff start it from Appearance › Convert pages (`inc/convert-admin.php`).
-- `ci_create_pages` in `inc/pages.php` makes the site's pages when the theme is switched on, and after an update that adds a page. For a page whose entry in `ci_page_defs` says `'blocks'`, it asks [`ci_page_blocks_for`](#fn-ci_page_blocks_for) for its content.
+- The small `ci_b_…` helpers in [`careers-industry/inc/convert.php`](/codebase/careers-industry/inc/convert/) write one block each: `ci_b_p` a paragraph, `ci_b_h` a heading, `ci_b_group` a group of blocks, `ci_b_split` a section with its heading pinned on the left, and so on. `ci_b_feature` in [`inc/convert-features.php`](/codebase/careers-industry/inc/convert-features/) writes a feature block. This file builds its pages from them.
+- `ci_conv_page` in `inc/convert.php` turns a page's drawn sections into blocks. For the Expo's landing page, it hands the result to [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing) to put in order. Staff start it from Appearance › Convert pages ([`inc/convert-admin.php`](/codebase/careers-industry/inc/convert-admin/)).
+- `ci_create_pages` in [`inc/pages.php`](/codebase/careers-industry/inc/pages/) makes the site's pages when the theme is switched on, and after an update that adds a page. For a page whose entry in `ci_page_defs` says `'blocks'`, it asks [`ci_page_blocks_for`](#fn-ci_page_blocks_for) for its content.
 - The features themselves are drawn by `careers-industry/assets/js/sections/expo-live.js` ([its page](/codebase/careers-industry/assets/js/sections/expo-live/)). The landing page's drawn sections are in [`expo.js`](/codebase/careers-industry/assets/js/sections/expo/).
 
 ## Before reading this
 
-[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 4, WordPress, will cover blocks in depth.
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [Blocks and the block editor](/learn/04-wordpress/04-blocks-and-the-editor/), in Part 4, covers blocks in depth.
 
 ## What runs when the file loads
 
-The theme's `functions.php` loads this file with the others in `inc/`. It first stops if <Term k="wordpress">WordPress</Term> didn't load it (`ABSPATH` is set only by WordPress). Then it sets three <Term k="constant">constants</Term>, fixed lists that never change while the site runs:
+The theme's [`functions.php`](/codebase/careers-industry/functions/) loads this file with the others in `inc/`. It first stops if <Term k="wordpress">WordPress</Term> didn't load it (`ABSPATH` is set only by WordPress). Then it sets three <Term k="constant">constants</Term>, fixed lists that never change while the site runs:
 
 - `CI_EXPO_LANDING_FEATURES`, the ten features the landing page places itself, like `expo.when` (the date) and `expo.signup`.
 - `CI_EXPO_LANDING_SECTIONS`, the landing page's six own sections, from `expo.head` to `expo.posted`.
@@ -90,7 +90,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The headings beside the features would change on new pages and on a newly converted landing page. Each heading's default wording is in `careers-industry/inc/site-text.json`, so a key that isn't there gives an empty heading.
+**If you changed this.** The headings beside the features would change on new pages and on a newly converted landing page. Each heading's default wording is in [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/), so a key that isn't there gives an empty heading.
 
 **Related.** Uses `ci_b_split` in `inc/convert.php`. Called by [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing) and [`ci_page_blocks_for`](#fn-ci_page_blocks_for).
 </Function>
@@ -128,7 +128,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
   <Step lines="11">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The figures in the Recap would look different on a newly converted landing page. The comment names `fact()` in `tools/patterns.py`, which writes the same figure for the theme's patterns, so the two should stay alike.
+**If you changed this.** The figures in the Recap would look different on a newly converted landing page. The comment names `fact()` in [`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/), which writes the same figure for the theme's patterns, so the two should stay alike.
 
 **Related.** Uses `ci_b_group` and `ci_b_p` in `inc/convert.php`. Called by [`ci_expo_recap`](#fn-ci_expo_recap).
 </Function>
@@ -168,7 +168,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
 
 **If you changed this.** A newly converted landing page would start with your Recap. One already converted keeps what its editors made of it.
 
-**Related.** Uses [`ci_expo_alts`](#fn-ci_expo_alts), [`ci_expo_fact`](#fn-ci_expo_fact), `ci_b_gallery` in `inc/convert-drawn.php`, and `ci_b_group`, `ci_b_p`, `ci_b_h` and `ci_b_cols` in `inc/convert.php`.
+**Related.** Uses [`ci_expo_alts`](#fn-ci_expo_alts), [`ci_expo_fact`](#fn-ci_expo_fact), `ci_b_gallery` in [`inc/convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/), and `ci_b_group`, `ci_b_p`, `ci_b_h` and `ci_b_cols` in `inc/convert.php`.
 </Function>
 
 <Function file="careers-industry/inc/expo-pages.php" name="ci_conv_expo_landing" hash="f9b3517f77">
@@ -218,7 +218,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
 <Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_page_blocks_for">
   <Step lines="1">The name and the page's view.</Step>
   <Step lines="2-5">It looks the view up in `ci_page_defs`. An unknown view gets `''`.</Step>
-  <Step lines="6-8">`$w` is the site's default wording, from `ci_pat_wording` in `inc/section-patterns.php`. `$head` is the page heading from `ci_conv_head`: the breadcrumbs, the eyebrow "Illinois Design Expo — " with the page's title, the page's own title block, and its lede. The title and the lede are escaped first. `$menu` is the Expo menu from [`ci_expo_menu_block`](#fn-ci_expo_menu_block).</Step>
+  <Step lines="6-8">`$w` is the site's default wording, from `ci_pat_wording` in [`inc/section-patterns.php`](/codebase/careers-industry/inc/section-patterns/). `$head` is the page heading from `ci_conv_head`: the breadcrumbs, the eyebrow "Illinois Design Expo — " with the page's title, the page's own title block, and its lede. The title and the lede are escaped first. `$menu` is the Expo menu from [`ci_expo_menu_block`](#fn-ci_expo_menu_block).</Step>
   <Step lines="9">A `switch` picks the blocks by the view.</Step>
   <Step lines="10-20">**Exhibitors**: "Who's coming", two paragraphs, and the Exhibitors feature.</Step>
   <Step lines="21-35">Then, for partners only, "Reserve your table" with a Register a table button to For partners. `ci_page_url` finds that page's address. `break` ends the case.</Step>
@@ -258,7 +258,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
   <Step lines="3-4">`ci_b_split` puts the eyebrow and heading beside a new copy of the feature.</Step>
 </Walkthrough>
 
-**If you changed this.** Both a new My Expo page and an older one gaining these features would change. The end-to-end site's helper in `tests/e2e/mu-plugins/ci-e2e.php` also calls it to find and remove the same markup, so the test `27-expo-site` follows your change.
+**If you changed this.** Both a new My Expo page and an older one gaining these features would change. The end-to-end site's helper in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) also calls it to find and remove the same markup, so the test `27-expo-site` follows your change.
 
 **Related.** Uses `ci_b_split` in `inc/convert.php` and `ci_b_feature` in `inc/convert-features.php`. Called by [`ci_page_blocks_for`](#fn-ci_page_blocks_for) and [`ci_expo_my_v2`](#fn-ci_expo_my_v2).
 </Function>
@@ -272,7 +272,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
 
 <Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_expo_my_v2">
   <Step lines="1">The name. It takes nothing.</Step>
-  <Step lines="2-4">It stops when the option `ci_expo_my_v2` says it has run (`ci_flag` in `inc/setup.php` reads it). It also stops unless this is the dashboard (`is_admin()`) or WP-CLI, WordPress's <Term k="command">command</Term> line.</Step>
+  <Step lines="2-4">It stops when the option `ci_expo_my_v2` says it has run (`ci_flag` in [`inc/setup.php`](/codebase/careers-industry/inc/setup/) reads it). It also stops unless this is the dashboard (`is_admin()`) or WP-CLI, WordPress's <Term k="command">command</Term> line.</Step>
   <Step lines="5">It finds the My Expo page's ID in the option `ci_pages`, where `ci_create_pages` keeps each page's ID. `(int)` makes it a whole number, and `?? 0` gives 0 when there is none.</Step>
   <Step lines="6-8">With no page, or one that isn't [Published](/domain-words/#published) yet, it stops without saving anything, so it tries again on a later dashboard page.</Step>
   <Step lines="9">It saves `ci_expo_my_v2` as 1 now, before changing the page. The `true` asks WordPress to load the option with every page, so the check above needs no extra trip to the <Term k="database">database</Term>.</Step>
@@ -282,7 +282,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
   <Step lines="25">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The option is saved before the page, so a change here reaches only sites where it has not run yet. Deleting the option `ci_expo_my_v2` makes it run again, once. The end-to-end test `27-expo-site` takes the two features out of My Expo and checks that the front of the site never adds them. Then it opens the dashboard and checks they come back once, at the page's end, with one new revision, and that a feature an editor removes stays removed. `dev/checks.php` checks the function's first line and that the option is saved to load with every page.
+**If you changed this.** The option is saved before the page, so a change here reaches only sites where it has not run yet. Deleting the option `ci_expo_my_v2` makes it run again, once. The end-to-end test `27-expo-site` takes the two features out of My Expo and checks that the front of the site never adds them. Then it opens the dashboard and checks they come back once, at the page's end, with one new revision, and that a feature an editor removes stays removed. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks the function's first line and that the option is saved to load with every page.
 
-**Related.** Uses `ci_flag` in `inc/setup.php` and [`ci_expo_my_v2_block`](#fn-ci_expo_my_v2_block). The Expo menu has migrations like this one in `inc/menus.php`.
+**Related.** Uses `ci_flag` in `inc/setup.php` and [`ci_expo_my_v2_block`](#fn-ci_expo_my_v2_block). The Expo menu has migrations like this one in [`inc/menus.php`](/codebase/careers-industry/inc/menus/).
 </Function>

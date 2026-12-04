@@ -1,0 +1,202 @@
+---
+title: jobs.php
+description: The Jobs & Internships feed. It reads the list of postings from a GitHub repository, keeps a copy so the board survives an outage, serves it at /wp-json/ci/v1/jobs, and draws the Job board feed settings screen.
+source: careers-industry-core/inc/jobs.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+The Jobs & Internships board on the site doesn't keep its postings in <Term k="wordpress">WordPress</Term>. They come from a file called `postings.json`, kept in a public <Term k="repository">repository</Term> on GitHub that is updated every weekday. The file is written in <Term k="json">JSON</Term>, a plain-text way to write a list.
+
+This <Term k="file">file</Term> fetches that list over the internet, keeps a copy so visitors never wait on GitHub, and hands the list to the board at the address `/wp-json/ci/v1/jobs`. When GitHub is down, it keeps serving the last good copy for up to a day. It also draws the screen where staff change which repository the feed comes from: Careers & Industry › Settings › Job board feed.
+
+## Where it fits
+
+Here is what happens when a visitor opens the Jobs page. Choose Next to follow it.
+
+<Flow title="Loading the job board">
+  <Stage label="Ask" who="browser">The theme's script [`careers-industry/assets/js/site.js`](/codebase/careers-industry/assets/js/site/) asks the site for `/wp-json/ci/v1/jobs`. If the answer is an error, isn't a list, or doesn't come within 12 seconds, it shows an error (or sample postings on a demo site).</Stage>
+  <Stage label="Route" who="plugin">The route this file adds calls [`cic_jobs_fetch`](#fn-cic_jobs_fetch) for the feed, and asks [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public) in `submissions.php` for the jobs that faculty and partners submitted and staff approved.</Stage>
+  <Stage label="Copy" who="database">Usually the list is already saved in a <Term k="transient">transient</Term>, so nothing is fetched. If not, the last good copy (up to a day old) is used, and a background task is asked to fetch a fresh one.</Stage>
+  <Stage label="GitHub" who="server">Only when there is no usable copy does the <Term k="server">server</Term> fetch `postings.json` from GitHub while the visitor waits.</Stage>
+  <Stage label="Answer" who="browser">The submitted jobs come first, then the feed's postings. The <Term k="browser">browser</Term> may keep the answer for 5 minutes.</Stage>
+</Flow>
+
+Other code that uses this file:
+
+- <Term k="cron">Cron</Term> keeps the copy fresh in the background. The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), runs `cic_cron_feeds` every 10 minutes, and that asks [`cic_jobs_fresh`](#fn-cic_jobs_fresh) whether the copy is still within its "Refresh every" time. If not, it fetches again. [`cic_activate`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate) fetches once when the plugin is turned on.
+- The Dashboard's "Is everything working?" table ([`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health)) shows how many postings were loaded, and whether the last fetch failed.
+- The settings screen is one tab of Careers & Industry › Settings, listed in [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub).
+- The theme's [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) passes [`cic_jobs_feed_url`](#fn-cic_jobs_feed_url) to the page as `feedRaw`. The script reads GitHub directly only when it runs without WordPress.
+- Fetching goes through `cic_http_get` and the day-old check through `cic_feed_copy`, both in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/).
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>.
+
+Three kinds of saved value come up again and again here. An <Term k="option">option</Term> is a setting WordPress keeps until someone changes it. A transient is a saved copy WordPress forgets after a set time. A <Term k="cache">cache</Term> is the general idea: a copy kept so the work isn't done again.
+
+## What runs when the file loads
+
+After the usual first lines (the file stops if WordPress didn't load it), the file sets two <Term k="constant">constants</Term>. `CIC_JOBS_DEFAULTS` holds the starting settings: the repository `https://github.com/JoeyHartz/design-job-board-feed`, the <Term k="branch">branch</Term> `main`, the file `postings.json`, and a copy kept for 15 minutes. `CIC_JOBS_STALE_MAX` says the last good copy may stand in for one day.
+
+It then adds four <Term k="anonymous-function">anonymous functions</Term> to hooks. They have no names, so they have no entries of their own below.
+
+**The address** (the hook `rest_api_init`). It adds the route `GET /ci/v1/jobs` to the site's <Term k="rest-api">REST API</Term>, open to everyone. Its answer:
+
+1. It asks [`cic_jobs_fetch`](#fn-cic_jobs_fetch) for the feed, and [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public) for the approved submitted jobs (if that function exists).
+2. If the feed failed and there are no submitted jobs, it answers with <Term k="status-code">status code</Term> 502 and the error message, like `{"error": "The feed returned HTTP 404."}`.
+3. Otherwise it puts the submitted jobs first and the feed's postings after them. A failed feed adds nothing. It sends the list with the <Term k="header">header</Term> `Cache-Control: public, max-age=300`, which lets browsers keep it for 5 minutes.
+
+**The background fetch** (the hook `cic_jobs_refresh`). This is a cron task that [`cic_jobs_fetch`](#fn-cic_jobs_fetch) schedules for "now" when it hands out an old copy. It calls `cic_jobs_fetch( true )`, which skips the saved copy and fetches again.
+
+**The setting** (`admin_init`). It registers the option `cic_jobs` with WordPress, so the settings <Term k="form">form</Term> can save it through WordPress's `options.php`. Before it is saved, a <Term k="callback">callback</Term> cleans each field: the repository link is cleaned as a web address by WordPress's `esc_url_raw` (if nothing is left, the default is used), the branch and file are plain text (or `main` and `postings.json`), a leading `/` is taken off the file, and "Refresh every" is kept between 1 and 1440 minutes. It then deletes the saved copy for the new address and the transient `cic_jobs_fail`, so the next look fetches the new feed instead of answering with an old error.
+
+**Refresh feed now** (`admin_init` again). When the settings screen's second form is sent, with the field `cic_jobs_refresh`, by someone who may change settings (`manage_options`) and with a good <Term k="nonce">nonce</Term>, it fetches at once with `cic_jobs_fetch( true )`. It leaves a message for the next screen ("Feed refreshed:" and how many postings were loaded, or the error) with `cic_flash`, and `cic_flash_back` sends staff back where they came from.
+
+## Functions
+
+<Function file="careers-industry-core/inc/jobs.php" name="cic_jobs_opts" hash="6c19f4b81f">
+<Summary>Reads the job feed's settings, with the defaults filling any gap.</Summary>
+
+**When it runs.** Whenever the feed's address or copy time is needed: in [`cic_jobs_feed_url`](#fn-cic_jobs_feed_url) when it is given no settings, [`cic_jobs_key`](#fn-cic_jobs_key), [`cic_jobs_fetch`](#fn-cic_jobs_fetch) and [`cic_jobs_settings_page`](#fn-cic_jobs_settings_page).
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> with four keys: `repo`, `branch`, `path` and `cache` (minutes).
+
+<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_opts">
+  <Step lines="1">The function's name. It takes nothing.</Step>
+  <Step lines="2">Reads the option `cic_jobs` (an empty array if it was never saved). WordPress's `wp_parse_args` fills each missing key from `CIC_JOBS_DEFAULTS`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Changing a default in `CIC_JOBS_DEFAULTS` moves only sites that never saved the settings screen. A saved option keeps its own values.
+
+**Related.** Called by [`cic_jobs_feed_url`](#fn-cic_jobs_feed_url), [`cic_jobs_key`](#fn-cic_jobs_key), [`cic_jobs_fetch`](#fn-cic_jobs_fetch) and [`cic_jobs_settings_page`](#fn-cic_jobs_settings_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs.php" name="cic_jobs_feed_url" hash="c4b628bad6">
+<Summary>Turns whatever link staff typed into the address of the raw JSON file to fetch.</Summary>
+
+**When it runs.** Before every fetch ([`cic_jobs_fetch`](#fn-cic_jobs_fetch) and [`cic_jobs_key`](#fn-cic_jobs_key)), on the settings screen to show "Feed being read", in the setting's clean-up callback above, and in the theme's `careers-industry/inc/setup.php`.
+
+**What goes in / what comes out.** The settings array, or nothing, in which case it reads them with [`cic_jobs_opts`](#fn-cic_jobs_opts). It hands back one web address as a <Term k="string">string</Term>. Four kinds of link are understood:
+
+| Typed in Repository link | Address fetched |
+|---|---|
+| `https://github.com/JoeyHartz/design-job-board-feed` | `https://raw.githubusercontent.com/JoeyHartz/design-job-board-feed/main/postings.json` |
+| `https://github.com/owner/repo/blob/main/data/jobs.json` (a file on GitHub) | `https://raw.githubusercontent.com/owner/repo/main/data/jobs.json` |
+| `https://example.com/feed.json` (any address ending in `.json`) | the same address |
+| `https://raw.githubusercontent.com/…` | the same address |
+
+<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_feed_url">
+  <Step lines="1">The function's name. `$o = null` means the settings are optional.</Step>
+  <Step lines="2-3">`?:` uses the settings given, or reads them if none were. The repository link is trimmed of spaces.</Step>
+  <Step lines="4-6">A link that is already a raw GitHub file is used as it is. The tests are <Term k="regular-expression">regular expressions</Term>; the `i` at the end ignores upper and lower case.</Step>
+  <Step lines="7-9">A link to a file's page on GitHub (`…/blob/branch/path`) is rebuilt as the raw file's address. `$m` holds the four parts the pattern found: owner, repository, branch and path.</Step>
+  <Step lines="10-12">Any address ending in `.json`, with or without `?` and more after it, is used as it is.</Step>
+  <Step lines="13-16">A plain repository link: the owner and name are read from it, a `.git` at the end is dropped, and the raw address is built from the branch (or `main`) and the file (or `postings.json`). `rawurlencode` makes the branch name safe in an address.</Step>
+  <Step lines="17-18">Anything else is used as it is.</Step>
+</Walkthrough>
+
+**If you changed this.** The saved copy is kept under a name made from this address ([`cic_jobs_key`](#fn-cic_jobs_key)), so a change that gives a different address makes the site forget its copy and fetch again. The day-old copy is tied to its address too, so it would stop standing in until the next good fetch. The browser-side fallback in the theme uses this address as well.
+
+**Related.** Uses [`cic_jobs_opts`](#fn-cic_jobs_opts). Called by [`cic_jobs_key`](#fn-cic_jobs_key), [`cic_jobs_fetch`](#fn-cic_jobs_fetch) and [`cic_jobs_settings_page`](#fn-cic_jobs_settings_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs.php" name="cic_jobs_key" hash="d6b1a0bb72">
+<Summary>Makes the name the saved copy of the feed is kept under: `cic_jobs_` and a code made from the feed's address.</Summary>
+
+**When it runs.** In [`cic_jobs_fresh`](#fn-cic_jobs_fresh) and [`cic_jobs_fetch`](#fn-cic_jobs_fetch).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a string like `cic_jobs_` followed by 32 letters and digits.
+
+<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_key">
+  <Step lines="1">The function's name. The comment above it describes [`cic_jobs_fetch`](#fn-cic_jobs_fetch), not this function.</Step>
+  <Step lines="2">PHP's `md5` turns the feed's address into a <Term k="hash">hash</Term>, 32 characters that change completely if the address changes. Each address gets its own copy, so changing the feed never serves the old feed's postings.</Step>
+</Walkthrough>
+
+**If you changed this.** Every saved copy would be under a new name, so the next look would fetch the feed. The old transients would expire on their own.
+
+**Related.** Uses [`cic_jobs_feed_url`](#fn-cic_jobs_feed_url) and [`cic_jobs_opts`](#fn-cic_jobs_opts). Called by [`cic_jobs_fresh`](#fn-cic_jobs_fresh) and [`cic_jobs_fetch`](#fn-cic_jobs_fetch).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs.php" name="cic_jobs_fresh" hash="b75f434f5c">
+<Summary>Says whether the saved copy is still within its "Refresh every" time and the last fetch didn't fail.</Summary>
+
+**When it runs.** Every 10 minutes, from the cron task `cic_cron_feeds` in [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/). When this says no, that task fetches again.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a <Term k="boolean">boolean</Term>: `true` when the copy's transient is there and `cic_jobs_fail` is not.
+
+<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_fresh">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">WordPress's `get_transient` gives back `false` for a transient that has expired or was never set. Both must hold: the copy is there, and no failure is recorded.</Step>
+</Walkthrough>
+
+**If you changed this.** Answering `true` more often would make the cron task fetch less, so new postings would appear later. Answering `false` always would fetch from GitHub every 10 minutes.
+
+**Related.** Uses [`cic_jobs_key`](#fn-cic_jobs_key). The cron task in [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/) calls it.
+</Function>
+
+<Function file="careers-industry-core/inc/jobs.php" name="cic_jobs_fetch" hash="c848ee9ab2">
+<Summary>Hands back the list of postings: the saved copy when there is one, otherwise a fresh fetch from GitHub, falling back to the last good copy when the fetch fails.</Summary>
+
+**When it runs.** Each time the `/wp-json/ci/v1/jobs` address is asked for, and on the Dashboard and the settings screen. With `$force` set to `true`: from the cron tasks `cic_jobs_refresh` and `cic_cron_feeds`, when staff press "Refresh feed now", when the plugin is turned on, and in the end-to-end setup script [`tests/e2e/setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/).
+
+**What goes in / what comes out.** `$force`: `true` skips every saved copy and fetches now. It hands back an array of postings (each an array with fields like `title`, `company` and `link`), or a `WP_Error`, WordPress's way of handing back a failure with a message.
+
+<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_fetch">
+  <Step lines="1">The function's name, and `$force`, `false` unless the caller says otherwise.</Step>
+  <Step lines="2-4">The settings, the address to fetch, and the name of the saved copy.</Step>
+  <Step lines="5-8">Not forced: if the transient holds a copy, that copy goes back at once. This is what happens almost every time.</Step>
+  <Step lines="9-15">No copy, but the option `cic_jobs_stale` holds the last good copy for this address, no more than a day old (`cic_feed_copy` in `helpers.php` checks both). It schedules the cron task `cic_jobs_refresh` to run now, unless one is already waiting, and hands back the old copy. The visitor doesn't wait for GitHub.</Step>
+  <Step lines="16-21">No copy at all, but a fetch failed in the last 5 minutes (the transient `cic_jobs_fail` holds its message): it hands back that error instead of making the visitor wait for another failure.</Step>
+  <Step lines="22-23">It fetches the address with `cic_http_get`, asking for JSON and waiting at most 12 seconds.</Step>
+  <Step lines="24-33">Three ways to fail: the fetch itself failed, GitHub answered with a status code other than 200, or the answer isn't a JSON list. Each becomes a `WP_Error` with a plain message.</Step>
+  <Step lines="34-42">On failure, it saves the time and message in the option `cic_jobs_last_error`, which the settings screen and the Dashboard show. The last `false` tells WordPress not to load this option on every page.</Step>
+  <Step lines="43-47">If the last good copy is still within its day, it saves it as the current copy for only 5 minutes, so another fetch is tried soon, and hands it back.</Step>
+  <Step lines="48-51">Otherwise there is nothing to show. It deletes the current copy, records the failure in `cic_jobs_fail` for 5 minutes, and hands back the error.</Step>
+  <Step lines="52-54">Success. The failure record goes. Only the items that are arrays are kept, numbered from 0. The list is saved as the current copy for the "Refresh every" minutes (at least 1).</Step>
+  <Step lines="55-63">It also saves the list as the last good copy, with its address and the time, in the option `cic_jobs_stale`.</Step>
+  <Step lines="64-67">It records the time of this success in `cic_jobs_last_ok`, deletes `cic_jobs_last_error`, and hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Every place that shows postings follows: the Jobs page, the Dashboard and the settings screen. Visitors can wait up to 12 seconds only when no copy younger than a day exists, so a change to the copy rules decides how often anyone waits. The copies live in transients and options, so a change to their shape reaches visitors only after the next good fetch: press "Refresh feed now" to see it at once. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this function's code and checks that the last good copy is saved with its address and time and read through `cic_feed_copy` with `CIC_JOBS_STALE_MAX` both times. The end-to-end test [`tests/e2e/specs/01-public.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/01-publicspec/) checks that the address gives back more than five postings.
+
+**Related.** Uses [`cic_jobs_opts`](#fn-cic_jobs_opts), [`cic_jobs_feed_url`](#fn-cic_jobs_feed_url), [`cic_jobs_key`](#fn-cic_jobs_key), and `cic_feed_copy` and `cic_http_get` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/). Called by [`cic_jobs_settings_page`](#fn-cic_jobs_settings_page), [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health), [`cic_activate`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate), and the anonymous functions described above.
+</Function>
+
+<Function file="careers-industry-core/inc/jobs.php" name="cic_jobs_settings_page" hash="d1945d11bc">
+<Summary>Draws Careers & Industry › Settings › Job board feed: the four settings, which address is being read, whether it works, and a button to fetch now.</Summary>
+
+**When it runs.** When staff open the Job board feed tab, which [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) lists.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It prints the screen's <Term k="html">HTML</Term>.
+
+<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_settings_page">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">Only someone with the <Term k="capability">capability</Term> `manage_options`, an Administrator, sees anything.</Step>
+  <Step lines="5-9">The settings, the address being read, and the feed itself. [`cic_jobs_fetch`](#fn-cic_jobs_fetch) without `$force` usually hands back the saved copy. It also reads the last error and the time of the last success.</Step>
+  <Step lines="10-13">`?>` leaves <Term k="php">PHP</Term>, so what follows is printed as it is: the title "Job Board" and a line about where the postings come from.</Step>
+  <Step lines="14-16">The settings form sends to WordPress's `options.php`. `settings_fields( 'cic_jobs' )` adds the hidden fields and nonce that WordPress needs to save the option.</Step>
+  <Step lines="17-28">Four fields: Repository link, Branch, File in repository and Refresh every (1 to 1440 minutes). Each value is passed through `esc_attr` or `(int)` before it is printed, so a stored value can't break the page.</Step>
+  <Step lines="29-30">"Feed being read": the address from [`cic_jobs_feed_url`](#fn-cic_jobs_feed_url).</Step>
+  <Step lines="31-36">A green or red line from `cic_status_line` in `helpers.php`: the error message, or how many postings, with "(showing the last good copy)" while an error is recorded.</Step>
+  <Step lines="37-39">The time of the last successful load, if any.</Step>
+  <Step lines="40-43">The time and message of the last error, in red, if any.</Step>
+  <Step lines="44-46">The end of the table, the Save settings button and the end of the form.</Step>
+  <Step lines="47">A second, separate form with its own nonce and the hidden field `cic_jobs_refresh`. It posts back to this screen, where the `admin_init` code above fetches at once.</Step>
+  <Step lines="48-50">The end of the screen and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the change the next time they open the tab. Opening this screen can itself fetch the feed when no copy is saved, so it can take up to 12 seconds to appear while GitHub is down.
+
+**Related.** Uses [`cic_jobs_opts`](#fn-cic_jobs_opts), [`cic_jobs_feed_url`](#fn-cic_jobs_feed_url), [`cic_jobs_fetch`](#fn-cic_jobs_fetch) and `cic_status_line` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/). Shown by [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub).
+</Function>

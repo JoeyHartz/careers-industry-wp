@@ -1,0 +1,122 @@
+---
+title: From pull request to release
+description: Follow a change from its branch, through the checks GitHub runs on its pull request, to the numbered release the live site installs, and explain how this docs site notices when it falls behind the code.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+The last two lessons showed the checks and the [end-to-end](/learn/06-checking-and-shipping/02-end-to-end-tests/) <Term k="test">tests</Term> one at a time. This one puts them in order: you'll follow one change to the <Term k="code">code</Term> from the moment someone makes it to the moment the live careers site installs it.
+
+## What you'll learn
+
+- Say what a <Term k="branch">branch</Term> and a <Term k="pull-request">pull request</Term> are, and why changes go through them.
+- Name the four <Term k="workflow">workflows</Term> GitHub runs and say what each one checks.
+- Explain how a new number in `VERSION` becomes a <Term k="release">release</Term> the site installs.
+- Predict what this docs site does when the code it explains changes.
+
+## A branch is a safe copy
+
+You met <Term k="git">Git</Term> and its <Term k="commit">commits</Term> in [Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/).
+
+The main line of history is a branch called `main`, and releases are made from it. A developer doesn't change `main` directly. They start a new branch, a copy of `main` with its own name, make commits there, and push it: send those commits up to GitHub.
+
+Think of a shared recipe book. You copy a page, try your changes on the copy, and ask the others to look before your page goes in.
+
+## A pull request asks to bring the change in
+
+A pull request is that request. On GitHub, it shows every line the branch changes, for people to comment on. Once approved, the branch is <Term k="merge">merged</Term>: its changes are added to `main`.
+
+The workflows here expect a squash-merge: all of the pull request's commits become one new commit on `main`. That commit holds the same code the pull request's tests checked, as long as `main` didn't change in between.
+
+## GitHub runs the checks for you
+
+Every new commit on a pull request starts <Term k="github-actions">GitHub Actions</Term>. GitHub reads the workflows in `.github/workflows/`, each a <Term k="yaml">YAML</Term> file, and runs the ones that ask for this event. A workflow is made of <Term k="workflow-job">jobs</Term>, and each job runs on a <Term k="runner">runner</Term>, a fresh computer GitHub lends for a few minutes. The pull request shows a tick or a cross for each job.
+
+Here is the smallest job in the Checks workflow, [`ci.yml`'s `php` job](/codebase/checking-and-shipping/github/workflows/ci/#fn-jobs-php). Choose each step in turn and watch which lines light up.
+
+<Walkthrough file=".github/workflows/ci.yml" name="jobs.php">
+  <Step lines="1-2">The job's name, `php`, and its runner: a computer running Ubuntu, a kind of Linux.</Step>
+  <Step lines="3-5">A matrix runs the job once per value. Here that is twice: with <Term k="php">PHP</Term> 8.0, the oldest the <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term> support, and with 8.3, a current one.</Step>
+  <Step lines="6-7">The steps begin. The first copies this commit's files onto the runner; the long code after `@` pins the exact version of that ready-made step.</Step>
+  <Step lines="8-11">Installs the PHP version the matrix chose.</Step>
+  <Step lines="12-13">`php -l` reads every `.php` file in the theme and plugin, without running it, and reports any it can't understand.</Step>
+  <Step lines="14-15">Runs `dev/checks.php`, the quick checks from the first lesson of this part. An <Term k="exit-code">exit code</Term> other than 0 fails the step, and the job.</Step>
+</Walkthrough>
+
+## The four workflows
+
+| Workflow | When it runs | What it checks or does |
+|---|---|---|
+| Checks, [`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/) | Every pull request commit | `php` (above); `phpcs`, the <Term k="coding-standard">coding standard</Term>; `site`, the scripts, generated files and build; `audit`, known security problems in the downloaded tools; `docs`, this docs site |
+| End-to-end, [`e2e.yml`](/codebase/checking-and-shipping/github/workflows/e2e/) | Every pull request commit, unless it changes only `docs/` or `.md` files | The <Term k="end-to-end-test">end-to-end tests</Term>, in a real <Term k="wordpress">WordPress</Term> |
+| Docs site, [`docs.yml`](/codebase/checking-and-shipping/github/workflows/docs/) | Every pull request commit, and every push to `main` | <Term k="build">Builds</Term> this site and <Term k="deploy">deploys</Term> it, behind a sign-in: a preview for a pull request, the live copy for `main` |
+| Release, [`release.yml`](/codebase/checking-and-shipping/github/workflows/release/) | Every push to `main`, including a merge | Publishes a new version, when there is one |
+
+A newer commit on the same pull request cancels the runs for the older one.
+
+## VERSION decides when there is a release
+
+At the top of the repository is a file with one line, the next release's number:
+
+<Code file="VERSION" />
+
+Merging a pull request is a push to `main`, so the Release workflow runs every time. Its first job asks GitHub whether a release with this number, starting with `v`, exists. If it does, nothing is tested or published. So a release happens only when someone puts a new number in `VERSION`.
+
+Choose Next to follow a change all the way to the site.
+
+<Flow title="From a pull request to the live site">
+  <Stage label="Pull request" who="server">The pull request passes Checks and End-to-end, which records a <Term k="hash">hash</Term> of the exact code it tested.</Stage>
+  <Stage label="Merge" who="server">The pull request is squash-merged with a new number in `VERSION`: a push to `main`.</Stage>
+  <Stage label="Plan" who="server">The `plan` job sees that this version isn't released yet, and looks for the code's hash among earlier passing runs.</Stage>
+  <Stage label="Test again" who="server">The Checks workflow runs again, without its `docs` job. The end-to-end tests run again only if no passing run tested exactly this code.</Stage>
+  <Stage label="Stamp and pack" who="server">The `release` job writes the version into the theme's and plugin's files, makes <Term k="minify">minified</Term> copies of the scripts and styles, and packs each <Term k="folder">folder</Term> into a <Term k="zip">zip file</Term>.</Stage>
+  <Stage label="Publish" who="server">It publishes the two zips on GitHub as a release named after the version, like `v1.53.0`.</Stage>
+  <Stage label="The site" who="wordpress">The site's update checker, [`updater.php`](/codebase/careers-industry/inc/updater/), finds the release when WordPress next checks for updates. It keeps GitHub's answer for up to an hour; Check again on the Updates screen asks afresh. It installs a zip only if its hash matches the one GitHub recorded.</Stage>
+</Flow>
+
+The `docs` job is left out on purpose: the docs never ship, so a docs problem must not hold a release back. And [`jobs.release`](/codebase/checking-and-shipping/github/workflows/release/#fn-jobs-release) writes the version into its own copy of the files, never back into the repository, so the repository's theme and plugin files can show an older number than `VERSION`.
+
+## How this site keeps itself honest
+
+Three checks in the Checks workflow's `docs` job stop these pages from drifting away from the code:
+
+<Code file=".github/workflows/ci.yml" name="jobs.docs" />
+
+**The code is never copied.** Every walkthrough on this site reads the code from the repository when the site is built. If a function is renamed, or gets shorter than a walkthrough's last step, the build stops and names the page. If the `php` job above lost a line, this lesson would stop the build.
+
+**Every entry carries a hash.** Each function's entry in the [Codebase reference](/codebase/) records the function's hash from when someone last checked it. `npm run coverage` compares it with the hash now and reports a mismatch as stale. A person then reads the function again, fixes the entry, and runs `stamp.mjs` to record the new hash. For now, coverage problems are only warnings.
+
+**The agent reference must be current.** Coding agents, programs that write code, read a plain copy of the reference in `docs/agents/`. `npm run agents -- --check` fails the job when that copy wasn't remade after a page changed.
+
+When the code and a page disagree, the code wins. The page says what the code does, and anything that looks wrong becomes a **Known quirk** on the function's entry.
+
+## Check your understanding
+
+<Quiz question="A pull request changes only one .md file inside docs/. Which workflows run on it?">
+  <Choice>All of them, including Release<span slot="why">Release runs on pushes to main, not on pull requests. After the merge it would stop at once, unless VERSION held a number not yet released.</span></Choice>
+  <Choice correct>Checks and Docs site, but not End-to-end<span slot="why">Yes. e2e.yml skips pull requests that change only docs/ or .md files: the end-to-end tests can't catch anything in words for people. Checks and Docs site have no such filter.</span></Choice>
+  <Choice>None, because only documentation changed<span slot="why">A fair guess, since the docs never ship. But Checks still runs, and its docs job checks this site.</span></Choice>
+</Quiz>
+
+<Quiz question="A pull request fixes a bug in the plugin, but nobody changes VERSION, which holds a number already released. What happens after it is merged?">
+  <Choice>A new release goes out with the fix<span slot="why">The Release workflow does start, but its plan job finds that this version is already released and stops. The fix waits on main for the next new number.</span></Choice>
+  <Choice>The Release workflow fails with an error<span slot="why">Nothing has gone wrong, so nothing fails. The plan job notes there is nothing to do and ends.</span></Choice>
+  <Choice correct>Nothing is tested or published, and the site keeps the version it has<span slot="why">Yes. A release happens only for a new number. The fix was tested on its pull request, and reaches the site with the next version.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone changes one line inside cic_event_slug, keeping the same number of lines, and doesn't touch the docs. What does the docs job do?">
+  <Choice>It stops the build<span slot="why">The build stops when a function is gone or a walkthrough step points past its end. Neither happened here.</span></Choice>
+  <Choice correct>It warns that the function's entry is stale, and still passes<span slot="why">Yes. The function's hash changed, so coverage reports the entry. That is only a warning for now, but a person still needs to read the entry again.</span></Choice>
+  <Choice>It updates the entry's hash by itself<span slot="why">Only stamp.mjs records a new hash, and a person runs it after reading the function again. That is what makes the hash mean something.</span></Choice>
+</Quiz>
+
+## Next
+
+This is the last lesson of the course. Go back to [Start here](/start-here/) to see the whole route again, or open the [Codebase reference](/codebase/) and read any file you are curious about.

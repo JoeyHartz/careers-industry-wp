@@ -1,0 +1,1767 @@
+{
+ "clone": {
+  "assumes": [
+   "PURE. The value can be written as JSON; `null` and `undefined` come back as they are."
+  ]
+ },
+ "same": {
+  "assumes": [
+   "PURE. Compares JSON text, so key order matters."
+  ]
+ },
+ "lib": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CI_ED",
+    "note": "`base`, plus `shared` and `sharedFrom` read once as the file loads"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "window.CI_EDITOR",
+    "note": "set to `true`"
+   }
+  ],
+  "assumes": [
+   "Every call makes a new copy of the site's code with this wording; shared wording from other pages overrides the block's own and is locked.",
+   "Setting `window.CI_EDITOR` here changes nothing: `site.js` reads it only as it loads, after `sections.php` has set it. `editor: true` is what makes `window.CI_SITE` hand back its tools (see the code notes)."
+  ]
+ },
+ "loadGuideEditor": {
+  "calls": [
+   "loadGuideEditor.sc.onload"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CIGuideEditor"
+   },
+   {
+    "kind": "global",
+    "name": "window.CI_ED",
+    "note": "`guideEditor`, the address of `guide-editor.js`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "a <script> in <head>",
+    "note": "only when the layout editor isn't loaded yet"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET guide-editor.js",
+    "note": "the browser loads the script"
+   }
+  ],
+  "assumes": [
+   "A failed load calls `fail`; a second click after a failure adds another script tag."
+  ]
+ },
+ "loadGuideEditor.sc.onload": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "load of the guide-editor.js script"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CIGuideEditor"
+   }
+  ],
+  "assumes": [
+   "A script that loads without setting `CIGuideEditor` counts as a failure."
+  ]
+ },
+ "isNumbered": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "NUMBERED",
+    "note": "answers already worked out"
+   },
+   {
+    "kind": "global",
+    "name": "SECS"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "NUMBERED"
+   }
+  ],
+  "assumes": [
+   "Draws the section once with number 1 and looks for an eyebrow numbered `N.1` or `01 — `; a section that fails to draw counts as not numbered."
+  ]
+ },
+ "secTitle": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SECS"
+   },
+   {
+    "kind": "global",
+    "name": "PAGE_NAMES",
+    "note": "`CI_ED.pages`"
+   }
+  ],
+  "assumes": [
+   "PURE apart from those reads. An unknown id comes back as it is."
+  ]
+ },
+ "strip": {
+  "assumes": [
+   "PURE. Removes the private-use markers U+E000 to U+E002 and the numbers after U+E000."
+  ]
+ },
+ "process": {
+  "calls": [
+   "strip",
+   "valueAt",
+   "isHtml",
+   "norm"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the drawn box",
+    "note": "text, attributes and the marker characters in them"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the drawn box",
+    "note": "markers removed; marked wording wrapped in `.ci-edit` boxes made editable, or `.ci-edit-off` with a tooltip when what shows differs from what is stored"
+   }
+  ],
+  "assumes": [
+   "`log` is the KEYLOG of the copy of the site's code that drew the HTML; `CUR` holds the wording it was drawn with."
+  ]
+ },
+ "norm": {
+  "assumes": [
+   "PURE. Only `&amp;`, `&nbsp;` and the non-breaking space character are changed, then spaces are squeezed and trimmed."
+  ]
+ },
+ "isHtml": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "FIELDS"
+   }
+  ],
+  "assumes": [
+   "`@step` is HTML and `@title` is not. For a key not in `FIELDS` it tests the key text itself for a tag, which a wording key never has, so it gives `false`."
+  ]
+ },
+ "getIn": {
+  "assumes": [
+   "PURE. A missing step on the path gives `undefined` or `null`."
+  ]
+ },
+ "setIn": {
+  "calls": [
+   "clone"
+  ],
+  "assumes": [
+   "PURE: copies `v` and changes the copy. An empty path hands back `x`. Every step but the last must exist."
+  ]
+ },
+ "valueAt": {
+  "calls": [
+   "getIn"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CUR",
+    "note": "the wording, step and title the box was drawn with"
+   }
+  ],
+  "assumes": [
+   "A key the block has no value for falls back to the entry's default `d`."
+  ]
+ },
+ "readBack": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the box's text or HTML"
+   }
+  ],
+  "assumes": [
+   "Plain text: non-breaking spaces become spaces. HTML: `&nbsp;`, a trailing `<br>` and inline styles go."
+  ]
+ },
+ "useKey": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "React refs `last`, `n` and `typed`"
+   }
+  ],
+  "assumes": [
+   "Must be called on every drawing, in the same order (a React hook)."
+  ]
+ },
+ "useLive": {
+  "calls": [
+   "process",
+   "useLive.stop",
+   "useLive.key",
+   "useLive.input",
+   "useLive.keyCap"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "CUR"
+   },
+   {
+    "kind": "dom",
+    "name": "the box's innerHTML",
+    "note": "only when `deps` change"
+   }
+  ],
+  "assumes": [
+   "A React hook. With `ctx.only`, wording with any other key is made not editable."
+  ]
+ },
+ "useLive.stop": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on the box (capture)"
+   }
+  ],
+  "assumes": [
+   "Cancels clicks on links, buttons, labels and summaries, so the editor doesn't follow them."
+  ]
+ },
+ "useLive.key": {
+  "calls": [
+   "isHtml"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the selection",
+    "note": "Ctrl+A or Cmd+A selects this box's text only"
+   }
+  ],
+  "assumes": [
+   "Enter is blocked in plain text and in span boxes; Space in a box inside a button is typed in, not a click."
+  ]
+ },
+ "useLive.input": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "input in the box"
+   }
+  ],
+  "calls": [
+   "readBack",
+   "isHtml"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "LAST_EDIT"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "LAST_EDIT"
+   },
+   {
+    "kind": "other",
+    "name": "the block editor's undo history",
+    "note": "the last change is marked persistent when typing moves to another box, through `__unstableMarkLastChangeAsPersistent` when it exists"
+   }
+  ],
+  "assumes": [
+   "Hands the change to the block's `onEdit`."
+  ]
+ },
+ "useLive.keyCap": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "keydown on the box's window (capture)"
+   }
+  ],
+  "calls": [
+   "useLive.key"
+  ]
+ },
+ "keysFor": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "META.keys",
+    "note": "from the site's code"
+   },
+   {
+    "kind": "global",
+    "name": "FIELD_LIST",
+    "note": "`CI_ED.fields`"
+   }
+  ],
+  "assumes": [
+   "A prefix ending in `=` matches that key exactly; `-` matches nothing."
+  ]
+ },
+ "fieldText": {
+  "assumes": [
+   "PURE. Lowercase; tags and JSON brackets and quotes become spaces."
+  ]
+ },
+ "FieldsPanel": {
+  "calls": [
+   "FieldsCards"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "data-q on each card"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "React state: the filter text"
+   },
+   {
+    "kind": "dom",
+    "name": "hidden on each card"
+   }
+  ],
+  "assumes": [
+   "A section with fewer than six fields gets no filter box."
+  ]
+ },
+ "FieldsCards": {
+  "calls": [
+   "fieldText",
+   "clone",
+   "FieldsCards.b.onclick",
+   "FieldsCards.redraw",
+   "careers-industry/assets/js/field-editor.js#editor",
+   "careers-industry/assets/js/field-editor.js#partsLabels"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SHARED_FROM",
+    "note": "`CI_ED.sharedFrom`"
+   },
+   {
+    "kind": "global",
+    "name": "window.CI_ED",
+    "note": "`sharedTo`"
+   },
+   {
+    "kind": "global",
+    "name": "PG_PAGE_KEYS"
+   },
+   {
+    "kind": "dom",
+    "name": "whether the focus is in the box"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the Wording panel's cards",
+    "note": "rebuilt unless the focus is in the box"
+   }
+  ],
+  "assumes": [
+   "The value handed to `CIFields.editor` is a copy, but each change is stored as that same object, which the fields go on changing in place (see the code notes)."
+  ]
+ },
+ "FieldsCards.b.onclick": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Original** in a card's heading"
+   }
+  ],
+  "calls": [
+   "SectionEdit.reset"
+  ]
+ },
+ "FieldsCards.redraw": {
+  "calls": [
+   "SectionEdit.bump"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the Wording panel's box",
+    "note": "emptied, so the next effect rebuilds it even while it has the focus"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on Move up, Move down, Remove or + Add in a card's list",
+    "note": "the button's listener in `field-editor.js` calls it after `set`"
+   }
+  ]
+ },
+ "useEditorInfo": {
+  "calls": [
+   "isNumbered"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "core/block-editor store",
+    "note": "the blocks beside this one"
+   },
+   {
+    "kind": "other",
+    "name": "core/editor store",
+    "note": "the post's id and edited title"
+   },
+   {
+    "kind": "global",
+    "name": "window.CI_ED",
+    "note": "`views`, each page's view by post id"
+   }
+  ],
+  "assumes": [
+   "A React hook (`useSelect`). The number counts only numbered `ci/section` blocks before this one."
+  ]
+ },
+ "SectionEdit": {
+  "triggers": [
+   {
+    "kind": "block",
+    "name": "ci/section",
+    "note": "its `edit`; React runs it again on every change"
+   }
+  ],
+  "calls": [
+   "useEditorInfo",
+   "lib",
+   "SectionEdit.bump",
+   "SectionEdit.j",
+   "SectionEdit.openGE",
+   "SectionEdit.set",
+   "SectionEdit.reset",
+   "SectionEdit.onEdit",
+   "SectionEdit.h",
+   "useKey",
+   "useLive",
+   "keysFor",
+   "secTitle",
+   "strip",
+   "same",
+   "layoutSummary",
+   "glSummary",
+   "FieldsPanel",
+   "ResumeGuideWindow",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.progs",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgTypes",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc",
+   "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "_ci_guide_layout",
+    "note": "portfolio guide only: the edited value and the saved one, to say whether changes are unpublished"
+   },
+   {
+    "kind": "other",
+    "name": "core/block-editor store",
+    "note": "the section's Guide step blocks"
+   },
+   {
+    "kind": "global",
+    "name": "window.CI_ED",
+    "note": "`base.pgLayout`, `featureFraming` and `fields`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "block attributes",
+    "note": "`t`, `l` and `h`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_guide_layout",
+    "note": "through `editPost` when the layout editor is done; unsaved until the page is updated"
+   },
+   {
+    "kind": "other",
+    "name": "the section's inner blocks",
+    "note": "replaced with new Guide step blocks when either window changed the steps"
+   },
+   {
+    "kind": "dom",
+    "name": "the section's boxes",
+    "note": "through `useLive`"
+   }
+  ],
+  "assumes": [
+   "Resume guide sections are read-only in place (`RO`); the portfolio's example document is drawn without markers too."
+  ]
+ },
+ "SectionEdit.bump": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "React state `tick`"
+   }
+  ]
+ },
+ "SectionEdit.j": {
+  "assumes": [
+   "PURE. Anything but a plain object becomes `{}`."
+  ]
+ },
+ "SectionEdit.openGE": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Edit layouts**",
+    "note": "in the side panel and under the portfolio guide section"
+   }
+  ],
+  "calls": [
+   "loadGuideEditor"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "React state `ge`"
+   },
+   {
+    "kind": "other",
+    "name": "React state `geErr`"
+   }
+  ]
+ },
+ "SectionEdit.set": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "block attribute `t`"
+   },
+   {
+    "kind": "other",
+    "name": "refs `tNow` and `self`"
+   }
+  ],
+  "assumes": [
+   "Builds on `tNow`, the newest wording, not the wording of the drawing it came from."
+  ]
+ },
+ "SectionEdit.reset": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "block attribute `t`",
+    "note": "the key removed"
+   },
+   {
+    "kind": "other",
+    "name": "ref `tNow`"
+   }
+  ]
+ },
+ "SectionEdit.onEdit": {
+  "calls": [
+   "SectionEdit.set",
+   "setIn"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "its title, through `editPost`; unsaved until the page is updated"
+   },
+   {
+    "kind": "other",
+    "name": "ref `selfTitle`"
+   }
+  ],
+  "assumes": [
+   "Ignores `@step` wording, which belongs to Guide step blocks."
+  ]
+ },
+ "SectionEdit.h": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "ci-rg-open on window",
+    "note": "sent by a resume Guide step's **Edit this step**"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "React state `wst`"
+   },
+   {
+    "kind": "other",
+    "name": "React state `ws`"
+   }
+  ],
+  "assumes": [
+   "Only for the section block named in `detail.root`."
+  ]
+ },
+ "ResumeLayoutPanel": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeLayout",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeSections",
+   "ResumeLayoutPanel.save",
+   "ResumeLayoutPanel.move",
+   "ResumeLayoutPanel.toggle",
+   "ResumeLayoutPanel.row"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "layouts handed to `onChange`",
+    "note": "**Back to the original layout** removes this example's entry"
+   }
+  ]
+ },
+ "ResumeLayoutPanel.save": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "layouts handed to `onChange`",
+    "note": "this example's layout, without `header` in the order"
+   }
+  ]
+ },
+ "ResumeLayoutPanel.move": {
+  "calls": [
+   "ResumeLayoutPanel.save"
+  ],
+  "assumes": [
+   "The new place is kept within the list."
+  ]
+ },
+ "ResumeLayoutPanel.toggle": {
+  "calls": [
+   "ResumeLayoutPanel.save"
+  ]
+ },
+ "ResumeLayoutPanel.row": {
+  "calls": [
+   "ResumeLayoutPanel.move",
+   "ResumeLayoutPanel.toggle"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "React state `over` and ref `drag`",
+    "note": "from its drag listeners"
+   }
+  ],
+  "assumes": [
+   "Its row listens for mouseenter, mouseleave, focus, dragstart, dragover, dragleave, drop and dragend, and its buttons and checkboxes for click and change."
+  ]
+ },
+ "glSummary": {
+  "assumes": [
+   "PURE. Counts changed pages across both formats; one sentence."
+  ]
+ },
+ "layoutSummary": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeLayout",
+   "strip"
+  ],
+  "assumes": [
+   "PURE apart from drawing the layouts with the site's code."
+  ]
+ },
+ "EditableText": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the box's text",
+    "note": "only when it doesn't have the focus"
+   }
+  ],
+  "assumes": [
+   "A React component. Its box listens for input, keydown and click; Enter blurs the box."
+  ]
+ },
+ "cleanHtml": {
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "RichText": {
+  "calls": [
+   "cleanHtml",
+   "RichText.cmd",
+   "RichText.b",
+   "RichText.apply"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the box's HTML",
+    "note": "only when it doesn't have the focus"
+   },
+   {
+    "kind": "other",
+    "name": "React state `foc` and `link`, ref `keep`"
+   }
+  ],
+  "assumes": [
+   "A React component. The box listens for focus, blur, input and keydown."
+  ]
+ },
+ "RichText.cmd": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **B**, **I**, **U** or **Clear** in the bar"
+   }
+  ],
+  "calls": [
+   "cleanHtml"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the box's HTML",
+    "note": "through `document.execCommand`"
+   }
+  ]
+ },
+ "RichText.b": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "a new button"
+   }
+  ],
+  "assumes": [
+   "Cancels mousedown so the box keeps the focus."
+  ]
+ },
+ "RichText.apply": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Apply** in the link box"
+   },
+   {
+    "kind": "js-event",
+    "name": "keydown Enter in the link address"
+   }
+  ],
+  "calls": [
+   "RichText.cmd"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the selection",
+    "note": "the remembered words selected again"
+   },
+   {
+    "kind": "other",
+    "name": "React state `link`"
+   }
+  ],
+  "assumes": [
+   "Only `http://`, `https://`, `mailto:`, `tel:`, `#` and `/` addresses become links; others are dropped without a message."
+  ]
+ },
+ "deent": {
+  "assumes": [
+   "PURE. A textarea decodes the codes without running anything."
+  ]
+ },
+ "ResumeGuideWindow": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Edit the resume guide**",
+    "note": "in the resume guide section's side panel or under it; `SectionEdit` draws the window"
+   },
+   {
+    "kind": "js-event",
+    "name": "ci-rg-open on window",
+    "note": "through `SectionEdit.h`"
+   }
+  ],
+  "calls": [
+   "clone",
+   "setIn",
+   "process",
+   "strip",
+   "deent",
+   "lib",
+   "EditableText",
+   "ResumeLayoutPanel",
+   "ResumeGuideWindow.bumpEdit",
+   "ResumeGuideWindow.redraw",
+   "ResumeGuideWindow.fieldDefault",
+   "ResumeGuideWindow.tGet",
+   "ResumeGuideWindow.tSet",
+   "ResumeGuideWindow.exGet",
+   "ResumeGuideWindow.exSet",
+   "ResumeGuideWindow.stepSet",
+   "ResumeGuideWindow.annGet",
+   "ResumeGuideWindow.annSet",
+   "ResumeGuideWindow.r.fit",
+   "ResumeGuideWindow.here",
+   "ResumeGuideWindow.clean",
+   "ResumeGuideWindow.input",
+   "ResumeGuideWindow.key",
+   "ResumeGuideWindow.rel",
+   "ResumeGuideWindow.lit",
+   "ResumeGuideWindow.bar",
+   "ResumeGuideWindow.btn",
+   "ResumeGuideWindow.listOf",
+   "ResumeGuideWindow.editList",
+   "ResumeGuideWindow.showIt",
+   "ResumeGuideWindow.showB",
+   "ResumeGuideWindow.selInfo",
+   "ResumeGuideWindow.richHost",
+   "ResumeGuideWindow.fmt",
+   "ResumeGuideWindow.linkUi",
+   "ResumeGuideWindow.showSel",
+   "ResumeGuideWindow.move",
+   "ResumeGuideWindow.leave",
+   "ResumeGuideWindow.click",
+   "ResumeGuideWindow.up",
+   "ResumeGuideWindow.down",
+   "ResumeGuideWindow.dmove",
+   "ResumeGuideWindow.dup",
+   "ResumeGuideWindow.spot",
+   "ResumeGuideWindow.mv",
+   "ResumeGuideWindow.dn",
+   "ResumeGuideWindow.ck",
+   "ResumeGuideWindow.askClose",
+   "ResumeGuideWindow.k",
+   "ResumeGuideWindow.setSteps",
+   "ResumeGuideWindow.moveStep",
+   "ResumeGuideWindow.setSecs",
+   "ResumeGuideWindow.soft",
+   "ResumeGuideWindow.exEdit",
+   "ResumeGuideWindow.tEdit",
+   "ResumeGuideWindow.sectionTab",
+   "ResumeGuideWindow.progLabel",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeSections",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.exHtml",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.log",
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPins"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CI_ED",
+    "note": "`css` and `fontCss`, for the preview"
+   },
+   {
+    "kind": "global",
+    "name": "META.resumeParts"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the preview iframe's document",
+    "note": "written whole once, then redrawn"
+   },
+   {
+    "kind": "other",
+    "name": "the window's draft `D`",
+    "note": "copies of the layouts, wording and steps"
+   },
+   {
+    "kind": "global",
+    "name": "CUR"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET the site's style files",
+    "note": "the preview iframe loads each address in `CI_ED.css`"
+   }
+  ],
+  "assumes": [
+   "Nothing reaches the block until **Done**, which hands the draft to `onDone`."
+  ]
+ },
+ "ResumeGuideWindow.bumpEdit": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "React state `edits`"
+   }
+  ]
+ },
+ "ResumeGuideWindow.redraw": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "React state `redraws`"
+   }
+  ]
+ },
+ "ResumeGuideWindow.fieldDefault": {
+  "calls": [
+   "clone"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "FIELDS"
+   }
+  ]
+ },
+ "ResumeGuideWindow.tGet": {
+  "calls": [
+   "ResumeGuideWindow.fieldDefault"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the window's draft `D`",
+    "note": "`t`"
+   }
+  ]
+ },
+ "ResumeGuideWindow.tSet": {
+  "calls": [
+   "ResumeGuideWindow.tGet",
+   "setIn"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the window's draft `D`",
+    "note": "`t`, as a new object"
+   }
+  ]
+ },
+ "ResumeGuideWindow.exGet": {
+  "calls": [
+   "ResumeGuideWindow.tGet",
+   "clone",
+   "careers-industry/assets/js/site.js#window.CI_SITE.rsNorm"
+  ],
+  "assumes": [
+   "Hands back a copy, put in the shape the site uses."
+  ]
+ },
+ "ResumeGuideWindow.exSet": {
+  "calls": [
+   "ResumeGuideWindow.tSet"
+  ]
+ },
+ "ResumeGuideWindow.stepSet": {
+  "calls": [
+   "setIn"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the window's draft `D`",
+    "note": "`steps`, the step on show replaced"
+   }
+  ]
+ },
+ "ResumeGuideWindow.annGet": {
+  "calls": [
+   "clone"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the window's draft `D`",
+    "note": "the step's `ann`"
+   }
+  ]
+ },
+ "ResumeGuideWindow.annSet": {
+  "calls": [
+   "ResumeGuideWindow.stepSet",
+   "ResumeGuideWindow.bumpEdit",
+   "ResumeGuideWindow.redraw"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "ref `focusAnn`"
+   }
+  ]
+ },
+ "ResumeGuideWindow.r.fit": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "ResizeObserver on the preview iframe"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the width of the example's column"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "zoom on the example",
+    "note": "between 0.5 and 1.4"
+   }
+  ]
+ },
+ "ResumeGuideWindow.here": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the example's sections"
+   }
+  ]
+ },
+ "ResumeGuideWindow.clean": {
+  "calls": [
+   "readBack"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "a copy of the box",
+    "note": "pins, text wrappers, word chips and marks removed"
+   }
+  ]
+ },
+ "ResumeGuideWindow.input": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "input in the preview's document"
+   }
+  ],
+  "calls": [
+   "ResumeGuideWindow.exGet",
+   "ResumeGuideWindow.exSet",
+   "ResumeGuideWindow.bumpEdit",
+   "ResumeGuideWindow.stepSet",
+   "ResumeGuideWindow.clean",
+   "ResumeGuideWindow.tSet",
+   "isHtml"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the window's draft `D`"
+   }
+  ],
+  "assumes": [
+   "The page title (`@title`) is not edited here."
+  ]
+ },
+ "ResumeGuideWindow.key": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "keydown in the preview's document (capture)"
+   }
+  ],
+  "calls": [
+   "ResumeGuideWindow.askClose"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the selection and focus"
+   },
+   {
+    "kind": "other",
+    "name": "React state `pick`"
+   }
+  ]
+ },
+ "ResumeGuideWindow.rel": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "element and preview positions"
+   }
+  ]
+ },
+ "ResumeGuideWindow.lit": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the section's class `on`"
+   }
+  ]
+ },
+ "ResumeGuideWindow.bar": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "a hidden toolbar in the overlay layer"
+   }
+  ]
+ },
+ "ResumeGuideWindow.btn": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "a toolbar button"
+   }
+  ]
+ },
+ "ResumeGuideWindow.listOf": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "data-it"
+   }
+  ],
+  "assumes": [
+   "PURE apart from that read."
+  ]
+ },
+ "ResumeGuideWindow.editList": {
+  "calls": [
+   "ResumeGuideWindow.exGet",
+   "ResumeGuideWindow.exSet",
+   "ResumeGuideWindow.bumpEdit",
+   "ResumeGuideWindow.redraw"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the window's draft `D`",
+    "note": "the example on show"
+   }
+  ]
+ },
+ "ResumeGuideWindow.showIt": {
+  "calls": [
+   "ResumeGuideWindow.listOf",
+   "ResumeGuideWindow.btn",
+   "ResumeGuideWindow.editList",
+   "ResumeGuideWindow.rel",
+   "ResumeGuideWindow.exGet",
+   "clone"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the entry toolbar and the entry's outline"
+   }
+  ]
+ },
+ "ResumeGuideWindow.showB": {
+  "calls": [
+   "ResumeGuideWindow.btn",
+   "ResumeGuideWindow.editList",
+   "ResumeGuideWindow.rel",
+   "ResumeGuideWindow.exGet"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the bullet toolbar"
+   }
+  ],
+  "assumes": [
+   "Sets the toolbar's left edge twice; the first value is overwritten."
+  ]
+ },
+ "ResumeGuideWindow.selInfo": {
+  "calls": [
+   "ResumeGuideWindow.lit"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the preview's selection"
+   }
+  ],
+  "assumes": [
+   "Keeps at most 120 characters of the selected words."
+  ]
+ },
+ "ResumeGuideWindow.richHost": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the preview's selection"
+   }
+  ]
+ },
+ "ResumeGuideWindow.fmt": {
+  "calls": [
+   "ResumeGuideWindow.showSel"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the selected wording",
+    "note": "through `execCommand`; the input listener stores it"
+   }
+  ]
+ },
+ "ResumeGuideWindow.linkUi": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Link** in the selection bar"
+   }
+  ],
+  "calls": [
+   "ResumeGuideWindow.btn",
+   "ResumeGuideWindow.linkUi.apply"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the preview's selection"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the selection bar",
+    "note": "the address box, Apply and Cancel"
+   }
+  ]
+ },
+ "ResumeGuideWindow.linkUi.apply": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Apply** in the selection bar"
+   },
+   {
+    "kind": "js-event",
+    "name": "keydown Enter in the link address"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the selected wording",
+    "note": "link set or removed through `execCommand`"
+   },
+   {
+    "kind": "dom",
+    "name": "the selection bar",
+    "note": "hidden"
+   }
+  ]
+ },
+ "ResumeGuideWindow.showSel": {
+  "calls": [
+   "ResumeGuideWindow.selInfo",
+   "ResumeGuideWindow.richHost",
+   "ResumeGuideWindow.btn",
+   "ResumeGuideWindow.fmt",
+   "ResumeGuideWindow.linkUi",
+   "ResumeGuideWindow.annGet",
+   "ResumeGuideWindow.annSet"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the selection bar"
+   }
+  ]
+ },
+ "ResumeGuideWindow.move": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "mousemove in the preview's document"
+   }
+  ],
+  "calls": [
+   "ResumeGuideWindow.showIt",
+   "ResumeGuideWindow.showB"
+  ],
+  "assumes": [
+   "Hides a toolbar 500 ms after the mouse leaves its entry or bullet."
+  ]
+ },
+ "ResumeGuideWindow.leave": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "mouseout in the preview's document"
+   }
+  ],
+  "calls": [
+   "ResumeGuideWindow.showIt",
+   "ResumeGuideWindow.showB"
+  ]
+ },
+ "ResumeGuideWindow.click": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click in the preview's document"
+   }
+  ],
+  "calls": [
+   "ResumeGuideWindow.annGet",
+   "ResumeGuideWindow.annSet"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "React state `pick`"
+   },
+   {
+    "kind": "other",
+    "name": "React state `exK`"
+   },
+   {
+    "kind": "other",
+    "name": "React state `sel`"
+   }
+  ]
+ },
+ "ResumeGuideWindow.up": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "mouseup in the preview's document"
+   },
+   {
+    "kind": "js-event",
+    "name": "keyup in the preview's document"
+   }
+  ],
+  "calls": [
+   "ResumeGuideWindow.showSel"
+  ]
+ },
+ "ResumeGuideWindow.down": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "pointerdown in the preview's document (capture)"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the drag in progress, `drag`"
+   }
+  ]
+ },
+ "ResumeGuideWindow.dmove": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "pointermove in the preview's document"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the ghost pin in the overlay layer"
+   }
+  ],
+  "assumes": [
+   "The ghost appears after 4 pixels of movement."
+  ]
+ },
+ "ResumeGuideWindow.dup": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "pointerup in the preview's document"
+   }
+  ],
+  "calls": [
+   "ResumeGuideWindow.lit",
+   "ResumeGuideWindow.annGet",
+   "ResumeGuideWindow.annSet"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the ghost pin",
+    "note": "removed"
+   }
+  ],
+  "assumes": [
+   "The spot is stored as percents of the section's size, one decimal."
+  ]
+ },
+ "ResumeGuideWindow.spot": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the section and tagged part under the pointer"
+   },
+   {
+    "kind": "other",
+    "name": "`partName`, from `META.resumeParts`"
+   }
+  ]
+ },
+ "ResumeGuideWindow.mv": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "mousemove in the preview's document",
+    "note": "only while placing a callout"
+   }
+  ],
+  "calls": [
+   "ResumeGuideWindow.spot"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the tag beside the pointer"
+   }
+  ]
+ },
+ "ResumeGuideWindow.dn": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "mousedown in the preview's document (capture)",
+    "note": "only while placing a callout"
+   }
+  ]
+ },
+ "ResumeGuideWindow.ck": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click in the preview's document (capture)",
+    "note": "only while placing a callout"
+   }
+  ],
+  "calls": [
+   "ResumeGuideWindow.spot",
+   "ResumeGuideWindow.annGet",
+   "ResumeGuideWindow.annSet"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "`R.current.marks`, what each callout marks"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "React state `pick`"
+   }
+  ]
+ },
+ "ResumeGuideWindow.askClose": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on the window's close button or **Cancel**"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "React state `pick`"
+   },
+   {
+    "kind": "other",
+    "name": "React state `asking`"
+   }
+  ],
+  "assumes": [
+   "Compares the draft as text with `init`."
+  ]
+ },
+ "ResumeGuideWindow.k": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "keydown on the editor's document (capture)",
+    "note": "while the window is open"
+   }
+  ],
+  "calls": [
+   "ResumeGuideWindow.askClose"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "React state `asking`"
+   }
+  ]
+ },
+ "ResumeGuideWindow.setSteps": {
+  "calls": [
+   "ResumeGuideWindow.bumpEdit",
+   "ResumeGuideWindow.redraw"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the window's draft `D`",
+    "note": "`steps`"
+   },
+   {
+    "kind": "other",
+    "name": "React state `si`"
+   }
+  ]
+ },
+ "ResumeGuideWindow.moveStep": {
+  "calls": [
+   "ResumeGuideWindow.setSteps"
+  ]
+ },
+ "ResumeGuideWindow.setSecs": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeSections",
+   "ResumeGuideWindow.stepSet",
+   "ResumeGuideWindow.bumpEdit",
+   "ResumeGuideWindow.redraw"
+  ]
+ },
+ "ResumeGuideWindow.soft": {
+  "calls": [
+   "ResumeGuideWindow.redraw"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "ref `softT`, the waiting timer"
+   }
+  ],
+  "assumes": [
+   "Waits 250 ms."
+  ]
+ },
+ "ResumeGuideWindow.exEdit": {
+  "calls": [
+   "ResumeGuideWindow.exGet",
+   "ResumeGuideWindow.exSet",
+   "ResumeGuideWindow.bumpEdit",
+   "ResumeGuideWindow.redraw",
+   "ResumeGuideWindow.soft"
+  ]
+ },
+ "ResumeGuideWindow.tEdit": {
+  "calls": [
+   "ResumeGuideWindow.tSet",
+   "ResumeGuideWindow.bumpEdit",
+   "ResumeGuideWindow.soft"
+  ]
+ },
+ "ResumeGuideWindow.sectionTab": {
+  "calls": [
+   "ResumeGuideWindow.exGet",
+   "ResumeGuideWindow.tGet",
+   "ResumeGuideWindow.tEdit",
+   "ResumeGuideWindow.exEdit",
+   "ResumeGuideWindow.sectionTab.lay",
+   "ResumeGuideWindow.sectionTab.getF",
+   "ResumeGuideWindow.sectionTab.setF",
+   "ResumeGuideWindow.sectionTab.mv",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeLayout",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeSections",
+   "clone",
+   "RichText"
+  ]
+ },
+ "ResumeGuideWindow.sectionTab.lay": {
+  "calls": [
+   "ResumeGuideWindow.bumpEdit"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the window's draft `D`",
+    "note": "`l`, this example's layout"
+   }
+  ]
+ },
+ "ResumeGuideWindow.sectionTab.getF": {
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "ResumeGuideWindow.sectionTab.setF": {
+  "calls": [
+   "ResumeGuideWindow.exEdit"
+  ]
+ },
+ "ResumeGuideWindow.sectionTab.mv": {
+  "calls": [
+   "ResumeGuideWindow.exEdit"
+  ]
+ },
+ "ResumeGuideWindow.progLabel": {
+  "calls": [
+   "strip"
+  ]
+ },
+ "StepEdit": {
+  "triggers": [
+   {
+    "kind": "block",
+    "name": "ci/guide-step",
+    "note": "its `edit`; React runs it again on every change"
+   }
+  ],
+  "calls": [
+   "lib",
+   "strip",
+   "clone",
+   "useKey",
+   "useLive",
+   "StepEdit.onEdit",
+   "StepEdit.pref",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.processSteps",
+   "careers-industry/assets/js/field-editor.js#editor"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "core/block-editor store",
+    "note": "the blocks beside this one, to number it"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "block attribute `step`",
+    "note": "from the side panel's fields"
+   },
+   {
+    "kind": "dom",
+    "name": "the step's box and its side-panel box"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "ci-rg-open",
+    "note": "a CustomEvent on window from **Edit this step**, with the section block and the step's number"
+   }
+  ],
+  "assumes": [
+   "Process-steps blocks count as the theme default Product Design process steps for every design type. The side panel is not rebuilt while the focus is in it (see the code notes).",
+   "It returns early for a process-steps block before calling the rest of its React hooks, which is safe only while a block's `process` flag never changes."
+  ]
+ },
+ "StepEdit.onEdit": {
+  "calls": [
+   "setIn"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "block attribute `step`"
+   },
+   {
+    "kind": "other",
+    "name": "refs `stepNow` and `self`"
+   }
+  ]
+ },
+ "StepEdit.pref": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "React state `pbox`"
+   }
+  ]
+ },
+ "done": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout 30 s after the snapshot iframe is made"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the snapshot iframe",
+    "note": "removed"
+   },
+   {
+    "kind": "global",
+    "name": "snapFrame",
+    "note": "cleared when it is this iframe"
+   }
+  ],
+  "assumes": [
+   "Safe to run twice."
+  ]
+ },
+ "onMsg": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "message on window",
+    "note": "while a snapshot is being taken"
+   }
+  ],
+  "calls": [
+   "done"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the message",
+    "note": "its origin and `data.ciSnapshot`"
+   }
+  ]
+ },
+ "isActive": {
+  "assumes": [
+   "PURE. A whole section: same `s` and no `c`."
+  ]
+ },
+ "isActive~2": {
+  "assumes": [
+   "PURE. A feature: same `s` and `c` set."
+  ]
+ }
+}

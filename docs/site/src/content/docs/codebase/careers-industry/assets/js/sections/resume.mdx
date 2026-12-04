@@ -1,0 +1,44 @@
+---
+title: resume.js
+description: The Resume page's three sections, drawn in the browser. The page heading, the resume guide that guides.js draws, and where to get feedback.
+source: careers-industry/assets/js/sections/resume.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this file is for
+
+The Resume page helps a student write a design resume, section by section, and bring it in for feedback. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its three sections: the page heading, the resume guide ("Section by section"), and "Get feedback".
+
+The guide itself, with its example resume that fills in as the student scrolls, is drawn by the theme's `assets/js/guides.js`. This file draws the frame around it. Most of the wording is a default that staff can change, and the section shows their version instead.
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks them from the list `CI_SECTION_FILES`, where `resume` is this file and the Resume page. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before `site.js`, with `guides.js` (`ci_needs_guides` says the Resume page needs it).
+- The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
+- `A.G` is what [`guides.js`](/codebase/careers-industry/assets/js/guides/) hands to `site.js`. Its [`rgSection`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgSection) draws the resume guide, and `site.js` brings it to life afterwards (`G.renderRG`, when the page has `#rg`).
+- On the server, `inc/sections.php` reads each section block of the page for `site.js`. A `resume.guide` block can carry its own resume layout (its `l` setting), which `sections.php` cleans with `ci_clean_rlayout` and passes on, with the guide's steps (its `ci/guide-step` blocks).
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it is a section file with a function of its own to walk through. [`portfolio.js`](/codebase/careers-industry/assets/js/sections/portfolio/) has the same shape for the portfolio guide.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps five helpers from `A` under short names (`SECTION`, `SN`, `T`, `pageHead` and `split`). `T` gives a piece of wording, staff's version when they changed it and the default otherwise. `split` lays out a section with its number and heading pinned beside its body, and `SN()` gives the number, like `5.1`.
+
+Then it registers three sections with `SECTION`. Each drawing function inside is anonymous, so none has a name of its own to explain here:
+
+- **`resume.head`, Page heading.** Number `05`, "For students", the title "Resume", and the intro.
+- **`resume.guide`, Resume guide.** It draws its own frame rather than using `split`: a heading part (`rg-head`) with the number, "Section by section" and a short intro, then whatever `A.G.rgSection()` hands back. When `guides.js` isn't loaded, `A.G` has no `rgSection` and the guide is left out, so the section is only its heading.
+
+  This section is given a `core` version, the one drawn when staff place the guide as a feature on a page built from <Term k="block">blocks</Term> (Resume guide, in `inc/convert-features.php`). It draws the full section, then takes out the heading part with a <Term k="regular-expression">regular expression</Term>, and adds the class `ci-core-guide`. The feature's heading and intro are ordinary blocks around it.
+- **`resume.feedback`, Get feedback.** The number, "Get feedback", and a box with the next Portfolio Review Night and a Book a review button to the Career advising page (`#advising`). Under it, a link to the portfolio guide (`#portfolio`). The box's date, place and time are words in the default wording, not read from an [Event](/domain-words/#event).
+
+## If you changed this
+
+The Resume page would show your change, for any wording staff haven't changed. Changing the `rg-head` frame in `resume.guide` means checking the regular expression in its `core` version still finds the heading part, or the feature would keep the section's own heading under the blocks' one. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date.
+
+## Functions
+
+This file has no named functions: each section's drawing function is anonymous, and is explained in the list above.

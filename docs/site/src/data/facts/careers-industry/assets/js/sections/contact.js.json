@@ -1,0 +1,160 @@
+{
+ "inquiry": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the contact.form section",
+    "note": "in full, and in its `core` (feature) version, which keeps only the copy box and the form"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/23-meetings.spec.js",
+    "note": "a student and a faculty member get the note instead of the form `#inq`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/03-forms.spec.js",
+    "note": "an inquiry reaches Industry Relations"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.canInquire",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "careers-industry/assets/js/site.js#window.CI_SITE.SN",
+   "careers-industry/assets/js/site.js#window.CI_SITE.tsBox"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person: their kind, and the name, organization and email that fill the form"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ACCT.account",
+    "note": "the account page: faculty's Your account button, and the thank-you's See it in your account link"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.S.sent",
+    "note": "set by `site.js` once an inquiry is sent: `first`, `interest`, `email`"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.S.interest",
+    "note": "the interest chosen; `Recruiting` at first"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.INTERESTS",
+    "note": "the interest buttons, from `CI.site.interests` or a built-in list"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.HINTS",
+    "note": "the hint shown beside Message for the chosen interest"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.SITE.email",
+    "note": "the office's public email, shown with a Copy button when set"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.FOLLOWUP",
+    "note": "how soon Industry Relations follows up, in the thank-you"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the inquiry area",
+    "note": "returned HTML, one of four: faculty's note with a link to their account; students' note with a Book career advising link; the thank-you after sending; or the Write to us heading with the form `#inq`"
+   }
+  ],
+  "assumes": [
+   "`site.js` sends the form: its `submit` listener on `#inq` checks the name and email, posts to the `inquiry` route and sets `S.sent`, then draws the page again.",
+   "The server checks again who may send an inquiry; this function only decides what to show."
+  ]
+ },
+ "meetBody": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the contact.meeting section",
+    "note": "in full and in its `core` (feature) version"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/23-meetings.spec.js",
+    "note": "an employer partner and an alum book a meeting from the booker; a student and a faculty member get no `#bk-times`"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.canMeeting",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "careers-industry/assets/js/site.js#window.CI_SITE.signinHref"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_SITE.ADV_DONE",
+    "note": "the request just sent, if any; its `type` is `meeting` for a meeting"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person's name, email and organization fill the form"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ACCT.visible",
+    "note": "whether sign-in is offered to the public yet"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the meeting booker",
+    "note": "returned: the string `done` after a meeting request; the booker's HTML (`#bk-times` with `data-type=\"meeting\"` and the form `#bk-form`); a sign-in box; or `''`"
+   }
+  ],
+  "assumes": [
+   "`site.js` fills `#bk-times`, `#bk-topics` and `#bk-formats` (`renderAdv`) and sends `#bk-form`; this function only writes the empty places."
+  ]
+ },
+ "meetDone": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the contact.meeting section",
+    "note": "when `meetBody` answers `done`, in full and in its `core` version"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_SITE.ADV_DONE",
+    "note": "`when` (the time asked for) and `first` (the first name)"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ACCT.account",
+    "note": "the account page, for See it in your account"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.wrap.done#meeting",
+    "note": "returned HTML: Request sent, the time held, that it is not confirmed yet, and a link to the account's `#advising` tab"
+   }
+  ]
+ }
+}

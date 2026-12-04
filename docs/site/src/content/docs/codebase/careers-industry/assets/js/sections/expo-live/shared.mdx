@@ -25,7 +25,7 @@ This is the first part of [`expo-live.js`](/codebase/careers-industry/assets/js/
 ## Where it fits
 
 - Every other part of the file calls these helpers. The features' own functions are on the pages listed in [About expo-live.js](/codebase/careers-industry/assets/js/sections/expo-live/#the-parts-of-this-file).
-- [`rest`](#fn-rest) uses `A.restUrl`, which `site.js` makes with `ciRestUrl`, to join a path like `expo/me` to the REST base, `CI.rest`. With pretty addresses that is `/wp-json/ci/v1/`.
+- [`rest`](#fn-rest) uses `A.restUrl`, which [`site.js`](/codebase/careers-industry/assets/js/site/) makes with `ciRestUrl`, to join a path like `expo/me` to the REST base, `CI.rest`. With pretty addresses that is `/wp-json/ci/v1/`.
 - `site.js`'s own `expoMe`, used by `ciShow` to decide which "Show to" groups to show, calls [`A.expoMe`](#fn-A-expoMe) when this file is on the page, so the page asks `GET /expo/me` once, not twice.
 
 ## Before reading this
@@ -388,7 +388,7 @@ The state these functions share is kept in `X`, an <Term k="object">object</Term
   <Step lines="8">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every feature talks to the server through it. Dropping `no-store` could show one person's answer to another on a shared computer. `dev/checks.php` checks that it joins its path with `A.restUrl` (Q31), so a REST base that already holds a `?` still works.
+**If you changed this.** Every feature talks to the server through it. Dropping `no-store` could show one person's answer to another on a shared computer. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that it joins its path with `A.restUrl` (Q31), so a REST base that already holds a `?` still works.
 
 **Related.** Uses `restUrl` from `site.js`. Called by [`A.expoMe`](#fn-A-expoMe), [`loadMe`](#fn-loadMe), [`refresh`](#fn-refresh), every `load…` function in the file, [`reMe`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-reMe), [`sendSurvey`](/codebase/careers-industry/assets/js/sections/expo-live/expo-survey/#fn-sendSurvey), [`sendPitch`](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/#fn-sendPitch) and the listeners.
 </Function>

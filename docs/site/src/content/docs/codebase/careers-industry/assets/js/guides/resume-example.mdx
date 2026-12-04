@@ -1,0 +1,408 @@
+---
+title: The example resume
+description: The second part of guides.js. Filling in a guide step's wording, the example resume's saved layout, the numbered pins a step puts on it, and drawing the resume itself.
+source: careers-industry/assets/js/guides.js
+sidebar:
+  label: The example resume
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the second part of [`guides.js`](/codebase/careers-industry/assets/js/guides/). It holds what the resume guide needs before it can show anything: the example resume, and the pieces that change it.
+
+- [`tpl`](#fn-window-CI_GUIDES-tpl) fills in a step's wording: `{label}` becomes the program's name, `[pdf: …]` shows only for a PDF portfolio, and so on. Both guides use it. [`contactEmail`](#fn-window-CI_GUIDES-contactEmail) is what `{contactEmail}` becomes.
+- [`rgP`](#fn-window-CI_GUIDES-rgP) picks the example for the program the reader chose: Industrial Design or Graphic Design. The examples themselves are `RGP` in `site.js`.
+- [`rsLayout`](#fn-window-CI_GUIDES-rsLayout) reads the example's saved layout: the order of its sections, which are hidden, one column or two, the spacing and the type size. Staff set it on the Resume guide <Term k="block">block</Term>.
+- [`rgPins`](#fn-window-CI_GUIDES-rgPins) puts a step's numbered pins on the resume, and [`rgPinClear`](#fn-window-CI_GUIDES-rgPinClear) takes them off.
+- [`rgDoc`](#fn-window-CI_GUIDES-rgDoc) draws the resume as <Term k="html">HTML</Term>.
+
+Between them sit four lists, kept as <Term k="variable">variables</Term> rather than functions:
+
+- `RS_KEYS`, the resume's sections in their usual order: `header`, `experience`, `projects`, `publications`, `research`, `awards`, `involvement`, `skills`, `education`.
+- `RS_NAMES`, each section's name for people, like "Publications or exhibitions".
+- `RS_PARTS`, the parts of each section a step can pin, by code and name: `role` is "Job title", `gpa` is "GPA".
+- `RS_SP` and `RS_TY`, the three spacings and the three type sizes.
+
+## Where it fits
+
+- The resume guide's own functions, on [The resume guide's steps](/codebase/careers-industry/assets/js/guides/resume-steps/), call these to draw and redraw the example.
+- The portfolio guide's steps use [`tpl`](#fn-window-CI_GUIDES-tpl) too, in [`pgStepHtml`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgStepHtml).
+- In the <Term k="block-editor">block editor</Term>, [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi) in `site.js` hands `editor.js` the lists, `rsLayout`, `rgPins`, `rgPinClear` and `rgDoc`, so the Resume guide block can show and change the same example.
+
+## Before reading this
+
+Read [About guides.js](/codebase/careers-industry/assets/js/guides/) first. [Site text](/codebase/careers-industry/assets/js/site/site-text/) explains `T` and `TR`, which look up wording staff can edit.
+
+## Functions
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.contactEmail" hash="96be6546a2">
+<Summary>The careers office's email address as a link, or a link to the contact part of the page when the site has no usable address.</Summary>
+
+**When it runs.** When [`tpl`](#fn-window-CI_GUIDES-tpl) meets `{contactEmail}` in a step's wording. The last step of both guides says "email `{contactEmail}` to set up a meeting".
+
+**What goes in / what comes out.** Nothing goes in. It reads `CI.site.email`, the public address the page carries. It hands back an HTML link: `mailto:` and the address, or `#contact` with the words "Industry Relations", which staff can change.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.contactEmail">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">`e` is the address, when the page has one.</Step>
+  <Step lines="3">A <Term k="regular-expression">regular expression</Term> checks it has one `@` with no spaces, `<`, `>` or double quote marks. If so, the link opens an email to it, with the address <Term k="escape">escaped</Term> by `esc`. If not, the link goes to `#contact`, with wording looked up by `T`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The last step of both guides would say something else. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that every `CI.site` value this file reads is one the Resume and Portfolio pages are given.
+
+**Related.** Called by [`tpl`](#fn-window-CI_GUIDES-tpl). Uses `esc` and `T` from `site.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.tpl" hash="98067c0a15">
+<Summary>Fills in a guide step's wording: shows or hides the bracketed parts that depend on the example, and puts in the example's own words for each `{name}`.</Summary>
+
+**When it runs.** Each time a step is drawn: for every paragraph and every pin label, in [`rgStepHtml`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgStepHtml) and [`pgStepHtml`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgStepHtml).
+
+**What goes in / what comes out.** `t`, the wording; `P`, the example (a resume or a portfolio); and `F`, the portfolio's format, `'pdf'` or `'web'` (missing for the resume). It hands back the wording, filled in. In the block editor it hands back the wording unchanged, so staff can edit the `{…}` and `[…]` parts as written.
+
+The parts it understands:
+
+- `[pdf: …]` and `[web: …]`: shown only for that portfolio format. With no format, as on the resume, `web` counts as true.
+- `[degrees: …]`: shown when `P.edu` is longer than one item. An example portfolio's `edu` is one piece of text, not a list, so there it counts characters and is true for any education line longer than one character.
+- `[exhibitions: …]`: shown when the example's publications heading is "Exhibitions".
+- `{arrow}`: an arrow. `{contactEmail}`: [`contactEmail`](#fn-window-CI_GUIDES-contactEmail). Any other `{name}`: the example's value of that name, when it is text or a number, like `{label}` or `{courseTip}`. A name the example doesn't have stays as written.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.tpl">
+  <Step lines="1">The function's name and the three things it is given.</Step>
+  <Step lines="2">In the editor (`EDIT`), the wording comes back as written. `t == null ? '' : t` turns a missing wording into empty text.</Step>
+  <Step lines="3">`c` holds whether each bracketed condition is true for this example and format.</Step>
+  <Step lines="4-6">The regular expression finds each `[name: text]`, with the character before it as `pre`. When the condition is false, only `pre` is kept. When it is true, the text follows `pre`. A space goes between them when `pre` is not a space, `>` or `(`, and the text doesn't start with a space, a tag or punctuation.</Step>
+  <Step lines="7-8">A second pass replaces each `{name}`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every step of both guides goes through it. A new `[name: …]` condition would need a line in `c` and the name added to the regular expression. Wording saved by staff that uses a name this doesn't know shows the braces to visitors.
+
+**Related.** Calls [`contactEmail`](#fn-window-CI_GUIDES-contactEmail). Called by [`rgStepHtml`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgStepHtml) and [`pgStepHtml`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgStepHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgP" hash="58ae9cb7b6">
+<Summary>The example resume for the program the reader chose, or the Industrial Design one.</Summary>
+
+**When it runs.** Whenever the resume guide needs its example: drawing, redrawing, switching program, and changing the example bullet.
+
+**What goes in / what comes out.** Nothing goes in. It reads `S.rgProg`, the program chosen (kept in the browser's storage as `ci-rg-prog`). It hands back that example from `RGP`, or `RGP.id` when the choice is missing or unknown.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgP">
+  <Step lines="1">`RGP[S.rgProg] || RGP.id` takes the chosen example, or Industrial Design.</Step>
+</Walkthrough>
+
+**If you changed this.** A visitor whose stored choice no longer matches a program would see a different example, or none.
+
+**Related.** Called by [`exHtml`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-exHtml), [`rgSection`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgSection), [`rgApply`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgApply), [`rgSetProg`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgSetProg) and [`rgBullet`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgBullet). `site.js` calls it too, through the [`rgP` getter](/codebase/careers-industry/assets/js/guides/what-it-hands-back/#fn-window-CI_GUIDES-rgP~2), when the reader picks another example bullet.
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rsKey" hash="091e03cde5">
+<Summary>Finds which program an example resume belongs to: `id`, `gd`, or `id` when it isn't one of them.</Summary>
+
+**When it runs.** When [`rgDoc`](#fn-window-CI_GUIDES-rgDoc) draws a resume and needs that program's saved layout.
+
+**What goes in / what comes out.** `P`, an example resume. It hands back its key in `RGP`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rsKey">
+  <Step lines="1">A <Term k="loop">loop</Term> over the keys of `RGP`. `===` on two objects is true only when they are the very same object, not two that look alike. The first match is handed back. With none, `'id'`.</Step>
+</Walkthrough>
+
+**If you changed this.** A resume would be drawn with another program's layout.
+
+**Related.** Called by [`rgDoc`](#fn-window-CI_GUIDES-rgDoc). The result goes to [`rsLayout`](#fn-window-CI_GUIDES-rsLayout).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rsAll" hash="5b9906f7c8">
+<Summary>Every program's saved resume layout: the editor's copy while staff are editing, or the one saved on the page's Resume guide block.</Summary>
+
+**When it runs.** Inside [`rsLayout`](#fn-window-CI_GUIDES-rsLayout).
+
+**What goes in / what comes out.** Nothing goes in. It hands back an object with a layout for each program key, or an empty object when nothing is saved.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rsAll">
+  <Step lines="1">`CI.resumeLayout` is set only in the editor, with the layouts as staff are changing them. Otherwise it finds the first block in `BLOCKS` (the page's section blocks) whose section is `resume.guide`, and takes its `l`.</Step>
+</Walkthrough>
+
+**If you changed this.** The example would stop following the layout saved on the block.
+
+**Related.** Called by [`rsLayout`](#fn-window-CI_GUIDES-rsLayout). In the editor, `editorApi.resumeLayout` in `site.js` sets `CI.resumeLayout` for one call and puts it back.
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rsLayout" hash="58eafa139e">
+<Summary>One program's resume layout, cleaned: every section in a known order, which are hidden, which go in the side column, how many columns, the spacing and the type size.</Summary>
+
+**When it runs.** When [`rgDoc`](#fn-window-CI_GUIDES-rgDoc) draws a resume. In the editor, through `editorApi.resumeLayout` in `site.js`, which the Resume guide block's layout controls call.
+
+**What goes in / what comes out.** `k`, a program key. It hands back `{ order, hidden, side, cols, spacing, scale }`. `order` always starts with `header` and holds every other section once. `cols` is 1 or 2. `spacing` is `compact`, `standard` or `roomy`, and `scale` is `small`, `standard` or `large`; anything else becomes `standard`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rsLayout">
+  <Step lines="1">The function's name and the program key.</Step>
+  <Step lines="2">`L` is the saved layout, or an empty object. Two helpers: [`known`](#fn-window-CI_GUIDES-rsLayout-known) and [`uniq`](#fn-window-CI_GUIDES-rsLayout-uniq).</Step>
+  <Step lines="3">The saved order, keeping only known sections, each once. Anything that isn't an <Term k="array">array</Term> counts as empty.</Step>
+  <Step lines="4">Every section the saved order left out is added at the end, in the usual order.</Step>
+  <Step lines="5-6">Hands back the layout: `header` first, then the order; hidden and side sections cleaned the same way; two columns only when `cols` is exactly 2; spacing and type size only when they are in `RS_SP` and `RS_TY`.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every saved layout would be read differently, on the site and in the editor's controls. Because it fills in every missing section, a section added to `RS_KEYS` later still shows on resumes whose layout was saved before.
+
+**Related.** Calls [`rsAll`](#fn-window-CI_GUIDES-rsAll). Called by [`rgDoc`](#fn-window-CI_GUIDES-rgDoc). The result goes to [`rsClass`](#fn-window-CI_GUIDES-rsClass).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rsLayout.known" hash="c8b214eb38">
+<Summary>Says whether a name is one of the resume's sections other than the header.</Summary>
+
+**When it runs.** Inside [`rsLayout`](#fn-window-CI_GUIDES-rsLayout), to clean the saved order, hidden and side lists.
+
+**What goes in / what comes out.** A name. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rsLayout.known">
+  <Step lines="1">`RS_KEYS.indexOf(x) > 0` is true for every section after the first. The header, at position 0, can't be moved, hidden or put in the side column.</Step>
+</Walkthrough>
+
+**If you changed this.** Allowing position 0 would let a saved layout hide or move the header.
+
+**Related.** Part of [`rsLayout`](#fn-window-CI_GUIDES-rsLayout).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rsLayout.uniq" hash="c8b214eb38">
+<Summary>Keeps each item of a list once, in its first place.</Summary>
+
+**When it runs.** Inside [`rsLayout`](#fn-window-CI_GUIDES-rsLayout).
+
+**What goes in / what comes out.** An array. It hands back a new array without repeats.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rsLayout.uniq">
+  <Step lines="1">An item is kept when its first place in the array is the place being looked at.</Step>
+</Walkthrough>
+
+**If you changed this.** A section saved twice would be drawn twice.
+
+**Related.** Part of [`rsLayout`](#fn-window-CI_GUIDES-rsLayout).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rsClass" hash="45dceb812a">
+<Summary>The <Term k="class">classes</Term> for the resume's outer box, which set its spacing, type size and columns in the style sheet.</Summary>
+
+**When it runs.** When [`rgDoc`](#fn-window-CI_GUIDES-rgDoc) wraps the resume.
+
+**What goes in / what comes out.** A layout from [`rsLayout`](#fn-window-CI_GUIDES-rsLayout). It hands back text like `rl rl-sp-standard rl-ty-large rl-c2`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rsClass">
+  <Step lines="1">Spacing and type size become classes. `rl-c2`, the two-column look, is added only when there are two columns and at least one side section is not hidden, so an empty side column is never drawn.</Step>
+</Walkthrough>
+
+**If you changed this.** The resume's look would change wherever the theme's style sheet styles these classes.
+
+**Related.** Called by [`rgDoc`](#fn-window-CI_GUIDES-rgDoc).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgPinClear" hash="c466394add">
+<Summary>Takes every pin, highlight and marker that [`rgPins`](#fn-window-CI_GUIDES-rgPins) added off the example resume.</Summary>
+
+**When it runs.** In [`rgApply`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgApply), before each step's pins go on. `editorApi` in `site.js` hands it to the editor too.
+
+**What goes in / what comes out.** `page`, the resume's element. Nothing comes out: it changes the page.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgPinClear">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Removes every numbered pin.</Step>
+  <Step lines="3">Each `.rd-tx` wrapper, put around a phrase by [`rgFind`](#fn-window-CI_GUIDES-rgFind), is taken apart: its text moves back out and the wrapper goes. `normalize()` joins the pieces of text back into one.</Step>
+  <Step lines="4">Removes the `data-ai` attributes that tied elements to pins.</Step>
+  <Step lines="5-6">Removes the `mk` (marked) and `hl` (highlighted) classes.</Step>
+</Walkthrough>
+
+**If you changed this.** A step's pins would stay when the reader moves on, and pins would pile up.
+
+**Related.** Undoes [`rgPins`](#fn-window-CI_GUIDES-rgPins). Called by [`rgApply`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgApply).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgFind" hash="45e55f025f">
+<Summary>Finds a phrase inside one section of the resume and wraps it in its own element, so a pin can point at it.</Summary>
+
+**When it runs.** In [`rgPins`](#fn-window-CI_GUIDES-rgPins), for a pin written as `~section:phrase`, like `~experience:Fathom Product Studio`.
+
+**What goes in / what comes out.** `sec`, the section's element, and `words`, the phrase. It hands back the element that holds the phrase, or `null` when it isn't there.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgFind">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">A tree walker visits every piece of text in the section in turn (the `4` means "text only").</Step>
+  <Step lines="3-4">For each piece, skipping the text of a pin.</Step>
+  <Step lines="5">Where the phrase starts in this piece, or on to the next.</Step>
+  <Step lines="6-8">`splitText` cuts the text into before, the phrase, and after. A new `<span class="rd-tx">` goes in the phrase's place and the phrase moves inside it. That span is handed back.</Step>
+  <Step lines="9-12">When no single piece holds the phrase (it runs across bold and plain text, say), every element of the section that isn't a pin is checked. The last whose text contains the phrase is kept, usually the smallest one.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Pins on phrases would point somewhere else. Because it changes the page, [`rgPinClear`](#fn-window-CI_GUIDES-rgPinClear) has to unwrap what it added.
+
+**Related.** Called by [`rgPins`](#fn-window-CI_GUIDES-rgPins).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgPins" hash="aa93af4b57">
+<Summary>Puts a step's numbered pins on the example resume, and hands back, for each pin, the elements it marks.</Summary>
+
+**When it runs.** In [`rgApply`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgApply), each time the reader reaches a step. In the editor, `editor.js` calls it through `editorApi` to show a step's pins on the Resume guide block's preview.
+
+**What goes in / what comes out.** `page`, the resume's element; `ann`, the step's pins, each `[code, label]`; and `anim`, whether pins appear one after another. It hands back an array with one entry per pin: the elements that pin marks, empty when it found nothing.
+
+A pin's code takes one of three forms:
+
+- A part's code, like `role` or `gpa`: every element with that `data-k` in the lit sections.
+- `@section:x:y`: a pin floating at a point in a section, as percentages of its width and height.
+- `~section:phrase`: a phrase in a section, found by [`rgFind`](#fn-window-CI_GUIDES-rgFind).
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgPins">
+  <Step lines="1">The function's name and what it is given.</Step>
+  <Step lines="2">`d` is the document the page is in (the editor draws in a frame of its own), and `out` will hold the results.</Step>
+  <Step lines="3-4">For each pin, numbered `k` from 0: its code as text, the elements it marks, and spare variables.</Step>
+  <Step lines="5">[`pin`](#fn-window-CI_GUIDES-rgPins-pin) makes the numbered circle.</Step>
+  <Step lines="6">[`mark`](#fn-window-CI_GUIDES-rgPins-mark) marks an element and gives it a circle.</Step>
+  <Step lines="7-9">A point: finds the lit section with that name, adds a floating pin, and places it, keeping both numbers between 0 and 100.</Step>
+  <Step lines="10-12">A phrase: finds the lit section and the phrase in it, and marks it.</Step>
+  <Step lines="13">A part's code (letters, digits, `_` and `-` only): marks every element with that `data-k` in the lit sections. A code in any other form marks nothing.</Step>
+  <Step lines="14-15">This pin's elements are added to `out`.</Step>
+  <Step lines="16-17">Hands back `out`.</Step>
+</Walkthrough>
+
+**If you changed this.** Pins would land elsewhere on the site and in the editor. It looks only in sections with the class `on`, so it must run after a step's sections are lit.
+
+**Related.** Calls [`rgFind`](#fn-window-CI_GUIDES-rgFind). Called by [`rgApply`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgApply). [`rgPinClear`](#fn-window-CI_GUIDES-rgPinClear) undoes it. The portfolio guide puts its pins on in [`pgApply`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgApply) instead.
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgPins.pin" hash="b8bc8316ea">
+<Summary>Makes one numbered pin and puts it in an element.</Summary>
+
+**When it runs.** Inside [`rgPins`](#fn-window-CI_GUIDES-rgPins), for a floating pin and through [`mark`](#fn-window-CI_GUIDES-rgPins-mark).
+
+**What goes in / what comes out.** `host`, the element it goes in, and `extra`, more classes (only floating pins have them). It hands back the new pin.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgPins.pin">
+  <Step lines="1">A `<span class="pin">` with the pin's number in `data-ai`, and `contenteditable="false"` so it can't be typed into in the editor. With `anim`, each pin's animation starts 70 milliseconds after the one before. Its text is the number counted from 1. A marking pin goes first in its element; a floating one goes last.</Step>
+</Walkthrough>
+
+**If you changed this.** Every pin on the resume would look or behave differently.
+
+**Related.** Part of [`rgPins`](#fn-window-CI_GUIDES-rgPins).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgPins.mark" hash="d9ab32e171">
+<Summary>Marks one element as pointed at by the current pin, and gives it the pin.</Summary>
+
+**When it runs.** Inside [`rgPins`](#fn-window-CI_GUIDES-rgPins), for each element a part's code or a phrase finds.
+
+**What goes in / what comes out.** The element. Nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgPins.mark">
+  <Step lines="1">Adds the class `mk`, adds the pin's number to the element's `data-ai` list (one element can be marked by several pins), records it in `els`, and adds a [`pin`](#fn-window-CI_GUIDES-rgPins-pin).</Step>
+</Walkthrough>
+
+**If you changed this.** Pointing at a pin's label lights up elements through `data-ai` ([`annHl`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-annHl)), so that would stop working.
+
+**Related.** Part of [`rgPins`](#fn-window-CI_GUIDES-rgPins).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgDoc" hash="f8986bdd20">
+<Summary>Draws an example resume as HTML: the header, then each section in the saved order, in one column or two.</Summary>
+
+**When it runs.** When the resume guide is drawn ([`rgSection`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgSection)) and when the reader switches program ([`rgSetProg`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgSetProg)). In the editor, through `editorApi.guideDoc` in `site.js`.
+
+**What goes in / what comes out.** `P`, an example resume: `jobs`, `projs`, `pubs` with its heading `pubT`, `ress`, `awards`, `invs`, `skills`, `edu` and `cert`. Each list is an array, as [`rsNorm`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-rsNorm) in `site.js` makes sure. It hands back the resume's HTML.
+
+Its tags carry what other code needs. Each section is `.rd-sec` with its name in `data-sec`. The parts a step can pin carry `data-k`, mostly on the first entry of each section only (the GPA and courses lines carry theirs on every degree, and the second job's title is `other`). Each entry is wrapped in `.rd-it` with `data-it="jobs.0"`, and each bullet has `data-b="jobs.0.1"`, so the editor can add, move and remove them. The very first bullet of the first job gets `id="rd-b1"`, which the Quantify impact step rewrites.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgDoc">
+  <Step lines="1">The function's name and the example. The comment above it says why every section is a list: examples saved before version 1.11.3 had one project and two jobs.</Step>
+  <Step lines="2">[`it`](#fn-window-CI_GUIDES-rgDoc-it) wraps one entry.</Step>
+  <Step lines="3">[`bl`](#fn-window-CI_GUIDES-rgDoc-bl) draws a list of bullets.</Step>
+  <Step lines="4">[`mt`](#fn-window-CI_GUIDES-rgDoc-mt) adds space above later entries, and [`k0`](#fn-window-CI_GUIDES-rgDoc-k0) tags the first entry only.</Step>
+  <Step lines="5-6">`parts` will hold each section's HTML. The header: the name and the contact line (website, phone, email, LinkedIn), each from wording staff can edit, each with its `data-k`.</Step>
+  <Step lines="7-9">Experience. The first job's title is `role`; the second job's title is `other` (the non-design or freelance work the step talks about). The first job's bullets are `resp`, and its first bullet is `rd-b1`.</Step>
+  <Step lines="10-12">Projects: name, sponsor, date and bullets.</Step>
+  <Step lines="13">Publications, under the example's own heading (Publications or Exhibitions): one citation each.</Step>
+  <Step lines="14-16">Research: name, link and year, with bullets.</Step>
+  <Step lines="17">Awards: who gave it, the award and the year.</Step>
+  <Step lines="18-20">Involvement: role, organization, dates and bullets.</Step>
+  <Step lines="21">Skills: each category in bold, then its skills, all inside one `cats` box.</Step>
+  <Step lines="22-25">Education: university, degree and graduation date, then a GPA line and a courses line when the entry has them, and a certification after all entries when the example has one.</Step>
+  <Step lines="26">The layout for this example's program, from [`rsKey`](#fn-window-CI_GUIDES-rsKey) and [`rsLayout`](#fn-window-CI_GUIDES-rsLayout).</Step>
+  <Step lines="27">In the saved order, each section that isn't the header or hidden goes into `side` (with two columns, when it is a side section) or `main`.</Step>
+  <Step lines="28-29">Hands back the outer box with [`rsClass`](#fn-window-CI_GUIDES-rsClass)'s classes, the header, and either the two columns or the one.</Step>
+</Walkthrough>
+
+**If you changed this.** The resume on the Resume page and in the editor would change. Pins find parts by `data-k`, and the editor finds entries by `data-it` and `data-b`, so renaming one would break them. The end-to-end tests `01-public` and `13-features-in-blocks` check that the guide appears.
+
+**Related.** Calls [`it`](#fn-window-CI_GUIDES-rgDoc-it), [`bl`](#fn-window-CI_GUIDES-rgDoc-bl), [`mt`](#fn-window-CI_GUIDES-rgDoc-mt), [`k0`](#fn-window-CI_GUIDES-rgDoc-k0), [`rsKey`](#fn-window-CI_GUIDES-rsKey), [`rsLayout`](#fn-window-CI_GUIDES-rsLayout) and [`rsClass`](#fn-window-CI_GUIDES-rsClass).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgDoc.it" hash="7029db7ac6">
+<Summary>Wraps one entry of a resume section in a box that says which list it is in and where.</Summary>
+
+**When it runs.** Inside [`rgDoc`](#fn-window-CI_GUIDES-rgDoc), once for every job, project, publication, research item, award, involvement, skill category and degree.
+
+**What goes in / what comes out.** `list` (like `jobs`), `n`, its position, and `html`, the entry. It hands back `<div class="rd-it" data-it="jobs.0">…</div>`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgDoc.it">
+  <Step lines="1">Builds the wrapper.</Step>
+</Walkthrough>
+
+**If you changed this.** The editor finds entries by `data-it` to add, move and remove them.
+
+**Related.** Part of [`rgDoc`](#fn-window-CI_GUIDES-rgDoc).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgDoc.bl" hash="aa3a51db01">
+<Summary>Draws an entry's bullets as a list, each bullet tagged with where it is.</Summary>
+
+**When it runs.** Inside [`rgDoc`](#fn-window-CI_GUIDES-rgDoc), for jobs, projects, research and involvement.
+
+**What goes in / what comes out.** `arr`, the bullets; `k`, a `data-k` for the list, or empty; `list` and `n`, the entry's place; and `firstId`, whether the first bullet is the one the Quantify impact step rewrites. It hands back a `<ul>`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgDoc.bl">
+  <Step lines="1">Each bullet gets `data-b="list.n.m"`. With `firstId`, the first is `<li id="rd-b1">` with its text inside `<span class="b1t">`. A missing list counts as empty.</Step>
+</Walkthrough>
+
+**If you changed this.** [`rgBullet`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgBullet) finds `#rd-b1 .b1t` to swap the example bullet.
+
+**Related.** Part of [`rgDoc`](#fn-window-CI_GUIDES-rgDoc).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgDoc.mt" hash="39be5b18a2">
+<Summary>A little space above every entry after the first.</Summary>
+
+**When it runs.** Inside [`rgDoc`](#fn-window-CI_GUIDES-rgDoc), on each entry's first line.
+
+**What goes in / what comes out.** `n`, the entry's position. It hands back ` style="margin-top:6px"`, or nothing for the first entry.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgDoc.mt">
+  <Step lines="1">0 counts as false, so the first entry gets no extra space.</Step>
+</Walkthrough>
+
+**If you changed this.** Entries would sit closer together or further apart.
+
+**Related.** Part of [`rgDoc`](#fn-window-CI_GUIDES-rgDoc).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgDoc.k0" hash="39be5b18a2">
+<Summary>Tags a part with its `data-k` code, on a section's first entry only.</Summary>
+
+**When it runs.** Inside [`rgDoc`](#fn-window-CI_GUIDES-rgDoc), on the parts a step can pin.
+
+**What goes in / what comes out.** `n`, the entry's position, and `k`, the code. It hands back ` data-k="…"` for the first entry, and nothing otherwise.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgDoc.k0">
+  <Step lines="1">Shares the line with `mt`. Only position 0 gets the tag, so a step's pin marks one company, not all of them.</Step>
+</Walkthrough>
+
+**If you changed this.** Pins would land on every entry of a section.
+
+**Related.** Part of [`rgDoc`](#fn-window-CI_GUIDES-rgDoc).
+</Function>

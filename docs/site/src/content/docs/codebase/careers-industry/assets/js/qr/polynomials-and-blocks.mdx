@@ -1,0 +1,221 @@
+---
+title: Polynomials and blocks
+description: The second part of qr.js. The Reed-Solomon arithmetic that makes a QR code's error correction bytes, and the table of how each size of code splits its bytes into blocks.
+source: careers-industry/assets/js/qr.js
+sidebar:
+  label: Polynomials and blocks
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the second part of [`qr.js`](/codebase/careers-industry/assets/js/qr/), the <Term k="file">file</Term> that makes QR codes in the <Term k="browser">browser</Term>. It holds the two <Term k="module">modules</Term> behind error correction, the extra bytes that let a phone read a code with part of it hidden:
+
+- **`QRPolynomial`** does the sums. A polynomial is a list of numbers, each multiplying a power of x, like 3x² + 0x + 7, kept here as `[3, 0, 7]`. The error correction bytes are what is left over when the text's bytes, read as one long polynomial, are divided by a fixed one. `QRPolynomial` can multiply two polynomials and find that leftover.
+- **`QRRSBlock`** knows how much fits. For each of the 40 sizes and 4 levels, the QR standard says how many blocks the bytes are split into, how many bytes each block has in all, and how many of those are text. The rest are error correction.
+
+## Where it fits
+
+[`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData) asks `QRRSBlock` how the bytes split, and [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes) uses `QRPolynomial` to make each block's error correction bytes. [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) asks `QRRSBlock` too, to find the smallest size the text fits. The arithmetic of each sum comes from [`QRMath`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~5), on the first page.
+
+## Before reading this
+
+Read [About qr.js](/codebase/careers-industry/assets/js/qr/) first, and [The loader and the small modules](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/), which explains how each module is wrapped, what `QRMath` does, and the signs `^` (XOR) and `<<`. You don't need to follow the algebra: each entry says what a <Term k="function">function</Term> is for.
+
+## Functions
+
+<Function file="careers-industry/assets/js/qr.js" name="fn~7" hash="72b3e2e779">
+<Summary>The module `QRPolynomial`: a polynomial, kept as a list of numbers, and how to multiply and divide one.</Summary>
+
+**When it runs.** Once, when [`fn~9`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn~9) (`QRUtil`) asks [`R`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-R) for it while the file loads. [`fn~10`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn~10) asks for it too and gets the same one.
+
+**What goes in / what comes out.** `R` hands it `module`, `exports` and `require`. It sets `module.exports` to the <Term k="constructor-function">constructor</Term> [`QRPolynomial`](#fn-fn-QRPolynomial).
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn~7">
+  <Step lines="1">Puts the module in `M` under `QRPolynomial`.</Step>
+  <Step lines="2-3">Asks for [`QRMath`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~5), the arithmetic tables.</Step>
+  <Step lines="4-20">The constructor [`QRPolynomial`](#fn-fn-QRPolynomial), explained below.</Step>
+  <Step lines="21-65">The functions every polynomial shares: [`get`](#fn-fn-get~2), [`getLength`](#fn-fn-getLength~2), [`multiply`](#fn-fn-multiply) and [`mod`](#fn-fn-mod), explained below.</Step>
+  <Step lines="66-69">Shares the constructor, and closes the module.</Step>
+</Walkthrough>
+
+**If you changed this.** Every error correction byte comes from here. A mistake would make codes that look right but that phones refuse or misread.
+
+**Related.** Asks [`R`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-R) for [`fn~5`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~5). Used by [`getErrorCorrectPolynomial`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getErrorCorrectPolynomial) and [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.QRPolynomial" hash="e1b7544ca0">
+<Summary>Makes a polynomial from a list of numbers, dropping the 0s at its front and making room for more places at its end.</Summary>
+
+**When it runs.** With `new QRPolynomial(…)`: in [`multiply`](#fn-fn-multiply) and [`mod`](#fn-fn-mod) for each answer, in [`getErrorCorrectPolynomial`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getErrorCorrectPolynomial), and in [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes) for each block's bytes.
+
+**What goes in / what comes out.** `num`, the list of numbers, first number for the highest power. `shift`, how many places to add at the end, which multiplies the polynomial by x that many times. It hands back an object whose `num` is the new list.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.QRPolynomial">
+  <Step lines="1">The constructor's name and what it is given.</Step>
+  <Step lines="2-4">If `num` has no length, it isn't a list, so it stops with an <Term k="exception">exception</Term>. The message is the length and the shift, so it reads like `undefined/0`.</Step>
+  <Step lines="5-10">Counts the 0s at the front: a polynomial written `0x² + 3x + 7` is the same as `3x + 7`.</Step>
+  <Step lines="11-12">Makes a new list: the old one without those 0s, plus `shift` empty places.</Step>
+  <Step lines="13-16">Copies the numbers in. The added places stay empty (`undefined`), which the sums later treat as 0.</Step>
+</Walkthrough>
+
+**If you changed this.** Keeping the front 0s would hand [`mod`](#fn-fn-mod) a first number of 0, and [`glog`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-glog) stops with an exception for 0. The empty places matter too: [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes) uses them to make room for the error correction bytes.
+
+**Related.** Made by [`multiply`](#fn-fn-multiply), [`mod`](#fn-fn-mod), [`getErrorCorrectPolynomial`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getErrorCorrectPolynomial) and [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.get~2" hash="9a4bed2bd8">
+<Summary>Reads one number of the polynomial, by its place.</Summary>
+
+**When it runs.** In [`multiply`](#fn-fn-multiply) and [`mod`](#fn-fn-mod) for each number they use, and in [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes) to read the error correction bytes.
+
+**What goes in / what comes out.** The place, counting from 0. It hands back the number there.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.get~2">
+  <Step lines="1">The function's name and the place. The `~2` in its name on this site tells it apart from [`QRBitBuffer`'s `get`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-get), which has the same name.</Step>
+  <Step lines="2-3">Hands back `this.num[index]`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every sum reads through it, so any change would change every error correction byte.
+
+**Related.** Called by [`multiply`](#fn-fn-multiply), [`mod`](#fn-fn-mod) and [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.getLength~2" hash="8a4017674c">
+<Summary>Says how many numbers the polynomial has.</Summary>
+
+**When it runs.** In [`multiply`](#fn-fn-multiply) and [`mod`](#fn-fn-mod), and in [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the length of `this.num`.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.getLength~2">
+  <Step lines="1">The function's name. It shares the name `getLength` with [`QR8bitByte`'s](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-getLength).</Step>
+  <Step lines="2-3">Hands back the length.</Step>
+</Walkthrough>
+
+**If you changed this.** [`mod`](#fn-fn-mod) stops when the polynomial is shorter than the one it divides by, so a wrong length could stop it too soon or never.
+
+**Related.** Called by [`multiply`](#fn-fn-multiply), [`mod`](#fn-fn-mod) and [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.multiply" hash="d060566d54">
+<Summary>Multiplies this polynomial by another, in error correction's arithmetic, and hands back the answer as a new polynomial.</Summary>
+
+**When it runs.** Only in [`getErrorCorrectPolynomial`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getErrorCorrectPolynomial), which builds the fixed polynomial to divide by.
+
+**What goes in / what comes out.** The other polynomial, `e`. It hands back a new `QRPolynomial`. Neither of the two is changed.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.multiply">
+  <Step lines="1-2">The function's name and the other polynomial.</Step>
+  <Step lines="3-4">A list for the answer. Two polynomials of lengths 3 and 2 multiply to one of length 4.</Step>
+  <Step lines="5-9">Multiplies each number of this one by each number of the other, the way you multiply out brackets by hand. Each product is made by adding the two powers ([`glog`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-glog)) and looking up the answer ([`gexp`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-gexp)). Products that land on the same power are added together, which in this arithmetic is XOR (`^=`). An empty place starts as `undefined`, and XOR treats it as 0.</Step>
+  <Step lines="10-12">Hands back the answer as a new polynomial.</Step>
+</Walkthrough>
+
+**If you changed this.** The fixed polynomial would be wrong, and so would every error correction byte.
+
+**Related.** Calls [`glog`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-glog), [`gexp`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-gexp), [`get`](#fn-fn-get~2), [`getLength`](#fn-fn-getLength~2) and [`QRPolynomial`](#fn-fn-QRPolynomial). Called by [`getErrorCorrectPolynomial`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getErrorCorrectPolynomial).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.mod" hash="41a4d68a68">
+<Summary>Divides this polynomial by another and hands back what is left over. The leftover is a block's error correction bytes.</Summary>
+
+**When it runs.** In [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes), once for each block, and then by itself, again and again, until it is done.
+
+**What goes in / what comes out.** The polynomial to divide by, `e`. It hands back the leftover, as a `QRPolynomial` shorter than `e`.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.mod">
+  <Step lines="1-2">The function's name and the polynomial to divide by.</Step>
+  <Step lines="3-6">When this one is already shorter than `e`, it is the leftover, and it is handed back as it is.</Step>
+  <Step lines="7-8">`ratio` is what `e` must be multiplied by so that its first number matches this one's first number. In powers, that is a subtraction.</Step>
+  <Step lines="9-14">Copies this polynomial's numbers into a new list.</Step>
+  <Step lines="15-18">Takes away `e` times `ratio` from the front of the list. In this arithmetic taking away is XOR too. The first number becomes 0.</Step>
+  <Step lines="19-21">Makes a new polynomial from the list, which drops that 0 at the front, and calls `mod` on it again. This is <Term k="recursion">recursion</Term>: each call is shorter by at least one, so it ends when the first check is true.</Step>
+</Walkthrough>
+
+**If you changed this.** Every error correction byte would change. The recursion can go one call deeper for each text byte of a block. At level M, the one the site uses, no block has more than 51 text bytes, so there are never more than about 50 calls in a row: fine for a browser, which allows thousands.
+
+**Related.** Calls [`glog`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-glog), [`gexp`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-gexp), [`get`](#fn-fn-get~2), [`getLength`](#fn-fn-getLength~2), [`QRPolynomial`](#fn-fn-QRPolynomial) and itself. Called by [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn~8" hash="a49fd5646c">
+<Summary>The module `QRRSBlock`: the table of how each size and level of QR code splits its bytes into blocks, and the two functions that read it.</Summary>
+
+**When it runs.** Once, when [`fn~10`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn~10) asks [`R`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-R) for it while the file loads.
+
+**What goes in / what comes out.** It sets `module.exports` to the constructor [`QRRSBlock`](#fn-fn-QRRSBlock), with the table and the two functions kept on it.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn~8">
+  <Step lines="1">Puts the module in `M` under `QRRSBlock`.</Step>
+  <Step lines="2-3">Asks for [`QRErrorCorrectLevel`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~3), to pick the row for a level.</Step>
+  <Step lines="4-8">The constructor [`QRRSBlock`](#fn-fn-QRRSBlock), explained below.</Step>
+  <Step lines="9-256">`RS_BLOCK_TABLE`: 160 rows, four for each size from 1 to 40, in the order L, M, Q, H. Each row is groups of three numbers: how many blocks, each block's bytes in all, and how many of those hold text. `[1, 26, 16]` (size 1, level M) is one block of 26 bytes, 16 of them text and 10 error correction. A row with six numbers has two kinds of block.</Step>
+  <Step lines="257-298">The two functions kept on the constructor, [`getRSBlocks`](#fn-fn-QRRSBlock-getRSBlocks) and [`getRsBlockTable`](#fn-fn-QRRSBlock-getRsBlockTable), explained below.</Step>
+  <Step lines="299-301">Shares the constructor, and closes the module.</Step>
+</Walkthrough>
+
+**If you changed this.** The table is copied from the QR standard. A wrong number in a row would make codes of that size and level that a phone can't read, while every other size still works.
+
+**Related.** Asks [`R`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-R) for [`fn~3`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~3). Used by [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) and [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.QRRSBlock" hash="fd3f46fa6b">
+<Summary>Makes an object for one block: how many bytes it has in all, and how many of them are text.</Summary>
+
+**When it runs.** In [`getRSBlocks`](#fn-fn-QRRSBlock-getRSBlocks), once for each block.
+
+**What goes in / what comes out.** `totalCount` and `dataCount`. It hands back an object holding both.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.QRRSBlock">
+  <Step lines="1">The constructor's name and the two counts.</Step>
+  <Step lines="2-4">Keeps them.</Step>
+</Walkthrough>
+
+**If you changed this.** [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData) and [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes) read `dataCount` and `totalCount` by these names.
+
+**Related.** Made by [`getRSBlocks`](#fn-fn-QRRSBlock-getRSBlocks).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.QRRSBlock.getRSBlocks" hash="530d54e815">
+<Summary>Lists the blocks a QR code of a given size and level has, one object per block.</Summary>
+
+**When it runs.** In [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make), for each size it tries, and in [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData).
+
+**What goes in / what comes out.** The size (`typeNumber`, 1 to 40) and the level. It hands back an <Term k="array">array</Term> of [`QRRSBlock`](#fn-fn-QRRSBlock) objects. Size 5 at level Q gives four: two of 33 bytes and two of 34.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.QRRSBlock.getRSBlocks">
+  <Step lines="1-3">The function's name, and the size's row from [`getRsBlockTable`](#fn-fn-QRRSBlock-getRsBlockTable).</Step>
+  <Step lines="4-7">No row means a size or level that doesn't exist, so it stops with an exception that names both.</Step>
+  <Step lines="8-12">How many groups of three the row has, and an empty list.</Step>
+  <Step lines="13-22">For each group, reads its three numbers and adds that many blocks to the list.</Step>
+  <Step lines="23-25">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The sizes would no longer match the standard. The exception only shows for a size outside 1 to 40 or a level that isn't one of the four. `window.CIQR` always passes level M, and [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) never tries a size above 40.
+
+**Related.** Calls [`getRsBlockTable`](#fn-fn-QRRSBlock-getRsBlockTable) and [`QRRSBlock`](#fn-fn-QRRSBlock). Called by [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) and [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.QRRSBlock.getRsBlockTable" hash="eeee5f2130">
+<Summary>Finds the row of the table for a size and level.</Summary>
+
+**When it runs.** Only in [`getRSBlocks`](#fn-fn-QRRSBlock-getRSBlocks).
+
+**What goes in / what comes out.** The size and the level. It hands back the row, an array of numbers, or `undefined` for a level it doesn't know.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.QRRSBlock.getRsBlockTable">
+  <Step lines="1-3">The function's name, and a `switch` on the level: it jumps to the `case` that matches.</Step>
+  <Step lines="4-11">The rows come four to a size, so the row is `(typeNumber - 1) * 4` plus 0 for L, 1 for M, 2 for Q or 3 for H. Note the names, not the numbers: L is 1 and M is 0, but L's row comes first.</Step>
+  <Step lines="12-15">Any other level gets `undefined`.</Step>
+</Walkthrough>
+
+**If you changed this.** Swapping the order would give a code the wrong number of error correction bytes for its level, and phones would refuse it.
+
+**Related.** Called by [`getRSBlocks`](#fn-fn-QRRSBlock-getRSBlocks).
+</Function>

@@ -1,0 +1,73 @@
+---
+title: 22-portfolio-reviews.spec.js
+description: The Portfolio reviews spec. What its tests prove about Review Event pages, Reviewers, booking, the emails, the staff screens and the Session Survey, how they depend on each other, and a map of the file's parts.
+source: tests/e2e/specs/22-portfolio-reviews.spec.js
+sidebar:
+  label: About 22-portfolio-reviews.spec.js
+  order: 0
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> for portfolio reviews. They drive the real site the way people use it: a visitor opens a [Review Event](/domain-words/#review-event)'s page, a [Reviewer](/domain-words/#reviewer) signs up and offers [Slots](/domain-words/#slot), a student books a [Review Session](/domain-words/#review-session), staff run the day from the <Term k="dashboard">dashboard</Term>, and both people answer the [Session Survey](/domain-words/#session-survey) afterwards.
+
+Most tests check two things at once: what a person sees in the <Term k="browser">browser</Term>, and what the plugin's <Term k="rest-api">REST API</Term> answers when someone sends a <Term k="request">request</Term> they shouldn't. Many of them also open the test site's mailbox to read the <Term k="email">emails</Term> the plugin sent.
+
+The [Portfolio reviews tour](/learn/05-features/03-reviews/) follows the same journey through the product <Term k="code">code</Term>. Read it first: these pages say which test proves each step of it.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file. Each part is one or more `test.describe` groups.
+
+| Page | What it covers |
+|---|---|
+| [Review Event pages and the lists](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/pages-and-lists/) | The file's setup, each Review Event's own page, the public REST answer, and how the Event lists link a Review Event. |
+| [Who is looking, and a converted page](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/who-is-looking/) | The same page laid out for a student, a Reviewer, a signed-out visitor and an account still waiting; and the page after the Reviews page is converted to blocks. |
+| [Reviewers](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/reviewers/) | Signing up with and without an account, the guards on the sign-up, the private link, ticking times, copying them to the other dates, and the account's Portfolio reviews tab. |
+| [Booking](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/booking/) | A student filters, books, edits and cancels; two students race for one time; the Reviewer opens the portfolio; a Reviewer withdraws; the waitlist. |
+| [Emails](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/emails/) | The booking emails and their <Term k="calendar-file">calendar invites</Term>, the day-before reminders from two runs at once, a student's cancellation, and a new Event Zoom Link. |
+| [Staff](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/staff/) | Events › Portfolio reviews: the list, approving, a Reviewer's table, the Zoom link, the grid, settings, the <Term k="csv">CSV</Term>, and cancelling a whole Review Event. |
+| [The Session Survey](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/session-survey/) | Editing the questions, then answering them after a Review Session: Review Notes, No-shows, the signed link, the one reminder, and acting as a student. |
+
+## Where it fits
+
+A typical test here sets up a moment, acts as a person, then checks what the site did. Choose Next to follow one: a Reviewer without an account is approved and opens their private link.
+
+<Flow title="One test, step by step">
+  <Stage label="Seed" who="server">Before any test, `test.beforeAll` asks the test site's helper <Term k="route">route</Term> `rev-seed` to make three Review Events straight in the plugin's Review Events <Term k="table">table</Term>: "Portfolio Review Night", three days away at 5 pm, and two dates of "Virtual Portfolio Reviews".</Stage>
+  <Stage label="Act" who="browser">The test signs a Reviewer up through the real route, `POST /wp-json/ci/v1/reviews/<id>/reviewers`, the one the page's form uses.</Stage>
+  <Stage label="Stand in" who="server">Staff would approve the Reviewer on a screen. To save time, the test calls the helper route `rev-approve`, which runs the same plugin <Term k="function">function</Term> the screen does, `cic_rev_set_status`.</Stage>
+  <Stage label="Send" who="plugin">The test site's <Term k="cron">cron</Term> is off, so the test runs the queued-email task itself with [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron). The plugin sends the approval email into the test mailbox.</Stage>
+  <Stage label="Check" who="browser">[`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail) finds the email, [`linkIn`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-linkIn) takes its private link, and the test opens it and checks what the page shows.</Stage>
+</Flow>
+
+What it borrows:
+
+- From [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/): `login`, `runCron`, `watchErrors`, `waitForMail`, `mail`, `clearMail`, `linkIn` and `restNonce`.
+- From the test site's helper routes in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/): `rev-seed`, `rev-reviewer`, `rev-approve`, `can-view`, `rev-hold`, `event` and `event-rev` (on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/)); `rev-session`, `rev-age`, `rev-shift`, `rev-session-move`, `rev-status`, `rev-zoom` and `cron` (on [the reviews and cron routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/)); and `limits`, `page`, `convert` and the mailbox (on [the mail and privacy routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)).
+- The product code it reaches is almost all of `careers-industry-core/inc/reviews/`: [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/), [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/), [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/), [`change.php`](/codebase/careers-industry-core/inc/reviews/change/), [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/), [`survey.php`](/codebase/careers-industry-core/inc/reviews/survey/), [`events.php`](/codebase/careers-industry-core/inc/reviews/events/), [`lifecycle.php`](/codebase/careers-industry-core/inc/reviews/lifecycle/) and [`admin.php`](/codebase/careers-industry-core/inc/reviews/admin/). In the <Term k="theme">theme</Term>, the page is drawn by [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) and the account's tabs by [`account.js`](/codebase/careers-industry/assets/js/account/).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) leaves it out of the first three lists, so it runs in shard 4. Its comment says spec 35 must run on the same test site after this one.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built from `test`, `expect`, `page` and `request`. The [Portfolio reviews tour](/learn/05-features/03-reviews/) explains the feature itself, and [`lifecycle.php`](/codebase/careers-industry-core/inc/reviews/lifecycle/) explains when booking opens and closes, which many tests move on purpose.
+
+## How the tests depend on each other
+
+The file's first lines set `test.describe.configure({ mode: 'serial' })`, and its top comment says why: later groups rely on earlier ones, and the whole file must pass on a fresh site. In serial mode, one failed test skips every test after it.
+
+The tests pass a story along. Rae Viewer, the test site's `reviewer` account, signs up for Portfolio Review Night in the Reviewers group and ticks three times. The Booking group books her; the Emails and Staff groups book her again. "Pat", who signs up without an account in the Reviewers group, is the person staff approve in the Staff group. The Staff group cancels the first virtual date, so the last groups only use Portfolio Review Night. When you change one test, read the ones after it.
+
+Several groups declare their own `let` <Term k="variable">variables</Term> (`ev`, `rae`, `sid` and so on) and fill them in their first test, so the next tests of the group can use them.
+
+## What runs when the file loads
+
+- It loads `test` and `expect` from <Term k="playwright">Playwright</Term>, and the eight helpers listed above.
+- It sets the whole file to serial mode.
+- `test.beforeAll` posts to `rev-seed` and then runs the cron task `cic_rev_hourly` once. `rev-seed` puts the Session Survey's questions back to the starting ones and makes the three test Review Events if they aren't there yet.
+- `LIST` is the Reviews page's address, `/events/portfolio-reviews/`. [`subLinks`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/pages-and-lists/#fn-subLinks) and [`chicagoAt`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/pages-and-lists/#fn-chicagoAt) are declared next, and [`firstSlug`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/pages-and-lists/#fn-firstSlug) and [`nightEvent`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/who-is-looking/#fn-nightEvent) further down, between the groups.
+- Before the Booking group, five more names are set for the rest of the file: `PDF` (a tiny file that starts like a real PDF), `REST` (`/wp-json/ci/v1/`), [`nonceOf`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/booking/#fn-nonceOf), [`uploadPortfolio`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/booking/#fn-uploadPortfolio) and [`share`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/booking/#fn-share). The Reviewers group above them already uses `REST`. That works because no test runs until the whole file has loaded.

@@ -1,0 +1,128 @@
+---
+title: 14-site-parts.spec.js
+description: The end-to-end tests of the header and footer as Site Editor template parts. Their blocks are valid, edits show on the site, the header's buttons keep working, old wording moves in once, and an old customized template keeps its footer.
+source: tests/e2e/specs/14-site-parts.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+The site's header and footer are <Term k="template-part">template parts</Term>: pieces of the page that staff edit in WordPress's Site Editor, and that every page shares. The header part holds one `ci/header` <Term k="block">block</Term>. The footer part holds the school band, as ordinary blocks, and one `ci/footer` block. This <Term k="file">file</Term> holds five <Term k="end-to-end-test">end-to-end tests</Term> of those parts. They check the blocks are valid, that edits reach the site and the buttons still work, that wording saved on the old "Header & footer" screen moves into the parts, that a template customized before the parts existed still shows the whole footer, and that pages work with no header block at all.
+
+## Where it fits
+
+- It borrows `login` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- It reads and changes the parts through WordPress's own <Term k="rest-api">REST API</Term> (`/wp-json/wp/v2/template-parts/…` and `/wp-json/wp/v2/templates/…`), and asks the test site's <Term k="route">route</Term> `POST /wp-json/ci-e2e/v1/parts-migrate` ([`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)) to run the one-time move of old wording again.
+- The product code it checks is the theme's [`parts.php`](/codebase/careers-industry/inc/parts/), with the part files [`parts/header.html`](/codebase/careers-industry/parts/header/) and [`parts/footer.html`](/codebase/careers-industry/parts/footer/), and [`chrome.php`](/codebase/careers-industry/inc/chrome/), which draws the header and footer blocks.
+
+## Before reading this
+
+The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite runs, and the [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains blocks and <Term k="template">templates</Term>.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the two helpers, and sets up the small <Term k="function">functions</Term> below. Then `test.describe.configure({ mode: 'serial' })` makes the five tests run one after another, in order, in one worker, because they all change the same two parts. In this mode, if one test fails, the ones after it are skipped.
+
+## The tests
+
+1. **The header and footer parts are valid blocks in the editor.** It reads each part's saved content ([`PART`](#fn-PART) with `?context=edit`). Each answers `200`, and its `area` is `header` or `footer`. It opens the <Term k="block-editor">block editor</Term>, waits until the `ci/footer` block type is loaded, and reads both parts with `wp.blocks.parse`. [`walk`](#fn-walk) collects every block found invalid or unknown, and the list must be empty. The parts must hold `ci/header`, `ci/footer`, and the ordinary blocks the school band is made of: group, heading, paragraph, buttons and button.
+2. **Edits to the header and footer parts show on the site, and the buttons still work.** It saves a header part with a `ci/header` block that changes the Quick find button's label and placeholder and turns the theme switch off. It saves a footer part with the school band's heading and a button's label changed, and a `ci/footer` block whose about line holds `<b>bold</b>` and `<script>x()</script>`, with the Elsewhere links turned off. In a fresh signed-out tab ([`fresh`](#fn-fresh)), the home page shows each change. The about line keeps the bold and drops the `<script>` tag, keeping its text `x()`. The school band's section is labeled by its heading (`aria-labelledby="school-h"`), and its button opens in a new tab. Quick find opens with the new placeholder, finds "Internships for Credit" (the main menu's name for that page), and closes with Escape. A menu panel's button opens its panel (`aria-expanded="true"`). The parts are put back at the end ([`revert`](#fn-revert)), and a fresh tab shows the original wording again.
+3. **Wording saved on the old Header & footer screen moves into the parts once.** It sends three pieces of old wording to the `parts-migrate` route, which saves them in the old wording <Term k="option">option</Term> and runs [`ci_parts_migrate`](/codebase/careers-industry/inc/parts/#fn-ci_parts_migrate) again. The route answers `v: 1`, the mark that the move is done, and the old wording is still in the option too. The header part now holds `"menu":"Browse"`. A fresh tab shows "Browse" on the Menu button, the school band's heading with its `<i>` kept, and "The Trustees" in the footer's legal line.
+4. **A page template customized before the parts still shows the whole footer.** It saves the page template as it looked before the parts existed: a `ci/header` block, the page block and a `ci/footer` block, placed straight in the template. The Advising page then still has the header, the school band, the footer and the Quick find overlay. Its Menu button says "Browse": a header block outside a part falls back to the old wording, which the previous test left in the option ([`ci_part_text`](/codebase/careers-industry/inc/parts/#fn-ci_part_text)). The template is deleted at the end, which puts the theme's own back.
+5. **Pages keep working when the header block is removed from its part.** It saves a header part that is one paragraph. The Jobs page still lists jobs, has no `header.hdr`, and scrolling it raises no errors in the page.
+
+The fourth test depends on the third: the wording "Browse" is there only because the third test saved it, and nothing removes it from the old option afterwards. It stays on that test site for the rest of the run, where only a header block outside a part would show it.
+
+## Functions
+
+<Function file="tests/e2e/specs/14-site-parts.spec.js" name="admin" hash="8227d60c88">
+<Summary>Signs the page in as the test Administrator, opens the dashboard, and hands back the header that lets the page's requests change things through WordPress's REST API.</Summary>
+
+**When it runs.** At the start of every test in this file.
+
+**What goes in / what comes out.** A Playwright `page`. It hands back an object with one header, `X-WP-Nonce`, holding a REST <Term k="nonce">nonce</Term>.
+
+<Walkthrough file="tests/e2e/specs/14-site-parts.spec.js" name="admin">
+  <Step lines="1">The name and its <Term k="argument">argument</Term>.</Step>
+  <Step lines="2">Signs in as `admin` with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="3">Opens `/wp-admin/`. [`fresh`](#fn-fresh) later reads the site's address from this page's address.</Step>
+  <Step lines="4">Asks [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) for a nonce and hands it back as the `X-WP-Nonce` header.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the header, WordPress would refuse to save or delete the parts. If it no longer ended on a `/wp-admin` page, `fresh` would work out the wrong site address.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). The same as [`admin`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/#fn-admin) in spec 12.
+</Function>
+
+<Function file="tests/e2e/specs/14-site-parts.spec.js" name="PART" hash="450dd4e506">
+<Summary>Gives the REST API address of one of the theme's template parts.</Summary>
+
+**When it runs.** Whenever a test reads, saves or reverts the header or footer part.
+
+**What goes in / what comes out.** `slug`, `header` or `footer`. It hands back a path like `/wp-json/wp/v2/template-parts/careers-industry//header`.
+
+<Walkthrough file="tests/e2e/specs/14-site-parts.spec.js" name="PART">
+  <Step lines="1">Joins the path. The two slashes are how WordPress names a part: the theme's <Term k="slug">slug</Term>, `//`, then the part's slug.</Step>
+</Walkthrough>
+
+**If you changed this.** If the theme's folder name changed, every address here would point at nothing, and the first test would fail on its `200` check.
+
+**Related.** Used by [`revert`](#fn-revert) and by every test but the fourth, which changes a template, not a part.
+</Function>
+
+<Function file="tests/e2e/specs/14-site-parts.spec.js" name="revert" hash="b51b87b3e3">
+<Summary>Puts a template part back to the theme's own file, by deleting the site's saved copy.</Summary>
+
+**When it runs.** In the `finally` part of the second, third and fifth tests, so a part changed by a test is put back even when the test fails.
+
+**What goes in / what comes out.** A Playwright `page`, `h`, the header from [`admin`](#fn-admin), and the part's `slug`. It hands back a <Term k="promise">promise</Term> of WordPress's answer.
+
+<Walkthrough file="tests/e2e/specs/14-site-parts.spec.js" name="revert">
+  <Step lines="1">Sends `DELETE` to the part's address with `?force=true`. When staff edit a theme's part, WordPress saves a copy in the <Term k="database">database</Term> and shows that instead of the file. Deleting the copy shows the file again.</Step>
+</Walkthrough>
+
+**If you changed this.** A test that left its part changed would change what every later test, and every later spec on the same test site, sees in the header or footer.
+
+**Related.** Uses [`PART`](#fn-PART).
+</Function>
+
+<Function file="tests/e2e/specs/14-site-parts.spec.js" name="fresh" hash="ba35cfe1c7">
+<Summary>Opens a new, signed-out <Term k="browser">browser</Term> context on the same site, runs the given steps in a tab there, and closes the context afterwards.</Summary>
+
+**When it runs.** In the second to fifth tests, to see the site as a visitor would.
+
+**What goes in / what comes out.** A Playwright `page`, signed in, and `fn`, the steps to run, which are given the new tab. It hands back whatever `fn` hands back.
+
+<Walkthrough file="tests/e2e/specs/14-site-parts.spec.js" name="fresh">
+  <Step lines="1">The name: a function with two arguments, kept in a <Term k="constant">constant</Term>.</Step>
+  <Step lines="2">Makes a new context from the same browser. Its `baseURL` is the page's address cut before `/wp-admin`, the site's own address. A new context has no cookies, so the tab isn't signed in.</Step>
+  <Step lines="3">Runs `fn` in a new tab and hands back its result. `finally` closes the context however `fn` ends, even with a failed check.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A signed-in tab would see the Administrator's header, with its account button, rather than a visitor's, and a tab left open would hold on to the browser's memory for the rest of the run.
+
+**Related.** Called by the tests only. The other specs here make their visitor tabs inline, with `browser.newContext`.
+</Function>
+
+<Function file="tests/e2e/specs/14-site-parts.spec.js" name="walk" hash="cd58e83dc6">
+<Summary>Visits one block and every block inside it, noting its name, and noting each that the editor finds invalid or doesn't know.</Summary>
+
+**When it runs.** Inside the editor page, from the first test, once for each top-level block of each part. It runs in the browser, because the test hands it to `page.evaluate`.
+
+**What goes in / what comes out.** `slug`, the part's name, and `b`, a block as `wp.blocks.parse` gives it. It hands back nothing. It adds the block's name to `out.names`, and a line like `footer: core/missing` to `out.bad` for each bad block.
+
+<Walkthrough file="tests/e2e/specs/14-site-parts.spec.js" name="walk">
+  <Step lines="1">Notes the name. If the block isn't valid or is `core/missing`, notes it as bad. Then it calls itself on each inner block (<Term k="recursion">recursion</Term>).</Step>
+</Walkthrough>
+
+**If you changed this.** The names list is how the test proves the school band is made of ordinary blocks that staff can edit in place. Skipping inner blocks would miss the band's heading and buttons, which sit inside groups.
+
+**Related.** [`walk`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/#fn-walk) in spec 12 does the same for patterns.
+</Function>

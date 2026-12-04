@@ -25,7 +25,7 @@ This is the fourth part of [`external.php`](/codebase/careers-industry-core/inc/
 ## Where it fits
 
 - The routes `/auth/signin` and `/auth/verify`, on [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/), use every function here. `/auth/setup` and `/auth/setup/confirm` use the challenge and finish with [`cic_ext_signin_done`](#fn-cic_ext_signin_done).
-- WordPress's other sign-in protection, for `wp-login.php` itself, is in `careers-industry-core/inc/security.php`. Its count of wrong tries is separate from the one here.
+- WordPress's other sign-in protection, for `wp-login.php` itself, is in [`careers-industry-core/inc/security.php`](/codebase/careers-industry-core/inc/security/). Its count of wrong tries is separate from the one here.
 - `actas.php`, where an Administrator acts on someone's behalf, sets the same `CIC_EXT_LOGIN` <Term k="constant">constant</Term> that [`cic_ext_signin_done`](#fn-cic_ext_signin_done) sets. Both then sign in with `wp_set_auth_cookie`, which doesn't run the `authenticate` filter below, so the constant changes nothing there.
 
 ## Before reading this
@@ -132,7 +132,7 @@ Three <Term k="anonymous-function">anonymous functions</Term> at the start of th
 <Function file="careers-industry-core/inc/accounts/external.php" name="cic_fails_next" hash="d5350ef56b">
 <Summary>Works out an account's count of wrong tries after one more: a fifth in a row locks it for 15 minutes.</Summary>
 
-**When it runs.** Only inside [`cic_lock_hit`](#fn-cic_lock_hit). `dev/checks.php` <Term k="test">tests</Term> it.
+**When it runs.** Only inside [`cic_lock_hit`](#fn-cic_lock_hit). [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> it.
 
 **What goes in / what comes out.** The stored count (an array of `n`, the tries; `until`, when a lock ends; and `at`, the last wrong try), and the time now. It hands back the new count, in the same shape. It changes nothing itself: it is a <Term k="pure-function">pure function</Term>.
 
@@ -207,7 +207,7 @@ The comment says why it goes by address rather than account: an address with no 
 
 **If you changed this.** Two routes would count tries under different locks, and tries sent at the same moment could slip past the count.
 
-**Related.** The name goes to `cic_lock` in `careers-industry-core/inc/helpers.php`.
+**Related.** The name goes to `cic_lock` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/external.php" name="cic_lock_active" hash="d84a526159">

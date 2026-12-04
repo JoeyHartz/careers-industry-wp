@@ -25,7 +25,7 @@ This <Term k="file">file</Term> answers the questions the rest of the reviews co
 
 ## Before reading this
 
-[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, covers the <Term k="php">PHP</Term> in more depth, starting with [PHP files and functions](/learn/03-php-basics/01-php-files-and-functions/).
 
 Every time here is a <Term k="timestamp">timestamp</Term>: a count of seconds. A day is 86400 seconds and an hour is 3600, so you will see those numbers in the code.
 
@@ -53,7 +53,7 @@ Only the usual first lines: the file stops if <Term k="wordpress">WordPress</Ter
   <Step lines="16-17">The end of the array and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every window would move at once: the times shown on the Review Event's page, when students can book and cancel, when Reviewers can sign up and withdraw, and when reminders go out. Nothing stores these answers, so a change shows the next time anything asks. `dev/checks.php` <Term k="test">tests</Term> this function: for a Review Event with `book_days` 7 and `close_hours` 24, booking opens 7 days before and closes a day before. Two days before, it is bookable, open for sign-up and not past. An hour before, it is closed, and the reminders and the schedule are due. A `moved` or `cancelled` one is never bookable.
+**If you changed this.** Every window would move at once: the times shown on the Review Event's page, when students can book and cancel, when Reviewers can sign up and withdraw, and when reminders go out. Nothing stores these answers, so a change shows the next time anything asks. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> this function: for a Review Event with `book_days` 7 and `close_hours` 24, booking opens 7 days before and closes a day before. Two days before, it is bookable, open for sign-up and not past. An hour before, it is closed, and the reminders and the schedule are due. A `moved` or `cancelled` one is never bookable.
 
 **Related.** Uses [`cic_rev_takes_changes`](#fn-cic_rev_takes_changes). Called by [`cic_rev_is_bookable`](#fn-cic_rev_is_bookable), `cic_rev_public` in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_public), and the functions named under "When it runs".
 </Function>
@@ -210,7 +210,7 @@ Only the usual first lines: the file stops if <Term k="wordpress">WordPress</Ter
   <Step lines="2-3">Asks `cic_rev_change` in `change.php` for `event_cancelled`, and hands back the opposite of "it was an error": `!` turns `true` into `false`.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff's Cancel button and the Expo's cancel would change together. A Review Event that is already cancelled is not an error here: the Session Change does nothing and this hands back `true`. The Session Change it starts is tested in `dev/checks.php` ("change: cancelling a Review Event…") and by the end-to-end test "staff cancel a Review Event" in `tests/e2e/specs/22-portfolio-reviews.spec.js`.
+**If you changed this.** Staff's Cancel button and the Expo's cancel would change together. A Review Event that is already cancelled is not an error here: the Session Change does nothing and this hands back `true`. The Session Change it starts is tested in `dev/checks.php` ("change: cancelling a Review Event…") and by the end-to-end test "staff cancel a Review Event" in [`tests/e2e/specs/22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/).
 
 **Related.** Uses [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) in `change.php`. Called by [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions) and `cic_expo_review_follow` in `inc/expo/review.php`.
 </Function>

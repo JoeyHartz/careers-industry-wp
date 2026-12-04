@@ -1,0 +1,125 @@
+---
+title: Decisions and loops in PHP
+description: Follow if, elseif and else through the rules of Events, tell === from ==, spot a guard that returns early, read a foreach loop, and choose between switch and match.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+So far, the <Term k="php">PHP</Term> you have read runs straight through, from the first line of a <Term k="function">function</Term> to its `return`. But an [Event](/domain-words/#event) is shown one way if it lasts a day and another if it lasts a month, and an email check must look at every placeholder in a list. This lesson shows the two tools for that: decisions, which pick which lines run, and loops, which run lines again for each item.
+
+## What you'll learn
+
+- Follow an `if`, `elseif` and `else` and say which branch runs for a given Event.
+- Tell `===` from `==`, and say why the <Term k="plugin">plugin</Term> prefers `===`.
+- Spot a guard that returns early, and say why the order of guards matters.
+- Read a `foreach` loop, and choose between `switch` and `match`.
+
+## if, elseif and else
+
+You met `if` in JavaScript, in [Values, variables and functions](/learn/02-javascript/01-values-variables-and-functions/). PHP writes it the same way: a <Term k="condition">condition</Term> in round brackets, then lines in braces that run only when it is true. `elseif` asks a second question, only when the first answer was no. `else` catches everything left.
+
+This function writes what visitors read for when an Event is. Choose each step in turn.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_when">
+  <Step lines="1">Five <Term k="argument">arguments</Term>: when the Event starts and ends (as <Term k="timestamp">timestamps</Term>), whether it is all day, the time now, and the <Term k="time-zone">time zone</Term>. It hands back an <Term k="array">array</Term>.</Step>
+  <Step lines="2-6">Five <Term k="variable">variables</Term>. `$d` is a small function that writes a date like `Mar 16`. `$last` is the Event's last moment. `$one` is `true` when it starts and ends on the same day, and `$on` when it has started and hasn't ended. Both are <Term k="boolean">booleans</Term>.</Step>
+  <Step lines="7-9">A blank line, then the first question: is it a one-day Event? If so, it writes the day and, unless it is all day, the times.</Step>
+  <Step lines="10-11">`elseif` is asked only when `$one` was false. A longer Event that is on now reads "On now, until" its last day.</Step>
+  <Step lines="12-13">`else` runs when both answers were no. It writes a range, first day to last.</Step>
+  <Step lines="14">The `}` closes the last branch. Exactly one of the three ran.</Step>
+  <Step lines="15-18">It hands back `$text` and `$on` in a named array.</Step>
+  <Step lines="19">The end of the function.</Step>
+</Walkthrough>
+
+The repository's <Term k="test">tests</Term>, in [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/), try each branch: `Tue, Mar 16 · 4–5 pm` for a one-hour Event, `On now, until Apr 11` for a run that is on, and `Mar 20 – Apr 11` for one still to come. Its entry is [`cic_event_when`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_when).
+
+## Comparing two values
+
+A condition is usually a comparison, which gives `true` or `false`:
+
+- `<`, `<=`, `>` and `>=` compare numbers: `$end <= $now` asks "has the end gone by?"
+- `===` asks "the same value, and the same <Term k="data-type">data type</Term>?" `!==` asks the opposite.
+- `&&` means "and", `||` means "or", and `!` means "not". JavaScript writes them the same way.
+
+PHP also has `==` and `!=`, which are looser. Before comparing, they turn the two values into the same type, if they can. So `'1' == 1` is true, and so is `0 == false`. That is often a trap, so the theme and the plugin use `===` and `!==` nearly everywhere, and the repository's style checker flags a loose one.
+
+Some comparisons put the fixed value first: `'publish' !== $post_status` means the same as `$post_status !== 'publish'`.
+
+[`cic_expo_package_save`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_package_save) uses `!=` on purpose, with a comment saying so. A number can arrive as a <Term k="string">string</Term>, like `'2.5'`. `(int) $v != $v` compares `2` with `'2.5'` as numbers, finds them different, and refuses it as not a whole number. With `!==`, even `'3'` would be refused, because a string is never the same type as a whole number.
+
+## Guards: return early
+
+A <Term k="guard-clause">guard clause</Term> is an `if` at the top of a function that hands back an answer at once, for a case the rest doesn't need to handle. This function says which state an Event is in. Choose each step, and notice where it can stop.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_state">
+  <Step lines="1">It takes <Term k="wordpress">WordPress</Term>'s own status for the <Term k="post">post</Term> (like `publish`), the Event's end, the time now, and whether staff cancelled it.</Step>
+  <Step lines="2-4">The first guard. Anything WordPress doesn't call `publish` is a [Draft](/domain-words/#draft), whatever else is true. `return 'draft'` ends the function here.</Step>
+  <Step lines="5-7">The second guard, reached only by a Published post. If the end has gone by, the Event is [Past](/domain-words/#past), unless it was [Cancelled](/domain-words/#cancelled): `? :` picks between the two.</Step>
+  <Step lines="8">Only an Event whose end hasn't come gets this far: one still to come, or one on now. It is Cancelled or [Published](/domain-words/#published).</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+There is no `else` anywhere: each guard returns, so an `else` would add nothing. [`cic_event_signup_refusal`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_signup_refusal) is built the same way, one refusal per guard. This one's entry is [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state).
+
+## foreach: once for each item
+
+A <Term k="loop">loop</Term> runs the same lines once for each item in a list. PHP's `foreach ( $list as $item ) { … }` does what JavaScript's `forEach` does, but it is part of the language, not a function you hand a <Term k="callback">callback</Term>. Each time round, `$item` holds the next item.
+
+Staff can edit the site's emails, but some need a placeholder to work, such as `{cancel_url}`, which becomes the link that cancels an advising request or appointment. This function checks an edit still has each one. Choose each step in turn.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_check">
+  <Step lines="1">The email's id, and the subject and wording staff typed.</Step>
+  <Step lines="2-3">The email's definition, and `$miss`, an empty list of missing placeholders.</Step>
+  <Step lines="4">The loop goes through the required placeholder names. Each time round, `$v` holds one, like `cancel_url`.</Step>
+  <Step lines="5-7">`strpos` looks for the placeholder, like `{cancel_url}`, in the subject and wording. It gives the position it found it at, counting from 0, or `false`. Only `false` adds the name to `$miss`.</Step>
+  <Step lines="8">The loop's `}`. PHP goes back for the next name, and carries on below once there are none left.</Step>
+  <Step lines="9">An empty list counts as false. So with nothing missing it hands back `''`. Otherwise, a sentence naming what to keep.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+Here is why `=== false` matters. If the subject starts with `{cancel_url}`, `strpos` gives `0`: found, at the very start. `0 === false` is false, so nothing is added, which is right. Its entry is [`cic_email_check`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_check).
+
+`foreach ( $out as $i => $r )` also hands you each item's key, in `$i`, and `continue` skips to the next item: [`cic_event_rows_folded`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_folded) uses both. A `return` inside a loop ends the whole function: [`cic_org_for_email`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_for_email) stops at the first [Partner Organization](/domain-words/#partner-organization) whose domains match.
+
+## switch and match: one value, many answers
+
+When one value decides between many answers, a chain of `elseif`s gets long. `switch` lists the answers instead. This function cleans one answer to a [Session Survey](/domain-words/#session-survey) or [Expo Survey](/domain-words/#expo-survey) question, by the question's type:
+
+<Code file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_value" />
+
+After a guard, `switch ( $q['type'] )` jumps to the `case` that matches: a `rating` must be one digit from 1 to 5, a `yesno` must be `yes` or `no`. `default` catches any type not listed, here `long`. Each case here ends with `return`; elsewhere a case ends with `break`, as in [`cic_render_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_render_field). Without either, PHP carries on into the next case's lines. `switch` compares loosely, like `==`. Its entry is [`cic_rev_survey_value`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_value).
+
+`match` is the newer, stricter form. It compares with `===`, it hands back a value, and each line is one answer, so there is no `break` to forget. This function picks the message staff see when a change to an Event's time or place couldn't be made:
+
+<Code file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_moved_says" />
+
+`-4` gives the message that the place was not changed, and `default` covers any other number. Without a `default`, a value with no line would stop PHP with an error. Its entry is [`cic_event_moved_says`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_moved_says).
+
+## Check your understanding
+
+<Quiz question="A one-day Event is on right now. Which branch of cic_event_when writes its text?">
+  <Choice correct>The if branch, which writes its day<span slot="why">Yes. `$one` is true, so the first branch runs, and PHP never asks the `elseif`.</span></Choice>
+  <Choice>The elseif branch: "On now, until" its day<span slot="why">A fair guess, as `$on` is true. But `elseif` is asked only when the `if` said no.</span></Choice>
+  <Choice>Both, one after the other<span slot="why">An `if` with `elseif` and `else` runs exactly one branch, then skips the rest.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone swaps the two guards in cic_event_state, so the 'has it ended?' check comes first. What does a Draft whose end has gone by give now?">
+  <Choice>draft, as before<span slot="why">That was true while the status check came first. Now the end check returns before the status is looked at.</span></Choice>
+  <Choice correct>past<span slot="why">Yes. The first guard now returns `past` (or `cancelled`), and the Draft check never runs. The first guard that matches decides.</span></Choice>
+  <Choice>PHP stops with an error<span slot="why">Both orders are valid PHP. It gives an answer nobody meant, which is harder to notice than an error.</span></Choice>
+</Quiz>
+
+<Quiz question="In cic_email_check, someone writes == false instead of === false. Staff put {cancel_url} at the very start of the subject. What happens?">
+  <Choice>Nothing changes<span slot="why">That holds when the placeholder is further along. At the very start `strpos` gives `0`, and `0 == false` is true.</span></Choice>
+  <Choice correct>Staff are told to keep `{cancel_url}`, though it is there<span slot="why">Yes. `strpos` finds it at position 0, and the loose `==` counts `0` as false. So the name goes into `$miss`, and the edit is refused.</span></Choice>
+  <Choice>The loop stops early<span slot="why">Nothing in the loop ends it early. Only this name's answer is wrong.</span></Choice>
+</Quiz>
+
+## Next
+
+[Safe input and output](/learn/03-php-basics/04-safe-input-and-output/) opens functions you passed over here, like `sanitize_text_field`: how the plugin cleans what people type, and makes text safe to print.

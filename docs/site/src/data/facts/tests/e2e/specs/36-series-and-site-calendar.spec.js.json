@@ -1,0 +1,607 @@
+{
+ "event": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "nearly every test of the file; and through `series`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ id, key, url, slug, thumb, error }",
+    "note": "the route's answer; the request must have worked and `error` must be empty"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event",
+    "note": "the Event's fields as JSON"
+   }
+  ],
+  "assumes": [
+   "The save goes through: it fails the test when the route answers an `error`."
+  ]
+ },
+ "duplicate": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the Duplicate tests that copy without pressing the button (the Series, guard and booking-copy tests); and through `series`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ id, key } or { error }",
+    "note": "`error` must be missing; the request's status is not checked"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event-duplicate",
+    "note": "runs `cic_event_duplicate` signed in as `admin`; answers `{ id, key }` or `{ error }`"
+   }
+  ]
+ },
+ "signups": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "\"Duplicate on an Event with a sign-up…\", \"a copy of a Cancelled Event is a Draft…\", the Series-of-three test and the first calendar test"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ gone, cancelled, mailed, start, series, rows, all }",
+    "note": "the route's answer; the request must have worked"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event-signups",
+    "note": "with `rows`"
+   },
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/event-signups?id=<id>",
+    "note": "without `rows`"
+   }
+  ]
+ },
+ "rev": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the booking-copy test, the Reviewer-copy test, and through `times`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the `event-rev` answer",
+    "note": "`row`, `counts`, `reviewers` and more; not checked for success"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/event-rev?id=<id>"
+   }
+  ]
+ },
+ "exists": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "\"a copy of a Cancelled Event is a Draft…\", for the deleted original and its photo"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ exists }"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/post-exists?id=<id>"
+   }
+  ]
+ },
+ "rest": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the Cancelled-copy test, the Reviewer-copy test and the first calendar test"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the status and the JSON answer"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "<method> /wp-json<path>",
+    "note": "from `page.request`, with `X-WP-Nonce`"
+   }
+  ],
+  "assumes": [
+   "The answer is JSON."
+  ]
+ },
+ "editor": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "most Duplicate tests; and through `unlink`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "wp.data",
+    "note": "`core/editor`'s current post ID, in the tab"
+   },
+   {
+    "kind": "dom",
+    "name": "#cic-ev-date",
+    "note": "whether the Details box shows"
+   },
+   {
+    "kind": "dom",
+    "name": "button named \"Meta Boxes\"",
+    "note": "the toggle of a newer editor's folded pane"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "welcomeGuide",
+    "note": "the block editor's `core/edit-post` preference, set to false"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/post.php?post=<id>&action=edit",
+    "note": "only when an ID is given"
+   }
+  ]
+ },
+ "editing": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "wp.data",
+    "note": "`core/editor`'s current post ID, in the tab"
+   }
+  ]
+ },
+ "publish": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "\"Duplicate on an Event with a sign-up, a limit and a photo…\", twice"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".editor-header, .edit-post-header",
+    "note": "the button named exactly Publish"
+   },
+   {
+    "kind": "dom",
+    "name": ".editor-post-publish-panel",
+    "note": "its own Publish button"
+   },
+   {
+    "kind": "global",
+    "name": "wp.data",
+    "note": "`isSavingPost` and `isSavingMetaBoxes`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "click on Publish, twice",
+    "note": "the editor saves the post, then posts the Details box to `post.php`"
+   }
+  ]
+ },
+ "leaveFor": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "after each Duplicate or Unlink pressed in the Duplicate tests; and through `unlink`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the tab's address",
+    "note": "`post` in `post.php?post=<id>&action=edit` after the redirect"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/admin-post.php",
+    "note": "the form of the button it clicks (Duplicate or Unlink from this Series)"
+   }
+  ]
+ },
+ "rows": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the Duplicate tests that look at All events; and through `drafts`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "table.widefat tbody tr",
+    "note": "those whose `td:nth-child(2) strong` holds the title"
+   },
+   {
+    "kind": "dom",
+    "name": ".tablenav-pages a",
+    "note": "the Next link"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/admin.php?page=cic-events&tab=events<query>"
+   }
+  ]
+ },
+ "drafts": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "\"Duplicate and Unlink are POSTs with their own Event's nonce, for staff only\", three times"
+   }
+  ],
+  "calls": [
+   "rows"
+  ],
+  "assumes": [
+   "Both of the test's Events are Published, so a Draft with the title can only be a copy."
+  ]
+ },
+ "seriesOf": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "\"Duplicate and Unlink are POSTs with their own Event's nonce, for staff only\", before and after the student's Unlink"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ series }"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/event-signups?id=<id>",
+    "note": "only its `series` is used"
+   }
+  ]
+ },
+ "as": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the Series sign-up test (`student`), the Reviewer-copy test (`reviewer`) and the Expo-on-the-lists test (`student`)"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#login"
+  ],
+  "assumes": [
+   "The caller closes the returned context."
+  ]
+ },
+ "series": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the first six tests of \"A Series on the lists\""
+   }
+  ],
+  "calls": [
+   "event",
+   "duplicate",
+   "tests/e2e/helpers.js#day"
+  ],
+  "assumes": [
+   "The copies are meant to run 4 to 5 pm: it gives each copy those times, whatever `more` gave the first."
+  ]
+ },
+ "label": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the tests of \"A Series on the lists\" that compare a list's dates"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#day"
+  ],
+  "assumes": [
+   "The plugin writes a list date as US English \"Mon D\"."
+  ]
+ },
+ "onType": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the tests of \"A Series on the lists\" that read an Event Type's page"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#view .ev-list article.ev",
+    "note": "every entry holding the title"
+   }
+  ]
+ },
+ "onAll": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the tests of \"A Series on the lists\" that read `/events/`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ev-list article.ev",
+    "note": "every entry holding the title"
+   }
+  ]
+ },
+ "datesOf": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the tests of \"A Series on the lists\" that check an entry's dates"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".ev-dates a",
+    "note": "each link's text and full address, inside the entry"
+   }
+  ]
+ },
+ "othersOf": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the tests of \"A Series on the lists\" that check an Event page's Other dates"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#view .ev-others li a",
+    "note": "each link's text and full address"
+   }
+  ]
+ },
+ "unlink": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "\"an unlinked Event is its own entry again…\" and the Reviewer-copy test"
+   }
+  ],
+  "calls": [
+   "editor",
+   "leaveFor"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#cic_event_details",
+    "note": "its button named \"Unlink from this Series\""
+   }
+  ],
+  "assumes": [
+   "The tab is signed in as staff."
+  ]
+ },
+ "chip": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "\"members for different audiences fold only within each audience…\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "button[data-action=ev-aud][data-v=\"<v>\"]"
+   }
+  ]
+ },
+ "clock": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the Reviewer-copy test, through `times`"
+   }
+  ],
+  "assumes": [
+   "The runtime's `Intl` knows the `America/Chicago` time zone."
+  ]
+ },
+ "times": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the Reviewer-copy test, once per Event of the Series"
+   }
+  ],
+  "calls": [
+   "rev",
+   "clock"
+  ]
+ },
+ "parseCal": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the Add to calendar test, on the download; and through `calendar`"
+   }
+  ],
+  "assumes": [
+   "Lines end with CR LF: a bare line break stays inside a value.",
+   "Every line has a colon."
+  ]
+ },
+ "text": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the tests of \"The Site calendar\" that compare a SUMMARY, LOCATION or DESCRIPTION"
+   }
+  ]
+ },
+ "one": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "nearly every check of \"The Site calendar\"; and through `byUid`"
+   }
+  ]
+ },
+ "calendar": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "every test of \"The Site calendar\""
+   }
+  ],
+  "calls": [
+   "parseCal"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the response and its text"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /site-calendar.ics",
+    "note": "or the path given, such as `/?ci_calendar=1`; signed out"
+   }
+  ]
+ },
+ "byUid": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the tests of \"The Site calendar\" that look for one Event's entry"
+   }
+  ],
+  "calls": [
+   "one"
+  ]
+ },
+ "ymd": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "\"a hostile title is one SUMMARY…\" (all-day Events) and the Expo calendar test"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#day"
+  ]
+ },
+ "utc": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the tests of \"The Site calendar\" that check a timed Event's DTSTART or DTEND"
+   }
+  ],
+  "assumes": [
+   "The runtime's `Intl` knows the `America/Chicago` time zone.",
+   "The time is not in the hour that happens twice when the clocks go back (it would pick the summer offset)."
+  ]
+ },
+ "unixUtc": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "the Expo calendar test, for its Review Event's start and end"
+   }
+  ]
+ },
+ "stampMs": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "\"a hostile title is one SUMMARY…\", on the cancel's and the restore's LAST-MODIFIED"
+   }
+  ],
+  "assumes": [
+   "The value is in the form `YYYYMMDDTHHMMSSZ`."
+  ]
+ }
+}

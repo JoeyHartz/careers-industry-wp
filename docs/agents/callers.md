@@ -2,6 +2,50 @@
 
 For each function another function calls, who calls it. Worked out from the "calls" in the facts, so a caller with no facts yet is missing here (see README.md).
 
+## `.github/workflows/ci.yml#jobs.audit`
+
+- `.github/workflows/release.yml#jobs.checks`
+
+## `.github/workflows/ci.yml#jobs.docs`
+
+- `.github/workflows/release.yml#jobs.checks`
+
+## `.github/workflows/ci.yml#jobs.php`
+
+- `.github/workflows/release.yml#jobs.checks`
+
+## `.github/workflows/ci.yml#jobs.phpcs`
+
+- `.github/workflows/release.yml#jobs.checks`
+
+## `.github/workflows/ci.yml#jobs.site`
+
+- `.github/workflows/release.yml#jobs.checks`
+
+## `.github/workflows/e2e-suite.yml#jobs.shards`
+
+- `.github/workflows/e2e.yml#jobs.newest`
+
+## `.github/workflows/e2e.yml#jobs.e2e`
+
+- `.github/workflows/release.yml#jobs.e2e`
+
+## `.github/workflows/e2e.yml#jobs.newest`
+
+- `.github/workflows/release.yml#jobs.e2e`
+
+## `careers-industry-core/assets/admin.js#names`
+
+- `careers-industry-core/assets/admin.js#edges`
+
+## `careers-industry-core/assets/admin.js#rows`
+
+- `careers-industry-core/assets/admin.js#edges`
+
+## `careers-industry-core/careers-industry-core.php#cic_schedule_cron`
+
+- `careers-industry-core/careers-industry-core.php#cic_activate`
+
 ## `careers-industry-core/inc/accounts/actas.php#cic_actas_button`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
@@ -14,6 +58,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+- `careers-industry-core/inc/admin-menu.php#cic_hub`
+
+## `careers-industry-core/inc/accounts/admin.php#cic_accounts_activity`
+
+- `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
 
 ## `careers-industry-core/inc/accounts/admin.php#cic_accounts_all`
 
@@ -34,6 +83,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/admin.php#cic_accounts_queue`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+
+## `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
+
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 
 ## `careers-industry-core/inc/accounts/admin.php#cic_accounts_subs`
 
@@ -64,6 +117,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
 - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_page`
 - `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
+- `careers-industry-core/inc/admin-menu.php#cic_content_page`
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 
 ## `careers-industry-core/inc/accounts/admin.php#cic_count_by_org`
 
@@ -93,6 +148,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/admin.php#cic_queue_props`
 - `careers-industry-core/inc/accounts/convert.php#cic_accounts_graduating`
 - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_page`
+- `careers-industry-core/inc/emails.php#cic_email_settings_page`
 
 ## `careers-industry-core/inc/accounts/admin.php#cic_log_table`
 
@@ -159,6 +215,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
 
+## `careers-industry-core/inc/accounts/admin.php#cic_signups_page`
+
+- `careers-industry-core/inc/admin-menu.php#cic_events_hub`
+
 ## `careers-industry-core/inc/accounts/alumni.php#cic_alum_is_public`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
@@ -171,12 +231,20 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/alumni.php#cic_alum_is_public`
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
 
+## `careers-industry-core/inc/accounts/alumni.php#cic_alumni_public`
+
+- `careers-industry-core/inc/site-data.php#cic_site_data`
+
 ## `careers-industry-core/inc/accounts/alumni.php#cic_photo`
 
 - `careers-industry-core/inc/accounts/alumni.php#cic_alum_missing`
 - `careers-industry-core/inc/accounts/alumni.php#cic_photo_remove`
 - `careers-industry-core/inc/accounts/alumni.php#cic_photo_store`
 - `careers-industry-core/inc/accounts/alumni.php#cic_photo_url`
+
+## `careers-industry-core/inc/accounts/alumni.php#cic_photo_remove`
+
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/accounts/alumni.php#cic_photo_url`
 
@@ -223,6 +291,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_names`
 - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_report`
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
+- `careers-industry-core/inc/site-data.php#cic_site_data`
 
 ## `careers-industry-core/inc/accounts/career-interests.php#cic_ci_report`
 
@@ -234,6 +303,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_counts`
 - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_forget`
 - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_report`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/accounts/career-interests.php#cic_ci_tally`
 
@@ -246,6 +316,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/convert.php#cic_convert_actions`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+- `careers-industry-core/inc/admin-menu.php#cic_hub`
 
 ## `careers-industry-core/inc/accounts/convert.php#cic_convert_run`
 
@@ -277,6 +348,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
 
 - `careers-industry-core/inc/accounts/core.php#cic_acct_retention`
+
+## `careers-industry-core/inc/accounts/core.php#cic_acct_install_roles`
+
+- `careers-industry-core/careers-industry-core.php#cic_activate`
+
+## `careers-industry-core/inc/accounts/core.php#cic_acct_install_tables`
+
+- `careers-industry-core/careers-industry-core.php#cic_activate`
 
 ## `careers-industry-core/inc/accounts/core.php#cic_acct_mail_decision`
 
@@ -341,10 +420,12 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_delete_counts`
 - `careers-industry-core/inc/events/store.php#cic_events_v2_clear`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/accounts/core.php#cic_acct_visible`
 
 - `careers-industry-core/inc/accounts/signin.php#cic_acct_front`
+- `careers-industry/inc/chrome.php#ci_account_button`
 
 ## `careers-industry-core/inc/accounts/core.php#cic_is_admin_user`
 
@@ -397,6 +478,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_checkin`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_promote`
 - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+- `careers-industry-core/inc/emails.php#cic_email_save`
 - `careers-industry-core/inc/events/booking.php#cic_event_rev_drop`
 - `careers-industry-core/inc/events/booking.php#cic_event_rev_ensure`
 - `careers-industry-core/inc/events/booking.php#cic_event_rev_follow`
@@ -431,6 +513,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_activity`
 - `careers-industry-core/inc/accounts/admin.php#cic_log_table`
 - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_activity`
+
+## `careers-industry-core/inc/accounts/core.php#cic_mailq_add`
+
+- `careers-industry-core/inc/emails.php#cic_email_queue`
 
 ## `careers-industry-core/inc/accounts/core.php#cic_mailq_run`
 
@@ -477,6 +563,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
 - `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`
 - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/accounts/core.php#cic_umeta_arr`
 
@@ -520,10 +607,13 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
 - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
+- `careers-industry-core/inc/advising.php#cic_adv_can_book`
+- `careers-industry-core/inc/contact.php#cic_inquiry_allowed`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_kind`
 - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student`
+- `careers-industry/inc/chrome.php#ci_account_button`
 
 ## `careers-industry-core/inc/accounts/core.php#cic_user_major_label`
 
@@ -573,6 +663,22 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student`
+
+## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+
+## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_events`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+
+## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+
+## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 
 ## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_role_label`
 
@@ -694,6 +800,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/external.php#cic_mail_system`
 
 - `careers-industry-core/inc/accounts/core.php#cic_mailq_run`
+- `careers-industry-core/inc/emails.php#cic_email`
 
 ## `careers-industry-core/inc/accounts/external.php#cic_password_rules`
 
@@ -739,6 +846,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/files.php#cic_files_delete_all`
 
 - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/accounts/files.php#cic_private_dir`
 
@@ -850,6 +958,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs`
 
+## `careers-industry-core/inc/accounts/org-move.php#cic_org_move_pending`
+
+- `careers-industry-core/inc/admin-menu.php#cic_content_page`
+
 ## `careers-industry-core/inc/accounts/org-move.php#cic_org_move_plan`
 
 - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_apply`
@@ -880,6 +992,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/org-public.php#cic_org_ways_all`
 - `careers-industry-core/inc/accounts/orgs.php#cic_org_front`
 - `careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
 
 ## `careers-industry-core/inc/accounts/org-public.php#cic_org_industry_choices`
 
@@ -907,10 +1020,12 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
 - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
 - `careers-industry-core/inc/accounts/orgs.php#cic_org_remove_member`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/accounts/org-public.php#cic_org_list_reqs_by`
 
 - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_req_drop`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests`
 
@@ -939,6 +1054,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/org-public.php#cic_org_page_url`
 
 - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+
+## `careers-industry-core/inc/accounts/org-public.php#cic_org_public_lists`
+
+- `careers-industry-core/inc/site-data.php#cic_site_data`
 
 ## `careers-industry-core/inc/accounts/org-public.php#cic_org_save_details`
 
@@ -1000,6 +1120,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/core.php#cic_acct_decide`
 - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`
 - `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`
+- `careers-industry-core/inc/seed.php#cic_seed_employers`
 
 ## `careers-industry-core/inc/accounts/orgs.php#cic_org_for_email`
 
@@ -1049,6 +1170,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/org-public.php#cic_org_public_lists`
 - `careers-industry-core/inc/accounts/orgs.php#cic_org_for_email`
 - `careers-industry-core/inc/accounts/reports.php#cic_report`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
 
 ## `careers-industry-core/inc/accounts/orgs.php#cic_user_org`
 
@@ -1081,6 +1203,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/perms.php#cic_account_perms_section`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
+
+## `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
+
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 
 ## `careers-industry-core/inc/accounts/perms.php#cic_can`
 
@@ -1134,6 +1260,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/perms.php#cic_perms_actions`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+- `careers-industry-core/inc/admin-menu.php#cic_hub`
 
 ## `careers-industry-core/inc/accounts/policies.php#cic_policy_h`
 
@@ -1144,6 +1271,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/accounts/policies.php#cic_policy_privacy_html`
 - `careers-industry-core/inc/accounts/policies.php#cic_policy_terms_html`
+
+## `careers-industry-core/inc/accounts/policies.php#cic_policy_pages_install`
+
+- `careers-industry-core/careers-industry-core.php#cic_activate`
 
 ## `careers-industry-core/inc/accounts/policies.php#cic_policy_privacy_html`
 
@@ -1167,6 +1298,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
 - `careers-industry-core/inc/accounts/signin.php#cic_acct_front`
+- `careers-industry/inc/chrome.php#ci_render_footer`
 
 ## `careers-industry-core/inc/accounts/policies.php#cic_policy_version`
 
@@ -1185,9 +1317,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
 
+## `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports`
+
+- `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
+
 ## `careers-industry-core/inc/accounts/reports.php#cic_admins_actions`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+- `careers-industry-core/inc/admin-menu.php#cic_hub`
 
 ## `careers-industry-core/inc/accounts/reports.php#cic_report`
 
@@ -1201,6 +1338,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
 
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
+- `careers-industry/inc/chrome.php#ci_account_button`
 
 ## `careers-industry-core/inc/accounts/rest.php#cic_bad`
 
@@ -1241,6 +1379,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_mail_args`
 - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
+
+## `careers-industry-core/inc/accounts/signin.php#cic_acct_front`
+
+- `careers-industry/inc/setup.php#ci_front_data`
+
+## `careers-industry-core/inc/accounts/signin.php#cic_me_front`
+
+- `careers-industry/inc/setup.php#ci_front_data`
 
 ## `careers-industry-core/inc/accounts/signin.php#cic_netid_login_url`
 
@@ -1357,6 +1503,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_after_save`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/accounts/signups.php#cic_signup_reminder_wanted`
 
@@ -1418,6 +1565,16 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_events`
 - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_links`
 - `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports`
+- `careers-industry-core/inc/admin-help.php#cic_help_tabs`
+- `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+- `careers-industry-core/inc/admin-menu.php#cic_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+- `careers-industry-core/inc/emails.php#cic_email_edit_page`
+- `careers-industry-core/inc/emails.php#cic_email_settings_page`
 - `careers-industry-core/inc/events/admin.php#cic_event_cancel_screen`
 - `careers-industry-core/inc/events/admin.php#cic_event_delete_screen`
 - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
@@ -1430,26 +1587,256 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_staff_alert`
 
+## `careers-industry-core/inc/admin-menu.php#cic_dash_card`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+
+## `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+
+## `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+
+## `careers-industry-core/inc/admin-menu.php#cic_embed`
+
+- `careers-industry-core/inc/admin-menu.php#cic_hub`
+
+## `careers-industry-core/inc/admin-menu.php#cic_hub`
+
+- `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_events_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+
+## `careers-industry-core/inc/admin.php#cic_smtp_ready`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
+
+## `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+
+- `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+
+## `careers-industry-core/inc/advising.php#cic_adv_blocked_dates`
+
+- `careers-industry-core/inc/advising.php#cic_adv_slots`
+
+## `careers-industry-core/inc/advising.php#cic_adv_book_url`
+
+- `careers-industry-core/inc/advising.php#cic_adv_mail_declined`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_expired`
+
+## `careers-industry-core/inc/advising.php#cic_adv_can_book`
+
+- `careers-industry-core/inc/advising.php#cic_adv_public`
+
+## `careers-industry-core/inc/advising.php#cic_adv_create_locked`
+
+- `careers-industry-core/inc/advising.php#cic_adv_create`
+
+## `careers-industry-core/inc/advising.php#cic_adv_date_ok`
+
+- `careers-industry-core/inc/advising.php#cic_adv_blocked_dates`
+
+## `careers-industry-core/inc/advising.php#cic_adv_details_html`
+
+- `careers-industry-core/inc/advising.php#cic_adv_mail_vars`
+- `careers-industry-core/inc/advising.php#cic_adv_sample_details`
+- `careers-industry-core/inc/advising.php#cic_mtg_sample_details`
+
+## `careers-industry-core/inc/advising.php#cic_adv_ek`
+
+- `careers-industry-core/inc/advising.php#cic_adv_mail_cancelled`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_confirmed`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_declined`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_expired`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_new`
+
+## `careers-industry-core/inc/advising.php#cic_adv_expire_pending`
+
+- `careers-industry-core/inc/advising.php#cic_adv_expire_pending_throttled`
+
+## `careers-industry-core/inc/advising.php#cic_adv_expire_pending_throttled`
+
+- `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+
+## `careers-industry-core/inc/advising.php#cic_adv_fetch`
+
+- `careers-industry-core/careers-industry-core.php#cic_activate`
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
+- `careers-industry-core/inc/advising.php#cic_adv_slots`
+
+## `careers-industry-core/inc/advising.php#cic_adv_formats`
+
+- `careers-industry-core/inc/advising.php#cic_adv_public`
+
+## `careers-industry-core/inc/advising.php#cic_adv_holds`
+
+- `careers-industry-core/inc/advising.php#cic_adv_slots`
+
+## `careers-industry-core/inc/advising.php#cic_adv_ics`
+
+- `careers-industry-core/inc/advising.php#cic_adv_mail_cancelled`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_confirmed`
+
+## `careers-industry-core/inc/advising.php#cic_adv_is_meeting`
+
+- `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+- `careers-industry-core/inc/advising.php#cic_adv_book_url`
+- `careers-industry-core/inc/advising.php#cic_adv_details_html`
+- `careers-industry-core/inc/advising.php#cic_adv_ek`
+- `careers-industry-core/inc/advising.php#cic_adv_ics`
+
 ## `careers-industry-core/inc/advising.php#cic_adv_link`
 
 - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_confirmed`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_new`
+
+## `careers-industry-core/inc/advising.php#cic_adv_mail_cancelled`
+
+- `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
+
+## `careers-industry-core/inc/advising.php#cic_adv_mail_confirmed`
+
+- `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
+
+## `careers-industry-core/inc/advising.php#cic_adv_mail_declined`
+
+- `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
+
+## `careers-industry-core/inc/advising.php#cic_adv_mail_expired`
+
+- `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
+
+## `careers-industry-core/inc/advising.php#cic_adv_mail_new`
+
+- `careers-industry-core/inc/advising.php#cic_adv_create`
+
+## `careers-industry-core/inc/advising.php#cic_adv_mail_vars`
+
+- `careers-industry-core/inc/advising.php#cic_adv_mail_cancelled`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_confirmed`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_declined`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_expired`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_new`
+
+## `careers-industry-core/inc/advising.php#cic_adv_min`
+
+- `careers-industry-core/inc/advising.php#cic_adv_ranges`
+
+## `careers-industry-core/inc/advising.php#cic_adv_open_for`
+
+- `careers-industry-core/inc/advising.php#cic_adv_create_locked`
+
+## `careers-industry-core/inc/advising.php#cic_adv_opts`
+
+- `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+- `careers-industry-core/inc/advising.php#cic_adv_blocked_dates`
+- `careers-industry-core/inc/advising.php#cic_adv_create_locked`
+- `careers-industry-core/inc/advising.php#cic_adv_expire_pending`
+- `careers-industry-core/inc/advising.php#cic_adv_fetch`
+- `careers-industry-core/inc/advising.php#cic_adv_formats`
+- `careers-industry-core/inc/advising.php#cic_adv_holds`
+- `careers-industry-core/inc/advising.php#cic_adv_ics`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_cancelled`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_confirmed`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_expired`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_new`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_vars`
+- `careers-industry-core/inc/advising.php#cic_adv_open_for`
+- `careers-industry-core/inc/advising.php#cic_adv_org`
+- `careers-industry-core/inc/advising.php#cic_adv_public`
+- `careers-industry-core/inc/advising.php#cic_adv_self`
+- `careers-industry-core/inc/advising.php#cic_adv_slots`
+- `careers-industry-core/inc/advising.php#cic_adv_topics`
+- `careers-industry-core/inc/advising.php#cic_adv_tz`
+- `careers-industry-core/inc/emails.php#cic_email_settings_page`
+- `careers-industry-core/inc/emails.php#cic_notify_to`
+- `careers-industry/inc/setup.php#ci_front_data`
+
+## `careers-industry-core/inc/advising.php#cic_adv_org`
+
+- `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+- `careers-industry-core/inc/advising.php#cic_adv_ics`
+- `careers-industry-core/inc/advising.php#cic_adv_self`
+
+## `careers-industry-core/inc/advising.php#cic_adv_past_release`
+
+- `careers-industry-core/inc/advising.php#cic_adv_expire_pending`
+- `careers-industry-core/inc/advising.php#cic_adv_holds`
+- `careers-industry-core/inc/advising.php#cic_adv_open_for`
+
+## `careers-industry-core/inc/advising.php#cic_adv_ranges`
+
+- `careers-industry-core/inc/advising.php#cic_adv_slots`
 
 ## `careers-industry-core/inc/advising.php#cic_adv_req`
 
 - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising`
 - `careers-industry-core/inc/accounts/rest.php#cic_me_advising`
+- `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+- `careers-industry-core/inc/advising.php#cic_adv_expire_pending`
+- `careers-industry-core/inc/advising.php#cic_adv_link`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_new`
+- `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
+
+## `careers-industry-core/inc/advising.php#cic_adv_sample_details`
+
+- `careers-industry-core/inc/emails.php#cic_email_sample_vars`
+
+## `careers-industry-core/inc/advising.php#cic_adv_self`
+
+- `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+- `careers-industry-core/inc/advising.php#cic_adv_ics`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_cancelled`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_confirmed`
+
+## `careers-industry-core/inc/advising.php#cic_adv_set_status`
+
+- `careers-industry-core/inc/advising.php#cic_adv_expire_pending`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
+
+## `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
+
+- `careers-industry-core/inc/advising.php#cic_adv_set_status`
+
+## `careers-industry-core/inc/advising.php#cic_adv_slots`
+
+- `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+- `careers-industry-core/inc/advising.php#cic_adv_create_locked`
+- `careers-industry-core/inc/advising.php#cic_adv_public`
 
 ## `careers-industry-core/inc/advising.php#cic_adv_topics`
 
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
+- `careers-industry-core/inc/advising.php#cic_adv_public`
+
+## `careers-industry-core/inc/advising.php#cic_adv_tz`
+
+- `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+- `careers-industry-core/inc/advising.php#cic_adv_blocked_dates`
+- `careers-industry-core/inc/advising.php#cic_adv_create_locked`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_vars`
+- `careers-industry-core/inc/advising.php#cic_adv_slots`
+- `careers-industry-core/inc/advising.php#cic_adv_when`
+
+## `careers-industry-core/inc/advising.php#cic_adv_tz_label`
+
+- `careers-industry-core/inc/advising.php#cic_adv_when`
 
 ## `careers-industry-core/inc/advising.php#cic_adv_when`
 
 - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising`
 - `careers-industry-core/inc/accounts/rest.php#cic_me_advising`
+- `careers-industry-core/inc/advising.php#cic_adv_details_html`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_vars`
 
 ## `careers-industry-core/inc/advising.php#cic_ics_escape`
 
+- `careers-industry-core/inc/advising.php#cic_adv_ics`
 - `careers-industry-core/inc/events/calendar.php#cic_event_cal_entry`
 - `careers-industry-core/inc/events/calendar.php#cic_event_cal_text`
 - `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_ics`
@@ -1458,6 +1845,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/advising.php#cic_ics_fold`
 
+- `careers-industry-core/inc/advising.php#cic_adv_ics`
 - `careers-industry-core/inc/events/calendar.php#cic_event_cal_text`
 - `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_ics`
 - `careers-industry-core/inc/expo/notify.php#cic_expo_ics`
@@ -1465,12 +1853,72 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/advising.php#cic_ics_param`
 
+- `careers-industry-core/inc/advising.php#cic_adv_ics`
 - `careers-industry-core/inc/expo/notify.php#cic_expo_ics`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_ics`
+
+## `careers-industry-core/inc/advising.php#cic_mtg_sample_details`
+
+- `careers-industry-core/inc/emails.php#cic_email_sample_vars`
+
+## `careers-industry-core/inc/collections.php#cic_clean_field`
+
+- `careers-industry-core/inc/collections.php#cic_register_collections`
+
+## `careers-industry-core/inc/collections.php#cic_ensure_majors`
+
+- `careers-industry-core/inc/seed.php#cic_seed_all`
+
+## `careers-industry-core/inc/collections.php#cic_fields`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
+- `careers-industry-core/inc/collections.php#cic_is_collection_post`
+- `careers-industry-core/inc/collections.php#cic_register_collections`
+
+## `careers-industry-core/inc/collections.php#cic_pick_options`
+
+- `careers-industry-core/inc/collections.php#cic_render_field`
+
+## `careers-industry-core/inc/collections.php#cic_register_collections`
+
+- `careers-industry-core/careers-industry-core.php#cic_activate`
+
+## `careers-industry-core/inc/collections.php#cic_role_sync_majors`
+
+- `careers-industry-core/inc/pathways.php#cic_pathways_convert`
+- `careers-industry-core/inc/seed.php#cic_seed_pathways`
 
 ## `careers-industry-core/inc/contact.php#cic_inquiry_allowed`
 
 - `careers-industry-core/inc/accounts/rest.php#cic_me_inquiries`
+
+## `careers-industry-core/inc/contact.php#cic_inquiry_defaults`
+
+- `careers-industry-core/inc/contact.php#cic_site_opts`
+
+## `careers-industry-core/inc/contact.php#cic_inquiry_recipients`
+
+- `careers-industry-core/inc/contact.php#cic_inquiry_settings_form`
+
+## `careers-industry-core/inc/contact.php#cic_inquiry_settings_form`
+
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+
+## `careers-industry-core/inc/contact.php#cic_interest_map`
+
+- `careers-industry-core/inc/contact.php#cic_interests`
+- `careers-industry-core/inc/site-data.php#cic_site_data`
+
+## `careers-industry-core/inc/contact.php#cic_interests`
+
+- `careers-industry-core/inc/site-data.php#cic_site_data`
+
+## `careers-industry-core/inc/contact.php#cic_site_opts`
+
+- `careers-industry-core/inc/contact.php#cic_inquiry_recipients`
+- `careers-industry-core/inc/contact.php#cic_inquiry_settings_form`
+- `careers-industry-core/inc/contact.php#cic_interest_map`
+- `careers-industry-core/inc/site-data.php#cic_site_data`
 
 ## `careers-industry-core/inc/emails.php#cic_email`
 
@@ -1489,6 +1937,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_mail`
 - `careers-industry-core/inc/accounts/submissions.php#cic_notify_ir`
 - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_cancelled`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_confirmed`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_declined`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_expired`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_new`
 - `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_mail`
 - `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_busy_alert`
 - `careers-industry-core/inc/expo/notify.php#cic_expo_alert`
@@ -1506,12 +1959,44 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/accounts/external.php#cic_ext_ready_for_review`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_mail_args`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_confirmed`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_vars`
+- `careers-industry-core/inc/advising.php#cic_adv_sample_details`
+- `careers-industry-core/inc/advising.php#cic_mtg_sample_details`
+- `careers-industry-core/inc/emails.php#cic_email_note`
+- `careers-industry-core/inc/emails.php#cic_email_sample_vars`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_change_mail`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_hidden_block`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_vars_reviewer`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_vars_student`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_mail`
+
+## `careers-industry-core/inc/emails.php#cic_email_defs`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
+- `careers-industry-core/inc/emails.php#cic_email`
+- `careers-industry-core/inc/emails.php#cic_email_check`
+- `careers-industry-core/inc/emails.php#cic_email_edit_page`
+- `careers-industry-core/inc/emails.php#cic_email_queue`
+- `careers-industry-core/inc/emails.php#cic_email_sample_vars`
+- `careers-industry-core/inc/emails.php#cic_email_save`
+- `careers-industry-core/inc/emails.php#cic_email_settings_page`
+- `careers-industry-core/inc/emails.php#cic_email_text`
+
+## `careers-industry-core/inc/emails.php#cic_email_edit_page`
+
+- `careers-industry-core/inc/emails.php#cic_email_settings_page`
+
+## `careers-industry-core/inc/emails.php#cic_email_fill`
+
+- `careers-industry-core/inc/emails.php#cic_email_inline`
+- `careers-industry-core/inc/emails.php#cic_email_render_text`
+- `careers-industry-core/inc/emails.php#cic_email_text_html`
+
+## `careers-industry-core/inc/emails.php#cic_email_inline`
+
+- `careers-industry-core/inc/emails.php#cic_email_render_text`
 
 ## `careers-industry-core/inc/emails.php#cic_email_note`
 
@@ -1520,6 +2005,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide`
 - `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`
 - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_cancelled`
+- `careers-industry-core/inc/advising.php#cic_adv_mail_declined`
+- `careers-industry-core/inc/emails.php#cic_email_sample_vars`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_change_mail`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_vars_reviewer`
 
@@ -1550,6 +2038,43 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_status`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_mail`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
+
+## `careers-industry-core/inc/emails.php#cic_email_render`
+
+- `careers-industry-core/inc/emails.php#cic_email`
+- `careers-industry-core/inc/emails.php#cic_email_queue`
+
+## `careers-industry-core/inc/emails.php#cic_email_render_text`
+
+- `careers-industry-core/inc/emails.php#cic_email_edit_page`
+- `careers-industry-core/inc/emails.php#cic_email_render`
+
+## `careers-industry-core/inc/emails.php#cic_email_sample_vars`
+
+- `careers-industry-core/inc/emails.php#cic_email_edit_page`
+
+## `careers-industry-core/inc/emails.php#cic_email_saved`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
+- `careers-industry-core/inc/emails.php#cic_email_edit_page`
+- `careers-industry-core/inc/emails.php#cic_email_save`
+- `careers-industry-core/inc/emails.php#cic_email_settings_page`
+- `careers-industry-core/inc/emails.php#cic_email_text`
+
+## `careers-industry-core/inc/emails.php#cic_email_settings_page`
+
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- `careers-industry-core/inc/admin.php#cic_site_settings_page`
+
+## `careers-industry-core/inc/emails.php#cic_email_text`
+
+- `careers-industry-core/inc/emails.php#cic_email_edit_page`
+- `careers-industry-core/inc/emails.php#cic_email_render`
+- `careers-industry-core/inc/emails.php#cic_email_settings_page`
+
+## `careers-industry-core/inc/emails.php#cic_email_text_html`
+
+- `careers-industry-core/inc/emails.php#cic_email_inline`
 
 ## `careers-industry-core/inc/emails.php#cic_notify_to`
 
@@ -1594,6 +2119,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_change_tell`
+- `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 
 ## `careers-industry-core/inc/events.php#cic_ev_tz`
 
@@ -1664,6 +2190,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_mail`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_status`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event`
@@ -1687,6 +2214,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_viewer_data`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_slot_label`
+- `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
+
+## `careers-industry-core/inc/events.php#cic_events_for_lists`
+
+- `careers-industry/inc/setup.php#ci_front_data`
 
 ## `careers-industry-core/inc/events.php#cic_events_for_site`
 
@@ -1694,6 +2226,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/manage.php#cic_me_open_events`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_event`
 - `careers-industry-core/inc/events.php#cic_events_for_lists`
+- `careers-industry/inc/setup.php#ci_front_data`
 
 ## `careers-industry-core/inc/events.php#cic_events_for_site_build`
 
@@ -1743,6 +2276,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/events/admin.php#cic_event_signup_cell`
 
 - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
+
+## `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
+
+- `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 
 ## `careers-industry-core/inc/events/booking.php#cic_event_booking_refusal`
 
@@ -1872,6 +2409,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/events/calendar.php#cic_event_cal_stamp`
 
 - `careers-industry-core/inc/events/calendar.php#cic_event_cal_input`
+
+## `careers-industry-core/inc/events/calendar.php#cic_event_cal_url`
+
+- `careers-industry-core/inc/admin-help.php#cic_help_tabs`
+- `careers-industry/inc/setup.php#ci_front_data`
 
 ## `careers-industry-core/inc/events/calendar.php#cic_event_cal_utf8`
 
@@ -2165,6 +2707,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/reviews/events.php#cic_rev_front`
 - `careers-industry/inc/event-page.php#ci_render_event`
+- `careers-industry/inc/setup.php#ci_meta_description`
 
 ## `careers-industry-core/inc/events/store.php#cic_event_people`
 
@@ -2186,11 +2729,17 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/reviews/events.php#cic_rev_front`
 - `careers-industry/inc/event-page.php#ci_render_event`
+- `careers-industry/inc/sections.php#ci_section_files`
+- `careers-industry/inc/setup.php#ci_meta_description`
 
 ## `careers-industry-core/inc/events/store.php#cic_events_query`
 
 - `careers-industry-core/inc/events.php#cic_events_for_site_build`
 - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
+
+## `careers-industry-core/inc/events/store.php#cic_events_v2_clear`
+
+- `careers-industry-core/careers-industry-core.php#cic_activate`
 
 ## `careers-industry-core/inc/events/store.php#cic_events_v2_keeps_rev`
 
@@ -2199,6 +2748,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/events/store.php#cic_events_v2_stale_keys`
 
 - `careers-industry-core/inc/events/store.php#cic_events_v2_clear`
+
+## `careers-industry-core/inc/events/store.php#cic_events_v3_reslug`
+
+- `careers-industry-core/careers-industry-core.php#cic_activate`
 
 ## `careers-industry-core/inc/events/store.php#cic_events_v3_slugs`
 
@@ -2231,6 +2784,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_packages`
 
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_page`
+
+- `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 
 ## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_panel_invite`
 
@@ -2318,6 +2875,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_remove`
 - `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_resend`
 - `careers-industry-core/inc/expo/admin.php#cic_expo_do_space_delete`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_dash`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 
 ## `careers-industry-core/inc/expo/admin.php#cic_expo_date_passed`
 
@@ -2729,6 +3290,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/rest.php#cic_expo_rest_my_reg`
 - `careers-industry-core/inc/expo/rest.php#cic_expo_rest_taking_part`
 
+## `careers-industry-core/inc/expo/expos.php#cic_expo_front`
+
+- `careers-industry/inc/setup.php#ci_front_data`
+
 ## `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
 
 - `careers-industry-core/inc/expo/expos.php#cic_expo_front`
@@ -2824,6 +3389,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_results`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_view`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/expos.php#cic_expo_memo_reset`
 
@@ -2841,6 +3407,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/expos.php#cic_expo_package_delete`
 - `careers-industry-core/inc/expo/expos.php#cic_expo_package_save`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_row`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/expos.php#cic_expo_package_save`
 
@@ -2865,6 +3432,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/expo/expos.php#cic_expo_all`
 - `careers-industry-core/inc/expo/expos.php#cic_expo_get`
+- `dev/checks.php#cic_expo_all`
 
 ## `careers-industry-core/inc/expo/expos.php#cic_expo_save`
 
@@ -3024,6 +3592,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
 - `careers-industry-core/inc/expo/myexpo.php#cic_expo_promote_locked`
 - `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/myexpo.php#cic_expo_who`
 
@@ -3035,6 +3604,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/notify.php#cic_expo_attend_def`
 
@@ -3213,6 +3783,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
 - `careers-industry-core/inc/expo/day.php#cic_expo_report_pitch_label`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/pitches.php#cic_expo_pitches`
 
@@ -3227,6 +3798,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/expo/program.php#cic_expo_copresenter_pitches`
 
 - `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/program.php#cic_expo_entry_when`
 
@@ -3237,6 +3809,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
 
 - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/program.php#cic_expo_format_label`
 
@@ -3249,6 +3822,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_vars`
 - `careers-industry-core/inc/expo/program.php#cic_expo_item_mail`
 - `careers-industry-core/inc/expo/program.php#cic_expo_person_add`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
 
@@ -3556,6 +4130,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_do_survey_expo`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_erase_after`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_milestone_claim`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/registrations.php#cic_expo_logo_in_use`
 
@@ -3590,6 +4165,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
 - `careers-industry-core/inc/expo/reps.php#cic_expo_rep_front`
 - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
 
@@ -3623,6 +4199,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_table`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
 - `careers-industry-core/inc/expo/reps.php#cic_expo_rep_context`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_row`
 
@@ -3644,6 +4221,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_row`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_reps_save`
 - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/registrations.php#cic_expo_reps_of`
 
@@ -3917,6 +4495,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_erase_after`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_chosen`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/rules.php#cic_expo_pick_current`
 
@@ -4032,6 +4611,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
 - `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
 - `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/schedule.php#cic_expo_audience_label`
 
@@ -4318,6 +4898,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_rows`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey`
 
@@ -4342,6 +4923,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/expo/survey.php#cic_expo_erase_after`
 
 - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ## `careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick`
 
@@ -4499,6 +5081,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/helpers.php#cic_client_ip`
 
 - `careers-industry-core/inc/accounts/external.php#cic_turnstile_check`
+- `careers-industry-core/inc/helpers.php#cic_rate_key`
+- `careers-industry-core/inc/security.php#cic_login_key`
 
 ## `careers-industry-core/inc/helpers.php#cic_csv_safe`
 
@@ -4508,6 +5092,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_csv`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_csv`
 
+## `careers-industry-core/inc/helpers.php#cic_feed_copy`
+
+- `careers-industry-core/inc/advising.php#cic_adv_fetch`
+- `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
+
 ## `careers-industry-core/inc/helpers.php#cic_flash`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
@@ -4515,15 +5104,28 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 
+## `careers-industry-core/inc/helpers.php#cic_http_get`
+
+- `careers-industry-core/inc/advising.php#cic_adv_fetch`
+- `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
+
 ## `careers-industry-core/inc/helpers.php#cic_list_pager`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_activity`
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_all`
+- `careers-industry-core/inc/advising.php#cic_adv_admin_page`
 
 ## `careers-industry-core/inc/helpers.php#cic_list_q`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_activity`
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_all`
+- `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+- `careers-industry-core/inc/helpers.php#cic_list_pager`
+- `careers-industry-core/inc/helpers.php#cic_list_search`
+
+## `careers-industry-core/inc/helpers.php#cic_list_search`
+
+- `careers-industry-core/inc/advising.php#cic_adv_admin_page`
 
 ## `careers-industry-core/inc/helpers.php#cic_lock`
 
@@ -4536,21 +5138,45 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_cancel`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_move`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now`
+- `careers-industry-core/inc/advising.php#cic_adv_create`
+- `careers-industry-core/inc/advising.php#cic_adv_set_status`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_locked`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
+- `careers-industry-core/inc/helpers.php#cic_rate_ok`
+- `careers-industry-core/inc/pathways.php#cic_pathways_convert`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_with_event`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
 
+## `careers-industry-core/inc/helpers.php#cic_lock_name`
+
+- `careers-industry-core/inc/helpers.php#cic_lock`
+- `careers-industry-core/inc/helpers.php#cic_unlock`
+
 ## `careers-industry-core/inc/helpers.php#cic_mail`
 
 - `careers-industry-core/inc/accounts/core.php#cic_mailq_run`
+- `careers-industry-core/inc/emails.php#cic_email`
+
+## `careers-industry-core/inc/helpers.php#cic_mail_button`
+
+- `careers-industry-core/inc/emails.php#cic_email_render_text`
+
+## `careers-industry-core/inc/helpers.php#cic_mail_unsub_headers`
+
+- `careers-industry-core/inc/helpers.php#cic_mail`
 
 ## `careers-industry-core/inc/helpers.php#cic_mail_wrap`
 
 - `careers-industry-core/inc/accounts/external.php#cic_mail_system`
+- `careers-industry-core/inc/emails.php#cic_email_edit_page`
+- `careers-industry-core/inc/helpers.php#cic_mail`
+
+## `careers-industry-core/inc/helpers.php#cic_rate_key`
+
+- `careers-industry-core/inc/helpers.php#cic_rate_ok`
 
 ## `careers-industry-core/inc/helpers.php#cic_rate_ok`
 
@@ -4569,16 +5195,25 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/helpers.php#cic_sign`
 
 - `careers-industry-core/inc/accounts/files.php#cic_file_url`
+- `careers-industry-core/inc/advising.php#cic_adv_link`
 - `careers-industry-core/inc/expo/program.php#cic_expo_invite_link`
 - `careers-industry-core/inc/expo/returns.php#cic_expo_optout_link`
 - `careers-industry-core/inc/expo/returns.php#cic_expo_optout_rest_url`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_link`
+- `careers-industry-core/inc/helpers.php#cic_verify`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_portfolio_link`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_link`
 
 ## `careers-industry-core/inc/helpers.php#cic_status_line`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
+- `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+- `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
+
+## `careers-industry-core/inc/helpers.php#cic_tz`
+
+- `careers-industry-core/inc/advising.php#cic_adv_tz`
 
 ## `careers-industry-core/inc/helpers.php#cic_unlock`
 
@@ -4591,10 +5226,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_cancel`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_move`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now`
+- `careers-industry-core/inc/advising.php#cic_adv_create`
+- `careers-industry-core/inc/advising.php#cic_adv_set_status`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_locked`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
+- `careers-industry-core/inc/helpers.php#cic_rate_ok`
+- `careers-industry-core/inc/pathways.php#cic_pathways_convert`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_with_event`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
@@ -4606,13 +5245,196 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_find`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_ok`
 
+## `careers-industry-core/inc/ics.php#cic_ics_dt`
+
+- `careers-industry-core/inc/ics.php#cic_ics_parse`
+- `careers-industry-core/inc/ics.php#cic_ics_rrule_starts`
+- `careers-industry-core/inc/ics.php#cic_ics_unsupported`
+
+## `careers-industry-core/inc/ics.php#cic_ics_expand`
+
+- `careers-industry-core/inc/advising.php#cic_adv_fetch`
+
+## `careers-industry-core/inc/ics.php#cic_ics_parse`
+
+- `careers-industry-core/inc/advising.php#cic_adv_fetch`
+
+## `careers-industry-core/inc/ics.php#cic_ics_rrule_starts`
+
+- `careers-industry-core/inc/ics.php#cic_ics_expand`
+
+## `careers-industry-core/inc/ics.php#cic_ics_rrule_unsupported`
+
+- `careers-industry-core/inc/ics.php#cic_ics_unsupported`
+
+## `careers-industry-core/inc/ics.php#cic_ics_tz`
+
+- `careers-industry-core/inc/ics.php#cic_ics_dt`
+- `careers-industry-core/inc/ics.php#cic_ics_parse`
+
+## `careers-industry-core/inc/ics.php#cic_ics_tzmap`
+
+- `careers-industry-core/inc/ics.php#cic_ics_tz`
+
+## `careers-industry-core/inc/ics.php#cic_ics_unsupported`
+
+- `careers-industry-core/inc/advising.php#cic_adv_fetch`
+
+## `careers-industry-core/inc/ics.php#cic_ics_wd`
+
+- `careers-industry-core/inc/ics.php#cic_ics_rrule_starts`
+- `careers-industry-core/inc/ics.php#cic_ics_rrule_unsupported`
+
+## `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+
+## `careers-industry-core/inc/jobs.php#cic_jobs_feed_url`
+
+- `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
+- `careers-industry-core/inc/jobs.php#cic_jobs_key`
+- `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
+- `careers-industry/inc/setup.php#ci_front_data`
+
+## `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
+
+- `careers-industry-core/careers-industry-core.php#cic_activate`
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
+- `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
+
+## `careers-industry-core/inc/jobs.php#cic_jobs_key`
+
+- `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
+- `careers-industry-core/inc/jobs.php#cic_jobs_fresh`
+
+## `careers-industry-core/inc/jobs.php#cic_jobs_opts`
+
+- `careers-industry-core/inc/jobs.php#cic_jobs_feed_url`
+- `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
+- `careers-industry-core/inc/jobs.php#cic_jobs_key`
+- `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
+
+## `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
+
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+
+## `careers-industry-core/inc/pathway-pages.php#cic_pp_address`
+
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_staff_link`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_url`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+
+## `careers-industry-core/inc/pathway-pages.php#cic_pp_base`
+
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_address`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+
+## `careers-industry-core/inc/pathway-pages.php#cic_pp_has_page`
+
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_requested`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_staff_link`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_url`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+
+## `careers-industry-core/inc/pathway-pages.php#cic_pp_lines`
+
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+
+## `careers-industry-core/inc/pathway-pages.php#cic_pp_links`
+
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+
+## `careers-industry-core/inc/pathway-pages.php#cic_pp_paras`
+
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+
+## `careers-industry-core/inc/pathway-pages.php#cic_pp_requested`
+
+- `careers-industry/inc/blocks.php#ci_render_page_area`
+- `careers-industry/inc/pages.php#ci_current_view`
+- `careers-industry/inc/pathway-page.php#ci_render_pathway_page`
+- `careers-industry/inc/setup.php#ci_meta_description`
+
+## `careers-industry-core/inc/pathway-pages.php#cic_pp_resolve`
+
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_requested`
+
+## `careers-industry-core/inc/pathway-pages.php#cic_pp_slug`
+
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_settle`
+
 ## `careers-industry-core/inc/pathway-pages.php#cic_pp_url`
 
 - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_options`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_links_changed`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+
+## `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+
+- `careers-industry/inc/pathway-page.php#ci_render_pathway_page`
+- `careers-industry/inc/setup.php#ci_meta_description`
+
+## `careers-industry-core/inc/pathways.php#cic_pathway_groups`
+
+- `careers-industry-core/inc/site-data.php#cic_site_data`
+
+## `careers-industry-core/inc/pathways.php#cic_pathway_key`
+
+- `careers-industry-core/inc/pathways.php#cic_pathway_plan`
+- `careers-industry-core/inc/pathways.php#cic_pathway_similar`
+- `careers-industry-core/inc/pathways.php#cic_pathways_convert`
 
 ## `careers-industry-core/inc/pathways.php#cic_pathway_name`
 
 - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_options`
+- `careers-industry-core/inc/collections.php#cic_render_field`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_settle`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+- `careers-industry-core/inc/pathways.php#cic_pathways_convert`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
+- `careers-industry-core/inc/site-data.php#cic_site_data`
+
+## `careers-industry-core/inc/pathways.php#cic_pathway_plan`
+
+- `careers-industry-core/inc/pathways.php#cic_pathways_convert`
+- `careers-industry-core/inc/seed.php#cic_seed_pathways`
+
+## `careers-industry-core/inc/pathways.php#cic_pathway_role_count`
+
+- `careers-industry-core/inc/pathways.php#cic_pathway_in_use`
+
+## `careers-industry-core/inc/pathways.php#cic_pathway_similar`
+
+- `careers-industry-core/inc/pathways.php#cic_pathways_convert`
+
+## `careers-industry-core/inc/privacy.php#cic_priv_date`
+
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
+
+## `careers-industry-core/inc/privacy.php#cic_priv_pairs`
+
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
+- `careers-industry-core/inc/privacy.php#cic_priv_rev_answer_pairs`
+
+## `careers-industry-core/inc/privacy.php#cic_priv_posts`
+
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
+
+## `careers-industry-core/inc/privacy.php#cic_priv_rev_answer_pairs`
+
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
+
+## `careers-industry-core/inc/privacy.php#cic_priv_rev_sessions`
+
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
+
+## `careers-industry-core/inc/privacy.php#cic_priv_val`
+
+- `careers-industry-core/inc/privacy.php#cic_priv_pairs`
+
+## `careers-industry-core/inc/privacy.php#cic_privacy_settings`
+
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert`
 
@@ -4635,6 +5457,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
 
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page`
+
+## `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page`
+
+- `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_refusal`
 
@@ -4665,6 +5491,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_form`
 
+## `careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page`
+
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_booked_count`
 
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
@@ -4674,6 +5504,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_checkin`
 
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
+
+## `careers-industry-core/inc/reviews/admin.php#cic_rev_dash`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_delta_text`
 
@@ -4763,6 +5597,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_reviewers`
 
+## `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page`
+
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_row`
 
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page`
@@ -4781,6 +5619,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
 - `careers-industry-core/inc/expo/review.php#cic_expo_review_cancel_for`
 - `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
 - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_cancel_event`
@@ -4840,6 +5679,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/review.php#cic_expo_review`
 - `careers-industry-core/inc/expo/review.php#cic_expo_review_booked`
 - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer`
@@ -4874,6 +5714,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_link`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_tick`
 
+## `careers-industry-core/inc/reviews/events.php#cic_rev_for_site`
+
+- `careers-industry/inc/setup.php#ci_front_data`
+
 ## `careers-industry-core/inc/reviews/events.php#cic_rev_format`
 
 - `careers-industry-core/inc/events.php#cic_events_for_site_build`
@@ -4888,10 +5732,15 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_copy_slots`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_profile`
 
+## `careers-industry-core/inc/reviews/events.php#cic_rev_front`
+
+- `careers-industry/inc/setup.php#ci_front_data`
+
 ## `careers-industry-core/inc/reviews/events.php#cic_rev_id`
 
 - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
 - `careers-industry-core/inc/reviews/events.php#cic_rev_next_id`
+- `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 
 ## `careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid`
 
@@ -4927,6 +5776,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/events/store.php#cic_events_v3_slugs`
 - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 
 ## `careers-industry-core/inc/reviews/events.php#cic_rev_time`
 
@@ -5332,6 +6182,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/reviews/reviewers.php#cic_rev_signups_of`
 
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
+- `careers-industry-core/inc/privacy.php#cic_priv_rev_sessions`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_mine`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing`
 
@@ -5346,6 +6198,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/reviews/reviewers.php#cic_rev_token_ok`
 
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer_can`
+
+## `careers-industry-core/inc/reviews/schema.php#cic_rev_install_tables`
+
+- `careers-industry-core/careers-industry-core.php#cic_activate`
 
 ## `careers-industry-core/inc/reviews/schema.php#cic_rev_tables`
 
@@ -5367,6 +6223,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/review.php#cic_expo_review_in_use`
 - `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
 - `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_people`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
+- `careers-industry-core/inc/privacy.php#cic_priv_rev_sessions`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_booked_count`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_checkin`
@@ -5411,6 +6269,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_done`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_tick`
+- `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 
 ## `careers-industry-core/inc/reviews/sessions.php#cic_rev_book`
 
@@ -5545,6 +6404,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/reviews/survey.php#cic_rev_builtin_id`
 
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_rows`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_noshows`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_notes_for`
@@ -5611,9 +6471,52 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
 
+## `careers-industry-core/inc/security.php#cic_htaccess_ok_server`
+
+- `careers-industry-core/inc/security.php#cic_htaccess_apply`
+- `careers-industry-core/inc/security.php#cic_htaccess_status_html`
+
+## `careers-industry-core/inc/security.php#cic_htaccess_path`
+
+- `careers-industry-core/inc/security.php#cic_htaccess_apply`
+
+## `careers-industry-core/inc/security.php#cic_htaccess_rules`
+
+- `careers-industry-core/inc/security.php#cic_htaccess_apply`
+
 ## `careers-industry-core/inc/security.php#cic_htaccess_status_html`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
+
+## `careers-industry-core/inc/seed.php#cic_seed_all`
+
+- `careers-industry-core/careers-industry-core.php#cic_activate`
+
+## `careers-industry-core/inc/seed.php#cic_seed_data`
+
+- `careers-industry-core/inc/seed.php#cic_seed_majors`
+- `careers-industry-core/inc/seed.php#cic_seed_pathways`
+
+## `careers-industry-core/inc/seed.php#cic_seed_employers`
+
+- `careers-industry-core/inc/seed.php#cic_seed_all`
+
+## `careers-industry-core/inc/seed.php#cic_seed_majors`
+
+- `careers-industry-core/inc/seed.php#cic_seed_all`
+
+## `careers-industry-core/inc/seed.php#cic_seed_pathways`
+
+- `careers-industry-core/inc/seed.php#cic_seed_all`
+
+## `careers-industry-core/inc/seed.php#cic_seed_post`
+
+- `careers-industry-core/inc/seed.php#cic_seed_pathways`
+- `careers-industry-core/inc/seed.php#cic_seed_samples`
+
+## `careers-industry-core/inc/seed.php#cic_seed_samples`
+
+- `careers-industry-core/inc/seed.php#cic_seed_all`
 
 ## `careers-industry-core/inc/site-data.php#cic_bust_site_data`
 
@@ -5629,19 +6532,2689 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+- `careers-industry-core/inc/pathways.php#cic_pathways_convert`
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
+- `careers-industry-core/inc/seed.php#cic_seed_all`
 
 ## `careers-industry-core/inc/site-data.php#cic_majors_of`
 
 - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_options`
 - `careers-industry-core/inc/accounts/org-move.php#cic_org_legacy_entries`
+- `careers-industry-core/inc/collections.php#cic_clean_field`
+- `careers-industry-core/inc/collections.php#cic_pick_options`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+- `careers-industry-core/inc/pathways.php#cic_pathways_convert`
+- `careers-industry-core/inc/seed.php#cic_seed_post`
+- `careers-industry-core/inc/site-data.php#cic_site_data`
 
 ## `careers-industry-core/inc/site-data.php#cic_q`
 
 - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_options`
+- `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+- `careers-industry-core/inc/site-data.php#cic_site_data`
+
+## `careers-industry-core/inc/site-data.php#cic_site_data`
+
+- `careers-industry/inc/setup.php#ci_front_data`
+
+## `careers-industry-core/inc/site-data.php#cic_thumb`
+
+- `careers-industry-core/inc/site-data.php#cic_site_data`
+
+## `careers-industry-core/inc/uninstall-wipe.php#cic_wipe_option_where`
+
+- `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe`
+
+## `careers-industry-core/inc/uninstall-wipe.php#cic_wipe_private_dirs`
+
+- `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe`
+
+## `careers-industry-core/inc/uninstall-wipe.php#cic_wipe_rmdir`
+
+- `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe`
+
+## `careers-industry-core/inc/updater.php#CI_GitHub_Updater::release`
+
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::plugin_info`
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::status`
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::update_for`
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::verified`
+
+## `careers-industry-core/inc/updater.php#CI_GitHub_Updater::repo`
+
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::download`
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::release`
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::status`
+
+## `careers-industry-core/inc/updater.php#CI_GitHub_Updater::status`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
+
+## `careers-industry-core/inc/updater.php#CI_GitHub_Updater::token`
+
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::download`
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::release`
+
+## `careers-industry-core/inc/updater.php#CI_GitHub_Updater::update_for`
+
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::inject_plugins`
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::inject_themes`
+
+## `careers-industry-core/inc/updater.php#CI_GitHub_Updater::verified`
+
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::download`
+
+## `careers-industry/assets/js/account.js#$`
+
+- `careers-industry/assets/js/account.js#ciRedraw`
+- `careers-industry/assets/js/account.js#clearBad`
+- `careers-industry/assets/js/account.js#closeModal`
+- `careers-industry/assets/js/account.js#dirCount`
+- `careers-industry/assets/js/account.js#drawDir`
+- `careers-industry/assets/js/account.js#loadAdmin`
+- `careers-industry/assets/js/account.js#loadMyExpo`
+- `careers-industry/assets/js/account.js#modalBody`
+- `careers-industry/assets/js/account.js#openDelete`
+- `careers-industry/assets/js/account.js#openModal`
+- `careers-industry/assets/js/account.js#refreshTabs`
+- `careers-industry/assets/js/account.js#renderTab`
+- `careers-industry/assets/js/account.js#showBad`
+- `careers-industry/assets/js/account.js#siErr`
+- `careers-industry/assets/js/account.js#siRender`
+- `careers-industry/assets/js/account.js#toast`
+- `careers-industry/assets/js/account.js#unsaved`
+- `careers-industry/assets/js/account.js#val`
+
+## `careers-industry/assets/js/account.js#$$`
+
+- `careers-industry/assets/js/account.js#ciAskPicked.ids`
+- `careers-industry/assets/js/account.js#clearBad`
+- `careers-industry/assets/js/account.js#markSaved`
+- `careers-industry/assets/js/account.js#refreshTabs`
+- `careers-industry/assets/js/account.js#unsaved`
+
+## `careers-industry/assets/js/account.js#adminTab`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#advItem`
+
+- `careers-industry/assets/js/account.js#advisingTab`
+
+## `careers-industry/assets/js/account.js#advRow`
+
+- `careers-industry/assets/js/account.js#adminTab`
+
+## `careers-industry/assets/js/account.js#advisingTab`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#ago`
+
+- `careers-industry/assets/js/account.js#adminTab`
+- `careers-industry/assets/js/account.js#inqRow`
+- `careers-industry/assets/js/account.js#qRow`
+
+## `careers-industry/assets/js/account.js#api`
+
+- `careers-industry/assets/js/account.js#loadAccount`
+- `careers-industry/assets/js/account.js#loadAdmin`
+- `careers-industry/assets/js/account.js#loadDir`
+- `careers-industry/assets/js/account.js#loadJobs`
+- `careers-industry/assets/js/account.js#loadMyExpo`
+- `careers-industry/assets/js/account.js#openStudent`
+- `careers-industry/assets/js/account.js#renderJoin`
+- `careers-industry/assets/js/account.js#saveApps`
+- `careers-industry/assets/js/account.js#saveNotes`
+- `careers-industry/assets/js/account.js#saveSaved`
+
+## `careers-industry/assets/js/account.js#appsTab`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#busy`
+
+- `careers-industry/assets/js/account.js#done`
+- `careers-industry/assets/js/account.js#fail`
+
+## `careers-industry/assets/js/account.js#ciAskNow`
+
+- `careers-industry/assets/js/account.js#renderAccount`
+
+## `careers-industry/assets/js/account.js#ciAskPicked.ids`
+
+- `careers-industry/assets/js/account.js#ciAskPicked`
+
+## `careers-industry/assets/js/account.js#ciBoxes`
+
+- `careers-industry/assets/js/account.js#ciGroups`
+
+## `careers-industry/assets/js/account.js#ciGroups`
+
+- `careers-industry/assets/js/account.js#renderInterestsAsk`
+
+## `careers-industry/assets/js/account.js#ciList`
+
+- `careers-industry/assets/js/account.js#ciMine`
+
+## `careers-industry/assets/js/account.js#ciMine`
+
+- `careers-industry/assets/js/account.js#ciRedraw`
+- `careers-industry/assets/js/account.js#ciSection`
+
+## `careers-industry/assets/js/account.js#ciMine.chips`
+
+- `careers-industry/assets/js/account.js#ciMine`
+
+## `careers-industry/assets/js/account.js#ciSection`
+
+- `careers-industry/assets/js/account.js#profileTab`
+
+## `careers-industry/assets/js/account.js#closeModal`
+
+- `careers-industry/assets/js/account.js#openModal`
+
+## `careers-industry/assets/js/account.js#deleteSec`
+
+- `careers-industry/assets/js/account.js#profile2`
+
+## `careers-industry/assets/js/account.js#dirCount`
+
+- `careers-industry/assets/js/account.js#overview2`
+
+## `careers-industry/assets/js/account.js#dirHas`
+
+- `careers-industry/assets/js/account.js#drawDir`
+
+## `careers-industry/assets/js/account.js#dirInterests`
+
+- `careers-industry/assets/js/account.js#drawDir`
+
+## `careers-industry/assets/js/account.js#dirNames`
+
+- `careers-industry/assets/js/account.js#dirInterests`
+- `careers-industry/assets/js/account.js#openStudent`
+
+## `careers-industry/assets/js/account.js#dirOpts`
+
+- `careers-industry/assets/js/account.js#studentsTab`
+
+## `careers-industry/assets/js/account.js#drawDir`
+
+- `careers-industry/assets/js/account.js#studentsTab`
+
+## `careers-industry/assets/js/account.js#empty`
+
+- `careers-industry/assets/js/account.js#adminTab`
+- `careers-industry/assets/js/account.js#advisingTab`
+- `careers-industry/assets/js/account.js#appsTab`
+- `careers-industry/assets/js/account.js#drawDir`
+- `careers-industry/assets/js/account.js#eventsTab`
+- `careers-industry/assets/js/account.js#orgTab`
+- `careers-industry/assets/js/account.js#overviewTab`
+- `careers-industry/assets/js/account.js#reviewsTab`
+- `careers-industry/assets/js/account.js#savedTab`
+
+## `careers-industry/assets/js/account.js#esc`
+
+- `careers-industry/assets/js/account.js#adminTab`
+- `careers-industry/assets/js/account.js#advItem`
+- `careers-industry/assets/js/account.js#advRow`
+- `careers-industry/assets/js/account.js#advisingTab`
+- `careers-industry/assets/js/account.js#appsTab`
+- `careers-industry/assets/js/account.js#ciBoxes`
+- `careers-industry/assets/js/account.js#ciGroups`
+- `careers-industry/assets/js/account.js#ciMine`
+- `careers-industry/assets/js/account.js#ciMine.chips`
+- `careers-industry/assets/js/account.js#dirNames`
+- `careers-industry/assets/js/account.js#drawDir`
+- `careers-industry/assets/js/account.js#evRow`
+- `careers-industry/assets/js/account.js#eventsTab`
+- `careers-industry/assets/js/account.js#field`
+- `careers-industry/assets/js/account.js#inqItem`
+- `careers-industry/assets/js/account.js#inqRow`
+- `careers-industry/assets/js/account.js#inviteTab`
+- `careers-industry/assets/js/account.js#jobRow`
+- `careers-industry/assets/js/account.js#jobsTab`
+- `careers-industry/assets/js/account.js#loadAccount`
+- `careers-industry/assets/js/account.js#loadAdmin`
+- `careers-industry/assets/js/account.js#movePanel`
+- `careers-industry/assets/js/account.js#myExpoCard`
+- `careers-industry/assets/js/account.js#openStudent`
+- `careers-industry/assets/js/account.js#orgPublic`
+- `careers-industry/assets/js/account.js#orgPublic.grp`
+- `careers-industry/assets/js/account.js#orgTab`
+- `careers-industry/assets/js/account.js#overview2`
+- `careers-industry/assets/js/account.js#overviewTab`
+- `careers-industry/assets/js/account.js#partnerCard`
+- `careers-industry/assets/js/account.js#phead`
+- `careers-industry/assets/js/account.js#profile2`
+- `careers-industry/assets/js/account.js#profileTab`
+- `careers-industry/assets/js/account.js#profileTab.fileRow`
+- `careers-industry/assets/js/account.js#propsTab`
+- `careers-industry/assets/js/account.js#pwField`
+- `careers-industry/assets/js/account.js#qRow`
+- `careers-industry/assets/js/account.js#refreshTabs`
+- `careers-industry/assets/js/account.js#renderAccount`
+- `careers-industry/assets/js/account.js#renderAgree`
+- `careers-industry/assets/js/account.js#renderBlocked`
+- `careers-industry/assets/js/account.js#renderInterestsAsk`
+- `careers-industry/assets/js/account.js#renderJoin`
+- `careers-industry/assets/js/account.js#renderJoin.roleCard`
+- `careers-industry/assets/js/account.js#renderSetup`
+- `careers-industry/assets/js/account.js#renderSignin`
+- `careers-industry/assets/js/account.js#renderWaiting`
+- `careers-industry/assets/js/account.js#revSessionItem`
+- `careers-industry/assets/js/account.js#reviewsTab`
+- `careers-industry/assets/js/account.js#reviewsTab.booked`
+- `careers-industry/assets/js/account.js#reviewsTab.item`
+- `careers-industry/assets/js/account.js#saveApps`
+- `careers-industry/assets/js/account.js#saveSaved`
+- `careers-industry/assets/js/account.js#savedTab`
+- `careers-industry/assets/js/account.js#securityTab`
+- `careers-industry/assets/js/account.js#siErr`
+- `careers-industry/assets/js/account.js#stat`
+
+## `careers-industry/assets/js/account.js#evRow`
+
+- `careers-industry/assets/js/account.js#adminTab`
+
+## `careers-industry/assets/js/account.js#eventsTab`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#expoInvitesCard`
+
+- `careers-industry/assets/js/account.js#overview2`
+- `careers-industry/assets/js/account.js#overviewTab`
+
+## `careers-industry/assets/js/account.js#expoOver`
+
+- `careers-industry/assets/js/account.js#loadMyExpo`
+- `careers-industry/assets/js/account.js#myExpoCard`
+
+## `careers-industry/assets/js/account.js#field`
+
+- `careers-industry/assets/js/account.js#appsTab`
+- `careers-industry/assets/js/account.js#inqItem`
+- `careers-industry/assets/js/account.js#inviteTab`
+- `careers-industry/assets/js/account.js#jobsTab`
+- `careers-industry/assets/js/account.js#movePanel`
+- `careers-industry/assets/js/account.js#openDelete`
+- `careers-industry/assets/js/account.js#orgPublic`
+- `careers-industry/assets/js/account.js#overview2`
+- `careers-industry/assets/js/account.js#partnerCard`
+- `careers-industry/assets/js/account.js#profile2`
+- `careers-industry/assets/js/account.js#profileTab`
+- `careers-industry/assets/js/account.js#propsTab`
+- `careers-industry/assets/js/account.js#renderJoin`
+- `careers-industry/assets/js/account.js#renderSetup`
+- `careers-industry/assets/js/account.js#revSessionItem`
+- `careers-industry/assets/js/account.js#securityTab`
+- `careers-industry/assets/js/account.js#studentsTab`
+
+## `careers-industry/assets/js/account.js#fmtDate`
+
+- `careers-industry/assets/js/account.js#ago`
+- `careers-industry/assets/js/account.js#appsTab`
+- `careers-industry/assets/js/account.js#inqItem`
+- `careers-industry/assets/js/account.js#inviteTab`
+- `careers-industry/assets/js/account.js#jobRow`
+- `careers-industry/assets/js/account.js#jobsTab`
+- `careers-industry/assets/js/account.js#profileTab`
+- `careers-industry/assets/js/account.js#profileTab.fileRow`
+- `careers-industry/assets/js/account.js#propsTab`
+
+## `careers-industry/assets/js/account.js#get`
+
+- `careers-industry/assets/js/account.js#loadAccount`
+- `careers-industry/assets/js/account.js#openDeep`
+- `careers-industry/assets/js/account.js#renderJoin`
+- `careers-industry/assets/js/account.js#renderSignin`
+
+## `careers-industry/assets/js/account.js#heroSub`
+
+- `careers-industry/assets/js/account.js#renderAccount`
+
+## `careers-industry/assets/js/account.js#initials`
+
+- `careers-industry/assets/js/account.js#orgPublic`
+- `careers-industry/assets/js/account.js#profile2`
+- `careers-industry/assets/js/account.js#renderAccount`
+
+## `careers-industry/assets/js/account.js#inqItem`
+
+- `careers-industry/assets/js/account.js#advisingTab`
+
+## `careers-industry/assets/js/account.js#inqRow`
+
+- `careers-industry/assets/js/account.js#adminTab`
+
+## `careers-industry/assets/js/account.js#inviteTab`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#isoDay`
+
+- `careers-industry/assets/js/account.js#appsTab`
+- `careers-industry/assets/js/account.js#jobRow`
+
+## `careers-industry/assets/js/account.js#jobByKey`
+
+- `careers-industry/assets/js/account.js#overviewTab`
+- `careers-industry/assets/js/account.js#savedTab`
+- `careers-industry/assets/js/account.js#tabCount`
+
+## `careers-industry/assets/js/account.js#jobRow`
+
+- `careers-industry/assets/js/account.js#overviewTab`
+- `careers-industry/assets/js/account.js#savedTab`
+
+## `careers-industry/assets/js/account.js#jobsTab`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#loadAdmin`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#loadDir`
+
+- `careers-industry/assets/js/account.js#dirCount`
+- `careers-industry/assets/js/account.js#studentsTab`
+
+## `careers-industry/assets/js/account.js#loadJobs`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#loadMyExpo`
+
+- `careers-industry/assets/js/account.js#myExpoCard`
+
+## `careers-industry/assets/js/account.js#modalBody`
+
+- `careers-industry/assets/js/account.js#openStudent`
+
+## `careers-industry/assets/js/account.js#movePanel`
+
+- `careers-industry/assets/js/account.js#advItem`
+
+## `careers-industry/assets/js/account.js#myExpoCard`
+
+- `careers-industry/assets/js/account.js#overview2`
+- `careers-industry/assets/js/account.js#overviewTab`
+
+## `careers-industry/assets/js/account.js#netidUrl`
+
+- `careers-industry/assets/js/account.js#renderSignin`
+
+## `careers-industry/assets/js/account.js#openDeep`
+
+- `careers-industry/assets/js/account.js#studentsTab`
+
+## `careers-industry/assets/js/account.js#openModal`
+
+- `careers-industry/assets/js/account.js#openStudent`
+
+## `careers-industry/assets/js/account.js#openStudent`
+
+- `careers-industry/assets/js/account.js#openDeep`
+
+## `careers-industry/assets/js/account.js#orgPublic`
+
+- `careers-industry/assets/js/account.js#orgTab`
+
+## `careers-industry/assets/js/account.js#orgPublic.grp`
+
+- `careers-industry/assets/js/account.js#orgPublic`
+
+## `careers-industry/assets/js/account.js#orgTab`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#overview2`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#overviewTab`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#partnerCard`
+
+- `careers-industry/assets/js/account.js#renderSignin`
+- `careers-industry/assets/js/account.js#siRender`
+
+## `careers-industry/assets/js/account.js#phead`
+
+- `careers-industry/assets/js/account.js#loadAccount`
+- `careers-industry/assets/js/account.js#renderAccount`
+- `careers-industry/assets/js/account.js#renderAgree`
+- `careers-industry/assets/js/account.js#renderBlocked`
+- `careers-industry/assets/js/account.js#renderInterestsAsk`
+- `careers-industry/assets/js/account.js#renderJoin`
+- `careers-industry/assets/js/account.js#renderSetup`
+- `careers-industry/assets/js/account.js#renderSignin`
+- `careers-industry/assets/js/account.js#renderWaiting`
+
+## `careers-industry/assets/js/account.js#profile2`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#profileTab`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#profileTab.fileRow`
+
+- `careers-industry/assets/js/account.js#profileTab`
+
+## `careers-industry/assets/js/account.js#propsTab`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#pwChecks`
+
+- `careers-industry/assets/js/account.js#pwField`
+
+## `careers-industry/assets/js/account.js#pwField`
+
+- `careers-industry/assets/js/account.js#partnerCard`
+- `careers-industry/assets/js/account.js#renderJoin`
+- `careers-industry/assets/js/account.js#securityTab`
+
+## `careers-industry/assets/js/account.js#qRow`
+
+- `careers-industry/assets/js/account.js#adminTab`
+
+## `careers-industry/assets/js/account.js#refreshTabs`
+
+- `careers-industry/assets/js/account.js#done`
+- `careers-industry/assets/js/account.js#loadAdmin`
+- `careers-industry/assets/js/account.js#renderTab`
+- `careers-industry/assets/js/account.js#saveApps`
+- `careers-industry/assets/js/account.js#saveSaved`
+
+## `careers-industry/assets/js/account.js#renderAccount`
+
+- `careers-industry/assets/js/account.js#loadAccount`
+
+## `careers-industry/assets/js/account.js#renderAgree`
+
+- `careers-industry/assets/js/account.js#renderAccount`
+
+## `careers-industry/assets/js/account.js#renderBlocked`
+
+- `careers-industry/assets/js/account.js#renderAccount`
+
+## `careers-industry/assets/js/account.js#renderInterestsAsk`
+
+- `careers-industry/assets/js/account.js#renderAccount`
+
+## `careers-industry/assets/js/account.js#renderInterestsAsk.has`
+
+- `careers-industry/assets/js/account.js#renderInterestsAsk`
+
+## `careers-industry/assets/js/account.js#renderJoin`
+
+- `careers-industry/assets/js/account.js#renderJoin`
+
+## `careers-industry/assets/js/account.js#renderJoin.roleCard`
+
+- `careers-industry/assets/js/account.js#renderJoin`
+
+## `careers-industry/assets/js/account.js#renderSetup`
+
+- `careers-industry/assets/js/account.js#renderAccount`
+
+## `careers-industry/assets/js/account.js#renderTab`
+
+- `careers-industry/assets/js/account.js#done`
+- `careers-industry/assets/js/account.js#loadAdmin`
+- `careers-industry/assets/js/account.js#loadJobs`
+- `careers-industry/assets/js/account.js#loadMyExpo`
+- `careers-industry/assets/js/account.js#renderAccount`
+
+## `careers-industry/assets/js/account.js#renderWaiting`
+
+- `careers-industry/assets/js/account.js#renderAccount`
+
+## `careers-industry/assets/js/account.js#revSessionItem`
+
+- `careers-industry/assets/js/account.js#reviewsTab`
+
+## `careers-industry/assets/js/account.js#reviewsTab`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#reviewsTab.booked`
+
+- `careers-industry/assets/js/account.js#reviewsTab.item`
+
+## `careers-industry/assets/js/account.js#reviewsTab.item`
+
+- `careers-industry/assets/js/account.js#reviewsTab`
+
+## `careers-industry/assets/js/account.js#safeUrl`
+
+- `careers-industry/assets/js/account.js#appsTab`
+- `careers-industry/assets/js/account.js#ciMine.chips`
+- `careers-industry/assets/js/account.js#dirNames`
+- `careers-industry/assets/js/account.js#jobRow`
+- `careers-industry/assets/js/account.js#loadJobs`
+
+## `careers-industry/assets/js/account.js#saveApps`
+
+- `careers-industry/assets/js/account.js#saveNotes`
+
+## `careers-industry/assets/js/account.js#savedTab`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#sec`
+
+- `careers-industry/assets/js/account.js#adminTab`
+- `careers-industry/assets/js/account.js#advisingTab`
+- `careers-industry/assets/js/account.js#appsTab`
+- `careers-industry/assets/js/account.js#ciSection`
+- `careers-industry/assets/js/account.js#deleteSec`
+- `careers-industry/assets/js/account.js#eventsTab`
+- `careers-industry/assets/js/account.js#expoInvitesCard`
+- `careers-industry/assets/js/account.js#inviteTab`
+- `careers-industry/assets/js/account.js#jobsTab`
+- `careers-industry/assets/js/account.js#myExpoCard`
+- `careers-industry/assets/js/account.js#orgPublic`
+- `careers-industry/assets/js/account.js#orgTab`
+- `careers-industry/assets/js/account.js#overview2`
+- `careers-industry/assets/js/account.js#overviewTab`
+- `careers-industry/assets/js/account.js#profile2`
+- `careers-industry/assets/js/account.js#profileTab`
+- `careers-industry/assets/js/account.js#propsTab`
+- `careers-industry/assets/js/account.js#reviewsTab`
+- `careers-industry/assets/js/account.js#savedTab`
+- `careers-industry/assets/js/account.js#securityTab`
+- `careers-industry/assets/js/account.js#studentsTab`
+
+## `careers-industry/assets/js/account.js#securityTab`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#showBad`
+
+- `careers-industry/assets/js/account.js#siErr`
+
+## `careers-industry/assets/js/account.js#siErr`
+
+- `careers-industry/assets/js/account.js#fail`
+
+## `careers-industry/assets/js/account.js#siRender`
+
+- `careers-industry/assets/js/account.js#siRestart`
+
+## `careers-industry/assets/js/account.js#siRestart`
+
+- `careers-industry/assets/js/account.js#siErr`
+
+## `careers-industry/assets/js/account.js#signinTo`
+
+- `careers-industry/assets/js/account.js#renderSignin`
+
+## `careers-industry/assets/js/account.js#size`
+
+- `careers-industry/assets/js/account.js#profileTab.fileRow`
+
+## `careers-industry/assets/js/account.js#stat`
+
+- `careers-industry/assets/js/account.js#adminTab`
+- `careers-industry/assets/js/account.js#overview2`
+- `careers-industry/assets/js/account.js#overviewTab`
+
+## `careers-industry/assets/js/account.js#studentsTab`
+
+- `careers-industry/assets/js/account.js#renderTab`
+
+## `careers-industry/assets/js/account.js#tabCount`
+
+- `careers-industry/assets/js/account.js#refreshTabs`
+- `careers-industry/assets/js/account.js#renderAccount`
+
+## `careers-industry/assets/js/account.js#tabFromHash`
+
+- `careers-industry/assets/js/account.js#renderAccount`
+
+## `careers-industry/assets/js/account.js#tabsFor`
+
+- `careers-industry/assets/js/account.js#renderAccount`
+
+## `careers-industry/assets/js/account.js#tabsFor2`
+
+- `careers-industry/assets/js/account.js#tabsFor`
+
+## `careers-industry/assets/js/account.js#tag`
+
+- `careers-industry/assets/js/account.js#jobRow`
+
+## `careers-industry/assets/js/account.js#toast`
+
+- `careers-industry/assets/js/account.js#done`
+- `careers-industry/assets/js/account.js#loadAccount`
+- `careers-industry/assets/js/account.js#saveApps`
+- `careers-industry/assets/js/account.js#saveSaved`
+
+## `careers-industry/assets/js/account.js#trap`
+
+- `careers-industry/assets/js/account.js#partnerCard`
+- `careers-industry/assets/js/account.js#renderJoin`
+
+## `careers-industry/assets/js/account.js#tsBox`
+
+- `careers-industry/assets/js/account.js#partnerCard`
+- `careers-industry/assets/js/account.js#renderJoin`
+
+## `careers-industry/assets/js/account.js#tsMount`
+
+- `careers-industry/assets/js/account.js#renderJoin`
+- `careers-industry/assets/js/account.js#renderSignin`
+- `careers-industry/assets/js/account.js#siRender`
+
+## `careers-industry/assets/js/account.js#tsMount.go`
+
+- `careers-industry/assets/js/account.js#tsMount`
+
+## `careers-industry/assets/js/account.js#waitClass`
+
+- `careers-industry/assets/js/account.js#qRow`
+
+## `careers-industry/assets/js/account.js#years`
+
+- `careers-industry/assets/js/account.js#profile2`
+- `careers-industry/assets/js/account.js#profileTab`
+- `careers-industry/assets/js/account.js#renderJoin`
+- `careers-industry/assets/js/account.js#renderSetup`
+- `careers-industry/assets/js/account.js#studentsTab`
+
+## `careers-industry/assets/js/editor.js#EditableText`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#FieldsCards`
+
+- `careers-industry/assets/js/editor.js#FieldsPanel`
+
+## `careers-industry/assets/js/editor.js#FieldsCards.b.onclick`
+
+- `careers-industry/assets/js/editor.js#FieldsCards`
+
+## `careers-industry/assets/js/editor.js#FieldsCards.redraw`
+
+- `careers-industry/assets/js/editor.js#FieldsCards`
+
+## `careers-industry/assets/js/editor.js#FieldsPanel`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.annGet`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.ck`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.click`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.dup`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showSel`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.annSet`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.ck`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.click`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.dup`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showSel`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.askClose`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.k`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.key`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.bar`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.btn`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showB`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showIt`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showSel`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.bumpEdit`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.annSet`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.editList`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.exEdit`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.input`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab.lay`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.setSecs`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.setSteps`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.tEdit`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.ck`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.clean`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.input`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.click`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.dmove`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.dn`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.down`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.dup`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.editList`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showB`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showIt`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.exEdit`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab.mv`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab.setF`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.exGet`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.editList`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.exEdit`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.input`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showB`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showIt`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.exSet`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.editList`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.exEdit`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.input`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.fieldDefault`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.tGet`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.fmt`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showSel`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.here`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.input`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.k`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.key`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.leave`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showSel`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi.apply`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.listOf`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showIt`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.lit`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.dup`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.selInfo`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.move`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.moveStep`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.mv`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.progLabel`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.r.fit`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.redraw`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.annSet`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.editList`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.exEdit`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.setSecs`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.setSteps`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.soft`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.rel`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showB`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showIt`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.richHost`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showSel`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab.getF`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab.lay`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab.mv`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab.setF`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.selInfo`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showSel`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.setSecs`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.setSteps`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.moveStep`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.showB`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.leave`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.move`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.showIt`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.leave`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.move`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.showSel`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.fmt`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.up`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.soft`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.exEdit`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.tEdit`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.spot`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.ck`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.mv`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.stepSet`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.annSet`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.input`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.setSecs`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.tEdit`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.tGet`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.exGet`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.tSet`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.tSet`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.exSet`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.input`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.tEdit`
+
+## `careers-industry/assets/js/editor.js#ResumeGuideWindow.up`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeLayoutPanel`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#ResumeLayoutPanel.move`
+
+- `careers-industry/assets/js/editor.js#ResumeLayoutPanel`
+- `careers-industry/assets/js/editor.js#ResumeLayoutPanel.row`
+
+## `careers-industry/assets/js/editor.js#ResumeLayoutPanel.row`
+
+- `careers-industry/assets/js/editor.js#ResumeLayoutPanel`
+
+## `careers-industry/assets/js/editor.js#ResumeLayoutPanel.save`
+
+- `careers-industry/assets/js/editor.js#ResumeLayoutPanel`
+- `careers-industry/assets/js/editor.js#ResumeLayoutPanel.move`
+- `careers-industry/assets/js/editor.js#ResumeLayoutPanel.toggle`
+
+## `careers-industry/assets/js/editor.js#ResumeLayoutPanel.toggle`
+
+- `careers-industry/assets/js/editor.js#ResumeLayoutPanel`
+- `careers-industry/assets/js/editor.js#ResumeLayoutPanel.row`
+
+## `careers-industry/assets/js/editor.js#RichText`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
+
+## `careers-industry/assets/js/editor.js#RichText.apply`
+
+- `careers-industry/assets/js/editor.js#RichText`
+
+## `careers-industry/assets/js/editor.js#RichText.b`
+
+- `careers-industry/assets/js/editor.js#RichText`
+
+## `careers-industry/assets/js/editor.js#RichText.cmd`
+
+- `careers-industry/assets/js/editor.js#RichText`
+- `careers-industry/assets/js/editor.js#RichText.apply`
+
+## `careers-industry/assets/js/editor.js#SectionEdit.bump`
+
+- `careers-industry/assets/js/editor.js#FieldsCards.redraw`
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/editor.js#SectionEdit.h`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/editor.js#SectionEdit.j`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/editor.js#SectionEdit.onEdit`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/editor.js#SectionEdit.openGE`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/editor.js#SectionEdit.reset`
+
+- `careers-industry/assets/js/editor.js#FieldsCards.b.onclick`
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/editor.js#SectionEdit.set`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+- `careers-industry/assets/js/editor.js#SectionEdit.onEdit`
+
+## `careers-industry/assets/js/editor.js#StepEdit.onEdit`
+
+- `careers-industry/assets/js/editor.js#StepEdit`
+
+## `careers-industry/assets/js/editor.js#StepEdit.pref`
+
+- `careers-industry/assets/js/editor.js#StepEdit`
+
+## `careers-industry/assets/js/editor.js#cleanHtml`
+
+- `careers-industry/assets/js/editor.js#RichText`
+- `careers-industry/assets/js/editor.js#RichText.cmd`
+
+## `careers-industry/assets/js/editor.js#clone`
+
+- `careers-industry/assets/js/editor.js#FieldsCards`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.annGet`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.exGet`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.fieldDefault`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.showIt`
+- `careers-industry/assets/js/editor.js#StepEdit`
+- `careers-industry/assets/js/editor.js#setIn`
+
+## `careers-industry/assets/js/editor.js#deent`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/editor.js#done`
+
+- `careers-industry/assets/js/editor.js#onMsg`
+
+## `careers-industry/assets/js/editor.js#fieldText`
+
+- `careers-industry/assets/js/editor.js#FieldsCards`
+
+## `careers-industry/assets/js/editor.js#getIn`
+
+- `careers-industry/assets/js/editor.js#valueAt`
+
+## `careers-industry/assets/js/editor.js#glSummary`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/editor.js#isHtml`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.input`
+- `careers-industry/assets/js/editor.js#process`
+- `careers-industry/assets/js/editor.js#useLive.input`
+- `careers-industry/assets/js/editor.js#useLive.key`
+
+## `careers-industry/assets/js/editor.js#isNumbered`
+
+- `careers-industry/assets/js/editor.js#useEditorInfo`
+
+## `careers-industry/assets/js/editor.js#keysFor`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/editor.js#layoutSummary`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/editor.js#lib`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#SectionEdit`
+- `careers-industry/assets/js/editor.js#StepEdit`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.lib`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.migrate`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restoreVer`
+
+## `careers-industry/assets/js/editor.js#loadGuideEditor`
+
+- `careers-industry/assets/js/editor.js#SectionEdit.openGE`
+
+## `careers-industry/assets/js/editor.js#loadGuideEditor.sc.onload`
+
+- `careers-industry/assets/js/editor.js#loadGuideEditor`
+
+## `careers-industry/assets/js/editor.js#norm`
+
+- `careers-industry/assets/js/editor.js#process`
+
+## `careers-industry/assets/js/editor.js#process`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#useLive`
+
+## `careers-industry/assets/js/editor.js#readBack`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.clean`
+- `careers-industry/assets/js/editor.js#useLive.input`
+
+## `careers-industry/assets/js/editor.js#same`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/editor.js#secTitle`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/editor.js#setIn`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.stepSet`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.tSet`
+- `careers-industry/assets/js/editor.js#SectionEdit.onEdit`
+- `careers-industry/assets/js/editor.js#StepEdit.onEdit`
+
+## `careers-industry/assets/js/editor.js#strip`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.progLabel`
+- `careers-industry/assets/js/editor.js#SectionEdit`
+- `careers-industry/assets/js/editor.js#StepEdit`
+- `careers-industry/assets/js/editor.js#layoutSummary`
+- `careers-industry/assets/js/editor.js#process`
+
+## `careers-industry/assets/js/editor.js#useEditorInfo`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/editor.js#useKey`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+- `careers-industry/assets/js/editor.js#StepEdit`
+
+## `careers-industry/assets/js/editor.js#useLive`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+- `careers-industry/assets/js/editor.js#StepEdit`
+
+## `careers-industry/assets/js/editor.js#useLive.input`
+
+- `careers-industry/assets/js/editor.js#useLive`
+
+## `careers-industry/assets/js/editor.js#useLive.key`
+
+- `careers-industry/assets/js/editor.js#useLive`
+- `careers-industry/assets/js/editor.js#useLive.keyCap`
+
+## `careers-industry/assets/js/editor.js#useLive.keyCap`
+
+- `careers-industry/assets/js/editor.js#useLive`
+
+## `careers-industry/assets/js/editor.js#useLive.stop`
+
+- `careers-industry/assets/js/editor.js#useLive`
+
+## `careers-industry/assets/js/editor.js#valueAt`
+
+- `careers-industry/assets/js/editor.js#process`
+
+## `careers-industry/assets/js/field-editor.js#blank`
+
+- `careers-industry/assets/js/field-editor.js#editor`
+
+## `careers-industry/assets/js/field-editor.js#editor`
+
+- `careers-industry/assets/js/editor.js#FieldsCards`
+- `careers-industry/assets/js/editor.js#StepEdit`
+- `careers-industry/assets/js/field-editor.js#editor`
+
+## `careers-industry/assets/js/field-editor.js#el`
+
+- `careers-industry/assets/js/field-editor.js#editor`
+- `careers-industry/assets/js/field-editor.js#row`
+
+## `careers-industry/assets/js/field-editor.js#human`
+
+- `careers-industry/assets/js/field-editor.js#editor`
+
+## `careers-industry/assets/js/field-editor.js#itemTitle`
+
+- `careers-industry/assets/js/field-editor.js#editor`
+
+## `careers-industry/assets/js/field-editor.js#partsLabels`
+
+- `careers-industry/assets/js/editor.js#FieldsCards`
+
+## `careers-industry/assets/js/field-editor.js#row`
+
+- `careers-industry/assets/js/field-editor.js#editor`
+
+## `careers-industry/assets/js/field-editor.js#show`
+
+- `careers-industry/assets/js/field-editor.js#editor`
+
+## `careers-industry/assets/js/guide-editor.js#ArtPicker`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.onClick`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addShared`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addStage`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.adopt`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.paste`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.align`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.askClose`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.k`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.baseOf`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.defsF`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.bump`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.commit`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.redo`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stopEdit`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.undo`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.canMove`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.checks`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.codeIds`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.getPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.order`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.commit`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addShared`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addStage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deletePage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deleteType`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.editRow`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.editStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.migrate`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.moveStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pinFrame`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.removeStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restoreVer`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setMaster`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setOrder`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setPage`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copy`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyFrom`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyOf`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copy`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.duplicate`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyPage`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.defPage`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.getPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.measure`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.removeStep`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.defsF`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.defPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.migrate`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.order`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stdPage`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deleteType`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawHtml`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.checks`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyPage`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawOverlay`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.up`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.duplicate`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.editFrames`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.forward`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setC`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setPx`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.editRow`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.editStep`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setShown`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.elOf`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyOf`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawOverlay`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.measure`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pinFrame`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.place`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.replaceArt`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.startEdit`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.exKey`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deleteType`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.exOf`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.moveStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.removeStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.writeStep`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.getPage`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.align`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.backward`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copy`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyFrom`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deletePage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.down`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawOverlay`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.duplicate`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.editFrames`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.nudge`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.paste`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pinFrame`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.remove`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.replaceArt`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.secOf`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setHeight`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.startEdit`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stopEdit`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.goStep`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.goTo`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.groupOf`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.guides`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.move`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.up`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.head`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.isSaved`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.lib`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addStage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyFrom`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawHtml`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.exOf`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.masterNow`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.smartPanel`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stagesNow`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.thumbsNow`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.typesNow`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.live`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawOverlay`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.loadHist`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.masterNow`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.matchIn`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyFrom`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.measure`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawOverlay`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.movePage`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.moveStep`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.nudge`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.num`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.smartPanel`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.order`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.matchIn`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pairsOf`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pickType`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.regroup`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pairsOf`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.goStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.goTo`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setShown`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.paste`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.peek`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.getPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.isSaved`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.order`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.regroup`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pickImage`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.replaceArt`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pickType`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deleteType`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restoreVer`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pinFrame`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.down`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.place`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.move`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.plain`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addStage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.checks`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stagePage`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.probOf`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.px`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.align`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.down`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawOverlay`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.targets`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.redo`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.k`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.regroup`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.moveStep`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.rel`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawOverlay`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.startEdit`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.remove`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.replaceArt`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.replaceArt.put`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.replaceArt`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restore`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.redo`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.undo`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restoreVer`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.roleOpts`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.rolesHere`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.rowsNow`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deleteType`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.editRow`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.sameSec`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.movePage`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.secOf`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.matchIn`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pairsOf`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.regroup`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.sameSec`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.usesMaster`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.secSel`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyFrom`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.rolesHere`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setC`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.smartPanel`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setMaster`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setOrder`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.movePage`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setPage`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.align`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.backward`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyFrom`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.duplicate`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.editFrames`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.nudge`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.paste`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.remove`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.replaceArt.put`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setHeight`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.startEdit`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stopEdit`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.up`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setPx`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setShown`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.togglePage`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.shownIn`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.checks`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.goStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.goTo`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setShown`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.slugOf`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.smartPanel`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.smartPanel.items`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.smartPanel`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.snap`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.move`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.snapAll`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.askClose`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.commit`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.redo`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.undo`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stagePage`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addStage`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stagesNow`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addStage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.canMove`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.codeIds`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.matchIn`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.moveStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stepList`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.startEdit`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.dbl`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.down`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stdPage`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.getPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stagePage`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stepList`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addShared`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addStage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.checks`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.goStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.goTo`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.moveStep`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stopEdit`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.askClose`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.down`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.startEdit`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.store`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addStage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deletePage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pinFrame`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.regroup`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.removeStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setOrder`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setPage`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.targets`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.down`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.thumbsNow`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.togglePage`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.typesNow`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addStage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deleteType`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restoreVer`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.rowsNow`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.slugOf`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.undo`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.k`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.usesMaster`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.writeStep`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.editStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pinFrame`
+
+## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.zMax`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.duplicate`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.forward`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.paste`
+
+## `careers-industry/assets/js/guide-editor.js#LazyText`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.smartPanel`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.smartPanel.items`
+
+## `careers-industry/assets/js/guide-editor.js#LazyText.save`
+
+- `careers-industry/assets/js/guide-editor.js#LazyText`
+
+## `careers-industry/assets/js/guide-editor.js#art`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+
+## `careers-industry/assets/js/guide-editor.js#cleanInline`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stopEdit`
+
+## `careers-industry/assets/js/guide-editor.js#cleanInline.walk`
+
+- `careers-industry/assets/js/guide-editor.js#cleanInline`
+
+## `careers-industry/assets/js/guide-editor.js#clone`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyFrom`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyOf`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.getPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.migrate`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.paste`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restoreVer`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.rowsNow`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.smartPanel`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stopEdit`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.writeStep`
+
+## `careers-industry/assets/js/guide-editor.js#color`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+
+## `careers-industry/assets/js/guide-editor.js#frameName`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawOverlay`
+
+## `careers-industry/assets/js/guide-editor.js#image`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+
+## `careers-industry/assets/js/guide-editor.js#journey`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+
+## `careers-industry/assets/js/guide-editor.js#list`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+
+## `careers-industry/assets/js/guide-editor.js#prog`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+
+## `careers-industry/assets/js/guide-editor.js#qr`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+
+## `careers-industry/assets/js/guide-editor.js#quote`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+
+## `careers-industry/assets/js/guide-editor.js#r4`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.adopt`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.align`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.duplicate`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.nudge`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.place`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setHeight`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setPx`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.up`
+
+## `careers-industry/assets/js/guide-editor.js#sig`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/guide-editor.js#snapshot`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.adopt`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyFrom`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyOf`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.migrate`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.replaceArt`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.startEdit`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stopEdit`
+
+## `careers-industry/assets/js/guide-editor.js#snapshot.swap`
+
+- `careers-industry/assets/js/guide-editor.js#snapshot`
+
+## `careers-industry/assets/js/guide-editor.js#stat`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+
+## `careers-industry/assets/js/guide-editor.js#text`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+
+## `careers-industry/assets/js/guide-editor.js#tl`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+
+## `careers-industry/assets/js/guide-editor.js#uid`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addShared`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addStage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.adopt`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyFrom`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyOf`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyPage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.paste`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pinFrame`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stagePage`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.annHl`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.artKinds`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.artKinds`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.contactEmail`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.tpl`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.copyText.fb`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.copyText`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.exHtml`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgBullet`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.kettleG`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgArt0`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.blocks`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfArt`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfHtml`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfHtml`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfImg`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfHtml`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmart`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmartC`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmartC`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfHtml`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmartC.tag`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmartC`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmartDef`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgSmartDef`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgActive`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderPG`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgAll`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgVisited`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgRebuild`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgRedraw`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderPG`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgArt`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfArt`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfHtml`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.blocks`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.fig`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.opSplit`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgProg`
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.art`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgArt0`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgArt`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgArt0.bg`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgArt0`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgArt0.spat`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgArt0`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgBlockOf`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmartC`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmartDef`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgCamera`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderPG`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmart`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.blocks`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.stages`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.fig`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.blocks`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.opSplit`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.qr`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.sec`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.stages`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.stages`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.ul`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.blocks`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgRedraw`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection`
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL.at`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL.make`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL.n4`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDonut`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfHtml`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.blocks`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgF`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgAll`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgRedraw`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetFmt`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgShows`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgFit`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply`
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgFit`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgGo`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgRebuild`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgIdOf`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgShows`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgVisited`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgJourney`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfHtml`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgK`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgLayLoad`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgP`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetProg`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgKeyOf`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmart`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgBlockOf`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgLayData`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgLayLoad`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgLayData`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgMaster`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL`
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgMaster`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgOk`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgK`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetProg`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgP`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgRedraw`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgProg`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmartC`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.blocks`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgProg.wn`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgProg`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgQr`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmartC`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgRebuild`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetFmt`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetProg`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgRedraw`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgLayLoad`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgRebuild`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgShows`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgVisited`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgStepHtml`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection`
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSteps`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgTextSig`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgTl`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmartC`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.blocks`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgVisited`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.plainName`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgJourney`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSteps`
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgPages`
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgTypes`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderPG`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgRebuild`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderRG`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgActive`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderRG`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSetProg`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderRG`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSetProg`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply.here`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgBullet`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgCamera`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderRG`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSection`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSetProg`
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc.bl`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc.it`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc.k0`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc.mt`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgFind`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPins`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgGo`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgP`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.exHtml`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgBullet`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSection`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSetProg`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPinClear`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPins`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPins.mark`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPins`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPins.pin`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPins`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPins.mark`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgStepHtml`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSection`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSetProg`
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgVisited`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSetProg`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsAll`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsLayout`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsClass`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsKey`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsLayout`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc`
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeLayout`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsLayout.known`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsLayout`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsLayout.uniq`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsLayout`
+
+## `careers-industry/assets/js/guides.js#window.CI_GUIDES.tpl`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgStepHtml`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgStepHtml`
+
+## `careers-industry/assets/js/interests.js#over`
+
+- `careers-industry/assets/js/account.js#ciMine`
+- `careers-industry/assets/js/sections/pathways.js#pickLine`
+
+## `careers-industry/assets/js/interests.js#sender`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+
+## `careers-industry/assets/js/interests.js#sender.change`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+
+## `careers-industry/assets/js/interests.js#sender.change.busy`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+
+## `careers-industry/assets/js/interests.js#sender.change.done`
+
+- `careers-industry/assets/js/interests.js#sender.change`
+
+## `careers-industry/assets/js/qr.js#R`
+
+- `careers-industry/assets/js/qr.js#fn`
+- `careers-industry/assets/js/qr.js#fn~10`
+- `careers-industry/assets/js/qr.js#fn~7`
+- `careers-industry/assets/js/qr.js#fn~8`
+- `careers-industry/assets/js/qr.js#fn~9`
+
+## `careers-industry/assets/js/qr.js#fn`
+
+- `careers-industry/assets/js/qr.js#R`
+
+## `careers-industry/assets/js/qr.js#fn.QR8bitByte`
+
+- `careers-industry/assets/js/qr.js#fn.addData`
+
+## `careers-industry/assets/js/qr.js#fn.QRBitBuffer`
+
+- `careers-industry/assets/js/qr.js#fn.QRCode.createData`
+- `careers-industry/assets/js/qr.js#fn.make`
+
+## `careers-industry/assets/js/qr.js#fn.QRCode`
+
+- `careers-industry/assets/js/qr.js#window.CIQR`
+
+## `careers-industry/assets/js/qr.js#fn.QRCode.createBytes`
+
+- `careers-industry/assets/js/qr.js#fn.QRCode.createData`
+
+## `careers-industry/assets/js/qr.js#fn.QRCode.createData`
+
+- `careers-industry/assets/js/qr.js#fn.makeImpl`
+
+## `careers-industry/assets/js/qr.js#fn.QRPolynomial`
+
+- `careers-industry/assets/js/qr.js#fn.QRCode.createBytes`
+- `careers-industry/assets/js/qr.js#fn.getErrorCorrectPolynomial`
+- `careers-industry/assets/js/qr.js#fn.mod`
+- `careers-industry/assets/js/qr.js#fn.multiply`
+
+## `careers-industry/assets/js/qr.js#fn.QRRSBlock`
+
+- `careers-industry/assets/js/qr.js#fn.QRRSBlock.getRSBlocks`
+
+## `careers-industry/assets/js/qr.js#fn.QRRSBlock.getRSBlocks`
+
+- `careers-industry/assets/js/qr.js#fn.QRCode.createData`
+- `careers-industry/assets/js/qr.js#fn.make`
+
+## `careers-industry/assets/js/qr.js#fn.QRRSBlock.getRsBlockTable`
+
+- `careers-industry/assets/js/qr.js#fn.QRRSBlock.getRSBlocks`
+
+## `careers-industry/assets/js/qr.js#fn.addData`
+
+- `careers-industry/assets/js/qr.js#window.CIQR`
+
+## `careers-industry/assets/js/qr.js#fn.getBCHDigit`
+
+- `careers-industry/assets/js/qr.js#fn.getBCHTypeInfo`
+- `careers-industry/assets/js/qr.js#fn.getBCHTypeNumber`
+
+## `careers-industry/assets/js/qr.js#fn.getBCHTypeInfo`
+
+- `careers-industry/assets/js/qr.js#fn.setupTypeInfo`
+
+## `careers-industry/assets/js/qr.js#fn.getBCHTypeNumber`
+
+- `careers-industry/assets/js/qr.js#fn.setupTypeNumber`
+
+## `careers-industry/assets/js/qr.js#fn.getBestMaskPattern`
+
+- `careers-industry/assets/js/qr.js#fn.make`
+
+## `careers-industry/assets/js/qr.js#fn.getErrorCorrectPolynomial`
+
+- `careers-industry/assets/js/qr.js#fn.QRCode.createBytes`
+
+## `careers-industry/assets/js/qr.js#fn.getLength`
+
+- `careers-industry/assets/js/qr.js#fn.QRCode.createData`
+- `careers-industry/assets/js/qr.js#fn.make`
+
+## `careers-industry/assets/js/qr.js#fn.getLengthInBits`
+
+- `careers-industry/assets/js/qr.js#fn.QRCode.createData`
+- `careers-industry/assets/js/qr.js#fn.make`
+
+## `careers-industry/assets/js/qr.js#fn.getLengthInBits~2`
+
+- `careers-industry/assets/js/qr.js#fn.QRCode.createData`
+- `careers-industry/assets/js/qr.js#fn.make`
+
+## `careers-industry/assets/js/qr.js#fn.getLength~2`
+
+- `careers-industry/assets/js/qr.js#fn.QRCode.createBytes`
+- `careers-industry/assets/js/qr.js#fn.mod`
+- `careers-industry/assets/js/qr.js#fn.multiply`
+
+## `careers-industry/assets/js/qr.js#fn.getLostPoint`
+
+- `careers-industry/assets/js/qr.js#fn.getBestMaskPattern`
+
+## `careers-industry/assets/js/qr.js#fn.getMask`
+
+- `careers-industry/assets/js/qr.js#fn.mapData`
+
+## `careers-industry/assets/js/qr.js#fn.getModuleCount`
+
+- `careers-industry/assets/js/qr.js#fn.getLostPoint`
+- `careers-industry/assets/js/qr.js#window.CIQR`
+
+## `careers-industry/assets/js/qr.js#fn.getPatternPosition`
+
+- `careers-industry/assets/js/qr.js#fn.setupPositionAdjustPattern`
+
+## `careers-industry/assets/js/qr.js#fn.get~2`
+
+- `careers-industry/assets/js/qr.js#fn.QRCode.createBytes`
+- `careers-industry/assets/js/qr.js#fn.mod`
+- `careers-industry/assets/js/qr.js#fn.multiply`
+
+## `careers-industry/assets/js/qr.js#fn.gexp`
+
+- `careers-industry/assets/js/qr.js#fn.getErrorCorrectPolynomial`
+- `careers-industry/assets/js/qr.js#fn.mod`
+- `careers-industry/assets/js/qr.js#fn.multiply`
+
+## `careers-industry/assets/js/qr.js#fn.glog`
+
+- `careers-industry/assets/js/qr.js#fn.mod`
+- `careers-industry/assets/js/qr.js#fn.multiply`
+
+## `careers-industry/assets/js/qr.js#fn.isDark`
+
+- `careers-industry/assets/js/qr.js#fn.getLostPoint`
+- `careers-industry/assets/js/qr.js#window.CIQR`
+
+## `careers-industry/assets/js/qr.js#fn.make`
+
+- `careers-industry/assets/js/qr.js#fn.createMovieClip`
+- `careers-industry/assets/js/qr.js#window.CIQR`
+
+## `careers-industry/assets/js/qr.js#fn.makeImpl`
+
+- `careers-industry/assets/js/qr.js#fn.getBestMaskPattern`
+- `careers-industry/assets/js/qr.js#fn.make`
+
+## `careers-industry/assets/js/qr.js#fn.mapData`
+
+- `careers-industry/assets/js/qr.js#fn.makeImpl`
+
+## `careers-industry/assets/js/qr.js#fn.mod`
+
+- `careers-industry/assets/js/qr.js#fn.QRCode.createBytes`
+- `careers-industry/assets/js/qr.js#fn.mod`
+
+## `careers-industry/assets/js/qr.js#fn.multiply`
+
+- `careers-industry/assets/js/qr.js#fn.getErrorCorrectPolynomial`
+
+## `careers-industry/assets/js/qr.js#fn.put`
+
+- `careers-industry/assets/js/qr.js#fn.QRCode.createData`
+- `careers-industry/assets/js/qr.js#fn.make`
+- `careers-industry/assets/js/qr.js#fn.write`
+
+## `careers-industry/assets/js/qr.js#fn.putBit`
+
+- `careers-industry/assets/js/qr.js#fn.QRCode.createData`
+- `careers-industry/assets/js/qr.js#fn.put`
+
+## `careers-industry/assets/js/qr.js#fn.setupPositionAdjustPattern`
+
+- `careers-industry/assets/js/qr.js#fn.makeImpl`
+
+## `careers-industry/assets/js/qr.js#fn.setupPositionProbePattern`
+
+- `careers-industry/assets/js/qr.js#fn.makeImpl`
+
+## `careers-industry/assets/js/qr.js#fn.setupTimingPattern`
+
+- `careers-industry/assets/js/qr.js#fn.makeImpl`
+
+## `careers-industry/assets/js/qr.js#fn.setupTypeInfo`
+
+- `careers-industry/assets/js/qr.js#fn.makeImpl`
+
+## `careers-industry/assets/js/qr.js#fn.setupTypeNumber`
+
+- `careers-industry/assets/js/qr.js#fn.makeImpl`
+
+## `careers-industry/assets/js/qr.js#fn.write`
+
+- `careers-industry/assets/js/qr.js#fn.QRCode.createData`
+- `careers-industry/assets/js/qr.js#fn.make`
+
+## `careers-industry/assets/js/qr.js#fn~10`
+
+- `careers-industry/assets/js/qr.js#R`
+
+## `careers-industry/assets/js/qr.js#fn~2`
+
+- `careers-industry/assets/js/qr.js#R`
+
+## `careers-industry/assets/js/qr.js#fn~3`
+
+- `careers-industry/assets/js/qr.js#R`
+
+## `careers-industry/assets/js/qr.js#fn~4`
+
+- `careers-industry/assets/js/qr.js#R`
+
+## `careers-industry/assets/js/qr.js#fn~5`
+
+- `careers-industry/assets/js/qr.js#R`
+
+## `careers-industry/assets/js/qr.js#fn~6`
+
+- `careers-industry/assets/js/qr.js#R`
+
+## `careers-industry/assets/js/qr.js#fn~7`
+
+- `careers-industry/assets/js/qr.js#R`
+
+## `careers-industry/assets/js/qr.js#fn~8`
+
+- `careers-industry/assets/js/qr.js#R`
+
+## `careers-industry/assets/js/qr.js#fn~9`
+
+- `careers-industry/assets/js/qr.js#R`
+
+## `careers-industry/assets/js/qr.js#window.CIQR`
+
+- `careers-industry/assets/js/account.js#partnerCard`
+- `careers-industry/assets/js/account.js#securityTab`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgQr`
 
 ## `careers-industry/assets/js/sections/expo-live.js#A.expoMe`
 
 - `careers-industry/assets/js/sections/expo-live.js#loadMe`
+- `careers-industry/assets/js/site.js#window.CI_SITE.expoMe`
 
 ## `careers-industry/assets/js/sections/expo-live.js#PAY`
 
@@ -6322,6 +9895,19 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/assets/js/sections/expo-live.js#whenHtml`
 
+## `careers-industry/assets/js/sections/pathways.js#pickEntry`
+
+- `careers-industry/assets/js/sections/pathways.js#pickBox`
+- `careers-industry/assets/js/sections/pathways.js#pickName`
+
+## `careers-industry/assets/js/sections/pathways.js#pickLine`
+
+- `careers-industry/assets/js/sections/pathways.js#pickSync`
+
+## `careers-industry/assets/js/sections/pathways.js#pickName`
+
+- `careers-industry/assets/js/sections/pathways.js#pickBox`
+
 ## `careers-industry/assets/js/sections/review-event.js#availHtml`
 
 - `careers-industry/assets/js/sections/review-event.js#reviewerBoxHtml`
@@ -6480,8 +10066,135 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/sections/review-event.js#reviewerBoxHtml`
 - `careers-industry/assets/js/sections/review-event.js#visitorBoxHtml`
 
+## `careers-industry/assets/js/site.js#ciRestUrl`
+
+- `careers-industry/assets/js/account.js#api`
+- `careers-industry/assets/js/site.js#window.CI_SITE.api`
+- `careers-industry/assets/js/site.js#window.CI_SITE.restUrl`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE`
+
+- `careers-industry/assets/js/editor.js#lib`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.$`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.annHl`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgActive`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgCamera`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgGo`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgOrder`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgRebuild`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgRedraw`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgVisited`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderPG`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderRG`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgActive`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgBullet`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgCamera`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgFind`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgGo`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPinClear`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPins`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSetProg`
+- `careers-industry/assets/js/site.js#window.CI_SITE.advType`
+- `careers-industry/assets/js/site.js#window.CI_SITE.closeDrawer`
+- `careers-industry/assets/js/site.js#window.CI_SITE.closePal`
+- `careers-industry/assets/js/site.js#window.CI_SITE.filterPW`
+- `careers-industry/assets/js/site.js#window.CI_SITE.markPal`
+- `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.moveInd`
+- `careers-industry/assets/js/site.js#window.CI_SITE.nativeView`
+- `careers-industry/assets/js/site.js#window.CI_SITE.onFeed`
+- `careers-industry/assets/js/site.js#window.CI_SITE.onScroll`
+- `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`
+- `careers-industry/assets/js/site.js#window.CI_SITE.openPal`
+- `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+- `careers-industry/assets/js/site.js#window.CI_SITE.render`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderElig`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderEvents`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderFairPanel`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderFeedStatus`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderHomeChips`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
+- `careers-industry/assets/js/site.js#window.CI_SITE.scrollToAnchor`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setChapter`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupMotion`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupScroller`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+- `careers-industry/assets/js/site.js#window.CI_SITE.syncThemeBtn`
+- `careers-industry/assets/js/site.js#window.CI_SITE.tickCountdown`
+- `careers-industry/assets/js/site.js#window.CI_SITE.toast`
+- `careers-industry/assets/js/site.js#window.CI_SITE.trapTab`
+- `careers-industry/assets/js/site.js#window.CI_SITE.tsMount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.typewriter`
+- `careers-industry/assets/js/site.js#window.CI_SITE.updateHomeJobs`
+- `careers-industry/assets/js/site.js#window.CI_SITE.updatePath`
+- `careers-industry/assets/js/site.js#window.CI_SITE.updateSlotSum`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.$$`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.annHl`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgActive`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgCamera`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgOrder`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgVisited`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgActive`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgCamera`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgFind`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPinClear`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPins`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSetProg`
+- `careers-industry/assets/js/site.js#window.CI_SITE.ciShow`
+- `careers-industry/assets/js/site.js#window.CI_SITE.closeNav`
+- `careers-industry/assets/js/site.js#window.CI_SITE.evSignupClick`
+- `careers-industry/assets/js/site.js#window.CI_SITE.fillEvBooking`
+- `careers-industry/assets/js/site.js#window.CI_SITE.fillEvSignups`
+- `careers-industry/assets/js/site.js#window.CI_SITE.filterPW`
+- `careers-industry/assets/js/site.js#window.CI_SITE.hasMount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.markPal`
+- `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.onScroll`
+- `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+- `careers-industry/assets/js/site.js#window.CI_SITE.render`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderFairPanel`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
+- `careers-industry/assets/js/site.js#window.CI_SITE.rerender`
+- `careers-industry/assets/js/site.js#window.CI_SITE.rewriteLinks`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setChapter`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupMagnetic`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupMotion`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupReveals`
+- `careers-industry/assets/js/site.js#window.CI_SITE.trapTab`
+- `careers-industry/assets/js/site.js#window.CI_SITE.tsMount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.updatePath`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.SECTION`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.SN`
+
+- `careers-industry/assets/js/sections/contact.js#inquiry`
+
 ## `careers-industry/assets/js/site.js#window.CI_SITE.T`
 
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.contactEmail`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.sec`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgStepHtml`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgStepHtml`
+- `careers-industry/assets/js/sections/contact.js#inquiry`
+- `careers-industry/assets/js/sections/contact.js#meetBody`
+- `careers-industry/assets/js/sections/contact.js#meetDone`
 - `careers-industry/assets/js/sections/events.js#evSubscribe`
 - `careers-industry/assets/js/sections/expo-live.js#PAY`
 - `careers-industry/assets/js/sections/expo-live.js#SHARES`
@@ -6531,6 +10244,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/sections/expo-live.js#svQuestion`
 - `careers-industry/assets/js/sections/expo-live.js#tablesText`
 - `careers-industry/assets/js/sections/expo-live.js#whenHtml`
+- `careers-industry/assets/js/sections/home.js#homeFinder`
+- `careers-industry/assets/js/sections/pathways.js#pickLine`
 - `careers-industry/assets/js/sections/review-event.js#availHtml`
 - `careers-industry/assets/js/sections/review-event.js#bookFormHtml`
 - `careers-industry/assets/js/sections/review-event.js#bookedHtml`
@@ -6550,14 +10265,250 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/sections/review-event.js#timesText`
 - `careers-industry/assets/js/sections/review-event.js#visitorBoxHtml`
 - `careers-industry/assets/js/sections/review-event.js#volunteerHtml`
+- `careers-industry/assets/js/site.js#window.CI_SITE.evRows`
+- `careers-industry/assets/js/site.js#window.CI_SITE.nextUp`
+- `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderElig`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderEvents`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderFairPanel`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
+- `careers-industry/assets/js/site.js#window.CI_SITE.revLabel`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.TD`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES`
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderFairPanel`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.TR`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgMaster`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgStepHtml`
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+- `careers-industry/assets/js/site.js#window.CI_SITE.done`
+- `careers-industry/assets/js/site.js#window.CI_SITE.evSignupClick`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderFeedStatus`
+- `careers-industry/assets/js/site.js#window.CI_SITE.selectText`
+- `careers-industry/assets/js/site.js#window.CI_SITE.syncSaved`
+- `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.advDays`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+- `careers-industry/assets/js/site.js#window.CI_SITE.slotLabel`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.advType`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.loadAdvising`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.api`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.evSignupClick`
+- `careers-industry/assets/js/site.js#window.CI_SITE.expoMe`
+- `careers-industry/assets/js/site.js#window.CI_SITE.loadAdvising`
+- `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+- `careers-industry/assets/js/site.js#window.CI_SITE.sendSnapshot`
+- `careers-industry/assets/js/site.js#window.CI_SITE.syncSaved`
+- `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.art`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupMotion`
 
 ## `careers-industry/assets/js/site.js#window.CI_SITE.attr`
 
+- `careers-industry/assets/js/sections/home.js#homeFinder`
+- `careers-industry/assets/js/sections/pathways.js#pickBox`
+- `careers-industry/assets/js/sections/pathways.js#pickName`
 - `careers-industry/assets/js/sections/review-event.js#studentHtml`
 - `careers-industry/assets/js/sections/review-event.js#timesHtml`
+- `careers-industry/assets/js/site.js#window.CI_SITE.chipRow`
+- `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderHomeChips`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.bad`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.tsMissing`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.blockSteps`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSteps`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.burst.anim.onfinish`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.burst`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.canInquire`
+
+- `careers-industry/assets/js/sections/contact.js#inquiry`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.canMeeting`
+
+- `careers-industry/assets/js/sections/contact.js#meetBody`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.centralTs`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.centralTs.sun`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.centralTs`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.ciShow`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.ciShow.needs`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.ciShow`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.ciShow.set`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.ciShow`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.ciShowMatch`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.ciShow`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.closeNav`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.openGroup`
+- `careers-industry/assets/js/site.js#window.CI_SITE.render`
+- `careers-industry/assets/js/site.js#window.CI_SITE.route`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.countTo`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.fire`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+- `careers-industry/assets/js/site.js#window.CI_SITE.updateHomeJobs`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.countTo.f`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.countTo`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.countdownDays`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.nextUp`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.dlText`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.art`
+
+- `careers-industry/assets/js/guide-editor.js#ArtPicker`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.artKinds`
+
+- `careers-industry/assets/js/guide-editor.js#ArtPicker`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.exHtml`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#SectionEdit`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyFrom`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawHtml`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.migrate`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.log`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgEx`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addStage`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.exOf`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stagesNow`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgFit`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.thumbsNow`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgMaster`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.masterNow`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgPages`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgSmartDef`
+
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.smartPanel`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgTypes`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.typesNow`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.processSteps`
+
+- `careers-industry/assets/js/editor.js#StepEdit`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.progs`
+
+- `careers-industry/assets/js/editor.js#SectionEdit`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#SectionEdit`
+- `careers-industry/assets/js/editor.js#isNumbered`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeLayout`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
+- `careers-industry/assets/js/editor.js#ResumeLayoutPanel`
+- `careers-industry/assets/js/editor.js#layoutSummary`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeSections`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.setSecs`
+- `careers-industry/assets/js/editor.js#ResumeLayoutPanel`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+- `careers-industry/assets/js/editor.js#StepEdit`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.effTheme`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.syncThemeBtn`
+- `careers-industry/assets/js/site.js#window.CI_SITE.toggleTheme`
 
 ## `careers-industry/assets/js/site.js#window.CI_SITE.esc`
 
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.contactEmail`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.exHtml`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfImg`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgJourney`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgStepHtml`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSection`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgStepHtml`
+- `careers-industry/assets/js/sections/alumni.js#alumniCards`
+- `careers-industry/assets/js/sections/contact.js#inquiry`
+- `careers-industry/assets/js/sections/contact.js#meetBody`
+- `careers-industry/assets/js/sections/contact.js#meetDone`
 - `careers-industry/assets/js/sections/event-pages.js#revRows`
 - `careers-industry/assets/js/sections/events.js#evSubscribe`
 - `careers-industry/assets/js/sections/expo-live.js#PAY`
@@ -6604,6 +10555,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/sections/expo-live.js#svRadios`
 - `careers-industry/assets/js/sections/expo-live.js#textHtml`
 - `careers-industry/assets/js/sections/expo-live.js#whenHtml`
+- `careers-industry/assets/js/sections/pathways.js#pickBox`
+- `careers-industry/assets/js/sections/pathways.js#pickName`
 - `careers-industry/assets/js/sections/review-event.js#availHtml`
 - `careers-industry/assets/js/sections/review-event.js#bookFormHtml`
 - `careers-industry/assets/js/sections/review-event.js#bookFormHtml.bad`
@@ -6618,10 +10571,303 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/sections/review-event.js#thanksHtml`
 - `careers-industry/assets/js/sections/review-event.js#timesHtml`
 - `careers-industry/assets/js/sections/review-event.js#visitorBoxHtml`
+- `careers-industry/assets/js/site.js#window.CI_SITE.attr`
+- `careers-industry/assets/js/site.js#window.CI_SITE.chipRow`
+- `careers-industry/assets/js/site.js#window.CI_SITE.done`
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.exHtml`
+- `careers-industry/assets/js/site.js#window.CI_SITE.evDates`
+- `careers-industry/assets/js/site.js#window.CI_SITE.evDetails`
+- `careers-industry/assets/js/site.js#window.CI_SITE.evRows`
+- `careers-industry/assets/js/site.js#window.CI_SITE.evSignup`
+- `careers-industry/assets/js/site.js#window.CI_SITE.evSignupClick`
+- `careers-industry/assets/js/site.js#window.CI_SITE.hostBlock`
+- `careers-industry/assets/js/site.js#window.CI_SITE.marquee`
+- `careers-industry/assets/js/site.js#window.CI_SITE.nextUp`
+- `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`
+- `careers-industry/assets/js/site.js#window.CI_SITE.opts`
+- `careers-industry/assets/js/site.js#window.CI_SITE.pageHead`
+- `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+- `careers-industry/assets/js/site.js#window.CI_SITE.partnerCards`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderElig`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderEvents`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderFairPanel`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderHomeChips`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
+- `careers-industry/assets/js/site.js#window.CI_SITE.rows`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupMotion`
+- `careers-industry/assets/js/site.js#window.CI_SITE.trackBtn`
+- `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
+- `careers-industry/assets/js/site.js#window.CI_SITE.updateHomeJobs`
+- `careers-industry/assets/js/site.js#window.CI_SITE.waysGrid`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.evDates`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.evRows`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderEvents`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.evDetails`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.evLink`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.evLink`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.evRows`
+- `careers-industry/assets/js/site.js#window.CI_SITE.nextUp`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderEvents`
 
 ## `careers-industry/assets/js/site.js#window.CI_SITE.evRows`
 
 - `careers-industry/assets/js/sections/event-pages.js#revRows`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.evSignup`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.evLink`
+- `careers-industry/assets/js/site.js#window.CI_SITE.fillEvSignups`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.evSignupKey`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.evSignup`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.expoMe`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.ciShow`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.fill`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderFeedStatus`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.fillEvBooking`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.fillEvSignups`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.fire`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupReveals`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.fmtD`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.dlText`
+- `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+- `careers-industry/assets/js/site.js#window.CI_SITE.updateHomeJobs`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.get`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.go`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderPal.go`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderPal.go~2`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderPal.go~4`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.hasTag`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.T`
+- `careers-industry/assets/js/site.js#window.CI_SITE.TD`
+- `careers-industry/assets/js/site.js#window.CI_SITE.TR`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.initials`
+
+- `careers-industry/assets/js/sections/alumni.js#alumniCards`
+- `careers-industry/assets/js/site.js#window.CI_SITE.partnerCards`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.isCode`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.markDeep`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.isoDay`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+- `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.loadAdvising`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.openPal`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed.fail`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed.finish`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed`
+- `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed.fail`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed.get`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.mark`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.T`
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render`
+- `careers-industry/assets/js/site.js#window.CI_SITE.markDeep`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.markDeep`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.TD`
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step`
+- `careers-industry/assets/js/site.js#window.CI_SITE.markDeep`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.markPal`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.matchIntents`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderHomeChips`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.matchJob`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.mountSection`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.rerender`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.moveInd`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderFairPanel`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.nativeView`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.hasMount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.rerender`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.normalize`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed.finish`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.on`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES`
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+- `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupScroller`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.onFeed`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed.finish`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.onScroll`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.render`
+- `careers-industry/assets/js/site.js#window.CI_SITE.rerender`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderPal.go~3`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.pageHtml`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.pageList`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.parseD`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.normalize`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.plain`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.T`
+- `careers-industry/assets/js/site.js#window.CI_SITE.TR`
+- `careers-industry/assets/js/site.js#window.CI_SITE.plainDeep`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.plainDeep`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.TD`
+- `careers-industry/assets/js/site.js#window.CI_SITE.plainDeep`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.raw`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES`
+- `careers-industry/assets/js/site.js#window.CI_SITE.T`
+- `careers-industry/assets/js/site.js#window.CI_SITE.TD`
+- `careers-industry/assets/js/site.js#window.CI_SITE.TR`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.render`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.rerender`
+- `careers-industry/assets/js/site.js#window.CI_SITE.route.doRender`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.loadAdvising`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.renderElig`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.renderEvents`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.renderFairPanel`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.renderFeedStatus`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.renderHomeChips`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.onFeed`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.openPal`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.renderPal.has`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.renderSection`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render`
+- `careers-industry/assets/js/site.js#window.CI_SITE.fillEvBooking`
+- `careers-industry/assets/js/site.js#window.CI_SITE.mountSection`
+- `careers-industry/assets/js/site.js#window.CI_SITE.pageHtml`
 
 ## `careers-industry/assets/js/site.js#window.CI_SITE.restUrl`
 
@@ -6632,28 +10878,289 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry/assets/js/site.js#window.CI_SITE.revLabel`
 
 - `careers-industry/assets/js/sections/event-pages.js#revRows`
+- `careers-industry/assets/js/site.js#window.CI_SITE.evDetails`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.rewriteLinks`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.render`
+- `careers-industry/assets/js/site.js#window.CI_SITE.rerender`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.route.doRender`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.route`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.routeUrl`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.go`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderPal.go~3`
+- `careers-industry/assets/js/site.js#window.CI_SITE.rewriteLinks`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.rsNorm`
+
+- `careers-industry/assets/js/editor.js#ResumeGuideWindow.exGet`
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.rsNorm.arr`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.rsNorm`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.safeUrl`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfImg`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgStepHtml`
+- `careers-industry/assets/js/sections/pathways.js#pickName`
+- `careers-industry/assets/js/site.js#window.CI_SITE.evDates`
+- `careers-industry/assets/js/site.js#window.CI_SITE.evDetails`
+- `careers-industry/assets/js/site.js#window.CI_SITE.normalize`
+- `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`
+- `careers-industry/assets/js/site.js#window.CI_SITE.partnerCards`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
+- `careers-industry/assets/js/site.js#window.CI_SITE.waysGrid`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.savedLoad`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.scrollToAnchor`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.render`
+- `careers-industry/assets/js/site.js#window.CI_SITE.route`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.sendSnapshot`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.render`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.sendSnapshot.tell`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.sendSnapshot`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.set`
+
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetFmt`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetProg`
+- `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSetProg`
+- `careers-industry/assets/js/site.js#window.CI_SITE.saveFilters`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+- `careers-industry/assets/js/site.js#window.CI_SITE.syncSaved`
+- `careers-industry/assets/js/site.js#window.CI_SITE.toggleTheme.apply`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.setChapter`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.updatePath`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.setupMagnetic`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.render`
+- `careers-industry/assets/js/site.js#window.CI_SITE.rerender`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.setupMotion`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.setupPath`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.setupReveals`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.render`
+- `careers-industry/assets/js/site.js#window.CI_SITE.rerender`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.setupScroller`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+- `careers-industry/assets/js/site.js#window.CI_SITE.render`
+- `careers-industry/assets/js/site.js#window.CI_SITE.rerender`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.signinBack`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.signinHref`
 
 ## `careers-industry/assets/js/site.js#window.CI_SITE.signinHref`
 
+- `careers-industry/assets/js/sections/contact.js#meetBody`
 - `careers-industry/assets/js/sections/expo-live.js#signinHref`
 - `careers-industry/assets/js/sections/review-event.js#formHtml`
 - `careers-industry/assets/js/sections/review-event.js#visitorBoxHtml`
+- `careers-industry/assets/js/site.js#window.CI_SITE.evSignup`
+- `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.slotLabel`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.updateSlotSum`
 
 ## `careers-industry/assets/js/site.js#window.CI_SITE.split`
 
 - `careers-industry/assets/js/sections/review-event.js#bookingParts.part`
 
+## `careers-industry/assets/js/site.js#window.CI_SITE.syncSaved`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.syncThemeBtn`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE`
+- `careers-industry/assets/js/site.js#window.CI_SITE.onSys`
+- `careers-industry/assets/js/site.js#window.CI_SITE.toggleTheme.apply`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.tag`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+- `careers-industry/assets/js/site.js#window.CI_SITE.updateHomeJobs`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.tickCountdown`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.toast`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.done`
+- `careers-industry/assets/js/site.js#window.CI_SITE.evSignupClick`
+- `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+- `careers-industry/assets/js/site.js#window.CI_SITE.selectText`
+- `careers-industry/assets/js/site.js#window.CI_SITE.syncSaved`
+- `careers-industry/assets/js/site.js#window.CI_SITE.toggleTheme`
+- `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.toggleTheme.apply`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.toggleTheme`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.trackBtn`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`
+- `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.trackHref`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.trackBtn`
+- `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
+
 ## `careers-industry/assets/js/site.js#window.CI_SITE.tsBox`
 
+- `careers-industry/assets/js/sections/contact.js#inquiry`
 - `careers-industry/assets/js/sections/review-event.js#formHtml`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.tsLoad`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.tsLoad`
+- `careers-industry/assets/js/site.js#window.CI_SITE.tsMount`
 
 ## `careers-industry/assets/js/site.js#window.CI_SITE.tsMount`
 
 - `careers-industry/assets/js/sections/review-event.js#draw`
+- `careers-industry/assets/js/site.js#window.CI_SITE.mountSection`
+- `careers-industry/assets/js/site.js#window.CI_SITE.render`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.tsToken`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.tsMissing`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.typewriter`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.typewriter.step`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.typewriter`
+- `careers-industry/assets/js/site.js#window.CI_SITE.typewriter.typeGo`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.updateHomeJobs`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.onFeed`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.updatePath`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.onScroll`
+- `careers-industry/assets/js/site.js#window.CI_SITE.setupPath`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.updateSlotSum`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.urgent`
+
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+
+## `careers-industry/inc/blocks.php#ci_has_h1_block`
+
+- `careers-industry/inc/blocks.php#ci_has_h1_block`
+- `careers-industry/inc/blocks.php#ci_render_page_area`
 
 ## `careers-industry/inc/blocks.php#ci_phead`
 
+- `careers-industry/inc/blocks.php#ci_render_page_area`
 - `careers-industry/inc/event-page.php#ci_render_event`
+
+## `careers-industry/inc/blocks.php#ci_render_view`
+
+- `careers-industry/inc/blocks.php#ci_render_page_area`
+
+## `careers-industry/inc/chrome.php#ci_account_button`
+
+- `careers-industry/inc/chrome.php#ci_render_header`
+
+## `careers-industry/inc/chrome.php#ci_lockup`
+
+- `careers-industry/inc/chrome.php#ci_render_footer`
+- `careers-industry/inc/chrome.php#ci_render_header`
+
+## `careers-industry/inc/chrome.php#ci_nav`
+
+- `careers-industry/inc/menus.php#ci_footer_default`
+- `careers-industry/inc/menus.php#ci_header_groups`
+- `careers-industry/inc/menus.php#ci_menus_seed`
+
+## `careers-industry/inc/convert-admin.php#ci_conv_before_delete`
+
+- `careers-industry/inc/convert-admin.php#ci_conv_restore`
+
+## `careers-industry/inc/convert-admin.php#ci_conv_before_get`
+
+- `careers-industry/inc/convert-admin.php#ci_conv_restore`
+
+## `careers-industry/inc/convert-admin.php#ci_conv_before_posts`
+
+- `careers-industry/inc/convert-admin.php#ci_conv_before_delete`
+- `careers-industry/inc/convert-admin.php#ci_conv_before_put`
+
+## `careers-industry/inc/convert-admin.php#ci_conv_before_put`
+
+- `careers-industry/inc/convert-admin.php#ci_conv_apply`
+- `careers-industry/inc/convert-admin.php#ci_conv_before_get`
+
+## `careers-industry/inc/convert-admin.php#ci_conv_can`
+
+- `careers-industry/inc/convert-admin.php#ci_conv_apply`
+- `careers-industry/inc/convert-admin.php#ci_conv_candidates`
+
+## `careers-industry/inc/convert-admin.php#ci_conv_candidates`
+
+- `careers-industry/inc/convert-admin.php#ci_conv_screen`
+
+## `careers-industry/inc/convert-admin.php#ci_conv_preview_request`
+
+- `careers-industry/inc/sections.php#ci_page_blocks`
+
+## `careers-industry/inc/convert-admin.php#ci_conv_preview_url`
+
+- `careers-industry/inc/convert-admin.php#ci_conv_screen`
+
+## `careers-industry/inc/convert-drawn.php#ci_b_cover`
+
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
 
 ## `careers-industry/inc/convert-drawn.php#ci_b_gallery`
 
@@ -6662,30 +11169,129 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry/inc/convert-drawn.php#ci_b_img`
 
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-drawn.php#ci_conv_projects`
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+
+## `careers-industry/inc/convert-drawn.php#ci_conv_projects`
+
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+
+## `careers-industry/inc/convert-drawn.php#ci_conv_ways`
+
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
 
 ## `careers-industry/inc/convert-features.php#ci_b_feature`
 
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
 - `careers-industry/inc/expo-pages.php#ci_conv_expo_landing`
 - `careers-industry/inc/expo-pages.php#ci_expo_menu_block`
 - `careers-industry/inc/expo-pages.php#ci_expo_my_v2_block`
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
 
+## `careers-industry/inc/convert-features.php#ci_b_split_x`
+
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
+
+## `careers-industry/inc/convert-features.php#ci_conv_feature`
+
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-features.php#ci_b_feature`
+- `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
+
+## `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
+
+- `careers-industry/inc/convert-features.php#ci_conv_feature_framing`
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+
 ## `careers-industry/inc/convert-sections.php#ci_conv_btns`
 
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+
+- `careers-industry/inc/convert.php#ci_conv_generators`
+
+## `careers-industry/inc/convert-sections.php#ci_conv_paras`
+
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+
+## `careers-industry/inc/convert-sections.php#ci_conv_rows`
+
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+
+## `careers-industry/inc/convert-sections.php#ci_conv_tiles`
+
+- `careers-industry/inc/convert-drawn.php#ci_conv_ways`
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+
+## `careers-industry/inc/convert.php#ci_b_attrs`
+
+- `careers-industry/inc/convert-drawn.php#ci_b_cover`
+- `careers-industry/inc/convert-drawn.php#ci_b_gallery`
+- `careers-industry/inc/convert-drawn.php#ci_b_img`
+- `careers-industry/inc/convert.php#ci_b_btn`
+- `careers-industry/inc/convert.php#ci_b_btns`
+- `careers-industry/inc/convert.php#ci_b_cols`
+- `careers-industry/inc/convert.php#ci_b_details`
+- `careers-industry/inc/convert.php#ci_b_group`
+- `careers-industry/inc/convert.php#ci_b_h`
+- `careers-industry/inc/convert.php#ci_b_list`
+- `careers-industry/inc/convert.php#ci_b_p`
+- `careers-industry/inc/convert.php#ci_b_pc`
+
+## `careers-industry/inc/convert.php#ci_b_btn`
+
+- `careers-industry/inc/convert-sections.php#ci_conv_btns`
+
+## `careers-industry/inc/convert.php#ci_b_btns`
+
+- `careers-industry/inc/convert-sections.php#ci_conv_btns`
+
+## `careers-industry/inc/convert.php#ci_b_cls`
+
+- `careers-industry/inc/convert-drawn.php#ci_b_cover`
+- `careers-industry/inc/convert-drawn.php#ci_b_img`
+- `careers-industry/inc/convert-sections.php#ci_conv_tiles`
+- `careers-industry/inc/convert.php#ci_b_btn`
+- `careers-industry/inc/convert.php#ci_b_cols`
+- `careers-industry/inc/convert.php#ci_b_group`
+- `careers-industry/inc/convert.php#ci_b_h`
+- `careers-industry/inc/convert.php#ci_b_list`
+- `careers-industry/inc/convert.php#ci_b_p`
 
 ## `careers-industry/inc/convert.php#ci_b_cols`
 
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-drawn.php#ci_conv_projects`
+- `careers-industry/inc/convert-features.php#ci_b_split_x`
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+- `careers-industry/inc/convert.php#ci_b_split`
 - `careers-industry/inc/expo-pages.php#ci_expo_recap`
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
 
 ## `careers-industry/inc/convert.php#ci_b_details`
 
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
 - `careers-industry/inc/expo-pages.php#ci_expo_faq`
 
 ## `careers-industry/inc/convert.php#ci_b_group`
 
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-features.php#ci_b_split_x`
+- `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+- `careers-industry/inc/convert-sections.php#ci_conv_tiles`
+- `careers-industry/inc/convert.php#ci_b_split`
+- `careers-industry/inc/convert.php#ci_conv_head`
 - `careers-industry/inc/expo-pages.php#ci_b_show_to`
 - `careers-industry/inc/expo-pages.php#ci_expo_fact`
 - `careers-industry/inc/expo-pages.php#ci_expo_menu_block`
@@ -6694,38 +11300,125 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry/inc/convert.php#ci_b_h`
 
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-features.php#ci_b_split_x`
+- `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+- `careers-industry/inc/convert-sections.php#ci_conv_tiles`
+- `careers-industry/inc/convert.php#ci_b_split`
 - `careers-industry/inc/expo-pages.php#ci_expo_recap`
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
 
 ## `careers-industry/inc/convert.php#ci_b_list`
 
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+- `careers-industry/inc/convert-sections.php#ci_conv_rows`
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
 
 ## `careers-industry/inc/convert.php#ci_b_p`
 
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-features.php#ci_b_split_x`
+- `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+- `careers-industry/inc/convert-sections.php#ci_conv_paras`
+- `careers-industry/inc/convert.php#ci_b_details`
+- `careers-industry/inc/convert.php#ci_b_split`
+- `careers-industry/inc/convert.php#ci_conv_head`
 - `careers-industry/inc/expo-pages.php#ci_expo_fact`
 - `careers-industry/inc/expo-pages.php#ci_expo_recap`
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
 
+## `careers-industry/inc/convert.php#ci_b_pc`
+
+- `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
+- `careers-industry/inc/convert-sections.php#ci_conv_tiles`
+
 ## `careers-industry/inc/convert.php#ci_b_split`
 
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
 - `careers-industry/inc/expo-pages.php#ci_expo_faq`
 - `careers-industry/inc/expo-pages.php#ci_expo_feature_split`
 - `careers-industry/inc/expo-pages.php#ci_expo_my_v2_block`
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
 
+## `careers-industry/inc/convert.php#ci_conv_e`
+
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-drawn.php#ci_conv_projects`
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+- `careers-industry/inc/convert-sections.php#ci_conv_rows`
+- `careers-industry/inc/convert-sections.php#ci_conv_tiles`
+- `careers-industry/inc/convert.php#ci_conv_head`
+- `careers-industry/inc/convert.php#ci_conv_page`
+- `careers-industry/inc/section-patterns.php#ci_pat_wording`
+
+## `careers-industry/inc/convert.php#ci_conv_generators`
+
+- `careers-industry/inc/convert.php#ci_conv_page`
+- `careers-industry/inc/section-patterns.php#ci_section_patterns`
+- `careers-industry/inc/sections.php#ci_add_meeting_section`
+
+## `careers-industry/inc/convert.php#ci_conv_h`
+
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+- `careers-industry/inc/convert-sections.php#ci_conv_paras`
+- `careers-industry/inc/convert-sections.php#ci_conv_rows`
+- `careers-industry/inc/convert-sections.php#ci_conv_tiles`
+
 ## `careers-industry/inc/convert.php#ci_conv_head`
 
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/convert.php#ci_conv_inquire`
+
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+- `careers-industry/inc/convert-sections.php#ci_conv_tiles`
+
+## `careers-industry/inc/convert.php#ci_conv_kses`
+
+- `careers-industry/inc/convert.php#ci_conv_h`
+- `careers-industry/inc/convert.php#ci_conv_page`
+- `careers-industry/inc/convert.php#ci_conv_wording`
+- `careers-industry/inc/section-patterns.php#ci_pat_wording`
+
+## `careers-industry/inc/convert.php#ci_conv_page`
+
+- `careers-industry/inc/convert-admin.php#ci_conv_apply`
+- `careers-industry/inc/convert-admin.php#ci_conv_can`
+- `careers-industry/inc/convert-admin.php#ci_conv_screen`
+
+## `careers-industry/inc/convert.php#ci_conv_url`
+
+- `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+- `careers-industry/inc/convert-sections.php#ci_conv_tiles`
+
+## `careers-industry/inc/convert.php#ci_conv_wording`
+
+- `careers-industry/inc/convert.php#ci_conv_page`
 
 ## `careers-industry/inc/event-page.php#ci_event_html`
 
 - `careers-industry/inc/event-page.php#ci_render_event`
 
+## `careers-industry/inc/event-page.php#ci_render_event`
+
+- `careers-industry/inc/blocks.php#ci_render_page_area`
+
 ## `careers-industry/inc/expo-pages.php#ci_b_show_to`
 
 - `careers-industry/inc/expo-pages.php#ci_conv_expo_landing`
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/expo-pages.php#ci_conv_expo_landing`
+
+- `careers-industry/inc/convert.php#ci_conv_page`
 
 ## `careers-industry/inc/expo-pages.php#ci_expo_alts`
 
@@ -6760,9 +11453,155 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/inc/expo-pages.php#ci_conv_expo_landing`
 
+## `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+- `careers-industry/inc/pages.php#ci_create_pages`
+
+## `careers-industry/inc/guide-layout.php#ci_gl_allowed_html`
+
+- `careers-industry/inc/guide-layout.php#ci_gl_clean_content`
+
+## `careers-industry/inc/guide-layout.php#ci_gl_clean_content`
+
+- `careers-industry/inc/guide-layout.php#ci_gl_clean_page`
+
+## `careers-industry/inc/guide-layout.php#ci_gl_clean_img`
+
+- `careers-industry/inc/guide-layout.php#ci_gl_clean_content`
+
+## `careers-industry/inc/guide-layout.php#ci_gl_clean_master`
+
+- `careers-industry/inc/guide-layout.php#ci_gl_clean_saved`
+
+## `careers-industry/inc/guide-layout.php#ci_gl_clean_page`
+
+- `careers-industry/inc/guide-layout.php#ci_gl_clean_saved`
+
+## `careers-industry/inc/guide-layout.php#ci_gl_clean_saved`
+
+- `careers-industry/inc/guide-layout.php#ci_gl_history`
+- `careers-industry/inc/guide-layout.php#ci_gl_saved_clean_cached`
+
+## `careers-industry/inc/guide-layout.php#ci_gl_default`
+
+- `careers-industry/inc/guide-layout.php#ci_gl_front`
+
+## `careers-industry/inc/guide-layout.php#ci_gl_mode`
+
+- `careers-industry/inc/guide-layout.php#ci_gl_front`
+- `careers-industry/inc/guide-layout.php#ci_guide_settings_form`
+
+## `careers-industry/inc/guide-layout.php#ci_gl_saved_clean_cached`
+
+- `careers-industry/inc/guide-layout.php#ci_gl_front`
+
+## `careers-industry/inc/guide-layout.php#ci_gl_url`
+
+- `careers-industry/inc/guide-layout.php#ci_gl_clean_img`
+
+## `careers-industry/inc/guide-layout.php#ci_guide_settings_form`
+
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+
+## `careers-industry/inc/guide-layout.php#ci_pg_added_key`
+
+- `careers-industry/inc/sections.php#ci_clean_t`
+
+## `careers-industry/inc/menus.php#ci_elsewhere_default`
+
+- `careers-industry/inc/menus.php#ci_footer_elsewhere`
+- `careers-industry/inc/menus.php#ci_menus_seed`
+
+## `careers-industry/inc/menus.php#ci_expo_menu_front`
+
+- `careers-industry/inc/setup.php#ci_front_data`
+
+## `careers-industry/inc/menus.php#ci_expo_menu_seed`
+
+- `careers-industry/inc/pages.php#ci_create_pages`
+
+## `careers-industry/inc/menus.php#ci_expo_menu_v2`
+
+- `careers-industry/inc/pages.php#ci_create_pages`
+
+## `careers-industry/inc/menus.php#ci_expo_menu_wanted`
+
+- `careers-industry/inc/setup.php#ci_front_data`
+
+## `careers-industry/inc/menus.php#ci_footer_columns`
+
+- `careers-industry/inc/chrome.php#ci_render_footer`
+
+## `careers-industry/inc/menus.php#ci_footer_default`
+
+- `careers-industry/inc/menus.php#ci_footer_columns`
+- `careers-industry/inc/menus.php#ci_menus_seed`
+
+## `careers-industry/inc/menus.php#ci_footer_elsewhere`
+
+- `careers-industry/inc/chrome.php#ci_render_footer`
+
+## `careers-industry/inc/menus.php#ci_header_groups`
+
+- `careers-industry/inc/chrome.php#ci_render_header`
+
+## `careers-industry/inc/menus.php#ci_is_external`
+
+- `careers-industry/inc/chrome.php#ci_render_footer`
+- `careers-industry/inc/chrome.php#ci_render_header`
+
+## `careers-industry/inc/menus.php#ci_menu_add_page_item`
+
+- `careers-industry/inc/menus.php#ci_expo_menu_seed`
+- `careers-industry/inc/menus.php#ci_expo_menu_v2`
+- `careers-industry/inc/menus.php#ci_menus_seed`
+
+## `careers-industry/inc/menus.php#ci_menu_tree`
+
+- `careers-industry/inc/menus.php#ci_expo_menu_front`
+- `careers-industry/inc/menus.php#ci_footer_columns`
+- `careers-industry/inc/menus.php#ci_footer_elsewhere`
+- `careers-industry/inc/menus.php#ci_header_groups`
+- `careers-industry/inc/setup.php#ci_front_data`
+
+## `careers-industry/inc/menus.php#ci_menu_tree_build`
+
+- `careers-industry/inc/menus.php#ci_menu_tree`
+
+## `careers-industry/inc/menus.php#ci_view_for_page`
+
+- `careers-industry/inc/blocks.php#ci_render_page_area`
+- `careers-industry/inc/convert-admin.php#ci_conv_restore`
+- `careers-industry/inc/convert.php#ci_conv_page`
+- `careers-industry/inc/menus.php#ci_menu_tree_build`
+- `careers-industry/inc/pages.php#ci_current_view`
+- `careers-industry/inc/shared-text.php#ci_shared_borrowed_check`
+- `careers-industry/inc/shared-text.php#ci_shared_freeze`
+
+## `careers-industry/inc/pages.php#ci_current_view`
+
+- `careers-industry/inc/blocks.php#ci_render_page_area`
+- `careers-industry/inc/chrome.php#ci_account_button`
+- `careers-industry/inc/chrome.php#ci_render_header`
+- `careers-industry/inc/menus.php#ci_expo_menu_front`
+- `careers-industry/inc/sections.php#ci_section_files`
+- `careers-industry/inc/setup.php#ci_front_data`
+- `careers-industry/inc/setup.php#ci_needs_guides`
+
 ## `careers-industry/inc/pages.php#ci_page_defs`
 
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+- `careers-industry/inc/pages.php#ci_create_pages`
+- `careers-industry/inc/pages.php#ci_page_url`
+- `careers-industry/inc/section-patterns.php#ci_section_patterns`
+- `careers-industry/inc/setup.php#ci_front_data`
+- `dev/wp_shim.php#get_the_excerpt`
+- `dev/wp_shim.php#get_the_title`
+
+## `careers-industry/inc/pages.php#ci_page_path`
+
+- `careers-industry/inc/pages.php#ci_create_pages`
+- `careers-industry/inc/pages.php#ci_page_url`
 
 ## `careers-industry/inc/pages.php#ci_page_url`
 
@@ -6772,17 +11611,943 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signin.php#cic_account_url`
 - `careers-industry-core/inc/accounts/signin.php#cic_signin_url`
 - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+- `careers-industry-core/inc/advising.php#cic_adv_book_url`
 - `careers-industry-core/inc/reviews/events.php#cic_rev_url`
+- `careers-industry/inc/blocks.php#ci_render_page_area`
+- `careers-industry/inc/chrome.php#ci_account_button`
+- `careers-industry/inc/convert.php#ci_conv_inquire`
+- `careers-industry/inc/convert.php#ci_conv_url`
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+- `careers-industry/inc/menus.php#ci_footer_columns`
+- `careers-industry/inc/menus.php#ci_header_groups`
+- `careers-industry/inc/menus.php#ci_menu_add_page_item`
+- `careers-industry/inc/setup.php#ci_front_data`
+
+## `careers-industry/inc/parts.php#ci_block_comment`
+
+- `careers-industry/inc/parts.php#ci_part_footer_markup`
+- `careers-industry/inc/parts.php#ci_part_header_markup`
+
+## `careers-industry/inc/parts.php#ci_part_footer_markup`
+
+- `careers-industry/inc/parts.php#ci_parts_migrate`
+
+## `careers-industry/inc/parts.php#ci_part_header_markup`
+
+- `careers-industry/inc/parts.php#ci_parts_migrate`
+
+## `careers-industry/inc/parts.php#ci_part_on`
+
+- `careers-industry/inc/chrome.php#ci_render_footer`
+- `careers-industry/inc/chrome.php#ci_render_header`
+
+## `careers-industry/inc/parts.php#ci_part_text`
+
+- `careers-industry/inc/chrome.php#ci_account_button`
+- `careers-industry/inc/chrome.php#ci_render_footer`
+- `careers-industry/inc/chrome.php#ci_render_header`
+
+## `careers-industry/inc/parts.php#ci_parts_save`
+
+- `careers-industry/inc/parts.php#ci_parts_migrate`
+
+## `careers-industry/inc/pathway-page.php#ci_pathway_page_html`
+
+- `careers-industry/inc/pathway-page.php#ci_render_pathway_page`
+
+## `careers-industry/inc/pathway-page.php#ci_render_pathway_page`
+
+- `careers-industry/inc/blocks.php#ci_render_page_area`
 
 ## `careers-industry/inc/section-patterns.php#ci_pat_wording`
 
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+- `careers-industry/inc/section-patterns.php#ci_section_patterns`
+- `careers-industry/inc/sections.php#ci_add_meeting_section`
+
+## `careers-industry/inc/sections.php#ci_clean_rlayout`
+
+- `careers-industry/inc/sections.php#ci_page_blocks_build`
+
+## `careers-industry/inc/sections.php#ci_clean_step`
+
+- `careers-industry/inc/sections.php#ci_page_blocks_build`
+
+## `careers-industry/inc/sections.php#ci_clean_t`
+
+- `careers-industry/inc/convert.php#ci_conv_page`
+- `careers-industry/inc/convert.php#ci_conv_wording`
+- `careers-industry/inc/sections.php#ci_page_blocks_build`
+
+## `careers-industry/inc/sections.php#ci_is_section_page`
+
+- `careers-industry/inc/blocks.php#ci_render_page_area`
+- `careers-industry/inc/convert-admin.php#ci_conv_can`
+- `careers-industry/inc/setup.php#ci_front_data`
+
+## `careers-industry/inc/sections.php#ci_is_section_page_check`
+
+- `careers-industry/inc/sections.php#ci_is_section_page`
+
+## `careers-industry/inc/sections.php#ci_page_blocks`
+
+- `careers-industry/inc/shared-text.php#ci_shared_freeze`
+- `careers-industry/inc/shared-text.php#ci_shared_text`
+
+## `careers-industry/inc/sections.php#ci_page_blocks_build`
+
+- `careers-industry/inc/guide-layout.php#ci_gl_history`
+- `careers-industry/inc/sections.php#ci_page_blocks`
+
+## `careers-industry/inc/sections.php#ci_page_sections`
+
+- `careers-industry/inc/section-patterns.php#ci_section_patterns`
+- `careers-industry/inc/sections.php#ci_view_to_sections`
+
+## `careers-industry/inc/sections.php#ci_parsed_blocks`
+
+- `careers-industry/inc/sections.php#ci_is_section_page_check`
+- `careers-industry/inc/shared-text.php#ci_shared_borrowed_check`
+
+## `careers-industry/inc/sections.php#ci_section_block`
+
+- `careers-industry/inc/sections.php#ci_view_to_sections`
+
+## `careers-industry/inc/sections.php#ci_section_blocks`
+
+- `careers-industry/inc/convert.php#ci_conv_wording`
+- `careers-industry/inc/sections.php#ci_page_blocks_build`
+
+## `careers-industry/inc/sections.php#ci_section_files`
+
+- `careers-industry/inc/setup.php#ci_front_data`
+
+## `careers-industry/inc/sections.php#ci_section_keys`
+
+- `careers-industry/inc/sections.php#ci_page_intro`
+- `careers-industry/inc/sections.php#ci_view_to_sections`
+- `careers-industry/inc/shared-text.php#ci_section_reads`
+
+## `careers-industry/inc/sections.php#ci_sections_json`
+
+- `careers-industry/inc/convert-admin.php#ci_conv_screen`
+- `careers-industry/inc/section-patterns.php#ci_section_patterns`
+- `careers-industry/inc/sections.php#ci_page_sections`
+- `careers-industry/inc/sections.php#ci_section_keys`
+- `careers-industry/inc/site-text.php#ci_text_fields`
+
+## `careers-industry/inc/sections.php#ci_site_keys`
+
+- `careers-industry/inc/setup.php#ci_front_data`
+
+## `careers-industry/inc/sections.php#ci_view_to_sections`
+
+- `careers-industry/inc/pages.php#ci_create_pages`
+- `careers-industry/inc/sections.php#ci_migrate_sections`
+
+## `careers-industry/inc/setup.php#ci_asset`
+
+- `careers-industry/inc/setup.php#ci_tokens_css`
 
 ## `careers-industry/inc/setup.php#ci_flag`
 
 - `careers-industry/inc/expo-pages.php#ci_expo_my_v2`
+- `careers-industry/inc/menus.php#ci_expo_menu_seed`
+- `careers-industry/inc/menus.php#ci_expo_menu_v2`
+- `careers-industry/inc/snippet.php#ci_snippet_from_excerpts`
 
 ## `careers-industry/inc/setup.php#ci_plain`
 
+- `careers-industry/inc/blocks.php#ci_render_page_area`
+- `careers-industry/inc/blocks.php#ci_render_view`
 - `careers-industry/inc/event-page.php#ci_render_event`
+- `careers-industry/inc/menus.php#ci_expo_menu_front`
+- `careers-industry/inc/sections.php#ci_view_to_sections`
+- `careers-industry/inc/setup.php#ci_front_data`
+- `careers-industry/inc/setup.php#ci_meta_description`
+- `careers-industry/inc/snippet.php#ci_snippet_from_excerpts`
+
+## `careers-industry/inc/shared-text.php#ci_section_reads`
+
+- `careers-industry/inc/shared-text.php#ci_shared_borrowed_check`
+
+## `careers-industry/inc/shared-text.php#ci_shared_borrowed`
+
+- `careers-industry/inc/shared-text.php#ci_shared_text_for`
+
+## `careers-industry/inc/shared-text.php#ci_shared_borrowed_check`
+
+- `careers-industry/inc/shared-text.php#ci_shared_borrowed`
+
+## `careers-industry/inc/shared-text.php#ci_shared_freeze`
+
+- `careers-industry/inc/convert-admin.php#ci_conv_apply`
+
+## `careers-industry/inc/shared-text.php#ci_shared_text`
+
+- `careers-industry/inc/shared-text.php#ci_shared_text_for`
+
+## `careers-industry/inc/shared-text.php#ci_shared_text_for`
+
+- `careers-industry/inc/convert.php#ci_conv_wording`
+- `careers-industry/inc/snapshot.php#ci_snapshot_sig`
+
+## `careers-industry/inc/site-text.php#ci_t`
+
+- `careers-industry/inc/blocks.php#ci_render_page_area`
+- `careers-industry/inc/parts.php#ci_part_text`
+
+## `careers-industry/inc/site-text.php#ci_text_allowed_html`
+
+- `careers-industry/inc/guide-layout.php#ci_gl_allowed_html`
+- `careers-industry/inc/site-text.php#ci_text_clean`
+
+## `careers-industry/inc/site-text.php#ci_text_clean`
+
+- `careers-industry/inc/sections.php#ci_clean_step`
+- `careers-industry/inc/sections.php#ci_clean_t`
+- `careers-industry/inc/site-text.php#ci_text_clean`
+- `careers-industry/inc/site-text.php#ci_text_save`
+
+## `careers-industry/inc/site-text.php#ci_text_fields`
+
+- `careers-industry/inc/convert-features.php#ci_conv_feature_framing`
+- `careers-industry/inc/convert.php#ci_conv_wording`
+- `careers-industry/inc/section-patterns.php#ci_pat_wording`
+- `careers-industry/inc/sections.php#ci_clean_t`
+- `careers-industry/inc/sections.php#ci_page_intro`
+- `careers-industry/inc/sections.php#ci_view_to_sections`
+- `careers-industry/inc/site-text.php#ci_footer_page`
+- `careers-industry/inc/site-text.php#ci_text_save`
+- `careers-industry/inc/site-text.php#ci_text_saved`
+
+## `careers-industry/inc/site-text.php#ci_text_is_html`
+
+- `careers-industry/inc/site-text.php#ci_text_fields`
+- `careers-industry/inc/site-text.php#ci_text_is_html`
+
+## `careers-industry/inc/site-text.php#ci_text_plain`
+
+- `careers-industry/inc/site-text.php#ci_text_clean`
+
+## `careers-industry/inc/site-text.php#ci_text_saved`
+
+- `careers-industry/inc/site-text.php#ci_footer_page`
+- `careers-industry/inc/site-text.php#ci_text_save`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_can`
+
+- `careers-industry/inc/snapshot.php#ci_snapshot_request`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_get`
+
+- `careers-industry/inc/snapshot.php#ci_snapshot_html`
+- `careers-industry/inc/snapshot.php#ci_snapshot_infos`
+- `careers-industry/inc/snapshot.php#ci_snapshot_mark_stale`
+- `careers-industry/inc/snapshot.php#ci_snapshot_mount`
+- `careers-industry/inc/snapshot.php#ci_snapshot_state`
+- `careers-industry/inc/snapshot.php#ci_snapshots_page`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_html`
+
+- `careers-industry/inc/blocks.php#ci_render_view`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_load`
+
+- `careers-industry/inc/snapshot.php#ci_snapshot_get`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_memo`
+
+- `careers-industry/inc/snapshot.php#ci_snapshot_delete`
+- `careers-industry/inc/snapshot.php#ci_snapshot_get`
+- `careers-industry/inc/snapshot.php#ci_snapshot_put`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_mount`
+
+- `careers-industry/inc/sections.php#ci_section_mount`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_pages`
+
+- `careers-industry/inc/snapshot.php#ci_snapshots_page`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_posts`
+
+- `careers-industry/inc/snapshot.php#ci_snapshot_delete`
+- `careers-industry/inc/snapshot.php#ci_snapshot_put`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_put`
+
+- `careers-industry/inc/snapshot.php#ci_snapshot_load`
+- `careers-industry/inc/snapshot.php#ci_snapshot_mark_stale`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_read_post`
+
+- `careers-industry/inc/snapshot.php#ci_snapshot_load`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_request`
+
+- `careers-industry/inc/snapshot.php#ci_snapshot_html`
+- `careers-industry/inc/snapshot.php#ci_snapshot_mount`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_sig`
+
+- `careers-industry/inc/snapshot.php#ci_snapshot_html`
+- `careers-industry/inc/snapshot.php#ci_snapshot_mount`
+- `careers-industry/inc/snapshot.php#ci_snapshot_state`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_skip_ids`
+
+- `careers-industry/inc/snapshot.php#ci_snapshot_html`
+- `careers-industry/inc/snapshot.php#ci_snapshot_pages`
+- `careers-industry/inc/snapshot.php#ci_snapshot_request`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_state`
+
+- `careers-industry/inc/snapshot.php#ci_snapshots_page`
+
+## `careers-industry/inc/snapshot.php#ci_snapshot_url`
+
+- `careers-industry/inc/snapshot.php#ci_snapshots_page`
+
+## `careers-industry/inc/snippet.php#ci_snippet`
+
+- `careers-industry/inc/snippet.php#ci_snippet_from_excerpts`
+
+## `careers-industry/inc/updater.php#CI_GitHub_Updater::release`
+
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::plugin_info`
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::status`
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::update_for`
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::verified`
+
+## `careers-industry/inc/updater.php#CI_GitHub_Updater::repo`
+
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::download`
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::release`
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::status`
+
+## `careers-industry/inc/updater.php#CI_GitHub_Updater::token`
+
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::download`
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::release`
+
+## `careers-industry/inc/updater.php#CI_GitHub_Updater::update_for`
+
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::inject_plugins`
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::inject_themes`
+
+## `careers-industry/inc/updater.php#CI_GitHub_Updater::verified`
+
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::download`
+
+## `dev/checks.php#fn_calls`
+
+- `dev/checks.php#inline_script_calls`
+
+## `dev/wp_shim.php#WP_Error::__construct`
+
+- `dev/wp_shim.php#wp_remote_get`
+
+## `dev/wp_shim.php#_shim_clean_url`
+
+- `dev/wp_shim.php#esc_url`
+- `dev/wp_shim.php#esc_url_raw`
+
+## `tests/e2e/helpers.js#day`
+
+- `tests/e2e/specs/33-site-events.spec.js#workshop`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#workshop`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#workshop~2`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#workshop~3`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#workshop~4`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#make`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#reviews`
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#label`
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#series`
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#ymd`
+
+## `tests/e2e/helpers.js#formLogin`
+
+- `tests/e2e/helpers.js#login`
+- `tests/e2e/helpers.js#saveLogins`
+
+## `tests/e2e/helpers.js#linkIn`
+
+- `tests/e2e/specs/11-admin-workflow.spec.js#readyPartner`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp`
+
+## `tests/e2e/helpers.js#login`
+
+- `tests/e2e/specs/09-editing.spec.js#admin`
+- `tests/e2e/specs/12-blocks.spec.js#admin`
+- `tests/e2e/specs/13-features-in-blocks.spec.js#admin`
+- `tests/e2e/specs/14-site-parts.spec.js#admin`
+- `tests/e2e/specs/16-privacy.spec.js#register`
+- `tests/e2e/specs/19-features.spec.js#admin`
+- `tests/e2e/specs/20-patterns.spec.js#editor`
+- `tests/e2e/specs/21-motion.spec.js#admin`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#asUser`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp~2`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#visit`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#who`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#who~2`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#who~3`
+- `tests/e2e/specs/24-expo-registrations.spec.js#signedIn`
+- `tests/e2e/specs/26-expo-attendees.spec.js#signedIn`
+- `tests/e2e/specs/27-expo-site.spec.js#signedIn`
+- `tests/e2e/specs/28-expo-program.spec.js#signedIn`
+- `tests/e2e/specs/29-expo-day.spec.js#as`
+- `tests/e2e/specs/30-expo-after.spec.js#as`
+- `tests/e2e/specs/31-expo-return.spec.js#as`
+- `tests/e2e/specs/32-partner-orgs.spec.js#signedIn`
+- `tests/e2e/specs/33-site-events.spec.js#as`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#as`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#as~2`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#signedIn`
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#as`
+- `tests/e2e/specs/38-career-interests.spec.js#cards`
+
+## `tests/e2e/helpers.js#mail`
+
+- `tests/e2e/helpers.js#waitForMail`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#countOf~2`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#subjectCount`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#subjectCount~2`
+- `tests/e2e/specs/30-expo-after.spec.js#cancelMails`
+- `tests/e2e/specs/30-expo-after.spec.js#mailsOf`
+- `tests/e2e/specs/31-expo-return.spec.js#invites`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#sent`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#told`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#about`
+
+## `tests/e2e/helpers.js#restNonce`
+
+- `tests/e2e/specs/08-security.spec.js#nonceFor`
+- `tests/e2e/specs/09-editing.spec.js#admin`
+- `tests/e2e/specs/12-blocks.spec.js#admin`
+- `tests/e2e/specs/13-features-in-blocks.spec.js#admin`
+- `tests/e2e/specs/14-site-parts.spec.js#admin`
+- `tests/e2e/specs/16-privacy.spec.js#register`
+- `tests/e2e/specs/19-features.spec.js#admin`
+- `tests/e2e/specs/21-motion.spec.js#admin`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#nonceOf`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp~2`
+- `tests/e2e/specs/23-meetings.spec.js#nonceFor`
+- `tests/e2e/specs/24-expo-registrations.spec.js#api`
+- `tests/e2e/specs/24-expo-registrations.spec.js#postLogo`
+- `tests/e2e/specs/25-expo-pages.spec.js#api`
+- `tests/e2e/specs/26-expo-attendees.spec.js#api`
+- `tests/e2e/specs/27-expo-site.spec.js#api`
+- `tests/e2e/specs/28-expo-program.spec.js#api`
+- `tests/e2e/specs/29-expo-day.spec.js#api`
+- `tests/e2e/specs/30-expo-after.spec.js#api`
+- `tests/e2e/specs/31-expo-return.spec.js#api`
+- `tests/e2e/specs/32-partner-orgs.spec.js#api`
+- `tests/e2e/specs/32-partner-orgs.spec.js#postLogo`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#nonceOf`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#rest`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#rest`
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#rest`
+- `tests/e2e/specs/38-career-interests.spec.js#cards`
+- `tests/e2e/specs/38-career-interests.spec.js#me`
+- `tests/e2e/specs/38-career-interests.spec.js#save`
+
+## `tests/e2e/helpers.js#runCron`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp`
+- `tests/e2e/specs/24-expo-registrations.spec.js#bothAcme`
+- `tests/e2e/specs/26-expo-attendees.spec.js#flushQueue`
+- `tests/e2e/specs/28-expo-program.spec.js#flushQueue`
+- `tests/e2e/specs/29-expo-day.spec.js#flushQueue`
+- `tests/e2e/specs/30-expo-after.spec.js#flushQueue`
+- `tests/e2e/specs/31-expo-return.spec.js#flushQueue`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#sent`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#told`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#flushQueue`
+
+## `tests/e2e/helpers.js#saveLogin`
+
+- `tests/e2e/helpers.js#login`
+
+## `tests/e2e/helpers.js#saveLogins`
+
+- `tests/e2e/global-setup.js#module.exports`
+
+## `tests/e2e/helpers.js#uniq`
+
+- `tests/e2e/specs/35-review-events-on-events.spec.js#make`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#publicly`
+
+## `tests/e2e/helpers.js#waitForMail`
+
+- `tests/e2e/specs/11-admin-workflow.spec.js#readyPartner`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp`
+- `tests/e2e/specs/24-expo-registrations.spec.js#bothAcme`
+- `tests/e2e/specs/28-expo-program.spec.js#mailBody`
+
+## `tests/e2e/helpers.js#watchErrors`
+
+- `tests/e2e/specs/27-expo-site.spec.js#open`
+- `tests/e2e/specs/27-expo-site.spec.js#shown`
+
+## `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_db_error`
+
+- `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
+
+## `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ics_time`
+
+- `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_outlook_ics`
+
+## `tests/e2e/sites.sh#down`
+
+- `tests/e2e/sites.sh#each`
+
+## `tests/e2e/sites.sh#each`
+
+- `.github/workflows/e2e-suite.yml#jobs.shards`
+
+## `tests/e2e/sites.sh#logs`
+
+- `.github/workflows/e2e-suite.yml#jobs.shards`
+- `tests/e2e/sites.sh#each`
+
+## `tests/e2e/sites.sh#setup`
+
+- `.github/workflows/e2e-suite.yml#jobs.shards`
+- `tests/e2e/sites.sh#each`
+
+## `tests/e2e/sites.sh#site`
+
+- `.github/workflows/e2e-suite.yml#jobs.shards`
+- `tests/e2e/sites.sh#each`
+
+## `tests/e2e/sites.sh#specs`
+
+- `.github/workflows/e2e-suite.yml#jobs.shards`
+- `tests/e2e/sites.sh#each`
+
+## `tests/e2e/specs/08-security.spec.js#attrs`
+
+- `tests/e2e/specs/08-security.spec.js#sec`
+
+## `tests/e2e/specs/09-editing.spec.js#attrs`
+
+- `tests/e2e/specs/09-editing.spec.js#setWording`
+
+## `tests/e2e/specs/12-blocks.spec.js#walk`
+
+- `tests/e2e/specs/12-blocks.spec.js#walk`
+
+## `tests/e2e/specs/14-site-parts.spec.js#PART`
+
+- `tests/e2e/specs/14-site-parts.spec.js#revert`
+
+## `tests/e2e/specs/14-site-parts.spec.js#walk`
+
+- `tests/e2e/specs/14-site-parts.spec.js#walk`
+
+## `tests/e2e/specs/15-convert.spec.js#layout.top`
+
+- `tests/e2e/specs/15-convert.spec.js#layout`
+
+## `tests/e2e/specs/15-convert.spec.js#walk`
+
+- `tests/e2e/specs/15-convert.spec.js#walk`
+
+## `tests/e2e/specs/16-privacy.spec.js#register.call`
+
+- `tests/e2e/specs/16-privacy.spec.js#register`
+
+## `tests/e2e/specs/19-features.spec.js#conv`
+
+- `tests/e2e/specs/19-features.spec.js#copyOf`
+
+## `tests/e2e/specs/20-patterns.spec.js#f`
+
+- `tests/e2e/specs/20-patterns.spec.js#f`
+
+## `tests/e2e/specs/20-patterns.spec.js#walk`
+
+- `tests/e2e/specs/20-patterns.spec.js#walk`
+
+## `tests/e2e/specs/22-portfolio-reviews.spec.js#again`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#match`
+
+## `tests/e2e/specs/22-portfolio-reviews.spec.js#chicagoAt.wall`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#chicagoAt`
+
+## `tests/e2e/specs/22-portfolio-reviews.spec.js#firstSlug`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#nightEvent`
+
+## `tests/e2e/specs/22-portfolio-reviews.spec.js#mine~2`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#countOf~2`
+
+## `tests/e2e/specs/22-portfolio-reviews.spec.js#nightEvent`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#visit`
+
+## `tests/e2e/specs/22-portfolio-reviews.spec.js#nonceOf`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#who`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#who~2`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#who~3`
+
+## `tests/e2e/specs/22-portfolio-reviews.spec.js#subLinks`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#firstSlug`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#virtualEvent`
+
+## `tests/e2e/specs/24-expo-registrations.spec.js#acme`
+
+- `tests/e2e/specs/24-expo-registrations.spec.js#pay`
+
+## `tests/e2e/specs/24-expo-registrations.spec.js#newContext`
+
+- `tests/e2e/specs/24-expo-registrations.spec.js#signedIn`
+
+## `tests/e2e/specs/24-expo-registrations.spec.js#submit`
+
+- `tests/e2e/specs/24-expo-registrations.spec.js#pay`
+
+## `tests/e2e/specs/26-expo-attendees.spec.js#api`
+
+- `tests/e2e/specs/26-expo-attendees.spec.js#reg`
+- `tests/e2e/specs/26-expo-attendees.spec.js#shares`
+
+## `tests/e2e/specs/26-expo-attendees.spec.js#newContext`
+
+- `tests/e2e/specs/26-expo-attendees.spec.js#signedIn`
+
+## `tests/e2e/specs/26-expo-attendees.spec.js#signedIn`
+
+- `tests/e2e/specs/26-expo-attendees.spec.js#reg`
+
+## `tests/e2e/specs/26-expo-attendees.spec.js#submit`
+
+- `tests/e2e/specs/26-expo-attendees.spec.js#add`
+- `tests/e2e/specs/26-expo-attendees.spec.js#setDir`
+
+## `tests/e2e/specs/27-expo-site.spec.js#sec`
+
+- `tests/e2e/specs/27-expo-site.spec.js#around`
+- `tests/e2e/specs/27-expo-site.spec.js#open`
+
+## `tests/e2e/specs/28-expo-program.spec.js#api`
+
+- `tests/e2e/specs/28-expo-program.spec.js#mySession`
+
+## `tests/e2e/specs/28-expo-program.spec.js#newContext`
+
+- `tests/e2e/specs/28-expo-program.spec.js#signedIn`
+
+## `tests/e2e/specs/29-expo-day.spec.js#api`
+
+- `tests/e2e/specs/29-expo-day.spec.js#my`
+
+## `tests/e2e/specs/29-expo-day.spec.js#sec`
+
+- `tests/e2e/specs/29-expo-day.spec.js#card`
+- `tests/e2e/specs/29-expo-day.spec.js#dayRows`
+- `tests/e2e/specs/29-expo-day.spec.js#myLink`
+
+## `tests/e2e/specs/30-expo-after.spec.js#answersOf`
+
+- `tests/e2e/specs/30-expo-after.spec.js#rate`
+
+## `tests/e2e/specs/30-expo-after.spec.js#api`
+
+- `tests/e2e/specs/30-expo-after.spec.js#ratings`
+
+## `tests/e2e/specs/30-expo-after.spec.js#dayBefore.hour`
+
+- `tests/e2e/specs/30-expo-after.spec.js#dayBefore`
+
+## `tests/e2e/specs/30-expo-after.spec.js#rate.send`
+
+- `tests/e2e/specs/30-expo-after.spec.js#rate`
+
+## `tests/e2e/specs/30-expo-after.spec.js#rowOf`
+
+- `tests/e2e/specs/30-expo-after.spec.js#rate`
+
+## `tests/e2e/specs/30-expo-after.spec.js#surveyData`
+
+- `tests/e2e/specs/30-expo-after.spec.js#answersOf`
+
+## `tests/e2e/specs/30-expo-after.spec.js#surveyRows`
+
+- `tests/e2e/specs/30-expo-after.spec.js#rowOf`
+
+## `tests/e2e/specs/30-expo-after.spec.js#surveyUrl`
+
+- `tests/e2e/specs/30-expo-after.spec.js#rate.send`
+
+## `tests/e2e/specs/31-expo-return.spec.js#chicagoDay`
+
+- `tests/e2e/specs/31-expo-return.spec.js#monthDay`
+- `tests/e2e/specs/31-expo-return.spec.js#ymd`
+
+## `tests/e2e/specs/31-expo-return.spec.js#submit`
+
+- `tests/e2e/specs/31-expo-return.spec.js#send`
+- `tests/e2e/specs/31-expo-return.spec.js#setEarly`
+
+## `tests/e2e/specs/32-partner-orgs.spec.js#newContext`
+
+- `tests/e2e/specs/32-partner-orgs.spec.js#signedIn`
+
+## `tests/e2e/specs/32-partner-orgs.spec.js#signedIn`
+
+- `tests/e2e/specs/32-partner-orgs.spec.js#staffList`
+- `tests/e2e/specs/32-partner-orgs.spec.js#staffSet`
+
+## `tests/e2e/specs/33-site-events.spec.js#as`
+
+- `tests/e2e/specs/33-site-events.spec.js#signUp`
+
+## `tests/e2e/specs/33-site-events.spec.js#rows`
+
+- `tests/e2e/specs/33-site-events.spec.js#titles`
+
+## `tests/e2e/specs/34-event-sign-ups.spec.js#listed`
+
+- `tests/e2e/specs/34-event-sign-ups.spec.js#unchanged`
+
+## `tests/e2e/specs/34-event-sign-ups.spec.js#rowIn`
+
+- `tests/e2e/specs/34-event-sign-ups.spec.js#staffSees`
+
+## `tests/e2e/specs/34-event-sign-ups.spec.js#signups`
+
+- `tests/e2e/specs/34-event-sign-ups.spec.js#unchanged`
+
+## `tests/e2e/specs/34-event-sign-ups.spec.js#target`
+
+- `tests/e2e/specs/34-event-sign-ups.spec.js#post`
+
+## `tests/e2e/specs/35-review-events-on-events.spec.js#event`
+
+- `tests/e2e/specs/35-review-events-on-events.spec.js#make`
+
+## `tests/e2e/specs/35-review-events-on-events.spec.js#rest`
+
+- `tests/e2e/specs/35-review-events-on-events.spec.js#publicly`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#timesOf`
+
+## `tests/e2e/specs/35-review-events-on-events.spec.js#rev`
+
+- `tests/e2e/specs/35-review-events-on-events.spec.js#kept`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#publicly`
+
+## `tests/e2e/specs/35-review-events-on-events.spec.js#reviews`
+
+- `tests/e2e/specs/35-review-events-on-events.spec.js#make`
+
+## `tests/e2e/specs/35-review-events-on-events.spec.js#save`
+
+- `tests/e2e/specs/35-review-events-on-events.spec.js#event`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#clock`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#times`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#duplicate`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#series`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#editor`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#unlink`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#event`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#series`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#leaveFor`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#unlink`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#one`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#byUid`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#parseCal`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#calendar`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#rev`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#times`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#rows`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#drafts`
+
+## `tests/e2e/specs/37-pathways.spec.js#pageGroups`
+
+- `tests/e2e/specs/37-pathways.spec.js#names`
+
+## `tests/e2e/specs/37-pathways.spec.js#state`
+
+- `tests/e2e/specs/37-pathways.spec.js#pathwayId`
+- `tests/e2e/specs/37-pathways.spec.js#roleId`
+- `tests/e2e/specs/37-pathways.spec.js#save`
+
+## `tests/e2e/specs/39-pathway-pages.spec.js#state`
+
+- `tests/e2e/specs/39-pathway-pages.spec.js#firstIndustry`
+- `tests/e2e/specs/39-pathway-pages.spec.js#row`
+
+## `tools/fonts/brotli.py#_run`
+
+- `tools/fonts/brotli.py#compress`
+- `tools/fonts/brotli.py#decompress`
+
+## `tools/guide-capture.js#measure.kind`
+
+- `tools/guide-capture.js#measure.walk`
+
+## `tools/guide-capture.js#measure.plainBox`
+
+- `tools/guide-capture.js#measure.walk`
+
+## `tools/guide-capture.js#measure.r2`
+
+- `tools/guide-capture.js#measure`
+
+## `tools/guide-capture.js#measure.r4`
+
+- `tools/guide-capture.js#measure.walk`
+
+## `tools/guide-capture.js#measure.sig`
+
+- `tools/guide-capture.js#measure`
+
+## `tools/guide-capture.js#measure.walk`
+
+- `tools/guide-capture.js#measure`
+- `tools/guide-capture.js#measure.walk`
+
+## `tools/patterns.py#attrs`
+
+- `tools/patterns.py#btn`
+- `tools/patterns.py#cols`
+- `tools/patterns.py#cover`
+- `tools/patterns.py#group`
+- `tools/patterns.py#h`
+- `tools/patterns.py#image`
+- `tools/patterns.py#lst`
+- `tools/patterns.py#p`
+
+## `tools/patterns.py#btn`
+
+- `tools/patterns.py#card`
+- `tools/patterns.py#tier`
+
+## `tools/patterns.py#btns`
+
+- `tools/patterns.py#card`
+- `tools/patterns.py#tier`
+
+## `tools/patterns.py#cls`
+
+- `tools/patterns.py#btn`
+- `tools/patterns.py#cols`
+- `tools/patterns.py#cover`
+- `tools/patterns.py#group`
+- `tools/patterns.py#h`
+- `tools/patterns.py#image`
+- `tools/patterns.py#lst`
+- `tools/patterns.py#p`
+
+## `tools/patterns.py#cols`
+
+- `tools/patterns.py#grid`
+- `tools/patterns.py#split`
+
+## `tools/patterns.py#feature`
+
+- `tools/patterns.py#fsplit`
+
+## `tools/patterns.py#group`
+
+- `tools/patterns.py#card`
+- `tools/patterns.py#fact`
+- `tools/patterns.py#plain_fact`
+- `tools/patterns.py#show`
+- `tools/patterns.py#split`
+- `tools/patterns.py#tier`
+- `tools/patterns.py#tile`
+
+## `tools/patterns.py#h`
+
+- `tools/patterns.py#card`
+- `tools/patterns.py#split`
+- `tools/patterns.py#tier`
+- `tools/patterns.py#tile`
+
+## `tools/patterns.py#lst`
+
+- `tools/patterns.py#tier`
+
+## `tools/patterns.py#p`
+
+- `tools/patterns.py#card`
+- `tools/patterns.py#details`
+- `tools/patterns.py#fact`
+- `tools/patterns.py#plain_fact`
+- `tools/patterns.py#split`
+- `tools/patterns.py#tier`
+- `tools/patterns.py#tile`
+
+## `tools/patterns.py#split`
+
+- `tools/patterns.py#fsplit`
+
+## `tools/prune-sections.js#effects`
+
+- `tools/prune-sections.js#onlyWrites`
+- `tools/prune-sections.js#removable`
+
+## `tools/prune-sections.js#mentions`
+
+- `tools/prune-sections.js#writesOf`
+
+## `tools/prune-sections.js#onlyWrites`
+
+- `tools/prune-sections.js#onlyWrites`
+- `tools/prune-sections.js#removable`
+
+## `tools/prune-sections.js#prune`
+
+- `tools/prune-sections.js#selfTest`
+
+## `tools/prune-sections.js#prune.line`
+
+- `tools/prune-sections.js#prune`
+
+## `tools/prune-sections.js#reads`
+
+- `tools/prune-sections.js#removable`
+
+## `tools/prune-sections.js#removable`
+
+- `tools/prune-sections.js#prune`
+
+## `tools/prune-sections.js#root`
+
+- `tools/prune-sections.js#writes`
+
+## `tools/prune-sections.js#writes`
+
+- `tools/prune-sections.js#onlyWrites`
+- `tools/prune-sections.js#reads`
+
+## `tools/prune-sections.js#writesOf`
+
+- `tools/prune-sections.js#prune`
+- `tools/prune-sections.js#removable`

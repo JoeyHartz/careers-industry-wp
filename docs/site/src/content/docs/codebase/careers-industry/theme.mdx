@@ -1,0 +1,106 @@
+---
+title: theme.json
+description: The theme's settings for the block editor and WordPress's global styles. Which colors, fonts, sizes and spacings staff may choose, the page's widths, the look of a few blocks, and the header and footer parts.
+source: careers-industry/theme.json
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+
+## What this file is for
+
+A <Term k="block">block</Term> <Term k="theme">theme</Term> tells <Term k="wordpress">WordPress</Term> about its design in a <Term k="file">file</Term> named `theme.json`. WordPress reads it for two jobs:
+
+- **Settings** decide what the <Term k="block-editor">block editor</Term> offers staff: which colors are in the color picker, which font sizes, which spacing steps, and which controls are shown at all.
+- **Styles** set how the page and some blocks look by default. WordPress turns them into <Term k="css">CSS</Term> called global styles, and adds it to every page and to the editor.
+
+This theme keeps its real design in its stylesheets and its <Term k="design-token">design tokens</Term>, in [`tokens.css`](/codebase/careers-industry/assets/css/tokens/). So this file mostly points at those tokens, and turns off the editor's controls that would let staff step outside the design.
+
+It is a <Term k="json">JSON</Term> file: data, not code. It has no <Term k="function">functions</Term>, so this page walks through its parts instead of a Functions section.
+
+## Where it fits
+
+No code in this <Term k="repository">repository</Term> loads this file. WordPress finds it in the theme's top <Term k="folder">folder</Term> by its name and reads it by itself.
+
+<Flow title="From theme.json to a navy paragraph">
+  <Stage label="Read" who="wordpress">WordPress reads `theme.json`. Its palette has a color named Navy, whose value is `var(--navy)`.</Stage>
+  <Stage label="Offer" who="browser">In the editor, Navy is one of the colors staff can pick for a paragraph's background. Picking it adds the <Term k="css-class">class</Term> `has-navy-background-color` to the paragraph.</Stage>
+  <Stage label="Global styles" who="wordpress">On every page, WordPress writes its global styles: a variable `--wp--preset--color--navy` set to `var(--navy)`, and a rule that gives `has-navy-background-color` that background.</Stage>
+  <Stage label="Token" who="browser">The <Term k="browser">browser</Term> looks up `--navy` in the design tokens: one navy in light mode, a lighter one in dark mode. The paragraph follows dark mode with no rule of its own.</Stage>
+</Flow>
+
+- [`inc/setup.php`](/codebase/careers-industry/inc/setup/) keeps WordPress's global styles on the site (its comment says since 1.22.0), and adds [`fonts.css`](/codebase/careers-industry/assets/css/fonts/) after them, so the theme's own stylesheets win where both style the same thing.
+- [`blocks.css`](/codebase/careers-industry/assets/css/blocks/) reads values WordPress makes from this file: `--wp--style--global--content-size`, `--wp--style--global--wide-size` and `--wp--style--root--padding-left`. It also styles the color classes, like `has-navy-background-color`.
+- The theme's header and footer, in [`careers-industry/parts/`](/codebase/careers-industry/parts/), are the template parts this file names.
+- The end-to-end test setup ([`tests/e2e/docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/)) turns on WordPress's theme development mode, so WordPress reads this file afresh rather than from its <Term k="cache">cache</Term> while tests run.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. The [`tokens.css`](/codebase/careers-industry/assets/css/tokens/) page explains the tokens this file points at.
+
+## The file
+
+<Code file="careers-industry/theme.json" />
+
+JSON is written as names and values. `"version": 3` is one name and its value. Curly braces `{ }` hold a group of names, and square brackets `[ ]` hold a list. The file is one group with five parts: `version`, `settings`, `styles`, `templateParts` and `customTemplates`. `$schema` at the top points editors like VS Code at a description of what may go in the file, so they can warn about mistakes; WordPress doesn't read it.
+
+### version
+
+`3` is the version of the `theme.json` format. Version 3 needs WordPress 6.6 or later, the same oldest version [`style.css`](/codebase/careers-industry/style/) gives under `Requires at least`.
+
+### settings: what the editor offers
+
+**The general switches.**
+
+| Name | Value | What it does |
+|---|---|---|
+| `appearanceTools` | `true` | Turns on the editor's controls for borders, spacing, link colors, minimum height and the like, for every block that supports them. Some are turned off again below. |
+| `useRootPaddingAwareAlignments` | `true` | Puts the page's side padding (set in `styles`) inside the content, so a full-width block can reach the window's edges while text keeps its gutter. |
+| `layout` | `contentSize: 760px`, `wideSize: 1264px` | How wide ordinary blocks and "wide" blocks may be. 1264 is the site's 1360-pixel container minus two 48-pixel gutters, so wide blocks line up with the theme's sections. |
+
+**`color`.** Every "custom" and "default" switch is `false`, and `duotone` and `gradients` are empty lists. So staff can't mix their own color or use WordPress's default colors and gradients: they choose only from `palette`. The palette has 15 colors. Each has a `slug` (the short name used in class names, like `navy`), a `name` staff see (like "Navy, lighter" or "Illini Orange (fills only)"), and a `color` that is a token, like `var(--navy)`. The names carry advice: Illini Orange is for fills only, and "Orange ink (orange text)" is the one for orange text.
+
+**`typography`.** Staff can't type their own font size, add a drop cap, or change letter spacing, line height, decoration, capitals or writing direction. They can choose italic and a font weight. `fluid: false` stops WordPress from making font sizes grow with the window by itself. The sizes that grow already do it with `clamp()`.
+
+- `fontFamilies` offers two fonts: "Fraunces (display)", whose value is `var(--font-display)`, and "Inter Tight (text)", `var(--font-sans)`. The file names the fonts but doesn't load them: [`fonts.css`](/codebase/careers-industry/assets/css/fonts/) and `setup.php` do.
+- `fontSizes` offers ten sizes, from Eyebrow (13 pixels) to Display. The bigger ones grow with the window, like `clamp(56px, 8.6vw, 140px)` for Heading 1: at least 56 pixels, at most 140, and 8.6% of the window's width between. These sizes are typed here as numbers, not tokens. They match the heading sizes in `blocks.css`, but they don't change when those do.
+
+**`spacing`.** Staff can set a block's gap, margin and padding, but only to the eleven steps in `spacingSizes` (`customSpacingSize` is `false`, so they can't type a size of their own): "1 · 4px" up to "10 · 128px", and "Section", which grows with the window. The first ten have the same values as the tokens `--space-1` to `--space-10`, but they are typed here as numbers, so a change to a token doesn't reach them.
+
+**`shadow`.** WordPress's own shadows are off. Staff choose from three, each a token: the orange offset shadow, the bigger orange pop, and the soft stack shadow.
+
+**`border`, `dimensions`, `position`.** Border color, radius, style and width, minimum height, aspect ratio, and sticky position are turned on.
+
+**`custom`.** Values of the theme's own, which WordPress makes into variables named after their place in the file: `radius.sm` becomes `--wp--custom--radius--sm`, and `headerHeight` becomes `--wp--custom--header-height`. Most point at tokens. `gutter` is the page's side space: between 16 and 48 pixels as the window grows, or more on a phone whose screen has a notch (`env(safe-area-inset-left)`). This file's own `styles` reads it as `--wp--custom--gutter`.
+
+**`blocks`.** Settings for one kind of block. Buttons lose their border controls, because `blocks.css` draws every button's border. Paragraphs lose font weight and italic, so a paragraph's look comes from its block style.
+
+### styles: how the page and some blocks look
+
+These become WordPress's global styles. The values that start with `var:preset|` point at the presets above: `var:preset|color|paper` means the palette color with the slug `paper`.
+
+| Part | What it sets |
+|---|---|
+| `spacing` | A 24-pixel gap between blocks (spacing step 50), no padding above or below the page, and the gutter on each side. |
+| `color` | Paper background and ink text. |
+| `typography` | The text font, at the Body size (17 pixels), with lines 1.55 times as tall as the text. |
+| `elements.caption` | Captions under pictures and tables in slate, at the Small size. |
+| `elements.button` | A transparent pill with a 2-pixel ink border, 15-pixel bold text and its padding. `blocks.css` styles buttons again, more fully. |
+| `blocks.core/quote` | A 4-pixel orange line on the left, and the text in Fraunces, 24 pixels, italic. |
+| `blocks.core/separator` | Lines in ink. |
+| `blocks.core/post-title` | A page's title at the Heading 1 size, light (300) and tightly spaced. |
+
+### templateParts and customTemplates
+
+`templateParts` names the two template parts, pieces WordPress puts on every page: `header` and `footer`, in [`careers-industry/parts/header.html`](/codebase/careers-industry/parts/header/) and [`footer.html`](/codebase/careers-industry/parts/footer/). Their `area` tells the editor which is which. `customTemplates` is an empty list: the theme offers no extra page templates for staff to pick.
+
+## If you changed this
+
+- **A palette color's `color`** changes what staff's choice shows, everywhere it was chosen. Keep it a token, or that color stops following dark mode.
+- **A slug** breaks every block that used the old one: the saved class, like `has-navy-background-color`, no longer has a rule. `blocks.css` names some of these classes too. The developer notes (`docs/developing.md`) warn about heading slugs: a slug like `h1` makes WordPress name its variable `--h-1`, so the theme uses names like `page-title`.
+- **A font size or spacing step**: blocks saved with it take the new value. Keep `spacingSizes` in step with the `--space-` tokens by hand.
+- **`contentSize` or `wideSize`** moves the page's edges on every page built from blocks, in the editor too. `blocks.css` reads them, and its comment explains `wideSize`; keep it equal to `--container` minus two gutters. [`18-layout.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/18-layoutspec/) checks the edges at four widths.
+- **Turning a control back on**, like `custom` colors, lets staff choose values outside the design.
+- The end-to-end tests run with theme development mode on, so they always read the current file. A live site runs without it; the comment in `docker-compose.yml` implies WordPress may then use data it cached from this file, so if a change doesn't show at once, clear the site's cache.

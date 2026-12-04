@@ -1,0 +1,88 @@
+---
+title: .phpcs.xml.dist
+description: The rules PHP_CodeSniffer checks the theme's and plugin's PHP against, the WordPress coding standards with a few rules left out and the security rules added, run by composer lint and by the Checks workflow.
+source: .phpcs.xml.dist
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+
+## What this file is for
+
+A <Term k="coding-standard">coding standard</Term> is a shared set of rules for how code is written: where spaces go, how names are spelled, and which unsafe habits are not allowed. WordPress publishes one for <Term k="php">PHP</Term>. A program called PHP_CodeSniffer reads code and lists every place that breaks a rule. Its command is `phpcs`, and a second command, `phpcbf`, fixes the places it can fix by itself.
+
+This <Term k="file">file</Term> tells PHP_CodeSniffer what to check here: which <Term k="folder">folders</Term>, which rules, which rules to leave out, and a few settings. It is written in <Term k="xml">XML</Term>, a plain-text format of labeled parts nested inside each other. It has no <Term k="function">functions</Term>, so this page walks through its parts instead.
+
+The name matters. PHP_CodeSniffer looks for its settings by name in the folder it runs in, and `.phpcs.xml.dist` is one of the names it knows. The `.dist` ending marks a shared default: if you made your own `.phpcs.xml` beside it, PHP_CodeSniffer would read yours instead.
+
+## Where it fits
+
+<Flow title="From a pull request to a coding-standards result">
+  <Stage label="Install" who="server">The `phpcs` job in the Checks workflow runs `composer install`, which downloads PHP_CodeSniffer and WordPress's standards into `vendor/`, at the versions in `composer.lock`.</Stage>
+  <Stage label="Read" who="server">It runs `vendor/bin/phpcs` with no arguments. PHP_CodeSniffer finds this file at the top of the repository and reads it.</Stage>
+  <Stage label="Check" who="server">It checks every `.php` file in `careers-industry` and `careers-industry-core` against the rules here, eight files at a time.</Stage>
+  <Stage label="Result" who="server">Any broken rule fails the job. A pull request shows it as a failed check, and the Release workflow publishes nothing.</Stage>
+</Flow>
+
+- [`composer.json`](/codebase/checking-and-shipping/composer/) names the tools and gives two shortcuts: `composer lint` runs `phpcs` and `composer format` runs `phpcbf`. Both read this file.
+- The `phpcs` job is in [`.github/workflows/ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/). That workflow runs on every <Term k="pull-request">pull request</Term>, and [`.github/workflows/release.yml`](/codebase/checking-and-shipping/github/workflows/release/) runs it before every release.
+- WordPress never reads this file, and it is not in the release <Term k="zip">zips</Term>.
+
+## Before reading this
+
+[Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/) shows where this file sits. [Checks that run without WordPress](/learn/06-checking-and-shipping/01-checks-that-run-without-wordpress/), in Part 6, covers the checks.
+
+## The file
+
+<Code file=".phpcs.xml.dist" />
+
+XML is written as elements: a name between `<` and `>` opens one, the same name with a `/` closes it, and a name ending in `/>` opens and closes at once. An element can carry values called attributes, like `name="parallel"`. Text between `<!--` and `-->` is a comment, which PHP_CodeSniffer skips. The first line says the file is XML, and everything else is inside one `ruleset` element.
+
+### The name and description
+
+`ruleset` is named `Careers &amp; Industry`. In XML, `&amp;` is how you write an `&`. The `description` says what the file is for and the two commands.
+
+### What to check, and how
+
+| Element | What it does |
+|---|---|
+| `<file>careers-industry</file>` and `<file>careers-industry-core</file>` | The two folders to check: the theme and the plugin. `dev/`, `tests/` and `tools/` are never checked. |
+| `extensions` set to `php` | Only files ending in `.php`. |
+| `<arg value="sp"/>` | The same as typing `-sp`: `s` shows each problem's rule name, so you can look it up, and `p` shows progress as files are checked. |
+| `parallel` set to `8` | Checks eight files at once, to finish sooner. |
+| `testVersion` set to `8.0-` | PHP 8.0 and later, the oldest PHP the theme and plugin declare. Only the PHPCompatibility standard reads this setting, and `composer.lock` installs no PHPCompatibility, so today the line changes nothing. |
+| `minimum_wp_version` set to `6.6` | The oldest WordPress the theme and plugin support. WordPress's standards use it to decide which WordPress functions count as out of date. |
+
+### WordPress-Core, with some rules left out
+
+`<rule ref="WordPress-Core">` turns on WordPress's core rules, which are mostly about layout. Each `<exclude>` inside turns one rule, or a group of them, off. The comments say why, and they fall into five groups:
+
+- **Short arrays.** `[]` for a list is allowed, because the code uses it everywhere (`Universal.Arrays.DisallowShortArraySyntax`).
+- **Templates.** Moving PHP tags inside HTML templates would change the spaces the page prints (`Squiz.PHP.EmbeddedPhp`).
+- **Rules that would change what the code does.** The comment says the formatting pass in version 1.18.3 kept behavior the same on purpose, so these wait for a separate, reviewed pass: Yoda conditions (writing `'yes' === $x` instead of `$x === 'yes'`), the short `?:`, `$i++` on its own line, assigning inside an `if`, several assignments in one statement, the `@` that hides errors, and `current_time( 'timestamp' )`.
+- **Database queries.** Table names are joined into queries from `$wpdb->prefix`, and the comment says every value goes through `$wpdb->prepare()`. So the two rules about prepared queries are off (`WordPress.DB.PreparedSQL`, `WordPress.DB.PreparedSQLPlaceholders`).
+- **Names.** Function and parameter names are part of what other code calls, so the naming rules and the file-name rule are off.
+
+### The security rules
+
+The security rules are not part of WordPress-Core, so the file adds them one by one. The comment above them dates them to version 1.18.6.
+
+- **`WordPress.Security.EscapeOutput`**: everything printed to a page must be <Term k="escape">escaped</Term> first. Its `customAutoEscapedFunctions` list names functions whose answer counts as escaped already, because they build their HTML from escaped parts. The comment says each was checked when it was added: [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line), [`cic_dash_card`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dash_card), [`cic_org_select`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select), [`cic_acct_row_meta`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_acct_row_meta), [`cic_htaccess_status_html`](/codebase/careers-industry-core/inc/security/#fn-cic_htaccess_status_html), [`cic_adv_details_html`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_details_html), and WordPress's `wp_nonce_field`. A function added later is checked like the rest of the code.
+- **`WordPress.Security.NonceVerification`**: code that handles a form must check its <Term k="nonce">nonce</Term>. The `Recommended` part, which flags any read of `$_GET` without a nonce, is off. The comment says those reads only choose what to show (a tab, a filter, a "saved" notice), or belong to email links, which carry a signed token that runs out instead, because the person opening them may not be signed in. The `Missing` part, about handling a form sent with POST without a nonce, stays on.
+- **`WordPress.Security.ValidatedSanitizedInput`**: anything read from a visitor must be checked and cleaned first.
+- **`WordPress.Security.SafeRedirect`**: sending a visitor on to another address must use WordPress's `wp_safe_redirect`, which only allows addresses on this site.
+
+### Indenting in two long files
+
+The last rule keeps `Generic.WhiteSpace.ScopeIndent`, the indenting rule, away from two files, matched by name with a <Term k="regular-expression">regular expression</Term> (`\.` means a real dot). The comment says they hold long staff-screen templates, HTML between PHP tags, so re-indenting them would change the HTML they print. That is true of `careers-industry-core/inc/advising.php`. `careers-industry-core/inc/events.php` today holds no HTML between PHP tags at all (it never closes a PHP tag), so for that file the reason no longer applies.
+
+## If you changed this
+
+- **Turning a rule on.** `composer lint` lists every place that breaks it. `composer format` fixes the ones it can, and you fix the rest. Until then the `phpcs` job fails and no release can go out.
+- **Turning a rule off.** The check passes code it used to stop. Leave a comment saying why, as every exclusion here has.
+- **Adding a function to `customAutoEscapedFunctions`.** `echo` of its answer is no longer flagged, so check that it escapes every part of its HTML first, and that it stays that way.
+- **Adding a folder.** Code in it must follow the rules before the check passes again.
+
+Nothing here reaches the site: these rules only decide whether the check passes.

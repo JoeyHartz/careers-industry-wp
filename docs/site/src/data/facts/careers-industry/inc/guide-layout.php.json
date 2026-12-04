@@ -1,0 +1,263 @@
+{
+ "ci_gl_mode": {
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_guide_layouts",
+    "note": "`layout` when unset"
+   }
+  ],
+  "assumes": [
+   "Only the exact value `classic` turns layouts off; anything else is `layout`."
+  ]
+ },
+ "ci_gl_default": {
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/assets/data/pg-layout-<type>.json",
+    "note": "read again on every call; nothing caches it"
+   }
+  ],
+  "assumes": [
+   "The type is reduced to `[a-z0-9]` before it names a file, so it can't reach another folder.",
+   "Returns null for a missing, unreadable or non-JSON file; callers skip that type."
+  ]
+ },
+ "ci_gl_allowed_html": {
+  "calls": [
+   "careers-industry/inc/site-text.php#ci_text_allowed_html"
+  ],
+  "assumes": [
+   "PURE apart from `ci_text_allowed_html`. Plain (`$rich` false): `b`, `strong`, `i`, `em`, `br` with no attributes. Rich: the site's simple tags plus `class`, `style` and `data-k` on layout tags, `data-art` on `i`, `colspan` on cells, `data-pf` on a few tags.",
+   "`img` keeps only `data-ci` (never `src`): `guides.js` turns the settings into the real picture."
+  ]
+ },
+ "ci_gl_url": {
+  "assumes": [
+   "PURE. `esc_url_raw` with only `http` and `https`; any other scheme gives `''`."
+  ]
+ },
+ "ci_gl_clean_img": {
+  "calls": [
+   "ci_gl_url"
+  ],
+  "assumes": [
+   "PURE. Keeps `k` (`image`), `id`, `url`, up to 12 `sizes` `{u, w}`, `alt` (plain text), `fit` (`contain` or `cover`), `fx`/`fy` 0–100 (default 50) and `z` 1–4 (default 1)."
+  ]
+ },
+ "ci_gl_clean_content": {
+  "calls": [
+   "ci_gl_allowed_html",
+   "ci_gl_clean_img"
+  ],
+  "assumes": [
+   "PURE. Kinds kept: `text`, `quote`, `stat`, `list`, `color`, `smart` (`prog`, `tl`, `qr` only), `art`, `image`, `html`; any other kind, or a non-array, gives null.",
+   "Text keys (`html`, `num`, `cap`, list and timeline items, a progression's captions) go through `wp_kses` with the plain list (bold, italic, line breaks); a copied block's `html` gets the rich list after each `<img data-ci>`'s settings are cleaned again; a drawing's `items` and an image's `alt` are plain text (`sanitize_text_field`)."
+  ]
+ },
+ "ci_gl_clean_page": {
+  "calls": [
+   "ci_gl_clean_content"
+  ],
+  "assumes": [
+   "PURE. Ids keep only `[a-zA-Z0-9_~-]`; at most 200 frames; a frame's `src` must be dot-separated numbers; a frame with neither `src` nor content is dropped.",
+   "Returns `{ id, del: 1 }` for a removed page, and null for a page with no frames that is neither added nor sets `nm`. A page's `tx` is never kept."
+  ]
+ },
+ "ci_gl_clean_master": {
+  "assumes": [
+   "PURE. Keeps `on`, `nm`, `pj`, `pn` as 0/1, `name` as plain text cut to 80 bytes, and `pos` (`bl`, `bc`, `br`, `tl`, `tc`, `tr`).",
+   "The caller passes an array."
+  ]
+ },
+ "ci_gl_clean_saved": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "sanitize_post_meta__ci_guide_layout_for_page",
+    "note": "the post meta's `sanitize_callback`, registered at `init`: WordPress runs it on every save of `_ci_guide_layout` on a page, which the block editor does through the REST API"
+   }
+  ],
+  "calls": [
+   "ci_gl_clean_master",
+   "ci_gl_clean_page"
+  ],
+  "assumes": [
+   "PURE. Design type codes must be 1–12 of `[a-z0-9]`; a page is kept only when its cleaned id equals its key; `order` keeps up to 80 ids per format."
+  ]
+ },
+ "ci_pg_words": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "ci_front_data",
+    "note": "this file's filter (priority 20), on the Portfolio page or a page whose content holds `portfolio.guide`"
+   },
+   {
+    "kind": "hook",
+    "name": "enqueue_block_editor_assets",
+    "note": "`sections.php`'s editor data, for whatever is being edited"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/assets/data/pg-examples.json",
+    "note": "read once per request (`static`)"
+   },
+   {
+    "kind": "global",
+    "name": "static $w",
+    "note": "a `static` variable holding the answer for the rest of the request"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "static $w"
+   }
+  ],
+  "assumes": [
+   "Keeps only entries with `k`, `key` and `ex` and a code of 1–12 of `[a-z0-9]`; an unreadable file gives `[]`."
+  ]
+ },
+ "ci_pg_added_key": {
+  "assumes": [
+   "PURE. True only for `Portfolio guide|Example: <code>` with a code of a lowercase letter then up to 11 letters or digits."
+  ]
+ },
+ "ci_gl_saved_clean_cached": {
+  "calls": [
+   "ci_gl_clean_saved"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "_ci_guide_layout"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_gl_clean_cache",
+    "note": "`{ sig, v }`; `sig` is an MD5 of the saved value and the theme's version"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "_ci_gl_clean_cache",
+    "note": "only when the signature changed; it can happen on a visitor's page view"
+   }
+  ]
+ },
+ "ci_gl_front": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "ci_front_data",
+    "note": "this file's filter (priority 20), on the Portfolio page only: `pgLayout`, with only the `id` default"
+   },
+   {
+    "kind": "hook",
+    "name": "enqueue_block_editor_assets",
+    "note": "`sections.php`'s editor data, when the Portfolio page is open: `$all` true, every type's default"
+   }
+  ],
+  "calls": [
+   "ci_gl_mode",
+   "ci_gl_default",
+   "ci_gl_saved_clean_cached"
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/assets/data/pg-layout-*.json",
+    "note": "listed with `glob` when `$all`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "window.CI.pgLayout",
+    "note": "returned as `{ mode, url, v, ex, saved? }`; the caller prints it into the page"
+   }
+  ],
+  "assumes": [
+   "In `classic` mode it sends no defaults and no saved changes.",
+   "A Portfolio guide section on any page but the Portfolio page gets no `pgLayout`, so `guides.js` draws it by code."
+  ]
+ },
+ "ci_gl_history": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/guide-history/(?P<id>\\d+)",
+    "note": "the layout editor's History; permission: `manage_options` and `edit_post` on that page"
+   }
+  ],
+  "calls": [
+   "ci_gl_clean_saved",
+   "careers-industry/inc/sections.php#ci_page_blocks_build"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "id"
+   },
+   {
+    "kind": "post",
+    "name": "page"
+   },
+   {
+    "kind": "post",
+    "name": "revision",
+    "note": "the page's oldest 200 revisions (`ASC`, `posts_per_page` 200), autosaves left out; each one's `post_content` (for its sections), date and author"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_guide_layout",
+    "note": "each revision's own copy"
+   },
+   {
+    "kind": "other",
+    "name": "display_name",
+    "note": "each revision author's, through `get_the_author_meta`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "200 [ { id, date, who, pages, layout, t, steps } ]",
+    "note": "newest first, one per change to the guide, at most 40"
+   },
+   {
+    "kind": "response",
+    "name": "404 ci_not_found",
+    "note": "\"No such page.\" when the id isn't a page"
+   }
+  ],
+  "assumes": [
+   "The route's permission check has run.",
+   "Takes the oldest 200 revisions, so on a page with more the newest are left out."
+  ]
+ },
+ "ci_guide_settings_form": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Careers & Industry › Settings › Guides",
+    "note": "the plugin's `cic_settings_hub` lists it as the Guides tab when this theme's function exists"
+   }
+  ],
+  "calls": [
+   "ci_gl_mode"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Portfolio guide layouts form",
+    "note": "posts to `admin-post.php` with action `ci_guide_layouts` and its nonce; printed only for `manage_options`"
+   }
+  ]
+ }
+}

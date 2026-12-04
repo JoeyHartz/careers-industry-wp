@@ -1,0 +1,140 @@
+---
+title: What partners do
+description: The last part of account.js. The dialog that shows a student's profile, and the listeners that answer every data-ax button and ax- form, from signing in to posting a job.
+source: careers-industry/assets/js/account.js
+sidebar:
+  label: Partner actions
+  order: 14
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+The last part of [`account.js`](/codebase/careers-industry/assets/js/account/) does what the partner, alumni and faculty pages ask. Their buttons carry `data-ax`, and their forms have ids that start `ax-`; one `click` listener and one `submit` listener answer them all, on Sign In, Create an account and Your Account alike. It also holds:
+
+- [`openModal`](#fn-openModal) and [`modalBody`](#fn-modalBody): the dialog a student's profile opens in.
+- [`fail`](#fn-fail) and [`done`](#fn-done): small answers the `submit` listener shares between its forms.
+
+## Where it fits
+
+- The forms come from [Partner and alumni sign-in](/codebase/careers-industry/assets/js/account/partner-sign-in/), [Create an account](/codebase/careers-industry/assets/js/account/join/), [Partner, alumni and faculty Overview](/codebase/careers-industry/assets/js/account/partner-overview/), [The Students directory](/codebase/careers-industry/assets/js/account/students-directory/) and [Partner, alumni and faculty tabs](/codebase/careers-industry/assets/js/account/partner-tabs/).
+- Signed out, the forms change `SI` or `JN` and draw the card or page again. Signed in, most answers are the whole `GET /me` answer ([`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data)), which replaces `D` before the tab is drawn again.
+- Errors on the signed-out forms go through [`siErr`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-siErr), which handles an empty field list. Several signed-in forms rename the server's fields to match their own boxes (`title` becomes `jb-title`, and so on) before marking them.
+
+## Before reading this
+
+Read [Partner and alumni sign-in](/codebase/careers-industry/assets/js/account/partner-sign-in/) first.
+
+## What this part listens for
+
+**`click` on anything with `data-ax`.**
+
+- `pw-show`: shows the password as text, or hides it again, and says which with `aria-pressed`.
+- `si-forgot`: the card's forgot step, with the email typed so far. `si-restart`: back to the first step. `si-setupback`: back to the choice of app or email.
+- `si-emailcode`: sends `POST /auth/email-code`, and says "We emailed you a new code." On the code step, codes now come by email.
+- `si-lost`: after a question, sends `POST /auth/lost-2fa`, and says to check for a link that works once, for 30 minutes.
+- `setup-app` and `setup-email`: send `POST /auth/setup` with the method, keep what the server sent (the key and QR address for an app), and show that step.
+- `dir-open`: [`openStudent`](/codebase/careers-industry/assets/js/account/students-directory/#fn-openStudent).
+- `job-new` and `job-cancel`: open or close the job form.
+- `job-close` and `prop-withdraw`: after a question, send `POST /me/jobs/close` or `POST /me/proposals/withdraw`.
+- `2fa-cancel`: drops a two-step switch in progress. `emp-again`: forgets the Employer Partner request on the page, so the form shows again to use another email.
+- `org-list` and `org-unlist` (after a question): send `POST /me/org/listing` with `list` or `remove`. `org-logo-del`: after a question, `POST /me/org/logo` with `remove`. `photo-del`: after a question, `POST /me/photo` with `remove`.
+
+**`submit` on any form whose id starts `ax-`.** It clears old errors, finds the button and the trap field, then:
+
+- `ax-signin`: needs an email and password, then sends `POST /auth/signin` with Keep me signed in, the bot check and the trap. The answer names the next step (`verify` or `setup`) and the method. An account whose email isn't confirmed yet gets the message with a Send it again button.
+- `ax-verify` and `ax-setup`: need six digits, then send `POST /auth/verify` or `POST /auth/setup/confirm`, and go to the `?to=` page ([`signinTo`](/codebase/careers-industry/assets/js/account/sign-in/#fn-signinTo)) or the address the server gives.
+- `ax-forgot`: needs an email, sends `POST /auth/forgot`, and says that if it has an account, a link that works for 2 hours was sent (the same words either way).
+- `ax-reset`: sends `POST /auth/reset` with `u` and `t` from the address, and whether it is a welcome link. Then it takes them out of the address and goes back to the first step with "Password changed." (or "Password set." for a welcome link)
+- `ax-join`: checks the form (a role; names and email; company and title for partners, program and year for an alum; every password rule; the agreement), then sends `POST /auth/join` with the invitation's token, and shows Check your email.
+- `ax-resend`: sends `POST /auth/resend` for the email the account was made with.
+- `ax-terms`: needs the box ticked, then `POST /directory/terms`.
+- `ax-job`: needs the starred fields, then `POST /me/jobs`, and closes the form.
+- `ax-prop`: needs a title, details of 20 characters or more, and a date for an Event, then `POST /me/proposals`.
+- `ax-invite`: needs an email, then `POST /me/invite`.
+- `ax-prof`: `POST /me/profile` with Job title and Phone, and an alum's other fields.
+- `ax-org`: `POST /me/org` with the website, location, summary, focus, and the Industries and Majors ticked.
+- `ax-emp`: `POST /me/emp-request`, and says to check the work email.
+- `ax-pw`: `POST /me/password`. On success it keeps the new nonce the server sends, empties the form and says "Password changed."
+- `ax-public`: `POST /me/public` with the switch, the parts to show and the ways to help.
+- `ax-2fa-start`: `POST /me/2fa` with `step: 'start'`, the method and the password, then shows the confirm form. `ax-2fa-confirm`: `POST /me/2fa` with `step: 'confirm'` and the code.
+
+**`click` on Send it again (`data-ax="resend-verify"`).** Sends `POST /auth/resend` with the email used to sign in, and says the link was sent again. A failure shows as a toast, and the button stays turned off.
+
+The plugin's routes for signing in are in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/routes/); for the signed-in forms, see the plugin files listed on [Partner, alumni and faculty tabs](/codebase/careers-industry/assets/js/account/partner-tabs/), plus [`directory.php`](/codebase/careers-industry-core/inc/accounts/directory/) for the terms and [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) for the Employer Partner request.
+
+## Functions
+
+<Function file="careers-industry/assets/js/account.js" name="openModal" hash="5acd78e14f">
+<Summary>Opens a dialog with a Close button and the given content, closing any dialog already open.</Summary>
+
+**When it runs.** From [`openStudent`](/codebase/careers-industry/assets/js/account/students-directory/#fn-openStudent), with "Loading…" while the profile loads.
+
+**What goes in / what comes out.** The dialog's first content, as HTML. It adds `#ac-modal` to the page, keeps what had focus in `lastFocus`, and stops the page from scrolling. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="openModal">
+  <Step lines="1">The function's name and the content.</Step>
+  <Step lines="2">Closes a dialog already open, and remembers what has focus now.</Step>
+  <Step lines="3">A new `#ac-modal`.</Step>
+  <Step lines="4">A dimmed backdrop that closes it, and the dialog, labeled by its `ax-m-h` heading: a ✕ Close button and `#ax-m-body` with the content.</Step>
+  <Step lines="5">Adds it to the page, stops the page behind from scrolling, and puts focus on Close a moment later.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The content must hold a heading with the id `ax-m-h`, or the dialog has no name for screen readers. As with Delete account, focus isn't kept inside the dialog.
+
+**Related.** Uses [`closeModal`](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#fn-closeModal) and [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$). [`modalBody`](#fn-modalBody) changes its content.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="modalBody" hash="b6e4c3b989">
+<Summary>Replaces the open dialog's content.</Summary>
+
+**When it runs.** From [`openStudent`](/codebase/careers-industry/assets/js/account/students-directory/#fn-openStudent), once the profile arrives or fails.
+
+**What goes in / what comes out.** The new content, as HTML. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="modalBody">
+  <Step lines="1">Finds `#ax-m-body` and, if it is there (the dialog wasn't closed), puts the content in.</Step>
+</Walkthrough>
+
+**If you changed this.** If the person closed the dialog before the profile arrived, nothing happens, so a slow answer never opens it again.
+
+**Related.** Uses [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="fail" hash="ee34accaca">
+<Summary>The `submit` listener's usual answer to an error: turn the button back on and show the error.</Summary>
+
+**When it runs.** When the forgot, reset, join, resend, verify, setup, terms, proposal and public profile forms fail. It is made again for each form sent, with that form's button.
+
+**What goes in / what comes out.** The error from [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api). It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="fail">
+  <Step lines="1">Turns the button back on and passes the error to [`siErr`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-siErr), with the form.</Step>
+</Walkthrough>
+
+**If you changed this.** Forms whose fields are named differently on the page don't use it; they rename the fields first.
+
+**Related.** Uses [`busy`](/codebase/careers-industry/assets/js/account/shared/#fn-busy) and [`siErr`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-siErr).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="done" hash="5e6e8624be">
+<Summary>Makes the `submit` listener's answer to a signed-in form that saved: keep the new account data, show a message, and draw the tab again.</Summary>
+
+**When it runs.** Made by the `submit` listener for the signed-in forms (terms, job, proposal, invitation, profile, organization, Employer Partner request, public profile and two-step confirm), and run when the server answers.
+
+**What goes in / what comes out.** The message to show. It hands back a function that takes the server's answer, puts it in `D`, turns the button back on, shows the message, draws the tab and updates the tab counts.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="done">
+  <Step lines="1">Hands back the function that does all of that.</Step>
+</Walkthrough>
+
+**If you changed this.** Every route these forms use must answer with the whole `GET /me` answer, or `D` loses its parts.
+
+**Related.** Uses [`busy`](/codebase/careers-industry/assets/js/account/shared/#fn-busy), [`toast`](/codebase/careers-industry/assets/js/account/shared/#fn-toast), [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) and [`refreshTabs`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-refreshTabs).
+</Function>

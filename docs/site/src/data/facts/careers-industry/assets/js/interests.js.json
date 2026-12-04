@@ -1,0 +1,157 @@
+{
+ "over": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/account.js",
+    "note": "a `change` listener on the setup questions (`#ac-ci-ask`), as `CI_INTERESTS.over`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "`interests.js: over only above 5 Pathways or 8 Industries`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "LIMITS",
+    "note": "5 Pathways, 8 Industries"
+   }
+  ],
+  "assumes": [
+   "The list has both arrays, `pathways` and `industries`."
+  ]
+ },
+ "toggle": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/sections/pathways.js",
+    "note": "a `change` listener on `.pw-tick` boxes, to show a tick and to undo one that failed"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/account.js",
+    "note": "the click on `[data-ac=ci-remove]`, to remove and to put back on failure"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "`interests.js: toggle adds once, removes, and leaves the list it was given alone`"
+   }
+  ],
+  "assumes": [
+   "`kind` is `pathways` or `industries`; any other value throws.",
+   "PURE. The list it is given is copied, never changed."
+  ]
+ },
+ "sender": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/sections/pathways.js",
+    "note": "once, when `site.js` runs the Pathways sections file's function (`window.CI_SECS`), with `A.api`"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/account.js",
+    "note": "once when the file loads, with its own `api`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `interests.js:` checks on sending, failing alone and `busy()`"
+   }
+  ],
+  "assumes": [
+   "`api(path, { method, body })` returns a promise that fails when the server refuses."
+  ]
+ },
+ "sender.change": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/sections/pathways.js",
+    "note": "a `change` listener on `.pw-tick` boxes"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/account.js",
+    "note": "the click on `[data-ac=ci-remove]` in My interests"
+   }
+  ],
+  "calls": [
+   "sender.change.done"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "n",
+    "note": "one more change waiting"
+   },
+   {
+    "kind": "global",
+    "name": "chain",
+    "note": "the queue now ends after this change"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /ci/v1/me/career-interests",
+    "note": "through the `api` it was given, body `{ kind, id, on }`, after every earlier change is answered"
+   }
+  ],
+  "assumes": [
+   "Changes go out one at a time; a failed one does not stop the next."
+  ]
+ },
+ "sender.change.done": {
+  "writes": [
+   {
+    "kind": "global",
+    "name": "n",
+    "note": "one fewer change waiting"
+   }
+  ]
+ },
+ "sender.change.busy": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/sections/pathways.js",
+    "note": "before showing the server's list after an answer"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/account.js",
+    "note": "before showing the server's list after a Remove"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "n"
+   }
+  ]
+ },
+ "order": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/sections/pathways.js",
+    "note": "the `pathways.programs` section, for a signed-in student"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "`interests.js: the student's own program comes first; Other leaves the order`"
+   }
+  ],
+  "assumes": [
+   "Each program's code is at position 5 of its array.",
+   "PURE. Returns a new array."
+  ]
+ }
+}

@@ -42,7 +42,7 @@ The rest of the plugin reaches this file in a few places:
 
 ## Before reading this
 
-[`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/) explains the Expo's lock and who may register, and [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/) explains an Expo's row and its `settings`. A signed link carries a <Term k="signature">signature</Term>: a code made from the link's own data and a secret only the site knows, so a changed link no longer matches. `cic_sign` and `cic_verify` in `careers-industry-core/inc/helpers.php` make and check them.
+[`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/) explains the Expo's lock and who may register, and [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/) explains an Expo's row and its `settings`. A signed link carries a <Term k="signature">signature</Term>: a code made from the link's own data and a secret only the site knows, so a changed link no longer matches. `cic_sign` and `cic_verify` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/) make and check them.
 
 ## What runs when the file loads
 
@@ -70,7 +70,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 <Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_previous_of" hash="829aa30ff0">
 <Summary>From a list of Expos, picks the latest one that starts before the given Expo and is `published` or `past`. A draft or cancelled Expo is skipped.</Summary>
 
-**When it runs.** In [`cic_expo_previous`](#fn-cic_expo_previous). `dev/checks.php` lifts it out of the file and tests it, because it is a pure function.
+**When it runs.** In [`cic_expo_previous`](#fn-cic_expo_previous). [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) lifts it out of the file and tests it, because it is a pure function.
 
 **What goes in / what comes out.** A list of Expos (each needs `id`, `start_ts` and `status`) and the Expo to look before. It hands back one Expo from the list, or `null`.
 
@@ -119,7 +119,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
   <Step lines="7-9">They are added to the My Expo page's address ([`cic_expo_my_page_url`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_my_page_url)).</Step>
 </Walkthrough>
 
-**If you changed this.** The signature is made from `expo-optout|` and the ID, and [`cic_expo_optout_find`](#fn-cic_expo_optout_find) checks the same text, so both must change together or every link already sent stops working. The link never expires. On the page, the theme's script `careers-industry/assets/js/sections/expo-live.js` reads the two values and calls the `/expo/optout` address. The end-to-end test "on My Expo, the opt-out link shows the masked email; Stop and Undo work, and the address loses the signature" in `tests/e2e/specs/31-expo-return.spec.js` follows it.
+**If you changed this.** The signature is made from `expo-optout|` and the ID, and [`cic_expo_optout_find`](#fn-cic_expo_optout_find) checks the same text, so both must change together or every link already sent stops working. The link never expires. On the page, the theme's script `careers-industry/assets/js/sections/expo-live.js` reads the two values and calls the `/expo/optout` address. The end-to-end test "on My Expo, the opt-out link shows the masked email; Stop and Undo work, and the address loses the signature" in [`tests/e2e/specs/31-expo-return.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/31-expo-returnspec/) follows it.
 
 **Related.** Uses `cic_sign` in `helpers.php` and `cic_expo_my_page_url` in `notify.php`. Called by [`cic_expo_return_vars`](#fn-cic_expo_return_vars).
 </Function>
@@ -340,7 +340,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
   <Step lines="34-37">`try` begins the part that a `finally` will close, whatever happens. `$now` is the time for every row, in UTC. Errors from the <Term k="database">database</Term> are kept quiet for the loop, because a duplicate is expected.</Step>
   <Step lines="38-49">One row per person: the Expo, the Expo they come from, the person, their organization, their group, and now.</Step>
   <Step lines="50-58">A row written is remembered. A "Duplicate entry" (one person can have one row per Expo) is skipped. Any other error stops the loop. Then errors are shown again.</Step>
-  <Step lines="59-69">With no failure, each person's email `expo_return_invite` is queued (`cic_email_queue` in `careers-industry-core/inc/emails.php`), with the words from [`cic_expo_return_vars`](#fn-cic_expo_return_vars) and the one-click address from [`cic_expo_optout_rest_url`](#fn-cic_expo_optout_rest_url). One that can't be queued fails the whole Send.</Step>
+  <Step lines="59-69">With no failure, each person's email `expo_return_invite` is queued (`cic_email_queue` in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/)), with the words from [`cic_expo_return_vars`](#fn-cic_expo_return_vars) and the one-click address from [`cic_expo_optout_rest_url`](#fn-cic_expo_optout_rest_url). One that can't be queued fails the whole Send.</Step>
   <Step lines="70-73">Last, [`cic_expo_save`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_save) records `returns_sent` as now. Only if that worked does `COMMIT` keep everything, and `$done` is whether it did.</Step>
   <Step lines="74-82">The `finally` part always runs. If not done, `ROLLBACK` undoes the transaction, and the rows written are deleted by ID as well, in case the table doesn't take part in transactions. Either way, the cached public data is cleared ([`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust)), since the save cleared it before the commit.</Step>
   <Step lines="83-86">A failure is written to the site's log, after the rollback so the line is kept, and staff are told 500: "none were sent. Please try again."</Step>
@@ -441,7 +441,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
   <Step lines="2-3">"Send", the count, and "Return Invitation", with an "s" unless the count is 1.</Step>
 </Walkthrough>
 
-**If you changed this.** The button is drawn with everyone ticked. A script in `careers-industry-core/assets/admin.js` rewrites the same words as boxes are ticked and unticked, and disables the button at 0, so a change here should be made there too.
+**If you changed this.** The button is drawn with everyone ticked. A script in [`careers-industry-core/assets/admin.js`](/codebase/careers-industry-core/assets/admin-js/) rewrites the same words as boxes are ticked and unticked, and disables the button at 0, so a change here should be made there too.
 
 **Related.** Called by [`cic_expo_admin_returns`](#fn-cic_expo_admin_returns).
 </Function>

@@ -891,6 +891,8 @@ Reads one person's Reviewer sign-ups, found by their account or their email, at 
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_person_where`
   - `careers-industry-core/inc/reviews/schema.php#cic_rev_tables`
 - Called by:
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+  - `careers-industry-core/inc/privacy.php#cic_priv_rev_sessions`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_mine`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing`
 - Reads:

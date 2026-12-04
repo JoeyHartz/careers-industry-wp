@@ -1,0 +1,194 @@
+---
+title: The features on a page
+description: The second part of 29-expo-day.spec.js. The Program, My Expo, Program Pitch and Panel invitations features on one test page, for a signed-out visitor, a student signing up, a partner pitching, people who may not pitch, an invitee by link and signed in, and a Representative's link.
+source: tests/e2e/specs/29-expo-day.spec.js
+sidebar:
+  label: The features on a page
+  order: 2
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the second part of [`29-expo-day.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/). The first part called the routes directly. These <Term k="end-to-end-test">end-to-end tests</Term> open a real page in the <Term k="browser">browser</Term> and check what the [Expo](/domain-words/#expo)'s features draw, and what they do when someone clicks.
+
+The page is the test site's "Expo features test", made in `test.beforeAll` with the five features in `FEATURES`: the Expo menu, the [Program](/domain-words/#program), [My Expo](/domain-words/#my-expo), the Program Pitch form and Panel invitations. Its address is `pg.link`. Each feature is a block marked `data-ci-sec="expo.<name>"`, which [`sec`](#fn-sec) finds.
+
+Most tests here start [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) first and end by checking that no script error happened.
+
+## Where it fits
+
+- Every feature is drawn by [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/), in the browser. The Program is its [Program part](/codebase/careers-industry/assets/js/sections/expo-live/program/) ([`itemCard`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-itemCard), [`itemButton`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-itemButton), [`progInner`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-progInner)); My Expo its [My Expo part](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/) ([`myInner`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-myInner), [`dayList`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-dayList)); the pitch form its [Program Pitch part](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/) and [`sendPitch`](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/#fn-sendPitch); invitations its [Panel invitations part](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/); and the menu and a Representative's day its [menu and Representatives part](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/).
+- The data a visitor's page starts with is `CI.expo`, which the theme's `setup.php` fills from [`cic_expo_front`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front). A signed-in person's data comes from the routes the first part tests.
+
+## Before reading this
+
+The [first part](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/my-expo/) sets up who holds which place. At this point the `holder` student is not signed up, `student3` holds Cardboard prototyping's one place, and Acme Labs is a confirmed Exhibitor at table B7, with Rita Rep's link in `repQ`.
+
+## The tests
+
+### Signed out: the Program without times, a sign-in link on each item, and no time in the page
+
+A new, signed-out window opens the test page, with [`withMenu`](#fn-withMenu) giving it an Expo menu. The test also records any request the page makes to `expo/program-times`, `expo/my`, `expo/me`, `expo/pitches` or `expo/panel`.
+
+- The Talk's card, found with [`card`](#fn-card), says "Talk", "About Design systems at scale.", and Fay Culty. Its link says "Sign in to add this to your day" and its address holds `to=`, where to come back after signing in. No card shows a time, and there is no add button.
+- The "Workshops" filter leaves three cards, all Workshops (Cardboard prototyping, Clay modelling and Bookbinding: the first part cancelled the other two). "All" brings the Talk back.
+- My Expo says "Sign in to see your day at the Expo". There is no pitch form and no invitation. The menu's My Expo link, found with [`myLink`](#fn-myLink), is hidden, and "Overview" is shown.
+- No time or Space is anywhere: not in the page's <Term k="html">HTML</Term> as the <Term k="server">server</Term> sent it (`11:00`, `11:45`, `1:00 PM`, `13:00`, `Room 101`, `Room 102`, `Main Hall`), not in `CI.expo`, and not in the page as drawn. Each item in `CI.expo.program` has exactly the nine public keys.
+- None of the recorded requests happened, and no script error.
+
+### A student signs up from the Program, sees the times, adds a Talk, reserves a place, joins a waitlist and downloads the day
+
+1. The `holder` student opens the page. My Expo says it is for people taking part, and the Program says "Sign up for the Expo to add Workshops, Talks and Panels to My Expo.". No times; the My Expo link is hidden.
+2. They press the Program's sign-up button. The Talk's card now shows "11:00 AM – 11:45 AM · Room 101" (matched with [`at`](#fn-at)), and "A talk with no time yet" says "Time to be announced". The My Expo link shows. The day, read with [`dayRows`](#fn-dayRows), is Check-in, Career fair and Lunch, with no Remove button on these Fixed Entries.
+3. "Add to My Expo" on Lightning talks makes it "Added". "Reserve a place" on Clay modelling makes it "Your place", with the note "Clay modelling and Lightning talks overlap.". "Join the waitlist" on Cardboard prototyping, whose place `student3` holds, makes it "Waitlist #1".
+4. The day now lists six rows in time order. Cardboard's says "Waitlist #1"; Clay's says "1:30 PM – 2:30 PM" in Room 103; the overlap note is there too.
+5. The test makes the next `DELETE expo/choose` answer 409 "This Expo is over", in the browser, without asking the server. Pressing Remove on Lightning talks shows that message on its row. Pressing it again, now for real, removes the row, and the card offers "Add to My Expo" again.
+6. "Add to calendar" downloads `illinois-design-expo-<date>.ics`. It holds Clay modelling and not Lightning talks, and five events: the three Fixed Entries, Clay, and Cardboard, where they wait. The button fetches the file with the <Term k="nonce">nonce</Term> and saves it, in [`saveIcs`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-saveIcs).
+
+### employer2 pitches a Talk through the form; staff ask for changes; the pitch is sent again and withdrawn
+
+1. On the empty form, "Send our pitch" shows "Check the highlighted fields." and an error under the format, the title and the length. These are [`cic_expo_pitch_clean`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_pitch_clean)'s words.
+2. They choose Talk, a title with `&` and quotes in it (`Hiring for R&D "research"`), a description and 45 minutes, and add a co-presenter with the address "not an email". The error is "Each co-presenter needs a name and a valid email.", and the title is still in its box after the form is drawn again.
+3. With a real address, it goes: "Thanks: we got your pitch and emailed you a copy…". The pitch is listed as "Waiting for staff", its ID goes in `pitchId`, and the form is empty again.
+4. The helper route `expo-pitch-act` asks for changes, with a note holding `&` and `<i>` tags. After a reload the pitch says "Changes asked for" and "From Industry Relations: Make it shorter & simpler please.": the tags were taken out when the note was saved, and the `&` is shown as itself.
+5. "Change and send again" fills the form with the pitch, the co-presenter's address included. They choose 30 minutes and press "Send it again": "Thanks: your changed pitch is with staff again.", "Waiting for staff", "30 minutes".
+6. They accept the browser's "are you sure" dialog and press Withdraw. The pitch says "Withdrawn by you" and has no buttons.
+
+### People who may not pitch see no pitch form
+
+`student3` opens the page. Once the day is drawn, which means `expo/me` has answered, the pitch feature has no form and is hidden.
+
+### A Panelist accepts through the invitation link
+
+The helper route `expo-invite` invites `alum2` to a new Panel, "Careers in research", and hands back the two links' values with a 64-character signature.
+
+1. In a new, signed-out window, the test holds back the page's `GET expo/panel` request until it says so. It opens the page with the Accept values. The page answers 200 and the address still holds `sig`.
+2. While the request is held, the Talk's sign-in link is visible. Its `to=` address holds none of `sig`, `panel` or `do`: [`signinHref`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-signinHref) drops a link's values from it, so they never travel to the sign-in page.
+3. The test lets the request go. The invitation shows the Panel, the Expo and the Krannert Center. The address now has no query at all, and the page's HTML doesn't hold the signature: [`loadPanel`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/#fn-loadPanel) calls [`dropPanelFromUrl`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/#fn-dropPanelFromUrl) once the route has answered.
+4. "Accept the invitation" leads to "You’ve accepted. Thank you for joining the Panel." and no buttons. After a reload the Program's card for the Panel lists Al Umna.
+5. Opening the Decline link of an accepted Panelist offers "Drop out of the Panel" ([`panelLink`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/#fn-panelLink)).
+6. A second invitation, "Second panel", is opened by its Accept link, then declined behind the page's back with a direct `POST expo/panel`. Pressing Accept now shows the server's 409 words, "You’ve already declined this invitation.", and the line "You’ve declined. Thank you for letting us know.".
+7. A link with a signature of 64 zeros shows the server's message, "That link isn’t valid any more. Write to Industry Relations for a new one.", and the address is cleared too.
+
+The test's comment at step 3 says "panel, do and s are gone from the address". The page's value is called `sig`, not `s`, and `dropPanelFromUrl` removes `panel`, `do` and `sig`.
+
+### A signed-in invitee answers from Panel invitations, and the Panel joins My Expo
+
+`expo-invite` invites `faculty2` to "Teaching design", 15:00 to 15:45 in Room 101. On the page, the Panel invitations feature lists it: "You’re invited to be a Panelist on". It isn't on the day yet. Accepting shows "You’ve accepted…", and the day gains a row marked "Panelist", "3:00 PM – 3:45 PM", with no Remove button. The list comes from [`panelMine`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/#fn-panelMine), and accepting goes through `POST expo/panel/mine`.
+
+### A Representative’s link shows their day read-only and downloads it, the token only in memory
+
+`repQ` must look like `rep=<number>&t=<32 characters>`. A signed-out window opens the page with it. My Expo says "Your day at Illinois Design Expo (e2e)", lists Exhibitor set-up, Check-in, Career fair and Lunch, marks Career fair "Your table B7", has the note "Your table: B7.", and no Remove buttons. The address has no query and the page doesn't hold the <Term k="token">token</Term>, before and after "Add to calendar". The download has four events, Exhibitor set-up among them.
+
+[`repQuery`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-repQuery) reads the token once and keeps it in a <Term k="variable">variable</Term>, and [`dropRepFromUrl`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-dropRepFromUrl) takes it out of the address. The comment heading that part of `expo-live.js` still says "The token stays in the address", which the code and this test contradict.
+
+## Functions
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="sec" hash="31d6ac54b8">
+<Summary>Finds one of the Expo's features on a page by its name.</Summary>
+
+**When it runs.** In almost every test of this part and the next.
+
+**What goes in / what comes out.** `page`, and `id`, the feature's name without `expo.` (`program`, `my`, `pitch`, `panel`, `menu`). It hands back a Playwright locator.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="sec">
+  <Step lines="1">The <Term k="element">element</Term> whose `data-ci-sec` <Term k="attribute">attribute</Term> is `expo.` and the name.</Step>
+</Walkthrough>
+
+**If you changed this.** Every feature on the site's pages is marked this way by the theme, so the same <Term k="selector">selector</Term> finds a feature on the test page and on the real Program and My Expo pages.
+
+**Related.** Used by [`card`](#fn-card), [`dayRows`](#fn-dayRows) and [`myLink`](#fn-myLink).
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="card" hash="56dcf1c7e5">
+<Summary>Finds a Program Item's card in the Program feature by its title.</Summary>
+
+**When it runs.** In the tests that look at one item: signed out, the student's, the Panelist's link test, and the next part's two page tests.
+
+**What goes in / what comes out.** `page` and `title`. It hands back a locator for the `.expo-item` cards that hold the title.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="card">
+  <Step lines="1">Inside the Program feature, the cards whose text holds `title`.</Step>
+</Walkthrough>
+
+**If you changed this.** A card is found by part of its text, so a title inside another title would find both. The seeded titles don't overlap.
+
+**Related.** Calls [`sec`](#fn-sec). Cards are drawn by [`itemCard`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-itemCard).
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="dayRows" hash="e548a73c45">
+<Summary>Finds the rows of the day in the My Expo feature.</Summary>
+
+**When it runs.** In the tests that read the day on a page: the student's, the pitch-form test (as a sign that the page has loaded), the signed-in invitee's, the Representative's, and the next part's.
+
+**What goes in / what comes out.** `page`. It hands back a locator for every `.expo-day-e` row.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="dayRows">
+  <Step lines="1">Inside the My Expo feature, the rows of the day.</Step>
+</Walkthrough>
+
+**If you changed this.** The rows are drawn only after `expo/me` and `expo/my` have answered, so waiting for the first row is also a way to wait for those answers.
+
+**Related.** Calls [`sec`](#fn-sec). Rows are drawn by [`dayList`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-dayList).
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="withMenu" hash="827691a212">
+<Summary>Changes the test page, as it arrives in the browser, so that it has an Expo menu with an Overview and a My Expo link.</Summary>
+
+**When it runs.** In "signed out: the Program without times…" and "a student signs up from the Program…", before the page opens.
+
+**What goes in / what comes out.** `page`, a tab. It hands back nothing; from then on, that tab's loads of the test page come with the menu.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="withMenu">
+  <Step lines="1">An <Term k="async-function">async function</Term> with one argument.</Step>
+  <Step lines="2">The `routed` set remembers the tabs already changed. A tab in it is left alone, so the change is added once even when `as` hands back the same tab twice.</Step>
+  <Step lines="3">Remembers this tab.</Step>
+  <Step lines="4">Asks Playwright to catch every request for the test page's own path.</Step>
+  <Step lines="5">Lets the request go to the server and takes the real answer.</Step>
+  <Step lines="6">The menu wanted: Overview and My Expo, neither marked as the current page.</Step>
+  <Step lines="7">Hands the browser the real answer with `"expoMenu":` and its old value (`null` or a list) swapped for that menu.</Step>
+  <Step lines="8-9">The end of the handler and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The comment above it explains why: the test site's menu may not have a My Expo link, and the tests need one to check when it shows. A menu list holding a `]` inside a label would cut the swap short; these two labels have none.
+
+**Related.** The menu is drawn from `CI.expoMenu` by [`menuHtml`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-menuHtml), which hides a My Expo link until `expo/me` says the person takes part. The theme fills `CI.expoMenu` with [`ci_expo_menu_front`](/codebase/careers-industry/inc/menus/#fn-ci_expo_menu_front).
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="myLink" hash="a46b06e120">
+<Summary>Finds the Expo menu's My Expo link on a page.</Summary>
+
+**When it runs.** In the first two tests of this part.
+
+**What goes in / what comes out.** `page`. It hands back a locator for the menu's `a.chip` links that say "My Expo".
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="myLink">
+  <Step lines="1">Inside the menu feature, the chip links whose text holds "My Expo".</Step>
+</Walkthrough>
+
+**If you changed this.** The link is in the page even when hidden, so the tests check `toBeHidden` and `toBeVisible`, not whether it exists.
+
+**Related.** Calls [`sec`](#fn-sec). The next part's signed-in test finds the same link without this helper.
+</Function>
+
+<Function file="tests/e2e/specs/29-expo-day.spec.js" name="at" hash="b02019565e">
+<Summary>Turns a time like "1:30 PM – 2:30 PM" into a pattern that also accepts a different kind of space before AM and PM.</Summary>
+
+**When it runs.** Wherever a test compares a time drawn on the page: the student's test, the signed-in invitee's, and the next part's signed-in test.
+
+**What goes in / what comes out.** `s`, the time as the test expects it. It hands back a <Term k="regular-expression">regular expression</Term>.
+
+<Walkthrough file="tests/e2e/specs/29-expo-day.spec.js" name="at">
+  <Step lines="1">Swaps each space before `AM` or `PM` for `\s`, which matches any space. The comment above it says why: the browser's time formatting may put a narrow no-break space there.</Step>
+</Walkthrough>
+
+**If you changed this.** Comparing the exact text instead would pass on one computer and fail on another, depending on its date-formatting data. The rest of the text is used as a pattern too, but none of these times holds a character with a special meaning in a pattern.
+
+**Related.** The times are written by [`slotText`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-slotText) and [`hm`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-hm).
+</Function>

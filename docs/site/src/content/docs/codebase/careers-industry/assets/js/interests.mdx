@@ -1,0 +1,181 @@
+---
+title: interests.js
+description: The small piece of JavaScript the Pathways page, the account page and a Pathway's or Industry's own page share to show and change a student's Career Interests, one tick at a time.
+source: careers-industry/assets/js/interests.js
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+A student's [Career Interests](/domain-words/#career-interests) are the [Pathways](/domain-words/#pathway) and [Industries](/domain-words/#industry) they ticked. Three places in the <Term k="browser">browser</Term> let them tick and untick: the Pathways page, the "My interests" part of their account page, and the "I'm interested" box on a Pathway's or an Industry's own page.
+
+This <Term k="file">file</Term> is the part those three places share, so they can't drift apart. It holds the limits above which the site shows a note, a <Term k="function">function</Term> that ticks or unticks one item in a copy of the list, a function that sends each change to the <Term k="server">server</Term> in turn, and one that puts the student's own program first.
+
+The list itself always looks the same: an <Term k="object">object</Term> with two <Term k="array">arrays</Term> of IDs, `{ pathways: […], industries: […] }`.
+
+## Where it fits
+
+Choose Next to follow one tick on the Pathways page.
+
+<Flow title="A student ticks a Pathway">
+  <Stage label="Tick" who="browser">The student ticks a box beside a Pathway. A <Term k="event-listener">listener</Term> in `sections/pathways.js` hears the change.</Stage>
+  <Stage label="Show" who="browser">It asks [`toggle`](#fn-toggle) for a new list with that Pathway added, and ticks every box for it on the page at once.</Stage>
+  <Stage label="Send" who="browser">It hands the change to the function [`sender`](#fn-sender) made when the page started. That function waits for any earlier change to be answered, then sends this one alone as a <Term k="request">request</Term> to `me/career-interests`.</Stage>
+  <Stage label="Save" who="plugin">The <Term k="plugin">plugin</Term>'s route, in [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/), applies the one change to the list as it is stored now, and answers with the student's account.</Stage>
+  <Stage label="Settle" who="browser">When no other change is still waiting (`busy()` is 0), the page shows the list as the server now has it. If the change failed, the page puts the box back as it was and says it didn't save.</Stage>
+</Flow>
+
+The theme loads this file only where ticks are shown: `careers-industry/inc/setup.php` adds it on a page with the Pathways sections, on the account page, and on a Pathway's or Industry's own page. Three files use it through `window.CI_INTERESTS`:
+
+- `careers-industry/assets/js/sections/pathways.js`, the Pathways page: `over`, `NOTE`, `toggle`, `sender` and `order`.
+- [`account.js`](/codebase/careers-industry/assets/js/account/), the account page: `over` and `NOTE` in the setup questions and in [`ciMine`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciMine), and `toggle` and `sender` for each Remove.
+- [`site.js`](/codebase/careers-industry/assets/js/site/), in [`pageTicks`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-pageTicks), for the "I'm interested" box.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains what a request to the server is.
+
+## What runs when the file loads
+
+The whole file is wrapped in a function that runs as soon as it is read, so its names stay private. It sets `LIMITS` to 5 Pathways and 8 Industries, and `NOTE` to "The fewer you pick, the more useful this is to the people helping you." Its last line puts six pieces on `window.CI_INTERESTS`: `LIMITS`, `NOTE`, `over`, `toggle`, `sender` and `order`. Nothing else happens until another file calls them. Only [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads `LIMITS` from outside: the pages call `over` instead.
+
+The limits are not limits: a student can tick as many as they like. Above them, the site shows `NOTE`.
+
+## Functions
+
+<Function file="careers-industry/assets/js/interests.js" name="over" hash="ceed2de029">
+<Summary>Says whether a student has ticked more than is useful: over 5 Pathways or over 8 Industries.</Summary>
+
+**When it runs.** Each time a page writes the line under the ticks: on the Pathways page, in "My interests" on the account page, and as a student ticks boxes in the account page's setup questions.
+
+**What goes in / what comes out.** A list, `{ pathways, industries }`. It hands back `true` when either array is longer than its limit, and `false` otherwise. Exactly 5 Pathways and 8 Industries is not over.
+
+<Walkthrough file="careers-industry/assets/js/interests.js" name="over">
+  <Step lines="1">Compares each array's length with `LIMITS`. `||` means "or", so one list over its limit is enough.</Step>
+</Walkthrough>
+
+**If you changed this.** The note would show at a different count on all three pages at once. `dev/checks.php` checks it: 5 and 8 is not over, 6 Pathways is, and 9 Industries is.
+
+**Related.** Reads `LIMITS`, set when the file loads. The pages show `NOTE` when it says `true`.
+</Function>
+
+<Function file="careers-industry/assets/js/interests.js" name="toggle" hash="323cecba3b">
+<Summary>Makes a new list with one Pathway or Industry ticked or unticked. The list it is given stays as it was.</Summary>
+
+**When it runs.** When a student ticks or unticks a box on the Pathways page, to show the change at once, and again to undo it if it didn't save. On the account page, when a student presses Remove in "My interests", and to put it back if that fails.
+
+**What goes in / what comes out.** The list now, which `kind` to change (`'pathways'` or `'industries'`), the item's `id`, and `on`: `true` to tick, `false` to untick. It hands back a new list. Ticking an item already there, or unticking one that isn't, changes nothing.
+
+<Walkthrough file="careers-industry/assets/js/interests.js" name="toggle">
+  <Step lines="1">The function's name and its four <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">A new object with copies of both arrays. `slice()` with nothing in the brackets copies a whole array, so changing `out` can't change `list`.</Step>
+  <Step lines="3">Where the ID is in the right array: its position, or -1 when it isn't there.</Step>
+  <Step lines="4-5">To tick, the ID is added at the end, only when it is missing. To untick, `splice` takes it out, only when it is there.</Step>
+  <Step lines="6-7">Hands back the new list.</Step>
+</Walkthrough>
+
+**If you changed this.** All three pages would tick and untick differently. If it changed the list it was given, a page could no longer undo a change that failed, because it would have no untouched copy. `dev/checks.php` checks that it adds once, removes, and leaves the list it was given alone.
+
+**Related.** Its lists are what [`over`](#fn-over) checks.
+</Function>
+
+<Function file="careers-industry/assets/js/interests.js" name="sender" hash="c13df7f5ac">
+<Summary>Makes a function that sends one tick or untick at a time to the server, in the order they happened, and knows how many are still waiting for an answer.</Summary>
+
+**When it runs.** Once when each page that shows ticks starts: in `sections/pathways.js` when `site.js` starts the Pathways sections, in `account.js` when the file loads, and in [`pageTicks`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-pageTicks), once for each "I'm interested" box.
+
+**What goes in / what comes out.** `api`, the page's own function for talking to the plugin's <Term k="rest-api">REST API</Term>. It hands back [`change`](#fn-sender-change), a function with [`change.busy`](#fn-sender-change-busy) added to it.
+
+The comment above it says why changes go one at a time. A page left open in another tab or on a phone still holds the list it loaded. If it sent its whole list, it would wipe ticks made somewhere else since. Sending only the one change means the server changes only that item.
+
+<Walkthrough file="careers-industry/assets/js/interests.js" name="sender">
+  <Step lines="1">The function's name and the `api` function it is given.</Step>
+  <Step lines="2">`chain` is a <Term k="promise">promise</Term> that has already finished: the end of an empty queue. `n` counts the changes not yet answered.</Step>
+  <Step lines="3-10">[`change`](#fn-sender-change), the function each page calls for one tick or untick.</Step>
+  <Step lines="11">Adds [`busy`](#fn-sender-change-busy) to `change`. In <Term k="javascript">JavaScript</Term> a function is an object too, so it can carry a function of its own.</Step>
+  <Step lines="12-13">Hands back `change`. Each call to `sender` makes its own `chain` and `n`, so two pages, or two boxes, never share a queue.</Step>
+</Walkthrough>
+
+**If you changed this.** Every tick on the site goes through it. If changes went out together, a quick tick and untick of the same box could arrive in the wrong order and end the opposite of how the student left it. `dev/checks.php` checks that changes are sent one at a time and in order, that one that fails fails alone, and that nothing sends the whole list.
+
+**Related.** The route it reaches, `POST /ci/v1/me/career-interests`, is in [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/).
+</Function>
+
+<Function file="careers-industry/assets/js/interests.js" name="sender.change" hash="e1df810147">
+<Summary>Sends one tick or untick, after every change before it has been answered, and hands back that change's own answer.</Summary>
+
+**When it runs.** When a student ticks or unticks a box on the Pathways page or an "I'm interested" box, and when they press Remove in "My interests" on the account page.
+
+**What goes in / what comes out.** `kind` (`'pathways'` or `'industries'`), the item's `id`, and `on`. It hands back a promise. The promise ends with the account as the server now has it, or fails with this change's own error.
+
+<Walkthrough file="careers-industry/assets/js/interests.js" name="sender.change">
+  <Step lines="1">The function's name and the change it sends.</Step>
+  <Step lines="2">One more change is waiting.</Step>
+  <Step lines="3">`chain.then(…)` waits until the change before has been answered, then calls `api` with a POST to `me/career-interests` and a body of `{ kind, id, on }`. `!!on` turns `on` into `true` or `false`.</Step>
+  <Step lines="4">The queue now ends after this change. The two empty functions mean the next change goes out whether this one saved or failed.</Step>
+  <Step lines="5-6">[`done`](#fn-sender-change-done) counts this change as answered. `p.then(done, done)` runs it either way.</Step>
+  <Step lines="7-8">Hands back `p`, this change's own answer, so the page can undo only this change if it failed.</Step>
+</Walkthrough>
+
+**If you changed this.** If the queue line passed on a failure, one change that didn't save would stop every later one. `dev/checks.php` checks the second of three changes failing while the first and third save.
+
+**Related.** Made by [`sender`](#fn-sender). The pages check [`busy`](#fn-sender-change-busy) before they show the server's list.
+</Function>
+
+<Function file="careers-industry/assets/js/interests.js" name="sender.change.done" hash="d0776693ac">
+<Summary>Counts one change as answered.</Summary>
+
+**When it runs.** When a change sent by [`change`](#fn-sender-change) has its answer, whether it saved or failed.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes out. It takes one from `n`.
+
+<Walkthrough file="careers-industry/assets/js/interests.js" name="sender.change.done">
+  <Step lines="1">`n--` takes one away from the count of changes not yet answered.</Step>
+</Walkthrough>
+
+**If you changed this.** If it never ran on a failure, `busy()` would never reach 0 again, and the page would stop showing the server's list.
+
+**Related.** Its count is what [`busy`](#fn-sender-change-busy) reports.
+</Function>
+
+<Function file="careers-industry/assets/js/interests.js" name="sender.change.busy" hash="95bf410a16">
+<Summary>Says how many changes have been sent or queued and are not answered yet.</Summary>
+
+**When it runs.** When an answer comes back to a page: the Pathways page, the account page and an "I'm interested" box each check it before they replace what they show with the server's list.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `n`, a whole number.
+
+<Walkthrough file="careers-industry/assets/js/interests.js" name="sender.change.busy">
+  <Step lines="1">Adds the function to `change` as `change.busy`. It hands back the count.</Step>
+</Walkthrough>
+
+**If you changed this.** A page waits for 0 so that an older answer can't undo a newer tick the student made while it was on its way. `dev/checks.php` checks the count going from 3 to 2 to 0.
+
+**Related.** [`done`](#fn-sender-change-done) lowers the count, and [`change`](#fn-sender-change) raises it.
+</Function>
+
+<Function file="careers-industry/assets/js/interests.js" name="order" hash="739ad9ffd8">
+<Summary>Puts the programs with the student's own major first on the Pathways page.</Summary>
+
+**When it runs.** When the Pathways page draws its programs for a signed-in student, in `sections/pathways.js`.
+
+**What goes in / what comes out.** `programs`, the Pathways page's list of programs, each an array whose sixth item (position 5) is the program's code. `major`, the student's major. It hands back a new array: the student's programs, then the rest. When none matches, it hands back a copy in the same order.
+
+<Walkthrough file="careers-industry/assets/js/interests.js" name="order">
+  <Step lines="1">The function's name and its two arguments.</Step>
+  <Step lines="2">`filter` keeps the programs whose code is the student's major.</Step>
+  <Step lines="3">With a match, those come first and every other program follows, in its old order. With none, `slice()` hands back a copy.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Pathways page would show its programs in a different order for signed-in students. `dev/checks.php` checks that a Graphic Design student sees `gd` first, and that a major of `other` leaves the order alone.
+
+**Related.** Nothing else in this file calls it.
+</Function>

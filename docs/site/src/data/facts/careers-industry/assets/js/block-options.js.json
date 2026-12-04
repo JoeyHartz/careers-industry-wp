@@ -1,0 +1,50 @@
+{
+ "showLabel": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "editor.BlockEdit",
+    "note": "the `ci/options-panel` wrapper, to pick the **Show to** choice of a selected group"
+   },
+   {
+    "kind": "filter",
+    "name": "editor.BlockListBlock",
+    "note": "the `ci/options-class` wrapper, for a group's \"Shown to: …\" tag in the canvas"
+   }
+  ],
+  "assumes": [
+   "PURE. `SHOW_TO` matches `CI_SHOW_TO` in `inc/block-styles.php`; an empty value (Everyone) and an unknown value both give `''`."
+  ]
+ },
+ "apply": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "change of **Preview in dark mode** in the page settings' Appearance panel",
+    "note": "the `ci-dark-preview` plugin, registered only when `PluginDocumentSettingPanel` exists"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "iframe[name=\"editor-canvas\"]",
+    "note": "the canvas's own document, when it has one"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the panel's React state",
+    "note": "on or off; never saved"
+   },
+   {
+    "kind": "dom",
+    "name": "data-theme on <html>",
+    "note": "set to `dark` or removed, on the editor's page and the canvas's"
+   }
+  ],
+  "assumes": [
+   "Only the documents present at the moment are changed; nothing is stored, so the site keeps following each visitor's own setting."
+  ]
+ }
+}

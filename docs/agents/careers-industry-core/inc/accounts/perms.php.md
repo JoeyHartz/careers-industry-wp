@@ -172,6 +172,7 @@ Handles the two permissions forms: saving or resetting the group permissions, an
   - `careers-industry-core/inc/accounts/perms.php#cic_perm_overrides`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_hub`
 - Reads:
   - request `cic_perms_do`: `reset`, `save` or `user`
   - request `_wpnonce`: checked against `cic_perms_do`
@@ -205,7 +206,8 @@ Draws Settings › Permissions: a table of every feature against every group wit
   - `careers-industry-core/inc/accounts/perms.php#cic_perm_locked`
   - `careers-industry-core/inc/accounts/perms.php#cic_perm_overrides`
   - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 - Reads:
   - option `cic_perms`
   - user-meta `cic_perm_over`: up to 200 accounts that have the key, then only those with at least one override

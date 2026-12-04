@@ -1,0 +1,65 @@
+---
+title: advising.js
+description: The Career advising page's three sections, drawn in the browser. The page heading, picking a time, and the form a student fills in to request it.
+source: careers-industry/assets/js/sections/advising.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this file is for
+
+The Career advising page lets a student book a one-on-one with Industry Relations & Careers. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its three sections: the page heading, Step 1 (pick a time) and Step 2 (about you).
+
+The sections draw only the frame: empty places for the open times and the topic buttons, and the <Term k="form">form</Term>. `site.js` fills those places with the times it asks the plugin for, and sends the form when the student presses Request this time. Most of the wording is a default that staff can change, and the section shows their version instead.
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks them from the list `CI_SECTION_FILES`, where `advising` is this file and the Career advising page. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before `site.js`.
+- The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
+- The live part of the page is in `site.js`, explained on [site.js: career advising](/codebase/careers-industry/assets/js/site/advising/). [`canAdvising`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-canAdvising) decides who sees the booker. When the page is drawn and has `#bk-times`, `setupWidgets` calls [`loadAdvising`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-loadAdvising), which asks the plugin for the open times, and [`renderAdv`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-renderAdv) draws them with the topic and format buttons. An <Term k="event-listener">event listener</Term> in `site.js` waits for the form to be sent (`submit`), checks it, and sends it to the plugin's `advising/request` address.
+- The plugin's side, the open times and the requests, is in the [advising folder](/codebase/careers-industry-core/inc/advising/).
+- The Contact page draws the same booker for [Members](/domain-words/#member) of [Partner Organizations](/domain-words/#partner-organization) and for alumni, as a meeting: see [`contact.js`](/codebase/careers-industry/assets/js/sections/contact/).
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it is a section file with a function of its own to walk through. The tour [Advising](/learn/05-features/05-advising/) follows a booking from this page to the adviser's calendar.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps eight helpers from `A` under short names (`SECTION`, `T`, `TD`, `esc`, `opts`, `pageHead`, `split` and `tsBox`). `T` gives a piece of wording, staff's version when they changed it and the default otherwise, and `TD` does the same for a list. `split` lays out a section with its eyebrow and heading pinned beside its body.
+
+Then it registers three sections with `SECTION`. Each drawing function inside is anonymous, so none has a name of its own to explain here:
+
+- **`advising.head`, Page heading.** Number `06`, "For students", the title "Career advising", and the intro.
+- **`advising.times`, Step 1: pick a time.** This section chooses one of four things to draw, checking in this order:
+  1. A signed-in faculty member (`A.ME.kind` is `faculty`) gets a box saying career advising is for students, and to send their students here.
+  2. Anyone else `canAdvising` turns away gets a box saying employer partners, community partners and alumni can book a meeting instead, with a Book a meeting button to `#contact/meeting`. `canAdvising` turns away signed-in people whose kind is `employer`, `community` or `alumni`, besides faculty.
+  3. When a request has been sent (`A.ADV_DONE` is set and is not a meeting), "Request sent." with the time held, the student's first name, and that it isn't confirmed yet. Then three buttons: See it in your account (only when someone is signed in, to the account page's `#advising` tab), Prep your portfolio and Resume guide. `site.js` sets `ADV_DONE` when the plugin accepts the request, and draws the page again.
+  4. Otherwise, the eyebrow "Step 1", the heading "Pick a time", and an empty `#bk-times` for `renderAdv` to fill. `aria-live="polite"` makes a <Term k="screen-reader">screen reader</Term> read out what is put there.
+- **`advising.form`, Step 2: about you.** Nothing (`''`) for the people the first two cases turn away, and after a request is sent. Otherwise the eyebrow "Step 2", the heading "About you", and the form `#bk-form`:
+  - Name, filled in with the signed-in person's name.
+  - An illinois.edu email address, filled in only when the signed-in person's address ends `@illinois.edu`. Its label always says "illinois.edu email", even when staff let any address book on the plugin's side.
+  - Major and Year, two drop-down lists. Their choices are lists staff can change, through `TD`, and `opts` turns each into `<option>` lines.
+  - The topic question, with an empty `#bk-topics` for `renderAdv`'s topic buttons, and Meeting format, with an empty `#bk-formats`. `renderAdv` hides the format part when there are fewer than two formats.
+  - Anything to share ahead of time, a free-text box.
+  - A field labeled "Leave this empty", which people never see (`class="hp"` moves it far off the screen, `aria-hidden` hides it from screen readers and `tabindex="-1"` keeps the Tab key out). A program that fills in every field fills this one too. `site.js` sends it as `website`. When it is not empty, the plugin answers that all went well but books nothing, so the program learns nothing.
+  - `tsBox('adv')`, the place for the Cloudflare Turnstile check, which asks the visitor to prove they are a person. `site.js` draws it only for a signed-out visitor, outside the block editor, when the site has a Turnstile key; otherwise it is `''`.
+  - The Request this time button, which starts `disabled`, and "Pick a time to continue" beside it. When a time is picked, `site.js` turns the button on and writes the time there instead (`updateSlotSum`).
+  - A note that the time is held while it's confirmed.
+
+`novalidate` on the form stops the browser checking the fields itself: `site.js` checks them and shows its own messages in each field's empty `class="err"` place.
+
+A few things to notice:
+
+- Everything that came from a person goes through `esc`, which <Term k="escape">escapes</Term> it: the name and email filled in, and the time and first name in "Request sent.".
+- Some words are not wording staff can change: the labels Name, illinois.edu email and Meeting format, the three buttons after "Request sent.", the sentence with the held time, and "Pick a time to continue".
+
+## If you changed this
+
+The Career advising page would show your change, for any wording staff haven't changed. Changing an `id` like `bk-times`, `bk-form`, `bk-topics`, `bf-name` or `confirm` means changing `site.js` too, which finds each place by it. The Contact page's meeting booker uses the same ids, so `site.js` serves both. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date.
+
+Staff can place Step 1 and Step 2 on a page built from <Term k="block">blocks</Term> as features (Advising times and Advising booking form, in `inc/convert-features.php`). There `split` draws only the section's body, without its eyebrow and heading, which are ordinary blocks around it. The boxes for faculty, partners and a sent request are drawn whole, as above.
+
+## Functions
+
+This file has no named functions: each section's drawing function is anonymous, and is explained in the list above.

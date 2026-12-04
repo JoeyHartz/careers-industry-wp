@@ -1,0 +1,124 @@
+---
+title: HTML elements and attributes
+description: Read the HTML the careers site sends to the browser, name its elements, tags and attributes, follow how they nest, and say why the right element matters to people using a screen reader.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Sandbox from '../../../../components/Sandbox.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+In [What code is](/learn/00-foundations/04-what-is-code/) you met one line of <Term k="html">HTML</Term>: a button. Every page of the careers site is made of many more like it. This lesson teaches you to read them, using HTML the <Term k="theme">theme</Term> really sends: the footer, an [Event](/domain-words/#event)'s page and the sign-in form.
+
+## What you'll learn
+
+- Point to the <Term k="element">elements</Term>, <Term k="tag">tags</Term> and <Term k="attribute">attributes</Term> in a piece of HTML, and say what each one does.
+- Follow how elements sit inside one another, and predict what happens when one is left open.
+- Read the HTML that a theme <Term k="function">function</Term> writes, even before you know its language.
+- Say why the careers site uses `<button>`, `<label>` and headings instead of plain boxes, and who that helps.
+
+## An element is opened and closed by tags
+
+The button you met in What code is, `<button class="btn">Sign up</button>`, is one element. Every element works the same way. It is written with tags, the words in angle brackets: an opening tag like `<h2>` where it starts, and a closing tag like `</h2>`, with a `/`, where it ends. What sits between them is the element's content.
+
+A few elements have no content, so they have no closing tag. `<br>` is a line break. `<img>` is a picture and `<input>` is a box to type in. There is nothing to put inside them.
+
+## Attributes add details
+
+An attribute is a setting written inside the opening tag: a name, `=`, and a value in quotes. An element can have several, separated by spaces.
+
+- `href` on a link `<a>` is the address it goes to.
+- `class` gives the element names that <Term k="css">CSS</Term> can find it by. [CSS rules and selectors](/learn/01-html-and-css/03-css-rules-and-selectors/) covers that side.
+- `id` gives it a name no other element on the page may share.
+- A few attributes need no value. `hidden` alone hides the element.
+
+## Elements sit inside other elements
+
+Here is the theme's footer, the <Term k="template-part">template part</Term> at the bottom of every page. For now, skip everything from each `<!--` to the next `-->`. Those are <Term k="comment">comments</Term>, notes the <Term k="browser">browser</Term> never shows. [How the theme builds a page](/learn/01-html-and-css/02-how-the-theme-builds-a-page/) explains what <Term k="wordpress">WordPress</Term> reads in them.
+
+<Code file="careers-industry/parts/footer.html" />
+
+Look at the first tag, `<section class="wp-block-group wrap school">`. Its closing tag, `</section>`, is near the end, after a comment. Everything between them is inside the section. Inside it is a `<div>`, and inside that another `<div>`, which holds a paragraph `<p>` and a heading `<h2>`. Inside the heading, `<i>` puts the last words in italics.
+
+Elements inside one another like this are called nested, like boxes inside boxes. The rule is the same as for boxes: close the inner one before the outer one. `<h2>…<i>…</i></h2>` is right, and `<h2>…<i>…</h2></i>` is a tangle the browser has to guess its way out of.
+
+Two more things to notice:
+
+- The links say `target="_blank"`, which opens them in a new tab, and `rel="noreferrer noopener"`, which stops that tab from reaching back into this one.
+- The heading writes `Art &amp; Design`. A bare `&` starts a special code in HTML, so the `&` sign itself is written `&amp;`, an <Term k="html-entity">HTML entity</Term>.
+
+## Reading HTML that code writes
+
+Much of the site's HTML isn't kept in files like the footer. <Term k="php">PHP</Term> functions write it fresh for each visit. [Part 3](/learn/03-php-basics/01-php-files-and-functions/) teaches PHP properly, but you can read the HTML inside it now: it is the text between the single quotes `'…'`. The `.` and `.=` join the pieces into one long piece of text, and `esc_html( … )` drops in a fact, such as the Event's title, made safe to show.
+
+Below is `ci_event_html` in `careers-industry/inc/event-page.php`, which writes the main part of an Event's page. Choose each step in turn. Skip past the PHP and watch which tags appear.
+
+<Walkthrough file="careers-industry/inc/event-page.php" name="ci_event_html">
+  <Step lines="1">The function's name. It is given the facts about one Event and hands back the page's HTML as text.</Step>
+  <Step lines="2-6">A `<section>` opens, and inside it a `<div>` for the trail of links at the top, like Home / Fairs & Events / Workshops. Each step of the trail is a link, `<a href="…">`. The `/` between them sits in a `<span>` with `aria-hidden="true"`, so a <Term k="screen-reader">screen reader</Term> doesn't read "slash" aloud. The trail ends with the Event's own title, which is not a link: you are already there. `aria-current="page"` says so.</Step>
+  <Step lines="7">The title, in the page's one `<h1>`, its top heading.</Step>
+  <Step lines="8-12">A [Cancelled](/domain-words/#cancelled) Event gets a paragraph that says Cancelled, and a [Past](/domain-words/#past) one a paragraph that says it has passed.</Step>
+  <Step lines="13-28">One paragraph of facts: when, where, and who it is for when it is only for students or only for partners. Each fact is in a `<span>`, with a `·` between them that screen readers skip.</Step>
+  <Step lines="29-32">The section closes and the body's `<div>` opens. With a picture, an `<img>` shows it, inside a `<figure>`. `src` is the picture's address and `alt` is the words that stand in for it. An empty `alt=""` tells a screen reader the picture is only decoration, so it skips it.</Step>
+  <Step lines="33-38">A second `<div>` opens inside the body's. It holds the description, one `<p>` per paragraph, and everything up to the next step.</Step>
+  <Step lines="39-47">At most one empty place, which the site's <Term k="javascript">JavaScript</Term> fills in later: a booking area or a sign-up button. Attributes that start with `data-` carry information for that JavaScript. A booking area that will stay empty gets `hidden`.</Step>
+  <Step lines="48-53">The outside link and Add to calendar. Each is an `<a>` styled to look like a button (`class="btn"`), because each takes you to another address.</Step>
+  <Step lines="54-57">The two `<div>`s close, inner first. The free area staff fill in the editor follows in a `<div>` of its own.</Step>
+  <Step lines="58-65">The Event's other dates in its [Series](/domain-words/#series): a `<section>` with an `<h2>` heading, then a list. `<ul>` is the list and each `<li>` one item in it, holding a link to that date's page.</Step>
+  <Step lines="66-67">The function hands back the finished HTML.</Step>
+</Walkthrough>
+
+The [reference page for this function](/codebase/careers-industry/inc/event-page/#fn-ci_event_html) explains its PHP too.
+
+## The right element for the job
+
+The browser would draw a heading made of a `<div>` with large text much like an `<h2>`. So why does the theme bother? Because not everyone sees the page. A screen reader reads the page aloud, and it learns what each part is from the element's name, not from how it looks. Choosing elements for what they are, not how they look, is called semantic HTML, and it is the heart of <Term k="accessibility">accessibility</Term>.
+
+- **Headings** make an outline. A screen reader can list them and jump to one, the way you skim. So the Event page has one `<h1>` for its title, and the Other dates list below it has an `<h2>`.
+- **Links** go somewhere: `<a href>`. **Buttons** do something on this page. The header's menu buttons ([`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header)) are `<button type="button">` with `aria-expanded="false"`, so a screen reader says "collapsed" until the panel opens. A `<button>` can also be reached with the Tab key and pressed with Enter or Space, which a `<div>` can't do without extra code.
+- **Lists** tell a screen reader how many items there are, so it can say so before reading them.
+- **<Term k="landmark">Landmarks</Term>** are elements that name a region of the page. The theme's header is a `<header>` holding a `<nav aria-label="Main">`, an Event's page sits in a `<main>`, and the footer is a `<footer>`. A screen reader can jump straight to each one.
+- **Forms** pair each box with its words. A <Term k="form">form</Term> is a `<form>` element holding the boxes and the button that sends them. The sign-in card's password box, in [`partnerCard`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-partnerCard), is `<input id="f-si-pw">`, with `<label for="f-si-pw">Password</label>` beside it. Because `for` matches the box's `id`, a screen reader says "Password" when the box has <Term k="focus">focus</Term>, and clicking the word puts you in the box. Most fields on the account pages come from one small function, [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), which always writes this pair.
+
+## Try it: a page made of real parts
+
+The HTML below is written for this lesson, but each part copies one you met above: the Event page's heading and its Other dates list, and the sign-in card's field and buttons. The preview adds only a font and a text color, so the rest is the browser's own look.
+
+1. Click the word "Email" in the preview. The cursor jumps into the box. Now change `for="f-si-email"` to `for="f-mail"` and click "Email" again. Nothing happens: the pair is broken.
+2. Press Reset. Click in the preview, then press Tab a few times (in Safari on a Mac, Option-Tab). Focus moves from link to link, then to the box and the buttons. Now change `<button type="button">` and its `</button>` to `<div>` and `</div>`, and Tab again. The browser skips it.
+3. Press Reset. Copy a whole `<li>…</li>` line and paste it under the others with a new date. A new item appears.
+4. Delete `</ul>`. The form slides right, under the list: with the list left open, the browser puts the form inside it.
+
+Pressing Sign in does nothing here, because the preview isn't allowed to send forms.
+
+<Sandbox
+  html={`<h1>Resume Clinic</h1>\n<p>Tue, Mar 16 <span aria-hidden="true">·</span> Room 140 <span aria-hidden="true">·</span> For students</p>\n\n<h2>Other dates</h2>\n<ul>\n  <li><a href="#">Tue, Mar 23</a></li>\n  <li><a href="#">Tue, Mar 30</a></li>\n</ul>\n\n<form>\n  <label for="f-si-email">Email</label>\n  <input id="f-si-email" type="email">\n  <button type="submit">Sign in</button>\n  <button type="button">Forgot password?</button>\n</form>`}
+  height="22rem"
+/>
+
+## Check your understanding
+
+<Quiz question={'A link in the footer, shortened, reads <a href="https://art.illinois.edu/" target="_blank">Visit art.illinois.edu</a>. Which part is the attribute that says where the link goes?'}>
+  <Choice>Visit art.illinois.edu<span slot="why">That is the element's content: the words you see and click. The address lives inside the opening tag.</span></Choice>
+  <Choice correct>href="https://art.illinois.edu/"<span slot="why">Yes. href is the attribute, written inside the opening tag as a name, =, and a value in quotes. target is a second attribute, which only says to open a new tab.</span></Choice>
+  <Choice>The closing tag, the one with the slash<span slot="why">The closing tag only marks where the link ends. Attributes go only in the opening tag.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone changes the header's menu buttons from <button> to <div>, keeping the same class, so they look the same. What changes?">
+  <Choice>Nothing: they look the same, so they work the same<span slot="why">That's a fair guess if you see the page. But a div can't be reached with Tab or pressed with Enter, and a screen reader no longer hears "button". Looks come from CSS; what an element is comes from its name.</span></Choice>
+  <Choice correct>Keyboard and screen reader users lose them, while mouse users may notice nothing<span slot="why">Yes. A button gets focus, Enter and Space, and its name read aloud for free. A div gets none of these without extra code.</span></Choice>
+  <Choice>The browser shows an error message<span slot="why">Browsers are forgiving with HTML and never show visitors an error for it. A div is allowed. It isn't a button, that's all.</span></Choice>
+</Quiz>
+
+<Quiz question={'In the sign-in card, what happens if the label still says for="f-si-pw" but the box\'s id is changed to "f-password"?'}>
+  <Choice>The label moves next to the right box by itself<span slot="why">The browser doesn't guess. It pairs a label with a box only when for and id are exactly the same.</span></Choice>
+  <Choice correct>The word Password still shows, but clicking it does nothing and a screen reader no longer says it for the box<span slot="why">Yes. The pairing is only the matching names. With them broken, the label is plain text that happens to sit beside a box.</span></Choice>
+  <Choice>The form can no longer be sent<span slot="why">The form still sends. Only the link between the word and the box is lost, which hurts people who rely on it.</span></Choice>
+</Quiz>
+
+## Next
+
+[How the theme builds a page](/learn/01-html-and-css/02-how-the-theme-builds-a-page/) follows how WordPress puts these pieces together: the templates, the template parts like the footer, and the comments you skipped.

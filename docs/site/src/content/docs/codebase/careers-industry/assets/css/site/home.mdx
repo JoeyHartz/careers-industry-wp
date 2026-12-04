@@ -1,0 +1,122 @@
+---
+title: Loading, motion and the home page
+description: The fourth part of site.css. The job feed's status line, the grey bars shown while things load, the pager, the page fading in, things that rise as they scroll into view, and every part of the home page from its big title to its row of dates.
+source: careers-industry/assets/css/site.css
+sidebar:
+  label: Loading, motion, home page
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Sandbox from '../../../../../../../components/Sandbox.astro';
+import { cssRule, tokenRule } from '../../../../../../../lib/real-css.mjs';
+
+export const marqueeCss = [
+  '/* More real rules from site.css. */',
+  cssRule('careers-industry/assets/css/site.css', '.marquee-track'),
+  cssRule('careers-industry/assets/css/site.css', '.marquee:hover .marquee-track'),
+  cssRule('careers-industry/assets/css/site.css', '.marquee span'),
+  cssRule('careers-industry/assets/css/site.css', '.marquee span:hover'),
+  cssRule('careers-industry/assets/css/site.css', '.marquee b'),
+  '@keyframes slide { to { transform: translateX(-50%); } } /* as in site.css */',
+  '/* The tokens these rules use, from tokens.css (light mode). */',
+  tokenRule(['--ink', '--paper', '--orange', '--font-display', '--serif']),
+  '/* Added for this example only. */',
+  'body { background: var(--paper); margin: 0; }',
+].join('\n\n');
+
+## What this part is for
+
+This part of [`site.css`](/codebase/careers-industry/assets/css/site/) has two comments' worth of rules:
+
+- `View transitions`: how a page arrives. The job feed's status line, the grey bars that stand in for content while it loads, the job list's pager, the fade as a new page is drawn, and the rise of things as they scroll into view.
+- `Home`: the home page, from top to bottom. The big title, the search box, the tiles of what's on now, the band of moving words, the year-by-year path, the navy band of stacked cards, the row of dates, and the "start here" grid.
+
+## Where it fits
+
+[`site.js`](/codebase/careers-industry/assets/js/site/) and [`home.js`](/codebase/careers-industry/assets/js/sections/home/) write the <Term k="html">HTML</Term>, and `site.js` changes the <Term k="css-class">classes</Term> these rules wait for as you scroll and click:
+
+- [`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render) adds `enter` to `#view` each time it draws another page.
+- [`setupReveals`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupReveals) adds `pending` to each `[data-reveal]` <Term k="element">element</Term> below the screen and removes it as the element scrolls into view.
+- [`setChapter`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setChapter) dims the path's other steps (`dim`) and flips the big number (`flip`); [`updatePath`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-updatePath) stretches its rail.
+- [`setupScroller`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupScroller) adds `drag` to the row of dates while you drag it.
+- [`renderFeedStatus`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderFeedStatus) sets the job feed line's `live`, `sample` or `loading`.
+
+Some elements get a number from the script in their `style`, like `style="--k:1"` or `style="--i:3"`, so each line or card in a row starts its movement a little after the one before.
+
+## Before reading this
+
+Read [About site.css](/codebase/careers-industry/assets/css/site/) for `var()`, `clamp()`, <Term k="keyframes">animations</Term> and <Term k="media-query">media queries</Term>. The <Term k="javascript">JavaScript</Term> side of the home page's motion is on [Motion and the home page](/codebase/careers-industry/assets/js/site/motion/).
+
+## The rules, part by part
+
+### Arriving and loading
+
+- **`#view`** is the `<main>` each drawn page is put into. It is always at least 60% of the screen tall, even before its sections are drawn. When the script moves <Term k="focus">focus</Term> to it after drawing a new page, `#view:focus` shows no outline, since it isn't something to press.
+- **`.feed-status`** is the line above the job list that says where the roles came from. A small orange dot (`.dot`) leads it.
+  - `.live` adds a ring that grows and fades from the dot, over and over (the `ping` animation).
+  - `.sample` makes the line pale orange. It is used when the list shows sample roles because the real feed couldn't be reached, and when the feed failed to load.
+  - `.loading` makes the dot grey and blink (`blink`).
+- **`.skel`** is a stand-in for one item while the real ones load: three grey bars (`span`), the second taller and shorter, the third shorter still. A lighter band sweeps across them (`shimmer`).
+- **`.newb`** is the orange "New" tag on a new role, **`.jterm`** the role's term in slate, and **`.jnote`** a short note under it.
+- **`.pager`** is the row under the job list with the page numbers (chips; the current page is filled) and **`.per`**, the "per page" choice, styled as a pill. A chip that can't be pressed (`:disabled`) is faded and doesn't lift.
+- **`#view.enter`** plays `viewIn`: the new page fades in while rising 18 pixels. `render` adds `enter` for every page but the first.
+- **`[data-reveal]`** gives an element a slow transition. While it has `pending`, it is see-through and 36 pixels lower, so it rises into place when `pending` is removed. A `--d` in its style delays it.
+
+### The home page's top
+
+- **`.hero`** is the top section, a grid with room above and below that grows with the window.
+- **`.hero h1`** is the big title: serif, up to 168 pixels. Its own rule makes it light (300), but the title weight rules at the end of the <Term k="file">file</Term> make it 500 (see [the title weights](/codebase/careers-industry/assets/css/site/site-wide/#how-heavy-the-titles-are)). Each of its three lines is a **`.ln`**, which hides whatever spills out of it (`overflow: hidden`). The words inside (`.ln > span`) rise from below the line into view (`rise`), each line 130 milliseconds after the one before, using its `--k`.
+- **`.ln.b`** asks for a heavy line (800), and **`.ln.i`** for an italic, orange one. The title weight rules later set both lines to the title's own weight, so only the italic and the color stay different.
+- **`.swash`** is an <Term k="svg">SVG</Term> stroke under the italic line, drawn in as if by a pen (`draw`): the dash pattern starts with all of the line as a gap and slides until it is all dash.
+- **`.hero-foot`** is the row under the title: the intro (`.lede`) and the search box (`.finder`), each fading up a little later (`fadeUp`).
+- **`.find-field`** is the search box's frame. While the box inside has focus (`:focus-within`), the frame gets the orange offset shadow. **`.find-chips`** is the row of suggestions under it; each chip pops in (`popIn`), 35 milliseconds after the one before.
+
+### What's on now
+
+- **`.now`** is a grid of tiles, at least 260 pixels each, drawn with lines between them: the grid has a top and left border, and each tile a right and bottom one.
+- **`.tile`** is one tile: a label (`.k`, small orange capitals), sometimes a big number (`.num`, 92 pixels), and a "go" line pushed to its foot (`.go`), whose arrow slides on hover. A tile turns white on hover.
+- **`.tile.dark`** is navy (darker navy on hover), and **`.tile.hot`** orange (a little brighter on hover).
+- **`.mini-job`** is one role in the open-roles tile: its program tag, its title and company, and "New" or the date it was found, in three columns. [`updateHomeJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-updateHomeJobs) writes them.
+
+### The band of moving words
+
+**`.marquee`** is a strip between two lines. It shows the names of partners. Its track (`.marquee-track`) holds the names twice in a row and slides left by half its width over 38 seconds, then starts again, so the words seem to run on forever (`slide`). Pointing at the strip pauses it. The names are outlined, and fill in when you point at one. The `b` between them is an orange mark. [`marquee`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-marquee) writes it; the Pathways page uses one too.
+
+Try it. Point at the strip, then change `38s` to make it faster:
+
+<Sandbox
+  from="careers-industry/assets/css/site.css"
+  css-rule=".marquee"
+  css={marqueeCss}
+  html={`<div class="marquee"><div class="marquee-track"><span>Industrial design</span><b>✺</b><span>Graphic design</span><b>✺</b><span>Industrial design</span><b>✺</b><span>Graphic design</span><b>✺</b></div></div>`}
+  height="10rem"
+/>
+
+### The year-by-year path
+
+- **`.path`** puts a sticky side (`.path-aside`) beside a list of steps (`.path-list`). The side stays in view under the header while the steps scroll past.
+- **`.meter`** in the side holds a huge number (`.pnum`, up to 180 pixels) for the step you are on, which flips in (`flip`) each time it changes. **`.pwhen`** names the step's time. **`.rail`** is a thin bar whose dark fill (`span`) grows as you go.
+- **`.ticks`** is a row of buttons, one per step, each with a small circle above it (`::before`). The current step's button (`aria-current="step"`) is orange, its circle filled and larger.
+- **`.chapter`** is one step, at least 62% of the screen tall, so one step at a time fills the view. **`.chapter.dim`** fades the steps you aren't on to 78% and moves them 12 pixels right. The comments say why 78%: it keeps every line readable enough for the WCAG AA contrast level in both themes, and a dimmed step's orange label turns slate, because the orange is already at that level's minimum.
+- **`.ch-num`** is the step's own number, hidden on wide screens.
+- **960 pixels or less**: the side stops being sticky and the meter is hidden. Steps are no longer screen-tall or dimmed, and each shows its own number instead.
+
+### The navy band of stacked cards
+
+- **`.band`** is a navy section with white text and a large heading. Its rules ask for a light heading with bold (`b`) words, but the title weight rules later give the whole heading one weight.
+- **`.stack`** is a column of cards. Each **`.scard`** is sticky, a little lower than the one before (its `--i` times 22 pixels under the header), so as you scroll, the cards pile up on each other. The partners page uses the same stack.
+- **`.meterbar`** is a row of short bars in a card; the lit ones (`.on`) are orange and solid, the rest faint.
+- **`.s0`** to **`.s4`** color the cards in turn: white, mist, orange, pale orange and navy, with the lit bars and the last card's button colored to suit each.
+
+### Dates and the start grid
+
+- **`.dates`** is the dates section, with **`.dates-head`** for its heading and arrows. The heading's italic words are orange.
+- **`.scroller`** is a row of cards that scrolls sideways and snaps to each card (`scroll-snap-type`). It shows a grab pointer, and `.drag` turns snapping off while you drag.
+- **`.dcard`** is one date card, 78% of the screen wide but no more than 320 pixels. It lifts and tilts on hover. **`.c0`** to **`.c3`** color the cards in turn: white with a border, navy, orange, and pale orange.
+- **`.arrows`** are the two round buttons that scroll the row.
+- **`.start`** is the last section, with a huge heading (up to 208 pixels) and **`.start-grid`**, a grid of ways to begin.
+
+## If you changed this
+
+These rules shape the first thing most visitors see, and much of it moves. Every animation here is turned off, or cut to a blink, for visitors who ask for less motion, by the rule at the end of the file (see [Footer, Quick find, toast and title weights](/codebase/careers-industry/assets/css/site/site-wide/)). If you add a new animation, check that rule covers it. If you change `.dim`'s opacity, check the contrast of the dimmed steps in both themes, as the comment warns. A change to `[data-reveal].pending` affects every element on the site that rises into view, not only the home page's.

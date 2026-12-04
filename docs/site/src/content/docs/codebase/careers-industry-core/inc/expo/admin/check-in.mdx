@@ -84,7 +84,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) and [Sma
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The <Term k="browser">browser</Term> filters the same rows as staff type, in `careers-industry-core/assets/admin.js`, so the two should agree: a row shown before the reload should still be shown after it.
+**If you changed this.** The <Term k="browser">browser</Term> filters the same rows as staff type, in [`careers-industry-core/assets/admin.js`](/codebase/careers-industry-core/assets/admin-js/), so the two should agree: a row shown before the reload should still be shown after it.
 
 **Related.** Called by [`cic_expo_admin_checkin`](#fn-cic_expo_admin_checkin).
 </Function>
@@ -96,7 +96,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) and [Sma
 
 **What goes in / what comes out.** The Expo's row. It prints the screen.
 
-Each button is its own small form that carries the search as `q`, so the search comes back after the page reloads. While staff type, `careers-industry-core/assets/admin.js` hides the rows whose `data-find` words don't hold the search, and copies it into each form's `q`. `careers-industry-core/assets/admin.css` makes the boxes 16px, so a phone doesn't zoom in on them.
+Each button is its own small form that carries the search as `q`, so the search comes back after the page reloads. While staff type, `careers-industry-core/assets/admin.js` hides the rows whose `data-find` words don't hold the search, and copies it into each form's `q`. [`careers-industry-core/assets/admin.css`](/codebase/careers-industry-core/assets/admin-css/) makes the boxes 16px, so a phone doesn't zoom in on them.
 
 <Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_checkin">
   <Step lines="1">The name, the row it is given, and `: void`: it hands back nothing.</Step>

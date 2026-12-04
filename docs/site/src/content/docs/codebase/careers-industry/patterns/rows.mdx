@@ -1,0 +1,71 @@
+---
+title: rows.php
+description: The Details in rows block pattern. A pinned heading beside a list of label-and-value rows under a strong rule, such as when, where, who and cost.
+source: careers-industry/patterns/rows.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+A <Term k="block-pattern">block pattern</Term> is a ready-made group of <Term k="block">blocks</Term> that staff can add to a page in the <Term k="block-editor">block editor</Term>, then change like anything else. This <Term k="file">file</Term> is the pattern called "Details in rows": the facts of something laid out as rows, each with a small label and its value, like "When: Every spring, in March".
+
+Its words are stand-ins. Staff add the pattern, then type their own labels and values over them.
+
+## Where it fits
+
+- **WordPress finds it by itself.** No code in this <Term k="repository">repository</Term> loads the file. <Term k="wordpress">WordPress</Term> registers every <Term k="php">PHP</Term> file in a block <Term k="theme">theme</Term>'s `patterns/` <Term k="folder">folder</Term> as a pattern, and reads the comment at its top for its name and settings. The [folder's overview](/codebase/careers-industry/patterns/) explains how.
+- **A script writes it.** [`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/) builds this file; there the pattern is `ROWS`, made with its `split` and `lst` helpers. Edit it there, then run the script. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
+- **It shares its layout.** The [Section with pinned heading](/codebase/careers-industry/patterns/split-section/), [Questions and answers](/codebase/careers-industry/patterns/faq/) and [Numbered steps](/codebase/careers-industry/patterns/steps/) patterns use the same two-column layout.
+- **Its look comes from the theme's block styles.** `is-style-split`, `is-style-aside` and `is-style-rows` are block styles listed in [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) and drawn by [`blocks.css`](/codebase/careers-industry/assets/css/blocks/).
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. The [Simple page](/codebase/careers-industry/patterns/page-basic/) pattern's page explains a pattern file's two parts in more detail.
+
+## The file
+
+The file has no <Term k="function">functions</Term>, so this page walks through its parts instead of a Functions section.
+
+<Code file="careers-industry/patterns/rows.php" />
+
+The part between `<?php` and `?>` holds only a comment, which WordPress reads as the pattern's settings. Everything after `?>` is block markup: <Term k="html">HTML</Term> with a comment before and after each block, naming the block and holding its settings as <Term k="json">JSON</Term>. It is the same text the editor saves into a page.
+
+## The header
+
+| Field | Value | What WordPress does with it |
+|---|---|---|
+| `Title` | Details in rows | The name staff see in the editor. |
+| `Slug` | `careers-industry/rows` | The pattern's own name, starting with the theme's name so it can't clash with another pattern. |
+| `Categories` | `careers-industry` | The group it is listed under, labeled "Careers & Industry" by `inc/block-styles.php`. |
+| `Description` | Label and value rows under a strong rule, beside a pinned heading. | A sentence that tells staff what the pattern holds. |
+| `Keywords` | rows, details, list, definition | Extra words that find it when staff search. |
+| `Viewport Width` | 1360 | How wide, in pixels, the editor draws the pattern's small preview. |
+
+## What it lays out
+
+One Group with the `section` style and `"align":"wide"`, holding a Columns block with the `split` style and two columns:
+
+- **Left:** an eyebrow (a small label), "2.4", a stand-in section number, and a heading with the `aside` style, "The *details*". On a screen wider than 900 pixels, `blocks.css` makes this column sticky: it stays in place while the right column scrolls past it.
+- **Right:** a List block with the `rows` style. Each item starts with its label in bold (`<strong>`), then the value.
+
+| Label | Value |
+|---|---|
+| When | Every spring, in March |
+| Where | Illini Union Ballroom |
+| Who | All students and recent graduates |
+| Cost | Free |
+
+The `rows` style draws a strong line above the list and a thin line under each row, and hides the list's bullets. It takes the first bold words of each row out to a column of their own on the left, in small uppercase letters, so the values line up. On a screen 560 pixels wide or less, the label goes on its own line above the value instead. The style looks for the first bold words that sit directly in the row, wherever they are, so in a row whose only bold words are in the middle, those words move to the label column. A row with no bold words has no label column.
+
+## Where staff find it
+
+In the block editor, open the block inserter (the **+** button), choose **Patterns**, then the **Careers & Industry** group. Searching for "rows" or "details" finds it too.
+
+## If you changed this
+
+- **Pages already made from it don't change.** Adding a pattern copies its blocks into the page, so a change here reaches only pages that add it afterwards.
+- **Edit `tools/patterns.py`, not this file.** A hand edit here makes `python3 tools/patterns.py --check` fail in CI. Changing the `split` helper there changes every pattern with a pinned heading.
+- **Keep each label in bold at the start of its row.** The `rows` style moves a row's first bold words to the label column, whatever they say.
+- **Keep the markup exactly as the editor would save it.** The end-to-end <Term k="test">test</Term> [`12-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) checks that every Careers & Industry pattern is valid in the editor.

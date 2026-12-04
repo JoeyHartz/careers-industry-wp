@@ -1,0 +1,171 @@
+{
+ "cic_security_headers": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "send_headers"
+   },
+   {
+    "kind": "hook",
+    "name": "login_init"
+   },
+   {
+    "kind": "hook",
+    "name": "admin_init"
+   },
+   {
+    "kind": "filter",
+    "name": "rest_pre_serve_request",
+    "note": "a closure calls it and passes `$served` on unchanged"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$_SERVER[HTTPS]",
+    "note": "through `is_ssl()`, for `Strict-Transport-Security`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "header",
+    "name": "X-Content-Type-Options: nosniff"
+   },
+   {
+    "kind": "header",
+    "name": "X-Frame-Options: SAMEORIGIN"
+   },
+   {
+    "kind": "header",
+    "name": "Referrer-Policy: strict-origin-when-cross-origin"
+   },
+   {
+    "kind": "header",
+    "name": "Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+   },
+   {
+    "kind": "header",
+    "name": "Cross-Origin-Opener-Policy: same-origin"
+   },
+   {
+    "kind": "header",
+    "name": "Strict-Transport-Security: max-age=31536000",
+    "note": "only when `is_ssl()`"
+   }
+  ],
+  "assumes": [
+   "Does nothing once `headers_sent()` is true."
+  ]
+ },
+ "cic_login_key": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp_login_failed",
+    "note": "a closure adds 1 to the count in this transient and sets it to expire 15 minutes from now (each failure restarts the 15 minutes)"
+   },
+   {
+    "kind": "filter",
+    "name": "authenticate",
+    "note": "priority 99, a closure: once the count is 10 or more, any sign-in with a non-empty password gets `WP_Error` `cic_too_many`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_client_ip"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$_SERVER[REMOTE_ADDR]",
+    "note": "through `cic_client_ip`, after its `cic_client_ip` filter; `x` when empty"
+   }
+  ],
+  "assumes": [
+   "Names the transient `cic_lf_<md5 of the client address>` that the two closures read and write; a successful sign-in never clears it.",
+   "Everyone behind one address shares one count."
+  ]
+ },
+ "cic_htaccess_rules": {
+  "assumes": [
+   "PURE. Raise `CIC_HTACCESS_REV` with any change, or sites that already have the block keep the old lines."
+  ]
+ },
+ "cic_htaccess_path": {
+  "assumes": [
+   "`.htaccess` sits in `ABSPATH`, WordPress's own folder."
+  ]
+ },
+ "cic_htaccess_ok_server": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$_SERVER[SERVER_SOFTWARE]",
+    "note": "lowercased; true when it contains `apache` or `litespeed`"
+   }
+  ]
+ },
+ "cic_htaccess_apply": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "a closure, once per `CIC_HTACCESS_REV`, for `manage_options` and not during AJAX; when the recorded state is `off` it only records the new revision"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_htaccess",
+    "note": "the Turn on / Turn off button of the Setup check; `manage_options` and the `cic_htaccess` nonce; `$on` from `$_POST['on']`; redirects to the referer or `admin_url()`"
+   }
+  ],
+  "calls": [
+   "cic_htaccess_path",
+   "cic_htaccess_ok_server",
+   "cic_htaccess_rules"
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "ABSPATH/.htaccess",
+    "note": "whether it (or the folder) is writable, and its contents through `insert_with_markers`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "ABSPATH/.htaccess",
+    "note": "the `Careers & Industry` marker block, through `insert_with_markers`: the rules, or empty; emptied again when the check fails"
+   },
+   {
+    "kind": "option",
+    "name": "cic_htaccess",
+    "note": "`{rev, state}` with state `on`, `off` or `failed`, not autoloaded; not written when the server or file rules it out"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET home_url('/')",
+    "note": "only when turning on: 10-second timeout, up to 3 redirects, `sslverify` off; a status of 500 or more takes the rules out again"
+   }
+  ],
+  "assumes": [
+   "Gives up (false, nothing written) when the server isn't Apache or LiteSpeed or the file can't be written.",
+   "The result of `insert_with_markers` is not checked, so a failed write is still recorded as `on` or `off`.",
+   "A home-page request that fails outright (a `WP_Error`) keeps the rules."
+  ]
+ },
+ "cic_htaccess_status_html": {
+  "calls": [
+   "cic_htaccess_ok_server"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_htaccess"
+   }
+  ],
+  "assumes": [
+   "Hands back HTML (it prints nothing): the escaped state sentence and, on Apache or LiteSpeed, a form posting to `admin-post.php` with `action=cic_htaccess`, a `cic_htaccess` nonce and `on` = `1` unless the state is `on`."
+  ]
+ }
+}

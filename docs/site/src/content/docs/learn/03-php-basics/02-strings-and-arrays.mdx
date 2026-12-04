@@ -1,0 +1,140 @@
+---
+title: Strings and arrays in PHP
+description: Build text with the dot and sprintf, read PHP's lists and named arrays, follow array_map, array_filter, in_array, isset and ?? through real plugin code, and say what JSON a PHP array becomes.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+Most of the <Term k="plugin">plugin</Term>'s work is shaping text and bundles of values: the messages staff read, and the lists of [Events](/domain-words/#event) the site shows. You met both in [Objects, arrays and JSON](/learn/02-javascript/02-objects-arrays-and-json/). This lesson shows how <Term k="php">PHP</Term> writes them, in the plugin's own <Term k="function">functions</Term>.
+
+## What you'll learn
+
+- Join text with `.` and with `sprintf`, and predict the sentence that comes out.
+- Read a list and a named <Term k="array">array</Term>, and take one value out by its key.
+- Say what `array_map`, `array_filter`, `in_array`, `isset` and `??` do.
+- Say what <Term k="json">JSON</Term> a PHP array becomes on its way to the <Term k="browser">browser</Term>.
+
+## Joining text with a dot
+
+A <Term k="string">string</Term> is text between quotation marks. The plugin mostly uses single quotes, `'like this'`, which keep the text exactly as typed.
+
+You met the dot in [Reading a function](/learn/00-foundations/05-reading-a-function/): PHP joins two strings with `.`, where JavaScript used `+`, so it is easy to forget. This function builds the sentence staff see when they try to take a [Published](/domain-words/#published) Event off the site while people are signed up. Choose each step in turn, or use Next and Back.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_guard">
+  <Step lines="1">Three <Term k="argument">arguments</Term>: the Event's state, how many people it has, and whether it has a [Review Event](/domain-words/#review-event) (`false` if the caller leaves it out). It hands back text.</Step>
+  <Step lines="2-4">An `if`: when the Event isn't Published, or nobody is signed up, it hands back empty text, `''`, and nothing stops the change.</Step>
+  <Step lines="5">Three pieces joined by two dots. The first two each pick one of two answers with `? :`: `'1 person is'` or the number joined to `' people are'`, then the ending for booking or `' signed up'`. Last comes the fixed advice.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+The repository's <Term k="test">tests</Term>, in [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/), expect `3 people are signed up for this Event. Cancel it instead, so they are told.` for three people. The dot adds nothing between pieces, which is why `' people are'` starts with its own space. Its entry is [`cic_event_guard`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_guard).
+
+## sprintf: a sentence with gaps
+
+Many dots make a sentence hard to read. PHP's `sprintf` takes a sentence with gaps, then the values to fill them, in order. `%s` marks a gap for text. This is the message a [Pathway](/domain-words/#pathway) gives when staff try to remove it while it still has [Role Titles](/domain-words/#role-title):
+
+<Code file="careers-industry-core/inc/pathways.php" name="cic_pathway_in_use" />
+
+With four Role Titles, the `return` line gives `This Pathway still has 4 Role Titles. Move them to another Pathway first.` Its entry is [`cic_pathway_in_use`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_in_use). `%d` marks a gap for a whole number, as in [`cic_org_move_cuts`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_cuts).
+
+## A list: items in order
+
+An array written with only values is a list, and each item has a position counted from 0. These are the [Expertise Areas](/domain-words/#expertise-area) a new site starts with:
+
+<Code file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_areas_default" />
+
+If a <Term k="variable">variable</Term> `$a` held this list, `$a[0]` would be `'Industrial Design'`. `$out[] = …`, with empty brackets, adds an item to the end of a list.
+
+## Named items: keys and =>
+
+An array can also give each item a name, called its key: the key, then `=>`, then the value. It is the same idea as a JavaScript <Term k="object">object</Term>, read with square brackets: `$row['t']`. `cic_event_row` turns one Event into the named array the site's lists read:
+
+<Code file="careers-industry-core/inc/events/rules.php" name="cic_event_row" />
+
+Notice three things. Each line after `return [` is one key and its value, and some keys are short: `t` is the title. `(int)` and `(string)` turn a value into a whole number or a string. And the `aud` line uses `in_array`, which asks whether a value is in a list: the audience is kept if it is `'S'`, `'P'` or `'SP'`, and anything else becomes `'SP'`. Its last argument, `true`, makes the match strict, so the number `1` never matches the string `'1'`. Its entry is [`cic_event_row`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_row).
+
+## A missing key: isset and ??
+
+Reading a key that isn't there gives `null`, PHP's "no value", and a warning. The plugin avoids that two ways:
+
+- **`isset( $r['end'] )`** answers `true` if the key is there and holds something other than `null`.
+- **`$a ?? $b`** gives `$a` if it is there and isn't `null`, and `$b` otherwise.
+
+You saw `?? ''` all through `cic_event_row`. This function, which works out where an Event's page sits under its [Event Type](/domain-words/#event-type)'s page, chains two:
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_path">
+  <Step lines="1">The Event's type, its <Term k="slug">slug</Term>, and `$bases`, a named array of page paths: one per type, and one under the empty key `''`.</Step>
+  <Step lines="2">From the left: the type's page, or else the page under `''`, or else empty text.</Step>
+  <Step lines="3">Joins the page, `/` and the slug, and `trim` cuts any `/` off both ends.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+The tests give it `[ '' => 'events', 'workshops' => 'events/workshops' ]`, and a workshop with the slug `a-2027-02-09` gets `events/workshops/a-2027-02-09`. Its entry is [`cic_event_path`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_path).
+
+## array_map and array_filter
+
+PHP has JavaScript's two helpers, but each takes its <Term k="callback">callback</Term> as an argument, not after a dot:
+
+- **`array_map( callback, list )`** hands back what the callback returned for each item.
+- **`array_filter( list, callback )`** keeps only the items the callback returned true for.
+
+Their arguments come in opposite orders, which is easy to mix up. Both appear here, reading the Expertise Areas staff saved in the <Term k="option">option</Term> `cic_rev_areas`:
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_areas">
+  <Step lines="1">No arguments.</Step>
+  <Step lines="2">From the inside out: `get_option` reads the saved list (`[]` if none). `array_map` makes every item a string, with PHP's `strval` named in quotes as the callback. `array_filter` drops blank items, using an <Term k="anonymous-function">anonymous function</Term>, `fn( $a ) => …`. `array_values` numbers what is left 0, 1, 2 again.</Step>
+  <Step lines="3">`?:` gives the left side unless it counts as false, as an empty array does. So with nothing saved, it hands back the starting list.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+Why `array_values`? `array_filter` keeps each item's old position: drop the middle one of three, and the two left are at 0 and 2. [`cic_event_rows_live`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_live) renumbers too, after dropping Events that have ended:
+
+<Code file="careers-industry-core/inc/events/rules.php" name="cic_event_rows_live" />
+
+The entry for the first is [`cic_rev_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_areas).
+
+## From a PHP array to JSON
+
+<Term k="wordpress">WordPress</Term>'s `wp_json_encode` writes a PHP array as JSON. A list numbered 0, 1, 2 in order becomes a JSON array. Anything else, named keys or a list with a gap, becomes a JSON object. Press Next to follow the Events list.
+
+<Flow title="How Event rows reach the browser as JSON">
+  <Stage label="Build" who="plugin">[`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site) builds a list with one `cic_event_row` per upcoming Event, keeps it for 10 minutes, and drops any that have ended since.</Stage>
+  <Stage label="Gather" who="theme">The <Term k="theme">theme</Term>'s [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) puts those rows under the key `events`, through [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists), which shows each [Series](/domain-words/#series) once and adds the [Expo](/domain-words/#expo).</Stage>
+  <Stage label="Write" who="wordpress">`wp_json_encode` writes it all as JSON, and the theme adds it to the page as `window.CI = …;`. The list becomes a JSON array, and each row a JSON object.</Stage>
+  <Stage label="Read" who="browser">`site.js` goes through `CI.events` with `map`: `x.t` is a row's title.</Stage>
+</Flow>
+
+JSON comes back too. A [Reviewer](/domain-words/#reviewer)'s [Availability](/domain-words/#availability) is kept in the <Term k="database">database</Term> as JSON text. [`cic_rev_offered`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_offered) reads it with PHP's `json_decode`, whose `true` asks for arrays rather than objects:
+
+<Code file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_offered" />
+
+## Check your understanding
+
+<Quiz question="A Published Event with no Review Event has two people signed up. What does cic_event_guard hand back?">
+  <Choice correct>2 people are signed up for this Event. Cancel it instead, so they are told.<span slot="why">Yes. 2 isn't 1, so the first piece is 2 joined to ' people are', and without booking the ending is ' signed up'.</span></Choice>
+  <Choice>2 people is signed up for this Event. Cancel it instead, so they are told.<span slot="why">"is" belongs only to the answer for exactly one person. Any other number gets "people are".</span></Choice>
+  <Choice>$people people are signed up for this Event. Cancel it instead, so they are told.<span slot="why">A fair worry, since the code names $people. But it sits outside the quotation marks, so PHP puts in its value, 2.</span></Choice>
+</Quiz>
+
+<Quiz question="array_filter keeps three Events at positions 0, 2 and 4, and nothing renumbers them. What does wp_json_encode write?">
+  <Choice>A JSON array of three objects<span slot="why">A common guess, since three rows are still there. But a JSON array needs positions 0, 1, 2 in order.</span></Choice>
+  <Choice correct>A JSON object with the keys "0", "2" and "4"<span slot="why">Yes. With gaps, the positions are written as named keys. A script that calls map on it would fail, which is why the plugin wraps array_filter in array_values.</span></Choice>
+  <Choice>Only the first Event<span slot="why">Nothing is lost: all three rows are written. Only the shape changes.</span></Choice>
+</Quiz>
+
+<Quiz question="$bases has pages for '' ('events') and 'workshops' only. What does cic_event_path give for a 'speakers' Event with the slug 'a'?">
+  <Choice correct>events/a<span slot="why">Yes. There is no 'speakers' key, so ?? moves on to $bases[''], 'events'. The tests check this case.</span></Choice>
+  <Choice>a<span slot="why">That happens only if '' were missing too: the last ?? gives empty text, and trim cuts the leading /.</span></Choice>
+  <Choice>PHP stops with an error<span slot="why">A missing key on its own gives null and a warning, and ?? catches even that: it moves on quietly.</span></Choice>
+</Quiz>
+
+## Next
+
+[Decisions and loops in PHP](/learn/03-php-basics/03-decisions-and-loops/) opens the `if` in `cic_event_guard`, and shows how PHP goes through an array one item at a time.

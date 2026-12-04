@@ -1,0 +1,249 @@
+---
+title: 39-pathway-pages.spec.js
+description: The end-to-end tests of Pathway and Industry pages. Staff turn a page on, it gets an address from its name, old addresses redirect, a page that is off is "not found" for everyone but staff, the page shows what staff wrote, students tick "I'm interested" on it, names link to it everywhere, and the sitemap lists it.
+source: tests/e2e/specs/39-pathway-pages.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+Every [Pathway](/domain-words/#pathway) and [Industry](/domain-words/#industry) can have a public page of its own, once staff switch it on: it then [has a page](/domain-words/#has-a-page). This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of those pages: the switch and the address on the edit screen, which addresses answer and for whom, what a page shows, the "I'm interested" tick on it, the links to it from other screens, and the <Term k="sitemap">sitemap</Term>. Its first comment says the same, and names step 3 of the Pathways and Career Interests design note.
+
+## Where it fits
+
+- The plugin's [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) does nearly all of it. [`cic_pp_has_page`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_has_page) is the one test of whether a page is shown. [`cic_pp_settle`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_settle) gives a page its address after a save, with [`cic_pp_slug`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_slug). [`cic_pp_requested`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_requested) works out which page an address is for, and [`cic_pp_view`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_view) gathers what the page shows.
+- The theme's [`pathway-page.php`](/codebase/careers-industry/inc/pathway-page/) draws the page, with [`ci_pathway_page_html`](/codebase/careers-industry/inc/pathway-page/#fn-ci_pathway_page_html). The "I'm interested" tick is filled in by [`pageTicks`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-pageTicks).
+- The fields on the edit screen and the Page column of the lists are in [`collections.php`](/codebase/careers-industry-core/inc/collections/).
+- The tests set things up through the test site's helper routes `pp-state`, `pp-set`, `pp-link`, `pp-orgs` and `pp-reset` ([Pathway and Industry pages](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#pathway-and-industry-pages)), `ci-person`, `ci-live` and `ci-reset` ([Career Interests and account states](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#career-interests-and-account-states)), `snap-fake` ([Page snapshots](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#page-snapshots)) and `dir-terms` ([the accounts routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)).
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) and [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists it last in shard 2, so it runs on a different test site from [spec 38](/codebase/checking-and-shipping/tests/e2e/specs/38-career-interestsspec/), the Career Interests tests.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) explains the pages themselves, and [spec 38](/codebase/checking-and-shipping/tests/e2e/specs/38-career-interestsspec/) the ticks.
+
+The file starts with `test.describe.configure({ mode: 'serial' })`: its tests depend on each other. Brand & identity is switched on in the first test and used to the end, and several addresses set early are checked later.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the three helpers, and keeps `R`, the start of the test site's helper routes (`/wp-json/ci-e2e/v1/`). It sets up four small <Term k="function">functions</Term>: [`state`](#fn-state), [`row`](#fn-row), [`set`](#fn-set) and [`firstIndustry`](#fn-firstIndustry). Further down it sets up [`part`](#fn-part) and [`ticked`](#fn-ticked), and two tests have small functions of their own.
+
+- **Before all the tests**, `pp-reset` turns every page off and clears each one's page fields and old addresses, deletes the Pathways, Industries and organizations the tests made, publishes any left in draft or the Trash, and clears the Role Titles' Industries and levels.
+- **After all the tests**, `pp-reset` runs again, and `ci-reset` leaves the test students with nothing ticked or shared.
+
+## The tests
+
+### The switch, the address and the fields
+
+1. **The edit screens have the page fields, and turning the switch on gives the page an address from the name.** Brand & identity starts with no page, no address and no link. Its edit screen has the labels "Show its page", "Page address", "Summary", "What the work is" and "Skills". Saved with a summary and the switch off, it still has no address. Saved with the switch on, its address is `brand-identity`, its link is `/pathways/brand-identity/`, the Page address field shows the address, and the summary is kept. An Industry's edit screen has "Show its page", "Page address", "One-line description" and "Longer description". This test saves through the real edit screen, so the plugin's `save_post` handler runs [`cic_pp_settle`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_settle).
+2. **An Industry's address is under `/industries/`, and renaming changes no address.** The first Industry's page, switched on, is at `/pathways/industries/<slug>/`. Renamed with " and more", its name changes and its address doesn't. The test then gives it its name back.
+3. **Addresses never collide, a Pathway is never "industries", and an old address is remembered.** The inner helper [`set`](#fn-set) gives Type & lettering these addresses in turn:
+   - "Brand Identity" becomes `brand-identity-2`, because Brand & identity has `brand-identity`.
+   - "industries" becomes `industries-2`, because a Pathway's address may not be `industries`: that is where Industries live. `brand-identity-2` is now an old address.
+   - An empty address is made from the name again: `type-lettering`, with both earlier ones remembered.
+
+   Editorial & publishing, switched off, is given " Éditorial  Café! ": it gets the address `editorial-cafe`, with accents, capitals and symbols cleaned, but has no link. An Industry may have the address `brand-identity` too, since its address is under `/industries/`.
+4. **Has a page needs the switch and a published entry; what a picker is given carries the address.** The inner function [`pick`](#fn-pick) reads Brand & identity's link from the Pathways page's data. Put in draft through WordPress's <Term k="rest-api">REST API</Term>, it has no link and isn't in the data at all. Published again, the link is back. With the switch off, the link is empty but the address is kept; switched on, the link is back.
+5. **The lists say which have a page.** In the staff list of Pathways, Brand & identity's Page column has "On", linking to its page. Advertising & marketing's says "—".
+
+### Serving the addresses
+
+1. **A page that is on is served to everyone at its address, with its name as the title.** Signed out, Brand & identity's address answers 200. Its heading and the start of the window's title are its name, its canonical link, the address search engines are told is the page's real one, is its own address, and its second breadcrumb links to `/pathways/`. There is no staff preview bar and none of the Pathways page's own sections, and no script error. Without the last slash the address still shows the page.
+2. **A page that is off is "not found" for visitors, students, faculty and partners; staff get a preview.** Editorial & publishing, off, gets the address `editorial`. An address that never existed answers 404, and the test keeps its heading. For a visitor, `student`, `faculty2` and `employer2`, `/pathways/editorial/` answers 404 with that same heading and no "Editorial". For `admin` and `editor` it answers 200 with the name and a bar saying "Only staff can see this page.", with a link to its edit screen.
+3. **Turning a page off, drafting or trashing its Pathway takes the address away at once.** A new Pathway "Passing page", switched on, answers 200. Off, 404; on, 200; in draft, 404; in the Trash, 404, even for `admin`, because a trashed entry has nothing to preview.
+4. **An old address redirects for good to the new one; a current address beats another's old one.** Type & lettering's two old addresses each answer 301 with its address in `Location`. Motion, film & media then takes `industries-2` as its own: that address shows Motion, film & media, and Type & lettering no longer lists it as an old address. [`cic_pp_resolve`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_resolve) lets an address in use win.
+5. **An Industry is served under `/industries/`, and `/industries/` alone goes to that part of the Pathways page.** The Industry with a page has the address `brand-identity`. At its address it shows its name, an "Industries" breadcrumb, and its name at the start of the title. `/pathways/brand-identity/` is still the Pathway. An unknown Industry address answers 404, and `/pathways/industries/` lands on `/pathways/#pw-industries`, with that part in view.
+6. **A real page at the same address wins.** Staff make a WordPress page "A real page here" with the address `brand-identity` under the Pathways page. `/pathways/brand-identity/` shows "The real page.". Once that page is deleted, the Pathway is back. The plugin's `request` filter in [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) does this.
+
+### What the pages show
+
+The tests here find a part of the page by its heading with [`part`](#fn-part).
+
+1. **A Pathway page shows what staff wrote, its Role Titles with levels, and the Industries they work in.** `pp-link` links the [Role Title](/domain-words/#role-title) Brand designer to two Industries, one with a page and one without, with the level "Entry", and Brand strategist to the one with a page. Brand & identity gets a summary, a "What the work is" text and a list of skills, all with some <Term k="html">HTML</Term> typed in. Signed out:
+   - The summary is the lead paragraph and the page's <Term k="meta-description">meta description</Term>.
+   - "What the work is" has two paragraphs: a single line break became a space, two blank lines a paragraph break, and `<clear>` was taken out when the text was saved.
+   - "Skills" lists "Typography", "Systems thinking" and "A bold one", trimmed, with empty lines left out and no `<b>` in the page.
+   - "Role titles" has seven, Brand designer marked "Entry" and Brand strategist with no level, under no major heading, because Brand & identity is in one major.
+   - "Industries" lists the two in the Pathways page's order; only the one with a page is a link.
+   - An "All Pathways" link goes to `/pathways/`, nothing mentions jobs or hiring, and there is no script error.
+2. **A Pathway with nothing written and no links shows only its name and Role Titles; one in both majors groups them.** Production & print, switched on, has one part, "Role titles", no lead paragraph and no image, and a meta description that isn't empty: the site's own. Leadership & independent work's Role Titles are grouped under "Industrial Design" and "Graphic Design".
+3. **An Industry page shows the Pathways into it and only Listed, published organizations in it.** The Industry gets a one-line description and two paragraphs. `pp-orgs` makes five [Partner Organizations](/domain-words/#partner-organization): two in the Industry that are [Listed](/domain-words/#listed) and published, and three that each miss one of those: one not Listed, one in draft, and one in another Industry. The page shows the description as the lead and the meta description, "About this industry" in two paragraphs, "Pathways into it" with Brand & identity linking to its page, and "Who works in it" with the two shown organizations, the first linking to `/employers/`. The other three appear nowhere in the page's main part. Once the organizations are deleted, "Who works in it" goes and "Pathways into it" stays.
+4. **The pages meet WCAG 2 AA in both themes and fit a phone.** WCAG, the Web Content Accessibility Guidelines, is the published list of rules that keep a page usable for people with a <Term k="screen-reader">screen reader</Term>, a keyboard or weak sight. In the light theme and then the dark one, set in <Term k="local-storage">local storage</Term>, Brand & identity's page and the Industry's page are checked with the axe-core <Term k="library">library</Term>'s A and AA rules, and must have no problem. At 375 pixels wide, a phone's width, neither page is wider than the window.
+
+### "I'm interested" on the page
+
+The tests here read a student's ticks with [`ticked`](#fn-ticked).
+
+1. **A student ticks "I'm interested" on a Pathway page and on an Industry page; it is the same list as everywhere.** After `ci-reset`, `student` opens Brand & identity's page. The box is unticked; ticking it saves Brand & identity. Ticking the box on the Industry's page saves the Industry. The Pathways page then says "1 Pathway and 1 Industry ticked.", and back on the Pathway's page the box is ticked. Unticking it removes the Pathway and leaves the Industry: each tick sends one change, not the whole list. The tick's area says nothing about who sees it, and there is no script error.
+2. **A tick that fails to save is put back.** The save is answered with a 500 and "Try again." by the test itself. Clicking the box leaves it unticked, and a toast, a short message at the edge of the page, says "That didn’t save." with the message "Try again.". The comment says why it clicks instead of using `check()`, as in spec 38.
+3. **Signed out, the page offers the sign-in only once accounts are live; nobody else sees a tick.** With accounts in preview, the test site's own state, the tick's empty place is removed. After `ci-live?on=1`, the page has "Sign in to save your interests", linking back to the page; `ci-live?on=0` then puts preview back. For `faculty2`, `employer2`, `alum2` and `admin`, the page has no box, no tick place and no sign-in link.
+
+### Names link to pages
+
+1. **On the Pathways page a name is a link when it has a page, for visitors and for students.** Signed out, Brand & identity's name links to its page; Advertising & marketing's is plain. The Industry's name links to its page, and the search still finds it. As `student`, the name is still a link, and the box beside it still ticks and saves. Advertising & marketing has no page, so its name is part of the box's label: clicking the name toggles the box. The Industry with a page keeps its box. The names and boxes are drawn by [`pickName`](/codebase/careers-industry/assets/js/sections/pathways/#fn-pickName) and [`pickBox`](/codebase/careers-industry/assets/js/sections/pathways/#fn-pickBox).
+2. **My interests and the directory link names that have a page.** `student` ticks Brand & identity and Advertising & marketing and shares them. In My interests, the Brand & identity chip links to its page and the other doesn't. As `faculty2`, Ada Student's directory card and opened profile link Brand & identity to its page, and show Advertising & marketing as plain text.
+3. **Turning the page off takes the links away everywhere.** With Brand & identity switched off, its name on the Pathways page, its chip in My interests, and its entry under "Pathways into it" on the Industry's page are all plain text. The test switches it on again. It doesn't look at the directory card, which the test before checked with the page on.
+
+### The sitemap, and staff's links
+
+1. **The sitemap lists the pages that are on, and only those.** With Production & print switched on, more than two pages are on. The sitemap index (`/wp-sitemap.xml`) names `wp-sitemap-pathways-1.xml`, and that file lists exactly the links of the pages that are on, each with a date it last changed. Switched off, Production & print leaves the file and Brand & identity stays. The list comes from a sitemap provider `pathway-pages.php` adds at `init`.
+2. **Staff have a link to the page, or to its preview, on the edit screen and in the list.** Brand & identity's edit screen shows its address as a link. Production & print, off but with an address, has "Preview the page", which opens the preview with the staff bar. Illustration & information, which never had a page, has neither. In the list, the row actions are "View page", "Preview page", and nothing for the third. These come from [`cic_pp_staff_link`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_staff_link).
+
+### From the final review
+
+1. **The "not found" for a page that is off gives nothing away.** The inner function [`shape`](#fn-shape) describes an answer. Signed out, Production & print's address (off) and an address nobody has give the same shape: status, title, scripts, canonical and similar links in the head, and the `Cache-Control` <Term k="header">header</Term>. Given a new address while off, its old address answers 404, not a <Term k="redirect">redirect</Term>: an old address redirects only while the page is on. The test then puts the address back.
+2. **Only people who can edit that entry get the preview: a Contributor doesn't.** `contributor` gets 404 and no bar; `editor` gets 200 and the bar. The preview is for anyone who has WordPress's `edit_post` <Term k="capability">capability</Term> for that entry.
+3. **The address variables mean nothing anywhere but under the Pathways page.** `ci_pw` and `ci_ind` are the <Term k="query-variable">query variables</Term> the plugin's <Term k="rewrite-rule">rewrite rules</Term> set. Tacked onto `/jobs/` in four ways, including as lists, each answer is the Jobs page with status 200 and no Pathway page. The same holds on the home page and on `/pathways/?ci_pw=brand-identity`, which is the Pathways page itself. Only `/pathways/brand-identity/` shows the Pathway. No script error.
+4. **Turning a page on or off marks the Pathways page's saved snapshot out of date; other edits don't.** The Pathways page keeps a snapshot, a saved copy of its drawn HTML, links and all ([`snapshot.php`](/codebase/careers-industry/inc/snapshot/)). `snap-fake` gives it a fresh made-up one. A new summary leaves it fresh; switching the page off, on, or putting it in draft each makes it stale. In a `finally` block, which runs even if a check fails, Brand & identity is published and on again and the real snapshot is put back. [`cic_pp_links_changed`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_links_changed) decides.
+5. **When the Pathways page moves, the pages move with it and every link follows at once.** Staff open `/pathways/`, so the site's data is kept in a <Term k="cache">cache</Term> with the old addresses, then change the Pathways page's address to `career-paths`. Brand & identity's link is now `/career-paths/brand-identity/`. Signed out, `/career-paths/` links to it, and the page answers there. In a `finally` block, the address goes back to `pathways` and the page is checked there. The plugin's `init` handler sees the new path, saves new rewrite rules and forgets the cached data.
+
+## Functions
+
+<Function file="tests/e2e/specs/39-pathway-pages.spec.js" name="state" hash="5bfab73c44">
+<Summary>Asks the test site for every Pathway and Industry, with its page switch, address, old addresses and link.</Summary>
+
+**When it runs.** Through [`row`](#fn-row) and [`firstIndustry`](#fn-firstIndustry), and directly in tests that look for the Industry with a page, or every page that is on.
+
+**What goes in / what comes out.** `request`. It hands back a list, Pathways first, then Industries, each `{ id, kind, name, status, page, slug, old, url }`. `kind` is `pathways` or `industries`; `slug` is the settled address; `url` is the link, empty when it has no page.
+
+<Walkthrough file="tests/e2e/specs/39-pathway-pages.spec.js" name="state">
+  <Step lines="1">An arrow <Term k="async-function">async function</Term> that sends `GET /wp-json/ci-e2e/v1/pp-state` and hands back the answer read as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** `url` comes from the plugin's own [`cic_pp_url`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_url), so the tests compare the page's links with what the plugin says, not with an address they work out themselves. The list includes drafts and the Trash.
+
+**Related.** The route is described under [Pathway and Industry pages](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#pathway-and-industry-pages).
+</Function>
+
+<Function file="tests/e2e/specs/39-pathway-pages.spec.js" name="row" hash="f7fce10889">
+<Summary>Finds one Pathway or Industry by its kind and name in the test site's list.</Summary>
+
+**When it runs.** In most tests, to read a page's address and link as they are now.
+
+**What goes in / what comes out.** `request`, `kind` (`pathways` or `industries`) and `name`. It hands back that entry, or `undefined` when there is none.
+
+<Walkthrough file="tests/e2e/specs/39-pathway-pages.spec.js" name="row">
+  <Step lines="1">Reads the whole list with [`state`](#fn-state) and hands back the first entry with that kind and name.</Step>
+</Walkthrough>
+
+**If you changed this.** It asks the site afresh each time, so a test that reads it after a change sees the change. A name that isn't there gives `undefined`, and the test then fails on a missing field.
+
+**Related.** Calls [`state`](#fn-state).
+</Function>
+
+<Function file="tests/e2e/specs/39-pathway-pages.spec.js" name="set" hash="60a5a8bb07">
+<Summary>Saves one Pathway or Industry through the test site, the way its edit screen saves it, and hands back its entry as it now is.</Summary>
+
+**When it runs.** In most tests, to switch a page on or off, give it an address or text, rename it, or change its status.
+
+**What goes in / what comes out.** `request` and `data`: `{ kind, name, fields?, title?, status? }`. `fields` are the edit screen's fields by name (`page`, `slug`, `summary`, `work`, `skills`, `blurb`, `about`); `title` renames it; `status` is `draft`, `publish` or `trash`. A name that doesn't exist yet is made, published, in Graphic Design. It hands back the entry, like one from [`state`](#fn-state).
+
+<Walkthrough file="tests/e2e/specs/39-pathway-pages.spec.js" name="set">
+  <Step lines="1">The name and its two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Sends `data` as JSON in `POST /wp-json/ci-e2e/v1/pp-set`.</Step>
+  <Step lines="3">The route must answer with success, or the test stops with the route's text.</Step>
+  <Step lines="4">Hands back the answer.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The route cleans each field with the plugin's own [`cic_clean_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_clean_field) and then runs [`cic_pp_settle`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_settle) and [`cic_pp_links_changed`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_links_changed), as a save on the edit screen does. It doesn't go through the edit screen: only the first test saves there. The Pathways and Industries it makes are marked, and `pp-reset` deletes them.
+
+**Related.** The route is described under [Pathway and Industry pages](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#pathway-and-industry-pages).
+</Function>
+
+<Function file="tests/e2e/specs/39-pathway-pages.spec.js" name="firstIndustry" hash="0665569260">
+<Summary>Finds the first Industry in the test site's list.</Summary>
+
+**When it runs.** In the first three tests, to pick an Industry to work on.
+
+**What goes in / what comes out.** `request`. It hands back the first entry whose kind is `industries`.
+
+<Walkthrough file="tests/e2e/specs/39-pathway-pages.spec.js" name="firstIndustry">
+  <Step lines="1">Reads the list with [`state`](#fn-state) and hands back the first Industry.</Step>
+</Walkthrough>
+
+**If you changed this.** `pp-state` sorts by the Order field staff set, then by name, so it is the same Industry each run. The second and third tests switch its page on and give it the address `brand-identity`; later tests find it again as the Industry with a page.
+
+**Related.** Calls [`state`](#fn-state).
+</Function>
+
+<Function file="tests/e2e/specs/39-pathway-pages.spec.js" name="pick" hash="b6252c4327">
+<Summary>Opens the Pathways page and reads Brand & identity's link from the data the page was given.</Summary>
+
+**When it runs.** Five times in "has a page needs the switch and a published entry…".
+
+**What goes in / what comes out.** Nothing; it uses the test's `page` and `p`, Brand & identity's entry. It hands back the link, an empty string when it has no page, or `'gone'` when the Pathway isn't in the data at all.
+
+<Walkthrough file="tests/e2e/specs/39-pathway-pages.spec.js" name="pick">
+  <Step lines="1">The name. It takes no arguments.</Step>
+  <Step lines="2">Opens `/pathways/`.</Step>
+  <Step lines="3">Inside the page, finds the Pathway by ID in `window.CI.site.pathwayPick.pathways` and hands back its `url`, or `'gone'`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The page's data is cached on the server. Each check after a change also proves the cached copy was forgotten: `pp-set` calls `cic_bust_site_data`, and so does the plugin's own save.
+
+**Related.** The data comes from [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options), by way of [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data).
+</Function>
+
+<Function file="tests/e2e/specs/39-pathway-pages.spec.js" name="part" hash="43e32c8145">
+<Summary>Finds one part of a Pathway's or Industry's page by its heading.</Summary>
+
+**When it runs.** In the tests of what a page shows, and in "turning the page off takes the links away everywhere".
+
+**What goes in / what comes out.** A `page` and `h`, a heading like "Skills". It hands back Playwright's way to find the `section.pp-part` in `main` with that level-2 heading.
+
+<Walkthrough file="tests/e2e/specs/39-pathway-pages.spec.js" name="part">
+  <Step lines="1">Looks for a `section.pp-part` inside `main` that has a level-2 heading named `h`.</Step>
+</Walkthrough>
+
+**If you changed this.** The name isn't matched exactly, so "Industries" would also find a heading with "Industries" inside a longer one. The page's headings are different enough. A part with nothing in it isn't drawn at all, so `toHaveCount(0)` on a part checks that it was left out.
+
+**Related.** The parts are drawn by [`ci_pathway_page_html`](/codebase/careers-industry/inc/pathway-page/#fn-ci_pathway_page_html).
+</Function>
+
+<Function file="tests/e2e/specs/39-pathway-pages.spec.js" name="ticked" hash="47f2a3a3ed">
+<Summary>Reads the names of the Pathways and Industries `student` has ticked, as the site shows them.</Summary>
+
+**When it runs.** In the first "I'm interested" test and in "on the Pathways page a name is a link…", mostly inside `expect.poll`.
+
+**What goes in / what comes out.** `request`. It hands back `{ pathways: [names], industries: [names] }`.
+
+<Walkthrough file="tests/e2e/specs/39-pathway-pages.spec.js" name="ticked">
+  <Step lines="1">Sends `GET /wp-json/ci-e2e/v1/ci-person?who=student` and hands back the answer's `shown`.</Step>
+</Walkthrough>
+
+**If you changed this.** It always reads `student`. `shown` leaves out a Pathway or Industry that isn't published.
+
+**Related.** It reads the same route as spec 38's [`person`](/codebase/checking-and-shipping/tests/e2e/specs/38-career-interestsspec/#fn-person). `shown` comes from [`cic_ci_names`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_names).
+</Function>
+
+<Function file="tests/e2e/specs/39-pathway-pages.spec.js" name="shape" hash="346085c3bd">
+<Summary>Opens an address and describes the answer in the ways a visitor could compare two "not found" pages.</Summary>
+
+**When it runs.** Twice in "the "not found" for a page that is off gives nothing away", once for each address.
+
+**What goes in / what comes out.** A `path`. It hands back `{ status, title, scripts, head, cache }`: the status code, the window's title, the sorted script addresses with any `?…` removed, the sorted canonical, shortlink, description and robots tags of the head, and the `Cache-Control` header.
+
+<Walkthrough file="tests/e2e/specs/39-pathway-pages.spec.js" name="shape">
+  <Step lines="1">The name and its argument.</Step>
+  <Step lines="2">Opens the address and keeps the answer.</Step>
+  <Step lines="3">Starts the description.</Step>
+  <Step lines="4">The <Term k="status-code">status code</Term>.</Step>
+  <Step lines="5">The window's title.</Step>
+  <Step lines="6">Inside the page, every script's address, without its version, sorted.</Step>
+  <Step lines="7">Inside the page, the HTML of each of those head tags, sorted.</Step>
+  <Step lines="8">The `Cache-Control` header, or an empty string.</Step>
+  <Step lines="9">The end of the description.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** If any of these differed, someone could tell a hidden page from a missing one, and so learn that a Pathway's page is being prepared. Both addresses go through the same "not found" step in the plugin's `template_redirect` handler, which also tells caches not to keep the answer. The page's body isn't compared, only these parts.
+
+**Related.** The answer is decided by [`cic_pp_requested`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_requested).
+</Function>

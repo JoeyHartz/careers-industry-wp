@@ -1,0 +1,161 @@
+---
+title: site-data.php
+description: Everything the theme's pages need from the plugin's collections and settings, gathered in one place, shaped for the browser, and kept as a saved copy for 12 hours.
+source: careers-industry-core/inc/site-data.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+The public pages show things staff keep in the <Term k="plugin">plugin</Term>: the two majors, the [Pathways](/domain-words/#pathway) with their [Role Titles](/domain-words/#role-title), the [Industries](/domain-words/#industry), the [Listed](/domain-words/#listed) [Partner Organizations](/domain-words/#partner-organization), the [Public Alumni Profiles](/domain-words/#public-alumni-profile), the student portfolios, and the contact form's topics. This <Term k="file">file</Term> gathers all of that into one <Term k="array">array</Term>, the site data, in the shape the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term> reads.
+
+Gathering it means many <Term k="query">queries</Term>, and it is needed on most page visits. So the file keeps the result as a saved copy, a <Term k="transient">transient</Term> called `cic_site_data`, for 12 hours. Whenever something it holds changes, other files throw the copy away with [`cic_bust_site_data`](#fn-cic_bust_site_data), and the next visit builds it again.
+
+## Where it fits
+
+Choose Next to follow one visit to the home page.
+
+<Flow title="How a page gets the site data">
+  <Stage label="Ask" who="browser">A visitor's <Term k="browser">browser</Term> asks for the home page.</Stage>
+  <Stage label="Gather" who="theme">While it builds the page, the theme's `ci_front_data` in [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) gathers what the page's JavaScript needs, and calls [`cic_site_data`](#fn-cic_site_data).</Stage>
+  <Stage label="Copy?" who="plugin">[`cic_site_data`](#fn-cic_site_data) looks for the saved copy. If there is one, made by this version of the plugin, it hands it back.</Stage>
+  <Stage label="Build" who="database">If not, it reads the majors, Pathways, Role Titles, Industries, portfolios, Partner Organizations and alumni from the <Term k="database">database</Term>, shapes them, and saves the result for 12 hours.</Stage>
+  <Stage label="Trim" who="theme">The theme keeps only the parts this page's sections read, and puts them in the page as `window.CI.site`.</Stage>
+  <Stage label="Show" who="browser">The page's JavaScript draws the sections from `CI.site`, like the strip of names on the home page.</Stage>
+</Flow>
+
+- The theme's `careers-industry/inc/setup.php` (in `ci_front_data`) and [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) (for the block editor, which gets all of it) call [`cic_site_data`](#fn-cic_site_data).
+- It calls other files for the parts: `cic_pathway_name` and `cic_pathway_groups` in [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists) in `accounts/org-public.php`, [`cic_alumni_public`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_alumni_public) in `accounts/alumni.php`, [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options) in `accounts/career-interests.php`, and `cic_site_opts`, `cic_interests` and `cic_interest_map` in [`contact.php`](/codebase/careers-industry-core/inc/contact/).
+- [`cic_bust_site_data`](#fn-cic_bust_site_data) is called from many files: whenever a collection entry, a major, a Partner Organization, an alum's profile or the contact settings change.
+- [`cic_q`](#fn-cic_q) and [`cic_majors_of`](#fn-cic_majors_of) are small helpers that other files use too.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains how <Term k="wordpress">WordPress</Term> keeps content as <Term k="post">posts</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [Where data lives: posts, meta, options and tables](/learn/04-wordpress/02-where-data-lives/), in Part 4, covers <Term k="post-type">post types</Term> and <Term k="post-meta">post meta</Term> in more depth.
+
+Each collection is a post type: `ci_pathway` (Pathways), `ci_role` (Role Titles), `ci_industry` (Industries) and `ci_portfolio` (student portfolios). The two majors are terms of the list `ci_major`, with the slugs `gd` (Graphic Design) and `id` (Industrial Design), which the plugin keeps in the <Term k="constant">constant</Term> `CIC_MAJORS`.
+
+## What runs when the file loads
+
+Only the usual first lines: the file stops if WordPress didn't load it. Everything else is a function, run when other code calls it.
+
+## Functions
+
+<Function file="careers-industry-core/inc/site-data.php" name="cic_bust_site_data" hash="97924acceb">
+<Summary>Throws away the saved copy of the site data, so the next page visit builds it again from what is saved now.</Summary>
+
+**When it runs.** Whenever something the site data holds changes. WordPress runs it after a major is edited (the hook `edited_ci_major`, added in `collections.php`). Other code calls it after a collection entry is saved or deleted (`collections.php`), when Pathways are converted (`pathways.php`) or a Pathway or Industry page changes (`pathway-pages.php`), when the contact settings are saved (`contact.php`), when a Partner Organization's details, logo or listing change (`accounts/org-public.php`, `accounts/orgs.php`, `accounts/org-move.php`), when an alum's public profile or photo changes (`accounts/alumni.php`, `accounts/convert.php`), when an Expo or a [Table Registration](/domain-words/#table-registration) changes (`expo/expos.php`, `expo/registrations.php`), when personal data is erased (`privacy.php`), and after the sample content is made (`seed.php`).
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/site-data.php" name="cic_bust_site_data">
+  <Step lines="1">The function's name. It takes nothing.</Step>
+  <Step lines="2">WordPress's `delete_transient` removes the saved copy `cic_site_data`. Removing it also runs the hook `delete_transient_cic_site_data`, which `expo/expos.php` uses to throw away the Expo's own saved copy, `cic_expo_front`, at the same moment.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** If it stopped working, the public pages would go on showing old Pathways, organizations and portfolios for up to 12 hours after staff change them. The end-to-end tests call it through a test-only address to start from a fresh copy.
+
+**Related.** Called by many functions, among them [`cic_org_save_public_fields`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_save_public_fields), [`cic_photo_store`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_photo_store), [`cic_org_list_decide`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_decide) and [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
+</Function>
+
+<Function file="careers-industry-core/inc/site-data.php" name="cic_thumb" hash="c56b91fb61">
+<Summary>Gives the address of a post's featured image at a chosen size, or an empty string when it has none.</Summary>
+
+**When it runs.** While [`cic_site_data`](#fn-cic_site_data) builds the site data, once for each student portfolio, to get its cover picture.
+
+**What goes in / what comes out.** `$id`, the post's ID. `$size`, the name of an image size WordPress keeps, `medium_large` unless the caller says otherwise. It hands back the image's address as a <Term k="string">string</Term>, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/site-data.php" name="cic_thumb">
+  <Step lines="1">The name and the two things it is given. `$size` has a default.</Step>
+  <Step lines="2">WordPress's `get_the_post_thumbnail_url` gives the featured image's address at that size, or `false` when there is none.</Step>
+  <Step lines="3-4">`?:` hands back the address if there is one, and `''` otherwise, so the theme always gets a string.</Step>
+</Walkthrough>
+
+**If you changed this.** The portfolio covers on the Portfolio page would change, after the saved copy of the site data is rebuilt.
+
+**Related.** Called by [`cic_site_data`](#fn-cic_site_data).
+</Function>
+
+<Function file="careers-industry-core/inc/site-data.php" name="cic_majors_of" hash="a208cf0bc4">
+<Summary>Says which of the two majors a collection entry belongs to, as their slugs: `[ 'gd' ]`, `[ 'id' ]`, both, or none.</Summary>
+
+**When it runs.** While [`cic_site_data`](#fn-cic_site_data) builds the site data, for each Industry, Pathway and portfolio. Other code asks it too: the collection editor in `collections.php` (`cic_pick_options` and `cic_clean_field`), the Pathway and Industry pages in `pathway-pages.php` (`cic_pp_view`), the conversion in `pathways.php`, the sample content in `seed.php`, the Partner Organization move in [`accounts/org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_legacy_entries), and [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options).
+
+**What goes in / what comes out.** `$id`, the post's ID. It hands back an array of major slugs.
+
+<Walkthrough file="careers-industry-core/inc/site-data.php" name="cic_majors_of">
+  <Step lines="1">The name and the ID it is given.</Step>
+  <Step lines="2">WordPress's `get_the_terms` gives the entry's terms in the list `ci_major`. The comment notes that this asks the database nothing when [`cic_q`](#fn-cic_q) found the entry: that search loaded every entry's terms at once, and WordPress keeps them in its <Term k="cache">cache</Term>.</Step>
+  <Step lines="3">With no terms, or an error, it hands back `[]`. Otherwise `wp_list_pluck` takes each term's slug, and `array_intersect` keeps only the slugs that are keys of `CIC_MAJORS`, so a stray term can't creep in. `array_values` numbers the result from 0 again.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Which major's page lists each Pathway, Industry and portfolio would change, and so would the editor's choices for an entry. Change it and the site data must be rebuilt before the public pages follow.
+
+**Related.** Called by [`cic_site_data`](#fn-cic_site_data), [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options), [`cic_org_legacy_entries`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_legacy_entries) and the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/site-data.php" name="cic_q" hash="bf347639bf">
+<Summary>Gets every published entry of one collection, in the order staff set and then by title, with their featured images loaded at once.</Summary>
+
+**When it runs.** While [`cic_site_data`](#fn-cic_site_data) builds the site data, once for each of Industries, Pathways, Role Titles and portfolios. The Pathway and Industry pages (`cic_pp_view` in `pathway-pages.php`) and [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options) use it too.
+
+**What goes in / what comes out.** `$pt`, the post type, like `'ci_pathway'`. It hands back an array of WordPress post objects.
+
+<Walkthrough file="careers-industry-core/inc/site-data.php" name="cic_q">
+  <Step lines="1">The name and the post type it is given.</Step>
+  <Step lines="2-13">WordPress's `get_posts` finds every published entry of that type: `numberposts => -1` means no limit. `no_found_rows` tells WordPress not to count the total, which it would only need for pages of results. They come sorted by `menu_order`, the order number staff can set, then by title.</Step>
+  <Step lines="14-17">If any were found and the type has featured images, it puts the posts in an empty `WP_Query` and calls `update_post_thumbnail_cache`. That loads every entry's image in one query, as the comment says, instead of one query per entry later.</Step>
+  <Step lines="18-19">Hands back the posts.</Step>
+</Walkthrough>
+
+**If you changed this.** The order of Pathways, Role Titles, Industries and portfolios on the public pages would change, after the saved copy is rebuilt. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads `site-data.php` to check that the lists of Partner Organizations come from [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists), not from `cic_q` on the old post types `ci_employer` and `ci_community`.
+
+**Related.** Called by [`cic_site_data`](#fn-cic_site_data), [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options) and `cic_pp_view` in `pathway-pages.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/site-data.php" name="cic_site_data" hash="99c536200f">
+<Summary>Hands the theme everything it shows from the plugin's collections and settings, from the saved copy when there is a good one, and builds and saves it again when there isn't.</Summary>
+
+**When it runs.** On page visits. The theme's `ci_front_data` in `careers-industry/inc/setup.php` calls it while it builds each public page, and `careers-industry/inc/sections.php` calls it for the block editor. Most visits get the saved copy, and only the first after it is thrown away builds it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array with these parts:
+
+| Part | What it holds |
+|---|---|
+| `majors` | For each major's slug: its name, its short name (`GD`, `ID`), its degree (the term meta `ci_degree`, or `BFA`), and its summary lines |
+| `pathways` | For each major: its name, degree, summary, its Pathways with their Role Titles, its Industries' names, and its slug |
+| `employers`, `community`, `strip` | The Listed Partner Organizations, split into employers and community, and the names [In the Strip](/domain-words/#in-the-strip) |
+| `alumni` | The Public Alumni Profiles |
+| `portfolios` | Each published student portfolio: name, major, year, address, format, focus and cover picture |
+| `pathwayPick` | Each Pathway's and Industry's ID, for ticking [Career Interests](/domain-words/#career-interests) |
+| `interests`, `hints` | The contact form's topics, and the hint shown for each |
+| `followup`, `email` | Two contact settings: the follow-up text and the public email address |
+
+<Walkthrough file="careers-industry-core/inc/site-data.php" name="cic_site_data">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-5">It reads the saved copy. The copy is used only if it is an array, it was made by this version of the plugin (`v` equals `CIC_VERSION`), and its `data` is an array. An update can change the data's shape, and nothing else throws the copy away then, so a copy from another version counts as none.</Step>
+  <Step lines="6-17">Majors. For each major in `CIC_MAJORS`, it looks up its term. The degree is the term's meta `ci_degree`, or `BFA` when it is empty or there is no term. The summary is the term's description cut at each `·`, with spaces trimmed and empty pieces dropped.</Step>
+  <Step lines="18-24">Industries. It gets them with [`cic_q`](#fn-cic_q), and notes each one's majors with [`cic_majors_of`](#fn-cic_majors_of).</Step>
+  <Step lines="25-33">Pathways. For each: its ID, its plain name from `cic_pathway_name` in `pathways.php`, its majors, and its order number.</Step>
+  <Step lines="34-44">Role Titles. For each: its title, and for each major the ID of the Pathway it sits in, from the post meta `ci_pathway_gd` or `ci_pathway_id`. A Role Title not in a Pathway for that major gives 0.</Step>
+  <Step lines="45-54">For each major, one entry of `pathways`: the Industries that belong to it, then the major's name, degree and summary, its Pathways with their Role Titles from `cic_pathway_groups` in `pathways.php`, the Industries' names and the slug. The entry is a plain list in a fixed order, the shape the theme's Pathways section reads.</Step>
+  <Step lines="55-57">Partner Organizations, from [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists): the Listed ones, split, and the strip.</Step>
+  <Step lines="58-72">Portfolios. For each published one, from its post meta: the student's name (the title), the first of its majors, the year (`ci_grad_year`), the address (`ci_url`), the format (`ci_format`, then `·` and `ci_length` when there is one), the focus (`ci_focus`) and the cover from [`cic_thumb`](#fn-cic_thumb).</Step>
+  <Step lines="73-88">The contact settings from `cic_site_opts` in `contact.php`, then the whole array. `alumni` and `pathwayPick` come from the accounts files when they are loaded. `interests` and `hints` come from the contact form's settings.</Step>
+  <Step lines="89-100">It saves the result for 12 hours, stamped with the plugin's version, but only when the <Term k="option">option</Term> `cic_pathways_v` is `'1'`. That option says the one-time change of old labels into Pathway records is finished. While another request is still doing that change, this one may have read the Pathways half done, so it shows what it read and saves nothing.</Step>
+  <Step lines="101-102">Hands back the data.</Step>
+</Walkthrough>
+
+**If you changed this.** The public pages would show your change once the saved copy is rebuilt: after up to 12 hours, after anything calls [`cic_bust_site_data`](#fn-cic_bust_site_data), or after an update of the plugin, because of the version stamp. A new part must also be named in the theme's list of what each section reads (`CI_SECTION_SITE` in `careers-industry/inc/sections.php`), or `ci_front_data` won't put it in the page. `dev/checks.php` checks several things here by reading the file: that the lists of organizations come from `cic_org_public_lists`, that Pathways get plain names, that their groups come from `cic_pathway_groups`, and that nothing is saved while the labels are still being converted. The end-to-end test [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) puts an old saved copy in place, one from before version 1.47.0, and checks the home, Pathways and Employers pages still draw.
+
+**Related.** Uses [`cic_q`](#fn-cic_q), [`cic_majors_of`](#fn-cic_majors_of), [`cic_thumb`](#fn-cic_thumb), `cic_pathway_name` and `cic_pathway_groups` in [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists), [`cic_alumni_public`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_alumni_public), [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options), and `cic_site_opts`, `cic_interests` and `cic_interest_map` in [`contact.php`](/codebase/careers-industry-core/inc/contact/). Called by the theme's `ci_front_data` and `sections.php`.
+</Function>

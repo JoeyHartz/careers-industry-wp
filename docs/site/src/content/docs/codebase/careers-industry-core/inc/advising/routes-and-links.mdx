@@ -1,0 +1,88 @@
+---
+title: Booking addresses and email links
+description: The sixth part of advising.php. The two REST API addresses the booking form calls, the Confirm, Decline and Cancel links from the emails, and the small page those links show.
+source: careers-industry-core/inc/advising.php
+sidebar:
+  label: Booking addresses and email links
+  order: 6
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`advising.php`](/codebase/careers-industry-core/inc/advising/) is where the outside world comes in. There are two doors:
+
+- **Two <Term k="rest-api">REST API</Term> addresses**, which the booking form on the Career Advising and Start an Inquiry pages calls with <Term k="javascript">JavaScript</Term>. One sends the open times; the other takes a request.
+- **The links in emails.** The adviser's Confirm and Decline links and the person's Cancel link all lead to the site's home page with three extra parts in the address. Code at WordPress's `template_redirect` <Term k="action">action</Term>, which runs before any page is drawn, notices them and answers with a page of its own, drawn by [`cic_adv_page`](#fn-cic_adv_page).
+
+Neither door asks anyone to sign in. The booking address is open to everyone and protects itself with checks and limits. The links carry a <Term k="signature">signature</Term> that only the site can make.
+
+## Where it fits
+
+- The booking form lives in the theme, in [`careers-industry/assets/js/site.js`](/codebase/careers-industry/assets/js/site/).
+- The addresses hand the real work to [`cic_adv_public`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_public), [`cic_adv_create`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create) and [`cic_adv_set_status`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status).
+- The limits come from `cic_rate_ok` and `cic_send_cap` in `careers-industry-core/inc/helpers.php`, and the robot check from [`cic_turnstile_check`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_turnstile_check) in `accounts/external.php`.
+- The links are made by [`cic_adv_link`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_link) and checked here with `cic_verify`, in `helpers.php`.
+
+## Before reading this
+
+Read [Requests](/codebase/careers-industry-core/inc/advising/requests/) first. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>.
+
+## The two booking addresses
+
+Both are added in one <Term k="anonymous-function">anonymous function</Term> at the action `rest_api_init`, with `register_rest_route`. Their `permission_callback` is `__return_true`, WordPress's function that always says yes: anyone may call them, signed in or not. Each route's own code is an anonymous function too, so neither has an entry of its own.
+
+**`GET /wp-json/ci/v1/advising`** sends the open times. With `?type=meeting` it sends the meeting topics instead of career advising's; any other value means career advising. It sends back [`cic_adv_public`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_public), with the <Term k="header">header</Term> `Cache-Control: no-store`, so no browser or proxy keeps an old list of times.
+
+**`POST /wp-json/ci/v1/advising/request`** takes a request. It checks, in this order, and stops at the first problem:
+
+1. **The hidden field.** The form has a field called `website` that people can't see. A robot filling in every field fills it in too. If it has anything in it, the route answers 200 with `ok`, as if it worked, and saves nothing.
+2. **Who is asking.** [`cic_adv_can_book`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_can_book) must say yes. A meeting asked for by someone signed in with the wrong kind of account gets 403, "Meetings are for employer partners, community partners and alumni"; signed out, it gets 401, "Sign in as an employer partner…". Career advising asked for by faculty gets 403, "Career advising is for students."; by a partner or alum, 403 with a pointer to the Start an Inquiry page.
+3. **How often.** `cic_rate_ok` allows 6 requests an hour from one connection. More gets 429.
+4. **The robot check**, for people who aren't signed in, when `cic_turnstile_check` exists. If it fails, its error goes back.
+5. **The fields.** A name; a real email address, and for career advising with the Illinois-only setting on, one ending in `@illinois.edu`; a topic from [`cic_adv_topics`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_topics); and a format from [`cic_adv_formats`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_formats). Any problems go back together as 400, "Check the highlighted fields.", with a message for each field, so the form can mark them.
+6. **How many for this address.** `cic_send_cap` allows 3 requests a day for one email address and 60 a day for the whole site. More gets 429.
+7. **The time.** [`cic_adv_create`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create) holds it, with `one_open` set, so the address may have only one request waiting. A meeting keeps the organization and drops major and year; career advising does the opposite. Its errors go back as they are: 409 for a time that is taken or an address with a request waiting, 503 when the calendar can't be checked or the site is busy.
+
+If all goes well, the answer is 201 with `ok`, the time in words from [`cic_adv_when`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_when), and the first name, which the page uses to say thank you.
+
+The end-to-end tests book through this address in several files, among them [`tests/e2e/specs/11-admin-workflow.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/11-admin-workflowspec/) and [`10-emails.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/10-emailsspec/). "signed out, meetings need an account; inquiries and advising stay open", in [`23-meetings.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/23-meetingsspec/), checks the 401. [`tests/e2e/specs/08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/) checks that these two are among the few public addresses on the site.
+
+## The email links
+
+The code at `template_redirect` does nothing unless the address has `cic_adv` in it. Then:
+
+1. **It reads the three parts**: the action from `cic_adv`, the request's ID from `r`, and the signature from `s`, each cleaned.
+2. **It checks the link.** The request must exist, the action must be `confirm`, `decline` or `cancel`, and `cic_verify` must find the signature right for the action, the ID and the time the request was created. Otherwise the page says "Link not valid" with the <Term k="status-code">status code</Term> 403.
+3. **It checks the time.** Once the appointment's start has passed, the page says "This time has passed" and changes nothing.
+4. **Opening a link only asks.** A plain visit (not a <Term k="form">form</Term> sent back) shows the request's details and a button. Decline shows a box for an optional note to the person. Confirm has no box, and its button sends the invites. Cancel's button says "Yes, cancel it". If the request is no longer in a state the action can change, the page says so instead, like "Already confirmed". Waiting for a button press means a mail scanner that opens every link in an email can't confirm, decline or cancel by itself.
+5. **Pressing the button** sends the form back to the same address. The code reads the note, if any, and calls [`cic_adv_set_status`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status) with `confirmed`, `declined` or `cancelled`. There is no <Term k="nonce">nonce</Term>: the link's signature is what allows it, as a comment in the code says.
+6. **It says what happened**: "Nothing changed" with the reason, or "Confirmed", "Declined" or "Cancelled" with a line about who was told and the details.
+
+Every one of these pages is drawn by [`cic_adv_page`](#fn-cic_adv_page), which stops WordPress there. The end-to-end test "an advising request is held, then confirmed from the adviser’s email" opens a Confirm link, sees "Confirm this request?", presses the button, and sees "Confirmed". "a forged advising link is refused" checks the 403.
+
+## Functions
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_page" hash="a1db4427b6">
+<Summary>Draws a small page of its own, with the site's name, a heading, some content and a link back, then stops WordPress. The email links use it for every answer.</Summary>
+
+**When it runs.** From the code at `template_redirect` that answers the email links, for every page it shows.
+
+**What goes in / what comes out.** The page's title, its content as <Term k="html">HTML</Term>, and the status code, 200 unless given. Nothing comes back: it ends the request with `exit`.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_page">
+  <Step lines="1">The function's name and its three arguments. The comments above it say that every caller builds `$body` from escaped parts, so the code-style checker's rule about escaping output is switched off around this function.</Step>
+  <Step lines="2-3">WordPress's `nocache_headers` sends headers that tell browsers not to keep the page, and `status_header` sends the status code.</Step>
+  <Step lines="4-8">The whole page, as one piece of text: its head, with `noindex` so search engines leave it out; the site's name; the title, <Term k="escape">escaped</Term>; the content; and a link back to the home page. Its colors are written on each element, so it needs no <Term k="css">CSS</Term> file.</Step>
+  <Step lines="9-10">`exit` stops PHP, so WordPress never draws its own page after this one.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page the email links show would change. Because the content is put in as it is, a caller that passed something a visitor typed without escaping it would let them add their own HTML to the page. The callers today use `esc_html` and [`cic_adv_details_html`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_details_html), which escapes every value. These pages show a person's name, email address and notes, and they use `nocache_headers` rather than `cic_no_store` in `helpers.php`, whose comment says older WordPress versions send `no-store` only to people who are signed in.
+
+**Related.** Called by the code at `template_redirect` described above. It uses no other function in the repository.
+</Function>

@@ -1,0 +1,542 @@
+---
+title: The window and its draft
+description: The second part of guide-editor.js. GuideLayoutEditor, the layout editor's whole window, and the functions that read and change its draft - a design type's default pages, which pages an example has and in what order, one page's frames, and undo and redo.
+source: careers-industry/assets/js/guide-editor.js
+sidebar:
+  label: The window and its draft
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+`GuideLayoutEditor` is the layout editor's window: one <Term k="react">React</Term> <Term k="component">component</Term> that runs from here to the end of [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/). Everything on the other pages of this <Term k="file">file</Term> is a <Term k="function">function</Term> inside it.
+
+This page covers the window as a whole, then the small functions at its start that read and change the draft:
+
+- **The draft.** Three values, kept in `useRef` boxes so they survive each redraw without causing one: `D`, the layout data (the page's `_ci_guide_layout`); `TT`, the guide's wording (the section block's `t`, which holds each example's stages and the list of design types); and `SH`, the guide's shared steps.
+- **A copy of the site's code** ([`lib`](#fn-GuideLayoutEditor-lib)), kept between redraws, which draws the example from the draft.
+- **Questions about an example**: its default pages, which pages it has and in what order, and one page with its frames.
+- **Changing the draft**: [`commit`](#fn-GuideLayoutEditor-commit) records each change for undo, and [`setPage`](#fn-GuideLayoutEditor-setPage) saves one page.
+
+## Where it fits
+
+`editor.js` draws the window as `window.CIGuideEditor.Window` when staff press **Edit layouts** on the Portfolio guide section, and hands it the saved layout data, the block's wording, the guide's steps, the default layouts and the format being shown. When staff press **Done**, the window calls `onDone` with the draft, and `editor.js` puts it into the page, to be saved with the next Update.
+
+Almost every function on the other pages calls [`getPage`](#fn-GuideLayoutEditor-getPage), [`setPage`](#fn-GuideLayoutEditor-setPage) or [`commit`](#fn-GuideLayoutEditor-commit).
+
+## Before reading this
+
+Read [About guide-editor.js](/codebase/careers-industry/assets/js/guide-editor/) first: it explains pages, frames and the draft. In React, a component is a function that React calls again each time it must be drawn. Values it must remember between those calls are its <Term k="state">state</Term> (`useState`): changing one makes React draw it again. `useRef` keeps a value too, but changing it draws nothing. `useEffect` runs some code after React has drawn, again whenever one of the values in its list has changed.
+
+## Functions
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor" hash="48a0991ed9">
+<Summary>The layout editor's whole window: its draft and settings, the canvas and the strip of small pages, everything that answers the mouse and keys, and the side panel, with Done and Cancel.</Summary>
+
+**When it runs.** React first runs it when staff press **Edit layouts** in the Portfolio guide section and `editor.js` draws `window.CIGuideEditor.Window`. After that, React runs it again every time one of its state values changes: a click, a key, a change to the draft.
+
+**What goes in / what comes out.** Its props, from `editor.js`: `saved`, the layout data now in the page; `t`, the section block's wording; `steps`, the guide's steps; `defaults`, each design type's default layouts; `fmt`, `web` or `pdf`; `onClose`, to call when the window closes without changes; and `onDone`, to call with the draft. (`editor.js` also passes `fields` and `types`, which the window never reads.) It hands back the window for React to draw: a full-screen `Modal` from WordPress's components.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor">
+  <Step lines="1">The component's name and its props, `p`.</Step>
+  <Step lines="2-4">The draft's boxes: `D`, `TT` and `SH`; `init`, the draft as it was on opening; `H`, undo's past and future; `CLIP`, the copied blocks; `LIB`, the copy of the site's code.</Step>
+  <Step lines="5-7">On the first run only, the draft is made: a copy of the saved layout data and of the wording, each an empty <Term k="object">object</Term> if there is none or if it arrived as an <Term k="array">array</Term> (how <Term k="php">PHP</Term> sends an empty list).</Step>
+  <Step lines="8">The steps: the ones given, or, if there are none, the default portfolio steps from a fresh copy of the site's code (`defaults.portfolio` from `editorApi` in `site.js`).</Step>
+  <Step lines="9-10">`init` keeps the whole draft, the wording and the steps as <Term k="json">JSON</Term> text, to compare with later.</Step>
+  <Step lines="11">[`snapAll`](#fn-GuideLayoutEditor-snapAll): the whole draft as text.</Step>
+  <Step lines="12">`ver`, a counter, and [`bump`](#fn-GuideLayoutEditor-bump), which adds one to it. Many effects watch `ver`, so a bump means "draw again".</Step>
+  <Step lines="13">`type`, the design type shown (starting with `id`, Product Design), and `fmt`, the format, starting with the one the block editor shows.</Step>
+  <Step lines="14-17">The key of the design types' list in the wording, [`exKey`](#fn-GuideLayoutEditor-exKey), [`baseOf`](#fn-GuideLayoutEditor-baseOf) and [`defsF`](#fn-GuideLayoutEditor-defsF), and the default pages of the type shown.</Step>
+  <Step lines="18">`pid`, the page shown, starting with the first default page.</Step>
+  <Step lines="19-25">The rest of the window's state: Layout or Steps mode (`md`), the step chosen (`stp`, starting at 1), whether a pin is being placed (`picking`), whether Play is on, the boxes of the "add a step" and "add a design type" forms, the side panel shown instead of the page's (`side`), the History list, the selected blocks (`sel`), the zoom, whether the discard question is showing (`asking`), and `ready`. A few are copied into refs too (`mdRef`, `stpRef`, `pickRef`), so <Term k="event-listener">event listeners</Term> made earlier still read their latest value.</Step>
+  <Step lines="26-28">The block being edited (`editing`, `-1` for none), whether the drawing picker is open, the page chosen to copy, the delete question, the blocks that don't fit (`over`), the pages with old wording (`stale`), the two <Term k="iframe">iframes</Term>, and `R`, a box for everything the drawing code keeps between runs.</Step>
+  <Step lines="29">`changed`: whether the draft differs from how it was on opening.</Step>
+  <Step lines="30-40">[`lib`](#fn-GuideLayoutEditor-lib), [`exOf`](#fn-GuideLayoutEditor-exOf), [`stagesNow`](#fn-GuideLayoutEditor-stagesNow) and [`codeIds`](#fn-GuideLayoutEditor-codeIds).</Step>
+  <Step lines="41">`names`: the names of the example's pages, from [`pgPages`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgPages).</Step>
+  <Step lines="42-72">The functions from [`typesNow`](#fn-GuideLayoutEditor-typesNow) to [`redo`](#fn-GuideLayoutEditor-redo), each with its own entry below.</Step>
+  <Step lines="73">`page`, the page shown, from [`getPage`](#fn-GuideLayoutEditor-getPage), and its width `W` and height `PH` in pixels.</Step>
+  <Step lines="74-76">[`px`](#fn-GuideLayoutEditor-px) and [`live`](#fn-GuideLayoutEditor-live).</Step>
+  <Step lines="77-83">[`drawHtml`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-drawHtml), [`head`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-head) and [`secSel`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-secSel).</Step>
+  <Step lines="84-106">On the first draw only (the empty list `[]`), the two iframes get their documents: the canvas, with its own styles, an empty page and the layer for boxes; and the strip of small pages. When the canvas's fonts have loaded, it draws again, because sizes depend on them. A click on a small page shows that page. Then `ready` is set.</Step>
+  <Step lines="107-117">Whenever the type or the draft changes, it looks for default pages whose wording was changed in the side panel before version 1.14.0. For each format it draws the example the old way, with a fresh copy of the site's code in `classic` mode, and compares each unsaved default page's [`sig`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-sig) with the one measured into its layout (`tx`). The pages that differ go into `stale`, as `web:id` or `pdf:id`.</Step>
+  <Step lines="118-143">On any change, the page is drawn again: the whole example goes into the canvas, the small pages follow ([`thumbsNow`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-thumbsNow)), the page shown is marked `ge-cur`, the drawings are fitted, and the page is scaled to the zoom. With Fit, it fills the canvas's width (and, for a PDF page, its height), between a quarter and twice its size. Then the boxes are drawn, editing starts again if it was on, and `PERF.draw` records how many milliseconds it took.</Step>
+  <Step lines="144-202">The boxes over the page: [`rel`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-rel), [`elOf`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-elOf), [`measure`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-measure) and [`drawOverlay`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-drawOverlay).</Step>
+  <Step lines="203">When the selection or the block being edited changes, only the boxes are drawn again.</Step>
+  <Step lines="204-241">Editing text in place: [`startEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-startEdit) and [`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit).</Step>
+  <Step lines="242-260">Snapping: [`targets`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-targets), [`snap`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-snap) and [`guides`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-guides).</Step>
+  <Step lines="261-321">Arranging blocks, from [`editFrames`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-editFrames) to [`setC`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-setC).</Step>
+  <Step lines="322-345">Images and drawings: [`pickImage`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-pickImage) and [`replaceArt`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-replaceArt).</Step>
+  <Step lines="346-437">The mouse and keys on the canvas. Once the canvas is ready, and again whenever `ver`, the type, the format, the page or the zoom changes, listeners for pressing, moving, letting go, keys and double-clicks are added to the canvas's document, and the ones from before are removed. A change to the selection alone doesn't add them again (see [Mouse and keyboard](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/)).</Step>
+  <Step lines="438-448">Undo, redo and Escape for the rest of the window, through [`k`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-k).</Step>
+  <Step lines="449">[`askClose`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-askClose).</Step>
+  <Step lines="450-452">`ids`, the pages of this example and format in order, from [`order`](#fn-GuideLayoutEditor-order), and `pos`, where the page shown is among them.</Step>
+  <Step lines="453-494">Pages: [`setOrder`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-setOrder) to [`migrate`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-migrate).</Step>
+  <Step lines="495-521">Reading and writing steps: [`plain`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-plain) to [`editStep`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-editStep), and `FMT_NAMES`, the formats' names.</Step>
+  <Step lines="522-527">The step chosen, `it`, and what it shows in this format: `shown`, its pages, or `whole` when it shows them all. `hasPg` says whether it has its own list of pages, and `sameNow` whether it shows the same pages in both formats. In Steps mode, `R` is told which small pages to mark and which pins to draw.</Step>
+  <Step lines="528-540">[`setShown`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-setShown), [`togglePage`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-togglePage) and [`goStep`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-goStep).</Step>
+  <Step lines="541">`GO` keeps the latest `goStep`, for Play's timer.</Step>
+  <Step lines="542-546">Play: while it is on, a timer moves to the next step every 2.2 seconds, and turns Play off after the last.</Step>
+  <Step lines="547-557">[`pinFrame`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-pinFrame), kept in `PICK` for the canvas's listener.</Step>
+  <Step lines="558-666">More about steps, from [`rolesHere`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-rolesHere) to [`goTo`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-goTo).</Step>
+  <Step lines="667-729">Design types, copying a page from another example, the master and history: see [Design types, the master and history](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/).</Step>
+  <Step lines="730-744">The side panel's tools: [`num`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-num), and `one`, the selected block when exactly one is selected, with `P1`, its position in pixels, and `k1`, its kind. Then [`setPx`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-setPx), [`forward`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-forward) and [`backward`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-backward).</Step>
+  <Step lines="745-780">The Content panel for one selected block, by its kind. `arts` lists the drawings and images inside a block the code draws, or inside copied HTML. A text block gets Edit text, its style, its alignment and light text. A Color block gets seven swatches. A Drawing gets its name, a variation and the [`ArtPicker`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-ArtPicker). An Image gets a Media Library button, a focal point to click or type, Fit, Zoom and alt text. A drawing or image can have a caption. Each picture inside a block can be swapped for an image or another drawing. A Stat can have a percentage ring. Last comes [`smartPanel`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-smartPanel).</Step>
+  <Step lines="781-816">[`smartPanel`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-smartPanel).</Step>
+  <Step lines="817-843">The selection's panel: its name, X, Y, width and height in pixels, its part name (what pins point to), alignment buttons when more than one is selected, Bring forward and Send back, Duplicate, Copy and Remove, Lock and Hide, then the Content panel.</Step>
+  <Step lines="844-856">The "Blocks on this page" panel: each live block, with buttons to select, lock and hide it. Removed blocks are counted, with **Bring them back**, and a warning says how many don't fit.</Step>
+  <Step lines="857-879">The "This page" panel: a website page's height, Move up and Move down within its step, adding a page after this one (blank, or a copy of a page's layout), replacing it with the matching page from another design type, the master's footer line, **Reset this page to the original** for a saved default page, and Delete, which asks first and is refused for a step's only page.</Step>
+  <Step lines="880-954">The Steps panel: the list of steps in their groups, with a count of problems from the guide check; the chosen step's name, heading, the pages it shows, its pins, Earlier and Later, Remove, and the form to add a step after it; the guide check's list; and Previous, Play and Next.</Step>
+  <Step lines="955-1004">The three panels added in 1.17.0: Design types (rename, short name, hide, reorder, open, delete an added type, and add one), Master (the footer line of this format) and History (the published versions, with Restore).</Step>
+  <Step lines="1005">`nChanged`: how many saved pages the draft holds, across every type and format.</Step>
+  <Step lines="1006-1026">The window: a full-screen `Modal` that Escape and outside clicks can't close, and whose Close button asks first when there are changes. Its top bar holds Layout and Steps, the Example, Format, Page and Zoom lists, the **Add** menu (with Paste when blocks are copied), the Design types, Master and History buttons, Undo and Redo, and a line saying what has changed.</Step>
+  <Step lines="1027-1029">If `stale` lists pages, a warning explains that they are drawn without their layout, with **Move the wording into the pages** ([`migrate`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-migrate)).</Step>
+  <Step lines="1030-1046">The three columns: the small pages, the canvas, and the side panel. The side panel starts with a line a <Term k="screen-reader">screen reader</Term> reads out (`aria-live`), the page's name and size, and then shows the panels the mode calls for. A page the code draws with no layout gets **Lay out this page** ([`adopt`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-adopt)). At the bottom, Cancel does the same as Close, and Done (or Close, when nothing changed) finishes any edit, then a moment later calls `onDone` with the draft, and with the wording and the steps only if they changed.</Step>
+  <Step lines="1047-1053">"Discard your changes?", shown while `asking`: Keep editing (which takes focus when it appears) or Discard, which calls `onClose`.</Step>
+  <Step lines="1054">The end of the window.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would work in a different window, but nothing here is saved by itself: only what `onDone` hands `editor.js` reaches the page, and only when the page is updated. The layout data then passes through `ci_gl_clean_saved` in [`inc/guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_clean_saved), which keeps only the keys it knows. A new setting added here must be added there too, or it is dropped on save. No automated test opens this window, so try a change by hand in the block editor.
+
+**Related.** Drawn by `editor.js`. Uses everything on the pages of [guide-editor.js](/codebase/careers-industry/assets/js/guide-editor/), and `site.js`'s [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi) through `lib`.
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.snapAll" hash="7cdc2474e0">
+<Summary>Writes the whole draft, the layout data, the wording and the steps, out as one piece of JSON text.</Summary>
+
+**When it runs.** On every draw, to work out `changed`. [`commit`](#fn-GuideLayoutEditor-commit) calls it to keep a copy for undo, [`undo`](#fn-GuideLayoutEditor-undo) and [`redo`](#fn-GuideLayoutEditor-redo) to keep the copy they leave, and [`askClose`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-askClose) to know whether to ask.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.snapAll">
+  <Step lines="1">Puts the three parts in an array and writes it as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** Leaving a part out would mean undo can't bring that part back, and closing wouldn't notice a change to it.
+
+**Related.** Called by [`GuideLayoutEditor`](#fn-GuideLayoutEditor), [`commit`](#fn-GuideLayoutEditor-commit), [`undo`](#fn-GuideLayoutEditor-undo), [`redo`](#fn-GuideLayoutEditor-redo) and [`askClose`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-askClose).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.bump" hash="64f66e4aa8">
+<Summary>Adds one to the window's change counter, `ver`, so that everything drawn from the draft is drawn again.</Summary>
+
+**When it runs.** After every [`commit`](#fn-GuideLayoutEditor-commit), [`undo`](#fn-GuideLayoutEditor-undo) and [`redo`](#fn-GuideLayoutEditor-redo); when an edit ends with nothing changed ([`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit)); and 50 milliseconds after the canvas's fonts have loaded.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.bump">
+  <Step lines="1">The line first makes the counter's state, then `bump`. Handing the setter a function (`n + 1`) adds one to the latest value, even when two bumps come close together.</Step>
+</Walkthrough>
+
+**If you changed this.** The draft lives in refs, which React doesn't watch, so without a bump a change to it would show only at the next unrelated redraw.
+
+**Related.** Called by [`commit`](#fn-GuideLayoutEditor-commit), [`undo`](#fn-GuideLayoutEditor-undo), [`redo`](#fn-GuideLayoutEditor-redo), [`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit) and [`GuideLayoutEditor`](#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.exKey" hash="8846a78504">
+<Summary>Gives the key in the wording under which an added design type's example is kept, like `Portfolio guide|Example: motion`.</Summary>
+
+**When it runs.** When a design type is added ([`addType`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-addType)) or deleted ([`deleteType`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-deleteType)).
+
+**What goes in / what comes out.** A design type's code. It hands back the key.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.exKey">
+  <Step lines="1">The same line first sets `TKEY`, the key of the design types' list. `exKey` joins the type's code to `Portfolio guide|Example: `.</Step>
+</Walkthrough>
+
+**If you changed this.** An added type's example would be saved under another key, and `guides.js` would not find it. The key must match what `guides.js` reads. The theme's own types keep their examples under keys of their own, like `Portfolio guide|Product Design example`, which [`pgEx`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgEx) hands back.
+
+**Related.** Called by [`addType`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-addType) and [`deleteType`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-deleteType).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.baseOf" hash="4581599989">
+<Summary>Says which built-in design type's default layouts a type uses: its own, or, for a type added in the window, the type it was copied from.</Summary>
+
+**When it runs.** Each time [`defsF`](#fn-GuideLayoutEditor-defsF) looks up default pages.
+
+**What goes in / what comes out.** A design type's code. It hands back a type's code.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.baseOf">
+  <Step lines="1">Reads the design types' rows from the wording, finds the row whose first part is this type, and hands back its fifth part (`r[4]`), the type it was copied from. With no row, or no fifth part, it hands back the type itself.</Step>
+</Walkthrough>
+
+**If you changed this.** An added type would lose its starting layouts, and its pages would be drawn by the code alone until laid out.
+
+**Related.** Called by [`defsF`](#fn-GuideLayoutEditor-defsF).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.defsF" hash="0bda2cbe8e">
+<Summary>Hands back a design type's default pages in one format, from the layouts the theme ships.</Summary>
+
+**When it runs.** On every draw (for `defPages`), and whenever [`defPage`](#fn-GuideLayoutEditor-defPage), [`stdPage`](#fn-GuideLayoutEditor-stdPage), [`order`](#fn-GuideLayoutEditor-order) or [`migrate`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-migrate) need them.
+
+**What goes in / what comes out.** A format and a type, each defaulting to the one shown. It hands back an array of pages, or an empty one.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.defsF">
+  <Step lines="1">Looks up `defaults`, then the type's base ([`baseOf`](#fn-GuideLayoutEditor-baseOf)), then the format, then `pages`. Each `|| {}` stops a missing level from causing an error. The same line then calls it once, for `defPages`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every question about a page that hasn't been saved would get another answer. The defaults come from `editor.js`, which passes `window.CI_ED.base.pgLayout.ex`. [`ci_gl_front`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_front) in `inc/guide-layout.php` reads them from the theme's `assets/data/pg-layout-<type>.json` files.
+
+**Related.** Uses [`baseOf`](#fn-GuideLayoutEditor-baseOf). Called by [`defPage`](#fn-GuideLayoutEditor-defPage), [`stdPage`](#fn-GuideLayoutEditor-stdPage), [`order`](#fn-GuideLayoutEditor-order), [`migrate`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-migrate) and [`GuideLayoutEditor`](#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.lib" hash="98e814123a">
+<Summary>Hands back the window's one copy of the site's code, making it the first time, and points it at the latest draft.</Summary>
+
+**When it runs.** Whenever the window draws the example or asks about it: the page's names on every draw, [`drawHtml`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-drawHtml), [`exOf`](#fn-GuideLayoutEditor-exOf), [`typesNow`](#fn-GuideLayoutEditor-typesNow), [`masterNow`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-masterNow) and others.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the object [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi) in `site.js` makes.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.lib">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The first time, or after the wording changed, it makes `cfg`, the layout settings the site's code reads (mode `layout`, the default layouts, and the saved data). Then it asks `editor.js`'s `lib` for a copy of the site's code with the wording, without editing marks, using `cfg`. `stg` is an empty store for [`stagesNow`](#fn-GuideLayoutEditor-stagesNow).</Step>
+  <Step lines="3">Every time, `cfg.saved` is set to the draft as it is now, so the same copy draws the latest changes. Then it hands back the copy.</Step>
+  <Step lines="4">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Making a new copy of the site's code is the slow part of a redraw, so making one for every redraw would make dragging and typing slow. The copy reads the wording only when it is made, so whenever the wording changes, [`commit`](#fn-GuideLayoutEditor-commit) and [`restore`](#fn-GuideLayoutEditor-restore) empty `LIB` and the next call here makes a new one.
+
+**Related.** Uses `lib` in `editor.js`. Called by [`exOf`](#fn-GuideLayoutEditor-exOf), [`stagesNow`](#fn-GuideLayoutEditor-stagesNow), [`typesNow`](#fn-GuideLayoutEditor-typesNow), [`drawHtml`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-drawHtml) and many more.
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.exOf" hash="44bb3ff5b6">
+<Summary>Hands back a copy of a design type's example, the stages and their wording, with the key it is saved under.</Summary>
+
+**When it runs.** Before a step of this example is changed ([`writeStep`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-writeStep)), moved ([`moveStep`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-moveStep)) or removed ([`removeStep`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-removeStep)).
+
+**What goes in / what comes out.** A type, defaulting to the one shown. It hands back `{ key, v }`: the wording's key, and a copy of the example to change.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.exOf">
+  <Step lines="1">Asks the site's code's [`pgEx`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgEx). The comment says what comes back.</Step>
+</Walkthrough>
+
+**If you changed this.** The callers change `v` and write it back under `key` in the wording. If this handed back the original instead of a copy, the change would reach the site's code before `commit` recorded it.
+
+**Related.** Uses [`lib`](#fn-GuideLayoutEditor-lib) and [`pgEx`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgEx). Called by [`writeStep`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-writeStep), [`moveStep`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-moveStep) and [`removeStep`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-removeStep).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.stagesNow" hash="9c35528490">
+<Summary>Hands back a design type's stages, the example's own steps, keeping them until the copy of the site's code is made again.</Summary>
+
+**When it runs.** Whenever the window needs the stages: [`codeIds`](#fn-GuideLayoutEditor-codeIds), [`stepList`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-stepList), [`addStage`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-addStage), [`moveStep`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-moveStep), [`canMove`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-canMove) and [`matchIn`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-matchIn).
+
+**What goes in / what comes out.** A type, defaulting to the one shown. It hands back an array of stages. Each stage is an array whose first item is its key and second its name.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.stagesNow">
+  <Step lines="1">Looks in `LIB.current.stg` for this type. If it isn't there, it asks [`pgEx`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgEx) and keeps the stages. `pgEx` makes a full copy of the example each time, so keeping them saves that work.</Step>
+</Walkthrough>
+
+**If you changed this.** The store is emptied along with `LIB` whenever the wording changes, so the stages are always the current ones.
+
+**Related.** Uses [`lib`](#fn-GuideLayoutEditor-lib) and [`pgEx`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgEx). Called by the functions under "When it runs".
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.codeIds" hash="cfdd17a4f6">
+<Summary>Lists the pages the site's code draws for an example, in order: the opening page, contents and cover, each stage, then outcome, about and the closing page.</Summary>
+
+**When it runs.** In [`getPage`](#fn-GuideLayoutEditor-getPage), to know whether an unknown page is one the code draws, and in [`order`](#fn-GuideLayoutEditor-order).
+
+**What goes in / what comes out.** A type. It hands back an array of page IDs.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.codeIds">
+  <Step lines="1">`head`, `grid` and `cover`, then each stage's key from [`stagesNow`](#fn-GuideLayoutEditor-stagesNow), then `outcome`, `about` and `end`.</Step>
+</Walkthrough>
+
+**If you changed this.** It must match the sections `guides.js` draws for a portfolio. A page missing here would drop out of [`order`](#fn-GuideLayoutEditor-order), and the window couldn't show it.
+
+**Related.** Uses [`stagesNow`](#fn-GuideLayoutEditor-stagesNow). Called by [`getPage`](#fn-GuideLayoutEditor-getPage) and [`order`](#fn-GuideLayoutEditor-order).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.typesNow" hash="4495ed5fdb">
+<Summary>Lists the design types as the wording has them now, each with its code, names, whether it is hidden and whether it was added.</Summary>
+
+**When it runs.** For the Example list, the Design types panel, the "Copy this page from" list, and in [`addStage`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-addStage), [`rowsNow`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-rowsNow), [`slugOf`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-slugOf), [`addType`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-addType), [`deleteType`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-deleteType) and [`restoreVer`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-restoreVer).
+
+**What goes in / what comes out.** Nothing goes in. It hands back what [`pgTypes`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgTypes) in `site.js` gives.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.typesNow">
+  <Step lines="1">Asks the copy of the site's code.</Step>
+</Walkthrough>
+
+**If you changed this.** The lists of types would change everywhere in the window at once.
+
+**Related.** Uses [`lib`](#fn-GuideLayoutEditor-lib) and [`pgTypes`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgTypes).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.pickType" hash="92d8386ee3">
+<Summary>Shows another design type's example, starting at its first page.</Summary>
+
+**When it runs.** When staff choose an example in the Example list or press **Edit its example** in the Design types panel, and after a type is added, deleted, or a version restored without the type shown.
+
+**What goes in / what comes out.** A type's code. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.pickType">
+  <Step lines="1">Sets the type, clears the selection, ends editing (without saving it), clears "Copy this page from", and shows the first page of the new type's order.</Step>
+</Walkthrough>
+
+**If you changed this.** Text typed in a block and not yet finished is dropped when the type changes, because `editing` is set to `-1` without [`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit).
+
+**Related.** Uses [`order`](#fn-GuideLayoutEditor-order). Called by [`GuideLayoutEditor`](#fn-GuideLayoutEditor), [`addType`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-addType), [`deleteType`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-deleteType) and [`restoreVer`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-restoreVer).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.store" hash="ad70c21d22">
+<Summary>Hands back the draft's place for one design type and format, making it first if it isn't there, so a page can be saved into it.</Summary>
+
+**When it runs.** Inside a change: [`setPage`](#fn-GuideLayoutEditor-setPage), and the functions that save an order, add or delete a page, or add or remove a stage.
+
+**What goes in / what comes out.** A format and a type, each defaulting to the one shown. It hands back the draft's object for them, which always has `pages`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.store">
+  <Step lines="1">Makes `D[type]`, then `D[type][format]`, then its `pages`, each only if missing, and hands back the format's object. Changes to it change the draft itself.</Step>
+</Walkthrough>
+
+**If you changed this.** Every saved page goes here. The shape `type › format › pages` is what `ci_gl_clean_saved` on the server and `guides.js` on the site read.
+
+**Related.** Called by [`setPage`](#fn-GuideLayoutEditor-setPage), [`setOrder`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-setOrder), [`copyPage`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-copyPage), [`deletePage`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-deletePage) and others.
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.peek" hash="d169a31046">
+<Summary>Looks at the draft's place for one design type and format without making it.</Summary>
+
+**When it runs.** When the window reads a saved page or order: [`getPage`](#fn-GuideLayoutEditor-getPage), [`isSaved`](#fn-GuideLayoutEditor-isSaved), [`order`](#fn-GuideLayoutEditor-order) and [`regroup`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-regroup).
+
+**What goes in / what comes out.** A format and a type. It hands back the draft's object for them, or an empty one.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.peek">
+  <Step lines="1">Hands back `D[type][format]` if both levels exist, or `{}`.</Step>
+</Walkthrough>
+
+**If you changed this.** If reading made the levels, as [`store`](#fn-GuideLayoutEditor-store) does, merely looking at a type would add empty entries to the draft and make it look changed.
+
+**Related.** Called by the functions under "When it runs".
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.defPage" hash="41fbe96918">
+<Summary>Finds one page among a design type's default pages.</Summary>
+
+**When it runs.** In [`getPage`](#fn-GuideLayoutEditor-getPage), in [`measure`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-measure) to compare a block with its default size, and in [`removeStep`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-removeStep).
+
+**What goes in / what comes out.** A page ID, a format and a type. It hands back the default page, or `null`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.defPage">
+  <Step lines="1">Keeps the default pages whose `id` matches and hands back the first.</Step>
+</Walkthrough>
+
+**If you changed this.** Pages that were never saved would be drawn from something else.
+
+**Related.** Uses [`defsF`](#fn-GuideLayoutEditor-defsF). Called by the functions under "When it runs".
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.stdPage" hash="0697c0baab">
+<Summary>Works out the size a stage's page has in a format, for a new or code-drawn page.</Summary>
+
+**When it runs.** When [`getPage`](#fn-GuideLayoutEditor-getPage) makes a page for one the code draws, and when [`stagePage`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-stagePage) or [`newPageForStep`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-newPageForStep) make a page.
+
+**What goes in / what comes out.** A format and a type. It hands back `{ w, h }` in pixels.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.stdPage">
+  <Step lines="1">The name. The comment says what it gives.</Step>
+  <Step lines="2">Picks the first default page that is a stage, not one of the six fixed pages, or the first page if there is none.</Step>
+  <Step lines="3">The width is that page's, or 610 for a PDF and 548 for the website. The height of a PDF page is that page's, or 471. A website page always starts 360 pixels high.</Step>
+  <Step lines="4">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** New pages would start at another size. Pages already saved keep their own.
+
+**Related.** Uses [`defsF`](#fn-GuideLayoutEditor-defsF). Called by [`getPage`](#fn-GuideLayoutEditor-getPage), [`stagePage`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-stagePage) and [`newPageForStep`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-newPageForStep).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.getPage" hash="32327bd15e">
+<Summary>Hands back a copy of one page, with its frames: the draft's if it was saved, the default otherwise, or an empty page for one the code draws with no layout.</Summary>
+
+**When it runs.** Almost everywhere: on every draw for the page shown, and in nearly every function that reads or changes a page. A change is made to the copy, then saved with [`setPage`](#fn-GuideLayoutEditor-setPage).
+
+**What goes in / what comes out.** A page ID, a format and a type. It hands back a page, or `null` when the ID is unknown.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.getPage">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The saved page from the draft, or the default. If either exists, a copy of it goes back, the saved one first.</Step>
+  <Step lines="3">Otherwise, if the code draws a page with this ID (such as a stage added in the side panel), it hands back a page with no frames, marked `code: 1`, at the standard size. Any other ID gives `null`.</Step>
+  <Step lines="4">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Every reader of a page sees what this hands back. Handing back the original instead of a copy would let half-made changes slip into the draft without undo.
+
+**Related.** Uses [`peek`](#fn-GuideLayoutEditor-peek), [`defPage`](#fn-GuideLayoutEditor-defPage), [`codeIds`](#fn-GuideLayoutEditor-codeIds), [`stdPage`](#fn-GuideLayoutEditor-stdPage) and [`clone`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-clone).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.isSaved" hash="ebc685bca3">
+<Summary>Says whether the draft holds its own copy of a page in the type and format shown.</Summary>
+
+**When it runs.** When the "This page" panel decides whether to offer **Reset this page to the original**.
+
+**What goes in / what comes out.** A page ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.isSaved">
+  <Step lines="1">`!!` turns the page, or nothing, into `true` or `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** The reset link would show for other pages.
+
+**Related.** Uses [`peek`](#fn-GuideLayoutEditor-peek). Called by [`GuideLayoutEditor`](#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.order" hash="c8cc653a6d">
+<Summary>Lists an example's pages in the order the site draws them, the way `guides.js` works it out: the saved order, then any page it misses, with deleted pages left out.</Summary>
+
+**When it runs.** On every draw (for the Page list and the side panel), and in [`pickType`](#fn-GuideLayoutEditor-pickType), the Format list, [`copyPage`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-copyPage), [`pairsOf`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-pairsOf), [`regroup`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-regroup), [`newPageForStep`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-newPageForStep) and [`matchIn`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-matchIn).
+
+**What goes in / what comes out.** A format and a type. It hands back an array of page IDs.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.order">
+  <Step lines="1">The name. The comment says the rule.</Step>
+  <Step lines="2">The draft's place for this type and format, its saved pages, the default pages' IDs, and the IDs the code draws.</Step>
+  <Step lines="3">Pages staff added (`add`) join the list.</Step>
+  <Step lines="4">The saved order, if there is one, keeping only IDs that are known: default or added pages, or a code page that has been saved.</Step>
+  <Step lines="5">Any known page the saved order misses goes at the end.</Step>
+  <Step lines="6">Any page the code draws that is still missing, such as a stage added since, goes straight after the one before it in the code's order, or first.</Step>
+  <Step lines="7">Last, deleted pages (`del`) go, and so does any ID that is neither added nor drawn by the code, such as a removed stage's default page.</Step>
+  <Step lines="8">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The window would list pages in another order than the site draws them, so Move up and Move down, and which pages a step shows, would no longer match what visitors see. It must follow `pgDocL` in `guides.js`.
+
+**Related.** Uses [`peek`](#fn-GuideLayoutEditor-peek), [`defsF`](#fn-GuideLayoutEditor-defsF) and [`codeIds`](#fn-GuideLayoutEditor-codeIds). Called by the functions under "When it runs".
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.secOf" hash="08ad0f29b4">
+<Summary>Says which section, or step, a page belongs to: an added page's own `sec`, or for any other page, its own ID.</Summary>
+
+**When it runs.** Wherever pages are grouped by step: moving pages, copying a page, the page names in lists, which pages a step shows, the master's footer, and copying from another example.
+
+**What goes in / what comes out.** A page ID, a format and a type. It hands back a section's ID.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.secOf">
+  <Step lines="1">Reads the page with [`getPage`](#fn-GuideLayoutEditor-getPage). An added page carries the section it belongs to in `sec`. Any other page is its own section.</Step>
+</Walkthrough>
+
+**If you changed this.** Pages would group differently: a page could be moved out of its step, or a step could show the wrong pages.
+
+**Related.** Uses [`getPage`](#fn-GuideLayoutEditor-getPage). Called by [`sameSec`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-sameSec), [`copyPage`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-copyPage), [`pairsOf`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-pairsOf) and others.
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.commit" hash="24bae2cfb8">
+<Summary>Makes one change to the draft as one step of undo: keeps a copy of the draft as it was, runs the change, and draws again.</Summary>
+
+**When it runs.** For every change to the draft: [`setPage`](#fn-GuideLayoutEditor-setPage), and every function that changes the order, the steps, the design types, the master or restores a version.
+
+**What goes in / what comes out.** A function that makes the change. It is handed the layout data `D`. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.commit">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Adds the draft as it is now to undo's past, dropping the oldest once there are more than 100 (`HIST`). Any redo steps are cleared, as in most programs.</Step>
+  <Step lines="3">Notes the wording, runs the change, and if the wording changed, empties `LIB` so the copy of the site's code is made again with the new wording. Then [`bump`](#fn-GuideLayoutEditor-bump) draws again.</Step>
+  <Step lines="4">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Undo, redo and every change in the window go through here. Each step of undo holds the whole draft as text, so a long session of changes keeps up to 100 copies of it in memory.
+
+**Related.** Uses [`snapAll`](#fn-GuideLayoutEditor-snapAll) and [`bump`](#fn-GuideLayoutEditor-bump). Called by [`setPage`](#fn-GuideLayoutEditor-setPage) and the functions under "When it runs".
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.restore" hash="a4e220f39a">
+<Summary>Puts back a draft kept by undo or redo.</Summary>
+
+**When it runs.** In [`undo`](#fn-GuideLayoutEditor-undo) and [`redo`](#fn-GuideLayoutEditor-redo).
+
+**What goes in / what comes out.** A draft written as JSON by [`snapAll`](#fn-GuideLayoutEditor-snapAll). Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.restore">
+  <Step lines="1">Reads the text back into its three parts and puts each in its box. If the wording differs from before, `LIB` is emptied.</Step>
+</Walkthrough>
+
+**If you changed this.** Undo and redo would bring back other parts of the draft.
+
+**Related.** Called by [`undo`](#fn-GuideLayoutEditor-undo) and [`redo`](#fn-GuideLayoutEditor-redo).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.setPage" hash="7cc0c30c3f">
+<Summary>Saves one changed page into the draft, for the type and format shown, as one step of undo.</Summary>
+
+**When it runs.** After almost every change to a page's frames: moving, resizing, editing, adding, removing, aligning, locking, hiding, laying out and more.
+
+**What goes in / what comes out.** The page, usually a copy from [`getPage`](#fn-GuideLayoutEditor-getPage) that the caller changed. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.setPage">
+  <Step lines="1">Inside a [`commit`](#fn-GuideLayoutEditor-commit), it takes off the `code` mark (a saved page is no longer one the code draws alone) and puts the page in the draft under its ID.</Step>
+</Walkthrough>
+
+**If you changed this.** Every saved page goes through here. Once a default page is saved, later changes to its default in the theme no longer reach it, until staff press **Reset this page to the original**.
+
+**Related.** Uses [`commit`](#fn-GuideLayoutEditor-commit) and [`store`](#fn-GuideLayoutEditor-store).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.undo" hash="0ff73f32d2">
+<Summary>Takes the draft back one step.</Summary>
+
+**When it runs.** When staff press the Undo button, or Ctrl+Z (Cmd+Z on a Mac) on the canvas or in the rest of the window.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.undo">
+  <Step lines="1">If there is nothing to undo, it stops. Otherwise it keeps the draft as it is now for redo, puts back the last one kept, ends editing and draws again.</Step>
+</Walkthrough>
+
+**If you changed this.** Undo covers the layout, the wording and the steps together, because they are kept as one.
+
+**Related.** Uses [`snapAll`](#fn-GuideLayoutEditor-snapAll), [`restore`](#fn-GuideLayoutEditor-restore) and [`bump`](#fn-GuideLayoutEditor-bump). Called by [`key`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-key) and [`k`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-k).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.redo" hash="aeaf22bd4d">
+<Summary>Does again a step that was undone.</Summary>
+
+**When it runs.** When staff press the Redo button, or Ctrl+Shift+Z or Ctrl+Y (Cmd on a Mac).
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.redo">
+  <Step lines="1">The mirror of [`undo`](#fn-GuideLayoutEditor-undo): it keeps the draft for undo and puts back the last one undone.</Step>
+</Walkthrough>
+
+**If you changed this.** Redo would bring back other steps. Any new change clears what redo holds ([`commit`](#fn-GuideLayoutEditor-commit)).
+
+**Related.** Uses [`snapAll`](#fn-GuideLayoutEditor-snapAll), [`restore`](#fn-GuideLayoutEditor-restore) and [`bump`](#fn-GuideLayoutEditor-bump). Called by [`key`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-key) and [`k`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-k).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.px" hash="e3184070bf">
+<Summary>Turns a frame's position and size from percentages of the page into pixels.</Summary>
+
+**When it runs.** Whenever a frame is placed, measured or moved in pixels: the side panel's X, Y, width and height, drawing a box with no element, snapping, aligning, dragging.
+
+**What goes in / what comes out.** A frame. It hands back `{ l, t, w, h }`: left, top, width and height in pixels of the page shown.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.px">
+  <Step lines="1">Each value times the page's width `W` or height `PH`, divided by 100.</Step>
+</Walkthrough>
+
+**If you changed this.** Every pixel the window shows or works with comes from here, so positions would no longer match the page.
+
+**Related.** Called by [`targets`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-targets), [`align`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-align), [`down`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-down), [`drawOverlay`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-drawOverlay) and [`GuideLayoutEditor`](#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.live" hash="ac4206d963">
+<Summary>Says whether a frame is still on the page, rather than removed.</Summary>
+
+**When it runs.** When boxes are drawn, when Tab moves between blocks, and when the side panel lists and counts blocks.
+
+**What goes in / what comes out.** A frame. It hands back `true` unless it is marked `del`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.live">
+  <Step lines="1">If a block the code draws were taken out of the list, the code would still draw it. So removing one marks its frame `del`, and `guides.js` then takes its element off the page. The comment says removed blocks stay in the list only as removed.</Step>
+</Walkthrough>
+
+**If you changed this.** Removed blocks would come back as boxes and in the list.
+
+**Related.** Called by [`drawOverlay`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-drawOverlay), [`key`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-key) and [`GuideLayoutEditor`](#fn-GuideLayoutEditor).
+</Function>

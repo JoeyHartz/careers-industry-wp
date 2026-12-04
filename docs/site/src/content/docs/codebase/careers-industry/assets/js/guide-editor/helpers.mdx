@@ -1,0 +1,443 @@
+---
+title: Settings and small helpers
+description: The first part of guide-editor.js. Deep copies, the new blocks the Add menu makes, block names, rounding, random IDs, a text signature, a block copied out as HTML, cleaning edited text, the drawing picker and a text box that saves when you leave it.
+source: careers-industry/assets/js/guide-editor.js
+sidebar:
+  label: Settings and small helpers
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/), the portfolio guide's layout editor. Before the window itself, the <Term k="file">file</Term> sets out the lists it uses and a few small <Term k="function">functions</Term> that need nothing from the window:
+
+- `clone`, a deep copy, and `NEW`, one small function per item of the Add menu, each making a new block's content.
+- `frameName`, `r4`, `uid` and `sig`: a block's name for people, rounding, a random ID and a short signature of some text.
+- `snapshot`, which turns a block the code drew into a copy of its own, written as <Term k="html">HTML</Term>, and `cleanInline`, which keeps only bold and italic in edited text.
+- Two small <Term k="component">components</Term>: `ArtPicker`, a grid of drawings to choose from, and `LazyText`, a text box that saves only when you leave it.
+
+## Where it fits
+
+Everything here is used by the window, [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor), and the functions inside it. `ArtPicker` asks `site.js` for the drawings through `window.CI_ED_API.META`, which `editor.js` set up.
+
+## Before reading this
+
+Read [About guide-editor.js](/codebase/careers-industry/assets/js/guide-editor/) first: it explains pages, frames and the draft.
+
+## Functions
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="clone" hash="5968decccb">
+<Summary>Makes a full copy of a value, so changing the copy can't change the original.</Summary>
+
+**When it runs.** Throughout the window: when the draft is first made, whenever a page is read from the draft or the defaults, and whenever a block, a step, a design type's rows or a published version is copied.
+
+**What goes in / what comes out.** Any value. It hands back a new copy of it, or the value itself when it is `null` or `undefined`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="clone">
+  <Step lines="1">`JSON.stringify` writes the value out as <Term k="json">JSON</Term> text, and `JSON.parse` reads that text back as a brand new value. `v == null` catches both `null` and `undefined`, which can't make the trip.</Step>
+</Walkthrough>
+
+**If you changed this.** Every copy in the window goes through it. A shallow copy would let an edit to a page change the draft before `commit` records the step, and undo would lose it. JSON drops anything that isn't plain data (functions, dates), which is fine here: the layout data is plain data.
+
+**Related.** Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor), [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit) and many more.
+</Function>
+
+### What the Add menu makes
+
+`NEW` is an <Term k="object">object</Term> with one small function for each kind of block in the window's **Add** menu. Each hands back the new block's content, `c`, with `k` saying its kind. [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame) calls the one for the item chosen, then puts the content in a new frame. Making a new object each time means two new blocks never share one.
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="text" hash="5fbf6de913">
+<Summary>The content of a new Text block: the words "New text" in the body style.</Summary>
+
+**When it runs.** When staff choose Text in the Add menu, through [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ k: 'text', st: 'body', html: 'New text' }`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="text">
+  <Step lines="1">This line holds two functions, `text` and `list`. `text` is the first: kind `text`, style `body`, and its words.</Step>
+</Walkthrough>
+
+**If you changed this.** New Text blocks would start differently. Blocks already added keep what they have.
+
+**Related.** Called by [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="list" hash="5fbf6de913">
+<Summary>The content of a new List block: two points, "First point" and "Second point".</Summary>
+
+**When it runs.** When staff choose List in the Add menu, through [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ k: 'list', st: 'body', items: [ … ] }`, with the points as an <Term k="array">array</Term>.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="list">
+  <Step lines="1">The second function on the line: kind `list`, style `body`, and two points.</Step>
+</Walkthrough>
+
+**If you changed this.** New List blocks would start with other points.
+
+**Related.** Called by [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="quote" hash="c47c954c8b">
+<Summary>The content of a new Quote block: "A quote, in their words." in curly quotes.</Summary>
+
+**When it runs.** When staff choose Quote in the Add menu, through [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ k: 'quote', html: … }`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="quote">
+  <Step lines="1">The first function on this line: kind `quote`, and its words. A quote has no style of its own.</Step>
+</Walkthrough>
+
+**If you changed this.** New Quote blocks would start with other words.
+
+**Related.** Called by [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="stat" hash="c47c954c8b">
+<Summary>The content of a new Stat block: the number "23 of 30" and a line saying what it means.</Summary>
+
+**When it runs.** When staff choose Stat in the Add menu, through [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ k: 'stat', num: '23 of 30', html: … }`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="stat">
+  <Step lines="1">The second function on the line: the number in `num` and the words under it in `html`.</Step>
+</Walkthrough>
+
+**If you changed this.** New Stat blocks would start differently.
+
+**Related.** Called by [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="color" hash="49c96e02e9">
+<Summary>The content of a new Color block: a box of the peach color, `tint`.</Summary>
+
+**When it runs.** When staff choose Color block in the Add menu, through [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ k: 'color', col: 'tint' }`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="color">
+  <Step lines="1">The first of three functions on this line: kind `color`, color `tint`, one of the seven in the file's `COLORS` list.</Step>
+</Walkthrough>
+
+**If you changed this.** New Color blocks would start in another color. A key that isn't in `COLORS` would show no swatch as chosen in the side panel.
+
+**Related.** Called by [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="art" hash="49c96e02e9">
+<Summary>The content of a new Drawing block: the drawing called `render`, in its first variation.</Summary>
+
+**When it runs.** When staff choose Drawing in the Add menu, through [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ k: 'art', art: 'render', n: 0 }`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="art">
+  <Step lines="1">The second function on the line: kind `art`, which drawing (`render`), and which variation of it (`n`, counted from 0).</Step>
+</Walkthrough>
+
+**If you changed this.** New drawings would start as another picture.
+
+**Related.** Called by [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="journey" hash="49c96e02e9">
+<Summary>The content of a new Journey map: a drawing block showing the drawing `journey`.</Summary>
+
+**When it runs.** When staff choose Journey map in the Add menu, through [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ k: 'art', art: 'journey', n: 0 }`: a drawing, so the side panel treats it as one, and [`smartPanel`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-smartPanel) offers to name its stages.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="journey">
+  <Step lines="1">The third function on the line: the same as a drawing, with the drawing `journey`.</Step>
+</Walkthrough>
+
+**If you changed this.** New journey maps would start differently.
+
+**Related.** Called by [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="prog" hash="cc36dbcb58">
+<Summary>The content of a new Sketch progression: a smart block of kind `prog`.</Summary>
+
+**When it runs.** When staff choose Sketch progression in the Add menu, through [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ k: 'smart', s: 'prog' }`. A smart block is one `guides.js` draws from settings; with none of its own, it uses the example's.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="prog">
+  <Step lines="1">The first of four functions on this line: kind `smart`, and which smart block (`s`).</Step>
+</Walkthrough>
+
+**If you changed this.** New sketch progressions would start differently.
+
+**Related.** Called by [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="tl" hash="cc36dbcb58">
+<Summary>The content of a new Timeline: a smart block of kind `tl`.</Summary>
+
+**When it runs.** When staff choose Timeline in the Add menu, through [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ k: 'smart', s: 'tl' }`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="tl">
+  <Step lines="1">The second function on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** New timelines would start differently.
+
+**Related.** Called by [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="qr" hash="cc36dbcb58">
+<Summary>The content of a new QR code: a smart block of kind `qr`, a placeholder until it is given an address.</Summary>
+
+**When it runs.** When staff choose QR code in the Add menu, through [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ k: 'smart', s: 'qr' }`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="qr">
+  <Step lines="1">The third function on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** New QR codes would start differently.
+
+**Related.** Called by [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="image" hash="cc36dbcb58">
+<Summary>The content of a new Image block, still without a picture: it fills its box, centered, at full size.</Summary>
+
+**When it runs.** When staff choose Image in the Add menu, through [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ k: 'image', fit: 'cover', fx: 50, fy: 50, z: 1 }`: `cover` crops the picture to fill the box, `fx` and `fy` put its focal point in the middle (50% across and down), and `z` is its zoom.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="image">
+  <Step lines="1">The last function on the line. The picture itself is chosen later, in the side panel.</Step>
+</Walkthrough>
+
+**If you changed this.** New image blocks would start with other settings. [`replaceArt`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-replaceArt) writes the same four settings for an image put inside a block, separately.
+
+**Related.** Called by [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="frameName" hash="62c0b3d182">
+<Summary>Gives a block a name people can read, like "Timeline · 3" or "Hero image · 1".</Summary>
+
+**When it runs.** Each time the boxes are drawn over the page ([`drawOverlay`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-drawOverlay), for each box's tooltip and the label on the selected one), and each time the window draws its side panel: the selection's heading, the list of blocks, and the message a <Term k="screen-reader">screen reader</Term> reads out.
+
+**What goes in / what comes out.** A frame, and its place in the page's list (counted from 0). It hands back the name, a dot, and the place counted from 1.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="frameName">
+  <Step lines="1">The name and its two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Three cases, in order. A smart block takes its smart name (`SMART_NAMES`), or "Smart block". A block with content of its own, other than copied HTML, takes its kind's name (`KIND_NAMES`). Anything else, a block the code draws or a copied one, takes its part's name (`ROLE_NAMES`), or its type's (`TYPE_NAMES`), or "Block". A part name the list doesn't know is added in brackets.</Step>
+  <Step lines="3-4">The name, ` · `, and the place plus one.</Step>
+</Walkthrough>
+
+**If you changed this.** The names in the block list, on the selected block's label and in the screen reader's messages would change. Nothing stores them.
+
+**Related.** Called by [`drawOverlay`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-drawOverlay) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="r4" hash="2550341677">
+<Summary>Rounds a number to four decimal places, like `33.33333` to `33.3333`.</Summary>
+
+**When it runs.** Whenever a position or size is worked out as a percentage: moving, resizing, nudging, aligning, duplicating, adding a block, laying out a page, changing a page's height.
+
+**What goes in / what comes out.** A <Term k="number">number</Term>. It hands back the number rounded.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="r4">
+  <Step lines="1">Multiplies by 10000, rounds to a whole number, and divides back.</Step>
+</Walkthrough>
+
+**If you changed this.** The saved layout data would hold longer or shorter numbers. Four places of a percentage is far finer than a pixel, so rounding keeps the saved value small without moving anything you could see.
+
+**Related.** Called by most of the functions on [Editing text, snapping and arranging](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/) and [Mouse and keyboard](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="uid" hash="219fa23be0">
+<Summary>Makes a short random ID, like `fk3x9q`, for a new frame, page, stage or part name.</Summary>
+
+**When it runs.** Whenever something new needs an ID: a copied, pasted or added frame, a page added or copied, a new stage or shared step, a pin's new part name.
+
+**What goes in / what comes out.** A prefix, which defaults to `f`. It hands back the prefix and five random letters and digits.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="uid">
+  <Step lines="1">`Math.random()` gives a number between 0 and 1. `toString(36)` writes it with the digits 0–9 and the letters a–z, like `0.k3x9q2…`, and `slice(2, 7)` keeps the five characters after `0.`. `p || 'f'` uses `f` whenever the prefix is empty, so `uid('')` also starts with `f`.</Step>
+</Walkthrough>
+
+**If you changed this.** IDs are saved in the layout data and in the steps' pins, so a different shape would only affect new ones. Several callers write `uid('').slice(0, 4)` and so keep `f` and three random characters, not four.
+
+**Related.** Called by [`copyOf`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-copyOf), [`copyPage`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-copyPage), [`addStage`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-addStage) and the others named under "When it runs".
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="sig" hash="54782b42d5">
+<Summary>Makes a short signature of an element's text, so the window can tell whether a page's words have changed since its layout was measured.</Summary>
+
+**When it runs.** In the window's check for pages whose wording was changed in the side panel before version 1.14.0 (see [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor)), once for each default page that carries a signature, `tx`.
+
+**What goes in / what comes out.** An <Term k="element">element</Term>. It hands back a few letters and digits, like `9jz5k8`. The same text always gives the same signature.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="sig">
+  <Step lines="1">Takes the element's text with each run of spaces and line breaks made one space. Then, for each character, it multiplies `h` by 33 and mixes in the character's code with `^` (exclusive or), keeping 32 bits (`>>> 0`). This is a well-known quick <Term k="hash">hash</Term> that starts from 5381. It hands back the result written in base 36.</Step>
+</Walkthrough>
+
+**If you changed this.** It must give exactly what [`tools/guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/) wrote into the default layouts' `tx`, and what `pgTextSig` in `guides.js` works out on the site. If it differed, every default page would look changed, and the window would offer to move wording that was never edited.
+
+**Related.** Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="snapshot" hash="c186adc6b2">
+<Summary>Turns a block as it is drawn now into content of its own: its HTML, with drawings and images as small placeholders and the editor's marks taken off.</Summary>
+
+**When it runs.** Whenever a block the code draws must become its own copy: before its text is edited ([`startEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-startEdit)) and again when editing ends ([`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit)), when it is copied, duplicated or has a picture replaced, when a page is laid out or copied, and when old wording is moved into a page.
+
+**What goes in / what comes out.** The block's element, and the page's section element (`sec`) when the block is leaving its page, or `null`. It hands back `{ k: 'html', html: … }`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="snapshot">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">A deep copy of the element (`cloneNode(true)` copies everything inside it too), and the document it belongs to.</Step>
+  <Step lines="3-9">[`swap`](#fn-snapshot-swap), a small function that cleans everything inside an element.</Step>
+  <Step lines="10">Puts the copy inside a new `div`, so `swap` can reach the copy itself as well as what is inside it.</Step>
+  <Step lines="11">If the block is itself a drawing (an `svg` with `data-art`), it becomes a `figure` with the class `pf-art` holding the placeholder, the way the site draws a drawing.</Step>
+  <Step lines="12-13">Takes the layout's and the editor's classes and <Term k="attribute">attributes</Term> off the block itself: its inline position (`style`), its frame ID, `contenteditable` and `data-pf`. An empty `class` attribute goes too.</Step>
+  <Step lines="14">The block as HTML text.</Step>
+  <Step lines="15-16">When the block leaves its page, it is marked `data-pf="1"`, so the site can find it again inside its wrappers.</Step>
+  <Step lines="17-20">Climbs from the block's parent up to the page's section. Each element on the way becomes a wrapper `div` with that element's classes (less the editor's), the class `pf-ctx`, and `display:contents`. That kind of box draws nothing itself, so the block keeps the styles that came from where it sat without the boxes taking space.</Step>
+  <Step lines="21">A block that sat straight in the section still gets one bare `pf-ctx` wrapper.</Step>
+  <Step lines="22">The end of that case.</Step>
+  <Step lines="23-24">Hands back the content.</Step>
+</Walkthrough>
+
+**If you changed this.** Every block that becomes its own copy goes through here, and the result is saved in the layout data, so a change reaches only blocks copied after it. The site cleans the saved HTML again on the server with `ci_gl_clean_content` in [`inc/guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_clean_content). Drawings and images are saved as placeholders (`<i data-art>`, `<img data-ci>`) that `guides.js` draws again, so a copied block still shows them.
+
+**Related.** Uses [`swap`](#fn-snapshot-swap). Called by [`startEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-startEdit), [`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit), [`copyOf`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-copyOf), [`adopt`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-adopt), [`replaceArt`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-replaceArt), [`copyPage`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-copyPage), [`migrate`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-migrate) and [`copyFrom`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-copyFrom).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="snapshot.swap" hash="440bd5c074">
+<Summary>Cleans everything inside an element: drawings and images become placeholders, and pins and editor marks are removed.</Summary>
+
+**When it runs.** Once in each [`snapshot`](#fn-snapshot), on the wrapper holding the copy.
+
+**What goes in / what comes out.** The element to clean. It changes it in place and hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="snapshot.swap">
+  <Step lines="1">The function, kept in the <Term k="variable">variable</Term> `swap`.</Step>
+  <Step lines="2">Each drawing (`svg[data-art]`) becomes an empty `<i>` carrying only its `data-art`, the drawing's name and variation. The drawing's many shapes aren't saved.</Step>
+  <Step lines="3">Each image with settings (`img[data-ci]`) becomes a bare `<img>` with only those settings, without its address or sizes as drawn.</Step>
+  <Step lines="4">Removes the guide's numbered pins (`.pin`).</Step>
+  <Step lines="5">Removes `contenteditable` left over from editing.</Step>
+  <Step lines="6-7">Removes the classes `mk`, `hl` and `lay-x`, which the guide and the layout add while drawing.</Step>
+</Walkthrough>
+
+**If you changed this.** What a copied block saves would change. If a drawing were kept whole, the saved data would grow by its whole SVG and no longer follow changes to the drawing library.
+
+**Related.** Called by [`snapshot`](#fn-snapshot).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="cleanInline" hash="5af291113e">
+<Summary>Cleans text edited on the page so that only bold, italic and line breaks are left.</Summary>
+
+**When it runs.** When editing a block's text ends ([`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit)), for a Text, Quote, Stat or List block and for a drawing's or image's caption.
+
+**What goes in / what comes out.** The edited HTML as text. It hands back cleaned HTML.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="cleanInline">
+  <Step lines="1">The name. The comment says what it keeps.</Step>
+  <Step lines="2">Reads the HTML into a new `div`, which the browser turns into elements.</Step>
+  <Step lines="3-10">[`walk`](#fn-cleanInline-walk) goes through every element inside it.</Step>
+  <Step lines="11">Writes the result back out as text. Non-breaking spaces become ordinary spaces, line breaks at the very end are dropped, and spaces at both ends are trimmed.</Step>
+  <Step lines="12">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Whatever it lets through is saved into the layout data, then cleaned again on the server by `ci_gl_clean_content`. Letting more through here would not reach the site unless the server allowed it too.
+
+**Related.** Uses [`walk`](#fn-cleanInline-walk). Called by [`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="cleanInline.walk" hash="b672f3f7cf">
+<Summary>Goes through an element's children, deepest first, keeping `b`, `i` and `br` and unwrapping every other tag.</Summary>
+
+**When it runs.** Straight away inside [`cleanInline`](#fn-cleanInline), and then again for every element it meets. A function that calls itself like this is called <Term k="recursion">recursion</Term>.
+
+**What goes in / what comes out.** An element. It changes what is inside it and hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="cleanInline.walk">
+  <Step lines="1">The function is written inside brackets with a name, `walk`, so it can call itself.</Step>
+  <Step lines="2">Takes a copy of the list of children first, because the loop changes them.</Step>
+  <Step lines="3">Skips anything that isn't an element (text stays), and cleans inside the element first.</Step>
+  <Step lines="4">Which tag to keep it as: `strong` becomes `b`, `em` becomes `i`, and `b`, `i` and `br` stay.</Step>
+  <Step lines="5">A kept tag with another name is replaced by a new `b` or `i` holding the same children. A kept tag with the right name loses all its attributes, such as a style or a class.</Step>
+  <Step lines="6">Any other tag is unwrapped: its children move out in front of it, then the empty tag is removed. Its words stay.</Step>
+  <Step lines="7-8">The end of the loop, and `(d)`, which runs `walk` on the `div` straight away.</Step>
+</Walkthrough>
+
+**If you changed this.** Keeping another tag here, such as a link, would only matter if the server's cleaning keeps it as well.
+
+**Related.** Called by [`cleanInline`](#fn-cleanInline).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="ArtPicker" hash="ac272487a3">
+<Summary>A grid of small pictures, one per drawing in the library, to choose one.</Summary>
+
+**When it runs.** <Term k="react">React</Term> draws it inside the side panel when a block's drawing is being chosen: after **Choose a drawing** for a Drawing block, or after **Drawing…** beside a picture inside a block.
+
+**What goes in / what comes out.** Its props, the values a component is given: `value`, the drawing chosen now, and `onPick`, the function to call with the one chosen. It hands back the grid for React to draw.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="ArtPicker">
+  <Step lines="1">The component's name and its props, `p`.</Step>
+  <Step lines="2">The names of the drawings, from [`artKinds`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-artKinds) in `site.js`. Handing `useState` a function means the list is read once, when the grid first appears. If reading it fails, the grid is empty.</Step>
+  <Step lines="3">A group with the label "Drawings", for screen readers.</Step>
+  <Step lines="4">A button for each drawing. `aria-pressed` and the class `on` mark the chosen one, and choosing a button calls `onPick` with its name.</Step>
+  <Step lines="5">The button's picture is the drawing itself, first variation, from [`art`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-art). `dangerouslySetInnerHTML` is React's way to put ready-made HTML in. It is safe here because the <Term k="svg">SVG</Term> comes from the theme's own code.</Step>
+  <Step lines="6-7">The end of the grid and of the component.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would choose drawings differently. The choice itself is saved by whoever passed `onPick`, either [`setC`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-setC) or [`replaceArt`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-replaceArt).
+
+**Related.** Uses [`artKinds`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-artKinds) and [`art`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-art). Drawn by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="LazyText" hash="8d7a7c4eb2">
+<Summary>A text box that keeps what you type to itself and saves it only when you leave the box or press Enter.</Summary>
+
+**When it runs.** React draws it wherever the side panel has a text box whose every change would be a step in the draft: a step's name and heading, a pin's label, a design type's names, the master's name, a sketch progression's captions, a timeline's rows, a journey map's stages, and a QR code's address.
+
+**What goes in / what comes out.** Its props: `label`, `help`, `value` (the saved text) and `onSave`, the function to call with the new text. It hands back WordPress's `TextControl` for React to draw.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="LazyText">
+  <Step lines="1">The component's name and its props.</Step>
+  <Step lines="2">Its own <Term k="state">state</Term>: the text in the box now, starting from `value`.</Step>
+  <Step lines="3">When `value` changes from outside, such as after an undo, the box shows the new value. `useEffect` runs its function after React draws, and the list `[p.value]` says to run it again only when `value` has changed.</Step>
+  <Step lines="4">[`save`](#fn-LazyText-save) hands on the text only if it differs from `value`.</Step>
+  <Step lines="5">The text box. Each key changes only its own state. Leaving the box (`onBlur`) saves. Enter saves too, and `preventDefault` stops Enter doing anything else.</Step>
+  <Step lines="6">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** If it saved on every key, each letter would be its own step in undo, and the whole example would be drawn again for each one.
+
+**Related.** Uses [`save`](#fn-LazyText-save). Drawn by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor), [`smartPanel`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-smartPanel) and [`items`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-smartPanel-items).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="LazyText.save" hash="514292117f">
+<Summary>Hands the typed text to `onSave`, if it changed.</Summary>
+
+**When it runs.** When the text box loses <Term k="focus">focus</Term>, and when Enter is pressed in it.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It calls the box's `onSave` with the text.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="LazyText.save">
+  <Step lines="1">Compares the text in the box with the saved `value`, and calls `onSave` only when they differ, so leaving a box without typing adds no step to undo.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the comparison, every visit to a box would add a step to undo.
+
+**Related.** Called from [`LazyText`](#fn-LazyText).
+</Function>

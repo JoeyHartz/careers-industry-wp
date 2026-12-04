@@ -42,7 +42,7 @@ Over the years the table will hold many Expos: last year's, this year's, maybe a
   <Step lines="28-30">The answer, in order of preference: the next Published Expo, else the next cancelled one, else the latest past one, else the latest cancelled one.</Step>
 </Walkthrough>
 
-Notice the second choice. If this year's Expo is cancelled, the pages say so, rather than quietly showing last year's. `dev/checks.php` tests each case, including "a cancelled draft, before its day, loses to last year's".
+Notice the second choice. If this year's Expo is cancelled, the pages say so, rather than quietly showing last year's. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) tests each case, including "a cancelled draft, before its day, loses to last year's".
 
 What a visitor sees of that Expo is built once by [`cic_expo_front`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front): its date, place, packages with places left, the [Exhibitors](/domain-words/#exhibitor) and the Program. It holds no one's email and no times for the Program. It is kept in the <Term k="transient">transient</Term> `cic_expo_front` for at most 10 minutes, and never past the second an Expo ends. The code that changes what it shows calls [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust), which throws the kept copy away. The 10 minutes cover anything that changes without that call. Anything about one person comes from the plugin's <Term k="rest-api">REST API</Term> instead, at `ci/v1/expo/me`, with a <Term k="header">header</Term> that says never to keep it.
 

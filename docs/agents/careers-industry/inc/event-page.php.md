@@ -29,6 +29,14 @@ Builds an Event page's HTML from the plugin's view of the Event and the free are
   - `aud` `S` or `P` adds "For students" or "For partners" to the facts line; `SP` (or a missing `aud`) adds nothing.
   - It reads no WordPress state and prints nothing: the caller prints the string it returns.
 
+Known quirks:
+
+- **question, open** (`event-crumbs-not-a-nav-landmark`, found batch 9 (Learn lessons: parts 1–4 and 6)): The breadcrumb trail on an Event's page (and on most other pages) is a plain `<div class="crumbs">`, not a `<nav>` landmark, while the theme's own ci/breadcrumbs block writes `<nav class="crumbs" aria-label="Breadcrumb">`. So screen reader users can jump to the trail on some pages but not on others.
+
+  Possibly intended; ask the owner.
+
+  Evidence: ci_event_html's first line: `$h = '<section class="wrap phead ev-head"><div class="crumbs">';`. The same `<div class="crumbs">` is in ci_phead (careers-industry/inc/blocks.php), ci_pathway_page_html (careers-industry/inc/pathway-page.php), phead in careers-industry/assets/js/account.js and pageHead in careers-industry/assets/js/site.js. The ci/breadcrumbs render_callback in careers-industry/inc/block-styles.php writes `<nav class="crumbs" aria-label="Breadcrumb">`.
+
 ## `ci_render_event`
 
 - Id: `careers-industry/inc/event-page.php#ci_render_event`
@@ -42,7 +50,8 @@ Draws an Event's whole page inside the same `<main>` the other pages use: the fa
   - `careers-industry-core/inc/events/store.php#cic_event_password_shown`
   - `careers-industry/inc/blocks.php#ci_phead`
   - `careers-industry/inc/setup.php#ci_plain`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/blocks.php#ci_render_page_area`
 - Reads:
   - post `ci_event`: the Event's title (only when the Core plugin is off or the password form shows) and `post_content`
 - Sends:

@@ -16,7 +16,7 @@ Unlike the events folder, Portfolio reviews keep their records in <Term k="table
 
 ## The files
 
-Each file has one job. The plugin's main file, `careers-industry-core.php`, loads them in this order. The longest ones (`notify.php`, `reviewers.php`, `change.php` and `admin.php`) are each explained on a few pages, from an overview page you reach by the link here.
+Each file has one job. The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads them in this order. The longest ones (`notify.php`, `reviewers.php`, `change.php` and `admin.php`) are each explained on a few pages, from an overview page you reach by the link here.
 
 | File | Its job |
 |---|---|
@@ -62,7 +62,7 @@ Every call between the files of this folder, by file. "Uses" means the file call
 
 Three things to notice. `schema.php` uses nothing, and nearly every file uses it, because it names the tables. `change.php` is used by every file that changes a Review Session, since a booking, cancel or move is never written anywhere else. And, as in the events folder, the files call each other in both directions, like `sessions.php` and `change.php`. That works because none of them calls another's functions while it is loading: the calls happen later, at WordPress's <Term k="hook">hooks</Term> or when a request arrives, by which time every file has loaded.
 
-The folder also works with code outside it. It reads Events through `booking.php`, [`store.php`](/codebase/careers-industry-core/inc/events/store/), [`routes.php`](/codebase/careers-industry-core/inc/events/routes/) and [`rules.php`](/codebase/careers-industry-core/inc/events/rules/), and the Chicago <Term k="time-zone">time zone</Term> from [`events.php`](/codebase/careers-industry-core/inc/events/) beside the events folder. It uses accounts, files and the audit log from `inc/accounts/`, sends its emails through `inc/emails.php`, and takes its locks and signed links from `inc/helpers.php`.
+The folder also works with code outside it. It reads Events through `booking.php`, [`store.php`](/codebase/careers-industry-core/inc/events/store/), [`routes.php`](/codebase/careers-industry-core/inc/events/routes/) and [`rules.php`](/codebase/careers-industry-core/inc/events/rules/), and the Chicago <Term k="time-zone">time zone</Term> from [`events.php`](/codebase/careers-industry-core/inc/events/) beside the events folder. It uses accounts, files and the audit log from `inc/accounts/`, sends its emails through [`inc/emails.php`](/codebase/careers-industry-core/inc/emails/), and takes its locks and signed links from [`inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/).
 
 ## Before reading the files
 

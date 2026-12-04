@@ -1,0 +1,94 @@
+---
+title: snippet.php
+description: The Search snippet, the one line search results and link previews show for a page. A page can't be published from the editor without one, the Pages list shows which pages lack one, and an upgrade copied old excerpts into it once.
+source: careers-industry/inc/snippet.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+When a search engine lists a page, it shows a line or two about the page, and many link previews in chat apps do the same. That line usually comes from the page's <Term k="meta-description">meta description</Term>. On this site, for a page, it is the page's **Search snippet**, which staff type in the <Term k="block-editor">block editor</Term>'s Search snippet panel.
+
+This <Term k="file">file</Term> makes sure every page has one. It does three things:
+
+- It refuses to publish a page from the editor without a Search snippet.
+- It adds a Search snippet column to the Pages list in the <Term k="dashboard">dashboard</Term>, which says "Missing" for a page with none.
+- Once, on upgrading to the version that brought the rule in, it copied each page's <Term k="excerpt">excerpt</Term> into its Search snippet, so search results kept showing what they showed before.
+
+The snippet itself is <Term k="post-meta">post meta</Term> named `_ci_snippet`. `sections.php` keeps that name in the <Term k="constant">constant</Term> `CI_SNIPPET_META` and registers it with <Term k="wordpress">WordPress</Term>, as [The intro and the excerpt](/codebase/careers-industry/inc/sections/intro-and-excerpt/) explains.
+
+## Where it fits
+
+- `ci_meta_description` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_meta_description) works out the meta description, which `setup.php` prints in every page's head unless a search engine <Term k="plugin">plugin</Term> is active. For a page, it reads `_ci_snippet` and nothing else, and cuts it to 160 characters. A page without one gets the site's own description instead (a [Pathway](/domain-words/#pathway)'s or [Industry](/domain-words/#industry)'s page has its own rule), never its intro or excerpt.
+- The Search snippet panel is drawn by the <Term k="theme">theme</Term>'s [`assets/js/editor.js`](/codebase/careers-industry/assets/js/editor/). It saves the snippet in the page's post meta through the <Term k="rest-api">REST API</Term>, which is how the block editor saves everything. That is why the check below sits on the REST API's way in.
+- A page's intro and excerpt are a separate thing, kept in step by [`sections.php`](/codebase/careers-industry/inc/sections/intro-and-excerpt/). When a page has a Search snippet, that code copies it into the excerpt too.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains the dashboard and <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then four pieces of code wait at WordPress's hooks. Three are <Term k="anonymous-function">anonymous functions</Term>, with no names, so they have no entries of their own below.
+
+**The check, at the <Term k="filter">filter</Term> `rest_pre_insert_page`.** WordPress runs this filter when a page arrives through the REST API, after it has turned the <Term k="request">request</Term> into a page but before it saves it. Whatever the filter hands back is saved, unless it is an error.
+
+- First it asks the filter `ci_snippet_required`, which starts as `true`. Other code can turn the check off by answering `false`. The test site does that for every request except the ones that test this check, which send a <Term k="header">header</Term> named `X-CI-Snippet-Check`.
+- It works out the page's <Term k="post-status">status</Term>: the one in the request, or the page's saved one, or `draft` for a new page. Only `publish` and `future` (scheduled) are checked. A draft, a page waiting for review, or a private page saves without a snippet.
+- It finds the snippet: the one in the request's `meta`, if the request sends one, or else the one saved with the page, from [`ci_snippet`](#fn-ci_snippet). Spaces at either end are trimmed first.
+- With no snippet, it hands back an error with the <Term k="status-code">status code</Term> 400: "Add a search snippet (in the page’s settings) before publishing: it’s what search results and link previews show." The editor shows that message, and nothing is saved. Otherwise it hands back the page unchanged.
+
+Only saves through the REST API, such as the block editor's, pass this check. A page whose status is changed to published from the Pages list's Quick Edit or Bulk Edit is not checked.
+
+**The upgrade, at the <Term k="action">action</Term> `admin_init`.** [`ci_snippet_from_excerpts`](#fn-ci_snippet_from_excerpts) runs early on every dashboard page, and does its work only the first time.
+
+**The column's heading, at the filter `manage_page_posts_columns`.** WordPress hands over the Pages list's columns, and this adds one more, `ci_snippet`, headed "Search snippet".
+
+**The column's cells, at the action `manage_page_posts_custom_column`.** WordPress runs this once per page and column it can't fill itself. For the `ci_snippet` column, it prints "Missing" in bold red when [`ci_snippet`](#fn-ci_snippet) finds none. Otherwise it prints the snippet, <Term k="escape">escaped</Term>. A snippet longer than 90 letters is cut to its first 87, with `…` added.
+
+The end-to-end <Term k="test">tests</Term> in [`tests/e2e/specs/09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) check all of this: that a page can't be published, or stay published, without a snippet (spaces alone don't count), that a draft can be saved without one, and that the Pages list says Missing.
+
+## Functions
+
+<Function file="careers-industry/inc/snippet.php" name="ci_snippet" hash="6ca11cfcfb">
+<Summary>Reads a page's Search snippet, with spaces trimmed from both ends. A page with none gives empty text.</Summary>
+
+**When it runs.** In the publishing check and the Pages list's column, both described above, and in [`ci_snippet_from_excerpts`](#fn-ci_snippet_from_excerpts), to find pages with no snippet.
+
+**What goes in / what comes out.** The page's ID. It hands back the snippet as a <Term k="string">string</Term>, or `''`.
+
+<Walkthrough file="careers-industry/inc/snippet.php" name="ci_snippet">
+  <Step lines="1">The name, and the page's ID it is given.</Step>
+  <Step lines="2">`get_post_meta` reads `_ci_snippet` (the `true` asks for one value, not a list). `(string)` makes sure it is text, and `trim` cuts the spaces off both ends.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The publishing check, the Pages list and the upgrade would all change together. The meta description doesn't use this function: `ci_meta_description` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_meta_description) reads `_ci_snippet` itself, and trims it the same way.
+
+**Related.** Called by [`ci_snippet_from_excerpts`](#fn-ci_snippet_from_excerpts), and by the two anonymous functions above.
+</Function>
+
+<Function file="careers-industry/inc/snippet.php" name="ci_snippet_from_excerpts" hash="709462e12a">
+<Summary>Runs once per site: each page that has an excerpt but no Search snippet gets its excerpt, as plain text, as its snippet.</Summary>
+
+**When it runs.** At the action `admin_init`, early on each dashboard page. After the first time it stops at once. The test site also runs it from its own address, `POST /ci-e2e/v1/snippet-migrate`, in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), which first clears the done flag so the test can watch it work, unless the test asks it to run again with the flag kept.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It saves snippets and a flag.
+
+<Walkthrough file="careers-industry/inc/snippet.php" name="ci_snippet_from_excerpts">
+  <Step lines="1-4">If the flag `ci_snippet_v1` is set, it has run before, and it stops. `ci_flag` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_flag) reads the flag and keeps it among the <Term k="option">options</Term> WordPress loads on every request anyway, so the check costs almost nothing.</Step>
+  <Step lines="5">`get_pages` lists every page that is published, scheduled, a draft, waiting for review or private. Trashed pages are left out.</Step>
+  <Step lines="6">The page's excerpt as plain text: `ci_plain` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_plain) removes any tags and turns codes like `&amp;` back into letters, and `trim` cuts the spaces off.</Step>
+  <Step lines="7-9">Only a page with an excerpt and no snippet changes. `sanitize_textarea_field` cleans the text the same way the snippet is cleaned when staff save it, and `update_post_meta` saves it.</Step>
+  <Step lines="10-12">The flag is saved with the time it ran. The last `true` asks WordPress to load it on every request, so the check at the top stays free.</Step>
+</Walkthrough>
+
+**If you changed this.** On a site where it has already run, nothing would happen: the flag stops it. To run a changed version, the flag would have to be deleted. A snippet staff clear after it ran stays cleared. The end-to-end test "once, on upgrade, each page’s excerpt becomes its Search snippet when it has none; the Pages list shows which lack one" checks that a page's own snippet is kept, that an excerpt is copied, and that a second run changes nothing.
+
+**Related.** Uses [`ci_snippet`](#fn-ci_snippet), and `ci_flag` and `ci_plain` in [`setup.php`](/codebase/careers-industry/inc/setup/).
+</Function>

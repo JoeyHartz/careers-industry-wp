@@ -1,0 +1,375 @@
+---
+title: A student's tabs
+description: The seventh part of account.js. Saved jobs, the application tracker, Event sign-ups, Portfolio reviews, Advising with its Change time panel and inquiries, and a student's Profile with files, sharing and Delete account.
+source: careers-industry/assets/js/account.js
+sidebar:
+  label: A student's tabs
+  order: 7
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`account.js`](/codebase/careers-industry/assets/js/account/) draws the tabs a student uses day to day. Some are shared with other accounts:
+
+| Tab | Function | Who sees it |
+|---|---|---|
+| Saved jobs | [`savedTab`](#fn-savedTab) | Anyone allowed to track jobs |
+| Applications | [`appsTab`](#fn-appsTab) | The same |
+| Events | [`eventsTab`](#fn-eventsTab) | Anyone allowed to sign up for [Events](/domain-words/#event) |
+| Portfolio reviews | [`reviewsTab`](#fn-reviewsTab) | A student with a [Review Session](/domain-words/#review-session), or a [Reviewer](/domain-words/#reviewer) with an account |
+| Advising, or Meetings & inquiries, or Inquiries | [`advisingTab`](#fn-advisingTab) | Everyone but faculty |
+| Profile | [`profileTab`](#fn-profileTab) | Students (other accounts get [`profile2`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-profile2)) |
+
+The server's tab list, from [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs), decides who gets which tab. An administrator sees [`adminTab`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-adminTab) on every tab but Students, so none of these.
+
+These functions only draw. The buttons and forms they draw are answered by the <Term k="event-listener">event listeners</Term> on [Saving and what students do](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#what-this-part-listens-for), and the server keeps everything.
+
+## Where it fits
+
+- [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) calls each tab's function when its tab is open.
+- They read `D`, the `GET /me` answer from [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data): `saved`, `apps`, `signups` and `events`, `reviews` (`sessions` for a student, `reviewing` for a Reviewer), `advising`, `inquiries`, `profile`, `files`, `fileSlots`, `share` and `shareItems`.
+- A few drafts are kept in memory between drawings: `REVEDIT` (the Review Session whose Edit form is open), `MOVE` (the advising appointment being moved, and the open times), and `FU_OPEN` (the inquiry whose follow-up form is open).
+
+## Before reading this
+
+Read [The account page and its tabs](/codebase/careers-industry/assets/js/account/account-and-tabs/) and [Jobs, My Expo and a student's Overview](/codebase/careers-industry/assets/js/account/overview/) first.
+
+## Functions
+
+<Function file="careers-industry/assets/js/account.js" name="jobRow" hash="a00cbb1ebd">
+<Summary>Draws one role from the job board: its badge, kind, apply-by date, title, company and place, a link to the posting, and its buttons.</Summary>
+
+**When it runs.** From [`savedTab`](#fn-savedTab), for each saved role still listed, and from [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab), for each suggested role.
+
+**What goes in / what comes out.** A role from `JOBS`, and `rec`: true for a suggestion. It hands back a `div.ac-item`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="jobRow">
+  <Step lines="1-2">The function's name. Whether the role is saved, and the application tracking it, if any.</Step>
+  <Step lines="3">The program badge from [`tag`](/codebase/careers-industry/assets/js/account/overview/#fn-tag), the kind, "Apply by Feb 9" or "Rolling", the title, and the company and place.</Step>
+  <Step lines="4">Posting ↗, when the role has a safe link.</Step>
+  <Step lines="5">A suggestion: a Save button (`data-ac="save"`), pressed when it is saved.</Step>
+  <Step lines="6">A saved role: "Tracking ✓" linking to its application, or Track application (`data-ac="track"`); and Remove (`data-ac="unsave"`).</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Both the Saved jobs tab and Overview's New roles change. The buttons carry the role's key, which the `click` listener uses to find it.
+
+**Related.** Uses [`tag`](/codebase/careers-industry/assets/js/account/overview/#fn-tag), [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate), [`isoDay`](/codebase/careers-industry/assets/js/account/shared/#fn-isoDay), [`safeUrl`](/codebase/careers-industry/assets/js/account/shared/#fn-safeUrl) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="savedTab" hash="ff00eaf59b">
+<Summary>Draws Saved jobs: the saved roles still on the job board, and, apart, the ones no longer listed.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Saved jobs tab.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.saved` (the keys), `D.apps`, `JOBS` and `JOBS_LOADED`. It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="savedTab">
+  <Step lines="1-2">The function's name. The saved roles found on the board, and the keys of those that aren't.</Step>
+  <Step lines="3">Still loading when the roles haven't arrived and something is saved.</Step>
+  <Step lines="4-5">Saved jobs: "Loading roles…", the roles with [`jobRow`](#fn-jobRow), or an empty box with Browse roles.</Step>
+  <Step lines="6-7">No longer listed: for each key, its title, company and place are read back out of the key itself, and its application found.</Step>
+  <Step lines="8-9">Each with a "Closed" pill, "Tracking ✓" when tracked, and Remove.</Step>
+  <Step lines="10">Remove all closed roles (`data-ac="clear-gone"`).</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A role that closes still shows here, with its name, because the key holds the name. If the job board can't be reached, every saved role shows as no longer listed.
+
+**Related.** Uses [`jobByKey`](/codebase/careers-industry/assets/js/account/overview/#fn-jobByKey), [`jobRow`](#fn-jobRow), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="appsTab" hash="41c9a37954">
+<Summary>Draws the application tracker: a count per stage, a small form to add one, and each application with its note, its stage and Remove.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Applications tab.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.apps` and `STAGES` (Saved, Applied, Interviewing, Offer, Closed). It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="appsTab">
+  <Step lines="1-3">The function's name. Counts the applications at each stage, starting every stage at 0.</Step>
+  <Step lines="4">`order`, the stages' keys. Nothing uses it.</Step>
+  <Step lines="5">Sorts a copy: Closed ones last, and the newest first within each.</Step>
+  <Step lines="6-7">The section, and a row of the five stages with their counts, lit when there is at least one.</Step>
+  <Step lines="8">The `#ac-app-f` form: Role and Company (both needed), Stage (Applied to start) and Date (today), and Add.</Step>
+  <Step lines="9-10">Each application, with the id `app-<id>`: its date, a Posting link when it has one, the title and the company.</Step>
+  <Step lines="11">A note box (`data-note`), saved as the student types.</Step>
+  <Step lines="12">A Stage menu (`data-stage`), saved as soon as it changes.</Step>
+  <Step lines="13">Remove (`data-ac="app-del"`), read out with the application's title.</Step>
+  <Step lines="14">Or, with none, an empty box.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The note and the menu are saved by listeners, not by a Save button; [`unsaved`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-unsaved) skips both for that reason. The `app-<id>` ids are what `#app-` links scroll to.
+
+**Related.** Uses [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`isoDay`](/codebase/careers-industry/assets/js/account/shared/#fn-isoDay), [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate), [`safeUrl`](/codebase/careers-industry/assets/js/account/shared/#fn-safeUrl), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="eventsTab" hash="d7a9d0a076">
+<Summary>Draws Events: the person's sign-ups with Cancel, the Events still open for sign-up, and their Past ones.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Events tab.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.signups` and `D.events`. It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="eventsTab">
+  <Step lines="1-3">The function's name. Sign-ups to come and [Past](/domain-words/#past) ones, and the Events they haven't signed up for.</Step>
+  <Step lines="4-6">Your sign-ups: each with "Signed up" or "Waitlist #3", its time, title and place.</Step>
+  <Step lines="7">On the waitlist: a line saying they move up by themselves when a spot opens.</Step>
+  <Step lines="8">Cancel sign-up, or Leave waitlist (`data-ac="ev-cancel"`), carrying the Event's key and start time.</Step>
+  <Step lines="9">Or an empty box.</Step>
+  <Step lines="10-13">Open for sign-up: each Event with its time, "Full · waitlist open" or how many spots are left, its title, place and description, and Sign up or Join waitlist (`data-ac="ev-join"`).</Step>
+  <Step lines="14">Or an empty box with a link to all Events.</Step>
+  <Step lines="15">Past: each with "Attended" when they were checked in.</Step>
+  <Step lines="16-17">Hands back the tab, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The end-to-end tests in [`34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/) read the Your sign-ups list (each item with an `ev-cancel` button: its `h3`, its `.eyebrow` and its `p.muted` place) to check titles and times after an Event changes.
+
+**Related.** Uses [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="revSessionItem" hash="58a7f4ceb8">
+<Summary>Draws one of a student's Review Sessions: who, when and where, what they share, the Reviewer's notes, and Edit and Cancel, with the Edit form under it when it is open.</Summary>
+
+**When it runs.** From [`reviewsTab`](#fn-reviewsTab), for each of the student's Review Sessions.
+
+**What goes in / what comes out.** One session: `id`, `status`, `when`, `reviewer`, `org`, `event`, `where`, `zoom`, `areas`, `note`, `notes`, `pdf`, `url`, `rebook`, `eventUrl`, `canEdit` and `canCancel`. It reads `REVEDIT` and `D.files`. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="revSessionItem">
+  <Step lines="1">The function's name and the session.</Step>
+  <Step lines="2-6">Cancelled by the Reviewer: a "Cancelled by the reviewer" pill, the time, the Reviewer and the [Review Event](/domain-words/#review-event), and Book another time (to its rebooking link, or the Event's page).</Step>
+  <Step lines="7-9">Booked: the pill and time, the Reviewer and their organization, and the Review Event and where.</Step>
+  <Step lines="10">Join on Zoom, only for an `https://` address.</Step>
+  <Step lines="11">Feedback on: the [Expertise Areas](/domain-words/#expertise-area) they chose.</Step>
+  <Step lines="12">Their own note.</Step>
+  <Step lines="13">The Reviewer's [Review Notes](/domain-words/#review-notes), when written.</Step>
+  <Step lines="14">What they share: their portfolio PDF and their link (only an `https://` one).</Step>
+  <Step lines="15-16">Edit and Cancel, each only when the server allows it.</Step>
+  <Step lines="17-18">When Edit is open for this session, whether they have a portfolio PDF to share.</Step>
+  <Step lines="19-21">The `#rev-edit-f` form: what they want feedback on (needed, at most 1,000 characters) and a link to their portfolio.</Step>
+  <Step lines="22">Use my portfolio PDF, or a line saying to upload one on the Profile tab.</Step>
+  <Step lines="23-25">A place for the PDF's error, Save and Cancel, and the end of the form.</Step>
+  <Step lines="26-27">Hands back the HTML, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Links are kept to `https://` here because they come from people; the server checks them too. The end-to-end test "a student books and cancels a Slot from the Event's page" in [`35-review-events-on-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/) presses `.rev-cancel` here.
+
+**Related.** Uses [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`reviewsTab`](#fn-reviewsTab).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="reviewsTab" hash="31cafdeaa0">
+<Summary>Draws Portfolio reviews: a student's own Review Sessions, and a Reviewer's Review Events with the students booked with them.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Portfolio reviews tab.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.reviews.sessions` (the student's) and `D.reviews.reviewing` (the Reviewer's). It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="reviewsTab">
+  <Step lines="1-2">The function's name. The Review Events they review at, split into coming and Past.</Step>
+  <Step lines="3">Their own Review Sessions, and `out`, the tab.</Step>
+  <Step lines="4-8">With sessions: Your reviews, the ones to come with [`revSessionItem`](#fn-revSessionItem) (or an empty box), then Past.</Step>
+  <Step lines="9-10">Someone who doesn't review stops here.</Step>
+  <Step lines="11-21">[`booked`](#fn-reviewsTab-booked) draws the students booked with a Reviewer.</Step>
+  <Step lines="22-26">[`item`](#fn-reviewsTab-item) draws one Review Event a Reviewer signed up for.</Step>
+  <Step lines="27-28">Your sign-ups: the Review Events to come, or an empty box.</Step>
+  <Step lines="29">Past ones.</Step>
+  <Step lines="30-31">Hands back the tab, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The end-to-end test "a reviewer's account lists their sign-ups on a Portfolio reviews tab" in [`22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/) checks the Reviewer's side ("3 times offered", Choose times).
+
+**Related.** Uses [`revSessionItem`](#fn-revSessionItem), [`reviewsTab.booked`](#fn-reviewsTab-booked), [`reviewsTab.item`](#fn-reviewsTab-item), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="reviewsTab.booked" hash="0f3615f75c">
+<Summary>Draws the students booked with a Reviewer at one Review Event: when, who, their areas and note, Zoom, their link and portfolio, and Cancel this review.</Summary>
+
+**When it runs.** From [`reviewsTab.item`](#fn-reviewsTab-item), for each Review Event.
+
+**What goes in / what comes out.** One Review Event, with its `sessions`. Each session has `when`, `student`, `areas`, `note`, `zoom`, `url`, `portfolio`, `needTerms`, `canCancel` and `id`. It hands back a `div.rev-booked`, or `''` with none booked.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="reviewsTab.booked">
+  <Step lines="1-2">The function's name. With sessions, "Booked with you" and one block each.</Step>
+  <Step lines="3">The time, the student, and their Expertise Areas.</Step>
+  <Step lines="4">The student's note.</Step>
+  <Step lines="5">Join on Zoom, only for an `https://` address.</Step>
+  <Step lines="6">Their link, only for an `https://` address.</Step>
+  <Step lines="7">Portfolio PDF, when the server gave a link to it.</Step>
+  <Step lines="8">When the Reviewer must first agree to the student information terms, a line pointing to the Students tab.</Step>
+  <Step lines="9">Cancel this review (`data-ac="rev-rcancel"`), when allowed.</Step>
+  <Step lines="10-11">The end of the list, and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The server sends the portfolio's link only when the portfolio is open to this Reviewer and they have agreed to the terms (`needTerms` is set when only the agreement is missing), so this function never decides who may open it.
+
+**Related.** Uses [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`reviewsTab.item`](#fn-reviewsTab-item).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="reviewsTab.item" hash="404dc25fca">
+<Summary>Draws one Review Event a Reviewer signed up for: their status, when, how many times they offered, who is booked, and a link to choose times.</Summary>
+
+**When it runs.** From [`reviewsTab`](#fn-reviewsTab), for each Review Event, coming and Past.
+
+**What goes in / what comes out.** One Review Event: `status`, `when`, `title`, `times`, `url`, `past` and `sessions`. It reads `REV_STATUS` for the status's words. It hands back a `div.ac-item`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="reviewsTab.item">
+  <Step lines="1-2">The function's name. A pill with the status in words (Approved, Waiting for staff, Not accepted, Withdrawn), the time and the title.</Step>
+  <Step lines="3">"3 times offered", and the students booked ([`booked`](#fn-reviewsTab-booked)).</Step>
+  <Step lines="4">Choose times, or Event page once it is Past.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A Reviewer chooses and changes their times on the Review Event's own page; this only links there.
+
+**Related.** Uses [`reviewsTab.booked`](#fn-reviewsTab-booked) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="advItem" hash="0628b0910b">
+<Summary>Draws one advising appointment or meeting: its status, kind, topic and format, its time, notes and Industry Relations' reply, and Change time and Cancel.</Summary>
+
+**When it runs.** From [`advisingTab`](#fn-advisingTab), for each appointment or meeting.
+
+**What goes in / what comes out.** One request: `id`, `status`, `type`, `topic`, `format`, `when`, `notes`, `reply`, `future`, `start` and `canChange`. It reads `MOVE` and `ADV_LABEL` (each status in words). It hands back a `div.ac-item`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="advItem">
+  <Step lines="1-2">The function's name, and the format in words: Virtual, In person, or nothing.</Step>
+  <Step lines="3">The status pill, "Meeting · topic · format", and the time as the title.</Step>
+  <Step lines="4-5">Their notes, and Industry Relations' reply.</Step>
+  <Step lines="6">Waiting and still to come: the time is held for them, and a calendar invite follows when it is confirmed.</Step>
+  <Step lines="7-8">When this one is being moved, the [`movePanel`](#fn-movePanel) under it.</Step>
+  <Step lines="9">When it can change and isn't being moved: Change time (`data-ac="adv-move"`) and Cancel (`data-ac="adv-cancel"`).</Step>
+  <Step lines="10-11">Hands back the item, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The server decides `canChange`; showing the buttons without it would only lead to a refusal.
+
+**Related.** Uses [`movePanel`](#fn-movePanel) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`advisingTab`](#fn-advisingTab).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="movePanel" hash="091fc54992">
+<Summary>Draws the Change time panel: a day and a time from the open times, or "No other times are open right now".</Summary>
+
+**When it runs.** From [`advItem`](#fn-advItem), when that appointment is being moved.
+
+**What goes in / what comes out.** The appointment. It reads `MOVE.slots` (the open times, `null` while loading), `MOVE.day` and `MOVE.err`. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="movePanel">
+  <Step lines="1-2">The function's name. While the times load: "Loading open times…".</Step>
+  <Step lines="3">The days with at least one time other than the one they have now.</Step>
+  <Step lines="4">None: the last error, if any, "No other times are open right now." and Keep this time.</Step>
+  <Step lines="5">The day chosen in the menu, or the first.</Step>
+  <Step lines="6">The `#ac-move-f` form, saying the current time is released and the new one goes to Industry Relations to confirm.</Step>
+  <Step lines="7-8">The Day menu, and the Time menu with that day's times except their own.</Step>
+  <Step lines="9">The last error, read out at once (`role="alert"`).</Step>
+  <Step lines="10">Move my meeting, or Move my appointment, and Keep this time.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Choosing a day draws the panel again (the `change` listener on `#f-mv-day`), so the Time menu always holds that day's times.
+
+**Related.** Uses [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`advItem`](#fn-advItem).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="inqItem" hash="2cce058c14">
+<Summary>Draws one inquiry a partner or alum sent: when, its subject and message, their follow-ups, and Add a follow-up.</Summary>
+
+**When it runs.** From [`advisingTab`](#fn-advisingTab), for each of their inquiries.
+
+**What goes in / what comes out.** One inquiry: `id`, `date`, `interest`, `message` and `followups`. It reads `FU_OPEN`. It hands back a `div.ac-item`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="inqItem">
+  <Step lines="1-2">The function's name. "Sent Feb 9" and what it was about.</Step>
+  <Step lines="3">The message, with its line breaks kept.</Step>
+  <Step lines="4">Each follow-up, with its date.</Step>
+  <Step lines="5">When this inquiry's form is open: the `#ac-fu-f` form, with a box for the follow-up, Send follow-up and Cancel.</Step>
+  <Step lines="6-7">Otherwise Add a follow-up (`data-ac="fu-open"`).</Step>
+  <Step lines="8-9">Hands back the item, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Industry Relations replies by email, so the replies are not shown here.
+
+**Related.** Uses [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="advisingTab" hash="089ef6d29a">
+<Summary>Draws the Advising tab: a student's career advising appointments, or a partner's or alum's meetings and inquiries.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the `#advising` tab.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.user.kind`, `D.advising`, `D.inquiries`, `MEET_KINDS` (employer, community and alumni, who book meetings) and `CI.routes`. It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="advisingTab">
+  <Step lines="1-2">The function's name, and a comment about who sees what.</Step>
+  <Step lines="3">The kind of account, and whether they book meetings.</Step>
+  <Step lines="4-7">Everyone but faculty: their own requests (meetings, or everything that isn't one), split into those that can still change and the rest. Where to book: the contact page's meeting part, or the advising page.</Step>
+  <Step lines="8-10">Your meetings, or Career advising: the current ones with [`advItem`](#fn-advItem) (or an empty box), and Book a meeting, or Book a time.</Step>
+  <Step lines="11-12">Past and cancelled.</Step>
+  <Step lines="13">Students and faculty stop here: inquiries are for partners and alumni.</Step>
+  <Step lines="14-16">Your inquiries: each with [`inqItem`](#fn-inqItem), or an empty box, and Start a new inquiry.</Step>
+  <Step lines="17-18">Hands back the tab, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Faculty have no Advising tab in the server's list, so they reach this only by typing `#advising`, and then see nothing. The end-to-end test in [`23-meetings.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/23-meetingsspec/) checks that an employer partner's or alum's tab says "Your meetings" and "Your inquiries", not "Career advising".
+
+**Related.** Uses [`advItem`](#fn-advItem), [`inqItem`](#fn-inqItem), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="profileTab" hash="d467282cb0">
+<Summary>Draws a student's Profile tab: their profile form, their resume and portfolio files, My interests, what they share with partners, and Delete account.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Profile tab, for a student.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.user`, `D.profile`, `D.files`, `D.fileSlots`, `D.share` and `D.shareItems`. It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="profileTab">
+  <Step lines="1-2">The function's name, and short names for what it reads.</Step>
+  <Step lines="3-9">[`fileRow`](#fn-profileTab-fileRow) draws one file's row.</Step>
+  <Step lines="10-12">Your profile: the `#ac-prof` form, starting with their name, NetID and email from Illinois Login.</Step>
+  <Step lines="13-14">Major and Expected graduation year (this year when none is saved), and Your major for Other.</Step>
+  <Step lines="15-17">About you, Experience and Education.</Step>
+  <Step lines="18">Portfolio website and Phone.</Step>
+  <Step lines="19">Personal email, with a hint: not confirmed yet, add one before you graduate, or keeps your account after graduation.</Step>
+  <Step lines="20">Save profile.</Step>
+  <Step lines="21">Resume and portfolio: a row for each, and a place for an upload's error.</Step>
+  <Step lines="22">My interests ([`ciSection`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciSection)).</Step>
+  <Step lines="23-27">Share your profile: the `#ac-share` form, who can see what they share, and why.</Step>
+  <Step lines="28">A tick box for each thing they can share, ticked when they share it now.</Step>
+  <Step lines="29-30">Two lines: they can stop at any time, and sharing is optional.</Step>
+  <Step lines="31">Share my profile, and Stop sharing when they share something.</Step>
+  <Step lines="32">The consent wording, and when they last changed it.</Step>
+  <Step lines="33">A line saying partner and alumni accounts open soon; see the Known quirk below.</Step>
+  <Step lines="34">Delete account, with Delete my account (`data-ac="delete"`).</Step>
+  <Step lines="35">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The sharing form's wording is the consent the site records, under FERPA, the US law on students' records, so change it with the people who own that wording. The end-to-end tests in [`38-career-interests.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/38-career-interestsspec/) count the five sharing boxes and tick the Career Interests one.
+
+**Related.** Uses [`profileTab.fileRow`](#fn-profileTab-fileRow), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`years`](/codebase/careers-industry/assets/js/account/shared/#fn-years), [`ciSection`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciSection), [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="profileTab.fileRow" hash="494b9acf09">
+<Summary>Draws one file's row on the Profile tab: its name, size and date, Open, Upload or Replace, and Remove.</Summary>
+
+**When it runs.** Twice in each call of [`profileTab`](#fn-profileTab): for the resume and the portfolio.
+
+**What goes in / what comes out.** The slot's name, `resume` or `portfolio`. It reads the file in `D.files` and the slot's label and largest size in `D.fileSlots`. It hands back a `div.ac-file`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="profileTab.fileRow">
+  <Step lines="1-2">The function's name. The file, if any, and the slot's settings.</Step>
+  <Step lines="3">The label, then the file's name, size and date, or "PDF, up to 5 MB".</Step>
+  <Step lines="4">Open ↗, when there is a file.</Step>
+  <Step lines="5">A file box for PDFs (`data-slot`), with a label that looks like a button: Upload, or Replace.</Step>
+  <Step lines="6-7">Remove (`data-ac="file-del"`), when there is a file, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Choosing a file uploads it at once: the `change` listener on [Saving and what students do](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#what-this-part-listens-for) sends it, and uses the label as its busy button.
+
+**Related.** Uses [`size`](/codebase/careers-industry/assets/js/account/shared/#fn-size), [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>

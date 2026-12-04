@@ -1,0 +1,255 @@
+---
+title: setup.php
+description: How the theme gets each page ready before anything is drawn. It adds the styles, fonts and scripts, hands the site's script its facts as window.CI, sets light or dark before the first paint, and writes the page's description for search results.
+source: careers-industry/inc/setup.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+Before a page reaches a visitor, its `<head>` must say which styles, fonts and scripts to load, and the site's script needs facts to draw with: the pages' addresses, the jobs, the [Events](/domain-words/#event), who is signed in. This <Term k="file">file</Term> does that preparation for every page of the <Term k="theme">theme</Term>.
+
+It also does a few small jobs around the page: it picks light or dark before the page shows, writes the short description search engines show, keeps pages about accounts out of any <Term k="cache">cache</Term>, warns staff when the <Term k="plugin">plugin</Term> is off, and removes some things <Term k="wordpress">WordPress</Term> adds to every page that this site doesn't use.
+
+## Where it fits
+
+Follow one visit to see where this file acts. Choose Next to move through it.
+
+<Flow title="What this file adds to a page">
+  <Stage label="Ask" who="browser">A visitor's <Term k="browser">browser</Term> asks for a page, like `/jobs/`.</Stage>
+  <Stage label="Choose files" who="theme">At the <Term k="hook">hook</Term> `wp_enqueue_scripts`, this file lists the <Term k="css">CSS</Term> and <Term k="javascript">JavaScript</Term> files the page needs, each with its address from [`ci_asset`](#fn-ci_asset). Only the guides' files and the page's own section files are added where they are needed.</Stage>
+  <Stage label="Gather facts" who="plugin">[`ci_front_data`](#fn-ci_front_data) asks the plugin for the facts the page shows, like the jobs feed's address or the upcoming Events, and adds the theme's own: every page's address and the Quick find list.</Stage>
+  <Stage label="Head" who="theme">At the hook `wp_head`, the file prints a tiny script that sets light or dark mode, the fonts to fetch early, and the page's description from [`ci_meta_description`](#fn-ci_meta_description).</Stage>
+  <Stage label="Draw" who="browser">The browser loads the files. [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) reads the facts from `window.CI` and draws the page's sections.</Stage>
+</Flow>
+
+Many files use this one's small helpers:
+
+- [`ci_asset`](#fn-ci_asset) gives every stylesheet and script its address, here and in `inc/sections.php`, `inc/blocks.php`, `inc/block-styles.php` and `inc/parts.php`.
+- [`ci_plain`](#fn-ci_plain) turns a title into plain text for page headings, the menus, the Event page and others.
+- [`ci_flag`](#fn-ci_flag) reads the "done once" settings of `inc/menus.php`, `inc/expo-pages.php` and `inc/snippet.php`.
+- `inc/sections.php` uses the font and token helpers to make the <Term k="block-editor">block editor</Term> look like the site.
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains how a page travels to the browser, and [What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains hooks. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>.
+
+Two words come up often. To **enqueue** a file is to add it to WordPress's list of files the page loads; WordPress then prints a `<link>` or `<script>` tag for each, in an order that respects what each one needs first. A file's **handle** is the short name it is listed under, like `ci-site`.
+
+## What runs when the file loads
+
+The theme's [`functions.php`](/codebase/careers-industry/functions/) loads this file near the end of its list. Apart from its functions, the file joins ten <Term k="anonymous-function">anonymous functions</Term> to hooks:
+
+- **At `after_setup_theme`**, it tells WordPress the theme supports block styles, its own styles in the editor, embeds that resize, and modern HTML for styles, scripts and navigation widgets. The editor gets [`tokens.css`](/codebase/careers-industry/assets/css/tokens/), [`fonts.css`](/codebase/careers-industry/assets/css/fonts/) and [`editor.css`](/codebase/careers-industry/assets/css/editor/).
+- **At `wp_enqueue_scripts`**, on every page, it enqueues the files, in this order:
+  - Google's copy of the Inter Tight font, only when the theme's own font files are missing ([`ci_has_local_inter`](#fn-ci_has_local_inter)).
+  - `fonts.css`, after WordPress's global styles (made from [`theme.json`](/codebase/careers-industry/theme/)) so the theme's rules win, with the theme's own Inter Tight font faces ([`ci_local_inter_css`](#fn-ci_local_inter_css)) and the <Term k="design-token">design tokens</Term> ([`ci_tokens_css`](#fn-ci_tokens_css)) added inline after it.
+  - [`site.css`](/codebase/careers-industry/assets/css/site/), then [`guide.css`](/codebase/careers-industry/assets/css/guide/) where a guide is shown ([`ci_needs_guides`](#fn-ci_needs_guides)), then [`wp.css`](/codebase/careers-industry/assets/css/wp/).
+  - The scripts `site.js` needs first: the QR code script on a Portfolio page whose guide has a QR code with an address, the guides' script where a guide is shown, the page's own section files (`ci_section_files` in `inc/sections.php`), and the [Career Interests](/domain-words/#career-interests) script on pages with the Pathways sections, the account page, and a Pathway's or Industry's own page.
+  - `site.js` itself, with `window.CI = …` printed right before it from [`ci_front_data`](#fn-ci_front_data).
+  - [`account.css`](/codebase/careers-industry/assets/css/account/) on every page, and on the account, Sign In and Create an Account pages the QR script, [`account.js`](/codebase/careers-industry/assets/js/account/), and on the last two Cloudflare Turnstile's script (a check that the visitor is a person) once the plugin says it is set up.
+  
+  Every script loads at the end of the page and runs after the page is read (`strategy: defer`), so it never holds up the first paint.
+- **At `wp_enqueue_scripts`, priority 100**, it removes WordPress's `classic-theme-styles`, which only older themes need.
+- **At `wp_head`, priority 1**, it prints a tiny script. It reads the visitor's choice of light or dark from the browser's <Term k="local-storage">local storage</Term> (`ci-theme`) and sets it on the page before anything is drawn, so a dark-mode reader never sees a white flash. It also prints the browser's bar color, Illini Blue `#13294B`.
+- **At `wp_head`, priority 2**, it asks the browser to fetch the Fraunces heading font early. On the home page it adds the italic one, which the large second line of the heading uses. It does the same for Inter Tight when the theme has it, or else opens an early connection to Google Fonts.
+- **At `template_redirect`**, on the account, Sign In and Create an Account pages, it sends WordPress's "never keep a copy" <Term k="header">headers</Term> (`nocache_headers`), because those pages are personal.
+- **At `admin_notices`**, for someone who may turn plugins on, when the Core plugin is off, it shows a yellow notice in the <Term k="dashboard">dashboard</Term> asking them to turn it on.
+- **At `wp_head`, priority 1**, it prints `<meta name="description">` from [`ci_meta_description`](#fn-ci_meta_description), unless one of five well-known SEO plugins is active (Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework), so a page never has two.
+- **At `wp_head`, priority 20**, when the WordPress admin bar shows, it prints a few CSS rules that move the sticky header down below the bar, by its height on wide and narrow screens.
+- **At `init`**, it removes things WordPress adds to every page: the emoji script and styles, the links for old blog editors, the short link, the WordPress version, the embed and <Term k="rest-api">REST API</Term> discovery links, and the comment feeds. The site has no blog or comments.
+
+The two `wp_head` functions at priority 1 run in the order they are written: the light/dark script first, then the description.
+
+## Functions
+
+<Function file="careers-industry/inc/setup.php" name="ci_local_inter_css" hash="290a85b26b">
+<Summary>Writes the CSS rules that tell the browser where the theme's own copy of the Inter Tight font is, one rule for the upright letters and one for the italic.</Summary>
+
+**When it runs.** In this file's `wp_enqueue_scripts` function, when [`ci_has_local_inter`](#fn-ci_has_local_inter) says the font files are there. Its text is added inline after `fonts.css`. The block editor's data in `inc/sections.php` carries it too, for previews drawn outside the editor's page.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a <Term k="string">string</Term> of CSS, or an empty string when no font file is there.
+
+<Walkthrough file="careers-industry/inc/setup.php" name="ci_local_inter_css">
+  <Step lines="1-6">It starts with empty text and goes through the two styles. The file name's ending (`''` or `-Italic`) is paired with the CSS word for the style (`normal` or `italic`).</Step>
+  <Step lines="7-11">For each style it collects the files to offer, trying two kinds: `woff2`, the small web format, and `ttf`, the older one. The browser takes the first it can use.</Step>
+  <Step lines="12-15">A kind is added only when its file exists in [`assets/fonts/`](/codebase/careers-industry/assets/fonts/). Its address is built from `CI_THEME_URI`, the theme's address, and <Term k="escape">escaped</Term> with `esc_url`.</Step>
+  <Step lines="16-20">When at least one file was found, it writes an `@font-face` rule: the font's name, its files, the weights they hold (400 to 800, one file for all of them), the style, and `font-display:swap`, which shows text in a fallback font until the real one arrives.</Step>
+  <Step lines="21-22">It hands back the rules.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page's text font would change, or fall back to the browser's own font if the rule broke. The theme ships both `.woff2` files, so this rule is what every visitor gets. The weights must match what the files hold: [`tools/fonts/build.py`](/codebase/checking-and-shipping/tools/fonts/build/) builds them.
+
+**Related.** Paired with [`ci_has_local_inter`](#fn-ci_has_local_inter). The same font comes from Google when the files are missing.
+</Function>
+
+<Function file="careers-industry/inc/setup.php" name="ci_tokens_css" hash="e6487b5627">
+<Summary>Reads the theme's design tokens, the named colors and sizes every stylesheet uses, so they can be printed straight into the page.</Summary>
+
+**When it runs.** In this file's `wp_enqueue_scripts` function on every page, added inline after `fonts.css` so it comes before every stylesheet that uses the tokens. In the dashboard, two functions in `inc/sections.php` add it to the editor's canvas and its side panel.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the text of `assets/css/tokens.css`, or an empty string if the file can't be read.
+
+<Walkthrough file="careers-industry/inc/setup.php" name="ci_tokens_css">
+  <Step lines="1-3">`static $css` keeps its value between calls for the rest of the <Term k="request">request</Term>. Only the first call reads the file.</Step>
+  <Step lines="4">[`ci_asset`](#fn-ci_asset) gives the file's address, choosing the smaller `tokens.min.css` when it is there.</Step>
+  <Step lines="5-6">The theme's address is cut off the front of that address with a <Term k="regular-expression">regular expression</Term>, which leaves the path inside the theme. The file at that path is read. The `@` hides PHP's warning if it can't be, and `(string)` turns the `false` that comes back then into empty text.</Step>
+  <Step lines="7-8">It hands back the text.</Step>
+</Walkthrough>
+
+**If you changed this.** Every color and size on the site comes from these tokens, so a page without them would lose its look. Because the text is printed into each page, a change to `tokens.css` reaches visitors as soon as the page is loaded again.
+
+**Related.** Uses [`ci_asset`](#fn-ci_asset).
+</Function>
+
+<Function file="careers-industry/inc/setup.php" name="ci_has_local_inter" hash="4b9a3647f7">
+<Summary>Says whether the theme has its own copy of the Inter Tight font.</Summary>
+
+**When it runs.** In this file's `wp_enqueue_scripts` function, to choose between Google's copy and the theme's own, and in its `wp_head` function at priority 2, to choose between fetching the file early and connecting early to Google. `inc/sections.php` asks it for the editor too.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` when `InterTight-Variable.woff2` or `InterTight-Variable.ttf` is in `assets/fonts/`.
+
+<Walkthrough file="careers-industry/inc/setup.php" name="ci_has_local_inter">
+  <Step lines="1">The function's name. It takes no <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2-3">PHP's `file_exists` asks whether each file is there, and `||` means "or". Only the upright file is checked: the italic one is assumed to come with it.</Step>
+</Walkthrough>
+
+**If you changed this.** With `false`, every page would fetch the font from Google instead, a second site the visitor's browser has to reach. The theme ships the files, so today this is `true`.
+
+**Related.** Paired with [`ci_local_inter_css`](#fn-ci_local_inter_css).
+</Function>
+
+<Function file="careers-industry/inc/setup.php" name="ci_asset" hash="3949e89f34">
+<Summary>Gives a theme file's address and a version for it. It picks the smaller, <Term k="minify">minified</Term> copy when there is one.</Summary>
+
+**When it runs.** Whenever the theme adds a stylesheet or a script: in this file's `wp_enqueue_scripts` function for every file it adds, in [`ci_tokens_css`](#fn-ci_tokens_css), and in the functions of `inc/sections.php`, `inc/blocks.php`, `inc/block-styles.php` and `inc/parts.php` that register the theme's scripts and styles for the site and the editor.
+
+**What goes in / what comes out.** `$rel`, the file's path inside the theme, like `assets/js/site.js`. It hands back an <Term k="array">array</Term> of two strings: the full address, and the version, like `1.5.1.1764000000`.
+
+<Walkthrough file="careers-industry/inc/setup.php" name="ci_asset">
+  <Step lines="1-2">It works out the minified copy's name: `site.js` becomes `site.min.js`, `site.css` becomes `site.min.css`. A name not ending in `.js` or `.css` stays as it is.</Step>
+  <Step lines="3-5">The minified copy is used when it exists, unless `SCRIPT_DEBUG` is turned on in `wp-config.php`, which developers do to read the original code.</Step>
+  <Step lines="6-7">The address is the theme's address plus the path. The version is the theme's version, a dot, and the time the file was last changed (`filemtime`, or `0` if that can't be read).</Step>
+</Walkthrough>
+
+**If you changed this.** Every stylesheet and script on the site and in the editor would change address or version. The version matters: browsers keep a copy of each file, and a new version gives it a new address, so they fetch the changed file instead of using an old copy. The minified copies are made by [`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) for each release and are not kept in the <Term k="repository">repository</Term>, so a copy of the repository uses the original files.
+
+**Related.** Called by [`ci_tokens_css`](#fn-ci_tokens_css) and the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry/inc/setup.php" name="ci_front_data" hash="7527615f21">
+<Summary>Gathers everything the site's script needs to draw a page: every page's address, the REST API's address, the Quick find list, and the live facts from the plugin that this page shows. The theme prints it as `window.CI`.</Summary>
+
+**When it runs.** In this file's `wp_enqueue_scripts` function, on every page. The answer is turned into <Term k="json">JSON</Term> and printed right before `site.js` as `window.CI = …;`. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads its code to check that it hands over only the plugin facts this page's sections read, and the REST nonce only to someone signed in.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array. Its main keys: `routes` (each view's address), `rest`, `home`, `nonce` when signed in, `palPages`, `rev` and `revEvent`, `expo`, `expoMenu`, `page`, `site`, `feedRaw`, `advisingBackup`, `acct` and `me`, and on pages that list Events, `events`, `calendar` and `revs`. Other files add more through the <Term k="filter">filter</Term> `ci_front_data`.
+
+<Walkthrough file="careers-industry/inc/setup.php" name="ci_front_data">
+  <Step lines="1-6">It reads the <Term k="option">option</Term> `ci_pages`, the list of the site's pages by view, and asks WordPress to load all those pages in one <Term k="query">query</Term> (`_prime_post_caches`), so the next step doesn't ask the <Term k="database">database</Term> once for each.</Step>
+  <Step lines="7-10">`routes`: the address of every view in [`ci_page_defs`](/codebase/careers-industry/inc/pages/#fn-ci_page_defs), from [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url). `outcomes` is another name for the Pathways page.</Step>
+  <Step lines="11-15">The start of the answer: `routes`, the address of the site's REST API (`ci/v1/`), and the home page's address.</Step>
+  <Step lines="16-20">A REST <Term k="nonce">nonce</Term> only for someone signed in. A signed-out visitor's requests need none, and a page kept in a cache never carries one that has run out.</Step>
+  <Step lines="21-25">Quick find's list of pages comes from the header's menu, when one is set in Appearance › Menus ([`ci_menu_tree`](/codebase/careers-industry/inc/menus/#fn-ci_menu_tree)). It starts with Home, and `$seen` remembers each address already listed.</Step>
+  <Step lines="26-35">`$walk` is an anonymous function that calls itself for each item's children. For each item with a real address not seen before, it adds `[ label, view, address ]`. The label goes through [`ci_plain`](#fn-ci_plain).</Step>
+  <Step lines="36-38">The walk starts from the items under each top-level menu button, or the button itself when it has none. Without a menu there is no `palPages`, and `site.js` uses its own built-in list.</Step>
+  <Step lines="39-45">A [Review Event](/domain-words/#review-event)'s details, from [`cic_rev_front`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_front), when this request is for one. `rev` is its address part, but stays empty on an Event's own page, which shows a Review Event's booking area without being that Review Event's page.</Step>
+  <Step lines="46-47">The [Expo](/domain-words/#expo)'s public details from [`cic_expo_front`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front), or `null` without the plugin. Any page may show its date.</Step>
+  <Step lines="48-49">The Expo menu, only on a page that holds the Expo menu feature ([`ci_expo_menu_wanted`](/codebase/careers-industry/inc/menus/#fn-ci_expo_menu_wanted) and [`ci_expo_menu_front`](/codebase/careers-industry/inc/menus/#fn-ci_expo_menu_front)).</Step>
+  <Step lines="50-56">On any single page but the home page, its title and its excerpt as plain text.</Step>
+  <Step lines="57-59">With the plugin on: `site` is only the parts of the plugin's site data ([`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data)) that this page's section files read. `ci_site_keys` and `ci_section_files` in [`inc/sections.php`](/codebase/careers-industry/inc/sections/) say which those are, which keeps each page small.</Step>
+  <Step lines="60-63">The jobs feed's address ([`cic_jobs_feed_url`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_feed_url)), and advising's backup setting from [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts).</Step>
+  <Step lines="64-66">Account settings ([`cic_acct_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front)) and `me`, the signed-in person's own details ([`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front)).</Step>
+  <Step lines="67-69">The page's view, from [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view), and the page itself if this is a single page.</Step>
+  <Step lines="70-76">Events are added only on pages that list them: the home page, Fairs & Events, the five [Event Type](/domain-words/#event-type) pages, the Expo and Alumni, or a page built from blocks that holds a section. `events` is the list from [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists), with each [Series](/domain-words/#series) once. `calendar` is the [Site calendar](/domain-words/#site-calendar)'s address for the Subscribe link ([`cic_event_cal_url`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_url)), and `revs` every Review Event date ([`cic_rev_for_site`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_for_site)).</Step>
+  <Step lines="77-79">Without the plugin, `rest` is removed: the plugin's REST API isn't there to call.</Step>
+  <Step lines="80-81">The array goes through the filter `ci_front_data`, so other files can add to it, and is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** What the site's script can draw would change on every page. A key it no longer gets makes a section draw empty or with its built-in content. Because `window.CI` is printed into the page's <Term k="html">HTML</Term>, a page kept by a cache keeps the answer it had then: that is why the nonce is left out for signed-out visitors. Anything added here is visible to anyone who views the page's source, so personal facts belong only under `me`. Four files add to the answer through the filter: `inc/sections.php` (the view, the version, edited messages and the page's blocks), `inc/shared-text.php`, `inc/guide-layout.php` and `inc/snapshot.php`. `dev/checks.php` checks the `site` and `nonce` lines, and many end-to-end tests read `window.CI`.
+
+**Related.** Uses [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url), [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view), [`ci_plain`](#fn-ci_plain), the menu functions in [`inc/menus.php`](/codebase/careers-industry/inc/menus/), and the plugin functions named in the steps.
+</Function>
+
+<Function file="careers-industry/inc/setup.php" name="ci_meta_description" hash="4ca6cf3d70">
+<Summary>Writes the short description search results and link previews show for the page, at most 160 characters.</Summary>
+
+**When it runs.** In this file's `wp_head` function at priority 1, on every page, unless an SEO plugin is active. The end-to-end tests in [`09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) check that a page's Search snippet becomes its description and its intro does not, and [`39-pathway-pages.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/39-pathway-pagesspec/) checks a Pathway's and an Industry's page.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the description as plain text. The caller escapes it.
+
+<Walkthrough file="careers-industry/inc/setup.php" name="ci_meta_description">
+  <Step lines="1-3">On a single page, it reads the page's Search snippet, the <Term k="post-meta">post meta</Term> `_ci_snippet`, which staff set in the editor's Search snippet panel (`inc/snippet.php`).</Step>
+  <Step lines="4-8">First choice: on a [Pathway](/domain-words/#pathway)'s or an [Industry](/domain-words/#industry)'s own page ([`cic_pp_requested`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_requested)), its summary, or for an Industry its one-line description, from [`cic_pp_view`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_view). That page is served through the Pathways page, so the Pathways page's snippet is not used. When the text is empty, the site's tagline.</Step>
+  <Step lines="9-10">Next: the page's Search snippet, when it has one.</Step>
+  <Step lines="11-12">Next: on an Event's page, the Event's description from [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view), with its spaces tidied and cut to 155 characters. Not while the Event's password form shows ([`cic_event_password_shown`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_password_shown)): the description would give away what the password hides.</Step>
+  <Step lines="13-14">Next: a news <Term k="post">post</Term>'s excerpt.</Step>
+  <Step lines="15-17">Otherwise, the site's tagline (Settings › General). A page's excerpt is never used.</Step>
+  <Step lines="18-21">Every run of spaces and line breaks becomes one space. If nothing is left, a fixed sentence about the site is used.</Step>
+  <Step lines="22-23">Over 160 characters, it is cut to 157, any space at the end removed, and `…` added.</Step>
+</Walkthrough>
+
+**If you changed this.** What people see under the site's pages in search results and in link previews would change, once search engines visit again. An Event's description is cut at 155 characters before the 160 check, so it never gets the `…`. `dev/checks.php` checks that no Event description is written while the password form shows.
+
+**Related.** Uses [`ci_plain`](#fn-ci_plain) and the plugin functions named in the steps. `inc/snippet.php` makes sure a page can't be published without a Search snippet.
+</Function>
+
+<Function file="careers-industry/inc/setup.php" name="ci_needs_guides" hash="f9380e7bad">
+<Summary>Says whether this page shows the resume or portfolio guide, so the guides' styles and script are loaded only where they are needed.</Summary>
+
+**When it runs.** In this file's `wp_enqueue_scripts` function, twice: once for `guide.css` and once for the guides' script, which is about a quarter of the site's script.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/inc/setup.php" name="ci_needs_guides">
+  <Step lines="1-4">The Resume and Portfolio pages always do ([`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view)).</Step>
+  <Step lines="5-7">A page that isn't a single page, like a list of posts, never does.</Step>
+  <Step lines="8">It reads the page's saved content.</Step>
+  <Step lines="9-11">Any other page does if its content holds a guide section (`resume.guide`, `portfolio.guide`) or the student portfolio grid (`portfolio.students`), whose covers use the guides' art. `strpos` searches the text for each word.</Step>
+</Walkthrough>
+
+**If you changed this.** A page that shows a guide but doesn't load its files would draw the guide without its styles or steps. Loading them everywhere would make every page slower. `dev/checks.php` checks that the student portfolio grid loads the guides.
+
+**Related.** Uses [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view).
+</Function>
+
+<Function file="careers-industry/inc/setup.php" name="ci_flag" hash="3defa9881a">
+<Summary>Reads a "done once" setting, like whether the menus have been made yet, in a way that costs no extra trip to the database.</Summary>
+
+**When it runs.** Whenever a once-only job asks whether it has run. In [`inc/menus.php`](/codebase/careers-industry/inc/menus/), the function at the hook `admin_init` asks it before making the menus (`ci_menus_seeded`), and [`ci_expo_menu_seed`](/codebase/careers-industry/inc/menus/#fn-ci_expo_menu_seed) and [`ci_expo_menu_v2`](/codebase/careers-industry/inc/menus/#fn-ci_expo_menu_v2) ask for their own flags. So do [`ci_expo_my_v2`](/codebase/careers-industry/inc/expo-pages/#fn-ci_expo_my_v2) in `inc/expo-pages.php` and `ci_snippet_from_excerpts` in `inc/snippet.php`. Most of them ask on every dashboard request.
+
+**What goes in / what comes out.** `$name`, the option's name, like `ci_menus_seeded`. It hands back the saved value, or `false` when it was never set.
+
+<Walkthrough file="careers-industry/inc/setup.php" name="ci_flag">
+  <Step lines="1-5">WordPress loads every "autoloaded" option with one query at the start of each request (`wp_load_alloptions`). If the flag is among them, its value comes straight from there.</Step>
+  <Step lines="6-9">If not, it is read the usual way (`get_option`). A flag that exists but was saved by an older version without autoload is switched to autoload, so from the next request it is found in the first step.</Step>
+  <Step lines="10-11">It hands back the value.</Step>
+</Walkthrough>
+
+**If you changed this.** Every dashboard page would ask the database once more for each flag. If it read the wrong value, a once-only job would run again, like making the menus a second time. `dev/checks.php` checks that this function reads the autoloaded options, and that each flag is read with it and saved autoloaded.
+
+**Related.** Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry/inc/setup.php" name="ci_plain" hash="5b285d94f6">
+<Summary>Turns a WordPress title or excerpt into plain text: no HTML tags, and codes like `&#038;` turned back into the characters they stand for.</Summary>
+
+**When it runs.** Wherever the theme needs a title as plain text: [`ci_front_data`](#fn-ci_front_data) and [`ci_meta_description`](#fn-ci_meta_description) here, the page headings in `inc/blocks.php`, the Event page in [`inc/event-page.php`](/codebase/careers-industry/inc/event-page/), the menus in `inc/menus.php`, and `inc/sections.php`, `inc/shared-text.php` and `inc/snippet.php`.
+
+**What goes in / what comes out.** `$s`, any text. It hands back the plain text.
+
+<Walkthrough file="careers-industry/inc/setup.php" name="ci_plain">
+  <Step lines="1">The name and the text it is given.</Step>
+  <Step lines="2-3">Read from the inside out. `(string)` makes sure it is text. `wp_strip_all_tags` removes every HTML tag. `html_entity_decode` turns codes like `&#038;` and `&#8217;` back into `&` and `’`. WordPress writes them into titles, and they would show as code if escaped again.</Step>
+</Walkthrough>
+
+**If you changed this.** Titles across the site would show differently. Without the decoding, "Partner With Us &amp; …" would show its code. The result is plain text, not safe HTML: every caller escapes it before printing.
+
+**Related.** Called by the functions named under "When it runs".
+</Function>

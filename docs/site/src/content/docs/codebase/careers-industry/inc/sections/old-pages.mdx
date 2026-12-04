@@ -1,0 +1,160 @@
+---
+title: Switching old pages to sections
+description: "The fourth part of sections.php. Three changes the theme makes to the site's pages once, on upgrading: old single-block pages become sections, guide steps saved without their backslashes are repaired, and the Contact page gains its meeting section."
+source: careers-industry/inc/sections.php
+sidebar:
+  label: Switching old pages to sections
+  order: 4
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+When the <Term k="theme">theme</Term> changes how pages are made, the pages already on a site have to follow. This part of [`sections.php`](/codebase/careers-industry/inc/sections/) holds three such changes. Each runs once per site, then marks itself done with an <Term k="option">option</Term>:
+
+- **Old pages become sections.** Before sections existed, each of the site's own pages was one `ci/view` <Term k="block">block</Term>, and its wording was edited on a separate Site Text screen. Each such page is rewritten as its sections, keeping the wording staff had edited and the page's <Term k="excerpt">excerpt</Term> as its intro.
+- **Guide steps get their backslashes back.** Pages saved before version 1.29.0 lost the backslashes in their guide steps' settings, so `\u003c` (a code for `<`) was stored as `u003c`, and the guides showed it as text. Those are put back.
+- **The Contact page gets its meeting section.** Booking a meeting became its own section in version 1.39.0. It is added once, right after the inquiry form.
+
+The same building blocks also make a new site's pages: `ci_create_pages` in [`pages.php`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages) writes a new page's sections with [`ci_view_to_sections`](#fn-ci_view_to_sections).
+
+## Where it fits
+
+- The once-only code runs at the <Term k="action">action</Term> `init`, after the blocks are registered at priority 20 ([The section blocks](/codebase/careers-industry/inc/sections/blocks/#what-runs-at-the-hooks)).
+- The list of a page's sections comes from [`ci_page_sections`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_page_sections), and which saved wording belongs to each from [`ci_section_keys`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_keys).
+- The meeting section, on a page built from blocks, is written by the page converter: its generator for `contact.meeting`, from `ci_conv_generators` in [`convert.php`](/codebase/careers-industry/inc/convert/#fn-ci_conv_generators), with the wording from [`ci_pat_wording`](/codebase/careers-industry/inc/section-patterns/#fn-ci_pat_wording).
+- [`shared-text.php`](/codebase/careers-industry/inc/shared-text/) waits for the flag `ci_sections_v` before it makes its own once-only change.
+
+## Before reading this
+
+Read [About sections.php](/codebase/careers-industry/inc/sections/), [The list of sections](/codebase/careers-industry/inc/sections/the-section-list/) and [The section blocks](/codebase/careers-industry/inc/sections/blocks/). [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>.
+
+## How a page is saved here
+
+All three changes save a page the same way, and two details are worth knowing first.
+
+- **`wp_slash`.** <Term k="wordpress">WordPress</Term>'s `wp_update_post` removes one backslash before each quote and backslash it is given, because form data used to arrive with extra ones. Code that hands it text straight from <Term k="php">PHP</Term> adds them first with `wp_slash`, so the text is saved exactly as written. Leaving that out is what lost the guide steps' backslashes in the first place.
+- **Turning off WordPress's <Term k="html">HTML</Term> cleaning.** When someone without the <Term k="capability">capability</Term> `unfiltered_html` saves a post, WordPress cleans its content with its kses filters, which can rewrite the block settings. These changes run at `init`, during whichever visitor's <Term k="request">request</Term> comes first, so the code turns the filters off (`kses_remove_filters`) for its own save, and back on afterwards (`kses_init_filters`), but only if they were on before. The wording is cleaned when it is shown, by [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t).
+
+## What runs at the hooks
+
+Three <Term k="anonymous-function">anonymous functions</Term> wait at `init`, each at its own priority so they run in order. Each one first checks its flag, and sets the flag before it starts its work. So if one stopped part way, it would not try again.
+
+**Priority 30: repairing guide steps.** Its flag is `ci_steps_slash_v`. It searches every page that isn't in the trash, whatever its status, for the text `wp:ci/guide-step`. For each one, [`ci_fix_unslashed_steps`](#fn-ci_fix_unslashed_steps) repairs the content. A page that comes back unchanged is skipped; any other is saved, as described above.
+
+**Priority 40: switching old pages to sections.** Its flag is `ci_sections_v`. It waits until the option `ci_pages`, the list of the site's own pages, exists. Then it sets the flag and calls [`ci_migrate_sections`](#fn-ci_migrate_sections).
+
+**Priority 45: adding the meeting section.** Its flag is `ci_meeting_sec_v`. It finds the Contact page in `ci_pages`, and stops if there is none. [`ci_add_meeting_section`](#fn-ci_add_meeting_section) works out the new content. If it is unchanged, nothing is saved; otherwise the page is saved, as described above.
+
+## Functions
+
+<Function file="careers-industry/inc/sections.php" name="ci_section_block" hash="d2046e3550">
+<Summary>Makes one section block, in the form WordPress uses for a block it has read from a page, ready to be written back as text. With guide steps, it adds one guide step block inside for each.</Summary>
+
+**When it runs.** In [`ci_view_to_sections`](#fn-ci_view_to_sections), once per section.
+
+**What goes in / what comes out.** The section id, like `resume.guide`; its wording, `$t`; and, for a guide, its list of steps. It hands back the block as an <Term k="array">array</Term>.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_section_block">
+  <Step lines="1-8">The block: its name, `ci/section`, and its settings: `s`, the id, and `t`, the wording, only when there is some. `+` joins two arrays. A section block has no HTML of its own, so the last three parts are empty.</Step>
+  <Step lines="9-21">For a guide, each step becomes a `ci/guide-step` block inside it. Its `kind` is the part of the id before the dot, `resume` or `portfolio`, and its `step` is the step.</Step>
+  <Step lines="22-23">`innerContent` says where in the block's text each inner block goes. A `null` for each step means "a step here", one after another.</Step>
+  <Step lines="24-25">It hands back the block.</Step>
+</Walkthrough>
+
+**If you changed this.** New pages and switched pages would get differently shaped blocks. A mistake in `innerContent` would leave the guide steps out when the page is written back as text.
+
+**Related.** Called by [`ci_view_to_sections`](#fn-ci_view_to_sections).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_view_to_sections" hash="e45d3a9fff">
+<Summary>Writes one of the site's pages as its default sections, as the text a page's content holds, carrying over any wording saved on the old Site Text screen, and the page's excerpt as its intro.</Summary>
+
+**When it runs.** In [`ci_migrate_sections`](#fn-ci_migrate_sections), for each old page, and in `ci_create_pages` in [`pages.php`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages), for each new page made of sections. A new page has no post yet, so it is given `null`.
+
+**What goes in / what comes out.** The page's view, like `contact`, and the page itself or `null`. It hands back the page's content as text, or `''` for a view with no sections.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_view_to_sections">
+  <Step lines="1-5">The view's sections, from [`ci_page_sections`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_page_sections). None: `''`.</Step>
+  <Step lines="6-9">The wording keys of each section from [`ci_section_keys`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_keys), the wording saved in the option `ci_site_text`, the fields from `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields), and `$val`, a small <Term k="function">function</Term> that gives a key's saved wording, or its default.</Step>
+  <Step lines="10-12">`$blocks` will hold the new blocks. A <Term k="loop">loop</Term> over the sections, and `$t` will hold each one's wording.</Step>
+  <Step lines="13-19">Every saved wording whose key belongs to this section is copied in. A section's key ending in `=` must match exactly; any other is a beginning, so `Contact|Form` takes `Contact|Form › Button` too. Keys that are empty or `-` are skipped. Wording shared by several sections, like the Event pages' shared keys, is copied into each.</Step>
+  <Step lines="20-21">A page's heading section (its id ends in `.head`), when the page has an excerpt: the excerpt used to be the page's intro.</Step>
+  <Step lines="22-27">For an intro key (one ending `|Intro`), the excerpt as plain text (`ci_plain` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_plain)) becomes the intro, unless it is the same as the default.</Step>
+  <Step lines="28-36">An Event page keeps its heading's words together as a group, with the intro in `lede`. The excerpt goes there, unless it is the same as the lede already.</Step>
+  <Step lines="37-43">The two guides' steps. The Resume guide's come from `Resume guide|Steps`. The Portfolio guide's are its opening steps, a marker step `[ 'process' => true ]` that stands for the part about the design process, and its closing steps.</Step>
+  <Step lines="44-47">[`ci_section_block`](#fn-ci_section_block) makes each block, and WordPress's `serialize_blocks` writes them all as the text a page's content holds.</Step>
+</Walkthrough>
+
+**If you changed this.** New site pages would start with different sections or wording. Old pages have already been switched, once, so they would not change.
+
+**Related.** Uses [`ci_page_sections`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_page_sections), [`ci_section_keys`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_keys), [`ci_section_block`](#fn-ci_section_block), `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields) and `ci_plain` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_plain). Called by [`ci_migrate_sections`](#fn-ci_migrate_sections) and `ci_create_pages` in [`pages.php`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_fix_unslashed_steps" hash="7932972c69">
+<Summary>Puts back the backslashes a guide step's settings lost: `u003c` becomes `\u003c` again, so the guides show `<i>` as italics rather than as text.</Summary>
+
+**When it runs.** From the code at `init`, priority 30, described above, once per site, for each page holding a guide step.
+
+**What goes in / what comes out.** A page's content as text. It hands back the content, repaired.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_fix_unslashed_steps">
+  <Step lines="1-2">`preg_replace_callback` finds each match of a <Term k="regular-expression">regular expression</Term> and hands it to a small function, which gives back what to put in its place.</Step>
+  <Step lines="3">The expression finds each guide step block, from `<!-- wp:ci/guide-step {` to its closing `} /-->`. `s` lets the match run over several lines.</Step>
+  <Step lines="4">Inside each one, a second expression finds `u00` followed by `3c`, `3e`, `26`, `22`, `27` or `2d` (the codes for `<`, `>`, `&`, `"`, `'` and `-`) with no backslash before it, and puts a backslash in front. Only inside guide steps, so a word elsewhere that happens to hold those letters is left alone.</Step>
+  <Step lines="5-7">The content it works on, as text, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** On a site where it has already run, nothing: the flag stops it. The end-to-end test in [`tests/e2e/specs/19-features.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/19-featuresspec/) checks that the Portfolio guide on a page built from blocks shows no `u003c` or `u003e` as text.
+
+**Related.** Called by the code at `init`, priority 30, described above.
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_migrate_sections" hash="d355cd1913">
+<Summary>Switches each of the site's own pages that is still one old `ci/view` block to sections, then keeps only the footer's wording in the option that held every page's wording.</Summary>
+
+**When it runs.** From the code at `init`, priority 40, described above, once per site.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It saves pages and an option.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_migrate_sections">
+  <Step lines="1-6">A loop over the site's own pages in `ci_pages`, by view. A page is skipped if it is gone, already has a section block, or is anything other than one `ci/view` block and spaces. The regular expression checks that last part.</Step>
+  <Step lines="7-10">[`ci_view_to_sections`](#fn-ci_view_to_sections) writes the page as sections. A view with no sections, like the account page, is skipped.</Step>
+  <Step lines="11-21">The page is saved with its new content, with WordPress's HTML cleaning off and `wp_slash` first, as "How a page is saved here" explains.</Step>
+  <Step lines="22-26">The option `ci_site_text` is saved again with only the keys that start `Header & footer|`. Every other saved wording is now in the pages, so it is removed.</Step>
+</Walkthrough>
+
+**If you changed this.** On a site where it has already run, nothing: the flag stops it. The option is filtered even when no page needed switching, so the first run on a site removes every saved wording but the header's and footer's, including the sitewide messages.
+
+**Related.** Uses [`ci_view_to_sections`](#fn-ci_view_to_sections). Called by the code at `init`, priority 40, described above.
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_add_meeting_section" hash="a01032a585">
+<Summary>Adds the meeting section to the Contact page's content, right after the block that holds the inquiry form: a section block on a page made of sections, or the converter's blocks on a page built from blocks.</Summary>
+
+**When it runs.** From the code at `init`, priority 45, described above, once per site, on the Contact page.
+
+**What goes in / what comes out.** The page's content as text. It hands back the new content, or the same content when there is nothing to add.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_add_meeting_section">
+  <Step lines="1-5">A page that already has the meeting section, or has no inquiry form, is handed back unchanged. Searching the text for `"s":"contact.meeting"` is quicker than reading the blocks.</Step>
+  <Step lines="6-17">The blocks, and `$has`, a small function that says whether a block is the inquiry form's section or holds it somewhere inside. It calls itself for each inner block, which is why it is given itself with `use ( &$has )`.</Step>
+  <Step lines="18-20">`$out` will hold the new content, `$n` counts the numbered sections so far, and `$add` will hold the meeting section.</Step>
+  <Step lines="21-22">A loop over the top-level blocks. Each is written back as text with WordPress's `serialize_block`.</Step>
+  <Step lines="23-27">Counting the numbered sections, the ones in `CI_CONV_SN` in [`convert.php`](/codebase/careers-industry/inc/convert/): a section block counts one, and any other block counts each numbered section id found in its text.</Step>
+  <Step lines="28-30">At the first block that holds the inquiry form: if that block is the full section (a section block, not a feature), the meeting is a plain section block too.</Step>
+  <Step lines="31-35">Otherwise the page is built from blocks. If the converter's generator for `contact.meeting`, or [`ci_pat_wording`](/codebase/careers-industry/inc/section-patterns/#fn-ci_pat_wording), is missing, the content is handed back unchanged.</Step>
+  <Step lines="36-48">The generator writes the meeting section as blocks, with the site's original wording, the number `9.` and one more than the sections counted so far (the Contact page is page `09` in `CI_CONV_PAGE_NUMS`), no page, and a section block for `contact.meeting`.</Step>
+  <Step lines="49-51">The meeting section is added after the block, with a blank line between them.</Step>
+  <Step lines="52-54">If nothing was added, the content is handed back as it came; otherwise the new content.</Step>
+</Walkthrough>
+
+**If you changed this.** On a site where it has already run, nothing: the flag stops it. The meeting section itself is drawn by [`sections/contact.js`](/codebase/careers-industry/assets/js/sections/contact/), and the end-to-end tests in [`tests/e2e/specs/23-meetings.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/23-meetingsspec/) use it.
+
+**Related.** Uses `ci_conv_generators` in [`convert.php`](/codebase/careers-industry/inc/convert/#fn-ci_conv_generators) and [`ci_pat_wording`](/codebase/careers-industry/inc/section-patterns/#fn-ci_pat_wording). Called by the code at `init`, priority 45, described above.
+</Function>

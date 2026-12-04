@@ -24,7 +24,7 @@ This part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo
 ## Where it fits
 
 - The attending students come from `GET /expo/attendees`, which the plugin answers in `careers-industry-core/inc/expo/rest.php` with the rules of `cic_expo_students_viewer` in `inc/expo/attendees.php`. `GET /expo/me` gives the same answer early, as `students`: `''` when this person may see them, or a code saying why not. The feature asks only when the code lets it.
-- The menu's links come with the page, in `CI.expoMenu`, from `ci_expo_menu_front` in `careers-industry/inc/menus.php`: the menu staff build under Appearance › Menus, "Illinois Design Expo menu".
+- The menu's links come with the page, in `CI.expoMenu`, from `ci_expo_menu_front` in [`careers-industry/inc/menus.php`](/codebase/careers-industry/inc/menus/): the menu staff build under Appearance › Menus, "Illinois Design Expo menu".
 - A Representative's link is answered by `GET /expo/rep`, in `careers-industry-core/inc/expo/reps.php`. The same link also shows their day on [My Expo](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/), which shares [`repQuery`](#fn-repQuery) and [`loadRep`](#fn-loadRep).
 - [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-at-box` and `.expo-rp-box` again. The menu is not drawn again, but `drawAll` shows or hides its My Expo link.
 
@@ -59,7 +59,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
 
 <Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="profileHref">
   <Step lines="1-2">The account page's address, from the account's facts.</Step>
-  <Step lines="3">Anything after `#` is cut off, then `student=` and the ID as a number are added, and `#students`, which `account.js` reads to open the tab.</Step>
+  <Step lines="3">Anything after `#` is cut off, then `student=` and the ID as a number are added, and `#students`, which [`account.js`](/codebase/careers-industry/assets/js/account/) reads to open the tab.</Step>
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
@@ -116,7 +116,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
 <Function file="careers-industry/assets/js/sections/expo-live.js" name="attBox" hash="08ad56dc66">
 <Summary>Draws the attending students' box, or nothing for visitors and students.</Summary>
 
-**When it runs.** When `site.js` draws the `expo.attendees` section, in full or as a feature.
+**When it runs.** When [`site.js`](/codebase/careers-industry/assets/js/site/) draws the `expo.attendees` section, in full or as a feature.
 
 **What goes in / what comes out.** Nothing goes in. It hands back the box `.expo-at-box`, or `''`.
 
@@ -140,7 +140,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
   <Step lines="1">`new URL(u, location.href)` reads the address, a path like `/expo/my-expo/` being read against this page. The <Term k="regular-expression">regular expression</Term> checks the path ends in `/my-expo` with or without a last `/`. An address that can't be read gives `false`.</Step>
 </Walkthrough>
 
-**If you changed this.** A My Expo link under another address would be shown to everyone. The theme makes the My Expo page with the address `my-expo`, under the Expo's page (`careers-industry/inc/pages.php`).
+**If you changed this.** A My Expo link under another address would be shown to everyone. The theme makes the My Expo page with the address `my-expo`, under the Expo's page ([`careers-industry/inc/pages.php`](/codebase/careers-industry/inc/pages/)).
 
 **Related.** Called by [`menuHtml`](#fn-menuHtml).
 </Function>

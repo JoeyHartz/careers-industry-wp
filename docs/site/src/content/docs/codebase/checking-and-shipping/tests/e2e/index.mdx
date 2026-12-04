@@ -1,0 +1,127 @@
+---
+title: The end-to-end tests folder
+description: What an end-to-end test is, how the suite starts a real WordPress site in Docker and sets it up, how it is cut into four shards, what the test site's helper plugin does, and what each file in tests/e2e/ is for.
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+The `tests/e2e/` <Term k="folder">folder</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term>: the checks that use the whole site the way people do. Each one opens real pages in a real <Term k="browser">browser</Term>, clicks and types, and checks what happens, on a real <Term k="wordpress">WordPress</Term> site with this <Term k="repository">repository</Term>'s <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term> installed.
+
+## What an end-to-end test is
+
+Some checks try one small piece of code on its own. `dev/checks.php` does that: it calls the plugin's rules with good and bad input, without WordPress, and compares the answers ([`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) explains it). Those checks are fast, but they can't tell you whether the pieces work together.
+
+An end-to-end test goes from one end to the other. A student signs in, books a [Review Session](/domain-words/#review-session), and the test checks the page says so, the right <Term k="email">emails</Term> were sent, and staff see the booking on their screen. Everything between the click and the email runs for real: the browser, the theme's <Term k="javascript">JavaScript</Term>, the plugin's <Term k="php">PHP</Term>, the <Term k="database">database</Term>.
+
+The tests are written in JavaScript for <Term k="playwright">Playwright</Term>, a tool that drives a browser for a program. It uses Chromium, the browser Google Chrome is built on. Each spec file in [`tests/e2e/specs/`](/codebase/checking-and-shipping/tests/e2e/specs/) holds the tests for one area of the site.
+
+## How the suite starts WordPress
+
+The tests need a site they can change freely, with known accounts, that sends no real email and calls nothing on the internet. So the suite builds its own, on your computer or on GitHub's.
+
+<Flow title="From nothing to a run of the tests">
+  <Stage label="Containers" who="server">[`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) describes three <Term k="docker">Docker</Term> containers: WordPress with its web <Term k="server">server</Term>, a MariaDB database, and WP-CLI for setup. Starting the site starts the first two; the WP-CLI one runs only when `setup.sh` asks for it. The theme and plugin are your working copy, mounted into the WordPress container. The site answers at `http://localhost:8888`, on this computer only.</Stage>
+  <Stage label="Setup" who="wordpress">[`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) installs WordPress fresh, turns on the theme and plugin, points the job feed and the advising calendar at made-up data, and adds the test people.</Stage>
+  <Stage label="Before" who="browser">Playwright reads [`playwright.config.js`](/codebase/checking-and-shipping/tests/e2e/playwrightconfig/). [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) checks the site answers, empties its debug log, and signs each test person in once.</Stage>
+  <Stage label="Specs" who="browser">The specs run one test at a time, using [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/) to sign in, read the caught email and run background tasks.</Stage>
+  <Stage label="After" who="server">[`global-teardown.js`](/codebase/checking-and-shipping/tests/e2e/global-teardown/) fails the run if the theme or plugin logged any PHP notice, warning or error.</Stage>
+</Flow>
+
+On your computer, `npm run e2e:start` does the first two stages and `npm run e2e` the rest. `npm run e2e:stop` removes the site. In <Term k="ci">CI</Term>, [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) does the same, once per shard.
+
+## Shards: four quarters of the suite at once
+
+Run one after another, the specs take about half an hour. So the suite is cut into four shards, four groups of spec files that each take about the same time. [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) says which specs are in which shard: three fixed lists, and a fourth that takes every spec not listed, so a new spec is always run.
+
+The End-to-end suite <Term k="workflow">workflow</Term>, [`e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/), runs the four shards in four jobs at the same time, each on its own <Term k="runner">runner</Term> with a test site of its own. Each job runs `sites.sh start <n>`, then `sites.sh test <n>`.
+
+`sites.sh` can also run several shards side by side on one computer, each on its own site. The first gets the usual site at <Term k="port">port</Term> 8888, the second one at 8889, and so on. [`site.js`](/codebase/checking-and-shipping/tests/e2e/site/) turns the port into the tests' address and their own results folders, so the runs don't overwrite each other.
+
+The shards share nothing, so every spec must pass on a fresh site of its own. The README names two exceptions, both about order. Spec 35 must run after spec 22 on the same site, and `shard.sh` keeps both in shard 4. And in spec 04, the second test reads the email the first one left, so a retry of that test alone fails.
+
+## The test site's helper plugin
+
+`mu-plugins/ci-e2e.php` is a <Term k="must-use-plugin">must-use plugin</Term>: WordPress loads every PHP file in `wp-content/mu-plugins/` on every <Term k="request">request</Term>, and it can't be turned off from the <Term k="dashboard">dashboard</Term>. `docker-compose.yml` mounts it into the test site only. It is never part of a release.
+
+It does nothing unless the site defines the <Term k="constant">constant</Term> `CI_E2E`, says it is a `local` or `development` site, and lives at `localhost` or `127.0.0.1`. That way a copy of the test settings on a real server stays shut. On the test site, it:
+
+- **answers outside requests itself.** The job feed comes from [`fixtures/postings.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/postings/), and the advising calendar gets a made-up busy time. Every other outside address is refused.
+- **catches email instead of sending it.** Each message is saved as an <Term k="option">option</Term> of its own, and the tests read them back through a route. The test accounts have real-looking `@illinois.edu` addresses, so the suite must never run against a site that sends mail.
+- **adds test-only routes** under `/wp-json/ci-e2e/v1/`: read and clear the mail, read and clear the debug log, clear rate limits, look up ids, run a background task now, and make or change [Events](/domain-words/#event) and [Review Events](/domain-words/#review-event) directly.
+- **can make chosen database writes fail**, so tests can check that the plugin recovers.
+
+Its page, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), explains each part.
+
+## The files
+
+| File | Its job |
+|---|---|
+| [`README.md`](/codebase/checking-and-shipping/tests/e2e/readme/) | The developers' guide: what each spec covers, and how to run the suite. |
+| [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) | The test site as three containers. |
+| [`apache-e2e.conf`](/codebase/checking-and-shipping/tests/e2e/apache-e2e/) | One web server setting: no kept-alive connections. |
+| [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) | Installs and fills the test site. |
+| [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) | Starts, tests, logs and stops one site per shard. |
+| [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) | Lists the specs of a shard. |
+| [`site.js`](/codebase/checking-and-shipping/tests/e2e/site/) | Which site a run uses, and where its results go. |
+| [`playwright.config.js`](/codebase/checking-and-shipping/tests/e2e/playwrightconfig/) | Playwright's settings for the suite. |
+| [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) | Runs once before the specs. |
+| [`global-teardown.js`](/codebase/checking-and-shipping/tests/e2e/global-teardown/) | Runs once after the specs. |
+| [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/) | Shared helpers the specs use. |
+| [`mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) | The test site's helper plugin. |
+| [`fixtures/logo.png`](/codebase/checking-and-shipping/tests/e2e/fixtures/logo/) | A small picture to upload. |
+| [`fixtures/postings.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/postings/) | A made-up job feed. |
+| [`parity/parity.config.js`](/codebase/checking-and-shipping/tests/e2e/parity/parityconfig/) | Settings for the separate visual check. |
+| [`parity/parity.spec.js`](/codebase/checking-and-shipping/tests/e2e/parity/parityspec/) | The visual check's tests: screenshots compared with a baseline. |
+
+### The specs
+
+The spec files in `tests/e2e/specs/`, in name order, which is the order Playwright runs them in. Each has its own page, and the [specs overview](/codebase/checking-and-shipping/tests/e2e/specs/) says in a line what each one checks.
+
+- [`01-public.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/01-publicspec/)
+- [`02-snapshots.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/02-snapshotsspec/)
+- [`03-forms.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/03-formsspec/)
+- [`04-accounts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/04-accountsspec/)
+- [`05-permissions.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/05-permissionsspec/)
+- [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/)
+- [`07-accessibility.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/)
+- [`08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/)
+- [`09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/)
+- [`10-emails.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/10-emailsspec/)
+- [`11-admin-workflow.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/11-admin-workflowspec/)
+- [`12-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/)
+- [`13-features-in-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/13-features-in-blocksspec/)
+- [`14-site-parts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/14-site-partsspec/)
+- [`15-convert.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/)
+- [`16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/)
+- [`17-scripts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/17-scriptsspec/)
+- [`18-layout.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/18-layoutspec/)
+- [`19-features.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/19-featuresspec/)
+- [`20-patterns.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/20-patternsspec/)
+- [`21-motion.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/21-motionspec/)
+- [`22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/)
+- [`23-meetings.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/23-meetingsspec/)
+- [`24-expo-registrations.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/)
+- [`25-expo-pages.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/25-expo-pagesspec/)
+- [`26-expo-attendees.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/26-expo-attendeesspec/)
+- [`27-expo-site.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/27-expo-sitespec/)
+- [`28-expo-program.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/)
+- [`29-expo-day.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/)
+- [`30-expo-after.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/)
+- [`31-expo-return.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/31-expo-returnspec/)
+- [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/)
+- [`33-site-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/33-site-eventsspec/)
+- [`34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/)
+- [`35-review-events-on-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/)
+- [`36-series-and-site-calendar.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/)
+- [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/)
+- [`38-career-interests.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/38-career-interestsspec/)
+- [`39-pathway-pages.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/39-pathway-pagesspec/)
+
+## Before reading the files
+
+Start with [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) and [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/), which make the site, then [`playwright.config.js`](/codebase/checking-and-shipping/tests/e2e/playwrightconfig/) and [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/). [Browser and server](/learn/00-foundations/02-browser-and-server/) explains requests, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains plugins. [End-to-end tests](/learn/06-checking-and-shipping/02-end-to-end-tests/), in Part 6, covers this suite as a lesson.

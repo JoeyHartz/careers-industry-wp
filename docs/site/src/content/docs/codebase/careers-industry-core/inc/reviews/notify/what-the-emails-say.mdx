@@ -43,7 +43,7 @@ This part starts with two <Term k="constant">constants</Term>, fixed sentences w
 
 **When it runs.** When [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php` fills a cancellation email to a hidden Reviewer, and when [`cic_rev_survey_mail`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_mail) fills a Session Survey email to one. Both call it only after checking the Reviewer is hidden, so in practice it always makes the note.
 
-**What goes in / what comes out.** The Reviewer's row (`$rv`) and the Review Event's row (`$row`). It hands back a block for the email: an <Term k="array">array</Term> that `emails.php` puts in as <Term k="html">HTML</Term>.
+**What goes in / what comes out.** The Reviewer's row (`$rv`) and the Review Event's row (`$row`). It hands back a block for the email: an <Term k="array">array</Term> that [`emails.php`](/codebase/careers-industry-core/inc/emails/) puts in as <Term k="html">HTML</Term>.
 
 <Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_hidden_block">
   <Step lines="1">The two <Term k="argument">arguments</Term>, and `: array`.</Step>
@@ -51,7 +51,7 @@ This part starts with two <Term k="constant">constants</Term>, fixed sentences w
   <Step lines="5-6">Anyone else gets a shaded paragraph: the `CIC_REV_HIDDEN_WHO` sentence, then an Open your link link to their own page from [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link). `esc_html` and `esc_url` <Term k="escape">escape</Term> the sentence and the address, so neither can break the HTML.</Step>
 </Walkthrough>
 
-**If you changed this.** Hidden Reviewers would see the new paragraph in their cancellation and survey emails. If the link were dropped, they would have no way from the email to find out who the review was with. `dev/checks.php` checks that the cancellation and survey emails have a `{hidden}` paragraph, and that this function says nothing to a Reviewer who may see the student.
+**If you changed this.** Hidden Reviewers would see the new paragraph in their cancellation and survey emails. If the link were dropped, they would have no way from the email to find out who the review was with. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the cancellation and survey emails have a `{hidden}` paragraph, and that this function says nothing to a Reviewer who may see the student.
 
 **Related.** Uses [`cic_rev_hides_students`](#fn-cic_rev_hides_students), [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link) and `cic_email_block` in `emails.php`. Called by [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php` and [`cic_rev_survey_mail`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_mail).
 </Function>
@@ -142,7 +142,7 @@ Or it hands back `null`, meaning nothing.
 **What goes in / what comes out.** A context from [`cic_rev_mail_ctx`](#fn-cic_rev_mail_ctx), the method (`REQUEST` or `CANCEL`), and whether to hide the student (false when left out). It hands back an array with two parts: `ical`, the invite from [`cic_rev_ics`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics), and `ical_method`.
 
 <Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_ical_args">
-  <Step lines="1-6">It asks [`cic_rev_ics`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics) for the invite and hands it back with the method. `cic_mail` in `helpers.php` reads these two parts: it puts the invite in the email so that Outlook shows Accept and Decline, and attaches it as `invite.ics` for apps that ignore that.</Step>
+  <Step lines="1-6">It asks [`cic_rev_ics`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics) for the invite and hands it back with the method. `cic_mail` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/) reads these two parts: it puts the invite in the email so that Outlook shows Accept and Decline, and attaches it as `invite.ics` for apps that ignore that.</Step>
 </Walkthrough>
 
 **If you changed this.** Renaming a part would make `cic_mail` stop seeing it, and emails would arrive with no invite.

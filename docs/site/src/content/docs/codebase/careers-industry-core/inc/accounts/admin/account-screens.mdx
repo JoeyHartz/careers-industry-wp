@@ -27,7 +27,7 @@ Each <Term k="function">function</Term> here prints <Term k="html">HTML</Term>. 
 ## Where it fits
 
 - [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) draws [`cic_accounts_all`](#fn-cic_accounts_all) for the All accounts tab and [`cic_accounts_one`](#fn-cic_accounts_one) when the address names an account.
-- `careers-industry-core/inc/admin-menu.php` names [`cic_accounts_activity`](#fn-cic_accounts_activity) as the Reports page's Activity log tab, and [`cic_accounts_settings`](#fn-cic_accounts_settings) as the Settings page's Accounts and sign-in tab.
+- [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) names [`cic_accounts_activity`](#fn-cic_accounts_activity) as the Reports page's Activity log tab, and [`cic_accounts_settings`](#fn-cic_accounts_settings) as the Settings page's Accounts and sign-in tab.
 - An account's page gathers sections from other files: Career Interests from [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/), Permissions from [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/), and Act on their behalf from [`actas.php`](/codebase/careers-industry-core/inc/accounts/actas/).
 
 ## Before reading this
@@ -45,7 +45,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 
 <Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_all">
   <Step lines="1-3">The filter, `all` when none is chosen, and the search words, cleaned by `sanitize_text_field`.</Step>
-  <Step lines="4-6">The page number, from `cic_list_q` in `careers-industry-core/inc/helpers.php`, and 100 accounts a page. The comment says this list used to stop at 500 without saying so.</Step>
+  <Step lines="4-6">The page number, from `cic_list_q` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), and 100 accounts a page. The comment says this list used to stop at 500 without saying so.</Step>
   <Step lines="7-12">What to ask WordPress for: 100 accounts, this page of them, in name order, with any of the site's account <Term k="role">roles</Term> or Administrator.</Step>
   <Step lines="13-21">A filter narrows the roles: one of the five kinds, Pending (which also holds declined, suspended and removed accounts) or Administrators.</Step>
   <Step lines="22-24">Search words look in the login name, the email and the display name. The `*` on each side means "anywhere in it".</Step>
@@ -60,7 +60,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="75-77">The table is closed and the page buttons are printed again under it.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would find accounts differently. `dev/checks.php` reads this function's code and checks that it pages with the total and no longer stops at 500.
+**If you changed this.** Staff would find accounts differently. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this function's code and checks that it pages with the total and no longer stops at 500.
 
 **Related.** Calls `cic_list_q`, `cic_list_pager`, [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), `cic_user_kind`, `cic_user_status`, `cic_is_external`, `cic_user_org`, `cic_user_major_label`, `cic_ptitle` and `cic_user_netid`.
 </Function>
@@ -173,7 +173,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="11">Private file storage: none found, inside the web root but blocked by the <Term k="server">server</Term>, or outside it.</Step>
   <Step lines="12">The email queue: how many wait, with a Send next batch now button, and how many couldn't be sent.</Step>
   <Step lines="13">The bot check: whether `CI_TURNSTILE_SECRET` is set in `wp-config.php`.</Step>
-  <Step lines="14-16">When `careers-industry-core/inc/security.php` is loaded, its report on compression and caching.</Step>
+  <Step lines="14-16">When [`careers-industry-core/inc/security.php`](/codebase/careers-industry-core/inc/security/) is loaded, its report on compression and caching.</Step>
   <Step lines="17">Whether code editing in the <Term k="dashboard">dashboard</Term> is turned off with `DISALLOW_FILE_EDIT`.</Step>
   <Step lines="18-20">Links to the privacy notice and terms of use, and the table is closed.</Step>
   <Step lines="21-23">The settings form. It sends to WordPress's own `options.php`, and `settings_fields( 'cic_acct' )` adds what WordPress needs to save the option `cic_acct`, including a nonce.</Step>

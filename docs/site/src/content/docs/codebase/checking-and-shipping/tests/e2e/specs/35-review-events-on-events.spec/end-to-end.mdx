@@ -1,0 +1,85 @@
+---
+title: End to end
+description: The last part of 35-review-events-on-events.spec.js. One long test that follows an Event with booking from Add a Review Event, through a Reviewer's sign-up and a student's booking, to a move and a cancel, with every email and page in between.
+source: tests/e2e/specs/35-review-events-on-events.spec.js
+sidebar:
+  label: End to end
+  order: 6
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../../components/Stage.astro';
+
+## What this part is for
+
+This is the last part of [`35-review-events-on-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/), the group "End to end (task 6)". It holds one test. The earlier parts each check one rule, and mostly set the scene by writing rows straight into the <Term k="database">database</Term>. This <Term k="end-to-end-test">end-to-end test</Term> does it all the way people would: staff press the buttons, a [Reviewer](/domain-words/#reviewer) fills in the public form, a student books on the page, and each step's <Term k="email">email</Term> is opened and its link followed.
+
+The group declares no helpers of its own. It uses helpers declared earlier in the file, [`rev`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-rev), [`chicago`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/following-the-event/#fn-chicago), [`flushQueue`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/following-the-event/#fn-flushQueue), [`rest`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/cancel-guards-and-delete/#fn-rest), [`detailsBox`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/staff-screens/#fn-detailsBox) and [`editLink`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/staff-screens/#fn-editLink), and, from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/), [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail) and [`linkIn`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-linkIn).
+
+## Where it fits
+
+Choose Next to follow the journey the test takes.
+
+<Flow title="One Review Event, start to end">
+  <Stage label="Add" who="browser">Staff press Add a Review Event, fill in the Details box and publish. The Event gets its [Review Event](/domain-words/#review-event).</Stage>
+  <Stage label="Volunteer" who="browser">A visitor with no account signs up as a Reviewer on the Event's page. Staff approve them, and they are emailed their own link.</Stage>
+  <Stage label="Book" who="browser">The Reviewer offers three [Slots](/domain-words/#slot) from that link. A student books one on the Event's page, and is emailed.</Stage>
+  <Stage label="Move" who="plugin">Staff give the Event the next day. The Review Event follows with its ID, the student's [Review Session](/domain-words/#review-session) moves to the same time of day, and an updated invite goes out.</Stage>
+  <Stage label="Cancel" who="plugin">Staff cancel the Event. The student and the Reviewer are each told once, and the Event's page and the lists close to booking.</Stage>
+</Flow>
+
+## Before reading this
+
+Read the earlier parts first: each step here repeats, with real clicks, a rule an earlier test proves alone. The [Portfolio reviews tour](/learn/05-features/03-reviews/) explains the Reviewer's and the student's side.
+
+## The test
+
+### Staff add a Review Event; a Reviewer is approved and a student books; the Event moves; the Event is cancelled
+
+The test allows itself four minutes. It makes a title and a new `example.com` address for the Reviewer, sends any queued emails and clears the mailbox.
+
+The comments number the steps 1, 2, 3 and then 7; there is no 4, 5 or 6. The headings below follow the comments.
+
+**1. Staff add it.**
+
+1. Signed in as `admin`, on the staff Review Events list, the test presses "Add a Review Event", opens the Details box with `detailsBox`, gives the Event a title, a date three days away and 10:00 to 12:00, and publishes it with the two Publish buttons. Three days out, booking is open.
+2. Once the editor has saved, the Event's Review Event appears, `active`, with the title. The test keeps its ID and the Event's address.
+3. In a signed-out window: the Event's page answers 200 and has the booking area and no Sign up button. The Portfolio Reviews page and Fairs & Events each list the Event once, linking to its page.
+
+**2. A Reviewer volunteers and is approved.**
+
+1. In the same window, the visitor presses Volunteer (`.rev-volunteer`), fills in "Jo Journey" and the address, picks the first [Expertise Area](/domain-words/#expertise-area) and sends the form. A thank-you shows.
+2. On the Review Event's staff screen, staff press Approve on Jo's row, and see "Approved".
+3. After the mail queue is sent, the "you're reviewing" email reaches Jo. Its personal link, the one with `?r=<id>&t=`, opens on the Event's own address.
+4. In a window of its own, Jo opens the link ("You're reviewing at this event."), ticks the first three Slots and saves.
+5. In another window, `student2` signs in, opens the Event's page, presses Jo's first time, adds a note and a portfolio address, and books. The page shows "Your review" with that time.
+6. The "Portfolio review: you're booked with Jo Journey" email reaches `student2`. Its first `/events/` link, the comment's "See the Review Event", opens on the Event's address. The Review Event has one session, and the test keeps its time of day.
+7. Jo opens the link again and agrees to the terms, as a Reviewer without an account does once. Jo's page shows one booked session, with the note "Journey case study".
+8. Staff see `student2` in the Review Event screen's grid, and its "Edit the Event" link goes to the Event.
+
+**3. Staff move it to the next day.**
+
+1. On the Event's edit screen, the Details box says "2 people are booked or reviewing and will be sent updated invites if the time or place changes."
+2. Staff change the date to four days away and press Update (or Save, as the test also accepts). Soon the Review Event starts at 10:00 on the new day, with the same ID, and its one session is still `booked`, on the new day, at the same time of day. Its address follows the new date.
+3. `student2` gets an updated "you're booked with" invite saying it "moved with the event".
+4. The old address answers 301 to the new one. The link in the student's first email still arrives, by way of that redirect, at the booking area on the new address, showing "Your review".
+
+**7. Staff cancel it.** The Event becomes [Cancelled](/domain-words/#cancelled).
+
+1. The cancel confirmation says "Cancelling emails 2 people who are booked, reviewing or on the waitlist." Staff press "Cancel this Event" and see "Cancelled. 2 people were emailed."
+2. After the mail queue is sent, the "Portfolio review: … was cancelled" emails went to exactly two people: `student2` and Jo.
+3. The student's view of the Event's page says "Cancelled", the booking area is hidden, and no booking box or time shows.
+4. Through the <Term k="rest-api">REST API</Term>, booking answers 404 "No such review event.", and joining the waitlist answers 404.
+5. Neither the Portfolio Reviews page nor Fairs & Events lists the Event. The test first waits for each list to show, so "not there" means the list was drawn without it.
+
+The signed-out window was closed in its own `finally` block after step 2's form; Jo's and the student's windows are closed in a last `finally` block. The test ends by checking there was no <Term k="php">PHP</Term> error from the theme or plugin.
+
+## What it exercises
+
+Almost all of the feature in one pass:
+
+- [`cic_event_preset`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_preset) and [`cic_event_rev_ensure`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_ensure) for Add a Review Event.
+- The Reviewer's sign-up, approval and times in `careers-industry-core/inc/reviews/` ([reviewers](/codebase/careers-industry-core/inc/reviews/reviewers/)), and the booking in [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/), drawn on the Event's page by [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/).
+- [`cic_event_change_notice_rev`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_change_notice_rev), [`cic_event_rev_follow`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_follow) and the [Session Change](/domain-words/#session-change) `event_moved` for the move, and the old address's redirect in [`routes.php`](/codebase/careers-industry-core/inc/events/routes/).
+- [`cic_event_cancel_screen`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_cancel_screen) and [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel) for the cancel, and [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live) for what is closed afterward.

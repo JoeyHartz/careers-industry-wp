@@ -58,6 +58,7 @@ Runs a piece of code while holding the Expo's lock, so no other change to the sa
   - `careers-industry-core/inc/expo/survey.php#cic_expo_do_survey_expo`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_erase_after`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_milestone_claim`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Writes:
   - other `expo_<id>`: a MySQL `GET_LOCK`, waited for up to 10 seconds, released in `finally` (or the `cic_lock_<md5>` option where `GET_LOCK` is missing)
   - global `$GLOBALS['cic_expo_memo']`: emptied once the lock is held, through `cic_expo_memo_reset`
@@ -183,6 +184,7 @@ Reads the Representatives of one Table Registration: each one's ID, name, email 
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_row`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reps_save`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - table `wp_cic_expo_reps`: through `cic_expo_reps_of`
 
@@ -252,6 +254,7 @@ Reads one Table Registration by its ID, or `null` when there is none.
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_table`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
   - `careers-industry-core/inc/expo/reps.php#cic_expo_rep_context`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - table `wp_cic_expo_regs`: the row by `id`
   - table `wp_cic_expo_reps`
@@ -312,6 +315,7 @@ Reads a Partner Organization's name, or `''`.
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
   - `careers-industry-core/inc/expo/reps.php#cic_expo_rep_front`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - post `ci_org`: the title, through `cic_org_get`; `''` for anything that isn't a Partner Organization
 

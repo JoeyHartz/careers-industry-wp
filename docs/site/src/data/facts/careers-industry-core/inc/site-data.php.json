@@ -1,0 +1,127 @@
+{
+ "cic_bust_site_data": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "edited_ci_major",
+    "note": "registered in collections.php"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "delete_transient_cic_site_data",
+    "note": "fired by WordPress's `delete_transient`; `expo/expos.php` clears `cic_expo_front` on it"
+   }
+  ]
+ },
+ "cic_thumb": {
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "_thumbnail_id",
+    "note": "through `get_the_post_thumbnail_url`"
+   }
+  ],
+  "assumes": [
+   "Gives an empty string when the post has no featured image."
+  ]
+ },
+ "cic_majors_of": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "ci_major terms of the post",
+    "note": "from the term cache `cic_q` filled"
+   }
+  ],
+  "assumes": [
+   "Only slugs that are keys of `CIC_MAJORS` are kept, in the terms' order."
+  ]
+ },
+ "cic_q": {
+  "reads": [
+   {
+    "kind": "post",
+    "name": "$pt",
+    "note": "every published post, by menu order then title"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_thumbnail_id",
+    "note": "and the images, in one query, when the type has featured images"
+   }
+  ],
+  "assumes": [
+   "No limit on how many posts it reads."
+  ]
+ },
+ "cic_site_data": {
+  "calls": [
+   "cic_q",
+   "cic_majors_of",
+   "cic_thumb",
+   "careers-industry-core/inc/pathways.php#cic_pathway_name",
+   "careers-industry-core/inc/pathways.php#cic_pathway_groups",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_public_lists",
+   "careers-industry-core/inc/accounts/alumni.php#cic_alumni_public",
+   "careers-industry-core/inc/accounts/career-interests.php#cic_ci_options",
+   "careers-industry-core/inc/contact.php#cic_interests",
+   "careers-industry-core/inc/contact.php#cic_interest_map",
+   "careers-industry-core/inc/contact.php#cic_site_opts"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_site_data"
+   },
+   {
+    "kind": "other",
+    "name": "ci_major terms and their description",
+    "note": "one per key of `CIC_MAJORS`"
+   },
+   {
+    "kind": "other",
+    "name": "term meta ci_degree",
+    "note": "BFA when empty"
+   },
+   {
+    "kind": "post",
+    "name": "ci_industry, ci_pathway, ci_role, ci_portfolio",
+    "note": "published, through `cic_q`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_pathway_<major>",
+    "note": "each Role Title's Pathway per major"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_grad_year, ci_url, ci_format, ci_length, ci_focus",
+    "note": "each portfolio"
+   },
+   {
+    "kind": "option",
+    "name": "cic_pathways_v"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "12 hours, stamped with the plugin version, only when `cic_pathways_v` is 1"
+   }
+  ],
+  "assumes": [
+   "A cached copy from another plugin version counts as no cache.",
+   "While Pathways are still being converted (`cic_pathways_v` not 1), the data is built and handed back but not cached."
+  ]
+ }
+}

@@ -36,6 +36,8 @@ Gives the full names of the five Portfolio reviews tables, each under a short la
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_in_use`
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
   - `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_people`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+  - `careers-industry-core/inc/privacy.php#cic_priv_rev_sessions`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_booked_count`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_checkin`
@@ -80,6 +82,7 @@ Gives the full names of the five Portfolio reviews tables, each under a short la
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_done`
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_tick`
+  - `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 - Reads:
   - global `$wpdb`: its table prefix
 - Assumes:
@@ -96,7 +99,8 @@ Makes the five tables, or brings them up to the shape this file describes, then 
   - hook `plugins_loaded`: priority 5, through a closure in this file, only while the option `cic_rev_db` is below `CIC_REV_DB` (7)
 - Calls:
   - `careers-industry-core/inc/reviews/schema.php#cic_rev_tables`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/careers-industry-core.php#cic_activate`
 - Writes:
   - table `wp_cic_rev_events`: created or brought up to date by `dbDelta`
   - table `wp_cic_rev_reviewers`: created or brought up to date by `dbDelta`

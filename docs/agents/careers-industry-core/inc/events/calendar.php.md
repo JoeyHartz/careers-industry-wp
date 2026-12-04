@@ -144,7 +144,9 @@ Names an Add to calendar download after the Event's address, like `portfolio-nig
 
 Gives the Site calendar's address: the home address and `/site-calendar.ics`, or `/?ci_calendar=1` on a site without friendly addresses.
 
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-help.php#cic_help_tabs`
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - option `permalink_structure`
 

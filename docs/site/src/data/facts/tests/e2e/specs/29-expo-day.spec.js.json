@@ -1,0 +1,389 @@
+{
+ "as": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "most tests of the file, whenever a test acts as someone"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#login"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "pages",
+    "note": "the tab already made for this person"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "pages",
+    "note": "a new signed-in tab, kept under the login; the file's `test.afterAll` closes them"
+   }
+  ]
+ },
+ "api": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "nearly every test of the first part, and later tests that check `expo/me`"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "<method> /wp-json/ci/v1/<path>",
+    "note": "from `page.request`, with `X-WP-Nonce`"
+   }
+  ]
+ },
+ "my": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "most tests of the first part, after each change"
+   }
+  ],
+  "calls": [
+   "api"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/expo/my",
+    "note": "through `api`"
+   }
+  ],
+  "assumes": [
+   "The person takes part, so the answer has `entries`."
+  ]
+ },
+ "entry": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "with most calls of `my`, and on a Representative's day"
+   }
+  ],
+  "assumes": [
+   "No two entries of one day share a title."
+  ]
+ },
+ "flushQueue": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "`test.beforeAll`, and before waiting for each queued email"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#runCron"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/cron/cic_acct_mailq",
+    "note": "through `runCron`: runs the mail queue's cron task now"
+   }
+  ]
+ },
+ "item": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "`test.beforeAll`, five times"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/expo-item?<fields>",
+    "note": "format, title, and when given capacity, start, end, space and presenter"
+   }
+  ]
+ },
+ "uids": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "\"My Expo downloads as one calendar file…\", three times"
+   }
+  ],
+  "assumes": [
+   "Each line of the calendar file ends in `\\r\\n`."
+  ]
+ },
+ "cap": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "\"staff giving a Workshop more places…\": `cap(2)`, `cap(0)`, `cap(1)`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "book",
+    "note": "Bookbinding's IDs, from the test around it"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/expo-item-cap?id=<id>&capacity=<n>"
+   }
+  ]
+ },
+ "mk": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "\"a free place goes to the next in line…\", for Weaving and Knotting"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/expo-item?format=workshop&capacity=1&<title, start, end, space>"
+   }
+  ]
+ },
+ "sec": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "almost every test of the second and third parts, and through `card`, `dayRows` and `myLink`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-ci-sec=\"expo.<id>\"]"
+   }
+  ]
+ },
+ "card": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "the second part's signed-out, student and Panelist-link tests, and the third part's two page tests"
+   }
+  ],
+  "calls": [
+   "sec"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-ci-sec=\"expo.program\"] .expo-item",
+    "note": "cards whose text holds the title"
+   }
+  ]
+ },
+ "dayRows": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "the tests that read the day on a page, in the second and third parts"
+   }
+  ],
+  "calls": [
+   "sec"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-ci-sec=\"expo.my\"] .expo-day-e"
+   }
+  ]
+ },
+ "withMenu": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "\"signed out: the Program without times…\" and \"a student signs up from the Program…\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "routed",
+    "note": "the tabs already changed"
+   },
+   {
+    "kind": "global",
+    "name": "pg",
+    "note": "`pg.link`, the test page"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "routed"
+   },
+   {
+    "kind": "other",
+    "name": "the test page's HTML, in the browser",
+    "note": "`\"expoMenu\":` swapped for a menu with Overview and My Expo"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET <the test page>",
+    "note": "the real request, passed on with `route.fetch()`"
+   }
+  ],
+  "assumes": [
+   "The page's `expoMenu` value is `null` or a list with no `]` inside it."
+  ]
+ },
+ "myLink": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "\"signed out: the Program without times…\" and \"a student signs up from the Program…\""
+   }
+  ],
+  "calls": [
+   "sec"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-ci-sec=\"expo.menu\"] a.chip",
+    "note": "the links whose text holds \"My Expo\""
+   }
+  ]
+ },
+ "at": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "the tests that compare a time drawn on a page"
+   }
+  ],
+  "assumes": [
+   "The expected time holds no character with a special meaning in a regular expression."
+  ]
+ },
+ "axe": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "the two \"axe passes on the Program and My Expo pages\" tests, once per page"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "AXE",
+    "note": "the axe-core library's text"
+   },
+   {
+    "kind": "dom",
+    "name": "main",
+    "note": "what axe checks"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "window scroll position",
+    "note": "scrolled through and back to the top"
+   },
+   {
+    "kind": "dom",
+    "name": "a script tag holding axe-core"
+   }
+  ]
+ },
+ "menu": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "\"an Expo menu made before them gains Program and My Expo once…\", and its `finally` block"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/expo-menu?<q>",
+    "note": "with a query: reset, remove or restore"
+   },
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/expo-menu",
+    "note": "without one"
+   }
+  ]
+ },
+ "f": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "\"the landing conversion puts My Expo right after the status…\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "c",
+    "note": "the converted content, from the test around it"
+   }
+  ]
+ },
+ "asLanding": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "\"the landing conversion…\", three times: signed out, `reviewer`, `faculty2`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "pg",
+    "note": "`pg.link`, the test page"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the test page's HTML, in the browser",
+    "note": "the `expo` address in `\"routes\":{…}` swapped for the test page's"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET <the test page>",
+    "note": "the real request, passed on with `route.fetch()`"
+   }
+  ]
+ }
+}

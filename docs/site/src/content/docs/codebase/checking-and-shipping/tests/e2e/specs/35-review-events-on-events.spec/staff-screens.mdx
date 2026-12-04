@@ -1,0 +1,127 @@
+---
+title: "Staff screens"
+description: "The fifth part of 35-review-events-on-events.spec.js. Tests of what staff see of an Event's Review Event: the staff list, Add a Review Event, the Review Event screen that sends them to the Event, the Booking cell on All events, and a Review Event left half moved."
+source: tests/e2e/specs/35-review-events-on-events.spec.js
+sidebar:
+  label: Staff screens
+  order: 5
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fifth part of [`35-review-events-on-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/), the group "Staff screens". An [Event](/domain-words/#event)'s [Review Event](/domain-words/#review-event) has its own staff screen, for its [Reviewers](/domain-words/#reviewer), [Review Sessions](/domain-words/#review-session) and booking settings. But its date, time and place belong to the Event. These <Term k="end-to-end-test">end-to-end tests</Term> check that the staff screens send staff to the Event for those, and refuse a forged request to change them there.
+
+## Where it fits
+
+- The staff Review Events list and each Review Event's screen are in [`reviews/admin`](/codebase/careers-industry-core/inc/reviews/admin/): [`cic_rev_admin_list`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list), [`cic_rev_admin_event`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_event) and [`cic_rev_admin_alert`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_alert).
+- [`cic_rev_admin_refusal`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_refusal) gives the sentence `OWNS`. The screen shows it, and [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions) refuses `shift` and `cancel_event` with it, after checking the form's <Term k="nonce">nonce</Term>.
+- Add a Review Event opens a new Event with `?cic_new=review`. [`cic_event_preset`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_preset) fills the Details box from it, only for a new Event.
+- All events shows [`cic_event_booking_cell`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_booking_cell) in place of the sign-up count.
+- A save that marked the Review Event `moved` and stopped is caught up by the next save, in [`cic_event_rev_follow`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_follow).
+
+## Before reading this
+
+[Owning the Review Event](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/) explains [`event`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-event) and [`rev`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-rev). [The Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/#an-events-review-event) explains `event-rev-stuck`, which leaves a Review Event as a save that stopped halfway would.
+
+## What runs when the file loads
+
+Above this group the file declares three <Term k="constant">constants</Term> and two helpers:
+
+- `ADMIN`, the staff Review Events list: `/wp-admin/admin.php?page=cic-events&tab=reviews`. The first part of the file uses it too.
+- `OWNS`, "Its date, time and place are the Event's. Change or cancel them there.", and `OWNS_FLASH`, a <Term k="regular-expression">regular expression</Term> for the same sentence as an error notice in a page's <Term k="html">HTML</Term>. Its comment says why it allows two forms of the apostrophe: WordPress's `esc_html` writes it as `&#039;`.
+- [`editLink`](#fn-editLink) and [`detailsBox`](#fn-detailsBox). One test declares a third helper inside itself, [`forge`](#fn-forge).
+
+## The tests
+
+### The staff Review Events list links an Event's row to Edit the Event
+
+Signed in as `admin`, the Event's row in the Upcoming table has an "Edit the Event" link to the Event's edit screen, and an "Open" link to its Review Event's screen (`ev=<id>`).
+
+### Add a Review Event opens a new Event with the type and booking set; an existing Event ignores it
+
+1. On the staff list, "Add a Review Event" opens `post-new.php?post_type=ci_event&cic_new=review`. In the Details box, the [Event Type](/domain-words/#event-type) is `reviews`, booking is ticked, sign-up isn't, and the box says "Publish the Event to set up its Reviewers and Slots." The test checks nothing was made yet: the new Event has no Review Event before staff save.
+2. Staff give it a title through the editor's data store (`wp.data`), a date 12 days away and 10:00 to 12:00, and publish with the two Publish buttons. Once the editor has finished saving the post and the boxes, the Event soon has its Review Event, `active`, with that title.
+3. An existing workshop opened with `&cic_new=review` keeps its type, booking off and sign-up on: the preset is only for a new Event. No <Term k="php">PHP</Term> error.
+
+### An Event's Review Event screen has no time, place or cancel controls, and a forged request for them is refused
+
+1. With the scene seeded (a Reviewer and a booked session), the Review Event's screen says `OWNS`, with an "Edit the Event" link. It has no `cancel_event` or `shift` form and no "Cancel this Review Event" or "Shift every time" button. Its booking settings stay (`#rev-settings`), as the comment's B1 says.
+2. [`forge`](#fn-forge) sends the cancel anyway, with a real nonce for it. The answer is the screen with the `OWNS` error notice, and the Review Event and its session are unchanged.
+3. `event-rev-stuck` leaves the Review Event marked `moved`, a day behind. A forged Shift is refused the same way, and the row is still `moved` with the start it had: Shift didn't run.
+4. Nobody is emailed, and no PHP error.
+
+### All events shows an Event with booking as "Booking: …", linking to its Review Event screen
+
+All events, filtered to Portfolio Reviews, shows the Event's row with a link "Booking: 0 Reviewers, 0 booked" to its Review Event's screen. After the seed and a reload, it says "Booking: 1 Reviewer, 1 booked", with the same link.
+
+### A Review Event left marked moved says to save its Event, and saving the Event moves it
+
+1. `event-rev-stuck` moves the row, its Slots and its session a day earlier and marks it `moved` to the Event's real times. The Review Event's screen shows an alert, "… Open the Event and save it …", with an "Edit the Event" link and no button.
+2. Saving the Event as it is catches the row up: same ID, `active`, the Event's start and end, no mark. The session is back at the seed's second [Slot](/domain-words/#slot), still `booked`, and the Reviewer's Slots are those the seed made. After a reload, no alert.
+3. `event-rev-stuck` with `same: true` leaves only the mark, on a row that already has the Event's times, as if someone had put the time back by hand. The alert is back. Saving the Event clears the mark, and nothing moves. No alert after a reload.
+4. Nobody is emailed about the Event after the mailbox was cleared, before step 3, and no PHP error. The test doesn't look at what the catch-up in step 2 sent.
+
+## Functions
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="editLink" hash="44b6b3cfb9">
+<Summary>Makes a pattern that matches the address of an Event's edit screen, for checking where an "Edit the Event" link goes.</Summary>
+
+**When it runs.** In the tests that check an "Edit the Event" link, here and in the end-to-end test.
+
+**What goes in / what comes out.** The Event's `id`. It hands back a regular expression that matches an address ending `post.php?post=<id>&action=edit`.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="editLink">
+  <Step lines="1">Builds the pattern from text. The `.` and `?` need a backslash before them to mean themselves, and in JavaScript text each backslash is written twice. The `$` means the address must end there.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the `$`, a link with more after `action=edit` would still match.
+
+**Related.** Used with Playwright's `toHaveAttribute('href', …)`, which accepts a pattern.
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="detailsBox" hash="7458a52f95">
+<Summary>Waits for the block editor to load and makes sure the Event's Details box is open and showing.</Summary>
+
+**When it runs.** In "Add a Review Event opens a new Event…" (twice) and in the end-to-end test (twice), before reading or filling the box.
+
+**What goes in / what comes out.** `page`, a tab on an Event's edit screen. It hands back nothing, and fails the test if the box never shows.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="detailsBox">
+  <Step lines="1">An <Term k="async-function">async function</Term> with one <Term k="argument">argument</Term>.</Step>
+  <Step lines="2">Waits until the editor's data store knows the post's ID: the editor has loaded.</Step>
+  <Step lines="3">Turns off the welcome guide, a popup that would cover the screen, through the editor's saved preferences.</Step>
+  <Step lines="4">Finds the box's date field, `#cic-ev-date`.</Step>
+  <Step lines="5-9">If it isn't visible, finds the button that opens the boxes' pane ("Meta Boxes"), gives it focus and presses Enter. The comment above says newer editors fold the boxes into a pane below the content.</Step>
+  <Step lines="10-11">Waits until the date field is visible.</Step>
+</Walkthrough>
+
+**If you changed this.** A new WordPress that named the pane's button differently would leave the box folded, and every test that uses it would fail here.
+
+**Related.** Spec 33 has a similar step in [`newEventEditor`](/codebase/checking-and-shipping/tests/e2e/specs/33-site-eventsspec/#fn-newEventEditor). The box is [`cic_event_details_box`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_details_box).
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="forge" hash="e500d7d94e">
+<Summary>Sends the Review Event screen a form it doesn't offer, with a nonce that is otherwise valid, and checks the answer is the refusal.</Summary>
+
+**When it runs.** Twice in "an Event's Review Event screen has no time, place or cancel controls…": with `cancel_event` and with `shift`.
+
+**What goes in / what comes out.** `what`, the action. It uses the test's tab (signed in as `admin`), the header `h` with the tab's REST nonce, `screen` and `row`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="forge">
+  <Step lines="1">An async helper with one argument.</Step>
+  <Step lines="2">Asks the test site's `nonce` <Term k="route">route</Term>, as the signed-in tab, for a nonce for the action `cic_rev_<what>`: the one the real form would carry.</Step>
+  <Step lines="3">Posts `_wpnonce`, `cic_rev_do` and `ev` to the screen's address as a <Term k="form">form</Term>, as the screen's own form would.</Step>
+  <Step lines="4">The request must work: the plugin answers with a <Term k="redirect">redirect</Term> back to the screen, which the request follows.</Step>
+  <Step lines="5-6">The page it ends on must hold the `OWNS` error notice.</Step>
+</Walkthrough>
+
+**If you changed this.** Because the nonce is real, a refusal can only come from the plugin's own rule, not from the nonce check. That is what the test means to prove.
+
+**Related.** The refusal is [`cic_rev_admin_refusal`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_refusal), checked in [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions). The `nonce` route is on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/#making-and-changing-events).
+</Function>

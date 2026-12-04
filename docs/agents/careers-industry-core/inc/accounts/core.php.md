@@ -54,6 +54,7 @@ Gives the full names of the five accounts tables, keyed by a short name: the log
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_delete_counts`
   - `careers-industry-core/inc/events/store.php#cic_events_v2_clear`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - global `$wpdb`: its table prefix
 - Assumes:
@@ -70,7 +71,8 @@ Makes the five accounts tables, or brings them up to date, then marks the queued
   - hook `plugins_loaded`: priority 5, through a closure in this file, only while the option `cic_acct_db` is below `CIC_ACCT_DB` (8)
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/careers-industry-core.php#cic_activate`
 - Writes:
   - table `wp_cic_log`: created or brought up to date by `dbDelta`
   - table `wp_cic_consent`: created or brought up to date by `dbDelta`
@@ -90,7 +92,8 @@ Makes the six account roles with their capabilities, gives Administrators the pl
 
 - Runs when:
   - hook `plugins_loaded`: priority 5, through a closure in this file, only while the option `cic_acct_roles` is below `CIC_ACCT_ROLES` (3)
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/careers-industry-core.php#cic_activate`
 - Writes:
   - option `wp_user_roles`: the roles `ci_pending`, `ci_student`, `ci_faculty`, `ci_employer`, `ci_community` and `ci_alumni` are removed and added again with their capabilities, and seven `cic_` capabilities are added to `administrator`, through `remove_role`, `add_role` and `add_cap`
   - option `cic_acct_roles`: set to `CIC_ACCT_ROLES`, not autoloaded
@@ -165,6 +168,7 @@ Reads a post's title as it is saved, without the "Private:" WordPress puts in fr
   - `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
   - `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`
   - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - post `any post type`: the raw `post_title` field, which never has the "Private:" prefix `get_the_title` adds
 - Assumes:
@@ -208,6 +212,7 @@ Says whether this visitor should see sign-in and account features: yes when the 
   - `careers-industry-core/inc/accounts/core.php#cic_acct_opts`
 - Called by:
   - `careers-industry-core/inc/accounts/signin.php#cic_acct_front`
+  - `careers-industry/inc/chrome.php#ci_account_button`
 - Reads:
   - option `cic_acct`: the `live` setting, through `cic_acct_opts`
   - other `whether anyone is signed in`: `is_user_logged_in`
@@ -267,10 +272,13 @@ Says what kind of account this is, as one word the whole site uses: `admin`, `st
   - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
   - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
+  - `careers-industry-core/inc/advising.php#cic_adv_can_book`
+  - `careers-industry-core/inc/contact.php#cic_inquiry_allowed`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_kind`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student`
+  - `careers-industry/inc/chrome.php#ci_account_button`
 - Reads:
   - user-meta `wp_capabilities`: the account's roles, through `$u->roles`
 - Assumes:
@@ -461,6 +469,7 @@ Writes one line in the activity log: what happened, to whom, by whom and the det
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_checkin`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_promote`
   - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+  - `careers-industry-core/inc/emails.php#cic_email_save`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_drop`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_ensure`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_follow`
@@ -536,7 +545,8 @@ Puts one email in the mail queue, to be sent by the next run of `cic_mailq_run`.
 
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/emails.php#cic_email_queue`
 - Writes:
   - table `wp_cic_mailq`: one row: `to_addr`, `subject`, `body`, `args` (JSON), `created` (UTC), and `sys` 1 when `$args['system']` is set
 - Assumes:
@@ -623,6 +633,11 @@ Known quirks:
   `get_users( [ 'role' => 'ci_pending', 'meta_key' => 'cic_status', 'meta_value' => 'declined', 'fields' => 'ID', 'number' => 200 ] )` has no `orderby` and no date condition, so the default `login` order applies, and the age check `$at && $at < time() - 90 * DAY_IN_SECONDS` runs afterwards in PHP. The same 200 accounts (some still recent) can fill each daily run while newly declined accounts with early-sorting logins keep joining them. Filtering on `cic_declined_at` in the query (a NUMERIC meta_compare) would avoid it. It only matters with more than 200 declined accounts waiting.
 
   Evidence: careers-industry-core/inc/accounts/core.php:536-544 (the query) and core.php:547-551 (only those whose cic_declined_at is over 90 days old are deleted). The 90 days are promised in careers-industry-core/inc/accounts/policies.php.
+- **question, open** (`acct-daily-drifts-after-daylight-saving`, found batch 9 (Learn lessons: parts 1–4 and 6)): `cic_acct_daily` is first scheduled for 7:00 am Chicago time, then repeats on WordPress's fixed `daily` interval of 86,400 seconds. After a daylight-saving change, the daily task (Event reminders, senior reminders, `cic_rev_remind`, retention) runs at 6:00 or 8:00 am Central until it is scheduled again. Is the 7 am time meant to hold?
+
+  The scheduler is an anonymous `init` function, so this note sits on `cic_acct_retention`, which the daily task runs. Its comment ("7:00 am Central tomorrow (or today if still before 7)") describes only the first run. The Expo's daily task does the same, but its doc comment already says "WordPress's daily interval can drift from it".
+
+  Evidence: careers-industry-core/inc/accounts/core.php:493-508 (wp_schedule_event( $d->getTimestamp(), 'daily', 'cic_acct_daily' )), 512-527 (the cic_acct_daily handler); careers-industry-core/inc/expo/program.php:1136, 1145-1157.
 
 ## `cic_acct_delete_user_data`
 

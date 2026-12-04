@@ -1,0 +1,59 @@
+---
+title: header.html
+description: The header template part. One block, the Site header, which PHP draws as the site's header with its logo, menu panels and buttons.
+source: careers-industry/parts/header.html
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> is the header <Term k="template-part">template part</Term>: the bar across the top of every page, with the logo, the menus and the buttons. Every <Term k="template">template</Term> in the <Term k="theme">theme</Term> puts it at the top of the page.
+
+The whole file is one line, one <Term k="block">block</Term>. Everything a visitor sees in the header is drawn by <Term k="php">PHP</Term> from that block.
+
+It has no <Term k="function">functions</Term>, so this page has no Functions section.
+
+## Where it fits
+
+- **The templates place it.** Each file in [`templates/`](/codebase/careers-industry/templates/) starts with a Template Part block whose `slug` is `header`, which puts this file there. [`theme.json`](/codebase/careers-industry/theme/) names it in `templateParts`, with the title "Header" and the area `header`.
+- **[`inc/blocks.php`](/codebase/careers-industry/inc/blocks/) registers the block** `ci/header`, "Site header", with its settings from [`ci_part_attributes`](/codebase/careers-industry/inc/parts/#fn-ci_part_attributes). It sets `inserter` to `false`, so the block doesn't appear in the block inserter and staff can't add another one from there.
+- **[`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header)** in `inc/chrome.php` draws it. It asks [`ci_part_text`](/codebase/careers-industry/inc/parts/#fn-ci_part_text) for each piece of wording and [`ci_part_on`](/codebase/careers-industry/inc/parts/#fn-ci_part_on) for each on/off setting. The menu panels come from Appearance › Menus, through [`inc/menus.php`](/codebase/careers-industry/inc/menus/).
+- **[`assets/js/block-options.js`](/codebase/careers-industry/assets/js/block-options/)** gives the block its settings panel in the Site Editor.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. The [parts folder](/codebase/careers-industry/parts/) explains how a part reaches the page.
+
+## The file
+
+<Code file="careers-industry/parts/header.html" />
+
+The line is a block written as an <Term k="html">HTML</Term> comment. `wp:ci/header` names the block. The `/` before `-->` says it holds nothing inside it. There are no curly brackets, so it has no settings, and every setting takes its default:
+
+- **Wording**: each of the header's ten pieces of wording (such as the Menu button's label and Quick find's placeholder) is empty, which means "use the original wording" from `CI_PART_TEXT` in [`inc/parts.php`](/codebase/careers-industry/inc/parts/).
+- **Switches**: the Quick find button, the light/dark switch and the sign-in or account button are all on.
+
+When staff change a setting in the Site Editor, WordPress saves its own copy of the part with that setting in curly brackets. The end-to-end test [`tests/e2e/specs/14-site-parts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/14-site-partsspec/) saves a copy whose settings are `"find":"Search the site"`, `"palPh":"Type to find…"` and `"showTheme":false`. That relabels the Quick find button, changes Quick find's placeholder and hides the light/dark switch, and the test checks all three on the site.
+
+## What the visitor sees
+
+`ci_render_header` prints a `<header>` tag holding:
+
+- the Careers & Industry logo, linking to the home page;
+- the main menu's panels, with the panel holding the current page marked;
+- the sign-in or account button, unless it is switched off, and only when accounts are on for everyone (a setting in the plugin) or the visitor is signed in;
+- the light/dark switch and the Quick find button, unless each is switched off;
+- the Menu button for small screens, and a thin progress bar.
+
+It also leaves the block's settings in the <Term k="variable">variable</Term> `ci_header_attrs`, so the Quick find box printed at the end of the page uses the same wording.
+
+The template wraps the part in a `<div>`, not a `<header>`, so the page has only the one `<header>` that `ci_render_header` prints.
+
+## If you changed this
+
+- **Adding a block** before or after `ci/header` adds it to the top of every page, above or below the header bar. Staff can do the same in the Site Editor.
+- **Removing `ci/header`** takes the header off every page. The job drawer, Quick find box and toast still print, because [`inc/parts.php`](/codebase/careers-industry/inc/parts/) prints them at the `wp_footer` <Term k="hook">hook</Term>. Quick find then opens only from the keyboard (Ctrl+K, ⌘K on a Mac, or the `/` key), which `site.js` listens for. The same test file checks that a page still works with the header block taken out.
+- **Keep it the same as [`ci_part_header_markup`](/codebase/careers-industry/inc/parts/#fn-ci_part_header_markup).** With no settings, that function writes exactly this line. [`ci_parts_migrate`](/codebase/careers-industry/inc/parts/#fn-ci_parts_migrate) calls it, with settings, when it moves wording from the old Header & footer screen into a saved copy of the part.
+- **A site where staff saved the part** keeps their copy, so a change here reaches it only after they reset the part.

@@ -27,7 +27,7 @@ Most actions change [Review Sessions](/domain-words/#review-session), and those 
 
 - The buttons are drawn on the [Portfolio reviews screens](/codebase/careers-industry-core/inc/reviews/admin/screens/) and the [Settings pages](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/), mostly with [`cic_rev_form`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_form).
 - The actions call into the rest of `inc/reviews/`: `reviewers.php` for a [Reviewer](/domain-words/#reviewer)'s status, `sessions.php` for moving, cancelling and booking, `lifecycle.php` for Shift and Cancel, `survey.php` for the survey, and `notify.php` for the [Event Zoom Link](/domain-words/#event-zoom-link).
-- Each action reports through `cic_flash`, in `careers-industry-core/inc/helpers.php`, which keeps a message for the next screen.
+- Each action reports through `cic_flash`, in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), which keeps a message for the next screen.
 
 ## Before reading this
 
@@ -98,7 +98,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) for t
   <Step lines="59-61">[`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists of [Events](/domain-words/#event) and the [Site calendar](/domain-words/#site-calendar), so the public pages show the change. Then "Saved."</Step>
 </Walkthrough>
 
-**If you changed this.** Staff could break booked Review Sessions by changing the Slot length, or Reviewers could be left in the wrong place after a format change. `dev/checks.php` checks that the Review Event is read again and checked under the lock before its settings are used. The end-to-end test `22-portfolio-reviews`, "the Event settings are checked and saved", has a Slot length of 1 refused and a change of length refused while a Review Session is booked. "staff set the Zoom link and everyone virtual is told, with an updated invite" checks the Event Zoom Link.
+**If you changed this.** Staff could break booked Review Sessions by changing the Slot length, or Reviewers could be left in the wrong place after a format change. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the Review Event is read again and checked under the lock before its settings are used. The end-to-end test `22-portfolio-reviews`, "the Event settings are checked and saved", has a Slot length of 1 refused and a change of length refused while a Review Session is booked. "staff set the Zoom link and everyone virtual is told, with an updated invite" checks the Event Zoom Link.
 
 **Related.** Uses [`cic_rev_settings_clean`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_settings_clean), [`cic_rev_booked_count`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_booked_count), [`cic_rev_reviewers_of`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_reviewers_of) and [`cic_rev_sync_modes`](#fn-cic_rev_sync_modes). The form is drawn by [`cic_rev_admin_settings`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_settings).
 </Function>

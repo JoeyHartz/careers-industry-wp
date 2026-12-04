@@ -1,0 +1,132 @@
+---
+title: "Where data lives: posts, meta, options and tables"
+description: Say which of WordPress's stores holds each kind of the careers site's data, and read the real functions that save and read posts, post meta, user meta, options, transients and the plugin's own tables.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+Everything the careers site remembers, from an [Event](/domain-words/#event)'s start time to who signed up, is kept in one <Term k="database">database</Term>. <Term k="wordpress">WordPress</Term> gives the <Term k="plugin">plugin</Term> a few different places in it, each suited to one kind of fact. This lesson visits each place through the real <Term k="function">functions</Term> that write and read it.
+
+## What you'll learn
+
+- Say which store holds a given fact: a <Term k="post">post</Term>, <Term k="post-meta">post meta</Term>, <Term k="user-meta">user meta</Term>, an <Term k="option">option</Term>, a <Term k="transient">transient</Term> or one of the plugin's own <Term k="table">tables</Term>.
+- Read code that saves and reads post meta, user meta and options, and predict what a missing value gives back.
+- Explain why a transient can be out of date, and how the plugin throws one away.
+- Read a <Term k="query">query</Term> on one of the plugin's own tables, and say what its placeholders do.
+
+## One database, many tables
+
+A database keeps its information in tables. Each row is one item and each column is one fact about it, like a spreadsheet. WordPress makes its own tables when it is installed, among them one each for posts, post meta, users, user meta and options. Each table's name starts with a short prefix chosen at install time, often `wp_`, so the posts table is usually `wp_posts`.
+
+For its own stores, WordPress gives the plugin functions to save, read and delete, and talks to the tables for it.
+
+## Posts: one row for each item
+
+You met posts in [What WordPress is](/learn/00-foundations/06-what-is-wordpress/). Each Event is one row of the posts table, with its <Term k="post-type">post type</Term> set to `ci_event`. That row holds what every post has: the title, the text, the address and the <Term k="post-status">post status</Term>, `publish` for a [Published](/domain-words/#published) Event.
+
+Each [Partner Organization](/domain-words/#partner-organization) is a post too, of type `ci_org`. How the plugin tells WordPress about a post type, at a <Term k="hook">hook</Term>, is in [Hooks: actions and filters](/learn/04-wordpress/01-hooks-actions-and-filters/).
+
+## Post meta: facts kept beside a post
+
+A post has no column for a start time or a place. Those go in post meta: rows in a second table, each holding a post's ID, a name and a value. When staff save an Event's Details box, [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts) writes its facts. Choose each step in turn, or use Next and Back.
+
+<Walkthrough file="careers-industry-core/inc/events/store.php" name="cic_event_save_facts">
+  <Step lines="1">Two <Term k="argument">arguments</Term>: `$id`, the Event's post ID, and `$clean`, a named <Term k="array">array</Term> of facts already checked and cleaned. `void` means it hands nothing back.</Step>
+  <Step lines="2-3">`update_post_meta` takes the post's ID, a name and a value, and saves it, adding the row if it isn't there yet. The start and end are whole numbers, each a <Term k="timestamp">timestamp</Term>.</Step>
+  <Step lines="4-8">An all-day Event gets `cic_ev_allday` saved as `1`. Any other has the name removed altogether, with `delete_post_meta`.</Step>
+  <Step lines="9-11">A `foreach` saves six facts as text. Each name is `cic_ev_` joined to the key, so `loc` is saved as `cic_ev_loc`.</Step>
+  <Step lines="12-13">Whether sign-up is on, saved as `0` or `1`, and the cap on places.</Step>
+  <Step lines="14-18">Booking works like all-day: saved as `1`, or removed.</Step>
+  <Step lines="19">The end of the function.</Step>
+</Walkthrough>
+
+Reading uses `get_post_meta( $id, 'cic_ev_start', true )`, where `true` asks for one value, not a list. If no row has that name, it gives back empty text, `''`. So [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts) first asks `metadata_exists`, and when the row is missing it uses a default: sign-up on, booking off.
+
+## User meta: facts about one account
+
+User meta is the same idea for accounts: rows holding a user's ID, a name and a value. A [Member](/domain-words/#member)'s account has their Partner Organization's post ID saved under `cic_org`. [`cic_org_link`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link) saves it with `update_user_meta`, and [`cic_user_org`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org) reads it:
+
+<Code file="careers-industry-core/inc/accounts/orgs.php" name="cic_user_org" />
+
+The line after the name reads the value and turns it into a whole number. The last line hands it back only if a post with that ID exists and is a `ci_org`. Otherwise it hands back `0`, "no organization": a saved ID can outlive the post it points to.
+
+## Options: settings for the whole site
+
+An option is one named value for the whole site. The Job Board's settings, such as the feed's repository, are one option, `cic_jobs`, holding a named array. Staff change them on the Job Board settings screen, and WordPress saves the form into the option. [`cic_jobs_opts`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_opts) reads it:
+
+<Code file="careers-industry-core/inc/jobs.php" name="cic_jobs_opts" />
+
+`get_option( 'cic_jobs', [] )` reads the option, or gives back the empty array `[]` when nothing is saved yet. `wp_parse_args` then fills any missing key from `CIC_JOBS_DEFAULTS`, defined above the function, so a new site already reads from the right feed.
+
+## Transients: copies that expire
+
+A transient keeps a copy of a costly answer under a name, for a set time, and then WordPress forgets it. [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site) keeps the list of upcoming Events in one. Choose each step in turn:
+
+<Walkthrough file="careers-industry-core/inc/events.php" name="cic_events_for_site">
+  <Step lines="1">One argument, `$staff`, `false` unless the caller says otherwise.</Step>
+  <Step lines="2-3">For staff screens, the list is built fresh every time.</Step>
+  <Step lines="4-5">For everyone else, it reads the transient `cic_ev_site`. A missing or expired transient gives back `false`.</Step>
+  <Step lines="6-9">If that wasn't an array, it builds the list and saves it for `10 * MINUTE_IN_SECONDS`: ten minutes.</Step>
+  <Step lines="10-12">It drops any Event that has ended since the copy was made, passes the list through a <Term k="filter">filter</Term>, and hands it back.</Step>
+</Walkthrough>
+
+A copy is fast, but it can fall behind. So when an Event is saved, [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws it away with `delete_transient`, and the next visitor's request builds the list again.
+
+## The plugin's own tables
+
+Sign-ups fit none of those stores well: an Event can have many, one for each person and start time, and the plugin must count and search them quickly. So the plugin makes tables of its own. [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables) names the account tables, each with WordPress's prefix in front of a name such as `cic_signups`. [`cic_acct_install_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_install_tables) creates them, with their columns, when the plugin is turned on, and again when a newer version of the plugin changes them.
+
+Code reaches its own tables through `$wpdb`, WordPress's database helper, with <Term k="sql">SQL</Term>, the database's own language. [`cic_signup_live`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_live) counts the people signed up for one Event. Choose each step in turn:
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_live">
+  <Step lines="1">The Event's key, as text. It hands back a whole number.</Step>
+  <Step lines="2">`global $wpdb` reaches WordPress's helper from inside the function.</Step>
+  <Step lines="3">The full name of the sign-ups table.</Step>
+  <Step lines="4">The query says: count this table's rows whose `event_key` matches and whose status is `confirmed` or `waitlist`. `%s` is a placeholder: `$wpdb->prepare` puts the key there, quoted and <Term k="escape">escaped</Term>, so a key can never change the query. `get_var` runs it and gives back one value, which `(int)` makes a number.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+The placeholder is the same idea as escaping in [Safe input and output](/learn/03-php-basics/04-safe-input-and-output/), for SQL instead of <Term k="html">HTML</Term>.
+
+## Following one save
+
+Use Next and Back to follow one save through the stores.
+
+<Flow title="Staff save an Event">
+  <Stage label="Save" who="browser">Staff change an Event in the <Term k="dashboard">dashboard</Term> and save it.</Stage>
+  <Stage label="Post" who="wordpress">WordPress saves the post's row: its title, text and status.</Stage>
+  <Stage label="Meta" who="plugin">At the `save_post_ci_event` hook, the plugin checks the Details box and `cic_event_save_facts` writes the post meta.</Stage>
+  <Stage label="Forget" who="plugin">That save ends by calling `cic_ev_site_bust`, which deletes the transient `cic_ev_site`. The same hook runs it once more, last, at priority 99.</Stage>
+  <Stage label="Rebuild" who="database">The next visitor's list finds no copy, so it is built from the posts and post meta, and saved again.</Stage>
+</Flow>
+
+## Check your understanding
+
+<Quiz question="Someone deletes the line delete_transient( 'cic_ev_site' ) from cic_ev_site_bust. Staff then fix a typo in a Published Event's title. What do visitors see?">
+  <Choice>The new title everywhere, at once<span slot="why">The Event's own page does: it reads the post row. But the lists read the copy in cic_ev_site, and nothing deletes that copy now.</span></Choice>
+  <Choice correct>The Event's page shows the new title, but the lists keep the old one until the copy expires<span slot="why">Yes. cic_ev_site_bust still runs, but it no longer deletes this transient. Until its ten minutes run out, cic_events_for_site hands out the copy saved before the fix.</span></Choice>
+  <Choice>The old title forever<span slot="why">This transient has an end time. Once its ten minutes run out, reading it gives false, and the list is rebuilt with the new title.</span></Choice>
+</Quiz>
+
+<Quiz question="A Member's Partner Organization is deleted for good, but their cic_org user meta still holds its old ID. What does cic_user_org hand back for them?">
+  <Choice>The old ID<span slot="why">That is the value it reads first. The last line then checks that a ci_org post with that ID still exists, and it doesn't.</span></Choice>
+  <Choice correct>0<span slot="why">Yes. get_post_type finds no post with that ID, so the check fails and the function hands back 0, "no organization".</span></Choice>
+  <Choice>The code stops with an error<span slot="why">Asking about a missing post is allowed: get_post_type gives back false, and the code carries on.</span></Choice>
+</Quiz>
+
+<Quiz question="Which store suits a fact like the time each person checked in at an Event they signed up for?">
+  <Choice>An option<span slot="why">An option is one value for the whole site. This fact is different for every person at every Event.</span></Choice>
+  <Choice>A transient<span slot="why">A transient is a copy WordPress may forget. A check-in time has to be kept.</span></Choice>
+  <Choice correct>A column of the plugin's sign-ups table<span slot="why">Yes. Each row there is one person signed up for one Event, so a fact about that sign-up belongs in its row. The table already has a checked_in column.</span></Choice>
+</Quiz>
+
+## Next
+
+[REST routes, nonces and permissions](/learn/04-wordpress/03-rest-routes-nonces-and-permissions/) shows how a request from the <Term k="browser">browser</Term> reaches this data, and how the plugin checks who is asking.

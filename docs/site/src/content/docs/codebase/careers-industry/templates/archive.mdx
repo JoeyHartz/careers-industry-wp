@@ -1,0 +1,54 @@
+---
+title: archive.html
+description: The template for a list of news posts by category, tag, author or date. The header, the Page content block, which draws the list, and the footer.
+source: careers-industry/templates/archive.html
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+<Term k="wordpress">WordPress</Term> can show a list of news <Term k="post">posts</Term> for any category, tag, author or date, at an address like `/category/uncategorized/`. This <Term k="file">file</Term> is the <Term k="template">template</Term> it uses for those lists, which WordPress calls archives.
+
+Like every template in this <Term k="theme">theme</Term>, it holds three <Term k="block">blocks</Term>: the header, the Page content block and the footer. The list itself comes from <Term k="php">PHP</Term>.
+
+It has no <Term k="function">functions</Term>, so this page has no Functions section.
+
+## Where it fits
+
+- **WordPress picks it** for a list of posts when the theme has no more exact template, such as `category.html` or `tag.html`. This theme has none of those, so every archive uses this file. The [templates folder](/codebase/careers-industry/templates/) explains how WordPress picks a template.
+- **The header and footer** come from the <Term k="template-part">template parts</Term> in [`parts/`](/codebase/careers-industry/parts/): [`header.html`](/codebase/careers-industry/parts/header/) and [`footer.html`](/codebase/careers-industry/parts/footer/).
+- **The list** comes from [`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area) in `inc/blocks.php`, which draws the `ci/page` block.
+
+The site's own lists, such as the job board and the Fairs & Events page, are pages, not archives. They use [`page.html`](/codebase/careers-industry/templates/page/). An [Event](/domain-words/#event) has no archive of its own: the <Term k="plugin">plugin</Term> registers its <Term k="post-type">post type</Term> with `has_archive` set to `false`.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains themes, blocks and templates. The [templates folder](/codebase/careers-industry/templates/) explains the block markup in more detail.
+
+## The file
+
+<Code file="careers-industry/templates/archive.html" />
+
+Each line that isn't blank is one block, written as an <Term k="html">HTML</Term> comment:
+
+1. **The header.** A Template Part block with the setting `"slug":"header"` puts `parts/header.html` here. `"tagName":"div"` wraps it in a plain `<div>`, because the header block prints its own `<header>` tag. `"className":"ci-part"` gives that wrapper a class that [`blocks.css`](/codebase/careers-industry/assets/css/blocks/) uses to make it take up no room of its own.
+2. **The Page content block**, `ci/page`. It has no settings. Everything it shows comes from PHP.
+3. **The footer.** The same kind of block, with `"slug":"footer"`, puts `parts/footer.html` here.
+
+## What the page shows
+
+An archive is neither "not found" nor a single post, so `ci_render_page_area` reaches its last branch, the list:
+
+- The heading, from [`ci_phead`](/codebase/careers-industry/inc/blocks/#fn-ci_phead), is WordPress's own title for the archive with its tags taken out, such as "Category: Uncategorized".
+- Each post is a short article: its title as a link to the post, its date, and its excerpt.
+- Below them are WordPress's links to the list's other pages, with Previous and Next.
+- When the list is empty, the page says "Nothing here yet.".
+
+## If you changed this
+
+- **Adding a block** before or after `ci/page` adds it to every archive, and to no other kind of page.
+- **The list's layout** is in `ci_render_page_area`, not here. A change there reaches [`index.html`](/codebase/careers-industry/templates/index-html/)'s lists too, such as search results.
+- **Deleting the file** changes nothing a visitor sees: WordPress falls back to `index.html`, which holds the same three blocks.
+- **A site where staff customized this template** in the Site Editor uses their saved copy, so a change here reaches it only after they reset the template.

@@ -1,0 +1,279 @@
+{
+ "ci_b_attrs": {
+  "assumes": [
+   "PURE. Only `--` is written as `\\u002d\\u002d`; `<`, `>`, `&` and `\\\"` are left as `wp_json_encode` writes them, unlike WordPress's own `serialize_block_attributes`.",
+   "An empty array (or any empty value) gives `''`, so the opening comment has no settings."
+  ]
+ },
+ "ci_b_cls": {
+  "assumes": [
+   "PURE. Empty strings (and anything else `array_filter` takes as empty, like `'0'`) are dropped."
+  ]
+ },
+ "ci_b_p": {
+  "calls": [
+   "ci_b_attrs",
+   "ci_b_cls"
+  ],
+  "assumes": [
+   "PURE. `$text` is safe HTML: it is not escaped here.",
+   "`$extra` is merged over the style's `className`; only its `align` adds a class to the `<p>`. No caller in the theme passes `$extra`."
+  ]
+ },
+ "ci_b_pc": {
+  "calls": [
+   "ci_b_attrs"
+  ],
+  "assumes": [
+   "PURE. `$text` is safe HTML and `$class` a plain class name: neither is escaped here."
+  ]
+ },
+ "ci_b_h": {
+  "calls": [
+   "ci_b_attrs",
+   "ci_b_cls"
+  ],
+  "assumes": [
+   "PURE. `$text` is safe HTML: it is not escaped here. Level 2 is left out of the settings."
+  ]
+ },
+ "ci_b_btn": {
+  "calls": [
+   "ci_b_attrs",
+   "ci_b_cls"
+  ],
+  "assumes": [
+   "PURE. `$label` is safe HTML (not escaped); `$url` is escaped with `esc_url`.",
+   "`$opts['newtab']` adds `target=\"_blank\" rel=\"noreferrer noopener\"`; `$opts['noarrow']` sets the theme's block attribute `ciNoArrow`."
+  ]
+ },
+ "ci_b_btns": {
+  "calls": [
+   "ci_b_attrs"
+  ],
+  "assumes": [
+   "PURE. Empty buttons are dropped; no caller passes `$layout`."
+  ]
+ },
+ "ci_b_group": {
+  "calls": [
+   "ci_b_attrs",
+   "ci_b_cls"
+  ],
+  "assumes": [
+   "PURE. The inner blocks are joined as given, empty ones dropped; `$extra` is merged last and can override the other settings."
+  ]
+ },
+ "ci_b_cols": {
+  "calls": [
+   "ci_b_attrs",
+   "ci_b_cls"
+  ],
+  "assumes": [
+   "PURE. `$columns` is a list of lists of block markup, one list per column."
+  ]
+ },
+ "ci_b_list": {
+  "calls": [
+   "ci_b_attrs",
+   "ci_b_cls"
+  ],
+  "assumes": [
+   "PURE. Each item is safe HTML: none is escaped here."
+  ]
+ },
+ "ci_b_details": {
+  "calls": [
+   "ci_b_attrs",
+   "ci_b_p"
+  ],
+  "assumes": [
+   "PURE. The question and answer are safe HTML: neither is escaped here. The style is always `faq`."
+  ]
+ },
+ "ci_b_split": {
+  "calls": [
+   "ci_b_group",
+   "ci_b_cols",
+   "ci_b_p",
+   "ci_b_h"
+  ],
+  "assumes": [
+   "PURE. An eyebrow of `''` leaves the eyebrow paragraph out; the heading is level 2 in style `aside`, the columns style `split`, the group style `section`, both wide."
+  ]
+ },
+ "ci_conv_kses": {
+  "assumes": [
+   "PURE. HTML comments are removed first (an unclosed `<!--` removes the rest), then only `i`, `em`, `b`, `strong`, `br` and `a[href]` are kept by `wp_kses`."
+  ]
+ },
+ "ci_conv_wording": {
+  "calls": [
+   "careers-industry/inc/site-text.php#ci_text_fields",
+   "careers-industry/inc/sections.php#ci_section_blocks",
+   "careers-industry/inc/sections.php#ci_clean_t",
+   "careers-industry/inc/shared-text.php#ci_shared_text_for",
+   "ci_conv_kses"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the page's `post_content`: every `ci/section` block's `t`, nested ones included"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/inc/site-text.json",
+    "note": "the original wording (`d`), through `ci_text_fields`"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the owner page of shared wording the page borrows, through `ci_shared_text_for`"
+   },
+   {
+    "kind": "option",
+    "name": "ci_shared_frozen",
+    "note": "through `ci_shared_text_for`, when the owner page was converted"
+   },
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "to find the owner page, through `ci_shared_text_for`"
+   }
+  ],
+  "assumes": [
+   "The reader it hands back gives a page edit over the original; the same key edited in two sections takes the later one; borrowed shared wording wins over both.",
+   "`'text'` decodes once and escapes once, so stored entities aren't escaped twice."
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "_ci_blocks_cache",
+    "note": "on the owner page of borrowed shared wording, through `ci_shared_text_for` and `ci_page_blocks`, when its saved copy is out of date and the request is not a preview"
+   }
+  ]
+ },
+ "ci_conv_h": {
+  "calls": [
+   "ci_conv_kses"
+  ],
+  "assumes": [
+   "PURE. The same cleaning as `ci_conv_kses`."
+  ]
+ },
+ "ci_conv_e": {
+  "assumes": [
+   "PURE. Decodes HTML entities, then escapes with `esc_html`."
+  ]
+ },
+ "ci_conv_url": {
+  "calls": [
+   "careers-industry/inc/pages.php#ci_page_url"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "through `ci_page_url`"
+   }
+  ],
+  "assumes": [
+   "Only `#view` (small letters and dashes) or `#view/part` (the part may hold digits too) is changed; `#outcomes` means `pathways`. Any other link comes back unchanged and unescaped: the caller escapes it.",
+   "The `home_url( '/' )` fallback never runs: `ci_page_url` always gives an address."
+  ]
+ },
+ "ci_conv_inquire": {
+  "calls": [
+   "careers-industry/inc/pages.php#ci_page_url"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "through `ci_page_url`"
+   }
+  ],
+  "assumes": [
+   "The topic is URL-encoded with `rawurlencode` and added as `interest`; an empty topic gives the Contact page's plain address."
+  ]
+ },
+ "ci_conv_page": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp",
+    "note": "the Preview: an anonymous function in `convert-admin.php`, priority 1"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/15-convert.spec.js",
+    "note": "through the test-only route `GET /ci-e2e/v1/convert/<view>` in `tests/e2e/mu-plugins/ci-e2e.php`"
+   }
+  ],
+  "calls": [
+   "ci_conv_wording",
+   "careers-industry/inc/menus.php#ci_view_for_page",
+   "ci_conv_generators",
+   "careers-industry/inc/sections.php#ci_clean_t",
+   "ci_conv_kses",
+   "ci_conv_e",
+   "careers-industry/inc/expo-pages.php#ci_conv_expo_landing"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the page's `post_content`"
+   },
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "through `ci_view_for_page`"
+   },
+   {
+    "kind": "global",
+    "name": "CI_CONV_PAGE_NUMS"
+   },
+   {
+    "kind": "global",
+    "name": "CI_CONV_SN"
+   },
+   {
+    "kind": "global",
+    "name": "CI_CONV_HN"
+   }
+  ],
+  "assumes": [
+   "Saves nothing: it returns `[ content, converted, kept ]`.",
+   "Only top-level blocks are looked at: a section block inside a group or columns is copied with its parent, unconverted, and listed in neither `converted` nor `kept`.",
+   "A section with `h` set, or without a generator, or whose generator returns a non-string or `''`, is kept, with its number in the attribute `num`.",
+   "Section numbers count only `ci/section` blocks still on the page that aren't features; a `num` the block already has is ignored."
+  ]
+ },
+ "ci_conv_generators": {
+  "calls": [
+   "careers-industry/inc/convert-sections.php#ci_conv_generators_list"
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "ci_conv_generators",
+    "note": "a filter over the list; nothing in the repository hooks it"
+   }
+  ],
+  "assumes": [
+   "Built once per request (a `static` variable)."
+  ]
+ },
+ "ci_conv_head": {
+  "calls": [
+   "ci_b_group",
+   "ci_b_p",
+   "ci_conv_e"
+  ],
+  "assumes": [
+   "PURE. `$aud` and `$lede` are safe HTML; `$num` is escaped. The title is WordPress's post-title block, so it shows the page's own title."
+  ]
+ }
+}

@@ -21,14 +21,14 @@ The site's Employers and Community pages show the [Partner Organizations](/domai
 - **The public lists.** It builds the lists of [Listed](/domain-words/#listed) organizations, strongest [Partnership level](/domain-words/#partnership-level) first, and the strip of names [In the Strip](/domain-words/#in-the-strip).
 - **Asking to be Listed or removed.** A Member may ask for their organization to be Listed, and staff decide. A Member may take it off the page at once.
 
-Its top comment says that some of these functions are rules: they take facts and hand back answers, and `dev/checks.php` checks them.
+Its top comment says that some of these functions are rules: they take facts and hand back answers, and [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks them.
 
 ## Where it fits
 
 Here is what happens when a Member asks for their organization to be Listed. Choose Next to follow it.
 
 <Flow title="A Member asks for their organization to be Listed">
-  <Stage label="Ask" who="browser">On the account page, the Member chooses to ask. The page's script, `careers-industry/assets/js/account.js`, sends `ask: list` to the address `me/org/listing`.</Stage>
+  <Stage label="Ask" who="browser">On the account page, the Member chooses to ask. The page's script, [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/), sends `ask: list` to the address `me/org/listing`.</Stage>
   <Stage label="Wait" who="plugin">[`cic_org_list_ask`](#fn-cic_org_list_ask) saves the request on the organization, writes a line in the log and <Term k="email">emails</Term> Industry Relations.</Stage>
   <Stage label="Queue" who="wordpress">The request waits in the Accounts review queue ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), which lists it with [`cic_org_list_requests`](#fn-cic_org_list_requests), and on the organization's edit screen.</Stage>
   <Stage label="Decide" who="plugin">Staff approve or decline it. [`cic_org_list_decide`](#fn-cic_org_list_decide) marks the organization Listed, or not, and emails the Member.</Stage>
@@ -37,7 +37,7 @@ Here is what happens when a Member asks for their organization to be Listed. Cho
 
 The rest of the file is used from several places:
 
-- `cic_site_data` in `careers-industry-core/inc/site-data.php` asks [`cic_org_public_lists`](#fn-cic_org_public_lists) for the employers, the community organizations and the strip. It keeps the result in the <Term k="transient">transient</Term> `cic_site_data` for up to 12 hours. Every change here that the public pages show deletes it, through `cic_bust_site_data`, so the pages are rebuilt.
+- `cic_site_data` in [`careers-industry-core/inc/site-data.php`](/codebase/careers-industry-core/inc/site-data/) asks [`cic_org_public_lists`](#fn-cic_org_public_lists) for the employers, the community organizations and the strip. It keeps the result in the <Term k="transient">transient</Term> `cic_site_data` for up to 12 hours. Every change here that the public pages show deletes it, through `cic_bust_site_data`, so the pages are rebuilt.
 - The staff edit screen for an organization, in `accounts/orgs.php`, shows its details and Ways engaged and saves them with [`cic_org_clean_details`](#fn-cic_org_clean_details) and [`cic_org_save_details`](#fn-cic_org_save_details).
 - The [Expo](/domain-words/#expo) uses the same logo: a logo uploaded on the Expo's [Table Registration](/domain-words/#table-registration) form goes through [`cic_org_logo_store`](#fn-cic_org_logo_store), and its pages read it with [`cic_org_logo`](#fn-cic_org_logo).
 - `accounts/org-move.php`, which moved the old Employers and Community entries onto organizations, uses [`cic_org_match`](#fn-cic_org_match) and the details functions.
@@ -45,7 +45,7 @@ The rest of the file is used from several places:
 
 ## Before reading this
 
-[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, <Term k="post">posts</Term> and <Term k="post-meta">post meta</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, <Term k="post">posts</Term> and <Term k="post-meta">post meta</Term>. Part 3, PHP basics, covers the <Term k="php">PHP</Term> in more depth, starting with [PHP files and functions](/learn/03-php-basics/01-php-files-and-functions/).
 
 Each Partner Organization is a post of the <Term k="post-type">post type</Term> `ci_org`. Its public details are post meta whose names start `cic_org_`: `cic_org_site`, `cic_org_loc`, `cic_org_summary`, `cic_org_focus`, `cic_org_industries`, `cic_org_majors`, `cic_org_level`, `cic_org_listed`, `cic_org_strip`, `cic_org_ticks` and `cic_org_list_req`. Its logo is its featured image: the post meta `_thumbnail_id`, the ID of a picture in <Term k="wordpress">WordPress</Term>'s media library.
 
@@ -55,7 +55,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 
 **It names two lists**, as <Term k="constant">constants</Term>. `CIC_ORG_LEVELS` holds the Partnership levels in rank order: Program Partner, Studio Partner, Supporter. `CIC_ORG_TICKS` holds the two Ways engaged ticks staff set by hand, `studio` and `trip`, with the words each shows: Sponsored studio and Field trip. `accounts/orgs.php` and `accounts/org-move.php` use both.
 
-**It adds four emails** to the list staff can edit under Settings › Email, with `cic_email_def` in `careers-industry-core/inc/emails.php`:
+**It adds four emails** to the list staff can edit under Settings › Email, with `cic_email_def` in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/):
 
 | Email | Sent when |
 |---|---|
@@ -67,7 +67,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **It adds three addresses** to the site's <Term k="rest-api">REST API</Term>, in one <Term k="anonymous-function">anonymous function</Term> at the <Term k="action">action</Term> `rest_api_init`. Each is a POST under `/wp-json/ci/v1/`, called by the account page. All three share one `permission_callback`, the check WordPress runs first. It answers 401, "Sign in first.", to someone not signed in, and 403, "Only an approved Member of an organization can change it.", unless [`cic_org_can_edit`](#fn-cic_org_can_edit) finds the organization they may change. Each <Term k="callback">callback</Term> asks `cic_org_can_edit` again for that organization's ID. When it works, each answers with the person's account data from `cic_ok` in `accounts/rest.php`.
 
 - **POST `me/org`** saves the details. It reads the organization's type with `cic_org_get` in `accounts/orgs.php`, and the IDs of the Industries a Member may choose from with [`cic_org_industry_choices`](#fn-cic_org_industry_choices). It passes everything in the request to [`cic_org_clean_details`](#fn-cic_org_clean_details), with the majors in `CIC_MAJORS`. That function reads only the Member's own fields, so a Partnership level, Listed or In the Strip sent here is ignored. If any field has a mistake, it answers 400 with "Check the highlighted fields." and the message for each field, through `cic_bad` in `accounts/rest.php`, and saves nothing. Otherwise [`cic_org_save_details`](#fn-cic_org_save_details) saves, and an `org_details_saved` line goes in the log.
-- **POST `me/org/logo`** changes the logo. With `remove` in the request, [`cic_org_logo_remove`](#fn-cic_org_logo_remove) takes it away. Otherwise `cic_rate_ok` in `careers-industry-core/inc/helpers.php` allows each account 20 uploads an hour, and answers 429, "Too many uploads. Try again later.", after that. The file sent as `logo` goes to [`cic_org_logo_store`](#fn-cic_org_logo_store), and any `WP_Error` it hands back is the answer.
+- **POST `me/org/logo`** changes the logo. With `remove` in the request, [`cic_org_logo_remove`](#fn-cic_org_logo_remove) takes it away. Otherwise `cic_rate_ok` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/) allows each account 20 uploads an hour, and answers 429, "Too many uploads. Try again later.", after that. The file sent as `logo` goes to [`cic_org_logo_store`](#fn-cic_org_logo_store), and any `WP_Error` it hands back is the answer.
 - **POST `me/org/listing`** asks to be Listed or removed. It cleans `ask` with WordPress's `sanitize_key`. `list` goes to [`cic_org_list_ask`](#fn-cic_org_list_ask), `remove` to [`cic_org_unlist`](#fn-cic_org_unlist), and anything else gets 400, "Choose what to ask for."
 
 ## Functions
@@ -97,7 +97,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="36-37">It hands back the clean values and the mistakes, together.</Step>
 </Walkthrough>
 
-**If you changed this.** Members and staff would be held to your new rules the next time they save. What is already saved doesn't change. The two callers treat a mistake differently: the Member's address saves nothing and shows the messages, and the staff screen saves the other fields and keeps the old website. `dev/checks.php` checks it: `javascript:alert(1)` is refused, `<b>Hi</b>` becomes `Hi`, a Partnership level and an employer's focus are ignored, `acme.com` becomes `https://acme.com`, `not a website` is refused, an empty website clears it, and Industry `9` and major `zz` are dropped when they aren't allowed. Its section T6 checks that `https://intranet` and `https://localhost:8080/x` are refused and `https://xn--bcher-kva.de` is kept. The end-to-end test "a website typed without https:// is saved with it, by staff and by a Member", in `tests/e2e/specs/32-partner-orgs.spec.js`, checks it in real WordPress.
+**If you changed this.** Members and staff would be held to your new rules the next time they save. What is already saved doesn't change. The two callers treat a mistake differently: the Member's address saves nothing and shows the messages, and the staff screen saves the other fields and keeps the old website. `dev/checks.php` checks it: `javascript:alert(1)` is refused, `<b>Hi</b>` becomes `Hi`, a Partnership level and an employer's focus are ignored, `acme.com` becomes `https://acme.com`, `not a website` is refused, an empty website clears it, and Industry `9` and major `zz` are dropped when they aren't allowed. Its section T6 checks that `https://intranet` and `https://localhost:8080/x` are refused and `https://xn--bcher-kva.de` is kept. The end-to-end test "a website typed without https:// is saved with it, by staff and by a Member", in [`tests/e2e/specs/32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/), checks it in real WordPress.
 
 **Related.** Called by `cic_org_save_public_fields` in `accounts/orgs.php`, `cic_org_move_cuts` and `cic_org_move_apply` in `accounts/org-move.php`, and the `me/org` address. Its clean values go to [`cic_org_save_details`](#fn-cic_org_save_details).
 </Function>
@@ -242,7 +242,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_details" hash="ed87c5f701">
 <Summary>Gathers everything the public pages and the Member's form know about one organization: its details, logo, Partnership level, Listed, In the Strip, ticks and any waiting request to be Listed.</Summary>
 
-**When it runs.** [`cic_org_ways`](#fn-cic_org_ways), [`cic_org_ways_all`](#fn-cic_org_ways_all) and [`cic_org_public_lists`](#fn-cic_org_public_lists) ask it. In `accounts/orgs.php`, `cic_org_front` builds the Member's form from it, and `cic_org_public_fields` the staff edit screen. `cic_pp_view` in `pathway-pages.php` asks it which Listed organizations work in an Industry, for that Industry's page. `cic_org_move_apply` in `accounts/org-move.php` asks it too.
+**When it runs.** [`cic_org_ways`](#fn-cic_org_ways), [`cic_org_ways_all`](#fn-cic_org_ways_all) and [`cic_org_public_lists`](#fn-cic_org_public_lists) ask it. In `accounts/orgs.php`, `cic_org_front` builds the Member's form from it, and `cic_org_public_fields` the staff edit screen. `cic_pp_view` in [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) asks it which Listed organizations work in an Industry, for that Industry's page. `cic_org_move_apply` in `accounts/org-move.php` asks it too.
 
 **What goes in / what comes out.** The organization's ID. It hands back an array with twelve keys.
 
@@ -426,7 +426,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_major_choices">
   <Step lines="1">The name.</Step>
   <Step lines="2">An empty list.</Step>
-  <Step lines="3-5">One pair for each entry of `CIC_MAJORS`, in `collections.php`, both as strings.</Step>
+  <Step lines="3-5">One pair for each entry of `CIC_MAJORS`, in [`collections.php`](/codebase/careers-industry-core/inc/collections/), both as strings.</Step>
   <Step lines="6-7">It hands back the list.</Step>
 </Walkthrough>
 
@@ -459,7 +459,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_reqs_by" hash="130fa97663">
 <Summary>Lists the waiting requests to be Listed one person made, on any organization, with when they asked.</Summary>
 
-**When it runs.** [`cic_org_list_req_drop`](#fn-cic_org_list_req_drop) asks it before it removes them. The personal-data export in `privacy.php` (inside `cic_priv_groups`) asks it so a person's export shows the requests that name them.
+**When it runs.** [`cic_org_list_req_drop`](#fn-cic_org_list_req_drop) asks it before it removes them. The personal-data export in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/) (inside `cic_priv_groups`) asks it so a person's export shows the requests that name them.
 
 **What goes in / what comes out.** An account's ID. It hands back an array of organization ID to the time asked. For 0 it is empty.
 
@@ -472,7 +472,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="14-15">It hands back the array.</Step>
 </Walkthrough>
 
-**If you changed this.** A person's export and the clean-up when they leave or are deleted would find different requests. The end-to-end test in `tests/e2e/specs/16-privacy.spec.js` checks that a waiting request goes when its Member is erased or deleted.
+**If you changed this.** A person's export and the clean-up when they leave or are deleted would find different requests. The end-to-end test in [`tests/e2e/specs/16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/) checks that a waiting request goes when its Member is erased or deleted.
 
 **Related.** Called by [`cic_org_list_req_drop`](#fn-cic_org_list_req_drop) and `cic_priv_groups` in `privacy.php`.
 </Function>

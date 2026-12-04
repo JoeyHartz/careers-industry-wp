@@ -1,0 +1,114 @@
+---
+title: editor-panel.css
+description: The styles for the theme's own controls around the block editor's page. The Wording panel and its fields, the resume guide window with its lists, tabs and text boxes, the portfolio layout editor, and the Find wording panel.
+source: careers-industry/assets/css/editor-panel.css
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+
+## What this file is for
+
+The <Term k="block-editor">block editor</Term> has two kinds of space. In the middle is the page itself, the canvas. Around it are WordPress's own panels and windows: the side panel with a block's settings, and full-screen windows that open over everything. The theme adds its own controls to those spaces: the Wording panel of each section, the resume guide window, and the portfolio guide's layout editor. This <Term k="file">file</Term> styles them.
+
+It is <Term k="css">CSS</Term> only. It has no <Term k="function">functions</Term>, so this page has no Functions section. Each rule starts with a <Term k="selector">selector</Term>, the part before `{`, which says which <Term k="element">elements</Term> it styles. The theme's controls use names that start with `ci-` or, in the layout editor, `ge-`. Rules that start with `components-` reach into WordPress's own controls (its dropdowns, tick boxes, radio buttons and windows) when they sit inside one of the theme's.
+
+## Where it fits
+
+[`sections.php`](/codebase/careers-industry/inc/sections/editor/) loads it at WordPress's `enqueue_block_editor_assets` <Term k="hook">hook</Term>, which runs only on the block editor's screens, and only for the editor's own page around the canvas. That is why the comment in `sections.php` says "Side-panel styles live outside the canvas": the canvas is a page of its own, with its own styles ([`editor-canvas.css`](/codebase/careers-industry/assets/css/editor-canvas/)). The same function adds the <Term k="design-token">design tokens</Term> after this file, so the color and spacing pickers in the side panel can show them.
+
+The elements these rules style are made by three scripts:
+
+- [`editor.js`](/codebase/careers-industry/assets/js/editor/): the Wording panel's cards, the resume guide window, its tabs and text boxes, and the Find wording panel.
+- [`field-editor.js`](/codebase/careers-industry/assets/js/field-editor/): the fields inside a Wording card, from a single line to a list of items.
+- [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/): the portfolio guide's layout editor.
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains that the <Term k="browser">browser</Term> applies styles to a page. The [`editor.js` overview](/codebase/careers-industry/assets/js/editor/) and the [`guide-editor.js` overview](/codebase/careers-industry/assets/js/guide-editor/) describe the controls these rules style. [CSS rules and selectors](/learn/01-html-and-css/03-css-rules-and-selectors/) and [Design tokens, layout and small screens](/learn/01-html-and-css/04-tokens-layout-and-small-screens/), in Part 1, cover selectors, flexbox and grids in more depth. Two ideas come up often here:
+
+- `display: flex` lays a box's children in a row (or a column, with `flex-direction: column`), and `display: grid` with `grid-template-columns` lays them in set columns. `minmax(0, 1fr)` is "the space that is left, and allowed to shrink below its content".
+- `position: sticky` keeps an element in view as its box scrolls, and `position: fixed` places one on the window itself, above the page.
+
+## The file, part by part
+
+<Code file="careers-industry/assets/css/editor-panel.css" />
+
+Each part starts with a comment that names it. Two comments carry the theme version the part came in (1.16.0 and 1.17.0).
+
+### The side panel's Wording fields
+
+The comment: "block side panel (wording fields)".
+
+- **`.ci-pf-list`** is the column of Wording cards, and **`.ci-pf`** one card, with a line above it. **`.ci-pf-h`** is its heading row and **`.ci-pf-d`** its small grey description. `editor.js` and `guide-editor.js` both use `.ci-pf-d` for small grey notes.
+- **`.ci-in`** is a text box or larger text area. It takes the panel's full width and never more: `box-sizing: border-box` counts the box's padding and border inside its width. Text areas can be made taller by dragging (`resize: vertical`). **`.ci-num`** is a number box, 90 pixels wide.
+- **`.ci-obj`**, **`.ci-row`** and **`.ci-lbl`** are a field made of several small labeled fields.
+- **`.ci-list`** is a list of items, and **`.ci-item`** one item, in a grey box. In a list of single values (`.flat`), each item is one row. An item made of several parts is a fold-out (`details`): the browser's own triangle is hidden, and the heading shows `▸` when closed and `▾` when open, drawn by `::before`.
+- **`.ci-ctl`** is the row of small link buttons on an item (move up, move down, remove). A button that can't be used fades to 30%. **`.ci-del`** is red. **`.ci-add`** is the "+ Add" button under the items: it keeps its own width, at the left, instead of stretching across the list.
+
+### The resume guide's example layout
+
+The comment: "Resume guide › Example layout".
+
+- **`.ci-rl-list`** is the list of the example resume's sections, which staff drag to reorder. Each **`.ci-rl-row`** is a grid of four columns: the grip (`.ci-rl-grip`), the name (`.ci-rl-name`), and two narrow columns after it for the move-up and move-down arrows. It shows the grab cursor.
+- **`.ci-rl-row.over`** draws a blue line along the top of the row being dragged over, where the dragged row would land. The blue is WordPress's own admin color (`--wp-admin-theme-color`), with a blue of its own if that isn't set.
+- **`.ci-rl-row.off`** is a section hidden from the example: its name is grey and struck through.
+- **`.ci-rl-opts`** and **`.ci-rl-chk`** are the small tick boxes under a row's name.
+- **`.ci-rl`** spaces WordPress's radio buttons and dropdowns in the Layout tab, and **`.ci-rl-secs`** is the column of tick boxes under "This step shows" in the resume guide window, one per section of the example resume.
+- **`.ci-rl-pin`** and **`.ci-rl-num`** style a numbered pin's row with an orange number badge. No script draws those classes today.
+
+### The resume guide window
+
+The comment: "the resume layout window". This is the full-screen window where staff edit the whole resume guide on a live preview.
+
+- **`.ci-rl-modal`** reaches into WordPress's window (`components-modal__content`) to take away its padding, so the window's content can fill it.
+- **`.ci-rl-win`** is two columns: the preview (`.ci-rl-pv`), and the side panel (`.ci-rl-side`), 360 pixels wide. The preview is an <Term k="iframe">iframe</Term> (`.ci-rl-frame`) filling its column. At 782 pixels or narrower, the preview takes the top half of the window, and the side panel goes under it.
+- **`.ci-rl-side`** scrolls on its own. Its footer, **`.ci-rl-foot`**, with the window's buttons, sticks to its bottom (`position: sticky; bottom: 0`), so the buttons are always in reach.
+- **`.ci-rl-ex`** is the row of buttons that switch the example, such as Industrial Design or Graphic Design, and **`.ci-rl-row.sel`** marks the selected row in pale orange with an orange bar on its left.
+- **`.ci-rl-h`** is a small heading with a line above, like "This step shows", and **`.ci-rl-pick`** the note that tells staff to click on the preview to place a callout.
+- **`.ci-rg-step`** gives a step's row in the Steps list five columns, and **`.ci-rg-n`** is its number, in figures of equal width (`tabular-nums`) so they line up. **`.ci-rg-steps`** is that list, at most 380 pixels tall, scrolling.
+- **`.ci-et`** is a piece of text staff can click and type in, inside the panel: a grey ring when pointed at, an orange one while typing. **`.ci-rg-names`** makes such text bold where it names the example.
+- **`.ci-rg-tabs`** is the row of the panel's tabs, and **`.ci-rg-tabb`** one tab. The current tab (`.on`) is bold, with a blue line under it.
+- **`.ci-rg-ask`** is the question "Discard your changes to the resume guide?". It covers the whole window (`position: fixed; inset: 0`), dims what is behind it, and sits above WordPress's own window (`z-index: 100001`). **`.ci-rg-askc`** is its white box, at most 420 pixels wide, or the window's width less 32 pixels on a phone.
+- **`.ci-sx`**, **`.ci-sx-opts`**, **`.ci-sx-card`** and the other `ci-sx-` rules are the Section tab: its tick boxes, and a card for each entry of the chosen section, with a heading row in small capitals.
+- **`.ci-rt`** is a text box with formatting: its label (`.ci-rt-l`), the box itself (`.ci-rt-f`, with an orange ring while staff type in it, or while `editor.js` marks it `.on`, as when its link box is open), and the dark toolbar of buttons above it (`.ci-rt-bar`), with a box for a link's address.
+
+The rules for **`.ci-rl-ask`** and **`.ci-rl-co`** (two each) style classes no script draws today.
+
+### The portfolio layout editor
+
+The comment: "portfolio layout editor". This is the full-screen window where staff move, resize and edit the blocks on the portfolio guide's example pages.
+
+- **`.ge-modal`** makes WordPress's window content a column, so the editor's main part can fill the height that is left under its top bar.
+- **`.ge-top`** is the top bar of controls. **`.ge-undo`** holds Undo and Redo, and **`.ge-stat`** is the grey note at its right end, like "2 pages changed".
+- **`.ge-win`** is three columns: the strip of small pages (`.ge-thumbs`, 190 pixels), the canvas (`.ge-canvas`, the space left) and the side panel (`.ge-side`, 320 pixels). The strip and the canvas are iframes (`.ge-tframe`, `.ge-frame`). At 1,100 pixels or narrower, the two outer columns get narrower.
+- **`.ge-panel`** is one part of the side panel, with a small heading. **`.ge-xywh`** lays out the position and size boxes two by two.
+- **`.ge-layers`** is the list of blocks on the page. The selected one (`.sel`) is pale blue with a blue bar, a hidden one (`.hid`) is grey, and one whose text doesn't fit its box (`.over`, the same blocks the canvas marks "Doesn't fit") has a red name. **`.ge-ln`** is a block's name: a long one is cut short with "…" (`text-overflow: ellipsis`).
+- **`.ge-stale`** is a warning notice.
+- **`.ge-swatches`** and **`.ge-sw`** are round color buttons, the chosen one ringed in blue. **`.ge-arts`** and **`.ge-art`** are the grid of drawings to choose from, three across.
+- **`.ge-focal`** is a picture staff click to set its focal point (the crosshair cursor), and **`.ge-fp`** the ring that marks it.
+- **`.ge-align`** and **`.ge-artrow`** are rows of small buttons.
+
+### The layout editor's Steps
+
+The comment: "layout editor: Steps (1.16.0)".
+
+- **`.ge-mode`** joins buttons into one segmented switch: square inner corners, round outer ones. The top bar uses it to switch what is being edited, and which panels show (`.ge-sides`).
+- **`.ge-steps`** is the list of steps, with group headings (`li.ge-sgh`) in small grey capitals.
+- **`.ge-pglist`** is the list of pages a step shows, and **`.ge-pins`** its numbered pins, each with an orange number (`.ge-pnum`).
+- **`.ge-check`** is the list of things the editor found to check, each a colored row: **`.ge-warn`** yellow with a darker bar, **`.ge-info`** pale blue. `guide-editor.js` builds the class from each finding's level (`'ge-' + x.lvl`).
+- **`.ge-play`** is the row of Previous, Play (Pause while playing) and Next buttons for stepping through the steps.
+
+### Design types, master, history and smart-block items
+
+The comment: "1.17.0: design types, master, history, smart-block items". **`.ge-types`** is the list of design types, the selected one with a blue edge, and **`.ge-hist`** the list of earlier saved versions. **`.ge-item`** is one item of a smart block, with its button on the right, and **`.ge-copyfrom`** the controls for copying a page from another design type.
+
+### Find wording
+
+The comment: "Find wording (document panel)". **`.ci-find-list`** is the list of results in the Find wording panel, which [`editor.js`](/codebase/careers-industry/assets/js/editor/panels-and-blocks/) adds to the page's settings. WordPress's link buttons are centered by default, and this rule lines their text up on the left.
+
+## If you changed this
+
+A change shows only to staff, in the block editor's panels and windows, never on the site or in the canvas. Its address carries the theme's version and the file's last-changed time (see [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset)), so browsers fetch the new copy. On a site that has `editor-panel.min.css` beside it, the editor gets the shortened copy instead, so a change shows only once [`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) has made a new one (a release does this), or while `SCRIPT_DEBUG` is on.
+
+The `components-` rules depend on class names inside WordPress's own controls. A WordPress update that renames one leaves that rule styling nothing, without any error. No end-to-end test checks how these panels and windows look.

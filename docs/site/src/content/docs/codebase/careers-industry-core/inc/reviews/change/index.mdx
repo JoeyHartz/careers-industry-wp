@@ -51,7 +51,7 @@ Every caller names a cause and what it touches. These are the callers today:
 | `student_cancelled`, `reviewer_cancelled`, `staff_cancelled` | `cic_rev_cancel` in `sessions.php`, for whichever of the three is asking. `student_cancelled` also comes from `cic_expo_review_cancel_for` in [`inc/expo/review.php`](/codebase/careers-industry-core/inc/expo/review/), when an [Expo Attendee](/domain-words/#expo-attendee) cancels |
 | `staff_moved` | `cic_rev_move` in `sessions.php`, from the staff grid |
 | `reviewer_withdrew` | [`cic_rev_withdraw`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_withdraw) in `reviewers.php` |
-| `reviewer_erased`, `student_erased` | the erasers in `inc/privacy.php`, when someone's data is erased |
+| `reviewer_erased`, `student_erased` | the erasers in [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/), when someone's data is erased |
 | `event_moved` | [`cic_rev_shift`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_shift), [`cic_event_rev_follow`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_follow) in `booking.php`, and `cic_expo_review_move` in `inc/expo/review.php` |
 | `event_place_changed` | [`cic_event_rev_follow`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_follow) |
 | `event_cancelled` | [`cic_rev_cancel_event`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_cancel_event), and [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel) for an Event's Review Event |

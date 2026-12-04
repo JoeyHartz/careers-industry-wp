@@ -1,0 +1,431 @@
+---
+title: Editing text, snapping and arranging
+description: The fourth part of guide-editor.js. Editing a block's words on the page itself, where a dragged block snaps to, and duplicating, copying, pasting, removing, aligning and adding blocks, with images from the Media Library and drawings swapped inside a block.
+source: careers-industry/assets/js/guide-editor.js
+sidebar:
+  label: Editing text, snapping and arranging
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+These are the <Term k="function">functions</Term> behind most of what staff do to the blocks on an example page in the layout editor of [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/):
+
+- **Editing text in place.** A block's words are typed straight into the drawn page, with bold and italic. When editing ends, the words are cleaned and saved into the block's own content.
+- **Snapping.** While a block is dragged, its edges and middle are pulled to nearby lines: the page's edges, margins and middle, the other blocks' edges and middles, and an 8-unit grid.
+- **Arranging.** Duplicate, copy and paste, remove, align and space evenly, add a new block, and change the content of the selected blocks.
+- **Pictures.** Choose an image from the WordPress Media Library, or swap a drawing inside a block for an image or another drawing.
+
+Every change ends in [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage), which saves the page into the draft as one step of undo.
+
+## Where it fits
+
+The buttons in the side panel, the **Add** menu, the keys and the mouse on the canvas (see [Mouse and keyboard](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/)) call these functions. They read the page with [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), find drawn blocks with [`elOf`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-elOf), and turn a drawn block into its own copy with [`snapshot`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-snapshot).
+
+## Before reading this
+
+Read [About guide-editor.js](/codebase/careers-industry/assets/js/guide-editor/) for pages, frames and the draft, and [Settings and small helpers](/codebase/careers-industry/assets/js/guide-editor/helpers/) for `snapshot`, `cleanInline`, `r4` and `uid`.
+
+Two ideas come up often here. A frame's `x`, `y`, `w` and `h` are percent of the page's width and height, while the mouse works in pixels, so the code keeps turning one into the other (`px` gives pixels; dividing by `W` or `PH` and multiplying by 100 gives percent back). And a block is either drawn by the site's code (it has a path, `src`) or has its own content (`c`): text, a list, a picture, or a copy of drawn <Term k="html">HTML</Term>.
+
+## Functions
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.startEdit" hash="f923cf1f54">
+<Summary>Starts editing a block's words on the page: makes it typeable, hides its box, and puts a small toolbar with Bold, Italic and Done above it.</Summary>
+
+**When it runs.** When staff double-click a block (or press it twice within 450 milliseconds), press Enter with one block selected, or press **Edit text** or **Edit the caption** in the side panel. The redraw effect in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor) also calls it again after every redraw while a block is being edited, with `again` set, because a redraw replaces the page's HTML.
+
+**What goes in / what comes out.** `i`, the block's position in the page's `frames`, and `again`, true when editing is being picked up after a redraw. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.startEdit">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Gets the page and the frame. A missing or locked frame can't be edited.</Step>
+  <Step lines="3">A block with its own content can be edited only if it holds text (Text, List, Quote, Stat), copied HTML, or a drawing or image (whose caption is edited). A Color block or a smart block can't.</Step>
+  <Step lines="4-6">The first time a block the code draws is edited, it first becomes its own copy: its drawn HTML is kept as its content ([`snapshot`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-snapshot)), the page is saved, and `editing` is set. The save redraws the page, and the redraw calls this function again, with `focusNext` set so the text gets the cursor.</Step>
+  <Step lines="7">Finds the block's element on the page.</Step>
+  <Step lines="8">Records which block is being edited, in the <Term k="state">state</Term> and in its ref.</Step>
+  <Step lines="9-10">The part to type in is the block itself, or, for a drawing or image, its caption (`figcaption`). Without a caption it stops here.</Step>
+  <Step lines="11-12">Makes that part typeable (`contentEditable`) and outlined in orange, and makes any pictures inside it not typeable.</Step>
+  <Step lines="13">Hides the block's box, so clicks reach the text.</Step>
+  <Step lines="14-18">The toolbar, placed above the block: **B** and **I** run the <Term k="browser">browser</Term>'s own bold and italic commands, and **Done** calls [`stopEdit`](#fn-GuideLayoutEditor-stopEdit). Pressing a button doesn't take the cursor away from the text.</Step>
+  <Step lines="19">The toolbar goes into the layer, and the parts being edited are kept in `R` for `stopEdit`.</Step>
+  <Step lines="20">On a fresh start, or when `focusNext` asks, the canvas and the text get the <Term k="focus">focus</Term>, and the cursor goes to the end of the text.</Step>
+  <Step lines="21">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A block the code draws becomes its own copy the moment editing starts, even if no word changes: from then on, changes to that block in the theme's code no longer reach it (the side panel says so).
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`elOf`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-elOf), [`snapshot`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-snapshot), [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage), [`rel`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-rel) and [`stopEdit`](#fn-GuideLayoutEditor-stopEdit). Called by [`down`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-down), [`dbl`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-dbl), [`key`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-key) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.stopEdit" hash="a2b039b855">
+<Summary>Ends editing a block's words, reads what was typed back into the block's content, cleaned to bold and italic only, and saves the page if anything changed.</Summary>
+
+**When it runs.** When staff press **Done** on the editing toolbar, press Escape, press anywhere on the canvas outside the block, press **Done** at the bottom of the window, or close it ([`askClose`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-askClose)).
+
+**What goes in / what comes out.** Nothing goes in or comes out. It reads the block being edited from `editRef` and `R`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.stopEdit">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">If nothing is being edited (`-1`), there is nothing to do.</Step>
+  <Step lines="3">Editing is over, in the state and in its ref.</Step>
+  <Step lines="4">Gets the page, the frame, and the elements `startEdit` kept, and forgets them.</Step>
+  <Step lines="5">If the frame or element is gone, it only draws again.</Step>
+  <Step lines="6">Starts from a copy of the block's content.</Step>
+  <Step lines="7">A Text or Quote: its HTML, cleaned by [`cleanInline`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-cleanInline).</Step>
+  <Step lines="8">A Stat: the number from its `<b>` and the words from its `<span>`, each cleaned.</Step>
+  <Step lines="9">A List: each item's HTML, cleaned, with empty items dropped. If the list lost all its items, everything typed becomes one item.</Step>
+  <Step lines="10">A drawing or image: its caption.</Step>
+  <Step lines="11">Copied HTML: the editing marks are taken off and the block is kept again with `snapshot`, with the wrappers around it if it had them (`pf-ctx`, see [`snapshot`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-snapshot)). If the old copy had wrappers and the new one doesn't, the old copy's opening wrapper tags are put in front of it.</Step>
+  <Step lines="12">If nothing changed, it only draws again, so no undo step is made.</Step>
+  <Step lines="13">Otherwise the new content goes into the frame, and a text block's height is set to follow its text (`fit`), so longer words make it taller rather than spill out.</Step>
+  <Step lines="14">Saves the page ([`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage)).</Step>
+  <Step lines="15">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** What is kept here is what the site shows. `cleanInline` keeps only bold, italic and line breaks, so a link or a color pasted into the text is dropped. A text block that is edited stops having a fixed height.
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`clone`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-clone), [`cleanInline`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-cleanInline), [`snapshot`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-snapshot), [`bump`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-bump) and [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). Called by [`startEdit`](#fn-GuideLayoutEditor-startEdit)'s toolbar, [`down`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-down), [`key`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-key), [`askClose`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-askClose) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.targets" hash="46204f46a3">
+<Summary>Lists the lines a dragged block can snap to: the page's edges, margins and middle, and the edges and middles of the other blocks.</Summary>
+
+**When it runs.** Once at the start of each drag, in [`down`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-down).
+
+**What goes in / what comes out.** The page, and `skip`, the positions of the blocks being dragged, which mustn't snap to themselves. It hands back `{ x, y }`: two lists of positions in pixels, across and down.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.targets">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The page's left edge, middle and right edge, and its top, middle and bottom.</Step>
+  <Step lines="3">The page's margins: where its padding ends on each side, read from the drawn page's styles.</Step>
+  <Step lines="4">For every other block that is neither hidden nor removed: its left edge, middle and right edge, and its top, middle and bottom.</Step>
+  <Step lines="5-6">Hands both lists back.</Step>
+</Walkthrough>
+
+**If you changed this.** A line added here would pull blocks towards it while dragging. The grid is not in this list: [`snap`](#fn-GuideLayoutEditor-snap) falls back to it.
+
+**Related.** Uses [`px`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-px). Called by [`down`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-down).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.snap" hash="0f74e27d36">
+<Summary>Finds how far to shift a dragged block so that one of its edges or its middle lands on the nearest snapping line, or, if none is close, its edge on the 8-unit grid.</Summary>
+
+**When it runs.** On every mouse move during a drag ([`move`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-move)), unless Alt is held.
+
+**What goes in / what comes out.** `vals`, the positions to test (an edge, the middle, the other edge, or a single edge when resizing); `list`, the lines from [`targets`](#fn-GuideLayoutEditor-targets); and `thr`, how near counts (5 screen pixels, in page pixels). It hands back `{ d, at }`: the shift, and the line snapped to (`null` for the grid or no snap).
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.snap">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No best match yet.</Step>
+  <Step lines="3">Tries every position against every line, and keeps the closest one within `thr`.</Step>
+  <Step lines="4">If one was found, that is the answer.</Step>
+  <Step lines="5">Otherwise the first position (the left or top edge) is rounded to the nearest multiple of 8 (`GRID`). If that is within `thr`, it snaps there; if not, it doesn't move.</Step>
+  <Step lines="6">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A larger `SNAP` (5, at the top of the file) would make blocks jump to lines from further away. Holding Alt while dragging turns snapping off.
+
+**Related.** Called by [`move`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-move).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.guides" hash="8833652f11">
+<Summary>Draws the pink guide lines that show what a dragged block has snapped to, or clears them.</Summary>
+
+**When it runs.** On every mouse move during a drag, and when the drag ends (with no lines, to clear them).
+
+**What goes in / what comes out.** `gx`, the position across of a vertical line, and `gy`, the position down of a horizontal one, in page pixels. Either can be `null` for no line. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.guides">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Removes the guide lines already drawn.</Step>
+  <Step lines="3">A vertical line the height of the page, at `gx`, turned into screen pixels with the page's scale and corner.</Step>
+  <Step lines="4">A horizontal line the width of the page, at `gy`.</Step>
+  <Step lines="5">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The lines are only drawn in the window's layer; they change nothing in the draft.
+
+**Related.** Called by [`move`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-move) and [`up`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-up).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.editFrames" hash="b337dd0fb8">
+<Summary>Runs a change on every selected block of the page shown, then saves the page.</Summary>
+
+**When it runs.** For the side panel's changes to the selection: its position and size ([`setPx`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-setPx)), Bring forward, Lock, Hide, part name, and every content setting through [`setC`](#fn-GuideLayoutEditor-setC).
+
+**What goes in / what comes out.** A function, handed each selected frame, its position and the page. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.editFrames">
+  <Step lines="1">Gets a copy of the page, runs the change on each selected frame that exists, and saves the page with [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). The selection is read from `sel`, as it was when the window was last drawn.</Step>
+</Walkthrough>
+
+**If you changed this.** Every change to the selection is one step of undo because it is saved once here, however many blocks it touched.
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage) and [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). Called by [`setC`](#fn-GuideLayoutEditor-setC), [`setPx`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-setPx), [`forward`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-forward) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.zMax" hash="69dd351217">
+<Summary>Finds the highest stacking order (`z`) on a page, so a new or raised block can go on top of all the others.</Summary>
+
+**When it runs.** When blocks are duplicated, pasted, added or brought forward.
+
+**What goes in / what comes out.** A page. It hands back a <Term k="number">number</Term>, 0 if no block has a `z`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.zMax">
+  <Step lines="1">Goes through the frames and keeps the largest `z`, counting a missing one as 0.</Step>
+</Walkthrough>
+
+**If you changed this.** New blocks could end up underneath others.
+
+**Related.** Called by [`duplicate`](#fn-GuideLayoutEditor-duplicate), [`paste`](#fn-GuideLayoutEditor-paste), [`addFrame`](#fn-GuideLayoutEditor-addFrame) and [`forward`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-forward).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.copyOf" hash="4e53fafa41">
+<Summary>Makes a copy of one block that can be placed anywhere: a new frame with its own content and a new ID, no longer tied to the code's drawing.</Summary>
+
+**When it runs.** For each selected block when staff duplicate or copy blocks.
+
+**What goes in / what comes out.** The page, the block's position `i`, and `other`: true when the copy may go to another page (Copy), false when it stays on this one (Duplicate). It hands back the new frame, or `null` if a block the code draws can't be found on the page.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.copyOf">
+  <Step lines="1">The name, and a comment.</Step>
+  <Step lines="2">A copy of the frame, and the block's drawn element.</Step>
+  <Step lines="3">A block the code draws has no content of its own, so its drawn HTML is kept ([`snapshot`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-snapshot)). For another page, it keeps the wrappers it sat in, so its styles still apply there. For this page, `near` remembers the original's path, so the copy is drawn next to it.</Step>
+  <Step lines="4">A block the code draws that was already given its own content is copied with its wrappers too when it is going to another page.</Step>
+  <Step lines="5">Drops the path and the lock, and gives the copy a new ID.</Step>
+  <Step lines="6">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A copy that kept its path would be drawn by the code in the original's place, not where it was put.
+
+**Related.** Uses [`clone`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-clone), [`elOf`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-elOf), [`snapshot`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-snapshot) and [`uid`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-uid). Called by [`duplicate`](#fn-GuideLayoutEditor-duplicate) and [`copy`](#fn-GuideLayoutEditor-copy).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.duplicate" hash="3bba48e608">
+<Summary>Makes a copy of each selected block, 12 pixels to the right and down, on top of the others, and selects the copies.</Summary>
+
+**When it runs.** When staff press **Duplicate** in the side panel, or Ctrl+D (Cmd+D on a Mac) on the canvas.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.duplicate">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Gets the page and starts a list of copies.</Step>
+  <Step lines="3">For each selected block: a copy ([`copyOf`](#fn-GuideLayoutEditor-copyOf)), moved 12 pixels right and down (in percent), with a `z` one above the page's highest. Copies of blocks that can't be found are skipped.</Step>
+  <Step lines="4">Adds the copies to the end of the page's frames, saves the page, and selects the copies.</Step>
+  <Step lines="5">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Every copy gets the same `z`, worked out before any of them is added, so copies of overlapping blocks keep their order by their place in the list.
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`copyOf`](#fn-GuideLayoutEditor-copyOf), [`r4`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-r4), [`zMax`](#fn-GuideLayoutEditor-zMax) and [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). Called by [`key`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-key) and the **Duplicate** button.
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.copy" hash="72e47f2de4">
+<Summary>Copies the selected blocks to the window's own clipboard, ready to paste on any page of any example.</Summary>
+
+**When it runs.** When staff press **Copy** in the side panel, or Ctrl+C (Cmd+C) on the canvas with blocks selected.
+
+**What goes in / what comes out.** Nothing goes in or comes out. The copies go into `CLIP`, a ref.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.copy">
+  <Step lines="1">Makes a copy of each selected block for another page ([`copyOf`](#fn-GuideLayoutEditor-copyOf) with `other` true), drops the ones that couldn't be made, and keeps the list in `CLIP`.</Step>
+</Walkthrough>
+
+**If you changed this.** The clipboard is the window's own: it isn't the computer's clipboard, and it is gone when the window closes. Nothing in the draft changes, so copying isn't a step of undo.
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage) and [`copyOf`](#fn-GuideLayoutEditor-copyOf). Called by [`key`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-key) and the **Copy** button. [`paste`](#fn-GuideLayoutEditor-paste) reads what it keeps.
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.paste" hash="aa8eafec50">
+<Summary>Puts the copied blocks on the page shown, each with a new ID and on top of the others, and selects them.</Summary>
+
+**When it runs.** When staff choose **Paste** in the **Add** menu (it shows how many blocks are copied), or press Ctrl+V (Cmd+V) on the canvas.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.paste">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">With nothing copied, it does nothing.</Step>
+  <Step lines="3">Gets the page, laying it out first if the code draws it with no layout yet ([`adopt`](#fn-GuideLayoutEditor-adopt)). Each copied block is copied again, so it can be pasted more than once, with a new ID, no `near`, and a `z` above the page's highest.</Step>
+  <Step lines="4">Adds them to the page, saves it, and selects them.</Step>
+  <Step lines="5">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Pasted blocks keep the position they had on their own page, in percent, so they land in the same place on a page of the same size.
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`adopt`](#fn-GuideLayoutEditor-adopt), [`clone`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-clone), [`uid`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-uid), [`zMax`](#fn-GuideLayoutEditor-zMax) and [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). Called by [`key`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-key) and the **Add** menu.
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.remove" hash="46584515be">
+<Summary>Removes the selected blocks from the page. A block the code draws is marked as removed, so it can be brought back; a block of its own is deleted.</Summary>
+
+**When it runs.** When staff press **Remove** in the side panel, or Delete or Backspace on the canvas with blocks selected.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.remove">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Gets the page, and sorts the selected positions from last to first, so deleting one doesn't shift the ones still to come.</Step>
+  <Step lines="3">A block with a path (drawn by the code) gets `del` and loses any content of its own. Any other block is taken out of the list.</Step>
+  <Step lines="4">Clears the selection and any editing, and saves the page.</Step>
+  <Step lines="5">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A removed block the code draws stays in the layout as `del: 1`, so the site leaves it out. **Bring them back** in the "Blocks on this page" panel clears those marks. Undo brings back either kind.
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage) and [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). Called by [`key`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-key) and the **Remove** button.
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.align" hash="8840dc3ba9">
+<Summary>Lines up the selected blocks by their left edges, centers, right edges, tops, middles or bottoms, or spaces them evenly across or down.</Summary>
+
+**When it runs.** When staff press one of the alignment buttons in the side panel, which show when more than one block is selected. **Space evenly across** and **Space evenly down** show when more than two are.
+
+**What goes in / what comes out.** `how`: `l`, `c`, `r`, `t`, `m` or `b` to align, `dh` or `dv` to space evenly. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.align">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Gets the page, and each selected block's position in pixels.</Step>
+  <Step lines="3">The edges of the whole selection: leftmost, rightmost, top and bottom.</Step>
+  <Step lines="4-6">To space evenly, the blocks are sorted left to right (or top to bottom). The gap is the room the selection spans minus the blocks' total size, shared between them. Then each block is placed after the one before, plus the gap.</Step>
+  <Step lines="7-11">To align, each block moves to the selection's edge or middle: left, center and right change `x`; top, middle and bottom change `y`.</Step>
+  <Step lines="12">Saves the page.</Step>
+  <Step lines="13">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Locked blocks are aligned too: the lock stops only dragging, resizing and nudging.
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`px`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-px), [`r4`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-r4) and [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). Called by the alignment buttons in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.adopt" hash="aee35b1da5">
+<Summary>Gives a page the code draws with no layout yet a layout of its own, by measuring each of its blocks as drawn into a frame.</Summary>
+
+**When it runs.** Before a block is added or pasted on such a page, and when staff press **Lay out this page** in the notice the side panel shows for one. A page like this is usually a stage added in the block editor's side panel.
+
+**What goes in / what comes out.** A page from [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage). It hands back a new page with frames, or the page unchanged if it already has a layout (or isn't drawn).
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.adopt">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Only a page marked `code` (drawn by the code, with no layout), whose section is drawn, is changed.</Step>
+  <Step lines="3">Reads the section's left and top padding.</Step>
+  <Step lines="4">The page's width and height inside its padding, and the section's scale on screen.</Step>
+  <Step lines="5">The new page: its ID, that width, the height (a PDF page keeps its own), the section's classes without the drawing's own marks, and no frames yet.</Step>
+  <Step lines="6-10">For each child of the section that has a width: a frame of `type` `group`, with its part name from `data-k`, its drawn HTML as its content, its position and size measured in percent of the page, `z` 0, and `fit`, so its height follows its content.</Step>
+  <Step lines="11">Hands back the new page.</Step>
+  <Step lines="12">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Every block on such a page becomes its own copy: later changes to that stage in the theme's code won't reach it.
+
+**Related.** Uses [`r4`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-r4), [`uid`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-uid) and [`snapshot`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-snapshot). Called by [`paste`](#fn-GuideLayoutEditor-paste), [`addFrame`](#fn-GuideLayoutEditor-addFrame) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.addFrame" hash="4557542aa1">
+<Summary>Adds a new block of a chosen kind to the page shown, a little below and right of the last one added, and selects it.</Summary>
+
+**When it runs.** When staff choose an item in the **Add** menu ([`onClick`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-onClick)).
+
+**What goes in / what comes out.** `k`, the kind: `text`, `list`, `quote`, `stat`, `image`, `art` (a drawing), `color`, `prog`, `tl`, `journey` or `qr`. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.addFrame">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Gets the page (laid out first if needed, with [`adopt`](#fn-GuideLayoutEditor-adopt)) and the new content from `NEW` (see [Settings and small helpers](/codebase/careers-industry/assets/js/guide-editor/helpers/)). `sz` holds fixed sizes for the sketch progression, timeline, QR code and journey map. `n0` counts the page's added blocks, from 0 to 5 and round again, and the new frame sits 4 percent further right and 5 percent further down for each: 40 percent wide, 12 percent tall for text and 30 for the rest, on top of the others.</Step>
+  <Step lines="3">A Color block is 30 by 30 percent.</Step>
+  <Step lines="4">A kind with a fixed size takes it, and its `type` becomes `smart`. A QR code's width is worked out from its height, so it comes out square on the page.</Step>
+  <Step lines="5">A text block's height follows its text.</Step>
+  <Step lines="6">Adds it, saves the page, and selects it.</Step>
+  <Step lines="7">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A journey map's `type` is `smart` too, although its content is a drawing (`k: 'art'`). The side panel and the "doesn't fit" check go by the content, so this doesn't show.
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`adopt`](#fn-GuideLayoutEditor-adopt), the `NEW` makers ([`text`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-text) and the rest), [`uid`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-uid), [`zMax`](#fn-GuideLayoutEditor-zMax), [`r4`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-r4) and [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). Called by [`onClick`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-onClick).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.setC" hash="bbcfff3eea">
+<Summary>Runs a change on the content of every selected block that has content of its own, then saves the page.</Summary>
+
+**When it runs.** For every content setting in the side panel: a text's style, alignment or light text, a Color block's swatch, a drawing and its variation, an image and its focal point, fit, zoom and alt text, a caption, a Stat's ring, and a smart block's settings.
+
+**What goes in / what comes out.** A function, handed each content `c` and its frame. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.setC">
+  <Step lines="1">Uses [`editFrames`](#fn-GuideLayoutEditor-editFrames), skipping frames with no content of their own.</Step>
+</Walkthrough>
+
+**If you changed this.** A block the code draws has no `c`, so its settings can't be changed until it becomes its own copy.
+
+**Related.** Uses [`editFrames`](#fn-GuideLayoutEditor-editFrames). Called by [`smartPanel`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-smartPanel) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.pickImage" hash="7613be0448">
+<Summary>Opens the WordPress Media Library to choose one image, and hands what it needs to know about the image to a <Term k="callback">callback</Term>.</Summary>
+
+**When it runs.** When staff press **Choose an image** or **Replace image** for an Image block, or **Image…** beside a picture inside a block ([`replaceArt`](#fn-GuideLayoutEditor-replaceArt)).
+
+**What goes in / what comes out.** `cb`, the function to call with the image. Nothing comes back. If the Media Library isn't loaded on the page (`wp.media`), nothing happens.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.pickImage">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Without the Media Library, it stops.</Step>
+  <Step lines="3">Makes a Media Library window that shows only images and allows one choice, titled "Choose an image", with a **Use this image** button.</Step>
+  <Step lines="4-7">When an image is chosen: its details, and a list of its sizes that have an address and a width, smallest first.</Step>
+  <Step lines="8">Calls `cb` with the image's ID, its address (the large size if there is one, or else the full image), its sizes, and its alt text.</Step>
+  <Step lines="9-10">Opens the window.</Step>
+  <Step lines="11">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The sizes are saved with the block, so the site can pick a suitable size to show. An image chosen here stays in the Media Library; nothing is uploaded or copied.
+
+**Related.** Called by [`replaceArt`](#fn-GuideLayoutEditor-replaceArt) and the Image panel in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.replaceArt" hash="707a503d77">
+<Summary>Swaps one picture inside a block, a drawing or an image, for an image from the Media Library or for another drawing.</Summary>
+
+**When it runs.** When staff press **Image…** beside a picture listed under "Pictures in this block", or press **Drawing…** and then choose a drawing.
+
+**What goes in / what comes out.** `i`, the block's position; `n`, which picture inside it (counting from 0); and `what`, either `image` or the name of a drawing. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.replaceArt">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Gets the page, the frame and its element. Without them it stops.</Step>
+  <Step lines="3">A block the code draws becomes its own copy ([`snapshot`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-snapshot)). In a copy, each drawing is kept as a placeholder `<i data-art>` and each image as `<img data-ci>`.</Step>
+  <Step lines="4">Only copied HTML has pictures to swap.</Step>
+  <Step lines="5">Reads the copy's HTML into a scratch element.</Step>
+  <Step lines="6">Finds picture number `n`. If there isn't one, it stops.</Step>
+  <Step lines="7">[`put`](#fn-GuideLayoutEditor-replaceArt-put): swaps in the new picture and saves.</Step>
+  <Step lines="8">For an image, it opens the Media Library and, once one is chosen, makes an `<img>` whose `data-ci` holds the image's settings (cover, focal point in the middle, no zoom, and the image's details) as <Term k="json">JSON</Term>, encoded for an <Term k="attribute">attribute</Term>.</Step>
+  <Step lines="9">For a drawing, a placeholder for that drawing's first variation (`name:0`).</Step>
+  <Step lines="10">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The list of pictures in the side panel counts the drawn page's `svg[data-art]` and `img[data-ci]`, and this counts the copy's `i[data-art]` and `img[data-ci]`. The two match because `snapshot` turns each drawing into one placeholder in the same place, so both counts must keep the same order.
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`elOf`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-elOf), [`snapshot`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-snapshot), [`pickImage`](#fn-GuideLayoutEditor-pickImage) and [`put`](#fn-GuideLayoutEditor-replaceArt-put). Called by the side panel in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.replaceArt.put" hash="f9436da7a5">
+<Summary>Puts the new picture in place of the old one, makes the result the block's content, and saves the page.</Summary>
+
+**When it runs.** Inside [`replaceArt`](#fn-GuideLayoutEditor-replaceArt): at once for a drawing, and after an image is chosen for an image.
+
+**What goes in / what comes out.** `node`, the new picture's element. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.replaceArt.put">
+  <Step lines="1">Replaces the old placeholder with `node`, keeps the scratch element's HTML as the block's content, and saves the page with [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage).</Step>
+</Walkthrough>
+
+**If you changed this.** Cancelling the Media Library never reaches here, so nothing is saved.
+
+**Related.** Uses [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). Called by [`replaceArt`](#fn-GuideLayoutEditor-replaceArt).
+</Function>

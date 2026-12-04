@@ -59,7 +59,7 @@ Read [Answering](/codebase/careers-industry-core/inc/expo/survey/answering/) fir
 <Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_results" hash="b6e46214cb">
 <Summary>Gathers an Expo's survey results: how many were sent and answered, when the reminder went, each question's count and summary, each rated item's count and average, and every answer with who gave it.</Summary>
 
-**When it runs.** On the Expo's screen, in [`cic_expo_admin_survey`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_admin_survey), once the survey was sent; in [`cic_expo_survey_status`](#fn-cic_expo_survey_status) when it isn't handed the results; and in [`cic_expo_survey_csv`](#fn-cic_expo_survey_csv). A test-only route in `tests/e2e/mu-plugins/ci-e2e.php` reads whose answers staff still see.
+**When it runs.** On the Expo's screen, in [`cic_expo_admin_survey`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_admin_survey), once the survey was sent; in [`cic_expo_survey_status`](#fn-cic_expo_survey_status) when it isn't handed the results; and in [`cic_expo_survey_csv`](#fn-cic_expo_survey_csv). A test-only route in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) reads whose answers staff still see.
 
 **What goes in / what comes out.** The Expo's ID. It returns `sent`, `answered`, `reminded_at` (a time, or `null`), `questions`, `items` and `rows`.
 
@@ -183,7 +183,7 @@ Read [Answering](/codebase/careers-industry-core/inc/expo/survey/answering/) fir
   <Step lines="10">`php://output` writes straight to the <Term k="response">response</Term>.</Step>
   <Step lines="11">Three bytes, a byte order mark, so a spreadsheet reads the file as UTF-8.</Step>
   <Step lines="12">The header row: Name, Email, Groups, Question, Program Item, Answer, Answered at.</Step>
-  <Step lines="13-15">A row per answer, from [`cic_expo_survey_results`](#fn-cic_expo_survey_results). Every cell goes through `cic_csv_safe` in `helpers.php`, which puts a `'` before text that starts with `=`, `+`, `-`, `@`, a tab or a return, so a spreadsheet shows it rather than running it.</Step>
+  <Step lines="13-15">A row per answer, from [`cic_expo_survey_results`](#fn-cic_expo_survey_results). Every cell goes through `cic_csv_safe` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/), which puts a `'` before text that starts with `=`, `+`, `-`, `@`, a tab or a return, so a spreadsheet shows it rather than running it.</Step>
   <Step lines="16-17">Closes the output.</Step>
 </Walkthrough>
 
@@ -229,7 +229,7 @@ Read [Answering](/codebase/careers-industry-core/inc/expo/survey/answering/) fir
   <Step lines="2-3">Calls [`cic_expo_hourly_tick`](#fn-cic_expo_hourly_tick) with `time()`, and leaves its counts unused.</Step>
 </Walkthrough>
 
-**If you changed this.** Without a server cron job, WordPress's cron runs when someone visits the site, so "hourly" means at the first visit after each hour. `careers-industry-core/README.md` explains when a server cron job is needed.
+**If you changed this.** Without a server cron job, WordPress's cron runs when someone visits the site, so "hourly" means at the first visit after each hour. [`careers-industry-core/README.md`](/codebase/careers-industry-core/readme/) explains when a server cron job is needed.
 
 **Related.** Uses [`cic_expo_hourly_tick`](#fn-cic_expo_hourly_tick). Runs at the `cic_expo_hourly` action.
 </Function>

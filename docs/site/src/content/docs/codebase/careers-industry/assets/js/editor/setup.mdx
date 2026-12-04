@@ -1,0 +1,162 @@
+---
+title: Setup and the site's code
+description: The first part of editor.js. What it reads when it starts, the copy of site.js's code it makes for every drawing, loading the portfolio layout editor, and a section's name and whether it is numbered.
+source: careers-industry/assets/js/editor.js
+sidebar:
+  label: Setup and the site's code
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`editor.js`](/codebase/careers-industry/assets/js/editor/). Before it registers any <Term k="block">block</Term>, the <Term k="file">file</Term> reads what the server gave it and makes sure it can draw the site's sections. The <Term k="function">functions</Term> here are the small tools the rest of the file shares: a copy of the site's code, two helpers for values, the loader for the portfolio layout editor, and a section's name.
+
+## Where it fits
+
+- [`lib`](#fn-lib) is how every drawing in the file starts: the section blocks, the guide steps and the resume guide window each ask it for a fresh copy of `site.js`'s code. [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/) asks it too, through `window.CI_ED_API`.
+- `META`, one copy made when the file starts, answers the questions that don't depend on a block's wording: which sections exist, which wording each uses, the guides' built-in steps.
+- `window.CI_ED` comes from [`sections.php`](/codebase/careers-industry/inc/sections/editor/), with additions from [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) and [`shared-text.php`](/codebase/careers-industry/inc/shared-text/).
+
+## Before reading this
+
+Read [About editor.js](/codebase/careers-industry/assets/js/editor/) first. [What the block editor asks for](/codebase/careers-industry/assets/js/site/editor/) explains what `site.js` hands back.
+
+## What runs when the file loads
+
+The whole file is wrapped in a function that runs at once, with `window.wp` as `wp`. Before the functions below, it sets up:
+
+- Short names for <Term k="wordpress">WordPress</Term>'s editor tools: `el` (make one piece of a screen), `useRef`, `useEffect`, `useState` and `useMemo` from <Term k="react">React</Term>, `reg` (register a block), `BE` (the block editor's parts), `C` (WordPress's ready-made controls) and `data` (the editor's store of everything on the page).
+- `ED`, the `window.CI_ED` <Term k="object">object</Term> from the server, and `FIELDS`, its wording fields by key. `FIELD_LIST` is the same fields as a list.
+- Three invisible characters, `MK`, `MM` and `ME`, and `MRE`, a <Term k="regular-expression">regular expression</Term> that finds them. `site.js` wraps each piece of wording it draws in the editor as `MK`, a number, `MM`, the wording, `ME`. The number says which piece of wording it is. They are characters from a range Unicode leaves free for private use, so no real text holds them.
+- `SHARED` and `SHARED_FROM`: wording this page shows from another page, and where that wording is edited (from [`shared-text.php`](/codebase/careers-industry/inc/shared-text/)).
+- **`META`**, one copy of the site's code with no wording of the block's own and no marks, made by [`lib`](#fn-lib). It is made inside `try`. If `site.js` fails, the error goes to the browser's <Term k="console">console</Term>, `META` is `null`, and the whole file stops: no block of this file is registered.
+- `SECS`, the sections by ID, and `window.CI_ED_API`, which holds `lib` and `META` for `guide-editor.js`.
+- `NUMBERED`, the answers [`isNumbered`](#fn-isNumbered) has already worked out, and `PAGE_NAMES`, each page's name.
+
+## Functions
+
+<Function file="careers-industry/assets/js/editor.js" name="clone" hash="5968decccb">
+<Summary>Makes a full copy of a value, so changing the copy can't change the original. `null` and `undefined` come back as they are.</Summary>
+
+**When it runs.** Wherever the file must not change a value it was given: [`setIn`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-setIn) copies before it changes, [`FieldsCards`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsCards) copies a field's value before handing it to the fields, and the resume guide window copies its whole draft when it opens and an example each time it reads one.
+
+**What goes in / what comes out.** Any value that can be written as <Term k="json">JSON</Term>. It hands back a new copy.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="clone">
+  <Step lines="1">`null` and `undefined` (`v == null` catches both) are handed back. Anything else is written as JSON text and read back as a new value.</Step>
+</Walkthrough>
+
+**If you changed this.** A shallower copy would let the editor change wording it had only read, and could change what WordPress keeps for Undo.
+
+**Related.** [`field-editor.js`'s `clone`](/codebase/careers-industry/assets/js/field-editor/#fn-clone) is a copy without the `null` check, which nothing uses.
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="same" hash="71e5a1edb9">
+<Summary>Says whether two values are the same, by comparing them as JSON text.</Summary>
+
+**When it runs.** When a guide's window closes with Done: [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit) asks whether the wording, the layout or the steps changed, and changes the block only where they did.
+
+**What goes in / what comes out.** Two values. It hands back `true` when their JSON text is the same.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="same">
+  <Step lines="1">Writes each value as JSON and compares the two <Term k="string">strings</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** Done could change a block that didn't change, which adds an Undo step and marks the page as changed.
+
+**Related.** Used by [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="lib" hash="8a72744cc3">
+<Summary>Makes a fresh copy of the site's drawing code that uses the wording it is given, marks every piece of wording, and treats wording shared from another page as locked.</Summary>
+
+**When it runs.** Once when the file starts, to make `META`. Then for every drawing: each time a section block, a guide's example or a Guide step is drawn, and each time the resume guide window draws its preview. [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/) calls it through `window.CI_ED_API.lib` for the portfolio guide's pages.
+
+**What goes in / what comes out.** `text`, the block's own wording, by key. `extra`, settings to add or change, like `{ mark: false }`. It hands back what `window.CI_SITE` hands back in the editor: the object made by [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi), with its functions to draw a section, an example and a step.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="lib">
+  <Step lines="1">The function's name and its two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Sets `window.CI_EDITOR`. `site.js` reads it only once, as it loads, to decide not to draw a page by itself, and [`sections.php`](/codebase/careers-industry/inc/sections/blocks/) has already set it before `site.js` loads. So by the time `lib` runs, this line changes nothing. What makes `window.CI_SITE` hand back its tools instead of drawing is `editor: true`, on the next line.</Step>
+  <Step lines="3">Calls `window.CI_SITE` with one object built from four layers, later ones winning: `ED.base` (the site's data from the server); `editor: true`, `mark: true`, the wording (the block's own, then the shared wording on top) and `lock: SHARED_FROM`; then `extra`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every drawing in the editor would change with it. Shared wording goes on top of the block's own on purpose: a page that borrows wording always shows the owner page's text. `lock` stops `site.js` marking the shared wording, so it can't be typed over here. [`tests/e2e/specs/09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) checks the shared wording in `window.CI_ED`.
+
+**Related.** Calls [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE). Used throughout the file, and by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="loadGuideEditor" hash="b0281aaf5c">
+<Summary>Loads the portfolio guide's layout editor, `guide-editor.js`, the first time staff ask for it, and says whether that worked.</Summary>
+
+**When it runs.** When staff press **Edit layouts** on the Portfolio guide section, through [`openGE`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit-openGE).
+
+**What goes in / what comes out.** `done`, the function to run once the editor is there, and `fail`, the one to run if it can't load. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="loadGuideEditor">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">If `window.CIGuideEditor` is already there, it runs `done` at once.</Step>
+  <Step lines="3">Otherwise it adds a `<script>` tag for the address in `ED.guideEditor`. When the script has loaded, [`sc.onload`](#fn-loadGuideEditor-sc-onload) checks it worked. If the browser can't fetch it, `fail` runs.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Loading `guide-editor.js` with every editor page would make every page slower to open, and only the Portfolio page needs it. If it fails, the side panel says "The layout editor couldn’t load. Reload the page and try again."
+
+**Related.** Uses [`sc.onload`](#fn-loadGuideEditor-sc-onload). Its address comes from [`sections.php`](/codebase/careers-industry/inc/sections/editor/).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="loadGuideEditor.sc.onload" hash="f1e10b6b49">
+<Summary>Checks that `guide-editor.js` set up `window.CIGuideEditor` once its script has loaded.</Summary>
+
+**When it runs.** When the browser finishes loading the `<script>` tag [`loadGuideEditor`](#fn-loadGuideEditor) added.
+
+**What goes in / what comes out.** Nothing goes in. It runs `done` when `window.CIGuideEditor` is there, and `fail` when it isn't (the script loaded but broke).
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="loadGuideEditor.sc.onload">
+  <Step lines="1">Checks `window.CIGuideEditor`, then runs `done` or `fail`.</Step>
+</Walkthrough>
+
+**If you changed this.** A broken `guide-editor.js` would leave staff waiting with no message.
+
+**Related.** Set up by [`loadGuideEditor`](#fn-loadGuideEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="isNumbered" hash="64fd22fa1a">
+<Summary>Says whether a section shows a number in its small heading (its eyebrow), like "2.1", so the editor can number the page's sections the way the site does.</Summary>
+
+**When it runs.** When [`useEditorInfo`](/codebase/careers-industry/assets/js/editor/section-block/#fn-useEditorInfo) works out a section block's number: it asks about every section block before it on the page. Each answer is worked out once and kept.
+
+**What goes in / what comes out.** A section's ID, like `events.season`. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="isNumbered">
+  <Step lines="1">The name and the section's ID.</Step>
+  <Step lines="2">If the answer isn't kept yet, it draws the section with `META`, as section number 1, and looks at the <Term k="html">HTML</Term>: an eyebrow that starts with a number and `.1`, or with `01 — `, means numbered. If drawing fails, the answer is `false`. The answer is kept in `NUMBERED`.</Step>
+  <Step lines="3-4">Hands back the kept answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The numbers in the sections' eyebrows in the editor would change, and could stop matching the live page, where `site.js` numbers them.
+
+**Related.** Calls [`render`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-render) on `META`. Called by [`useEditorInfo`](/codebase/careers-industry/assets/js/editor/section-block/#fn-useEditorInfo).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="secTitle" hash="ab81d89a8b">
+<Summary>Gives a section's name with its page, like "Events › Event calendar", for the editor's labels.</Summary>
+
+**When it runs.** When the editor names a section: in the block's side panel, in the list of blocks, in the variations it registers, and in the **Find wording** results.
+
+**What goes in / what comes out.** A section's ID. It hands back its name, with the page's name and ` › ` in front, except for sections that can go on any page. An unknown ID comes back as it is.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="secTitle">
+  <Step lines="1">Looks the section up in `SECS`. For a section of one page, the page's name from `PAGE_NAMES` (or the page's key when it has no name), ` › `, and the section's title. For a section of `any` page, only its title.</Step>
+</Walkthrough>
+
+**If you changed this.** The names staff see across the editor would change, and **Find wording** matches against them, so its results would change too.
+
+**Related.** Used by [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit) and by the code at the end of the file ([Page panels, snapshots and the blocks](/codebase/careers-industry/assets/js/editor/panels-and-blocks/)).
+</Function>

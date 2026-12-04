@@ -1,0 +1,51 @@
+{
+ "admin": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/12-blocks.spec.js", "note": "at the start of every test in the file" }
+  ],
+  "calls": ["tests/e2e/helpers.js#login", "tests/e2e/helpers.js#restNonce"],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-admin/" }
+  ]
+ },
+ "patterns": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/12-blocks.spec.js", "note": "the first two tests" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/wp/v2/block-patterns/patterns", "note": "with the `X-WP-Nonce` header" }
+  ],
+  "assumes": ["The signed-in page may read the pattern list (it needs someone who can edit posts)."]
+ },
+ "walk": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/12-blocks.spec.js", "note": "inside `page.evaluate` in the first test, in the editor page" }
+  ],
+  "calls": ["walk"],
+  "writes": [
+   { "kind": "other", "name": "out", "note": "a line for each invalid or unknown block" }
+  ]
+ },
+ "make": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/12-blocks.spec.js", "note": "the test \"a page with its own H1 heading gets no page heading from the theme…\"" }
+  ],
+  "writes": [
+   { "kind": "post", "name": "page", "note": "a published page with an excerpt, deleted at the end of the test" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/wp/v2/pages" }
+  ]
+ },
+ "cover": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/12-blocks.spec.js", "note": "the test \"a page with its own H1 heading gets no page heading from the theme…\"" }
+  ]
+ },
+ "main": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/12-blocks.spec.js", "note": "the test \"a page with its own H1 heading gets no page heading from the theme…\"" }
+  ],
+  "assumes": ["The HTML holds one `<main>`; with none, `indexOf` gives -1 and the cut is meaningless."]
+ }
+}

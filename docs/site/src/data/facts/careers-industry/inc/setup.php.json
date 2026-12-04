@@ -1,0 +1,350 @@
+{
+ "ci_local_inter_css": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp_enqueue_scripts",
+    "note": "an anonymous function in this file, when `ci_has_local_inter()`: added inline after the `ci-fonts` stylesheet"
+   },
+   {
+    "kind": "hook",
+    "name": "enqueue_block_editor_assets",
+    "note": "an anonymous function in `inc/sections.php`: `fontCss` in `window.CI_ED`, for the editor's previews"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/assets/fonts/InterTight-Variable.woff2",
+    "note": "and `InterTight-Italic-Variable.woff2`, and a `.ttf` of either: whether each is there"
+   },
+   {
+    "kind": "global",
+    "name": "CI_THEME_DIR",
+    "note": "and `CI_THEME_URI` (functions.php)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "@font-face{font-family:\"Inter Tight\";…}",
+    "note": "returned, not printed: one rule for the upright and one for the italic files that exist, weights 400 to 800, `font-display:swap`"
+   }
+  ],
+  "assumes": [
+   "The files carry weights 400 to 800 (`tools/fonts/build.py`); nothing checks.",
+   "A style with no file gets no rule, and the result is `''` when neither has one."
+  ]
+ },
+ "ci_tokens_css": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp_enqueue_scripts",
+    "note": "an anonymous function in this file: added inline after the `ci-fonts` stylesheet"
+   },
+   {
+    "kind": "hook",
+    "name": "enqueue_block_assets",
+    "note": "an anonymous function in `inc/sections.php`, in the dashboard only (the editor's canvas)"
+   },
+   {
+    "kind": "hook",
+    "name": "enqueue_block_editor_assets",
+    "note": "an anonymous function in `inc/sections.php`: inline after `ci-editor-panel`"
+   }
+  ],
+  "calls": [
+   "ci_asset"
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/assets/css/tokens.css",
+    "note": "or `tokens.min.css` when `ci_asset` picks it"
+   },
+   {
+    "kind": "global",
+    "name": "$css",
+    "note": "a `static` variable: the text, read once per request"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$css"
+   }
+  ],
+  "assumes": [
+   "A file that can't be read gives `''` (the `@` hides the warning), and the site then has no design tokens."
+  ]
+ },
+ "ci_has_local_inter": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp_enqueue_scripts",
+    "note": "an anonymous function in this file: Google Fonts only without it, the inline `@font-face` only with it"
+   },
+   {
+    "kind": "hook",
+    "name": "wp_head",
+    "note": "an anonymous function in this file, priority 2: preload the text font, or connect early to Google Fonts"
+   },
+   {
+    "kind": "hook",
+    "name": "enqueue_block_assets",
+    "note": "an anonymous function in `inc/sections.php`, in the dashboard"
+   },
+   {
+    "kind": "hook",
+    "name": "enqueue_block_editor_assets",
+    "note": "an anonymous function in `inc/sections.php`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/assets/fonts/InterTight-Variable.woff2",
+    "note": "or `InterTight-Variable.ttf`: whether either is there"
+   }
+  ],
+  "assumes": [
+   "Only the upright file is looked for: the italic one is assumed to come with it."
+  ]
+ },
+ "ci_asset": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp_enqueue_scripts",
+    "note": "an anonymous function in this file, for every stylesheet and script it adds; also in `inc/block-styles.php`"
+   },
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "anonymous functions in `inc/sections.php` and `inc/blocks.php`, which register the section and editor scripts"
+   },
+   {
+    "kind": "hook",
+    "name": "enqueue_block_assets",
+    "note": "anonymous functions in `inc/sections.php`, `inc/block-styles.php` and `inc/parts.php`"
+   },
+   {
+    "kind": "hook",
+    "name": "enqueue_block_editor_assets",
+    "note": "anonymous functions in `inc/sections.php` and `inc/block-styles.php`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/<rel>",
+    "note": "whether the `.min.js` or `.min.css` copy exists, and the chosen file's last-modified time"
+   },
+   {
+    "kind": "global",
+    "name": "SCRIPT_DEBUG",
+    "note": "a constant in wp-config.php: when on, the original file is always used"
+   },
+   {
+    "kind": "global",
+    "name": "CI_THEME_VERSION",
+    "note": "and `CI_THEME_DIR`, `CI_THEME_URI` (functions.php)"
+   }
+  ],
+  "assumes": [
+   "`$rel` is a path inside the theme, like `assets/js/site.js`. Only a name ending in `.js` or `.css` can have a minified copy.",
+   "It answers `[ address, version ]`, the version being the theme's version, a dot, and the file's last-modified time (`0` when it can't be read), so a changed file gets a new address and browsers fetch it again.",
+   "The `.min` copies are made by `tools/build-assets.sh` for a release and are not in the repository (`.gitignore`), so a checkout of the repository uses the originals."
+  ]
+ },
+ "ci_front_data": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp_enqueue_scripts",
+    "note": "an anonymous function in this file: printed before `site.js` as `window.CI = …`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its code: only the site data of the page's section files (P2), the REST nonce only for someone signed in (Q9), the folded Event list and the Site calendar's address"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/pages.php#ci_page_defs",
+   "careers-industry/inc/pages.php#ci_page_url",
+   "careers-industry/inc/menus.php#ci_menu_tree",
+   "ci_plain",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_front",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_front",
+   "careers-industry/inc/menus.php#ci_expo_menu_wanted",
+   "careers-industry/inc/menus.php#ci_expo_menu_front",
+   "careers-industry-core/inc/site-data.php#cic_site_data",
+   "careers-industry/inc/sections.php#ci_site_keys",
+   "careers-industry/inc/sections.php#ci_section_files",
+   "careers-industry-core/inc/jobs.php#cic_jobs_feed_url",
+   "careers-industry-core/inc/advising.php#cic_adv_opts",
+   "careers-industry-core/inc/accounts/signin.php#cic_acct_front",
+   "careers-industry-core/inc/accounts/signin.php#cic_me_front",
+   "careers-industry/inc/pages.php#ci_current_view",
+   "careers-industry/inc/sections.php#ci_is_section_page",
+   "careers-industry-core/inc/events.php#cic_events_for_lists",
+   "careers-industry-core/inc/events.php#cic_events_for_site",
+   "careers-industry-core/inc/events/calendar.php#cic_event_cal_url",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_for_site"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "to load every page's record in one query before their addresses are asked for"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the queried page's title, excerpt and blocks"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "ci_front_data",
+    "note": "a filter on the finished array: `inc/sections.php`, `inc/shared-text.php`, `inc/guide-layout.php` and `inc/snapshot.php` add to it"
+   }
+  ],
+  "assumes": [
+   "Its answer is printed into the page's HTML, so any page cache keeps it: the REST nonce is added only for someone signed in, and `me` (from `cic_me_front`) is the signed-in person's own data.",
+   "`routes` has every view in `ci_page_defs()`, plus `outcomes` as another name for `pathways`.",
+   "`palPages`, Quick find's list, is set only when a menu is assigned to the header's location; each address appears once, Home first.",
+   "Without the Core plugin (`cic_site_data` missing) there is no `site`, `events` or account data, and `rest` is removed.",
+   "`events`, `calendar` and `revs` are added only on the views that list Events (home, events, the five Event Type pages, expo, alumni), or on a page built from blocks that holds a section block."
+  ]
+ },
+ "ci_meta_description": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp_head",
+    "note": "an anonymous function in this file, priority 1, printed as `<meta name=\"description\">`; skipped when Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework is active (their version constant is defined)"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/09-editing.spec.js",
+    "note": "a page's Search snippet is its description; its intro is not"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/39-pathway-pages.spec.js",
+    "note": "a Pathway's and an Industry's own page"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its code: no Event description while the Event's password form shows (S2)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/pathway-pages.php#cic_pp_requested",
+   "careers-industry-core/inc/pathway-pages.php#cic_pp_view",
+   "careers-industry-core/inc/events/store.php#cic_event_password_shown",
+   "careers-industry-core/inc/events/store.php#cic_event_view",
+   "ci_plain"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "_ci_snippet",
+    "note": "the page's Search snippet"
+   },
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "the Event's description, through `cic_event_view`"
+   },
+   {
+    "kind": "post",
+    "name": "post",
+    "note": "a news post's excerpt"
+   },
+   {
+    "kind": "option",
+    "name": "blogdescription",
+    "note": "the site's tagline, through `get_bloginfo( 'description' )`"
+   }
+  ],
+  "assumes": [
+   "Its order: a Pathway's or Industry's own page (its summary, or an Industry's one-line description); the Search snippet; an Event's description (not behind its password form), cut to 155 characters; a news post's excerpt; the tagline; and last a fixed sentence about the site.",
+   "A page's excerpt is never used: a page without a Search snippet gets the tagline.",
+   "Spaces and line breaks become single spaces; anything over 160 characters is cut to 157 and ends in `…`."
+  ]
+ },
+ "ci_needs_guides": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp_enqueue_scripts",
+    "note": "an anonymous function in this file: whether to add `guide.css` and the `ci-guides` script"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/pages.php#ci_current_view"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the queried post's `post_content`"
+   }
+  ],
+  "assumes": [
+   "A plain text search: any content holding `resume.guide`, `portfolio.guide` or `portfolio.students` counts, wherever the words appear."
+  ]
+ },
+ "ci_flag": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "an anonymous function in `inc/menus.php`: `ci_menus_seeded`, before making the menus"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its code, and checks every done-once flag is read with it and saved autoloaded (P20)"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "$name",
+    "note": "the flag named: `ci_menus_seeded`, `ci_expo_menu_seeded`, `ci_expo_menu_v2`, `ci_expo_my_v2` or `ci_snippet_v1`; first from the autoloaded options"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "$name",
+    "note": "only its autoload setting, switched on for a flag found but not autoloaded"
+   }
+  ],
+  "assumes": [
+   "The flag is a plain value like `1` or a time: from the autoloaded options it comes back as stored, without the unserializing `get_option` does.",
+   "A flag never set gives `false`."
+  ]
+ },
+ "ci_plain": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "ci_editor_data",
+    "note": "an anonymous function in `inc/shared-text.php`: the titles of the pages that show shared wording"
+   }
+  ],
+  "assumes": [
+   "PURE. Removes every HTML tag (`wp_strip_all_tags`), then turns entities like `&#038;` and `&#8217;` back into `&` and `’`.",
+   "The result is plain text, not safe HTML: print it with `esc_html` or `esc_attr`."
+  ]
+ }
+}

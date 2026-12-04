@@ -1,0 +1,456 @@
+---
+title: snapshot.php
+description: Page snapshots. The HTML site.js drew for a page, captured in a hidden frame and stored with the page, so the server can print real content before the script runs. Where snapshots are kept, when one is printed, and the Appearance › Page snapshots screen.
+source: careers-industry/inc/snapshot.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+Most of the site's pages are drawn in the <Term k="browser">browser</Term> by [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/). Until that script runs, the page's main area is empty. Search engines, link previews, <Term k="screen-reader">screen readers</Term> and anyone whose script fails would see nothing there.
+
+A **snapshot** fixes that. It is a copy of the <Term k="html">HTML</Term> `site.js` drew for a page, taken once in a browser and stored with the page. The <Term k="server">server</Term> then prints that copy inside the page's `<main>`, so the content is there from the first moment. When `site.js` runs, it draws the page again over the copy.
+
+This <Term k="file">file</Term> keeps the snapshots: where each one is stored, who may store one, when one is still right to print, and the screen under Appearance › Page snapshots where staff rebuild them.
+
+## Where it fits
+
+Choose Next to follow one snapshot from the moment it is taken to the moment a visitor sees it.
+
+<Flow title="Taking a snapshot and printing it">
+  <Stage label="Open" who="browser">Staff save a page in the editor, or press a button on Appearance › Page snapshots. Either way, a hidden <Term k="iframe">frame</Term> opens the page's capture link: its address with `?ci_snapshot=` and a <Term k="nonce">nonce</Term> ([`ci_snapshot_url`](#fn-ci_snapshot_url)).</Stage>
+  <Stage label="Capture" who="theme">[`ci_snapshot_request`](#fn-ci_snapshot_request) checks the nonce and that the person may store a snapshot. If so, the page is drawn as a visitor who isn't signed in would see it: no account details, nothing from the browser's own storage, and never kept in a <Term k="cache">cache</Term>.</Stage>
+  <Stage label="Post" who="browser">`site.js` draws the page, then sends the HTML it drew to the <Term k="rest-api">REST API</Term> address `/ci/v1/snapshot`, and tells the window that opened it how it went.</Stage>
+  <Stage label="Store" who="database">This file's route checks the sender again ([`ci_snapshot_can`](#fn-ci_snapshot_can)) and stores the HTML in a private <Term k="post">post</Term> of its own ([`ci_snapshot_put`](#fn-ci_snapshot_put)), with a signature of the page as it is now ([`ci_snapshot_sig`](#fn-ci_snapshot_sig)).</Stage>
+  <Stage label="Print" who="theme">When anyone opens the page, `ci_render_view` in [`blocks.php`](/codebase/careers-industry/inc/blocks/#fn-ci_render_view) asks [`ci_snapshot_html`](#fn-ci_snapshot_html) for the copy, and `ci_section_mount` in [`sections.php`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_mount) asks [`ci_snapshot_mount`](#fn-ci_snapshot_mount) for each section's part. Each is printed only while the page's signature still matches.</Stage>
+</Flow>
+
+Other files take part too:
+
+- [`assets/js/editor.js`](/codebase/careers-industry/assets/js/editor/) takes a new snapshot after staff save a published page, using the nonce and the list of pages to skip that `inc/sections.php` hands the editor (the second comes from [`ci_snapshot_skip_ids`](#fn-ci_snapshot_skip_ids)).
+- The <Term k="plugin">plugin</Term> fires the <Term k="action">action</Term> `cic_snapshots_stale` when a page's lists change for good though the page itself didn't, and [`ci_snapshot_mark_stale`](#fn-ci_snapshot_mark_stale) answers it.
+- The plugin's "delete all of its data" removes the `ci_snap` posts and the two <Term k="post-meta">post meta</Term> keys, from its list in `careers-industry-core/inc/uninstall-wipe.php`.
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains how a page travels to the browser, and [What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [Where data lives: posts, meta, options and tables](/learn/04-wordpress/02-where-data-lives/), in Part 4, covers posts and post meta in more depth.
+
+A few words come up often here:
+
+- A page's **signature** is a short <Term k="hash">hash</Term> of its content, title and excerpt (the short summary staff can write for a page). When staff change the page, the signature changes, so an old snapshot no longer matches and isn't printed.
+- A **mount** is the place one section prints on a page built from <Term k="block">blocks</Term>. On such a page the snapshot keeps what each section drew, by its number on the page, instead of the whole page's HTML: <Term k="wordpress">WordPress</Term> draws everything else itself.
+- A snapshot is an <Term k="array">array</Term> with five parts: `html`, `mounts`, `sig` (the signature), `v` (the <Term k="theme">theme</Term>'s version when it was taken) and `at` (when, as a <Term k="timestamp">timestamp</Term>).
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. It is the second-to-last file [`functions.php`](/codebase/careers-industry/functions/) loads. Then it sets four <Term k="constant">constants</Term>:
+
+- `CI_SNAP_META`, `_ci_snapshot`: the post meta key where snapshots were kept before they moved to their own posts (the code calls that change P3). One found there is moved the first time it is read.
+- `CI_SNAP_INFO`, `_ci_snapshot_info`: a small record kept as post meta on the page, holding only the signature, the version and the time. The <Term k="dashboard">dashboard</Term>'s count reads it without loading any snapshot's HTML.
+- `CI_SNAP_MAX`: the largest snapshot it accepts, 2 MB.
+- `CI_SNAP_TYPE`, `ci_snap`: the <Term k="post-type">post type</Term> of the private posts that hold snapshots. Each one's parent is its page.
+
+Further down it sets a fifth, `CI_SNAP_SKIP_VIEWS`: the views of the three account pages, which never get a snapshot.
+
+Snapshots live in posts of their own because WordPress loads a page's whole post meta whenever a menu links to the page. Keeping large HTML out of post meta keeps every page that shows the menu fast.
+
+It also has one more function the index of this site doesn't list: `ci_snapshot_memo`. Its name is written `function &ci_snapshot_memo()`, where `&` means it hands back the stored array itself, not a copy. It holds the snapshots read or written in this <Term k="request">request</Term>, by page, so other functions can read and change the same list.
+
+It joins twelve <Term k="anonymous-function">anonymous functions</Term> to hooks (five of them one line each), and one named function:
+
+- **At `init`**, it registers the post type `ci_snap`, labeled "Page snapshots". It is not public, has no address or <Term k="query-variable">query variable</Term>, is left out of exports and isn't deleted with its author. It has no editing screen.
+- **At `before_delete_post`**, when a page is deleted for good (not moved to the Trash), it runs [`ci_snapshot_delete`](#fn-ci_snapshot_delete). WordPress would delete the page's revisions and meta by itself, but not its child posts.
+- **At the <Term k="filter">filter</Term> `ci_front_data`, priority 99**: on a capture request, it removes `me` (who is signed in) from the facts `site.js` reads, and adds `snapshot` with the page's ID. `site.js` sees `snapshot` and reads nothing from the browser's own storage, so a capture taken by an Administrator shows the page as a first-time visitor sees it.
+- **At `template_redirect`**, on a capture request, it sends WordPress's "never keep a copy" <Term k="header">headers</Term> (`nocache_headers`) and `X-Robots-Tag: noindex, nofollow`, which asks search engines not to list the capture link.
+- **At `rest_api_init`**, it adds the route `POST /ci/v1/snapshot`, described below.
+- **At `admin_menu`**, it adds Appearance › Page snapshots for people with the <Term k="capability">capability</Term> `unfiltered_html`. Its address is `themes.php?page=ci-snapshots`, and [`ci_snapshots_page`](#fn-ci_snapshots_page) draws it.
+- **At `admin_notices`**, on the dashboard's home and the Pages list, for people with `unfiltered_html`, it shows how many pages need a new snapshot, with a link to the screen. Counting reads every page's record, so the count is kept for an hour in the <Term k="transient">transient</Term> `ci_snap_due`, with the theme's version. It counts every page whose snapshot isn't `fresh` ([`ci_snapshot_state`](#fn-ci_snapshot_state)), using [`ci_snapshot_pages`](#fn-ci_snapshot_pages) and [`ci_snapshot_infos`](#fn-ci_snapshot_infos). It shows nothing when the count is 0.
+- **At `save_post_page`, `deleted_post`, `switch_theme`, `upgrader_process_complete` and `update_option_ci_shared_frozen`**, five small functions delete `ci_snap_due`, so the count is worked out again next time.
+- **At `cic_snapshots_stale`**, it runs [`ci_snapshot_mark_stale`](#fn-ci_snapshot_mark_stale), by name.
+
+The route `POST /ci/v1/snapshot` is where `site.js` sends a capture. Its permission check runs [`ci_snapshot_can`](#fn-ci_snapshot_can) with the posted `id`. Then it:
+
+1. Reads `id`, `html` and `mounts`. It keeps each mount whose key is a number and whose HTML isn't blank.
+2. Answers 404 "No such page." unless `id` is a page.
+3. Adds up the size. It answers 400 "The snapshot is empty or too large." when it is over 2 MB, or when `html` is blank and no `mounts` were sent at all. A page built from blocks whose sections all drew nothing still gets its empty snapshot, because WordPress draws the rest of that page.
+4. Stores the snapshot with [`ci_snapshot_put`](#fn-ci_snapshot_put), with the page's signature, the theme's version and the time now, or answers 500 "The snapshot couldn’t be stored.".
+5. Writes the small record `_ci_snapshot_info`, deletes `ci_snap_due`, and answers 200 with `ok` and the size in bytes.
+
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks several of these rules by reading this file as text: storing needs `unfiltered_html`, the route asks `ci_snapshot_can`, a capture drops the signed-in person, a stale snapshot is never printed, the post type is private, and deleting a page deletes its snapshot. The end-to-end <Term k="test">tests</Term> in [`tests/e2e/specs/02-snapshots.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/02-snapshotsspec/) rebuild every snapshot from the screen and check what the server prints, and check that saving a page in the editor takes a new one.
+
+## Functions
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_sig" hash="f16f851ac0">
+<Summary>Works out a page's signature: a short code made from its content, title and excerpt, and the wording it borrows from another page. A snapshot is printed only while its stored signature matches this one.</Summary>
+
+**When it runs.** Every time a snapshot might be printed: [`ci_snapshot_html`](#fn-ci_snapshot_html) and [`ci_snapshot_mount`](#fn-ci_snapshot_mount) compare it with the stored one. [`ci_snapshot_state`](#fn-ci_snapshot_state) compares it for the screen and the dashboard's count, and the route stores it with each new snapshot. The test-only route `/ci-e2e/v1/snap-fake` in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) uses it to fake a matching snapshot.
+
+**What goes in / what comes out.** A page, as a post or its ID. It hands back the signature, a <Term k="string">string</Term> of 32 letters and digits, or an empty string when there is no such post.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_sig">
+  <Step lines="1-2">The function's name, and `$memo`, a `static` <Term k="variable">variable</Term>: it keeps its value between calls in the same request.</Step>
+  <Step lines="3-6">WordPress's `get_post` finds the post. With none, it hands back an empty string.</Step>
+  <Step lines="7-10">A key for the memo: the page's ID and an MD5 hash of its content, title and excerpt. If this request already worked out the signature for exactly that content, it hands that back. Each section on a page asks, so this saves work.</Step>
+  <Step lines="11">The wording this page borrows from another page, from `ci_shared_text_for` in [`shared-text.php`](/codebase/careers-industry/inc/shared-text/#fn-ci_shared_text_for), when that file is loaded.</Step>
+  <Step lines="12-13">The signature: an MD5 hash of the content, title and excerpt joined with `|`, and the borrowed wording as <Term k="json">JSON</Term> when there is any. It is stored in the memo and handed back in one step.</Step>
+</Walkthrough>
+
+**If you changed this.** Every stored snapshot would stop matching at once, so no page would print one until each was rebuilt from Appearance › Page snapshots. Leaving a part out (the excerpt, say) would let a snapshot keep printing after staff change that part. Run `tests/e2e/specs/02-snapshots.spec.js` after a change.
+
+**Related.** Uses `ci_shared_text_for` in [`shared-text.php`](/codebase/careers-industry/inc/shared-text/#fn-ci_shared_text_for). Called by [`ci_snapshot_state`](#fn-ci_snapshot_state), [`ci_snapshot_html`](#fn-ci_snapshot_html), [`ci_snapshot_mount`](#fn-ci_snapshot_mount) and the route.
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_can" hash="03c3deee6e">
+<Summary>Says whether the person signed in may store a snapshot of a page: they must be allowed to post any HTML, and to edit that page.</Summary>
+
+**When it runs.** As the permission check of the route `POST /ci/v1/snapshot`, and in [`ci_snapshot_request`](#fn-ci_snapshot_request), before a capture link is honored. The end-to-end tests [`05-permissions.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/05-permissionsspec/) and [`08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/) check that a person without that right is refused.
+
+**What goes in / what comes out.** A page's ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_can">
+  <Step lines="1">The name and the page's ID.</Step>
+  <Step lines="2-3">Both must be true: WordPress's `current_user_can` for `unfiltered_html`, and for `edit_post` on this page.</Step>
+</Walkthrough>
+
+**If you changed this.** A snapshot is printed without <Term k="escape">escaping</Term>, so this check is what keeps a stranger's HTML off the site. `unfiltered_html` is the right WordPress gives to people it already lets put any HTML into a page: Administrators and Editors on a single site, and only Super Admins on a network of sites. `dev/checks.php` checks, by reading the file, that the function starts with `unfiltered_html` and that the route asks it.
+
+**Related.** Called by [`ci_snapshot_request`](#fn-ci_snapshot_request) and the route's permission check.
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_get" hash="cc5fc90149">
+<Summary>Hands back a page's stored snapshot, or `null` when it has none. It reads each page's snapshot at most once per request.</Summary>
+
+**When it runs.** Wherever a snapshot is needed: [`ci_snapshot_html`](#fn-ci_snapshot_html), [`ci_snapshot_mount`](#fn-ci_snapshot_mount), [`ci_snapshot_state`](#fn-ci_snapshot_state), [`ci_snapshot_infos`](#fn-ci_snapshot_infos), [`ci_snapshot_mark_stale`](#fn-ci_snapshot_mark_stale) and the screen. `dev/checks.php` runs it against a stand-in <Term k="database">database</Term>.
+
+**What goes in / what comes out.** A page's ID. It hands back the snapshot array, or `null`.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_get">
+  <Step lines="1-2">The name, and the ID turned into a whole <Term k="number">number</Term> with `(int)`.</Step>
+  <Step lines="3">`&ci_snapshot_memo()` gets the request's list of snapshots itself, not a copy, so what this function adds stays in the list.</Step>
+  <Step lines="4-6">When the list has nothing for this page yet, not even `null`, it reads the snapshot with [`ci_snapshot_load`](#fn-ci_snapshot_load) and keeps the answer. `array_key_exists` is used because `isset` would say "not there" for a kept `null`, and read the page again.</Step>
+  <Step lines="7-8">Hands back what the list holds for the page.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading on every call would query the database once per section on a page built from blocks. Nothing outside the request keeps the answer, so a new snapshot shows on the next request. `dev/checks.php` checks reading, storing, moving and deleting through this function.
+
+**Related.** Uses [`ci_snapshot_load`](#fn-ci_snapshot_load). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_memo" hash="d9e779fd8c">
+<Summary>Keeps the list of snapshots already read or stored in this request, and hands out that list itself rather than a copy.</Summary>
+
+**When it runs.** Whenever [`ci_snapshot_get`](#fn-ci_snapshot_get) reads a snapshot, [`ci_snapshot_put`](#fn-ci_snapshot_put) stores one, or [`ci_snapshot_delete`](#fn-ci_snapshot_delete) removes one.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the list: page ID → snapshot array, or `null` for a page with none.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_memo">
+  <Step lines="1">The name. The `&` before it means the function hands back the list itself, not a copy, so a caller that writes `$memo = &ci_snapshot_memo();` changes the one shared list.</Step>
+  <Step lines="2">`static` makes the empty list once and keeps it between calls, until the request ends.</Step>
+  <Step lines="3-4">Hands the list back.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the `&`, here and in each caller, every caller would change its own copy: a snapshot just stored or deleted would not be seen by the next read in the same request, and each read would query the database again. Nothing keeps the list after the request, so it never goes stale between visits.
+
+**Related.** Used by [`ci_snapshot_get`](#fn-ci_snapshot_get), [`ci_snapshot_put`](#fn-ci_snapshot_put) and [`ci_snapshot_delete`](#fn-ci_snapshot_delete).
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_posts" hash="7a86300d27">
+<Summary>Finds the IDs of a page's snapshot posts, newest first. There is one, unless two requests stored the page's first snapshot at the same moment.</Summary>
+
+**When it runs.** In [`ci_snapshot_put`](#fn-ci_snapshot_put), to find the post to write to and any older ones to remove, and in [`ci_snapshot_delete`](#fn-ci_snapshot_delete).
+
+**What goes in / what comes out.** A page's ID. It hands back an array of post IDs, as whole numbers.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_posts">
+  <Step lines="1-2">The name, and `global $wpdb`: WordPress's own object for talking to the database.</Step>
+  <Step lines="3">An <Term k="sql">SQL</Term> <Term k="query">query</Term> for the `ID` of every post of type `ci_snap` whose parent is this page, highest ID (newest) first. `$wpdb->prepare` puts the two values in safely. Each answer is turned into a whole number.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It asks the database directly, rather than through WordPress's usual post search, so the private posts are always found whatever their status. Changing the order would make [`ci_snapshot_put`](#fn-ci_snapshot_put) write to an older post and delete the newer one.
+
+**Related.** Called by [`ci_snapshot_put`](#fn-ci_snapshot_put) and [`ci_snapshot_delete`](#fn-ci_snapshot_delete).
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_read_post" hash="851cc59d38">
+<Summary>Reads the snapshot kept in a page's newest snapshot post, or `null` when there is none or it can't be read.</Summary>
+
+**When it runs.** In [`ci_snapshot_load`](#fn-ci_snapshot_load), once, and a second time when an old snapshot is about to be moved.
+
+**What goes in / what comes out.** A page's ID. It hands back the snapshot array, or `null`.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_read_post">
+  <Step lines="1-2">The name, and `$wpdb`.</Step>
+  <Step lines="3">One SQL query: the content of the newest `ci_snap` post whose parent is this page. `get_var` hands back that one value, or `null`.</Step>
+  <Step lines="4">The content is JSON. `json_decode( …, true )` turns it back into an array.</Step>
+  <Step lines="5-6">It hands the array back only when it has both `html` and `sig`. Anything else counts as no snapshot.</Step>
+</Walkthrough>
+
+**If you changed this.** A snapshot missing either part would be printed, or would cause a warning where its signature is compared. `dev/checks.php` checks that a snapshot with backslashes, curly quotes and numbered mounts reads back exactly as it was stored.
+
+**Related.** Called by [`ci_snapshot_load`](#fn-ci_snapshot_load).
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_load" hash="10ba804c43">
+<Summary>Reads a page's snapshot from its own post. A snapshot still kept in post meta from before P3 is moved into a post the first time it is read.</Summary>
+
+**When it runs.** In [`ci_snapshot_get`](#fn-ci_snapshot_get), the first time a request asks for a page's snapshot.
+
+**What goes in / what comes out.** A page's ID. It hands back the snapshot array, or `null`.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_load">
+  <Step lines="1-5">Reads the snapshot post with [`ci_snapshot_read_post`](#fn-ci_snapshot_read_post). If there is one, that's the answer.</Step>
+  <Step lines="6-9">Otherwise it reads the old post meta `_ci_snapshot`. Without an array holding `html` and `sig` there, the page has no snapshot.</Step>
+  <Step lines="10-14">Before moving the old one, it reads the post again. A capture may have stored a new snapshot since the first read. If so, the new one wins and the old meta is left alone.</Step>
+  <Step lines="15-17">Otherwise it stores the old snapshot in a post with [`ci_snapshot_put`](#fn-ci_snapshot_put), which also deletes the old meta, and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** The second read is what stops a visitor's page view from overwriting a snapshot staff took a moment earlier. Without it, the page could show its old snapshot until rebuilt. `dev/checks.php` checks both the move and this case, by storing a new snapshot between the two reads.
+
+**Related.** Uses [`ci_snapshot_read_post`](#fn-ci_snapshot_read_post) and [`ci_snapshot_put`](#fn-ci_snapshot_put). Called by [`ci_snapshot_get`](#fn-ci_snapshot_get).
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_put" hash="f832653e0b">
+<Summary>Stores a page's snapshot in its own private post, making the post the first time, and removes any older copy. It hands back `true` when the snapshot was stored.</Summary>
+
+**When it runs.** When the route stores a new capture, when [`ci_snapshot_load`](#fn-ci_snapshot_load) moves an old snapshot out of post meta, and when [`ci_snapshot_mark_stale`](#fn-ci_snapshot_mark_stale) marks one stale. The test-only route `/ci-e2e/v1/snap-fake` uses it too.
+
+**What goes in / what comes out.** A page's ID and the snapshot array. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_put">
+  <Step lines="1-4">The name, `$wpdb`, the ID as a whole number, and the snapshot written as JSON. The two `JSON_UNESCAPED_…` options keep slashes and letters like “ as they are.</Step>
+  <Step lines="5-7">With no page ID, or a snapshot that can't be written as JSON, it stops with `false`.</Step>
+  <Step lines="8">The newest existing snapshot post, from [`ci_snapshot_posts`](#fn-ci_snapshot_posts), or `0` when there is none (`?? 0`).</Step>
+  <Step lines="9-22">With none, it makes one with `wp_insert_post`: type `ci_snap`, status private, the page as its parent, and the title "Snapshot of page" and the page's ID. If that fails, it stops with `false`.</Step>
+  <Step lines="23-27">It writes the JSON into the post's content straight to the database with `$wpdb->update`, so none of WordPress's content filters can change the HTML. Then it clears WordPress's cached copy of that post. If the write failed, it stops with `false`.</Step>
+  <Step lines="28-33">If two requests both made a first post at once, there are two. It deletes every one older than its own, for good. Only older ones, so the two requests never delete each other's.</Step>
+  <Step lines="34-38">It deletes the old post meta `_ci_snapshot`, puts the snapshot into the request's list, and hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Saving through `wp_update_post` instead would pass the HTML through WordPress's filters, which can strip parts of it for some people. Note that this function doesn't write the small record `_ci_snapshot_info`: the route and [`ci_snapshot_mark_stale`](#fn-ci_snapshot_mark_stale) write it themselves. `dev/checks.php` checks that storing again updates the same post, and that a duplicate post is deleted once a store works, and only for that page.
+
+**Related.** Uses [`ci_snapshot_posts`](#fn-ci_snapshot_posts). Called by [`ci_snapshot_load`](#fn-ci_snapshot_load), [`ci_snapshot_mark_stale`](#fn-ci_snapshot_mark_stale) and the route.
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_delete" hash="1b33bd5a35">
+<Summary>Deletes a page's snapshot: every snapshot post of the page, and any copy left in post meta.</Summary>
+
+**When it runs.** At `before_delete_post`, when a page is deleted for good. The test-only route `/ci-e2e/v1/snap-fake` uses it to put a real snapshot back, and `dev/checks.php` runs it.
+
+**What goes in / what comes out.** A page's ID. It hands back nothing.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_delete">
+  <Step lines="1-4">Deletes each snapshot post from [`ci_snapshot_posts`](#fn-ci_snapshot_posts) for good (the `true` skips the Trash).</Step>
+  <Step lines="5">Deletes the old post meta `_ci_snapshot`.</Step>
+  <Step lines="6-8">Removes the page from the request's list, so a later read in this request finds nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** It leaves the small record `_ci_snapshot_info`. When the page is being deleted, WordPress deletes that with the rest of the page's meta. The test route deletes it itself.
+
+**Related.** Uses [`ci_snapshot_posts`](#fn-ci_snapshot_posts).
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_state" hash="955632068d">
+<Summary>Says what state a page's snapshot is in: `fresh`, `outdated` (taken with an older theme version, still printed), `stale` (the page changed since, not printed) or `missing`.</Summary>
+
+**When it runs.** On Appearance › Page snapshots, for each row ([`ci_snapshots_page`](#fn-ci_snapshots_page)), and when the dashboard's count is worked out at `admin_notices`. The test-only route `/ci-e2e/v1/snap-fake` answers with it.
+
+**What goes in / what comes out.** A page's ID and, if the caller has it, the page's small record (`sig` and `v`). It hands back one of the four words.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_state">
+  <Step lines="1-2">Uses the record when it is given, or else reads the whole snapshot with [`ci_snapshot_get`](#fn-ci_snapshot_get).</Step>
+  <Step lines="3-5">Nothing there: `missing`.</Step>
+  <Step lines="6-8">A signature that doesn't match the page's now ([`ci_snapshot_sig`](#fn-ci_snapshot_sig)): `stale`.</Step>
+  <Step lines="9-10">Taken with this version of the theme (`CI_THEME_VERSION`): `fresh`. With another version, or none: `outdated`.</Step>
+</Walkthrough>
+
+**If you changed this.** The screen's labels and its "Rebuild the … that need it" button, and the dashboard's count, all follow these words. Printing doesn't ask this function: [`ci_snapshot_html`](#fn-ci_snapshot_html) compares the signature itself, which is why an `outdated` snapshot is still printed.
+
+**Related.** Uses [`ci_snapshot_get`](#fn-ci_snapshot_get) and [`ci_snapshot_sig`](#fn-ci_snapshot_sig). Called by [`ci_snapshots_page`](#fn-ci_snapshots_page) and the dashboard notice.
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_html" hash="ea872fb613">
+<Summary>Hands back the HTML to print inside a page's `<main>`: the page's snapshot, while it still matches the page, or an empty string.</Summary>
+
+**When it runs.** When `ci_render_view` in [`blocks.php`](/codebase/careers-industry/inc/blocks/#fn-ci_render_view) draws a page that `site.js` draws whole.
+
+**What goes in / what comes out.** A page, as a post or its ID. It hands back HTML, or an empty string.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_html">
+  <Step lines="1-2">The name, and the post.</Step>
+  <Step lines="3-5">No snapshot when there is no post, on a [Review Event](/domain-words/#review-event)'s page (the query variable `ci_rev` is set), on a preview, during a capture ([`ci_snapshot_request`](#fn-ci_snapshot_request)), or on the account, Sign In and Create an Account pages ([`ci_snapshot_skip_ids`](#fn-ci_snapshot_skip_ids)).</Step>
+  <Step lines="6-8">Reads the snapshot. If its signature matches the page's now, it hands back its `html`, otherwise an empty string.</Step>
+</Walkthrough>
+
+**If you changed this.** The HTML is printed as it was stored, without escaping, because only people trusted with any HTML can store it ([`ci_snapshot_can`](#fn-ci_snapshot_can)). During a capture it prints nothing, so the page being captured never carries the old copy. `dev/checks.php` checks, by reading the file, that the signature is compared before printing.
+
+**Related.** Uses [`ci_snapshot_request`](#fn-ci_snapshot_request), [`ci_snapshot_skip_ids`](#fn-ci_snapshot_skip_ids), [`ci_snapshot_get`](#fn-ci_snapshot_get) and [`ci_snapshot_sig`](#fn-ci_snapshot_sig). Called by [`ci_render_view`](/codebase/careers-industry/inc/blocks/#fn-ci_render_view).
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_mount" hash="f0352f7121">
+<Summary>On a page built from blocks, hands back what one section drew in its place when the snapshot was taken, or an empty string.</Summary>
+
+**When it runs.** When `ci_section_mount` in [`sections.php`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_mount) prints a section's place on such a page.
+
+**What goes in / what comes out.** A page and the section's number on the page, counting from 0. It hands back HTML, or an empty string.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_mount">
+  <Step lines="1-2">The name, and the post.</Step>
+  <Step lines="3-5">No snapshot with no post, on a Review Event's page, on a preview or during a capture. Unlike [`ci_snapshot_html`](#fn-ci_snapshot_html), it doesn't ask about the account pages, which aren't built from sections.</Step>
+  <Step lines="6-8">Reads the snapshot. If its signature matches and it has a part numbered `$n`, it hands that back.</Step>
+</Walkthrough>
+
+**If you changed this.** The sections are matched by number, so a page whose sections were reordered gets a new signature with its new content, and its old parts are not printed. `tests/e2e/specs/02-snapshots.spec.js` checks a new page built from sections prints its parts in their places.
+
+**Related.** Uses [`ci_snapshot_request`](#fn-ci_snapshot_request), [`ci_snapshot_get`](#fn-ci_snapshot_get) and [`ci_snapshot_sig`](#fn-ci_snapshot_sig). Called by [`ci_section_mount`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_mount).
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_request" hash="8355b39aee">
+<Summary>Says whether this request is a snapshot capture: it hands back the page's ID when the link carries a good nonce from someone allowed to take snapshots, and 0 otherwise.</Summary>
+
+**When it runs.** At `template_redirect` and at the filter `ci_front_data` (this file's anonymous functions), and in [`ci_snapshot_html`](#fn-ci_snapshot_html) and [`ci_snapshot_mount`](#fn-ci_snapshot_mount).
+
+**What goes in / what comes out.** Nothing goes in: it reads the request. It hands back a page ID or `0`.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_request">
+  <Step lines="1-5">The name, and `$id`, a `static` variable. Once it is worked out, every later call in the request hands it straight back.</Step>
+  <Step lines="6-9">It starts at `0`. Without `?ci_snapshot=` in the address, on anything but a single post or page, or on a Review Event's page, the answer stays `0`.</Step>
+  <Step lines="10">`get_queried_object_id` is the ID of the page that was asked for.</Step>
+  <Step lines="11-13">It is a capture only if the page isn't one of the account pages, the nonce is a good one for `ci_snapshot` (cleaned first with `sanitize_text_field` and `wp_unslash`), and the person passes [`ci_snapshot_can`](#fn-ci_snapshot_can).</Step>
+  <Step lines="14-15">Hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** A capture drops the signed-in person's details and is never cached. If a request counted as a capture without these checks, anyone could make the site skip its snapshot and drop their account details from the page. Called before WordPress has read the address, it would keep `0` for the whole request.
+
+**Related.** Uses [`ci_snapshot_skip_ids`](#fn-ci_snapshot_skip_ids) and [`ci_snapshot_can`](#fn-ci_snapshot_can). Called by [`ci_snapshot_html`](#fn-ci_snapshot_html), [`ci_snapshot_mount`](#fn-ci_snapshot_mount) and the two anonymous functions.
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_skip_ids" hash="1dc71e4d62">
+<Summary>Lists the IDs of the pages that never get a snapshot: Your Account, Sign In and Create an Account.</Summary>
+
+**When it runs.** In [`ci_snapshot_html`](#fn-ci_snapshot_html), [`ci_snapshot_request`](#fn-ci_snapshot_request) and [`ci_snapshot_pages`](#fn-ci_snapshot_pages), and in `inc/sections.php` at `enqueue_block_editor_assets`, which hands the list to the editor as `snapSkip` so it takes no snapshot after saving one of them.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array of page IDs.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_skip_ids">
+  <Step lines="1-2">Reads the <Term k="option">option</Term> `ci_pages`, the list of the site's own pages by view, kept by [`pages.php`](/codebase/careers-industry/inc/pages/).</Step>
+  <Step lines="3-4">For each view in `CI_SNAP_SKIP_VIEWS` (`account`, `signin` and `join`, a constant set above the function), it takes the page's ID. `array_filter` drops a view with no page (`0`).</Step>
+</Walkthrough>
+
+**If you changed this.** Those three pages are drawn by [`account.js`](/codebase/careers-industry/assets/js/account/) for the person using them, so there is nothing `site.js` draws to save and nothing on them for search engines. A page added to the list would stop printing its snapshot at once (the stored copy stays), and disappear from the screen and the dashboard's count.
+
+**Related.** Called by [`ci_snapshot_html`](#fn-ci_snapshot_html), [`ci_snapshot_request`](#fn-ci_snapshot_request), [`ci_snapshot_pages`](#fn-ci_snapshot_pages) and `inc/sections.php`.
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_pages" hash="0a394c481b">
+<Summary>Lists the pages that can have a snapshot: every published page made with the site's section blocks (or the old one-piece page block), apart from the account pages.</Summary>
+
+**When it runs.** On Appearance › Page snapshots ([`ci_snapshots_page`](#fn-ci_snapshots_page)), and when the dashboard's count is worked out.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array of pages.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_pages">
+  <Step lines="1-3">An empty list for the answer, and the pages to skip ([`ci_snapshot_skip_ids`](#fn-ci_snapshot_skip_ids)).</Step>
+  <Step lines="4-7">Goes through every published page (`get_pages`), skipping the account pages.</Step>
+  <Step lines="8-11">Keeps a page whose content has a `ci/section` or `ci/view` block, with WordPress's `has_block`. A page built from blocks needs a snapshot only for the sections among its blocks.</Step>
+  <Step lines="12-13">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The screen would show more or fewer rows, and "Rebuild all" and the count would follow. `tests/e2e/specs/02-snapshots.spec.js` checks the account pages are not listed and more than 15 pages are.
+
+**Related.** Uses [`ci_snapshot_skip_ids`](#fn-ci_snapshot_skip_ids). Called by [`ci_snapshots_page`](#fn-ci_snapshots_page) and the dashboard notice.
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_url" hash="dcc6b8700d">
+<Summary>Makes a page's capture link: its address with `?ci_snapshot=` and a new nonce.</Summary>
+
+**When it runs.** On Appearance › Page snapshots, once for each page that needs a snapshot and once for every page ([`ci_snapshots_page`](#fn-ci_snapshots_page)).
+
+**What goes in / what comes out.** A page's ID. It hands back a <Term k="url">web address</Term>.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_url">
+  <Step lines="1-3">`get_permalink` gives the page's address, `wp_create_nonce( 'ci_snapshot' )` makes the nonce, and `add_query_arg` adds it to the address.</Step>
+</Walkthrough>
+
+**If you changed this.** The nonce belongs to the person signed in, so the link works only for them, and only for a day or so. [`ci_snapshot_request`](#fn-ci_snapshot_request) checks the same action name, `ci_snapshot`; the editor's nonce comes from `inc/sections.php` with that name too.
+
+**Related.** Called by [`ci_snapshots_page`](#fn-ci_snapshots_page).
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshots_page" hash="8401ca8a42">
+<Summary>Draws Appearance › Page snapshots: a table of every page that can have a snapshot, with its state and when it was taken, and two buttons that rebuild snapshots one page at a time in a hidden frame.</Summary>
+
+**When it runs.** When someone with `unfiltered_html` opens Appearance › Page snapshots in the dashboard (`themes.php?page=ci-snapshots`). The end-to-end tests `02-snapshots.spec.js`, [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) and [`15-convert.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) open it.
+
+**What goes in / what comes out.** Nothing goes in. It prints the screen: HTML, then a small <Term k="javascript">JavaScript</Term> program.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshots_page">
+  <Step lines="1-4">Stops with "Not allowed." for anyone without `unfiltered_html`.</Step>
+  <Step lines="5-12">The label shown for each state, and two empty lists: the table's rows and the pages that need a snapshot.</Step>
+  <Step lines="13-21">For each page from [`ci_snapshot_pages`](#fn-ci_snapshot_pages), it gets the state and the snapshot. A page that isn't `fresh` goes on the list of jobs, with its ID and capture link ([`ci_snapshot_url`](#fn-ci_snapshot_url)).</Step>
+  <Step lines="22-24">A row: the page's title as a link, its state, and when the snapshot was taken (or a dash). Every part is escaped. The row carries `data-id`, so the script can find it.</Step>
+  <Step lines="25-31">The list of every page, with its ID and capture link, for "Rebuild all".</Step>
+  <Step lines="32-35">Prints the heading, a paragraph saying what a snapshot is, the two buttons with their counts (the first is turned off when nothing needs rebuilding), a place for messages, and the table.</Step>
+  <Step lines="36-41">Leaves PHP to print a script. The two lists are written into it as JSON (`JSON_HEX_TAG` and `JSON_HEX_AMP` keep `<` and `&` from ending the script early). `msg` is the place for messages, and `busy` says whether a run is going.</Step>
+  <Step lines="42-45">`run` takes one list. It does nothing while a run is going or when the list is empty. Then it starts `next`, which handles one page at a time.</Step>
+  <Step lines="46">When every page is done, it says "Done: … of … rebuilt."</Step>
+  <Step lines="47-49">Otherwise it takes the next page, says "Rebuilding … of …", and makes a frame, placed far off screen at 1280 by 900 pixels.</Step>
+  <Step lines="50-54">`finish` runs once per page. It stops listening, removes the frame, sets the row's state to "Up to date" or "Couldn’t take one: open the page to check it", counts the good ones, and goes on to the next page.</Step>
+  <Step lines="55-56">`onMsg` is an <Term k="event-listener">event listener</Term> for messages from the frame. A message from this site, about this page, ends the page: `ok` or `skip` counts as good.</Step>
+  <Step lines="57-58">If the page hasn't answered in 30 seconds, it counts as failed. Then the frame is given the capture link and added to the page, which loads it.</Step>
+  <Step lines="59-63">The end of `next` and of `run`. Then each button gets a click listener: the first runs the list of pages that need it, the second the list of all.</Step>
+  <Step lines="64-66">The end of the script, back into PHP, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Opening several frames at once would be faster but would load every page together. `skip`, which a page sends when it has nothing to store, counts as rebuilt, though nothing was stored. `tests/e2e/specs/02-snapshots.spec.js` presses "Rebuild all", waits for "Done", reloads the screen, and checks that no row says anything but "Up to date".
+
+**Related.** Uses [`ci_snapshot_pages`](#fn-ci_snapshot_pages), [`ci_snapshot_state`](#fn-ci_snapshot_state), [`ci_snapshot_get`](#fn-ci_snapshot_get) and [`ci_snapshot_url`](#fn-ci_snapshot_url).
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_infos" hash="b0943f906a">
+<Summary>Reads the small snapshot records of many pages in one database query, for the dashboard's count. A page with no record falls back to reading its snapshot.</Summary>
+
+**When it runs.** At `admin_notices`, when the count of pages that need a snapshot is worked out again.
+
+**What goes in / what comes out.** An array of page IDs. It hands back an array of records (`sig` and `v`), keyed by page ID. A page with neither a record nor a snapshot isn't in it.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_infos">
+  <Step lines="1-6">The name and `$wpdb`. It turns each ID into a whole number and drops zeros. With none left, the answer is empty.</Step>
+  <Step lines="7-9">The IDs joined with commas, and one SQL query for every `_ci_snapshot_info` row among those pages. The IDs are written straight into the query: that is safe here only because each is a whole number.</Step>
+  <Step lines="10-15">Each stored value is turned back into an array (`maybe_unserialize`) and kept when it has a `sig`.</Step>
+  <Step lines="16-24">For each page with no record (snapshots older than the record), it reads the snapshot with [`ci_snapshot_get`](#fn-ci_snapshot_get) and keeps its `sig` and `v`.</Step>
+  <Step lines="25-26">Hands back the records.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading each page's record with `get_post_meta` would load all of that page's meta, one page at a time. The count it feeds is kept an hour in `ci_snap_due`, so a change shows once that is deleted.
+
+**Related.** Uses [`ci_snapshot_get`](#fn-ci_snapshot_get). Called by the dashboard notice.
+</Function>
+
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_mark_stale" hash="301e4f3bb0">
+<Summary>Marks the snapshots of some of the site's own pages stale, so they aren't printed until rebuilt. It is for when what a page's lists show has changed for good though the page itself hasn't.</Summary>
+
+**When it runs.** At the action `cic_snapshots_stale`, which the plugin fires: `inc/pathway-pages.php` names the Pathways page when the addresses of [Pathways](/domain-words/#pathway) change, and `inc/accounts/org-move.php` names the Employers, Community and Alumni pages after moving the old partner lists into [Partner Organizations](/domain-words/#partner-organization).
+
+**What goes in / what comes out.** A list of views (keys of `ci_pages`, like `employers`). It hands back how many snapshots it marked.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_mark_stale">
+  <Step lines="1-3">Reads `ci_pages` and starts the count at 0.</Step>
+  <Step lines="4-9">For each view, it finds the page and its snapshot. A view with no page, or a page with no snapshot, is skipped.</Step>
+  <Step lines="10-11">Sets the snapshot's signature to the word `stale`, which no page's signature can equal, and stores it again with [`ci_snapshot_put`](#fn-ci_snapshot_put).</Step>
+  <Step lines="12-15">Sets the small record's signature to `stale` too, so the dashboard's count sees it.</Step>
+  <Step lines="16-17">Counts the page.</Step>
+  <Step lines="18-20">Deletes `ci_snap_due`, so the count is worked out again, and hands back how many it marked.</Step>
+</Walkthrough>
+
+**If you changed this.** The marked pages print no snapshot, only the empty place `site.js` fills, until staff rebuild them; the dashboard then asks them to. `dev/checks.php` checks this function stores through `ci_snapshot_put`, by reading its text.
+
+**Related.** Uses [`ci_snapshot_get`](#fn-ci_snapshot_get) and [`ci_snapshot_put`](#fn-ci_snapshot_put). Fired from [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) and `inc/accounts/org-move.php` in the plugin.
+</Function>

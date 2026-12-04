@@ -1,0 +1,285 @@
+---
+title: The window's side panel
+description: The ninth part of editor.js. Closing the resume guide window, and its side panel's three tabs, Steps and callouts, Section and Layout, with the helpers that store what staff change there.
+source: careers-industry/assets/js/editor.js
+sidebar:
+  label: The window's side panel
+  order: 9
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Beside the preview, the resume guide window has a side panel. At its top, one button per example (Industrial Design, Graphic Design) and the example's names. Below them, three tabs:
+
+- **Steps and callouts.** The guide's steps, to pick, rename, move, remove and add, then which sections of the example the step lights up, and its callouts.
+- **Section.** Every piece of wording in one section of the example, as boxes: its heading, each entry's parts and bullets, with buttons to move, remove and add entries and bullets. It also says whether the section shows, and in which column.
+- **Layout.** The section order, columns and spacing of the example, from [`ResumeLayoutPanel`](/codebase/careers-industry/assets/js/editor/resume-layout/#fn-ResumeLayoutPanel).
+
+At its foot, **Cancel** and **Done** (or **Close**, when nothing changed). This part of [`editor.js`](/codebase/careers-industry/assets/js/editor/) holds the <Term k="function">functions</Term> for closing the window and for storing what the panel changes.
+
+## Where it fits
+
+All of these live inside [`ResumeGuideWindow`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow). Like the rest of the window, they change only its draft, `D`. Nothing reaches the page until staff press **Done**, which hands the draft to [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit). Staff then still update the page to save it.
+
+## Before reading this
+
+Read [The resume guide window](/codebase/careers-industry/assets/js/editor/resume-window/) for the draft and its helpers, and [Text boxes for the window](/codebase/careers-industry/assets/js/editor/resume-text-boxes/) for the boxes the panel uses.
+
+## The two tabs built as values
+
+The Steps and callouts tab and the Layout tab are built on every drawing, as values, inside `ResumeGuideWindow` itself:
+
+- **Steps and callouts** starts with "Click any text in the preview to change it…". Each step is a row with its number (a dot for the first, the guide's opening), its name in an [`EditableText`](/codebase/careers-industry/assets/js/editor/resume-text-boxes/#fn-EditableText), and buttons to move it up, move it down or remove it (off when it is the only one). Clicking a row picks that step. **Add a step after this one** adds `NEW_STEP` after the step on show.
+- Under **This step shows**, a step that rewrites the first Experience bullet (`focus`) says it always needs Experience. **The whole resume (no callouts)** stands for `all`. Otherwise there is one checkbox per section.
+- Under **Callouts (2)**, a step showing the whole resume says "Tick the sections this step shows to give it callouts." Otherwise there is help on adding and moving callouts, then **Add a callout**, or, while placing one, a notice saying where to click, with **Cancel**.
+- **Layout** says "Click a section in the preview to find it in the list." and draws `ResumeLayoutPanel` for the example on show. Its changes go straight into `D.current.l`.
+
+Between them, `SEC_LIST` names the list behind each section (`jobs` for Experience), `SEC_FIELDS` the boxes each kind of entry gets, `HEAD_KEY` the wording key of each section's heading, and `HEADER_KEYS` the five lines of the resume's header.
+
+## Functions
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.askClose" hash="b2985dae73">
+<Summary>Asks before closing the resume guide window: stops placing a callout, asks "Discard your changes" when the draft has changed, or else closes.</Summary>
+
+**When it runs.** When staff press the window's × or **Cancel**, or Escape.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.askClose">
+  <Step lines="1">While placing a callout, it only stops that. When the draft as text differs from `init`, it shows the question "Discard your changes to the resume guide?". Otherwise it calls the window's `onClose`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could lose their changes with one key press.
+
+**Related.** Called by [`k`](#fn-ResumeGuideWindow-k) and [`ResumeGuideWindow.key`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-key), and by the window's buttons.
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.k" hash="25c942e1d7">
+<Summary>Escape anywhere in the editor's page: closes the "Discard your changes" question, or asks to close the window.</Summary>
+
+**When it runs.** On every key press in the editor's page while the window is open, before other listeners. It is set up again when the question shows or hides.
+
+**What goes in / what comes out.** The key event. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.k">
+  <Step lines="1">Only Escape. It stops the key there, so WordPress doesn't act on it too. With the question up, it closes the question. Otherwise it calls [`askClose`](#fn-ResumeGuideWindow-askClose).</Step>
+</Walkthrough>
+
+**If you changed this.** The window's `Modal` is told not to close on Escape, so this listener is what makes Escape ask to close it. Without it, Escape outside the preview would leave the window open, and WordPress could act on the key behind it.
+
+**Related.** Calls [`askClose`](#fn-ResumeGuideWindow-askClose). Escape inside the preview is handled by [`ResumeGuideWindow.key`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-key).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.setSteps" hash="7929cbba09">
+<Summary>Puts a new list of steps in the draft, picks a step if asked, and draws the window and preview again.</Summary>
+
+**When it runs.** When staff move, remove or add a step in the Steps and callouts tab.
+
+**What goes in / what comes out.** `list`, the new steps, and `to`, the step to show next (or nothing). It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.setSteps">
+  <Step lines="1">Stores the list in `D.current.steps`, calls [`bumpEdit`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-bumpEdit), picks `to` if given, and calls [`redraw`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-redraw).</Step>
+</Walkthrough>
+
+**If you changed this.** Changes to the steps would not show.
+
+**Related.** Called by [`moveStep`](#fn-ResumeGuideWindow-moveStep) and the tab's buttons.
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.moveStep" hash="2e6fd16277">
+<Summary>Moves one step to another place in the list, keeping the step on show the same.</Summary>
+
+**When it runs.** When staff press a step's up or down button.
+
+**What goes in / what comes out.** `i`, the step's place, and `to`, its new place. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.moveStep">
+  <Step lines="1">Copies the steps and moves the one at `i` to `to`. When the step on show is the one moved, it follows it. When it is the one at `to`, it takes `i`, the place it was swapped into.</Step>
+</Walkthrough>
+
+**If you changed this.** Moving a step would change which step is on show.
+
+**Related.** Calls [`setSteps`](#fn-ResumeGuideWindow-setSteps).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.setSecs" hash="631bcc2ede">
+<Summary>Turns one section on or off in what the step on show lights up, keeping the sections in the resume's order.</Summary>
+
+**When it runs.** When staff tick or untick a section under **This step shows**.
+
+**What goes in / what comes out.** `k`, the section's key, and `on`. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.setSecs">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The sections in order, from [`resumeSections`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-resumeSections), and the step's sections without `k` or `all`.</Step>
+  <Step lines="3">Adds `k` back when ticked, sorts them, and stores them with [`stepSet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-stepSet). Then [`bumpEdit`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-bumpEdit) and [`redraw`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-redraw).</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A step's sections are stored in the resume's order, whatever order staff tick them in.
+
+**Related.** Called from the Steps and callouts tab.
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.soft" hash="651ac84ef7">
+<Summary>Draws the preview again a quarter of a second after the last change, so typing in the side panel doesn't redraw on every letter.</Summary>
+
+**When it runs.** After each change typed in the Section tab.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.soft">
+  <Step lines="1">Cancels the waiting timer, and starts a new one that calls [`redraw`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-redraw) after 250 milliseconds.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the wait, the preview would be drawn again on every key press.
+
+**Related.** Used by [`exEdit`](#fn-ResumeGuideWindow-exEdit) and [`tEdit`](#fn-ResumeGuideWindow-tEdit).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.exEdit" hash="0245419eed">
+<Summary>Changes the example on show in the draft, then draws the preview again, at once or after a short wait.</Summary>
+
+**When it runs.** On each change in the Section tab to the example's entries, bullets or lines.
+
+**What goes in / what comes out.** `fn`, a function that changes the example, and `now`, whether to draw at once. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.exEdit">
+  <Step lines="1">Reads the example with [`exGet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-exGet), lets `fn` change it, stores it with [`exSet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-exSet), and calls [`bumpEdit`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-bumpEdit). Then [`redraw`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-redraw) or [`soft`](#fn-ResumeGuideWindow-soft).</Step>
+</Walkthrough>
+
+**If you changed this.** Buttons that add, move or remove pass `now`, so the preview follows at once. Typing doesn't.
+
+**Related.** Used by [`sectionTab`](#fn-ResumeGuideWindow-sectionTab), [`setF`](#fn-ResumeGuideWindow-sectionTab-setF) and [`mv`](#fn-ResumeGuideWindow-sectionTab-mv).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.tEdit" hash="8c2ef0774b">
+<Summary>Changes one piece of shared wording in the draft, like a section's heading, then draws the preview again after a short wait.</Summary>
+
+**When it runs.** On each change to a heading or a header line in the Section tab.
+
+**What goes in / what comes out.** `k`, the wording key, and `v`, the new value. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.tEdit">
+  <Step lines="1">Stores it with [`tSet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-tSet), then [`bumpEdit`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-bumpEdit) and [`soft`](#fn-ResumeGuideWindow-soft).</Step>
+</Walkthrough>
+
+**If you changed this.** These keys are shared by both examples, which is why their boxes say "(both examples)".
+
+**Related.** Used by [`sectionTab`](#fn-ResumeGuideWindow-sectionTab).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.sectionTab" hash="7802dd1135">
+<Summary>Builds the Section tab: everything in one section of the example, as boxes, with buttons to move, remove and add entries and bullets.</Summary>
+
+**When it runs.** Each time the window is drawn with the Section tab open.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the tab.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.sectionTab">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The section picked (Experience when none is), the example, the section's list and its entries, and what an entry is called.</Step>
+  <Step lines="3">The example's layout `L`, from [`resumeLayout`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-resumeLayout), and [`lay`](#fn-ResumeGuideWindow-sectionTab-lay).</Step>
+  <Step lines="4">[`getF`](#fn-ResumeGuideWindow-sectionTab-getF) and [`setF`](#fn-ResumeGuideWindow-sectionTab-setF) read and change one part of an entry.</Step>
+  <Step lines="5">[`mv`](#fn-ResumeGuideWindow-sectionTab-mv) moves an entry.</Step>
+  <Step lines="6">The tab.</Step>
+  <Step lines="7">A **Section** menu of all the sections. Choosing one picks it, as clicking it in the preview does.</Step>
+  <Step lines="8">"Or click a section in the preview. Everything here is also editable on the preview itself."</Step>
+  <Step lines="9-11">For every section but the header: **Show in this example**, and, when the example has two columns, **Side column**.</Step>
+  <Step lines="12-14">The header gets a box for each of its five lines (Name, Website, Phone, Email, LinkedIn), shared by both examples. Publications gets a heading for this example only. Every other section gets its heading, shared by both examples.</Step>
+  <Step lines="15-29">For a section with a list, a card per entry: "Job 1" with buttons to move it up or down or remove it (off when it is the last), a [`RichText`](/codebase/careers-industry/assets/js/editor/resume-text-boxes/#fn-RichText) box for each of its parts, and, when it has bullets, a box per bullet with a remove button (off for the last) and **+ Add a bullet**.</Step>
+  <Step lines="30">**Add a job** (or the entry's own name) adds a blank entry from `RS_TPL` at the end.</Step>
+  <Step lines="31">Education also gets a box for the certification line.</Step>
+  <Step lines="32">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would edit the example differently from the side panel. Everything here can also be done on the preview, through [`ResumeGuideWindow.input`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-input) and the [toolbars](/codebase/careers-industry/assets/js/editor/resume-toolbars-and-pins/).
+
+**Related.** Uses [`exGet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-exGet), [`tGet`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-tGet), [`exEdit`](#fn-ResumeGuideWindow-exEdit), [`tEdit`](#fn-ResumeGuideWindow-tEdit), [`resumeSections`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-resumeSections), [`clone`](/codebase/careers-industry/assets/js/editor/setup/#fn-clone) and its four inner functions.
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.sectionTab.lay" hash="9bf4310472">
+<Summary>Hides or shows the picked section, or puts it in or out of the side column, in the draft's layout for this example.</Summary>
+
+**When it runs.** When staff tick or untick **Show in this example** or **Side column** in the Section tab.
+
+**What goes in / what comes out.** `k`, `hidden` or `side`, and `on`. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.sectionTab.lay">
+  <Step lines="1">Copies the example's layout (the order without its first entry, `header`, which the site always puts first), takes the section out of `k`'s list and puts it back when `on`. Then it stores the layouts in `D.current.l` and calls [`bumpEdit`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow-bumpEdit).</Step>
+</Walkthrough>
+
+**If you changed this.** It stores the layout in the same shape as [`ResumeLayoutPanel.save`](/codebase/careers-industry/assets/js/editor/resume-layout/#fn-ResumeLayoutPanel-save). The preview follows because its effect watches the layouts.
+
+**Related.** Part of [`sectionTab`](#fn-ResumeGuideWindow-sectionTab).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.sectionTab.getF" hash="f7b39f9844">
+<Summary>Reads one part of an entry: the entry itself when the part is `null`.</Summary>
+
+**When it runs.** For each box of each entry, when the Section tab is drawn.
+
+**What goes in / what comes out.** `it`, the entry, and `f`, the part (a key, a position, or `null`). It hands back the part.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.sectionTab.getF">
+  <Step lines="1">With no part, the entry. Otherwise the entry's part.</Step>
+</Walkthrough>
+
+**If you changed this.** A publication is one piece of text, with no parts, so its part is `null`.
+
+**Related.** Part of [`sectionTab`](#fn-ResumeGuideWindow-sectionTab).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.sectionTab.setF" hash="f7b39f9844">
+<Summary>Changes one part of an entry in the draft's example.</Summary>
+
+**When it runs.** On each change typed in an entry's box in the Section tab.
+
+**What goes in / what comes out.** `n`, the entry's place; `f`, the part; `v`, the new value. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.sectionTab.setF">
+  <Step lines="1">Through [`exEdit`](#fn-ResumeGuideWindow-exEdit): with no part, the entry becomes `v`. Otherwise it copies the entry and sets the part.</Step>
+</Walkthrough>
+
+**If you changed this.** It copies the entry before setting the part, rather than changing the entry it was handed.
+
+**Related.** Part of [`sectionTab`](#fn-ResumeGuideWindow-sectionTab).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.sectionTab.mv" hash="ddfd89afa2">
+<Summary>Moves one entry of the picked section's list to another place.</Summary>
+
+**When it runs.** When staff press an entry's up or down button in the Section tab.
+
+**What goes in / what comes out.** `n`, the entry's place, and `to`, its new place. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.sectionTab.mv">
+  <Step lines="1">Through [`exEdit`](#fn-ResumeGuideWindow-exEdit), moves the entry and draws the preview at once.</Step>
+</Walkthrough>
+
+**If you changed this.** Entries would move differently from the side panel. The preview's toolbar does the same through [`editList`](/codebase/careers-industry/assets/js/editor/resume-toolbars-and-pins/#fn-ResumeGuideWindow-editList).
+
+**Related.** Part of [`sectionTab`](#fn-ResumeGuideWindow-sectionTab).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.progLabel" hash="988903a3f7">
+<Summary>Finds the name of one example, like "Industrial Design", for its button.</Summary>
+
+**When it runs.** Each time the window is drawn, for each example's button.
+
+**What goes in / what comes out.** `k`, the example's key. It hands back its name from the window's `progs`, without markers, or the key itself when it isn't there.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeGuideWindow.progLabel">
+  <Step lines="1">Finds the example in `p.progs` and hands back its name through [`strip`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-strip).</Step>
+</Walkthrough>
+
+**If you changed this.** The example on show uses the name staff gave it, and falls back to this one when that is empty.
+
+**Related.** Used by [`ResumeGuideWindow`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow).
+</Function>

@@ -24,7 +24,7 @@ Each <Term k="function">function</Term> here prints <Term k="html">HTML</Term> a
 
 ## Where it fits
 
-- `careers-industry-core/inc/admin-menu.php` names [`cic_rev_admin_page`](#fn-cic_rev_admin_page) as the Events page's `reviews` tab. Only people who may manage the site reach it.
+- [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) names [`cic_rev_admin_page`](#fn-cic_rev_admin_page) as the Events page's `reviews` tab. Only people who may manage the site reach it.
 - [`cic_rev_admin_event`](#fn-cic_rev_admin_event) calls the other functions on this page in turn, one per part of the screen.
 - The buttons are started with [`cic_rev_form`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_form), and the counts come from the [helpers](/codebase/careers-industry-core/inc/reviews/admin/helpers/).
 
@@ -132,7 +132,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/), then
   <Step lines="18-21">A row: the day and time, the name and who they are, the question as it was worded, and the answer, which keeps its line breaks (`white-space:pre-wrap`).</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would read the answers differently. `dev/checks.php` checks that the Reviewers are read once and the students loaded before the loop. The end-to-end test `22-portfolio-reviews` checks the answers and No-shows show, and "an answer keeps its wording" checks the old wording stays.
+**If you changed this.** Staff would read the answers differently. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the Reviewers are read once and the students loaded before the loop. The end-to-end test `22-portfolio-reviews` checks the answers and No-shows show, and "an answer keeps its wording" checks the old wording stays.
 
 **Related.** Uses [`cic_rev_survey_rows`](#fn-cic_rev_survey_rows) and [`cic_rev_reviewers_of`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_reviewers_of). The questions are edited on [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page).
 </Function>
@@ -151,7 +151,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/), then
   <Step lines="13-19">The date and times before and after, each in Chicago time. `cic_rev_time` is handed a small <Term k="array">array</Term> of the new times to write them the same way.</Step>
   <Step lines="20-21">"The Expo moved" for a Review Event the site made for an Expo, otherwise "This Review Event moved". Then the yellow notice: how far, what it shows now and before, and that nothing here has changed yet.</Step>
   <Step lines="22-27">The Shift every time button, or the reason it is blocked.</Step>
-  <Step lines="28-30">A Cancel this Review Event button, with a question to confirm. Both forms carry the class `cic-inline`, which `admin.css` shows in line with the text around it.</Step>
+  <Step lines="28-30">A Cancel this Review Event button, with a question to confirm. Both forms carry the class `cic-inline`, which [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) shows in line with the text around it.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff could miss that the Expo moved, and its Review Sessions would stay at the old time. The end-to-end test `26-expo-attendees` presses Shift every time from this alert, and `35-review-events-on-events` checks an Event's alert has the link and no buttons.

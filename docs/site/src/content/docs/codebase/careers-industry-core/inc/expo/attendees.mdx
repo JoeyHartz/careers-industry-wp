@@ -183,7 +183,7 @@ Only the usual first lines: the file stops if `ABSPATH` isn't defined, which mea
 <Function file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_attend_counts" hash="42636e9152">
 <Summary>Counts how many students, faculty and alumni attend an Expo. Only staff see these numbers.</Summary>
 
-**When it runs.** On the Expo's screen, in [`cic_expo_admin_attendees`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_attendees). A test-only address in `tests/e2e/mu-plugins/ci-e2e.php` reads it too.
+**When it runs.** On the Expo's screen, in [`cic_expo_admin_attendees`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_attendees). A test-only address in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) reads it too.
 
 **What goes in / what comes out.** The Expo's ID. It returns an array with three counts: `student`, `faculty` and `alumni`, each 0 when nobody of that kind attends.
 
@@ -218,7 +218,7 @@ Only the usual first lines: the file stops if `ABSPATH` isn't defined, which mea
   <Step lines="20-21">Then asked again with the terms: someone who hasn't agreed to the student information terms gets `cic_expo_dir_terms`. Otherwise, `''`.</Step>
 </Walkthrough>
 
-**If you changed this.** You would change who sees students' names and what they share, which is private information. Both addresses ask this function, so the page and the data can't disagree. The end-to-end tests in `26-expo-attendees` check each case: an Exhibitor who agreed to the terms, a pending registration, a member without the directory permission, faculty, alumni and staff, and the 30 days. `dev/checks.php` checks that the Expo's status is passed in.
+**If you changed this.** You would change who sees students' names and what they share, which is private information. Both addresses ask this function, so the page and the data can't disagree. The end-to-end tests in `26-expo-attendees` check each case: an Exhibitor who agreed to the terms, a pending registration, a member without the directory permission, faculty, alumni and staff, and the 30 days. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the Expo's status is passed in.
 
 **Related.** Uses [`cic_expo_attendee`](#fn-cic_expo_attendee), `cic_expo_students_over` in `rules.php`, `cic_expo_is_exhibitor` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_is_exhibitor), `cic_user_status` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/) and `cic_dir_viewer` in `accounts/directory.php`. Its codes are worded by [`cic_expo_students_message`](#fn-cic_expo_students_message).
 </Function>

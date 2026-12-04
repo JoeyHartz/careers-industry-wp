@@ -1,4 +1,13 @@
 {
+  "accessibility": {
+    "term": "accessibility",
+    "short": "How well people with disabilities can use a page.",
+    "long": "Accessibility is how well a page works for everyone, including people who use a [[screen-reader|screen reader]], a keyboard instead of a mouse, larger text, or who see colors differently. The WCAG 2 guidelines list what to check, such as enough contrast between text and its background, a label on every form field, and headings in order. The [[end-to-end-test|end-to-end tests]] run a checker called axe-core on pages and expect it to find no problems at levels A and AA.",
+    "see": [
+      "screen-reader",
+      "end-to-end-test"
+    ]
+  },
   "action": {
     "term": "action",
     "short": "A moment in WordPress, such as a page being saved, when WordPress runs code you have asked it to run.",
@@ -26,6 +35,34 @@
       "loop"
     ]
   },
+  "arrow-function": {
+    "term": "arrow function",
+    "short": "A short way to write a small job in a script, with an arrow (=>) between what it needs and what it hands back.",
+    "long": "An arrow function is a [[javascript|JavaScript]] [[function]] written without the word `function`: `(a, b) => a + b` takes two [[argument|arguments]] and hands back their sum. With no `{ }` after the arrow, the value after it is the [[return-value|return value]], with no `return` written. It has no name of its own, so it is an [[anonymous-function|anonymous function]], often kept in a [[constant]] or handed to other code. `tests/e2e/helpers.js` writes `uniq` this way: `const uniq = () => …`. The theme's own scripts write every function with `function` instead.",
+    "see": [
+      "function",
+      "anonymous-function"
+    ]
+  },
+  "artifact": {
+    "term": "artifact",
+    "short": "A file that a run on GitHub keeps for a set number of days after it ends, so a person or a later run can download it.",
+    "long": "A [[runner]] is wiped when its [[workflow-job|job]] ends, so a job that wants to keep a file uploads it as an artifact, with a name and a number of days to keep it. Another job in the same run, or a later run, can download it by name. In this repository the end-to-end tests record which code passed as the artifact `wp-tested-<tree>-newest`, and the release looks for it to avoid testing the same code twice.",
+    "see": [
+      "workflow-job",
+      "runner",
+      "release"
+    ]
+  },
+  "async-function": {
+    "term": "async function",
+    "short": "A piece of code that can pause partway to wait for something slow, such as an answer from a website, then carry on.",
+    "long": "In [[javascript|JavaScript]], a [[function]] written with `async` in front can use `await`: the function stops at that line until a [[promise]] is settled, and the rest of the program keeps running meanwhile. An async function always hands back a promise. The [[end-to-end-test|end-to-end tests]] are made of them, because every step waits for the browser or the site.",
+    "see": [
+      "function",
+      "promise"
+    ]
+  },
   "automated-test": {
     "term": "automated test",
     "short": "A check that a computer runs for you: code that tries other code and compares the result with what you expect.",
@@ -42,6 +79,16 @@
     "see": [
       "template",
       "theme"
+    ]
+  },
+  "block-style": {
+    "term": "block style",
+    "short": "A named look for one kind of piece in the WordPress editor, such as an orange or a navy button, that staff pick from a list instead of changing colors by hand.",
+    "long": "A block style is a named look a [[theme]] offers for one kind of [[block]]. Staff pick it in the [[block-editor]]'s Styles panel, and WordPress adds a [[css-class|class]] made of `is-style-` and the style's name to the block, which the theme's [[css]] then draws. In this repository the list is the constant `CI_BLOCK_STYLES` in `careers-industry/inc/block-styles.php` (for example `hot`, labeled \"Orange\", on buttons), and the looks are in `careers-industry/assets/css/blocks.css`.",
+    "see": [
+      "block",
+      "css-class",
+      "block-editor"
     ]
   },
   "boolean": {
@@ -80,6 +127,16 @@
       "npm"
     ]
   },
+  "cascade": {
+    "term": "cascade",
+    "short": "The way a web browser chooses which style rule wins when two rules give the same part of a page different looks.",
+    "long": "When two [[css|CSS]] rules set the same [[property]] on the same [[element]], the browser settles it with the cascade. It asks three questions in turn and stops at the first that decides: is one declaration marked `!important` (that one wins), which [[selector]] has the higher [[specificity]], and, if they are still equal, which rule comes later in the file. In this repository the cascade is why the large titles drawn inside `main#view` come out weight 500: two `!important` rules in `site.css` disagree, and the one whose selector holds the id `#view` wins.",
+    "see": [
+      "css",
+      "selector",
+      "specificity"
+    ]
+  },
   "ci": {
     "term": "CI",
     "short": "Continuous integration: a service that runs a project's checks automatically each time someone proposes a change.",
@@ -87,6 +144,15 @@
     "see": [
       "automated-test",
       "pull-request"
+    ]
+  },
+  "class": {
+    "term": "class",
+    "short": "A named blueprint in a program that keeps related instructions and values together, so they can be used by one name.",
+    "long": "In [[php]], a class groups [[function|functions]] (called methods) and values under one name. A method marked `static` belongs to the class itself and is called by the class's name, like `CI_GitHub_Updater::release()`. A class can also be used to make [[object|objects]], each with its own values. In this repository, the updater in `careers-industry-core/inc/updater.php` is a class, `CI_GitHub_Updater`.",
+    "see": [
+      "function",
+      "object"
     ]
   },
   "code": {
@@ -107,6 +173,15 @@
       "file"
     ]
   },
+  "coding-standard": {
+    "term": "coding standard",
+    "short": "A shared set of rules for how code is written and laid out, which a program can check for you.",
+    "long": "A coding standard says where spaces and line breaks go, how names are spelled, and which unsafe habits are not allowed, so code written by many people reads as if one person wrote it. A program reads the code and lists every place that breaks a rule; some can fix the layout by themselves. WordPress publishes one for [[php]]. This repository checks the theme and plugin against it with PHP_CodeSniffer, using the rules in `.phpcs.xml.dist`, on every [[pull-request]].",
+    "see": [
+      "php",
+      "ci"
+    ]
+  },
   "command": {
     "term": "command",
     "short": "An instruction you type as a line of text to make the computer do something, like run a program.",
@@ -114,6 +189,14 @@
     "see": [
       "shell",
       "npm"
+    ]
+  },
+  "comment": {
+    "term": "comment",
+    "short": "A note in a program's text for the people who read it, which the computer skips.",
+    "long": "A comment explains why the [[code]] is as it is. In [[php|PHP]] and [[javascript|JavaScript]] it starts with `//` or sits between `/*` and `*/`; in a [[shell]] script or [[yaml|YAML]] it starts with `#`. A comment is a claim, not a rule: when it and the code disagree, the code is what runs.",
+    "see": [
+      "code"
     ]
   },
   "commit": {
@@ -160,6 +243,16 @@
       "timestamp"
     ]
   },
+  "cross-site-scripting": {
+    "term": "cross-site scripting",
+    "short": "An attack where text someone typed ends up running as a script on a website, in another person's browser.",
+    "long": "If a page prints text from outside without [[escape|escaping]] it, that text can add [[html|HTML]] or [[javascript|JavaScript]] to the page. The [[browser]] then runs it as if the site had written it, with the visitor's sign-in, so it can act as that person. It is often shortened to XSS. The cure is to escape every value at the moment it is printed, with the function for its place: `esc_html` for text, `esc_attr` inside an [[attribute]], `esc_url` for an address. This repository's end-to-end test `08-security.spec.js` saves an Event whose title holds a script and checks that the script never runs.",
+    "see": [
+      "escape",
+      "sanitize",
+      "html"
+    ]
+  },
   "css": {
     "term": "CSS",
     "short": "The language that sets how a web page looks: its colors, fonts, spacing and layout.",
@@ -167,6 +260,37 @@
     "see": [
       "html",
       "theme"
+    ]
+  },
+  "css-class": {
+    "term": "CSS class",
+    "short": "A name written on a part of a web page so that style rules or code can find that part by its name.",
+    "long": "A class is a name added to an [[element]] of a web page with the `class` [[attribute]], like `class=\"is-style-card\"`. One element can have several classes, and many elements can share one. [[css|CSS]] rules pick elements by their classes to style them, and [[javascript|JavaScript]] finds elements by them too. In this repository the block editor writes a class for each block style staff choose, such as `is-style-split`, and `blocks.css` draws that style.",
+    "see": [
+      "css",
+      "selector",
+      "element",
+      "attribute"
+    ]
+  },
+  "css-grid": {
+    "term": "CSS grid",
+    "short": "A way of laying out the parts inside a box in rows and columns whose sizes you set.",
+    "long": "CSS grid is a CSS layout. `display: grid` on an element places its children into columns (and rows) defined by `grid-template-columns`. A size like `5fr` means five shares of the free room, so `minmax(0, 5fr) minmax(0, 7fr)` makes two columns of 5 and 7 twelfths of the room left after the gap. In this repository, an Event's page puts its photo and description side by side with a grid (`.ev-body` in `site.css`), and a [[media-query]] turns it into one column on narrow screens.",
+    "see": [
+      "css",
+      "flexbox",
+      "media-query"
+    ]
+  },
+  "custom-property": {
+    "term": "custom property",
+    "short": "A value in a style sheet given a name that starts with two dashes, so other style rules can reuse it by that name.",
+    "long": "A custom property is a CSS value with a name of your own, written with two dashes in front, like `--ink: #13294b;`. Any rule can read it with `var(--ink)`, and the browser puts the value in its place. Setting a custom property again in a later rule, such as a dark mode rule, changes it for every rule that reads it. People often call them CSS variables. This site's [[design-token|design tokens]] are custom properties, all set in `careers-industry/assets/css/tokens.css`.",
+    "see": [
+      "css",
+      "design-token",
+      "property"
     ]
   },
   "dashboard": {
@@ -196,6 +320,16 @@
       "post"
     ]
   },
+  "deploy": {
+    "term": "deploy",
+    "short": "To copy a new version of a site onto the computers that serve it to visitors.",
+    "long": "Deploying takes what was [[build|built]] and puts it where visitors reach it. This Learn site is deployed to Cloudflare Pages by `docs.yml`: each push to `main` replaces the live site, and each [[pull-request|pull request]] gets a preview at an address of its own. The theme and plugin are not deployed this way: the site installs each [[release]] itself.",
+    "see": [
+      "build",
+      "release",
+      "workflow"
+    ]
+  },
   "design-token": {
     "term": "design token",
     "short": "A named value, like a brand color or a spacing size, that a whole site's styles share, so changing it in one place changes it everywhere.",
@@ -211,6 +345,16 @@
     "long": "Docker packs a program with everything it needs, like the right version of [[php|PHP]], into a container. Anyone with Docker can start the same container and get the same setup. This repository uses Docker to start a real [[wordpress|WordPress]] site for its end-to-end [[automated-test|automated tests]]: the setup is in `tests/e2e/docker-compose.yml`.",
     "see": [
       "automated-test"
+    ]
+  },
+  "dom": {
+    "term": "DOM",
+    "short": "The browser's own copy of a web page, kept as a tree of parts that code can find and change while the page is open.",
+    "long": "DOM is short for Document Object Model. When a [[browser]] reads a page's [[html|HTML]], it builds one [[object]] for each [[element]], with the elements inside it as its children, like a family tree. [[javascript|JavaScript]] reaches that tree through the name `document`: `document.querySelector('#view')` finds an element, and changing it (its `textContent`, its classes) changes the screen at once, without asking the [[server]]. In this repository, `site.js` writes each page into the element `#view`, and `account.js` finds parts of the page with its short helpers `$` and `$$`.",
+    "see": [
+      "html",
+      "element",
+      "javascript"
     ]
   },
   "element": {
@@ -230,6 +374,27 @@
       "server"
     ]
   },
+  "end-to-end-test": {
+    "term": "end-to-end test",
+    "short": "A check that clicks and types through a whole running site, as a person would, and confirms the result.",
+    "long": "Unlike a [[test]] of one [[function]], an end-to-end test starts the real site, with its [[database]], and drives a real [[browser]] through it: open a page, fill in a form, press a button, read what appears. It is slower than a check of one function, but it catches problems that only show when every part runs together. This repository's are [[playwright|Playwright]] specs in `tests/e2e/`, run against a WordPress site in [[docker|Docker]].",
+    "see": [
+      "test",
+      "automated-test",
+      "playwright",
+      "fixture"
+    ]
+  },
+  "environment-variable": {
+    "term": "environment variable",
+    "short": "A named setting a computer hands to each program it starts, which that program can read.",
+    "long": "An environment variable is a name and a value, like `E2E_PORT=8889`, that a [[shell]] or another program passes to every program it starts. It lets one [[command]] change how many programs behave without changing their files. This repository's end-to-end tests read `E2E_PORT` and `E2E_URL` to pick a test site, and `CI` is set on GitHub's computers. A [[workflow]]'s [[github-secret|secrets]] reach its steps the same way.",
+    "see": [
+      "shell",
+      "command",
+      "github-secret"
+    ]
+  },
   "escape": {
     "term": "escape",
     "short": "To make text safe before putting it on a page, so the browser shows it instead of running it.",
@@ -238,12 +403,32 @@
       "html"
     ]
   },
+  "eval": {
+    "term": "eval",
+    "short": "An instruction that takes a piece of text and carries it out as if it had been written in the file itself.",
+    "long": "Most [[code]] is written in [[file|files]] and read by [[php|PHP]] when the file loads. `eval` lets a program build some code as a [[string]] while it runs, and then run it. `dev/checks.php` uses it to copy one [[function]] out of a plugin file and make it exist in the run, without loading the rest of that file. It is powerful and risky: text that came from a visitor must never reach `eval`, because whoever wrote the text would be choosing what the server runs. In the checks, the text only ever comes from the repository's own files.",
+    "see": [
+      "php",
+      "string",
+      "function"
+    ]
+  },
   "event-listener": {
     "term": "event listener",
     "short": "Code that waits for something to happen on a web page, like a click, and runs each time it does.",
     "long": "In [[javascript|JavaScript]], `button.addEventListener('click', ...)` asks the [[browser]] to run some [[code]] every time that button is clicked. The word \"event\" here means anything that happens on the page, such as a click, a key press or a page finishing loading; it has nothing to do with the careers office's Events.",
     "see": [
       "javascript"
+    ]
+  },
+  "exit-code": {
+    "term": "exit code",
+    "short": "A number a program hands back when it finishes, where 0 means it worked and anything else means something went wrong.",
+    "long": "Every [[command]] ends with an exit code. A [[shell]] script can test it, and `set -e` makes a script stop at the first command whose code isn't 0. GitHub's [[workflow|workflows]] fail a step whose command ends with a code other than 0, so a checking tool such as `php dev/checks.php` or `node tools/site-text.js --check` reports a problem by ending with 1.",
+    "see": [
+      "command",
+      "shell",
+      "workflow"
     ]
   },
   "file": {
@@ -269,6 +454,24 @@
     "see": [
       "hook",
       "action"
+    ]
+  },
+  "fixture": {
+    "term": "fixture",
+    "short": "Made-up data a test always starts from, so it sees the same thing every run.",
+    "long": "A fixture gives every run of a [[test]] the same starting point, so a failure means the code changed, not the data. `tests/e2e/fixtures/` holds two: `postings.json`, a list of job postings for the Job Board, and `logo.png`, a picture to upload. The test site's [[must-use-plugin|must-use plugin]], `ci-e2e.php`, also builds fixtures on demand, such as Events and accounts.",
+    "see": [
+      "test",
+      "end-to-end-test"
+    ]
+  },
+  "flexbox": {
+    "term": "flexbox",
+    "short": "A way of laying out the parts inside a box in a row (or a column), with control over the space between them and whether they wrap onto a new line.",
+    "long": "Flexbox is a CSS layout. `display: flex` on an element lays out its children side by side in a row. `flex-wrap: wrap` moves a child that doesn't fit onto the next line, and `gap` sets the space between them. In this repository, the line of facts under an Event's title (`.ev-facts` in `site.css`) is a flex row that wraps.",
+    "see": [
+      "css",
+      "css-grid"
     ]
   },
   "folder": {
@@ -308,6 +511,26 @@
       "branch"
     ]
   },
+  "github-actions": {
+    "term": "GitHub Actions",
+    "short": "GitHub's service that runs a project's own instructions on GitHub's computers whenever something happens, such as a change being proposed.",
+    "long": "GitHub Actions reads the [[workflow|workflows]] in a [[repository]]'s `.github/workflows/` folder. Each says when it runs (a [[pull-request|pull request]], a push to a [[branch]], a button press) and what to run. GitHub then lends a [[runner]] for each [[workflow-job|job]], runs its steps, and shows a green tick or a red cross on the pull request. This repository uses it for its [[ci|CI]] checks, its end-to-end tests, this Learn site and every [[release]].",
+    "see": [
+      "workflow",
+      "workflow-job",
+      "runner",
+      "ci"
+    ]
+  },
+  "github-secret": {
+    "term": "GitHub secret",
+    "short": "A password or key saved in a project's settings on GitHub, which GitHub hands only to the steps that ask for it and hides in its logs.",
+    "long": "Some steps of a [[workflow]] need a key to act on another service, like uploading this Learn site to Cloudflare. The owner saves it once in the [[repository]]'s settings, and a step asks for it by name (`${{ secrets.CLOUDFLARE_API_TOKEN }}`). GitHub never gives secrets to a run started by a [[pull-request|pull request]] from a fork, a copy of the repository under someone else's account. `docs.yml` uses two: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.",
+    "see": [
+      "workflow",
+      "environment-variable"
+    ]
+  },
   "glob": {
     "term": "glob",
     "short": "A pattern that matches many file names at once, using * to stand for any characters.",
@@ -322,6 +545,16 @@
     "short": "A list of words and what they mean, like this one.",
     "long": "This glossary explains the technical words used on this site. Wherever a page uses one for the first time, the word has a dotted underline: point at it or move to it with Tab to see a short meaning, or choose it to come here.",
     "see": []
+  },
+  "guard-clause": {
+    "term": "guard clause",
+    "short": "A check at the very start of a set of instructions that gives an answer at once and stops, for a case the rest of the instructions don't need to handle.",
+    "long": "A guard clause is an `if` at the top of a [[function]] whose body ends in `return`, so the function hands back an answer and stops there for that case. Code below it can then assume the case is gone, with no `else` and no extra braces around the main path. Guards are read in order, and the first one that matches decides. `cic_event_state` has two: anything WordPress doesn't call `publish` is `draft`, then an Event whose end has gone by is `past` or `cancelled`. Only an Event whose end hasn't come yet, still to come or on now, reaches its last line.",
+    "see": [
+      "function",
+      "condition",
+      "return-value"
+    ]
   },
   "hash": {
     "term": "hash",
@@ -350,9 +583,18 @@
       "web-page"
     ]
   },
+  "ip-address": {
+    "term": "IP address",
+    "short": "The number that identifies a computer or network connection on the internet, so answers can find their way back to it.",
+    "long": "An IP address is the number the internet uses to deliver messages to a connection, like a street address for a computer. Every [[request]] a [[browser]] sends carries the address it came from, and the [[server]] answers to that address. Many people can share one address: everyone on a campus or office network, or everyone behind a server that passes requests on (a proxy), can look like a single visitor. That is why counting wrong passwords by IP address can lock out a whole building at once.",
+    "see": [
+      "request",
+      "server"
+    ]
+  },
   "javascript": {
     "term": "JavaScript",
-    "short": "The language for code that runs inside the browser and makes web pages react to what you do.",
+    "short": "The language for code that runs inside the browser and makes web pages respond to what you do.",
     "long": "JavaScript can change a page after it loads: open a menu, check a form, or fetch new information from the [[server]] without loading a new page. This [[theme]]'s JavaScript lives in `careers-industry/assets/js/`. It isn't related to Java, despite the name.",
     "see": [
       "programming-language",
@@ -367,6 +609,44 @@
       "yaml"
     ]
   },
+  "keyframes": {
+    "term": "keyframes",
+    "short": "A named list of steps for an animation in a style sheet, saying how something should look at each point while it moves.",
+    "long": "In [[css]], an `@keyframes` rule gives an animation a name and says what changes along the way, for example `@keyframes ci-nudge { to { transform: translateX(6px); } }` slides something 6 pixels to the right. Another rule then plays it with the `animation` property, saying how long it takes and whether it repeats. `wp.css` uses `ci-nudge` to make a busy button's arrow move while a form is sent.",
+    "see": [
+      "css"
+    ]
+  },
+  "landmark": {
+    "term": "landmark",
+    "short": "A part of a web page marked as a named region, such as the top bar, the main content or the bottom bar, so that people who have the page read aloud can jump straight to it.",
+    "long": "Some [[html|HTML]] elements name a region of the page as well as holding it: `<header>`, `<nav>`, `<main>` and `<footer>` among them. A [[screen-reader|screen reader]] lists these landmarks and lets its user jump to one, the way a sighted reader glances at the top or bottom of a page. A `<nav>` can carry an `aria-label` to tell several menus apart. On the careers site, `ci_render_header` writes a `<header>` holding `<nav aria-label=\"Main\">`, `ci_render_event` puts an Event's page in a `<main>`, and `ci_render_footer` writes a `<footer>`.",
+    "see": [
+      "html",
+      "screen-reader",
+      "element"
+    ]
+  },
+  "localhost": {
+    "term": "localhost",
+    "short": "The name a computer uses for itself, so an address with it reaches only that same computer.",
+    "long": "`localhost` and the [[ip-address|IP address]] `127.0.0.1` both mean this computer. A program that listens only there can't be reached from any other machine. The end-to-end test site is `http://localhost:8888`, offered only to the computer it runs on.",
+    "see": [
+      "ip-address",
+      "port",
+      "url"
+    ]
+  },
+  "lockfile": {
+    "term": "lockfile",
+    "short": "A file that records the exact version of every downloaded tool a project uses, so every computer installs the same ones.",
+    "long": "A project's list of tools usually allows a range of versions (\"3.1 or any later 3.x\"). The lockfile records which exact version of each tool, and of every tool those tools need, was installed, so an install on another computer, or in [[ci]], gets exactly the same ones. This repository has two: `package-lock.json` for [[npm]] and `composer.lock` for Composer. Change one only through the tool (`npm install`, `composer update`) and commit it with the list it belongs to.",
+    "see": [
+      "npm",
+      "ci",
+      "json"
+    ]
+  },
   "loop": {
     "term": "loop",
     "short": "Code that repeats the same steps, usually once for each item in a list.",
@@ -376,6 +656,14 @@
       "condition"
     ]
   },
+  "markdown": {
+    "term": "Markdown",
+    "short": "A way of writing plain text where a few marks, like # before a heading, say how the text should look.",
+    "long": "Markdown keeps a document readable as plain text: `#` starts a heading, `**` around words makes them bold, `-` starts a list item and `|` draws a [[table]]. Sites like GitHub show it as a formatted page. Files ending in `.md`, like `README.md`, are Markdown. This site's pages are written in [[mdx]], which is Markdown with [[component|components]] added.",
+    "see": [
+      "mdx"
+    ]
+  },
   "mdx": {
     "term": "MDX",
     "short": "A way of writing web pages as plain text that can also hold reusable pieces, like a box that shows real code.",
@@ -383,6 +671,43 @@
     "see": [
       "component",
       "frontmatter"
+    ]
+  },
+  "media-query": {
+    "term": "media query",
+    "short": "A styling rule that applies only while the screen or window is a certain size, such as 900 pixels wide or less.",
+    "long": "A media query is part of [[css|CSS]]. It starts with `@media` and a [[condition]], like `(max-width: 900px)`, followed by rules in braces. The browser uses those rules only while the condition is true, so one page can lay itself out differently on a phone and on a wide screen. When the window is resized and the condition changes, the browser applies or drops the rules straight away, without reloading the page.",
+    "see": [
+      "css",
+      "selector"
+    ]
+  },
+  "merge": {
+    "term": "merge",
+    "short": "To add the changes from one copy of a project into another, usually into its main version, so they become part of it.",
+    "long": "When the [[commit|commits]] on a [[branch]] are ready and a [[pull-request|pull request]] is approved, the branch is merged: its changes are added to another branch, usually `main`. A squash-merge first combines all of the branch's commits into one new commit. This repository's workflows expect pull requests to be squash-merged, so the commit on `main` holds the same code the pull request's tests checked, as long as `main` didn't change in between.",
+    "see": [
+      "branch",
+      "commit",
+      "pull-request"
+    ]
+  },
+  "must-use-plugin": {
+    "term": "must-use plugin",
+    "short": "A file of extra code a website always runs, from a special folder, with no switch to turn it off.",
+    "long": "[[wordpress|WordPress]] loads every [[php|PHP]] file in `wp-content/mu-plugins/` on every [[request]], before ordinary [[plugin|plugins]], and the [[dashboard]] can't deactivate it. In this repository only the end-to-end test site has one, `tests/e2e/mu-plugins/ci-e2e.php`, which adds the test helpers' routes and catches outgoing email.",
+    "see": [
+      "plugin",
+      "wordpress"
+    ]
+  },
+  "node": {
+    "term": "Node.js",
+    "short": "A program that runs scripts on a computer directly, without a web browser, so they can read files and start other programs.",
+    "long": "Node.js runs [[javascript|JavaScript]] outside the [[browser]]. Tools like [[npm]], [[playwright|Playwright]] and this repository's `tools/*.js` scripts and end-to-end tests run on it. You start a script with `node <file>`, for example `node tools/site-text.js --check`.",
+    "see": [
+      "javascript",
+      "npm"
     ]
   },
   "nonce": {
@@ -403,6 +728,15 @@
       "build"
     ]
   },
+  "null": {
+    "term": "null",
+    "short": "A value in code that means \"nothing here\", written on purpose.",
+    "long": "In [[javascript|JavaScript]], `null` is a value a program uses to say there is nothing: no person signed in, no element found. `document.querySelector` hands back `null` when no [[element]] matches. It is different from `undefined`, which is what a name holds before it has been given anything. Both count as false in a [[condition]].",
+    "see": [
+      "javascript",
+      "undefined"
+    ]
+  },
   "number": {
     "term": "number",
     "short": "A value code can count and do arithmetic with, like 3, -1 or 2.5.",
@@ -417,6 +751,15 @@
     "long": "Options are [[wordpress|WordPress]]'s settings, like the site's title or its [[time-zone|time zone]]. Code reads one with `get_option( 'name' )` and saves one with `update_option`. When this theme sets up the site's pages, it sets the `timezone_string` option to `America/Chicago` if no time zone is set yet.",
     "see": [
       "database"
+    ]
+  },
+  "parameter": {
+    "term": "parameter",
+    "short": "A name in the first line of a named piece of code that receives one of the values handed to it when it runs.",
+    "long": "A [[function]]'s parameters are listed in brackets after its name, in its first line. Each time the function is run, the [[argument|arguments]] in the call are put into the parameters, in the same order, and the function's steps use them like [[variable|variables]]. A parameter can have a default value, written with `=`, which it gets when the call leaves that argument out. `cic_rate_key( $bucket, $uid = 0 )` in `careers-industry-core/inc/helpers.php` has two parameters, and `$uid` is `0` unless the caller gives an account's ID.",
+    "see": [
+      "function",
+      "argument"
     ]
   },
   "path": {
@@ -438,6 +781,15 @@
       "wordpress"
     ]
   },
+  "playwright": {
+    "term": "Playwright",
+    "short": "A tool that lets a program drive a real web browser: open pages, click, type, and read what appears.",
+    "long": "Playwright is a [[library]] and a test runner. A script written for it can open pages in Chromium, Firefox or WebKit, fill in forms, press buttons, wait for something to appear, take screenshots, and send [[request|requests]] without a page. This repository's [[end-to-end-test|end-to-end tests]] and the tool `tools/guide-capture.js` use it, with Chromium.",
+    "see": [
+      "end-to-end-test",
+      "node"
+    ]
+  },
   "plugin": {
     "term": "plugin",
     "short": "An add-on that gives a WordPress site new features.",
@@ -445,6 +797,15 @@
     "see": [
       "theme",
       "hook"
+    ]
+  },
+  "port": {
+    "term": "port",
+    "short": "A number that picks which program on a computer receives a message, like the 8888 at the end of the test site's address.",
+    "long": "One computer can run several programs that each wait for messages from the network. Each listens at its own port, a number from 1 to 65535. A [[url]] can name one after a colon; without one, a browser uses 80 for `http` and 443 for `https`. This repository's end-to-end test site answers at port 8888, and a second site beside it at 8889.",
+    "see": [
+      "url",
+      "localhost"
     ]
   },
   "post": {
@@ -473,6 +834,35 @@
       "post"
     ]
   },
+  "prefix": {
+    "term": "prefix",
+    "short": "A few letters put at the start of every name a program makes, so its names can't clash with anyone else's.",
+    "long": "Everything [[wordpress|WordPress]] loads shares one list of [[function]] names, so two plugins that each define a function with the same name stop the site with an error. To avoid that, each one starts its names with its own prefix. In this repository every function the [[plugin]] defines on its own starts with `cic_` (Careers & Industry Core) and every one the [[theme]] defines starts with `ci_` (Careers & Industry); the only exceptions are functions inside a [[class]], like `CI_GitHub_Updater`. Many saved names follow the same rule, like the [[transient]] `cic_site_data`.",
+    "see": [
+      "function",
+      "plugin",
+      "theme"
+    ]
+  },
+  "priority": {
+    "term": "priority",
+    "short": "A number that sets the order in which several pieces of code waiting for the same moment run, lowest first.",
+    "long": "When several [[function|functions]] join the same [[hook]], WordPress runs them in order of their priority, a whole number given as the third argument to `add_action` or `add_filter`. Lower numbers run first, and a function added without one gets 10. Two functions with the same priority run in the order they were added. In this repository, the plugin joins `init` at 10, 20 and 30 so that its kinds of content are registered before the majors are made, and both before the Pathways conversion runs.",
+    "see": [
+      "hook",
+      "action",
+      "filter"
+    ]
+  },
+  "process": {
+    "term": "process",
+    "short": "One program while it is running on a computer, doing its own work alongside the others.",
+    "long": "When a [[command]] starts a program, the computer makes a process for it: a running copy with its own memory and its own number. Several processes can run at once. In a [[shell]], `&` after a command starts it in the background, and `wait` waits for it to end. `tests/e2e/sites.sh` runs one process per shard this way.",
+    "see": [
+      "command",
+      "shell"
+    ]
+  },
   "programming-language": {
     "term": "programming language",
     "short": "A language with strict rules for writing instructions a computer can follow.",
@@ -492,6 +882,16 @@
       "selector"
     ]
   },
+  "pseudo-element": {
+    "term": "pseudo-element",
+    "short": "A box that a style rule adds inside a part of a page, with no matching text in the page itself, such as a decorative line.",
+    "long": "In [[css|CSS]], `::before` and `::after` after a [[selector]] add a pseudo-element as the first or last child of each [[element]] it picks. It shows only when the rule gives it `content`, even an empty one (`content: \"\"`). `site.css` draws the menu's orange underline with `.nav a::after`, and the arrow between the steps of a career ladder with `content: \"→\"`.",
+    "see": [
+      "css",
+      "selector",
+      "element"
+    ]
+  },
   "pull-request": {
     "term": "pull request",
     "short": "On GitHub, a website for sharing code projects, a request to bring a set of changes into the main version of a project, so people can review them first.",
@@ -501,6 +901,16 @@
       "ci"
     ]
   },
+  "python": {
+    "term": "Python",
+    "short": "A language for writing programs, known for its plain, readable style and often used for small helper programs.",
+    "long": "Python is a [[programming-language|programming language]]. In this repository it is used only for build tools that never run on the live site: `tools/patterns.py` writes the theme's block patterns and `tools/fonts/build.py` makes the web fonts. You run a Python file with `python3 <file>`.",
+    "see": [
+      "programming-language",
+      "php",
+      "javascript"
+    ]
+  },
   "query-variable": {
     "term": "query variable",
     "short": "A named value WordPress reads from a web address to decide what to show.",
@@ -508,6 +918,16 @@
     "see": [
       "rewrite-rule",
       "url"
+    ]
+  },
+  "queue": {
+    "term": "queue",
+    "short": "A waiting line for work: items are added at one end and handled later, oldest first, a few at a time.",
+    "long": "A queue lets a program accept work now and do it later, at a pace it can manage. Items join at the back and are taken from the front. This plugin keeps a mail queue: `cic_mailq_add` in `careers-industry-core/inc/accounts/core.php` writes each email as a row of a [[table]], and `cic_mailq_run`, run every 5 minutes by [[cron]], sends the next batch, sign-in emails first and then the oldest.",
+    "see": [
+      "table",
+      "cron",
+      "email"
     ]
   },
   "redirect": {
@@ -525,6 +945,16 @@
     "long": "A regular expression, or regex, is written in a compact code of its own. For example, `[^a-z0-9]+` means \"one or more characters that aren't a lowercase letter or a digit\". [[php|PHP]]'s `preg_replace` [[function]] finds every match of a pattern in a [[string]] and replaces it.",
     "see": [
       "string"
+    ]
+  },
+  "release": {
+    "term": "release",
+    "short": "A numbered version of a project, published in one place with the files people install.",
+    "long": "On GitHub, a release has a version name (here `v` and the number in `VERSION`, such as `v1.53.0`), a tag that marks the [[commit]] it was made from, notes, and files to download. This repository's `release.yml` publishes one each time `VERSION` gets a new number, with the [[theme]] and [[plugin]] as two [[zip|zip files]]. The live site's update checker asks GitHub for the latest release and offers it on the Updates screen.",
+    "see": [
+      "commit",
+      "zip",
+      "deploy"
     ]
   },
   "repository": {
@@ -564,6 +994,15 @@
       "nonce"
     ]
   },
+  "route": {
+    "term": "REST route",
+    "short": "One address a site answers with data, together with the code that answers it.",
+    "long": "In the [[rest-api|REST API]], `register_rest_route` names a route with a namespace and a path, the methods it accepts (`GET`, `POST`), a permission check and a [[callback]] that builds the [[response]]. WordPress answers it at `/wp-json/` followed by the namespace and path, so the test helper route `ci-e2e/v1/mail` is reached at `/wp-json/ci-e2e/v1/mail`.",
+    "see": [
+      "rest-api",
+      "callback"
+    ]
+  },
   "return-value": {
     "term": "return value",
     "short": "What a named piece of code hands back when it finishes, so the code that ran it can use the result.",
@@ -580,6 +1019,25 @@
     "see": [
       "query-variable",
       "url"
+    ]
+  },
+  "runner": {
+    "term": "runner",
+    "short": "A computer that GitHub lends for a short time to carry out a project's automatic checks and jobs.",
+    "long": "Each [[workflow-job|job]] of a [[github-actions|GitHub Actions]] [[workflow]] runs on a runner: a fresh virtual computer that starts empty, follows the job's steps, and is thrown away after. Every job in this repository asks for `runs-on: ubuntu-latest`, a Linux computer.",
+    "see": [
+      "workflow",
+      "workflow-job"
+    ]
+  },
+  "sanitize": {
+    "term": "sanitize",
+    "short": "To clean a value as it arrives, keeping only the kind of value the code expects and throwing the rest away.",
+    "long": "Anything that reaches a [[server]] from outside (a [[form]]'s fields, the part of a [[url|web address]] after `?`, a [[request]] from a script) could hold anything, because anyone can type an address or send a request by hand. Sanitizing turns it into the shape the code expects: a whole number, one line of plain text, one of a few allowed options. [[wordpress|WordPress]] has a [[function]] for each kind: `sanitize_text_field` removes tags, line breaks and extra spaces, `sanitize_textarea_field` does the same but keeps line breaks, and `absint` makes a whole number that isn't negative. Sanitizing happens on the way in. [[escape|Escaping]] happens on the way out, and a page needs both. In this repository, `cic_list_q` sanitizes a staff list's page number and search words.",
+    "see": [
+      "escape",
+      "request",
+      "form"
     ]
   },
   "screen-reader": {
@@ -609,12 +1067,30 @@
       "browser"
     ]
   },
+  "shard": {
+    "term": "shard",
+    "short": "One share of a long set of tests, run on its own computer at the same time as the other shares so the whole set finishes sooner.",
+    "long": "When a project's [[test|tests]] take too long to run one after another, they are cut into shards: shares that each run separately, at the same time, and pass or fail on their own. Here the [[end-to-end-test|end-to-end tests]] are cut into four. `tests/e2e/shard.sh` names the spec files of shards 1 to 3, balanced by how long each took, and shard 4 takes every spec they don't name, so a new spec always runs. Each shard gets its own test site, and on GitHub each runs as its own [[workflow-job|job]].",
+    "see": [
+      "end-to-end-test",
+      "workflow-job"
+    ]
+  },
   "shell": {
     "term": "shell",
     "short": "A program where you type instructions as text and the computer carries them out, also called the terminal or command line.",
     "long": "Instead of clicking, you type a [[command]] and press Enter, and the shell runs it and prints the result. On a Mac you open it with the Terminal app; on Windows, with Terminal or PowerShell. A shell script is a [[file]] of commands run one after another, like `tools/build-assets.sh` in this repository.",
     "see": [
       "command"
+    ]
+  },
+  "sitemap": {
+    "term": "sitemap",
+    "short": "A file a site publishes that lists the addresses of its pages, so search engines can find them all.",
+    "long": "[[wordpress|WordPress]] makes a sitemap at `/wp-sitemap.xml`: an index that points to smaller sitemaps, one per kind of content, each listing [[url|web addresses]] and when each page last changed. A [[plugin]] can add its own. `careers-industry-core/inc/pathway-pages.php` adds one, `wp-sitemap-pathways-1.xml`, that lists every Pathway and Industry page that is shown, and only those.",
+    "see": [
+      "url",
+      "plugin"
     ]
   },
   "slug": {
@@ -626,6 +1102,16 @@
       "post"
     ]
   },
+  "specificity": {
+    "term": "specificity",
+    "short": "A score a web browser gives each style rule by how exactly it names the parts of a page it applies to, so that when two rules disagree, the more exact one wins.",
+    "long": "Specificity is how [[css|CSS]] ranks two [[selector|selectors]] that pick the same [[element]]. The browser counts the ids in each (`#view`), then the classes and similar parts (`.toast`, `:hover`), then the element names (`h1`). It compares the ids first, and only on a tie the classes, then the element names, so one id beats any number of classes. `:is( … )` and `:not( … )` count as the most specific selector inside them. It is the second question of the [[cascade]], after `!important`. In `site.css`, `.toast.show` (two classes) beats `.toast` (one), which is how the toast slides into view.",
+    "see": [
+      "css",
+      "selector",
+      "cascade"
+    ]
+  },
   "string": {
     "term": "string",
     "short": "A piece of text in code, written between quotation marks.",
@@ -635,12 +1121,40 @@
       "variable"
     ]
   },
+  "syntax-tree": {
+    "term": "syntax tree",
+    "short": "Code broken into labeled parts nested inside one another, so another program can examine it piece by piece.",
+    "long": "A parser such as acorn reads [[code]] and builds a syntax tree: `var x = esc(name);` becomes a `VariableDeclaration` holding a declarator, whose name is the `Identifier` `x` and whose starting value is a `CallExpression`. `tools/prune-sections.js` works on this tree rather than on the raw text, so it can tell a [[variable]] from a [[property]] with the same name.",
+    "see": [
+      "javascript",
+      "variable"
+    ]
+  },
   "table": {
     "term": "table",
     "short": "One list of stored information, kept in rows and columns like a spreadsheet, such as one row for each user.",
     "long": "Each row of a table is one item, and each column is one fact about it. [[wordpress|WordPress]]'s [[database]] has a table for [[post|posts]], one for [[post-meta|post meta]], one for users and more. This plugin adds tables of its own, made with `CREATE TABLE` in `careers-industry-core/inc/reviews/schema.php`.",
     "see": [
       "database"
+    ]
+  },
+  "tag": {
+    "term": "tag",
+    "short": "A word between angle brackets, like <p> or </p>, that starts or ends one part of a web page.",
+    "long": "In [[html|HTML]], an [[element]] is written between an opening tag, like `<h2>`, and a closing tag with a `/`, like `</h2>`. A few elements, like `<br>` and `<input>`, have only an opening tag. [[attribute|Attributes]] go inside the opening tag. Text that holds tags is read by the [[browser]] as HTML, which is why text from people is [[escape|escaped]] before it goes into a page.",
+    "see": [
+      "html",
+      "element",
+      "attribute"
+    ]
+  },
+  "taxonomy": {
+    "term": "taxonomy",
+    "short": "A named list of labels that can be attached to items of content, so they can be grouped and filtered.",
+    "long": "WordPress uses taxonomies to sort [[post|posts]]: categories and tags are two it has built in, and a [[plugin]] can add its own. Each label in a taxonomy is called a term. This repository's `ci_major` taxonomy has one term for each major, Graphic Design (`gd`) and Industrial Design (`id`); a Pathway, Industry, Role Title or student portfolio is in a major when it has that term. On the edit screen it shows as the Major box, with a tick box for each.",
+    "see": [
+      "post",
+      "post-type"
     ]
   },
   "template": {
@@ -661,12 +1175,32 @@
       "mdx"
     ]
   },
+  "template-part": {
+    "term": "template part",
+    "short": "A piece shared by many pages of a website, like the bar across the top, kept in one place so a change to it shows on every page.",
+    "long": "A [[theme]]'s template parts are [[block]] markup in `.html` [[file|files]] under its `parts/` [[folder]]. A [[template]] places one with a Template Part block, like `<!-- wp:template-part {\"slug\":\"header\"} /-->`, so every template that asks for the part shows the same thing. This theme has two, `careers-industry/parts/header.html` and `footer.html`. Staff can edit a part in the Site Editor; [[wordpress|WordPress]] then keeps their copy in the [[database]] and uses it instead of the file until they reset it.",
+    "see": [
+      "template",
+      "theme",
+      "block"
+    ]
+  },
   "test": {
     "term": "test",
     "short": "A check that some code does what it should, by trying it and comparing the result with what you expect.",
     "long": "A test gives code a known input and checks the output. If the result is wrong, the test fails and says what it got instead. You can test by hand, by clicking through the site, or write an [[automated-test|automated test]] that a computer runs for you. This repository's tests are in `dev/checks.php` and `tests/e2e/`.",
     "see": [
       "automated-test"
+    ]
+  },
+  "stand-in": {
+    "term": "test stand-in",
+    "short": "A simple pretend version of something, put in the place of the real one so a piece of work can be tried without it.",
+    "long": "When you try one part of a program on its own, the other parts it relies on may not be there. A stand-in takes their place. It has the same name and accepts the same inputs, but it does far less: it gives a fixed answer, or keeps what it is given in memory so a [[test]] can look at it afterwards. `dev/wp_shim.php` is a set of stand-ins for [[wordpress|WordPress]], and `dev/checks.php` declares more of its own, each inside `if ( ! function_exists( … ) )`. A stand-in can behave differently from the real thing, so a check that passes against one proves the program's own logic, not what the real part would add.",
+    "see": [
+      "test",
+      "automated-test",
+      "function"
     ]
   },
   "theme": {
@@ -695,6 +1229,16 @@
       "number"
     ]
   },
+  "undefined": {
+    "term": "undefined",
+    "short": "The value a name has before anything has been put in it.",
+    "long": "In [[javascript|JavaScript]], a [[variable]] that has not been given a value holds `undefined`, and so does an [[argument]] the code running a [[function]] left out. Asking `undefined` for anything, as in `undefined.indexOf('?')`, stops the script with an error in the [[console]]. That is why `ciRestUrl` in `site.js` starts with `base = String(base || '')`: a missing base becomes the empty [[string]]. Compare [[null]], which code writes on purpose.",
+    "see": [
+      "javascript",
+      "null",
+      "variable"
+    ]
+  },
   "url": {
     "term": "URL",
     "short": "A web address, like https://example.com/events/, that says where to find a page or file.",
@@ -711,6 +1255,25 @@
     "see": [
       "string",
       "number"
+    ]
+  },
+  "variable-font": {
+    "term": "variable font",
+    "short": "One font file that holds a whole range of weights (from thin to bold), instead of one file per weight.",
+    "long": "An ordinary font file holds one weight and style, so a page with light, regular and bold text needs a file for each. A variable font holds a range, such as every weight from 100 to 900, in one file, and the [[browser]] draws whichever weight a rule asks for. Some also hold other ranges, like optical size, which draws large text with finer detail than small text. The theme's Fraunces and Inter Tight files in `careers-industry/assets/fonts/` are variable fonts.",
+    "see": [
+      "web-font",
+      "css"
+    ]
+  },
+  "web-font": {
+    "term": "web font",
+    "short": "A font file a web page sends to your browser, so text shows in that font even if your computer doesn't have it.",
+    "long": "A computer comes with only a few fonts. A web font is a font file that a page tells the [[browser]] to download, with a CSS `@font-face` rule, so the page can show its text in that font on any device. Until the file arrives, the browser can show the text in a fallback font and swap the web font in later. This theme sends its two fonts, Fraunces and Inter Tight, itself, from `careers-industry/assets/fonts/`, as compressed WOFF2 files.",
+    "see": [
+      "css",
+      "browser",
+      "variable-font"
     ]
   },
   "web-page": {
@@ -748,6 +1311,37 @@
       "theme",
       "plugin",
       "hook"
+    ]
+  },
+  "workflow": {
+    "term": "workflow",
+    "short": "A list of steps that GitHub carries out by itself on its own computers when something happens, such as a newly proposed change.",
+    "long": "A [[github-actions|GitHub Actions]] workflow is a [[yaml|YAML]] file in `.github/workflows/`. It says when to run (`on:`) and what to do, as [[workflow-job|jobs]] made of steps, each on a [[runner]]. This repository's workflows run the checks on every [[pull-request|pull request]], run the end-to-end tests, build this docs site and make releases.",
+    "see": [
+      "github-actions",
+      "workflow-job",
+      "runner",
+      "yaml"
+    ]
+  },
+  "workflow-job": {
+    "term": "workflow job",
+    "short": "One named part of a GitHub run: a list of steps that runs in order on a fresh computer of its own.",
+    "long": "A [[workflow]] is made of jobs. Each job gets its own [[runner]], so jobs share nothing unless they pass it on, for example as an [[artifact]]. Jobs run side by side unless one says `needs:` another, which makes it wait for that one and be skipped if it fails. A job's steps either run [[command|commands]] or run ready-made code with `uses:`. A `matrix` makes several copies of one job, such as one per PHP version.",
+    "see": [
+      "workflow",
+      "runner",
+      "artifact"
+    ]
+  },
+  "xml": {
+    "term": "XML",
+    "short": "A plain-text way to write information as labeled parts nested inside each other, with each label written between < and >.",
+    "long": "XML (Extensible Markup Language) writes data as elements: `<name>` opens one, `</name>` closes it, and `<name/>` opens and closes at once. An element can carry named values called attributes (`name=\"parallel\"`) and hold text or other elements. Text between `<!--` and `-->` is a comment. It looks like [[html]] but describes data rather than a page. In this repository, `.phpcs.xml.dist` is XML: the settings PHP_CodeSniffer reads.",
+    "see": [
+      "html",
+      "json",
+      "yaml"
     ]
   },
   "yaml": {
@@ -897,7 +1491,7 @@
   },
   "attribute": {
     "term": "attribute",
-    "short": "A named setting written inside a tag of a web page, like the address in a link, that adds to what that tag does.",
+    "short": "A named setting written inside the opening part of a piece of a web page, like the address in a link, that adds to what that piece does.",
     "long": "In [[html|HTML]], an attribute sits inside an [[element]]'s opening tag as a name and a value: `<a href=\"/events/\">` gives a link its address, and `<button form=\"cic-ev-restore-7\">` ties a button to a [[form]] printed elsewhere on the page. Some attributes have no value: `hidden` hides the element. Names starting `data-`, like `data-ev-signup`, are free for a site's own [[javascript|JavaScript]] to read.",
     "see": [
       "html",
@@ -1055,6 +1649,165 @@
     "see": [
       "cookie",
       "user-meta"
+    ]
+  },
+  "block-pattern": {
+    "term": "block pattern",
+    "short": "A ready-made group of pieces of content that staff can drop into a page in the editor, then change like anything else.",
+    "long": "A pattern is a saved arrangement of [[block|blocks]], like a heading, a paragraph and a button, that the [[block-editor|block editor]] offers in its inserter. Inserting one copies its blocks into the page, so later changes to the pattern don't reach pages that used it. A synced pattern is different: it is saved once and shown wherever it is placed, so changing it changes every page. `careers-industry/inc/section-patterns.php` registers one pattern per section of the site, grouped by page.",
+    "see": [
+      "block",
+      "block-editor"
+    ]
+  },
+  "excerpt": {
+    "term": "excerpt",
+    "short": "A short summary kept with each piece of content, which lists and previews can show instead of the whole text.",
+    "long": "[[wordpress|WordPress]] keeps an excerpt with every [[post]] and page, in the same row as its title and content. A theme may show it under a title, in a list of news, or in a page's head for search engines. On this site staff never type a page's excerpt: the [[block-editor|block editor]]'s Excerpt panel is hidden on pages, and `careers-industry/inc/sections.php` sets it each time a page is saved, to the page's Search snippet or else to the intro of its first section.",
+    "see": [
+      "post",
+      "meta-description"
+    ]
+  },
+  "html-entity": {
+    "term": "HTML entity",
+    "short": "A short code that stands for one character in a web page, written between & and ;, like &amp; for the & sign.",
+    "long": "[[html]] can't always hold a character as it is: `<` would start a tag, for example. So it can write a character as an entity instead: `&` followed by a name or a number and `;`. `&amp;` is `&`, `&lt;` is `<`, `&gt;` is `>` and `&nbsp;` is a space that never breaks a line. The [[browser]] shows the character, not the code. This repository decodes entities before it looks for tags when it cleans plain wording (`ci_text_plain` in `careers-industry/inc/site-text.php`), so a tag can't hide inside one.",
+    "see": [
+      "html",
+      "escape"
+    ]
+  },
+  "iframe": {
+    "term": "iframe",
+    "short": "A box on a web page that shows another whole web page inside it, like a small window.",
+    "long": "An iframe (short for inline frame) is the HTML tag `<iframe>`: it loads a second page from its own address and shows it inside the first. The two pages run separately, and can send each other short messages with `postMessage`. On this site, Appearance › Page snapshots and the block editor open a page in a hidden iframe so the page can take its own snapshot.",
+    "see": [
+      "html",
+      "browser"
+    ]
+  },
+  "local-storage": {
+    "term": "local storage",
+    "short": "A small store of notes a website keeps on your own device, which the site can read again the next time you visit.",
+    "long": "Local storage belongs to one site in one [[browser]]: each site sees only its own notes, and they stay until the site or the visitor removes them. Unlike a [[cookie]], it is never sent to the [[server]]; only the page's [[javascript|JavaScript]] reads it, with `localStorage.getItem`. This theme keeps the visitor's choice of light or dark mode there, under `ci-theme`, and `careers-industry/inc/setup.php` reads it before the page is drawn.",
+    "see": [
+      "cookie",
+      "browser"
+    ]
+  },
+  "meta-description": {
+    "term": "meta description",
+    "short": "A hidden summary of a page, one or two lines long, that search engines and link previews can show under its title.",
+    "long": "It is written in the page's [[html|HTML]] head as `<meta name=\"description\" content=\"…\">`, so visitors never see it on the page itself. Search engines show about 160 characters of it. In this theme, `ci_meta_description` in `careers-industry/inc/setup.php` works it out and the theme prints it (unless a search engine plugin is active): for a page, it is the page's Search snippet (the [[post-meta|post meta]] `_ci_snippet`), never its intro or [[excerpt]].",
+    "see": [
+      "html",
+      "excerpt"
+    ]
+  },
+  "minify": {
+    "term": "minify",
+    "short": "To make a program's text smaller by removing the spaces, line breaks and notes the computer doesn't need, so it downloads faster.",
+    "long": "A minified [[file]] does exactly what the original does, but it is hard for people to read, so developers keep working on the original and make the small copy for release. In this repository `tools/build-assets.sh` minifies the theme's [[css|CSS]] and [[javascript|JavaScript]] into `name.min.css` and `name.min.js` next to each original, and `ci_asset` in `careers-industry/inc/setup.php` uses the `.min` copy when it is there.",
+    "see": [
+      "css",
+      "javascript",
+      "build"
+    ]
+  },
+  "recursion": {
+    "term": "recursion",
+    "short": "When a piece of a program asks itself the same question about a smaller part of the problem, until a part is small enough to answer directly.",
+    "long": "A [[function]] that calls itself is recursive. It suits things that hold smaller things of the same kind, like a list of lists: the function handles one level and calls itself for each item inside. Every recursive function needs a point where it stops calling itself, or it would never end. `ci_text_clean` in `careers-industry/inc/site-text.php` cleans a list by calling itself for each item, and stops after 12 levels.",
+    "see": [
+      "function",
+      "loop"
+    ]
+  },
+  "revision": {
+    "term": "revision",
+    "short": "A saved earlier copy of a page, kept so you can see or bring back what it said before.",
+    "long": "Each time a page is saved, [[wordpress|WordPress]] can keep the version it replaced as a revision: a [[post]] of its own, of the type `revision`, that belongs to the page. Staff can compare revisions and restore one. A piece of [[post-meta|post meta]] is copied into each revision only when it is registered with `revisions_enabled`. In this repository the Portfolio page's guide layouts (`_ci_guide_layout`) are, and the layout editor's History reads them back from the page's revisions.",
+    "see": [
+      "post",
+      "post-meta"
+    ]
+  },
+  "svg": {
+    "term": "SVG",
+    "short": "A way of writing a picture as text, describing its shapes, lines and colors, so it stays sharp at any size.",
+    "long": "SVG (Scalable Vector Graphics) pictures are written in tags much like [[html|HTML]], such as `<circle>` and `<path>`, and the [[browser]] draws them. Because they are text, [[css|CSS]] can color them, and one drawing can be reused with `<use>`. The theme's logo, the icons in its header and the default Event pictures are SVG.",
+    "see": [
+      "html",
+      "css"
+    ]
+  },
+  "bit": {
+    "term": "bit",
+    "short": "The smallest piece of information a computer keeps, a single 0 or 1, with eight of them making a byte.",
+    "long": "Everything a computer stores is bits: a [[number]] is a row of them, and so is each letter of text, through an [[encoding]]. Eight bits make a byte, which holds a number from 0 to 255. [[javascript|JavaScript]] has signs that work on single bits, like `>>>` (move the bits right) and `&` (keep only the bits set in both). In a QR code each dark square is a 1 and each light one a 0.",
+    "see": [
+      "number",
+      "encoding"
+    ]
+  },
+  "exception": {
+    "term": "exception",
+    "short": "A signal a program raises when something goes so wrong that it can't carry on, which stops the work unless another part catches it.",
+    "long": "In [[javascript|JavaScript]] a program raises one with `throw new Error('…')`, and code can catch it with `try { … } catch (e) { … }` to carry on another way. Uncaught, it stops what was running and prints its message in the browser's [[console]]. `QRCode.createData` in `careers-industry/assets/js/qr.js` throws `code length overflow` when the text is too long for any QR code; `pgQr` in `guides.js` catches it, and the portfolio guide draws its placeholder instead.",
+    "see": [
+      "console"
+    ]
+  },
+  "getter": {
+    "term": "getter",
+    "short": "A small piece of code inside a bundle of named values that runs whenever one of those values is read, and hands back its value at that moment.",
+    "long": "A getter looks like an ordinary entry of an [[object]] from outside: code reads `G.rgP` as it would read any value. But reading it runs a small [[function]], written as `get rgP() { … }`, so the answer is worked out at that moment rather than copied once when the object was made. `guides.js` hands nearly every entry back to `site.js` through a getter. For `PF_CUR`, the one value there that changes after the object is made, reading `G.PF_CUR` gives the current value. `site.js` hands its data to each section file the same way, through `SEC_API`. A setter (`set name(v) { … }`) is the matching function that runs when the entry is written.",
+    "see": [
+      "object",
+      "property"
+    ]
+  },
+  "library": {
+    "term": "library",
+    "short": "Code that other people wrote and share for anyone to use, copied into a project so it doesn't have to write that part itself.",
+    "long": "A library does one job well, like drawing QR codes or reading dates, and many projects use the same one. Each comes with a license that says how it may be used. The theme's `careers-industry/assets/js/qr.js` is a copy of a small [[javascript|JavaScript]] library, QRCode for JavaScript, with the site's own [[function]] `window.CIQR` added at the end.",
+    "see": [
+      "module"
+    ]
+  },
+  "module": {
+    "term": "module",
+    "short": "One part of a program kept in its own box, which shares with the rest only what it chooses to hand out.",
+    "long": "Modules let a big program be split into pieces that can't trip over each other's names. In [[javascript|JavaScript]] run by Node.js, each [[file]] is a module: it shares values by putting them in `module.exports`, and another file asks for them with `require('./Name')`. `careers-industry/assets/js/qr.js` packs ten such modules into one file, with a small loader, `R`, playing the part of `require`.",
+    "see": [
+      "library"
+    ]
+  },
+  "react": {
+    "term": "React",
+    "short": "A widely used toolkit for building screens in the browser that draw themselves again when what they show changes.",
+    "long": "React is a [[library]] for building screens out of small pieces called components. A component is a [[function]] that hands back what to show. React calls it again whenever its data (its props or its [[state]]) changes, and updates only what differs on the page. WordPress's [[block-editor|block editor]] is built with React, and the theme's editor code (`editor.js`, `guide-editor.js`, `block-options.js`) uses it through `wp.element`: `createElement` (shortened to `el`), and hooks such as `useState`, `useEffect`, `useRef` and `useMemo`. Hooks must be called in the same order every time a component is drawn.",
+    "see": [
+      "state",
+      "block-editor"
+    ]
+  },
+  "state": {
+    "term": "state",
+    "short": "A value a piece of a screen remembers while it is open; changing it makes that piece draw itself again.",
+    "long": "In [[react|React]], state is a value a component remembers from one drawing to the next, made with `useState`. It hands back the value and a [[function]] to change it, and calling that function makes React draw the component again with the new value. The theme's editor uses state for things like which tab is open, which step is on show or whether a box has the [[focus]]. State lives only in the [[browser]] while the editor is open and is never saved: what is saved goes into block [[attribute|attributes]] or [[post-meta|post meta]].",
+    "see": [
+      "react"
+    ]
+  },
+  "constructor-function": {
+    "term": "constructor",
+    "short": "A recipe in a program that makes a new bundle of named values of one kind each time it is asked.",
+    "long": "In [[javascript|JavaScript]] a constructor is a [[function]] called with `new`, like `new QRCode(-1, EC.M)`. Inside it, `this` is the new [[object]], and the constructor fills in its [[property|properties]]. Every object made by one constructor shares the functions kept on its `prototype`, so `QRCode.prototype.make` is how each code builds itself. `careers-industry/assets/js/qr.js` has five constructors: `QR8bitByte`, `QRBitBuffer`, `QRPolynomial`, `QRRSBlock` and `QRCode`.",
+    "see": [
+      "object",
+      "function"
     ]
   }
 }

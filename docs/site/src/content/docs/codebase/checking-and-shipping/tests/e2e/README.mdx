@@ -1,0 +1,53 @@
+---
+title: README.md
+description: The end-to-end suite's own guide, for developers. What each spec checks, how CI runs the suite in shards, the test site and its accounts, and how to run the tests on your computer.
+source: tests/e2e/README.md
+---
+
+import Term from '../../../../../../components/Term.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> is the guide to the <Term k="end-to-end-test">end-to-end tests</Term> for the people who change them. It is written in <Term k="markdown">Markdown</Term>, so GitHub shows it as a page when you open the `tests/e2e/` <Term k="folder">folder</Term>. Nothing runs it. It has no <Term k="function">functions</Term>, so this page goes through its sections and says where each fact comes from in the code.
+
+The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) on this site covers the same ground for a beginner. The README is denser and assumes you know the tools.
+
+## Before reading this
+
+Read the [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) first.
+
+## Its sections
+
+### The opening paragraphs
+
+They say when the suite runs and how:
+
+- The End-to-end <Term k="workflow">workflow</Term>, [`e2e.yml`](/codebase/checking-and-shipping/github/workflows/e2e/), runs it for each new <Term k="commit">commit</Term> of a <Term k="pull-request">pull request</Term>, except one that changes only Markdown files or the `docs/` folder, and from **Run workflow**. The Release workflow publishes only code that passed.
+- The suite is four shards, a job each, each on its own test site: [`e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/), [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) and [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) do this.
+- Every spec should pass on a fresh site on its own, with two exceptions it names: spec 35 must run after spec 22 on the same site, and in spec 04 the second test reads the <Term k="email">email</Term> the first one left.
+- The suite runs on the newest WordPress and <Term k="php">PHP</Term> 8.3 only. The oldest WordPress the <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term> claim to support, and PHP 8.0, are never tested in a real WordPress.
+
+### What's covered
+
+A table with one row per spec in [`tests/e2e/specs/`](/codebase/checking-and-shipping/tests/e2e/specs/), saying what it checks. It is the quickest way to find which spec tests a feature. Each spec also has its own page on this site.
+
+The two paragraphs after the table describe [`global-teardown.js`](/codebase/checking-and-shipping/tests/e2e/global-teardown/), which fails the run on a PHP notice, and the saved sign-ins that [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) makes and [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) reuses.
+
+### The test site
+
+- What [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) runs: WordPress, MariaDB and WP-CLI, reachable from this computer only, with <Term k="dashboard">dashboard</Term> installs and edits turned off.
+- A table of five accounts with their passwords, from [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/). `setup.sh` makes eight more (`student2`, `student3`, `faculty2`, `employer2` to `employer5` and `alum2`), which the table leaves out; the [`setup.sh` page](/codebase/checking-and-shipping/tests/e2e/setup/#the-accounts-it-makes) lists them all.
+- What the test site's <Term k="must-use-plugin">must-use plugin</Term>, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), does: when it switches itself on, how it answers outside <Term k="request">requests</Term> from `fixtures/`, how it catches email, and its test-only routes.
+- What the suite can't test: the university's NetID sign-in, real email delivery, Cloudflare Turnstile (the check that a visitor is a person), and the web host's own protections.
+
+### Visual parity
+
+The screenshot check in `tests/e2e/parity/`: take a baseline before a change, compare after. [`parity.config.js`](/codebase/checking-and-shipping/tests/e2e/parity/parityconfig/) and [`parity.spec.js`](/codebase/checking-and-shipping/tests/e2e/parity/parityspec/) explain it.
+
+### Running them on your computer
+
+The four <Term k="command">commands</Term>: `npm ci`, `npm run build`, `npm run e2e:start`, `npm run e2e`. Then a paragraph on the test site's address (`http://localhost:8888`), why [`apache-e2e.conf`](/codebase/checking-and-shipping/tests/e2e/apache-e2e/) turns off kept-alive connections, how to test another WordPress version with `WP_IMAGE` and `CLI_IMAGE`, how to run shards side by side with `sites.sh`, and where a failed test's report, screenshots and trace are.
+
+## If you changed this
+
+Nothing in the suite reads it, so a change can't break a test. It can mislead, though: when you change a spec, the test site or the way <Term k="ci">CI</Term> runs the suite, update the matching part here. The End-to-end workflow skips pull requests that change only Markdown files, so a change to this file alone runs no end-to-end tests.

@@ -1,0 +1,112 @@
+---
+title: contact.js
+description: The Contact page's sections, drawn in the browser. The inquiry form, or what each kind of visitor gets instead, and the meeting booker for partners and alumni.
+source: careers-industry/assets/js/sections/contact.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+The Contact page, "Start an inquiry", is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>. This <Term k="file">file</Term> holds its three sections: the page heading, the inquiry <Term k="form">form</Term>, and a meeting booker.
+
+Who sees what depends on who is looking. Anyone signed out, and signed-in partners and alumni, get the form. Students are sent to career advising instead, and faculty to their account. Signed-in [Members](/domain-words/#member) of a [Partner Organization](/domain-words/#partner-organization) and alumni can also book a meeting with Industry Relations. The three <Term k="function">functions</Term> here decide which version to draw.
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks them from the list `CI_SECTION_FILES`, where `contact` is this file and the Contact page. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before `site.js`.
+- The file adds one function to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
+- Who may do what is decided in `site.js` by [`canInquire`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-canInquire) and [`canMeeting`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-canMeeting). The server checks again: the plugin's [`contact.php`](/codebase/careers-industry-core/inc/contact/) takes the inquiry, and its advising code takes the meeting.
+- This file only draws. `site.js` does the rest: its `submit` <Term k="event-listener">listener</Term> checks and sends the form, its click listener answers the interest buttons and Copy, and `renderAdv` fills the meeting booker's times, topics and formats ([its entry](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-renderAdv)).
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it explains how a section file registers its sections. The tour [Advising](/learn/05-features/05-advising/) follows a booking from the page to the email.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps seven helpers from `A` under short names (`SECTION`, `SN`, `T`, `esc`, `pageHead`, `split` and `tsBox`), then registers three sections:
+
+- **`contact.head`, Page heading.** Number `09`, "Everyone", the title "Start an inquiry", and "Tell us what you’re looking for. Industry Relations follows up within three business days."
+- **`contact.form`, Inquiry form.** Whatever [`inquiry`](#fn-inquiry) draws. Its `core` version, used when the section is placed as a feature on a page built from blocks, keeps only the live part: the email box with its Copy button and the form, cut out of `inquiry`'s <Term k="html">HTML</Term> with two <Term k="regular-expression">regular expressions</Term>. The heading and intro are ordinary blocks around it. When the visitor can't send an inquiry, or has sent one, the `core` version draws the whole thing instead, so the note or the thank-you still shows.
+- **`contact.meeting`, Meeting booking.** It asks [`meetBody`](#fn-meetBody) what to show. Nothing: the section is left out. `'done'`: [`meetDone`](#fn-meetDone)'s "Request sent." Otherwise, what `meetBody` drew (the booker, or the sign-in box) under the heading "Book a meeting", with the intro "Rather talk it through?" beside it. The `core` version draws it alone.
+
+`SN()` numbers each section's eyebrow on numbered pages, like `9.1` and `9.2`, in the order they are drawn.
+
+## If you changed this
+
+The Contact page would show your change, for any wording staff haven't changed. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date. Some wording here is written without `T`, so staff can't change it: the form's field labels, "Industry Relations will follow up" in the thank-you, and "See it in your account". The end-to-end tests `03-forms` and `23-meetings` send an inquiry, book meetings and check what each kind of visitor sees.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/contact.js" name="inquiry" hash="1b0662d638">
+<Summary>Draws the inquiry area: a note for faculty or students, who can't send inquiries, the thank-you after sending, or the form itself.</Summary>
+
+**When it runs.** Each time the `contact.form` section is drawn, in full or as a feature. `site.js` draws it when the page opens, and again after an inquiry is sent and after Send another.
+
+**What goes in / what comes out.** Nothing goes in. It reads the signed-in person (`A.ME`) and the page's state (`A.S`). It hands back HTML as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry/assets/js/sections/contact.js" name="inquiry">
+  <Step lines="1">The name. It needs nothing.</Step>
+  <Step lines="2-3">[`canInquire`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-canInquire) says no for a signed-in student or faculty member.</Step>
+  <Step lines="4">Faculty get a box saying inquiries are for partners and alumni, and a Your account button. `A.ACCT.account` is the account page's address, or `#` when there is none.</Step>
+  <Step lines="5-6">Anyone else here is a student: the same kind of box, with a Book career advising button.</Step>
+  <Step lines="7">After sending, `site.js` keeps what was sent in `A.S.sent`. Then this draws the thank-you: "Thanks, Pat.", the interest, when Industry Relations will follow up (`A.FOLLOWUP`, like "within three business days") and the email it will write to. A signed-in person also gets a link to their account. Send another has `data-action="new-inquiry"`, which `site.js` answers by clearing `S.sent` and drawing the page again. Every piece the visitor typed goes through `esc`, which <Term k="escape">escapes</Term> it.</Step>
+  <Step lines="8">One button for each interest in `A.INTERESTS` ("Recruiting", "Career fair" and so on). `aria-pressed` tells a <Term k="screen-reader">screen reader</Term> which is chosen, from `A.S.interest`.</Step>
+  <Step lines="9">The form, in one long line. On the left: the number, "Write to us", and, when the site has a public email, the address with a Copy button. On the right, the form `#inq`: the interest buttons, Name, Organization, Email (filled in for someone signed in), and Message with a hint for the chosen interest from `A.HINTS`. Then a hidden "Leave this empty" box that people never see but spam robots fill in, so the server can turn them away, the spam check box from [`tsBox`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-tsBox) when the site uses one, and Send inquiry. `novalidate` stops the browser's own checks, because `site.js` checks the form itself.</Step>
+  <Step lines="10">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** What each visitor sees on the Contact page would change. Keep the ids (`inq`, `in-name`, `in-email`, `in-org`, `in-msg`, `in-web`, `email-text`, `hint`): `site.js` finds everything by them, to send the form, to change the hint when an interest is chosen (`hint`) and to copy the address (`email-text`). Hiding the form here does not stop anyone sending an inquiry: the server decides that again.
+
+**Related.** Uses [`canInquire`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-canInquire), [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc), [`SN`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-SN) and [`tsBox`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-tsBox). The interest list comes from [`cic_interest_map`](/codebase/careers-industry-core/inc/contact/#fn-cic_interest_map).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/contact.js" name="meetBody" hash="b13ea3d4ea">
+<Summary>Decides what the meeting section shows: the booker for a signed-in partner or alum, "done" once they have asked for a time, a sign-in box for anyone signed out, or nothing.</Summary>
+
+**When it runs.** Each time the `contact.meeting` section is drawn, in full or as a feature.
+
+**What goes in / what comes out.** Nothing goes in. It hands back one of three things: the word `'done'`, the booker's or the sign-in box's HTML, or `''`, an empty string, which leaves the section out.
+
+<Walkthrough file="careers-industry/assets/js/sections/contact.js" name="meetBody">
+  <Step lines="1">The name. It needs nothing.</Step>
+  <Step lines="2">[`canMeeting`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-canMeeting) says yes for a signed-in employer partner, community partner or alum.</Step>
+  <Step lines="3">If they have sent a meeting request since the page loaded, `A.ADV_DONE` holds it, and this answers `'done'`.</Step>
+  <Step lines="4-5">The booker starts with "Pick a time" and the empty `#bk-times`. Its `data-type="meeting"` tells `site.js` to book a meeting, not career advising, and `aria-live` makes a screen reader read the times as they arrive.</Step>
+  <Step lines="6-9">The form `#bk-form`: Name, Email and Organization, filled in from the signed-in person.</Step>
+  <Step lines="10-12">Empty places for the topics and the formats, which `site.js` fills, and a box for notes.</Step>
+  <Step lines="13">The hidden box for spam robots, as on the inquiry form.</Step>
+  <Step lines="14-16">"Request this time", which starts `disabled` until a time is picked, "Pick a time to continue" beside it, and a note that the time is held until it's confirmed.</Step>
+  <Step lines="17">The end of the booker.</Step>
+  <Step lines="18">Signed out, when sign-in is open to the public (`A.ACCT.visible`): a box saying partners and alumni can sign in to book, with a Sign in to book button. [`signinHref`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-signinHref) gives the sign-in address, which brings the visitor back here afterwards.</Step>
+  <Step lines="19-20">Anyone else gets nothing: students, faculty, staff, and everyone signed out while sign-in isn't open to the public yet.</Step>
+</Walkthrough>
+
+**If you changed this.** Who can book a meeting from the Contact page would change on the page, but not on the server, which checks again. Keep the ids (`bk-times`, `bk-form`, `bk-name`, `bk-email`, `bk-org`, `bk-topics`, `bk-formats`, `bk-notes`, `bk-web`, `confirm`, `slot-sum`): the booking code in `site.js` finds everything by them. The end-to-end test `23-meetings` books a meeting as an employer partner and as an alum.
+
+**Related.** Uses [`canMeeting`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-canMeeting), [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`signinHref`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-signinHref). The booker is brought to life by [`renderAdv`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-renderAdv). When it answers `'done'`, the section draws [`meetDone`](#fn-meetDone).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/contact.js" name="meetDone" hash="8b79875fa0">
+<Summary>Draws "Request sent." after a partner or alum asks for a meeting: the time held for them, that it isn't confirmed yet, and a link to their account.</Summary>
+
+**When it runs.** When [`meetBody`](#fn-meetBody) answers `'done'`, as the `contact.meeting` section is drawn, in full or as a feature.
+
+**What goes in / what comes out.** Nothing goes in; it reads `A.ADV_DONE`. It hands back HTML as a string.
+
+<Walkthrough file="careers-industry/assets/js/sections/contact.js" name="meetDone">
+  <Step lines="1">The name. It needs nothing.</Step>
+  <Step lines="2">The heading "Request sent.", then the time asked for and the person's first name, both escaped, as "… is held for you, Pat." Then "It isn’t confirmed yet." and what happens next: a calendar invite by email.</Step>
+  <Step lines="3">A See it in your account button, to the account page's `#advising` part.</Step>
+  <Step lines="4">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The message a partner or alum sees after asking for a meeting would change. It carries `id="meeting"`, the same as the booker, so a link to `#meeting` still lands on it.
+
+**Related.** Uses [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T) and [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc). `A.ADV_DONE` is set by the booking code in `site.js` when the server accepts the request.
+</Function>

@@ -1,0 +1,104 @@
+---
+title: 23-meetings.spec.js
+description: The end-to-end tests of who books and sends what. Students book career advising, partners and alumni send inquiries and book meetings, faculty do neither, and the server refuses each of them what the page doesn't offer.
+source: tests/e2e/specs/23-meetings.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+The site offers three ways to reach Industry Relations, and each is for different people. Students book career advising. Employer partners, community partners and alumni send an inquiry, or book a meeting, on the Start an Inquiry page. Faculty do neither. This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of that split. For each kind of person, it checks what the page shows and that the <Term k="server">server</Term> refuses what the page doesn't offer, so nobody can get round the page by sending the <Term k="request">request</Term> by hand.
+
+## Where it fits
+
+- It borrows `login`, `clearMail`, `waitForMail`, `linkIn`, `watchErrors` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- The rule for who may book what is [`cic_adv_can_book`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_can_book), and the rule for who may send an inquiry is [`cic_inquiry_allowed`](/codebase/careers-industry-core/inc/contact/#fn-cic_inquiry_allowed). The <Term k="route">routes</Term> that apply them, `GET /wp-json/ci/v1/advising` and `POST /wp-json/ci/v1/advising/request`, are added by `advising.php` ([the two booking addresses](/codebase/careers-industry-core/inc/advising/routes-and-links/#the-two-booking-addresses)). `POST /wp-json/ci/v1/inquiry` is added by [`contact.php`](/codebase/careers-industry-core/inc/contact/).
+- What the pages draw comes from the theme. The Start an Inquiry page's [`inquiry`](/codebase/careers-industry/assets/js/sections/contact/#fn-inquiry), [`meetBody`](/codebase/careers-industry/assets/js/sections/contact/#fn-meetBody) and [`meetDone`](/codebase/careers-industry/assets/js/sections/contact/#fn-meetDone) draw the inquiry <Term k="form">form</Term> and the meeting booker. The Career Advising page's sections are in [`advising.js`](/codebase/careers-industry/assets/js/sections/advising/). They ask [`canInquire`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-canInquire), [`canMeeting`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-canMeeting) and [`canAdvising`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-canAdvising).
+- The account's list of tabs is [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs), and its inquiries are [`cic_me_inquiries`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_inquiries). The account page's Advising tab is drawn by [`advisingTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-advisingTab).
+
+## Before reading this
+
+The tour [Career advising](/learn/05-features/05-advising/) follows booking through the code. The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite runs, and the [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`.
+
+A meeting is a career advising request with `type: 'meeting'`. Both are sent to the same route, `advising/request`, and both are booked from the same open times. That is why a meeting refusal and an advising refusal in these tests look so alike.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the helpers, then sets up three small <Term k="function">functions</Term>: [`nonceFor`](#fn-nonceFor), [`post`](#fn-post) and [`openSlots`](#fn-openSlots). Everything else is tests. A `for` <Term k="loop">loop</Term> makes the third test twice, once for `employer2` and once for `alum2`.
+
+Every browser test starts [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) and ends by expecting no errors, so a script error on any page fails the test.
+
+## The tests
+
+1. **A student gets no inquiry form and can't book a meeting.** Signed in as `student`, the Start an Inquiry page says "Inquiries are for partners and alumni". It has no inquiry form (`#inq`), no meeting times (`#bk-times`) and no "Book a meeting" heading. Sending an inquiry by hand answers 403, and so does asking for a meeting. The account's data (`GET /wp-json/ci/v1/me`) lists no inquiries and has the tab `['advising', 'Advising']`, the student's career advising tab.
+2. **Faculty get neither the inquiry form, meetings nor career advising.** Signed in as `faculty2`, the Career Advising page says "Career advising is for students" and has no booking form, and a career advising request answers 403. The Start an Inquiry page says "Inquiries are for partners and alumni", with no form and no meeting times, and an inquiry and a meeting request both answer 403. The account has no inquiries and no `advising` tab at all.
+3. **An employer partner, then an alum, books a meeting on the inquiry page, not career advising.** Run once as `employer2` and once as `alum2`.
+   - The Career Advising page has no booking form, and a link "Book a meeting" in its place. A career advising request answers 403.
+   - The Start an Inquiry page shows the inquiry form and the meeting times. The meeting booker is in a section of its own, `[data-sec="contact.meeting"]`, with the heading "Book a meeting", and not inside the inquiry form's section. For `employer2`, the Organization box is already filled in with "Acme Labs".
+   - The test picks a time (the second for the partner, the fourth for the alum), picks the topic "Sponsored studio project" and sends the form. The section changes to say the request was sent, and the inquiry form stays.
+   - Industry Relations gets an <Term k="email">email</Term> whose subject starts "Meeting request: ", and the person gets "We got your meeting request". The test opens the Confirm link from the first email ([`linkIn`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-linkIn)), presses Confirm, and sees the heading "Confirmed" ([the email links](/codebase/careers-industry-core/inc/advising/routes-and-links/#the-email-links)). Then the person gets an email whose subject starts "Confirmed: meeting".
+   - The account's Advising tab shows "Your meetings" and "Your inquiries", and never "Career advising".
+4. **Signed out, meetings need an account; inquiries and advising stay open.** With no one signed in, a meeting request answers 401, which asks the caller to sign in. An inquiry is accepted with 201. The test's name says career advising stays open too, but nothing in it sends a career advising request.
+
+## Functions
+
+<Function file="tests/e2e/specs/23-meetings.spec.js" name="nonceFor" hash="a3d2b238b4">
+<Summary>Opens the home page as the signed-in person, then asks WordPress for their <Term k="nonce">nonce</Term>, the security code that makes a request count as theirs. It is the same kind of nonce the site's own scripts send.</Summary>
+
+**When it runs.** In the first three tests, after signing in, before each request sent by hand.
+
+**What goes in / what comes out.** A Playwright `page` that is signed in. It hands back the nonce, a <Term k="string">string</Term>.
+
+<Walkthrough file="tests/e2e/specs/23-meetings.spec.js" name="nonceFor">
+  <Step lines="1">The name and its one <Term k="argument">argument</Term>, `page`.</Step>
+  <Step lines="2">Opens the home page, `/`, so a page of the site is loaded.</Step>
+  <Step lines="3">Asks [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) for a nonce, and hands it back. `restNonce` doesn't read it from the page: it asks WordPress's own `rest-nonce` address, from the tab, with the tab's sign-in <Term k="cookie">cookies</Term>, so the nonce belongs to the signed-in person.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the nonce, WordPress treats a request as signed out even when the browser holds a sign-in cookie. Then a student's inquiry would be accepted, as anyone's is when signed out, and a meeting request would answer 401 instead of 403, so the tests would fail for the wrong reason.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). Its result goes to [`post`](#fn-post).
+</Function>
+
+<Function file="tests/e2e/specs/23-meetings.spec.js" name="post" hash="e722ceb835">
+<Summary>Sends one POST request to the plugin's <Term k="rest-api">REST API</Term> as the signed-in person, with their nonce.</Summary>
+
+**When it runs.** In the first three tests, for every inquiry or booking sent by hand.
+
+**What goes in / what comes out.** `page`, signed in, `nonce` from [`nonceFor`](#fn-nonceFor), `path`, like `inquiry` or `advising/request`, and `data`, the fields to send. It hands back a <Term k="promise">promise</Term> of Playwright's <Term k="response">response</Term>. The tests read only its <Term k="status-code">status code</Term>.
+
+<Walkthrough file="tests/e2e/specs/23-meetings.spec.js" name="post">
+  <Step lines="1">Sends `POST /wp-json/ci/v1/<path>` from the page's own request tool, which carries the browser's cookies, with the nonce in the `X-WP-Nonce` <Term k="header">header</Term> and `data` as the body.</Step>
+</Walkthrough>
+
+**If you changed this.** `page.request` shares the page's sign-in. The test's own `request` is signed out, and the routes treat a signed-out caller differently: they accept an inquiry and answer a meeting request with 401.
+
+**Related.** The routes it reaches: `advising/request` in `advising.php` ([the two booking addresses](/codebase/careers-industry-core/inc/advising/routes-and-links/#the-two-booking-addresses)) and `inquiry` in [`contact.php`](/codebase/careers-industry-core/inc/contact/).
+</Function>
+
+<Function file="tests/e2e/specs/23-meetings.spec.js" name="openSlots" hash="5411b61914">
+<Summary>Asks the site for its open career advising or meeting times, and hands back the answer, every open time in one list, and one time to ask for.</Summary>
+
+**When it runs.** In every test, before a booking request is sent by hand.
+
+**What goes in / what comes out.** A Playwright `request` (a page's `page.request`, or the test's own) and an optional `type`, `'meeting'`. It hands back `{ d, slots, ts }`: `d` is the route's whole answer, `slots` every open time, and `ts` the first open time, as a <Term k="timestamp">timestamp</Term>.
+
+<Walkthrough file="tests/e2e/specs/23-meetings.spec.js" name="openSlots">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Sends `GET /wp-json/ci/v1/advising`, with `?type=meeting` when a type is given, and reads the answer as <Term k="json">JSON</Term>.</Step>
+  <Step lines="3">The answer lists days, and each day lists its open times. `flatMap` joins them into one list.</Step>
+  <Step lines="4-5">A <Term k="comment">comment</Term>: the refusals these tests expect come before the route checks the time, so any time will do when none is open.</Step>
+  <Step lines="6">Hands back the answer, the list, and the first open time. With no open time, it uses the start of the current hour a week from now instead.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The comment is true of the route: it refuses a person who may not book before it checks the rate limit, the robot check, the fields or the time. So a refusal test passes whether or not a time is open. The booking in the third test doesn't use `ts`: it clicks a time on the page.
+
+**Related.** The route answers with [`cic_adv_public`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_public). `d.topics` comes from [`cic_adv_topics`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_topics).
+</Function>

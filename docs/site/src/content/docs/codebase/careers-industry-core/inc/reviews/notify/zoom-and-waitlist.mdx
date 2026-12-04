@@ -51,7 +51,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews` checks the wait
 <Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_zoom_set" hash="4f615101af">
 <Summary>Saves a Review Event's Event Zoom Link. When it is a new link, everyone with a Zoom review still to come is emailed it, with an updated invite. Clearing the link tells nobody.</Summary>
 
-**When it runs.** Each time a save of a Review Event's settings goes through: [`cic_rev_do_settings`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_settings) in `admin.php` calls it near the end, after it has saved the other settings and moved any Reviewers, whether or not the link changed. The end-to-end tests' helper plugin, `tests/e2e/mu-plugins/ci-e2e.php`, calls it too, to set a link in a test.
+**When it runs.** Each time a save of a Review Event's settings goes through: [`cic_rev_do_settings`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_settings) in `admin.php` calls it near the end, after it has saved the other settings and moved any Reviewers, whether or not the link changed. The end-to-end tests' helper plugin, [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), calls it too, to set a link in a test.
 
 **What goes in / what comes out.** The Review Event's ID and the link as staff typed it. It hands back nothing.
 

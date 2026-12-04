@@ -1,0 +1,147 @@
+{
+ "ci_render_view": {
+  "triggers": [
+   {
+    "kind": "block",
+    "name": "ci/view",
+    "note": "the render callback, registered at `init` by this file's anonymous function: the account, Sign In and Create an Account pages still hold this block"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/setup.php#ci_plain",
+   "careers-industry/inc/snapshot.php#ci_snapshot_html"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the current page's title and excerpt"
+   },
+   {
+    "kind": "post",
+    "name": "ci_snap",
+    "note": "the page's snapshot, through `ci_snapshot_html`, on a single page"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['ci_view_rendered']",
+    "note": "the view drawn, read by `ci_render_page_area`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "<main id=\"view\" class=\"ci-view\" data-view=\"…\" tabindex=\"-1\">",
+    "note": "returned, not printed: holding the page's snapshot (with `data-snapshot=\"1\"`) or a `<noscript>` heading, intro and \"This page needs JavaScript turned on.\""
+   }
+  ],
+  "assumes": [
+   "`site.js` draws the view named in `data-view` into the `<main>`, replacing whatever the server put there.",
+   "A view name is cleaned with `sanitize_key`, and an empty one becomes `home`."
+  ]
+ },
+ "ci_has_h1_block": {
+  "calls": [
+   "ci_has_h1_block"
+  ],
+  "assumes": [
+   "PURE. Takes parsed blocks (`parse_blocks`). A Heading block with no `level` setting counts as level 2, WordPress's default.",
+   "It looks inside every block's inner blocks, at any depth, but not inside patterns or template parts the blocks only refer to."
+  ]
+ },
+ "ci_phead": {
+  "reads": [
+   {
+    "kind": "option",
+    "name": "home",
+    "note": "the home page's address, through `home_url`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "<section class=\"wrap phead\">",
+    "note": "returned, not printed: a Home / title trail, the eyebrow if any, the `<h1>` and the intro if any, all escaped"
+   }
+  ]
+ },
+ "ci_render_page_area": {
+  "triggers": [
+   {
+    "kind": "block",
+    "name": "ci/page",
+    "note": "the render callback, registered at `init` by this file's anonymous function; the block is the main area of every template"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/12-blocks.spec.js",
+    "note": "\"a page with its own H1 heading gets no page heading from the theme; one without gets the title, never the excerpt\""
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads this file as text: an Event goes to `ci_render_event` before any snapshot or section branch"
+   }
+  ],
+  "calls": [
+   "ci_phead",
+   "careers-industry/inc/site-text.php#ci_t",
+   "careers-industry/inc/pages.php#ci_page_url",
+   "careers-industry-core/inc/pathway-pages.php#cic_pp_requested",
+   "careers-industry/inc/pathway-page.php#ci_render_pathway_page",
+   "careers-industry/inc/event-page.php#ci_render_event",
+   "careers-industry/inc/sections.php#ci_is_section_page",
+   "careers-industry/inc/pages.php#ci_current_view",
+   "ci_render_view",
+   "ci_has_h1_block",
+   "careers-industry/inc/setup.php#ci_plain",
+   "careers-industry/inc/menus.php#ci_view_for_page"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the main query",
+    "note": "whether this is a 404, a single post or page, the front page, the blog or an archive, and the queried post"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the queried page's content (for its blocks), title, parent's title and excerpt; also a news `post` or a `ci_event`"
+   },
+   {
+    "kind": "post",
+    "name": "post",
+    "note": "on the blog and archives, each post in the main query"
+   },
+   {
+    "kind": "option",
+    "name": "ci_site_text",
+    "note": "through `ci_t`: the not-found page's wording"
+   },
+   {
+    "kind": "global",
+    "name": "$GLOBALS['ci_view_rendered']",
+    "note": "set by `ci_render_view` when the page's `ci/view` block drew"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['ci_native_render']",
+    "note": "true while the page's content is drawn, then false: section blocks then print a place for `site.js`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "<main id=\"view\" …>",
+    "note": "returned, not printed: `ci-generic` for the not-found page and archives, `ci-native` for a page or post built from blocks, or what `ci_render_view`, `ci_render_event` or `ci_render_pathway_page` hand back"
+   }
+  ],
+  "assumes": [
+   "Content and titles reach the page through WordPress's own filters (`the_content`, `do_blocks`) or are escaped here; `get_the_posts_pagination()` is WordPress's own HTML."
+  ]
+ }
+}

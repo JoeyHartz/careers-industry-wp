@@ -20,15 +20,15 @@ The file's top comment calls this "stage 1" of accounts: people at the universit
 
 ## Where it fits
 
-- The plugin's main file, `careers-industry-core.php`, loads this file first of the files in `inc/accounts/`, so the others can use its <Term k="function">functions</Term> as soon as they run.
+- The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads this file first of the files in `inc/accounts/`, so the others can use its <Term k="function">functions</Term> as soon as they run.
 - Almost every other accounts file asks [`cic_user_kind`](#fn-cic_user_kind), [`cic_user_status`](#fn-cic_user_status), [`cic_acct_opts`](#fn-cic_acct_opts) or [`cic_acct_tables`](#fn-cic_acct_tables), and writes to the log with [`cic_log`](#fn-cic_log). So do the files for [Events](/domain-words/#event), Portfolio reviews and the [Expo](/domain-words/#expo).
 - The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) call [`cic_acct_decide`](#fn-cic_acct_decide) and [`cic_acct_suspend`](#fn-cic_acct_suspend), show the log with [`cic_log_label`](#fn-cic_log_label), and can run the mail queue at once.
-- `inc/emails.php` puts emails in the queue with [`cic_mailq_add`](#fn-cic_mailq_add). This file sends them, and its own emails, through `emails.php` and `inc/helpers.php`.
+- [`inc/emails.php`](/codebase/careers-industry-core/inc/emails/) puts emails in the queue with [`cic_mailq_add`](#fn-cic_mailq_add). This file sends them, and its own emails, through `emails.php` and [`inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/).
 - To approve a partner, it asks [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) for their [Partner Organization](/domain-words/#partner-organization). To tell whoever invited them, it asks [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/).
 
 ## Before reading this
 
-[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth, and Part 4 will cover WordPress's accounts and roles.
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, covers the <Term k="php">PHP</Term> in more depth, starting with [PHP files and functions](/learn/03-php-basics/01-php-files-and-functions/), and [REST routes, nonces and permissions](/learn/04-wordpress/03-rest-routes-nonces-and-permissions/), in Part 4, covers WordPress's roles and what each account may do.
 
 Two WordPress ideas come up on every line here. A role is a named set of <Term k="capability">capabilities</Term>, and each capability is permission to do one thing. And <Term k="user-meta">user meta</Term> is WordPress's store of small named facts about each account, like `cic_status`, the account's approval state.
 
@@ -43,7 +43,7 @@ Besides the functions, the file sets these up as it loads:
 - **`CIC_MAILQ_TRIES`** (5), how many times the mail queue tries an email before it gives up.
 - **Two <Term k="cron">cron</Term> tasks**, scheduled on WordPress's `init` hook when they aren't scheduled yet. `cic_acct_mailq` runs every 5 minutes and calls [`cic_mailq_run`](#fn-cic_mailq_run). `cic_acct_daily` is first set for 7:00 in the morning, Chicago time, and then repeats every 24 hours. 24 hours is not always a day on Chicago's clock, so after the clocks change in spring or fall it runs at 6:00 or 8:00 instead, depending on when it was first scheduled.
 - **The daily task** itself, an anonymous function on `cic_acct_daily`. It calls, in order: [`cic_signup_queue_reminders`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_queue_reminders) in `signups.php` (tomorrow's Event reminders), [`cic_seniors_daily`](/codebase/careers-industry-core/inc/accounts/seniors/#fn-cic_seniors_daily) in `seniors.php`, [`cic_rev_remind`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind) in the reviews folder, and [`cic_acct_retention`](#fn-cic_acct_retention). The first three are each asked for only if their file is loaded (`function_exists`).
-- **An anonymous function on WordPress's `delete_user` hook**, which WordPress runs right before it deletes an account. It calls [`cic_acct_delete_user_data`](#fn-cic_acct_delete_user_data), then logs `deleted`. Two other files add their own function to the same hook. `inc/privacy.php` adds one at priority 5, so it runs before this one: it runs the plugin's privacy erasers for the account (advising requests, inquiries, invitations, Portfolio reviews, the Expo, queued emails and submissions). [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/) adds one that removes the person's photo.
+- **An anonymous function on WordPress's `delete_user` hook**, which WordPress runs right before it deletes an account. It calls [`cic_acct_delete_user_data`](#fn-cic_acct_delete_user_data), then logs `deleted`. Two other files add their own function to the same hook. [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/) adds one at priority 5, so it runs before this one: it runs the plugin's privacy erasers for the account (advising requests, inquiries, invitations, Portfolio reviews, the Expo, queued emails and submissions). [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/) adds one that removes the person's photo.
 - **Three emails**, defined with `cic_email_def` in `inc/emails.php` so staff can change their wording under Settings › Email: "Account approved" (`acct_approved`), "Account request declined" (`acct_declined`) and "New account to approve (to you)" (`acct_new_request`).
 
 ## Functions
@@ -51,7 +51,7 @@ Besides the functions, the file sets these up as it loads:
 <Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_tables" hash="afb6b28ab9">
 <Summary>Gives the full names of the five accounts tables, keyed by a short name: the log, consents, Event sign-ups, the mail queue and invitations.</Summary>
 
-**When it runs.** Whenever code reads or writes one of these tables. That is several accounts files (sign-ups, invitations, the account page's routes, the staff screens, the dashboard and the reports), the Event code in `inc/events/`, `inc/privacy.php`, and the test-only routes in `tests/e2e/mu-plugins/ci-e2e.php`.
+**When it runs.** Whenever code reads or writes one of these tables. That is several accounts files (sign-ups, invitations, the account page's routes, the staff screens, the dashboard and the reports), the Event code in `inc/events/`, `inc/privacy.php`, and the test-only routes in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/).
 
 **What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of five table names.
 
@@ -84,7 +84,7 @@ Besides the functions, the file sets these up as it loads:
   <Step lines="91-92">It saves `CIC_ACCT_DB` as `cic_acct_db`, so this doesn't run again until the number goes up. The option is loaded on every page, because every page checks it.</Step>
 </Walkthrough>
 
-**If you changed this.** A new column needs `CIC_ACCT_DB` raised too, or sites that already have the table never get it. `dbDelta` is particular about how the SQL is written (two spaces after `PRIMARY KEY`, one column to a line), and quietly skips what it can't read. `dev/checks.php` checks that the mail queue has its `next_try` and `sys` columns and that `CIC_ACCT_DB` is 8.
+**If you changed this.** A new column needs `CIC_ACCT_DB` raised too, or sites that already have the table never get it. `dbDelta` is particular about how the SQL is written (two spaces after `PRIMARY KEY`, one column to a line), and quietly skips what it can't read. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the mail queue has its `next_try` and `sys` columns and that `CIC_ACCT_DB` is 8.
 
 **Related.** Uses [`cic_acct_tables`](#fn-cic_acct_tables). Called by `cic_activate` in `careers-industry-core.php` and this file's `plugins_loaded` function.
 </Function>
@@ -165,7 +165,7 @@ Besides the functions, the file sets these up as it loads:
 <Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_visible" hash="ed9321f74d">
 <Summary>Says whether this visitor should see sign-in and account features: yes when the setting `live` is on, and always for someone signed in.</Summary>
 
-**When it runs.** When the <Term k="theme">theme</Term> draws the header's sign-in or account button (`ci_account_button` in `careers-industry/inc/chrome.php`), and when [`cic_acct_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front) in `signin.php` gives the page its account facts.
+**When it runs.** When the <Term k="theme">theme</Term> draws the header's sign-in or account button (`ci_account_button` in [`careers-industry/inc/chrome.php`](/codebase/careers-industry/inc/chrome/)), and when [`cic_acct_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front) in `signin.php` gives the page its account facts.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
 

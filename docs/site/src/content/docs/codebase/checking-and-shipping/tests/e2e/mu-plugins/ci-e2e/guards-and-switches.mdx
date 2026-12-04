@@ -1,0 +1,102 @@
+---
+title: The guards, switches and forced failures
+description: The first part of ci-e2e.php. The checks that keep the file shut on any site but the test site, three small switches for the tests, and the database filters that keep the Expo's data fresh and make chosen writes fail on purpose.
+source: tests/e2e/mu-plugins/ci-e2e.php
+sidebar:
+  label: Guards, switches and forced failures
+  order: 1
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+
+## What this part is for
+
+This is the first part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. It runs from the top of the <Term k="file">file</Term> down to the first named <Term k="function">function</Term>, every time the file is loaded, which is on every <Term k="request">request</Term> to the test site. It does four things:
+
+- **The guards.** Three checks that stop the file at once on any site that isn't a local test site.
+- **The fixtures folder.** A <Term k="constant">constant</Term> naming the folder of made-up data.
+- **Three switches.** Small changes to how the site behaves, so the tests can work without fighting it.
+- **Four <Term k="query">query</Term> <Term k="filter">filters</Term>.** One keeps the [Expo](/domain-words/#expo)'s public data fresh after a test changes it directly. Three make a chosen write to the <Term k="database">database</Term> fail, so a test can check that the <Term k="plugin">plugin</Term> copes.
+
+None of this has a name, so none of it has an entry of its own. Each piece is explained below in the order it appears.
+
+## Where it fits
+
+Everything here happens before the rest of the file. If a guard stops the file, nothing else in it runs: no <Term k="route">routes</Term>, no mail capture, no fixtures. The other parts are on [Fixtures, outside requests and mail](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/) and the routes pages listed on [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/).
+
+The switches and filters are used by the <Term k="end-to-end-test">end-to-end tests</Term>: spec `09-editing` sends the snippet header, `helpers.js`'s [`formLogin`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-formLogin) relies on the login box staying still, spec `33-site-events` sends the home folder header, and the Expo specs set the forced failures through their routes.
+
+## Before reading this
+
+Read [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) first. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term> and filters, which this part leans on.
+
+## The guards
+
+The file's header comment says what the plugin is. The first lines of <Term k="code">code</Term> then decide whether it does anything at all. Each check ends with `return`, which, at the top level of a file, stops the rest of the file from running.
+
+1. **`CI_E2E` must be defined and true.** A site defines it in its `wp-config.php`. The test site's settings in `tests/e2e/docker-compose.yml` add `define( 'CI_E2E', true );` there. No other site does.
+2. **The site must say it is a local or development one.** `wp_get_environment_type()` is <Term k="wordpress">WordPress</Term>'s answer to "what kind of site is this?". It is `production` unless the site sets `WP_ENVIRONMENT_TYPE` to something else. The test site sets it to `local`. Only `local` and `development` pass.
+3. **The site's home address must be <Term k="localhost">`localhost`</Term> or `127.0.0.1`.** The file reads the host from the <Term k="option">option</Term> `home`, the site's own address, and lowercases it. An empty host also passes, because a site that isn't installed yet has no home address, and `setup.sh`'s first commands run before there is one.
+
+The comment above the checks says why one is not enough: the helpers open the whole site to anyone, so a staging site copied from the test site's settings must stay shut. The variable `$ci_e2e_host` is removed after the check with `unset`, so it doesn't linger for other code.
+
+The third check reads what the site says its address is, not the address a request actually arrived on. A code note on [`ci_e2e_mail_list`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_mail_list) explains why that matters.
+
+## The fixtures folder
+
+`CI_E2E_FIX` is the folder `wp-content/ci-e2e-fixtures/` inside the site. `docker-compose.yml` puts the repository's `tests/e2e/fixtures/` there, read-only. The outside requests and the `event` route read files from it.
+
+## Three switches
+
+### The Search snippet check: `X-CI-Snippet-Check`
+
+The <Term k="theme">theme</Term> refuses to publish a page that has no Search snippet, the short text search results and link previews show. [`careers-industry/inc/snippet.php`](/codebase/careers-industry/inc/snippet/) asks the filter `ci_snippet_required` first, and skips the check when the filter says `false`. The tests make pages without snippets all the time, so this file adds a short function to that filter. It keeps the check on only for a request that sends the <Term k="header">header</Term> `X-CI-Snippet-Check`. Spec `09-editing` sends it to test the check itself.
+
+### The login box: `enable_login_autofocus`
+
+WordPress's sign-in page, `wp-login.php`, puts the cursor in the username box and selects its text 200 milliseconds after the page loads. If a test has already started typing by then, the selection lands in the middle of its typing, and the next key replaces what was typed. The file adds WordPress's ready-made `__return_false` to the filter `enable_login_autofocus`, which turns that off on the test site.
+
+### A home address in a folder: `X-CI-Home-Folder`
+
+Some real sites live in a folder, like `https://example.edu/careers/`, and the plugin must make its addresses work there too. When a request sends the header `X-CI-Home-Folder` with a short name (lowercase letters, digits and hyphens, at most 40), the file adds a function to the filter `option_home`. For that one request, the home address reads as the real one with `/` and the name added. The option itself is never changed, so the next request sees the site as it was. The web server already sends every address it doesn't know to WordPress, so `/<name>/events/` arrives. Spec `33-site-events` uses it.
+
+## The query filters
+
+WordPress's database helper, `$wpdb`, runs the filter `query` on the text of every <Term k="sql">SQL</Term> statement right before it sends it to the database. A function on that filter can read the statement and even change it. This file adds four.
+
+### Keep the Expo's public data fresh
+
+The plugin keeps a copy of the Expo's public data in a <Term k="transient">transient</Term>, and remembers which Expos it has read during a request. When the plugin itself changes an Expo, it calls `cic_expo_front_bust`, in [`careers-industry-core/inc/expo/expos.php`](/codebase/careers-industry-core/inc/expo/expos/), to forget both. The test routes often write to the Expo's <Term k="table">tables</Term> directly, without going through the plugin, so nothing would forget the copy.
+
+This filter does it for them. The first time it runs in a request, it decides whether the request is for a test route: whether the request's address contains `/ci-e2e/`. It keeps that answer in a <Term k="variable">variable</Term> marked `static`, which keeps its value from one run of the function to the next until the request ends, so it works the answer out once per request. Then, for a test route only, when a statement starts with `INSERT`, `UPDATE`, `DELETE` or `REPLACE` and names a table whose name starts `cic_expo_` or the `cic_rev_events` table, it calls `cic_expo_front_bust`.
+
+Two details:
+
+- Forgetting the copy deletes a transient, which is itself a database statement, which runs this filter again. The `$busy` flag makes the filter ignore statements while it is busy, so it can't call itself forever.
+- Only test routes get this help. A request from a page or a staff screen gets none, so if the plugin's own code forgets to call `cic_expo_front_bust` after a change, the tests still catch it.
+
+### Make one write fail on purpose
+
+Some plugin code saves several rows at once. The comment above the first of these filters names the Expo Survey's all-or-nothing save: it must save every answer or none. To test what the plugin does when a write fails, a test needs one write to fail. Three filters do this, each for one table. Each works the same way:
+
+1. It ignores every statement that doesn't start with the insert it is waiting for.
+2. It reads its option: a number, n. It sets `$busy` while it reads, in case reading the option runs a query of its own.
+3. It counts the matching inserts of this request in another `static` variable. When the count reaches n, it changes one column's name in the statement to `no_such_column`. The database refuses a column that doesn't exist, so that insert fails, as a real failure would.
+
+| Option | The insert it breaks | The column it renames | Set by |
+|---|---|---|---|
+| `ci_e2e_answers_fail` | `INSERT INTO` the Expo answers table (the [Expo Survey](/domain-words/#expo-survey)'s answers) | `q_id` | `POST /ci-e2e/v1/expo-survey-fail?nth=<n>` |
+| `ci_e2e_returns_fail` | `INSERT INTO` the Expo returns table ([Return Invitations](/domain-words/#return-invitation)) | `grp` | `POST /ci-e2e/v1/expo-returns-fail?nth=<n>` |
+| `ci_e2e_surveys_fail` | `INSERT IGNORE INTO` the Expo surveys table (who an Expo Survey went to) | `grps` | `POST /ci-e2e/v1/expo-surveys?fail=<n>` |
+
+A number of 0 deletes the option, and the filter does nothing. The count starts again with each request, so `nth=2` breaks the second such insert of every request until the option is cleared.
+
+These filters look for the exact text the plugin writes. The first two match the form `$wpdb->insert` writes, with the table's name in backticks. The third matches the `INSERT IGNORE INTO` statement in `careers-industry-core/inc/expo/survey.php`. If the plugin wrote any of them another way, the filter would quietly stop matching, and its test would no longer test a failure.
+
+## What would change if you changed this part
+
+- **The guards** are the only thing between these routes and anyone who can reach the site. Loosening one would open every route on more sites. [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/#what-would-be-dangerous-on-a-real-site) lists what that would expose.
+- **The snippet switch**: without it, every spec that publishes a page without a snippet would fail.
+- **The login switch**: sign-ins in the tests could fail now and then, depending on timing.
+- **The Expo filter**: tests that write an Expo directly and then load a page could see the old data.
+- **The failure filters**: the tests of all-or-nothing saves would pass without ever seeing a failure.

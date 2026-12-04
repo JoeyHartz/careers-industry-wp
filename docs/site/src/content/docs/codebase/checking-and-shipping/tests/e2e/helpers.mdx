@@ -1,0 +1,413 @@
+---
+title: helpers.js
+description: The shared helpers of the end-to-end tests. They sign the test people in, read the email the test site caught, wait for a page to stop moving, run background tasks, and make dates and names.
+source: tests/e2e/helpers.js
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+The <Term k="end-to-end-test">end-to-end tests</Term> in `tests/e2e/specs/` do the same few jobs again and again: sign someone in, check what was emailed, wait for a page to settle. This <Term k="file">file</Term> does each of those jobs once, so every spec can borrow it. It is <Term k="javascript">JavaScript</Term>, run by <Term k="node">Node.js</Term> inside <Term k="playwright">Playwright</Term>, the tool that drives the <Term k="browser">browser</Term> in these tests.
+
+Most helpers talk to the test site through the routes that its <Term k="must-use-plugin">must-use plugin</Term>, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), adds under `/wp-json/ci-e2e/v1/`. Those routes exist only on the test site.
+
+## Where it fits
+
+- The spec files load it with `require('../helpers')` and take the helpers they need.
+- [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) calls [`saveLogins`](#fn-saveLogins) once before the specs, so [`login`](#fn-login) can reuse each sign-in.
+- It reads one thing from [`site.js`](/codebase/checking-and-shipping/tests/e2e/site/): the results <Term k="folder">folder</Term>, where the saved sign-ins go.
+- [`global-teardown.js`](/codebase/checking-and-shipping/tests/e2e/global-teardown/) does the same check as [`ourPhpErrors`](#fn-ourPhpErrors), once, after every spec.
+
+## Before reading this
+
+[Browser and server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 2, JavaScript, covers the language, starting with [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/). The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite runs.
+
+Almost every helper here is an <Term k="async-function">async function</Term>: it starts with `async`, and each `await` inside it waits for something slow, like the browser loading a page, before the next line runs. A `page` is one browser tab that Playwright controls. A `request` is Playwright's way to send a request without a tab.
+
+## What runs when the file loads
+
+Three things, before any helper is called:
+
+1. It loads Node's `fs` (files) and `path` (file <Term k="path">paths</Term>), and Playwright's `expect`.
+2. `USERS` lists the test people, each with a username and a password. They are the accounts that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) creates, with the same passwords. Spec 08 reads a password from it directly.
+3. `AUTH_DIR` is the folder `.auth` inside the results folder (`e2e-results/.auth` for the usual site). [`.gitignore`](/codebase/checking-and-shipping/gitignore/) keeps the results folder out of <Term k="git">Git</Term>.
+
+The last line hands out the helpers and `USERS` to whoever loads the file.
+
+## Functions
+
+<Function file="tests/e2e/helpers.js" name="formLogin" hash="266db55d2c">
+<Summary>Signs a test person in by typing their username and password into WordPress's sign-in form, as a person would.</Summary>
+
+**When it runs.** [`saveLogins`](#fn-saveLogins) and [`login`](#fn-login) call it. Spec 08 calls it directly when a test needs a sign-in of its own, separate from every other page of that person.
+
+**What goes in / what comes out.** A Playwright `page` and `who`, a key of `USERS` such as `'student'`. It hands back nothing. When it ends, the page is signed in, and its browser context holds that person's sign-in <Term k="cookie">cookies</Term>. A browser context is like a private window: its own cookies, shared by its tabs.
+
+<Walkthrough file="tests/e2e/helpers.js" name="formLogin">
+  <Step lines="1">The name and its two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Takes the username and password from `USERS`.</Step>
+  <Step lines="3">Opens `wp-login.php`, WordPress's sign-in page.</Step>
+  <Step lines="4-5">The <Term k="comment">comment</Term> says why the next lines check their own typing. WordPress's page puts the cursor in the username box shortly after it loads, which could land in the middle of the typing. The test site turns that off, and these lines check anyway.</Step>
+  <Step lines="6">`filled` starts as false: nothing has been typed yet.</Step>
+  <Step lines="7-11">Up to three tries: type the username and password into the boxes `#user_login` and `#user_pass`, then read both back. `filled` is true once both hold exactly what was typed.</Step>
+  <Step lines="12">After three failed tries, it stops with an error naming the person.</Step>
+  <Step lines="13">Clicks the button and waits for the next page, both at once, so the page change can't be missed.</Step>
+  <Step lines="14">The sign-in must have worked: the page must have no `#login_error` box, WordPress's message for a wrong password.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every sign-in in the suite goes through it at least once, in [`saveLogins`](#fn-saveLogins), so a mistake here stops the whole run before the first spec.
+
+**Related.** Called by [`login`](#fn-login), [`saveLogins`](#fn-saveLogins) and spec 08.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="login" hash="33683dd7f3">
+<Summary>Signs a page in as a test person, using the sign-in saved before the specs when it still works, and ends on the page the form would have ended on.</Summary>
+
+**When it runs.** In most specs, at the start of each test that needs someone signed in, such as `await login(page, 'admin')`.
+
+**What goes in / what comes out.** A Playwright `page` and `who`, a key of `USERS`. It hands back nothing. When it ends, the page's browser context holds that person's sign-in cookies, and the page shows their landing page: the <Term k="dashboard">dashboard</Term> or the account page, wherever the sign-in form sent that person.
+
+<Walkthrough file="tests/e2e/helpers.js" name="login">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">An unknown person stops the test with an error at once.</Step>
+  <Step lines="3-8">Reads the saved sign-in from `<who>.json` in `AUTH_DIR`. If the file is missing or can't be read, `saved` stays `null`, and the form is used below.</Step>
+  <Step lines="9-10">Clears this context's sign-in cookies: every cookie whose name starts with `wordpress_`, except `wordpress_test_cookie`. The pattern between the two slashes is a <Term k="regular-expression">regular expression</Term>: `^wordpress_` means "starts with `wordpress_`", and `(?!test_cookie)` means "not followed by `test_cookie`".</Step>
+  <Step lines="11-12">With a saved sign-in, it adds the saved cookies to the context.</Step>
+  <Step lines="13-15">Checks that they still work. It asks `admin-ajax.php?action=rest-nonce`, which answers a ten-character <Term k="nonce">nonce</Term> to someone signed in and `0` to anyone else.</Step>
+  <Step lines="16-18">They work: open the saved landing page and stop here.</Step>
+  <Step lines="19-20">They don't work (that person's <Term k="session">sessions</Term> were ended, for example by a suspension in a spec), so clear them again.</Step>
+  <Step lines="21-22">Signs in through the form with [`formLogin`](#fn-formLogin), then saves this new sign-in with [`saveLogin`](#fn-saveLogin), so the next `login` of this person reuses it rather than the dead one.</Step>
+  <Step lines="23">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every spec that signs someone in would follow. Two things to keep in mind. First, each `login` of one person reuses one WordPress session, so a test that signs one of their pages out signs them all out; such a test uses `formLogin` for a session of its own. Second, the saved sign-ins are made fresh at the start of every run by `global-setup.js`, so a change to how they are saved needs no clean-up.
+
+**Related.** Calls [`formLogin`](#fn-formLogin) and [`saveLogin`](#fn-saveLogin). Reads what [`saveLogins`](#fn-saveLogins) wrote.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="saveLogin" hash="b62b3c413a">
+<Summary>Saves the sign-in a page's browser context holds now, as a test person's, for [`login`](#fn-login) to reuse.</Summary>
+
+**When it runs.** Only from [`login`](#fn-login), after it had to sign in through the form.
+
+**What goes in / what comes out.** A Playwright `page` and `who`. It writes the file `<who>.json` in `AUTH_DIR` and hands back nothing.
+
+<Walkthrough file="tests/e2e/helpers.js" name="saveLogin">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Makes the folder if it isn't there. `recursive: true` makes any missing folders above it too, and is no error when it exists.</Step>
+  <Step lines="3-4">Reads the page's address, and the context's `storageState`: Playwright's record of its cookies and saved page data.</Step>
+  <Step lines="5-6">Keeps only the cookies whose names start with `wordpress_`. A test may have set other cookies in this context, and they don't belong to the sign-in.</Step>
+  <Step lines="7">Writes `landing`, the address's path and the part after any `?` (like `/wp-admin/`), and the cookies, as <Term k="json">JSON</Term>.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only a person whose saved sign-in stopped working in a run is saved again here, so a mistake would show only in specs that end someone's session and then sign them in again. The file lasts only for this run: `saveLogins` deletes and remakes every one at the next start.
+
+**Related.** Called by [`login`](#fn-login). [`saveLogins`](#fn-saveLogins) writes the same files at the start of the run.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="saveLogins" hash="82a496e4f7">
+<Summary>Signs every test person in once through the form, each in a fresh browser context, and saves each sign-in for [`login`](#fn-login).</Summary>
+
+**When it runs.** Once per run, from [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/), before any spec.
+
+**What goes in / what comes out.** A Playwright `browser` (Chromium, started by global-setup.js) and `baseURL`, the test site's address. It writes one file per person in `AUTH_DIR` and hands back nothing.
+
+<Walkthrough file="tests/e2e/helpers.js" name="saveLogins">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Makes the folder if it isn't there.</Step>
+  <Step lines="3-5">For each person in `USERS`, it first deletes their file, so no sign-in left from another run's site can be used. `force: true` makes a missing file no error.</Step>
+  <Step lines="6-7">Opens a fresh browser context, a private window of its own pointed at the site, and a tab in it.</Step>
+  <Step lines="8">Signs in through the form with [`formLogin`](#fn-formLogin).</Step>
+  <Step lines="9-10">Saves the landing page and the context's whole `storageState`. Unlike `saveLogin`, it doesn't filter the cookies, because a fresh context holds only what the sign-in set.</Step>
+  <Step lines="11-12">Closes the context and moves to the next person.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every person signs in here, one after another, so one person who can't sign in stops the whole run before any spec, with `formLogin`'s error. A new test person needs an entry in `USERS` and an account in `setup.sh`.
+
+**Related.** Calls [`formLogin`](#fn-formLogin). Called by [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/).
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="mail" hash="40b98e5d0a">
+<Summary>Reads the email the test site caught instead of sending: every message, oldest first, or only those after a given one.</Summary>
+
+**When it runs.** In specs that check what was emailed, and in [`waitForMail`](#fn-waitForMail).
+
+**What goes in / what comes out.** A Playwright `request` and, optionally, `after`: the number `i` of a message. It hands back a <Term k="promise">promise</Term> of a list of messages. Each has `i`, `to`, `subject`, `message`, `headers`, `attachments` and `at`, as `ci-e2e.php` stores them.
+
+<Walkthrough file="tests/e2e/helpers.js" name="mail">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Asks `GET /wp-json/ci-e2e/v1/mail`, adding `?after=<i>` when `after` was given.</Step>
+  <Step lines="3-4">Hands back the answer read as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email check in the suite reads through it. It doesn't check that the answer was a success, so if the route failed, the error would show as a JSON problem rather than as a failed request.
+
+**Related.** Called by [`waitForMail`](#fn-waitForMail) and specs.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="clearMail" hash="9fc03195ea">
+<Summary>Empties the test site's caught email.</Summary>
+
+**When it runs.** In specs, before an action whose emails the test then looks for, so older messages can't be mistaken for the new ones.
+
+**What goes in / what comes out.** A Playwright `request`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/helpers.js" name="clearMail">
+  <Step lines="1">The name and its argument.</Step>
+  <Step lines="2">Asks `DELETE /wp-json/ci-e2e/v1/mail`. The test site deletes the messages but keeps its counter, so a new message never reuses an old number.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Tests that wait for "the" email after an action rely on it. It doesn't check the answer, so a failed clear would show only as an older message matching later.
+
+**Related.** Called by specs.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="waitForMail" hash="596cd839a3">
+<Summary>Waits for an email that matches a test, checking every 300 milliseconds, and hands it back. After the time is up, it fails and lists every message it found.</Summary>
+
+**When it runs.** In specs, after an action that should send an email, such as `await waitForMail(request, (m) => m.to === 'student@illinois.edu')`.
+
+**What goes in / what comes out.** A Playwright `request`; `match`, a function that is given one message and answers true or false; and `timeout`, 10000 milliseconds (10 seconds) unless the spec gives another. It hands back the first message for which `match` said yes.
+
+<Walkthrough file="tests/e2e/helpers.js" name="waitForMail">
+  <Step lines="1">The name, the three arguments, and the default for `timeout`.</Step>
+  <Step lines="2-3">`end` is when to give up. `seen` collects the messages read so far.</Step>
+  <Step lines="4">A <Term k="loop">loop</Term> that runs until the time is up.</Step>
+  <Step lines="5-7">The first time, it reads the whole mailbox with [`mail`](#fn-mail). After that, only what arrived after the last message it has seen.</Step>
+  <Step lines="8-9">If one of the new messages matches, it hands that one back.</Step>
+  <Step lines="10-11">Otherwise it waits 300 milliseconds and tries again.</Step>
+  <Step lines="12">Time is up: it stops with an error listing every message's recipient and subject, read again in full, so the failure shows what did arrive.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email test waits through it. The first read takes the whole mailbox, so a matching email from earlier in the test counts too: specs call [`clearMail`](#fn-clearMail) first when that matters. A shorter wait or a longer pause between checks makes slow emails fail the test.
+
+**Related.** Calls [`mail`](#fn-mail). Called by specs.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="linkIn" hash="ae63bd71c5">
+<Summary>Finds the first link in an email that matches a pattern, such as the confirmation link, so the test can open it.</Summary>
+
+**When it runs.** In specs, after [`waitForMail`](#fn-waitForMail) has found the email.
+
+**What goes in / what comes out.** `m`, a message from the mailbox, and `re`, a regular expression the link must match. It hands back the link's address, with its `&` signs put back.
+
+<Walkthrough file="tests/e2e/helpers.js" name="linkIn">
+  <Step lines="1">The name and its two arguments. It is not `async`: it waits for nothing.</Step>
+  <Step lines="2-3">Collects every `href="…"` in the message's <Term k="html">HTML</Term>. WordPress's `esc_url` writes `&` in an address as `&#038;`, and other code may write `&amp;`. Both become `&` again, so the address works when the test opens it.</Step>
+  <Step lines="4">Takes the first address that matches the pattern.</Step>
+  <Step lines="5">None matches: it stops with an error listing every link it found.</Step>
+  <Step lines="6-7">Hands the address back.</Step>
+</Walkthrough>
+
+**If you changed this.** Every test that follows a link from an email depends on it: confirmations, sign-up links, survey links. A link written with single quotes would not be found.
+
+**Related.** Called by specs.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="watchQuiet" hash="094a3d7f28">
+<Summary>Starts watching a page's requests and hands back a function, [`quiet`](#fn-watchQuiet-quiet), that waits until the page has stopped changing, instead of waiting a fixed time.</Summary>
+
+**When it runs.** Spec 07, the accessibility check, calls it once per test before it opens any page, then calls `quiet` after each page loads and after each scroll.
+
+**What goes in / what comes out.** A Playwright `page`. It hands back the function [`quiet`](#fn-watchQuiet-quiet).
+
+<Walkthrough file="tests/e2e/helpers.js" name="watchQuiet">
+  <Step lines="1">The name and its argument.</Step>
+  <Step lines="2">`STILL` is 250 milliseconds: how long the page must be still to count as quiet.</Step>
+  <Step lines="3-4">`open` holds the requests under way. `net` is when a request was last under way.</Step>
+  <Step lines="5">Each time the page starts a request, it adds it to `open` and notes the time.</Step>
+  <Step lines="6">[`end`](#fn-watchQuiet-end): when a request ends, it leaves `open`.</Step>
+  <Step lines="7-8">`end` runs when a request finishes and when it fails.</Step>
+  <Step lines="9-27">Hands back [`quiet`](#fn-watchQuiet-quiet), explained in its own entry. It can still see `open`, `net` and `STILL` after `watchQuiet` has ended.</Step>
+  <Step lines="28">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The accessibility check would test pages at a different moment. Too early, and it might check a page that is still drawing, so its results change from run to run. The listeners are never removed, so call it once per page, as spec 07 does.
+
+**Related.** Holds [`watchQuiet.end`](#fn-watchQuiet-end) and [`watchQuiet.quiet`](#fn-watchQuiet-quiet). Called by spec 07.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="watchQuiet.end" hash="811b730e19">
+<Summary>Notes that one of the page's requests has ended.</Summary>
+
+**When it runs.** Each time a request from the page finishes or fails, through Playwright's `requestfinished` and `requestfailed` events, which [`watchQuiet`](#fn-watchQuiet) listens for.
+
+**What goes in / what comes out.** The request. It hands back nothing.
+
+<Walkthrough file="tests/e2e/helpers.js" name="watchQuiet.end">
+  <Step lines="1">If the request was in `open`, it takes it out and sets `net` to now. A request that was never in `open` changes nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** [`quiet`](#fn-watchQuiet-quiet) counts 250 milliseconds from `net`, so the page counts as quiet only once that long has passed since its last request ended.
+
+**Related.** Part of [`watchQuiet`](#fn-watchQuiet).
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="watchQuiet.quiet" hash="055218bad5">
+<Summary>Waits until, for a quarter of a second, the page has had no request under way, no change to what it shows, and no animation running that will end. It gives up after `max` milliseconds.</Summary>
+
+**When it runs.** In spec 07, after each page loads (`quiet(1200)`) and after the test scrolls through it (`quiet(900)`).
+
+**What goes in / what comes out.** `max`, the most milliseconds to wait. It hands back nothing; it returns when the page is quiet, or when `max` has passed.
+
+<Walkthrough file="tests/e2e/helpers.js" name="watchQuiet.quiet">
+  <Step lines="1">The name and its argument, `max`.</Step>
+  <Step lines="2">`until` is when to give up.</Step>
+  <Step lines="3">A loop that runs until then.</Step>
+  <Step lines="4">The comment says what the next lines measure: how long the page itself has been still. The watch starts the first time it is asked after each page load.</Step>
+  <Step lines="5">`page.evaluate` runs the code inside it in the page itself, and hands back what that code returns.</Step>
+  <Step lines="6-8">In the page: the first time after each page load, it makes `window.ciE2eQuiet`, noting the time now.</Step>
+  <Step lines="9-11">And it starts a `MutationObserver`, the browser's way to be told about changes. Any added or removed <Term k="element">element</Term>, changed text, or changed `class`, `style` or `hidden` <Term k="attribute">attribute</Term>, anywhere in the page, sets the noted time to now. The closing brace ends the `if`, so all this happens once per page load.</Step>
+  <Step lines="12">Any running animation or transition with an end also sets the noted time to now. One that loops for ever, like a scrolling marquee, has no end, so it doesn't count.</Step>
+  <Step lines="13-14">The page hands back how long since the noted time. If the page was in the middle of loading another page, `evaluate` fails, and `.catch(() => 0)` counts that as "not still".</Step>
+  <Step lines="15">A request still under way keeps `net` at now.</Step>
+  <Step lines="16">Quiet: the page has been still for 250 milliseconds and no request for 250 milliseconds. It returns.</Step>
+  <Step lines="17">Otherwise it waits 50 milliseconds and checks again.</Step>
+  <Step lines="18-19">The end of the loop and of the function. Reaching here means `max` passed without quiet, which is not an error.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 07 would run its checks at another moment. A page that never goes quiet still gets the whole `max`, the same as the fixed pause this replaced. A shorter `STILL` makes the check faster but can catch a page mid-change.
+
+**Related.** Part of [`watchQuiet`](#fn-watchQuiet), which hands it to spec 07.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="runCron" hash="44208229ae">
+<Summary>Runs one of the site's background tasks now, such as the hourly Portfolio reviews run, and fails the test if it didn't work.</Summary>
+
+**When it runs.** In specs that test something a background task does, like reminders or the mail queue. The test site turns off WordPress's own timer for these tasks (`DISABLE_WP_CRON` in [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/)), so they run only when a test asks.
+
+**What goes in / what comes out.** A Playwright `request` and `hook`, the task's <Term k="cron">cron</Term> name, such as `cic_rev_hourly`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/helpers.js" name="runCron">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Asks `POST /wp-json/ci-e2e/v1/cron/<hook>`. The route runs only the tasks on its own short list, such as `cic_acct_mailq` (the mail queue) and `cic_rev_hourly`; any other name gets an error answer.</Step>
+  <Step lines="3">The test fails unless the answer was a success.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every test of reminders, surveys and queued email runs its task through here.
+
+**Related.** Called by specs. The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/).
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="ourPhpErrors" hash="3aa94dd961">
+<Summary>Reads the test site's <Term k="php">PHP</Term> debug log and hands back the lines that come from the <Term k="theme">theme</Term> or <Term k="plugin">plugin</Term>, or from a fatal error.</Summary>
+
+**When it runs.** In specs that check, at one moment, that nothing went wrong in PHP: `expect(await ourPhpErrors(request)).toEqual([])`.
+
+**What goes in / what comes out.** A Playwright `request`. It hands back a list of lines, empty when all is well.
+
+<Walkthrough file="tests/e2e/helpers.js" name="ourPhpErrors">
+  <Step lines="1">The name and its argument.</Step>
+  <Step lines="2">Reads `GET /wp-json/ci-e2e/v1/debug-log` and takes its `log`.</Step>
+  <Step lines="3">Splits the log into lines and keeps those that mention `careers-industry` or `ci-e2e`, or that say `PHP Fatal` or `PHP Parse`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The pattern matches the one in [`global-teardown.js`](/codebase/checking-and-shipping/tests/e2e/global-teardown/), which checks the whole run at the end. Change both together, or a spec could pass a check the run then fails.
+
+**Related.** Called by specs. Does what [`global-teardown.js`](/codebase/checking-and-shipping/tests/e2e/global-teardown/) does at the end.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="restNonce" hash="0f2dd6ee73">
+<Summary>Asks the site for the <Term k="rest-api">REST API</Term> nonce of whoever is signed in, the code the site's own scripts send with their requests.</Summary>
+
+**When it runs.** In specs that call the plugin's REST routes as a signed-in person, which need the nonce in an `X-WP-Nonce` <Term k="header">header</Term>.
+
+**What goes in / what comes out.** `on`: a page, a browser context or a request context. It hands back the nonce as text, or `0` when nobody is signed in there.
+
+<Walkthrough file="tests/e2e/helpers.js" name="restNonce">
+  <Step lines="1">The name and its argument.</Step>
+  <Step lines="2">A page and a browser context each have a `.request` that carries their cookies; a request context is used as it is.</Step>
+  <Step lines="3">Asks `admin-ajax.php?action=rest-nonce` and hands back the answer, with spaces and line endings trimmed.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every spec that calls a REST route as someone would lose or gain that person.
+
+**Related.** Called by specs. [`login`](#fn-login) asks the same address to test a saved sign-in.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="day" hash="c11dfec18a">
+<Summary>Gives the date a number of days from today in Chicago, written like `2027-02-09`.</Summary>
+
+**When it runs.** In the [Event](/domain-words/#event) specs (33 to 36), which date their Events relative to today, so the tests work whatever day they run. Some other specs have a `day` of their own.
+
+**What goes in / what comes out.** `n`, a whole number of days: `0` is today, `1` tomorrow, `-1` yesterday. It hands back the date as text, year-month-day.
+
+<Walkthrough file="tests/e2e/helpers.js" name="day">
+  <Step lines="1">The name and its argument.</Step>
+  <Step lines="2">Today's date in Chicago. The `en-CA` way of writing dates is year-month-day, so the text splits on `-` into three numbers.</Step>
+  <Step lines="3">Makes that date in UTC, the clock the world's computers share, with `n` added to the day, and keeps the first ten characters of its standard form. Adding days on a calendar, not hours, means a change of the clocks can never skip or repeat a day.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Event specs would make their Events on other dates. The site keeps Chicago time (`setup.sh` sets `America/Chicago`), so "today" here must be Chicago's today, or a run late in the evening would be a day off.
+
+**Related.** Called by the Event specs.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="uniq" hash="44361c31c6">
+<Summary>Makes a short word no other run has used, to put in titles and addresses so each run's are new.</Summary>
+
+**When it runs.** In the Event specs (33 to 36), for Event titles and the like. Many tests make Events, and the same site can be tested again without being set up afresh, so a repeated title would give a repeated address.
+
+**What goes in / what comes out.** Nothing goes in. It hands back text such as `m3k1x9q2ab7f`.
+
+<Walkthrough file="tests/e2e/helpers.js" name="uniq">
+  <Step lines="1">`Date.now()` is the milliseconds since 1970, written in base 36 (digits and letters). Then up to four random characters from `Math.random`. It is an <Term k="anonymous-function">anonymous function</Term> kept in a <Term k="constant">constant</Term>, so it has no `function` line.</Step>
+</Walkthrough>
+
+**If you changed this.** Two calls in the same millisecond would differ only by the random part. That makes a clash very unlikely, but not impossible.
+
+**Related.** Called by the Event specs.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="watchErrors" hash="4ae4c59891">
+<Summary>Starts collecting every JavaScript error a page throws, and hands back the list, which fills as errors happen.</Summary>
+
+**When it runs.** In specs, before opening pages, so the test can check later that none of the site's scripts broke: `expect(errs).toEqual([])`.
+
+**What goes in / what comes out.** A Playwright `page`. It hands back a list of error messages, empty at first.
+
+<Walkthrough file="tests/e2e/helpers.js" name="watchErrors">
+  <Step lines="1">The name and its argument.</Step>
+  <Step lines="2">An empty list.</Step>
+  <Step lines="3">Each time the page throws an error that its own code doesn't catch (Playwright's `pageerror`), the message is added to the list.</Step>
+  <Step lines="4">Hands back the list. The test keeps it and checks it later.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It fails nothing itself: each test decides when to check the list. An error the page catches and only prints to the <Term k="console">console</Term> is not collected.
+
+**Related.** Called by specs.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="leaveDashboard" hash="e9baa59a16">
+<Summary>Moves every open page of the browser that is in the WordPress dashboard to a blank page, so no dashboard page keeps sending requests of its own. They stay signed in.</Summary>
+
+**When it runs.** In specs 27 and 29, before a test checks something that only a dashboard visit should start, such as a one-time upgrade.
+
+**What goes in / what comes out.** A Playwright `browser`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/helpers.js" name="leaveDashboard">
+  <Step lines="1">The name and its argument.</Step>
+  <Step lines="2">Goes through every page of every browser context.</Step>
+  <Step lines="3">If the page's address is under `/wp-admin/`, it opens `about:blank`, an empty page, in that tab. The second address, `http://localhost/`, is a fallback, so an empty or partial address can still be read without an error.</Step>
+  <Step lines="4-5">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An open dashboard page sends WordPress's Heartbeat request every 60 seconds, and each one runs WordPress's `admin_init` <Term k="hook">hook</Term>. Without this, a test checking that an upgrade waits for a dashboard visit could see it start from a page left open by an earlier test, and fail now and then.
+
+**Related.** Called by specs 27 and 29.
+</Function>

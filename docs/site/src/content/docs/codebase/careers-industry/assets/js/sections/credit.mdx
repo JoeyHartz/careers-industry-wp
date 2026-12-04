@@ -1,0 +1,52 @@
+---
+title: credit.js
+description: The Internship credit page's six sections, drawn in the browser. Its facts at a glance, a quick check of who can apply, the steps, what can count, and the questions.
+source: careers-industry/assets/js/sections/credit.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this file is for
+
+The Internship credit page tells students how to earn academic credit for an internship or similar work outside class. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its six sections: the page heading, the facts at a glance, "Can I apply?", how to apply, what can count, and the questions.
+
+Every piece of wording here is a default. Staff can change each one, and the section shows their version instead.
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks them from the list `CI_SECTION_FILES`, where `credit` is this file and the Internship credit page. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before `site.js`.
+- The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
+- Staff can turn the page into ordinary <Term k="block">blocks</Term> on Appearance › Convert pages. The theme's [`inc/convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) then writes blocks for the facts, the steps, what can count and the questions, from the same wording.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it is a section file with a function of its own to walk through. Part 2, JavaScript, covers the language in depth, starting with [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/).
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps seven helpers from `A` under short names (`SECTION`, `TD`, `SN`, `T`, `esc`, `pageHead` and `split`). `split` lays out a section with its number and heading pinned beside its body, and `SN()` gives the number, like `2.1`.
+
+Then it reads three tables of wording with `TD`, which gives staff's version when they changed it and the default otherwise. The third thing given to each `TD` (like `['Question', 'Answer']`) is not used here: [`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/) copies it, and the block editor's side panel shows it as the names of the table's columns.
+
+- `FAQS`: six questions and answers, from "How many credit hours can I earn?" to "Does my program have its own requirements?"
+- `CREDIT_FACTS`: six facts, each a big value (`v`, like `3.3`), a label (`t`) and a detail (`d`). Most also have a number to count up to (`c`), with decimal places (`dec`) and text after it (`suf`, like ` hrs`). "S/U" has no number, so it doesn't count.
+- `CREDIT_STEPS`: six steps, from "Draft a proposal" to "Complete & report".
+
+Then it registers six sections with `SECTION`. Each drawing function inside is anonymous, so none has a name of its own to explain here:
+
+- **`credit.head`, Page heading.** Number `02`, "For students", the title "Internship credit", and the intro.
+- **`credit.glance`, At a glance.** One box for each of `CREDIT_FACTS`. A fact with a number gets `data-count`, and `data-dec` and `data-suf` when it has them. When the box scrolls into view, `site.js` counts it up from 0 (`fire` and `countTo`), unless the visitor asked their device for less motion.
+- **`credit.apply`, Can I apply?** Three switches, one for each requirement: 30 or more credits, a 3.3 GPA last semester, and finishing before the final semester. Each is a tick box with `data-elig` and its number. `site.js` keeps the answers in `S.elig` and, at each change, writes the result into `#elig-result` (`renderElig`): "Looks good" when all three are on, or "Not yet" with what is still needed. `aria-live` makes a <Term k="screen-reader">screen reader</Term> read the result out.
+- **`credit.steps`, How to apply.** The numbered steps, with a line beside them (`#steps-line`) that `site.js` grows as the reader scrolls. Under them, two buttons to the Undergraduate and Graduate Internship Study Forms. Their addresses are wording staff can change (both start as `https://faa.illinois.edu`), checked by `safeUrl`, which lets through only a web address, an address on this site, or a `mailto:` or `tel:` link; anything else becomes `#`. They open in a new tab (`target="_blank"`), and `rel="noopener"` stops the new tab reaching back to this one.
+- **`credit.count`, What can count.** A pill for each kind of activity in `A.MODES`, from Internships to Workshops.
+- **`credit.faq`, Questions.** Each question is a button that opens its answer below it. `aria-expanded` and `aria-controls` tell a screen reader whether it is open and which answer it opens. `A.S.faq` says which one is open; the first one starts open. `site.js` answers a click (`data-action="faq"`) by opening that question and closing the others, or closing it if it was open.
+
+Text from these tables goes through `esc`, which <Term k="escape">escapes</Term> it, so it shows as written.
+
+## If you changed this
+
+The Internship credit page would show your change, for any wording staff haven't changed. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date. The converter on Appearance › Convert pages reads its defaults from that copy, and a converted page keeps the wording it was given, so a changed default reaches it only if the page is converted again.
+
+## Functions
+
+This file has no named functions: each section's drawing function is anonymous, and is explained in the list above.

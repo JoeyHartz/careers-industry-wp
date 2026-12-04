@@ -517,6 +517,7 @@ Writes an email the one way the Program stores it: no spaces around it, all lowe
   - `careers-industry-core/inc/expo/survey.php#cic_expo_erase_after`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_chosen`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Assumes:
   - PURE. Trimmed, lowercased with `mb_strtolower` (accented letters too) and cut to 190 characters, the length of `wp_cic_expo_people.email`.
   - Both sides of every match by email use it, so the stored and the looked-up forms are the same.
@@ -548,6 +549,7 @@ Says where one row stands on a Workshop's waitlist: 1 for the first in line, 0 w
   - `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
   - `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
   - `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Assumes:
   - PURE. 1 plus the rows ahead (earlier `created`, then lower `id`), the order of `cic_expo_promote_next`; 0 when the ID isn't on the list.
 

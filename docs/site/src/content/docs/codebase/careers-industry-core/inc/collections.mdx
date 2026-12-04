@@ -1,0 +1,233 @@
+---
+title: collections.php
+description: The four collections staff keep in the dashboard (Student Portfolios, Pathways, Role Titles and Industries), their Details fields, the Major list, and the code that clears the saved site data when one changes.
+source: careers-industry-core/inc/collections.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+Staff keep four lists in the <Term k="dashboard">dashboard</Term>: Student Portfolios, [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry). The <Term k="plugin">plugin</Term> calls them collections. Each one is a <Term k="post-type">post type</Term> of its own, so each entry is a <Term k="wordpress">WordPress</Term> <Term k="post">post</Term>.
+
+This <Term k="file">file</Term> makes those four post types and the list of majors they share. It also gives each one a plain edit screen with a box of fields, instead of the <Term k="block-editor">block editor</Term>, and keeps each field's value clean. Last, it throws away the saved copy of the site data whenever an entry changes, so the public pages show the change.
+
+## Where it fits
+
+Choose Next to follow staff saving a Role Title.
+
+<Flow title="Staff save a Role Title">
+  <Stage label="Edit" who="browser">Staff open a Role Title in the dashboard. The Details box, drawn by [`cic_render_field`](#fn-cic_render_field), shows a drop-down list of Pathways for each major. They pick one and press Update.</Stage>
+  <Stage label="Clean" who="plugin">At WordPress's `save_post` <Term k="action">action</Term>, this file's code checks the <Term k="form">form</Term>'s <Term k="nonce">nonce</Term>, cleans each field with [`cic_clean_field`](#fn-cic_clean_field) and stores it as <Term k="post-meta">post meta</Term>.</Stage>
+  <Stage label="Majors" who="plugin">[`cic_role_sync_majors`](#fn-cic_role_sync_majors) ticks the Role Title's majors to match the Pathways it now has.</Stage>
+  <Stage label="Clear" who="database">[`cic_bust_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_bust_site_data), in `site-data.php`, deletes the saved site data.</Stage>
+  <Stage label="Show" who="theme">The next visit to the Pathways page builds the site data again, and the <Term k="theme">theme</Term> shows the Role Title under its new Pathway.</Stage>
+</Flow>
+
+- The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads this file early, before [`pathways.php`](/codebase/careers-industry-core/inc/pathways/) and [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/), which add to the Pathway and Industry screens. Its `cic_activate` calls [`cic_register_collections`](#fn-cic_register_collections) when the plugin is turned on.
+- [`seed.php`](/codebase/careers-industry-core/inc/seed/) fills the collections on a new site, and calls [`cic_ensure_majors`](#fn-cic_ensure_majors) and [`cic_role_sync_majors`](#fn-cic_role_sync_majors).
+- [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) reads the collections for the public pages, and this file uses its [`cic_bust_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_bust_site_data) and [`cic_majors_of`](/codebase/careers-industry-core/inc/site-data/#fn-cic_majors_of).
+- `admin-menu.php` puts the four lists under the dashboard's Site Content menu (`cic-content`), and its recent-changes list asks [`cic_fields`](#fn-cic_fields) which post types are collections.
+
+[Partner Organizations](/domain-words/#partner-organization) were once collections too. They have their own code now, in [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/).
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term> and how WordPress keeps content as posts, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [Where data lives: posts, meta, options and tables](/learn/04-wordpress/02-where-data-lives/), in Part 4, covers post types and post meta in more depth.
+
+Two names you will meet often:
+
+- `CIC_MAJORS` is a <Term k="constant">constant</Term> at the top of this file: the two majors, each a short key and a name. `id` is Industrial Design and `gd` is Graphic Design. Other files read it whenever they need the list of majors.
+- `ci_major` is a <Term k="taxonomy">taxonomy</Term>: a list of labels WordPress can attach to posts. Its labels are the two majors, with the keys as their slugs. A Pathway, Industry, Role Title or Student Portfolio is "in" a major when it has that label. On the edit screen it shows as the Major box, with a tick box for each.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. It then sets `CIC_MAJORS`. Everything else waits at WordPress's hooks:
+
+- **At the action `init`**, [`cic_register_collections`](#fn-cic_register_collections) makes the post types, the `ci_major` list and the fields. Later in the same action, at priority 20, [`cic_ensure_majors`](#fn-cic_ensure_majors) makes sure both majors exist.
+- **At the <Term k="filter">filter</Term> `use_block_editor_for_post_type`**, an <Term k="anonymous-function">anonymous function</Term> answers "no" for the four collections, so they open in the plain edit screen.
+- **At the filter `enter_title_here`**, another one swaps the grey hint in the title box ("Add title") for the collection's own, like "Student name" or "Pathway name". It reads `cic_title_placeholder`, a setting [`cic_register_collections`](#fn-cic_register_collections) adds to each post type.
+- **At the action `add_meta_boxes`**, one adds the Details <Term k="meta-box">meta box</Term> to a collection's edit screen. The box prints a hidden nonce field (`cic_fields_nonce`), then one row per field with [`cic_render_field`](#fn-cic_render_field).
+- **At the action `save_post`** (priority 10), one stores the Details fields. It does nothing unless the post type has fields and the form's nonce is right, nothing during an autosave, and nothing unless the person may edit this post. Then it cleans each field from the form with [`cic_clean_field`](#fn-cic_clean_field) and stores it as `ci_<key>`. For a Role Title it calls [`cic_role_sync_majors`](#fn-cic_role_sync_majors). Last, it calls `cic_bust_site_data`.
+- **At the actions `transition_post_status`, `trashed_post`, `untrashed_post` and `deleted_post`**, small functions ask [`cic_is_collection_post`](#fn-cic_is_collection_post) whether the post is a collection entry or a Partner Organization, and if so clear the site data. `transition_post_status` does it only when the old or the new <Term k="post-status">status</Term> is `publish`, so a draft moving to pending, for example, clears nothing here. (Saving any entry from its edit screen still clears the site data, through the `save_post` code above.)
+- **At the action `edited_ci_major`**, `cic_bust_site_data` runs when staff edit a major, because the site data holds each major's degree and summary.
+- **At the action `delete_ci_major`**, a function deletes the <Term k="option">option</Term> `cic_majors_v`. On the next request [`cic_ensure_majors`](#fn-cic_ensure_majors) then makes the deleted major again.
+- **For each of the four post types**, two functions add columns to the dashboard's list. The filter `manage_<type>_posts_columns` adds them after the title: Year and Format for portfolios, Role Titles and Page for Pathways, ID Pathway and GD Pathway for Role Titles, Description and Page for Industries. The action `manage_<type>_posts_custom_column` fills each cell: "On", linked to the page, when [`cic_pp_url`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_url) gives an address; the count from [`cic_pathway_role_count`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_role_count); a Pathway's name; or the stored value.
+
+## Functions
+
+<Function file="careers-industry-core/inc/collections.php" name="cic_fields" hash="e1d6816353">
+<Summary>The list of every collection's Details fields: for each post type, each field's label, kind, help text and choices.</Summary>
+
+**When it runs.** Whenever something needs to know a collection's fields. [`cic_register_collections`](#fn-cic_register_collections) registers one piece of post meta for each. This file's functions at `use_block_editor_for_post_type`, `add_meta_boxes` and `save_post` read it, and [`cic_is_collection_post`](#fn-cic_is_collection_post) uses its keys as the list of collections. `cic_dashboard_edit` in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) uses the keys too. The end-to-end tests' helper plugin, [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), reads it to clean what a test saves.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> keyed by post type. Under each is an array keyed by field: the field's key is also the end of its post meta's name, so `grad_year` is stored as `ci_grad_year`. Each field has a `label`, a `type`, and sometimes `help`, `options`, `post_type` and `major`.
+
+<Walkthrough file="careers-industry-core/inc/collections.php" name="cic_fields">
+  <Step lines="1-3">The function's name. `$majors_note` is a sentence two help texts share. `return [` starts the array it hands back.</Step>
+  <Step lines="4-34">Student Portfolios: the graduation year (a <Term k="number">number</Term>), the portfolio's link, a choice of format, its length, and the featured work. The last entry, `_note`, has the type `note`: it is only help text, saying where the cover image and the major go, and that a portfolio is published only once the student agrees by <Term k="email">email</Term>.</Step>
+  <Step lines="35-65">Pathways: the "Show its page" switch (`bool`), the page's address, a summary, what the work is, and the skills, one per line. [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) uses all five for the Pathway's own page.</Step>
+  <Step lines="66-96">Role Titles: one `pick` field per major. `pathway_id` is the Pathway for Industrial Design (not "the Pathway's ID"), and `pathway_gd` the one for Graphic Design. Each offers only Pathways of its own major. Then the level, and the related Industries, a `relation` field that can hold several.</Step>
+  <Step lines="97-121">Industries: a one-line description, the "Show its page" switch, the page's address, and a longer description.</Step>
+  <Step lines="122-123">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A field you add appears in the Details box of that collection and is stored and cleaned as `ci_<key>`, with no other change. It shows on the public pages only once `site-data.php` or `pathway-pages.php` reads it. Renaming a key leaves the old values stored under the old name, so entries would look empty. The help texts are what staff read on the edit screen.
+
+**Related.** Called by [`cic_register_collections`](#fn-cic_register_collections), [`cic_is_collection_post`](#fn-cic_is_collection_post), `cic_dashboard_edit` in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), and this file's code at `add_meta_boxes` and `save_post`.
+</Function>
+
+<Function file="careers-industry-core/inc/collections.php" name="cic_register_collections" hash="fc0aaf7449">
+<Summary>Tells WordPress about the four collections, the Major list and every Details field, so the dashboard has a screen for each and the fields can be saved.</Summary>
+
+**When it runs.** On every request, at WordPress's `init` action. `cic_activate` in [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/) also calls it when the plugin is turned on, so the seed content can be made in the same request.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back. What it changes is what WordPress knows for the rest of the request.
+
+<Walkthrough file="careers-industry-core/inc/collections.php" name="cic_register_collections">
+  <Step lines="1-12">The settings all four share. `public` and `publicly_queryable` are off, `has_archive` and `rewrite` too: the entries have no web address of their own. `show_ui` gives them dashboard screens, under the Site Content menu (`cic-content`). `show_in_rest` puts the entries in the <Term k="rest-api">REST API</Term>. `supports` turns on a title, a featured image and an order number, and nothing else: there is no content box, and no `custom-fields`.</Step>
+  <Step lines="13-18">Each post type's plural name, single name, and the hint for its title box.</Step>
+  <Step lines="19-40">For each post type, `register_post_type` with the shared settings and its labels, like "Add Pathway" and "No pathways yet.". `array_merge` joins the two arrays. `cic_title_placeholder` is the plugin's own setting: WordPress keeps it on the post type, and the `enter_title_here` filter in this file reads it back.</Step>
+  <Step lines="41-58">The `ci_major` taxonomy, on all four post types. `hierarchical` makes the edit screen show tick boxes rather than a box to type labels in. `show_admin_column` adds a Majors column to each list.</Step>
+  <Step lines="59-64">Then each field of each collection, from [`cic_fields`](#fn-cic_fields). A `note` is skipped: it stores nothing.</Step>
+  <Step lines="65">The kind of value it stores. Several choices (`checks`, `relation`) are an `array`; a number, a switch and a picked Pathway are an `integer`; everything else is a `string`.</Step>
+  <Step lines="66-71">`register_post_meta` names the field's meta `ci_<key>`, with that kind, and `single`: one value, not a list of values.</Step>
+  <Step lines="72-77">`show_in_rest` asks WordPress to offer the field in the REST API. An array also needs to say what its items are: whole numbers for a `relation`, text otherwise. WordPress only offers a post type's meta there when the post type supports `custom-fields`, and these don't, so in practice the fields are not in the REST API. The end-to-end test [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/) says the same in a comment.</Step>
+  <Step lines="78-79">Two checks WordPress runs when this meta is saved. `sanitize_callback` cleans the value with [`cic_clean_field`](#fn-cic_clean_field) on every save, from any code. Its comment gives REST saves as the reason, but as the last step says, there are none; it still matters for saves from other code, like [`cic_pathways_convert`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathways_convert). `auth_callback` lets only someone who may edit this post change it, where WordPress asks (as the REST API would).</Step>
+  <Step lines="80-84">The ends of the <Term k="loop">loops</Term> and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every collection screen would change at once. Turning `public` on would give every entry its own address, which this site doesn't want: a Pathway's or Industry's page is served by [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) instead, and only when staff turn it on. Changing a post type's name would hide every entry already saved under the old one. The checks in [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) read this file's list of post types to make sure the uninstall wipe in `uninstall-wipe.php` knows every one.
+
+**Related.** Uses [`cic_fields`](#fn-cic_fields) and [`cic_clean_field`](#fn-cic_clean_field). Called by `cic_activate` in [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/).
+</Function>
+
+<Function file="careers-industry-core/inc/collections.php" name="cic_render_field" hash="3dfc2af0b2">
+<Summary>Draws one row of the Details box: the field's label, the right kind of box or list for its type, filled with what is stored, and its help text.</Summary>
+
+**When it runs.** On the edit screen of a Student Portfolio, Pathway, Role Title or Industry. The Details box's anonymous function, added at `add_meta_boxes`, calls it once for each field of [`cic_fields`](#fn-cic_fields).
+
+**What goes in / what comes out.** The post being edited, the field's key and the field's settings. It hands nothing back: it prints <Term k="html">HTML</Term>.
+
+<Walkthrough file="careers-industry-core/inc/collections.php" name="cic_render_field">
+  <Step lines="1">The function's name and its three <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2-7">The form field's name, `cic[<key>]`, so all the fields arrive together as one array. Its `id`, which the label points at. The stored value, from the post meta `ci_<key>`. A new entry (WordPress's `auto-draft`) with nothing stored would get the field's `default`, but no field in `cic_fields` sets one.</Step>
+  <Step lines="8">The row and its label. Every value printed here goes through `esc_attr` or `esc_html`, which <Term k="escape">escape</Term> it.</Step>
+  <Step lines="9-11">A `switch` picks what to draw by the field's type. A `note` draws nothing more than its label and help.</Step>
+  <Step lines="12-14">`textarea`: a box for several lines.</Step>
+  <Step lines="15-21">`select`: a drop-down list of the field's `options`. WordPress's `selected` marks the stored one. An empty option shows as a dash.</Step>
+  <Step lines="22-29">`checks`: a tick box per option. No field uses this type today.</Step>
+  <Step lines="30-32">`bool`: one tick box labelled "Yes", ticked when the stored value is 1.</Step>
+  <Step lines="33-39">`pick`: a drop-down list of the entries [`cic_pick_options`](#fn-cic_pick_options) offers, with "—" for none. Each shows its plain name from [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name), with "(draft)" after one that isn't published.</Step>
+  <Step lines="40-56">`relation`: a list where staff can choose several, filled with every published and draft entry of the field's post type, by title. `(int)` and `intval` make every ID a whole number, so the stored IDs and the list's match.</Step>
+  <Step lines="57-60">Anything else is a one-line box: `number` and `url` get the browser's own checks for those, the rest is plain text.</Step>
+  <Step lines="61-65">The help text, if the field has one, and the end of the row.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the edit screen differently. What is stored doesn't change, because the `save_post` code cleans whatever arrives with [`cic_clean_field`](#fn-cic_clean_field). The end-to-end test `37-pathways.spec.js` opens a Role Title's screen and checks each major's list offers only that major's Pathways.
+
+**Related.** Uses [`cic_pick_options`](#fn-cic_pick_options) and [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name). Called by the Details box this file adds at `add_meta_boxes`.
+</Function>
+
+<Function file="careers-industry-core/inc/collections.php" name="cic_pick_options" hash="3b58851921">
+<Summary>Lists what a `pick` field offers: the published and draft entries of its post type that have its major.</Summary>
+
+**When it runs.** When [`cic_render_field`](#fn-cic_render_field) draws a `pick` field: the two Pathway lists on a Role Title's screen.
+
+**What goes in / what comes out.** The field's settings: its `post_type` (`ci_pathway`) and its `major` (`id` or `gd`). It hands back a list of WordPress post objects, by their order number and then by title.
+
+<Walkthrough file="careers-industry-core/inc/collections.php" name="cic_pick_options">
+  <Step lines="1">The name and the field's settings.</Step>
+  <Step lines="2-12">WordPress's `get_posts` reads every entry of the post type that is published or a draft. `numberposts` of `-1` means no limit.</Step>
+  <Step lines="13-14">`array_filter` keeps those whose majors, from [`cic_majors_of`](/codebase/careers-industry-core/inc/site-data/#fn-cic_majors_of), include the field's major. `array_values` numbers the kept ones from 0 again.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would be offered other Pathways. Offering one of the other major would not let it be saved: [`cic_clean_field`](#fn-cic_clean_field) checks the major again and stores 0 instead.
+
+**Related.** Uses [`cic_majors_of`](/codebase/careers-industry-core/inc/site-data/#fn-cic_majors_of). Called by [`cic_render_field`](#fn-cic_render_field).
+</Function>
+
+<Function file="careers-industry-core/inc/collections.php" name="cic_clean_field" hash="a35bdc37b9">
+<Summary>Cleans one value for a field by its type, so only a value of the right shape is ever stored.</Summary>
+
+**When it runs.** For every field when staff save a collection entry, from this file's `save_post` code. Also on every other save of a field's meta, because [`cic_register_collections`](#fn-cic_register_collections) gives it to WordPress as the meta's sanitize callback: `update_post_meta` in another file, such as [`pathways.php`](/codebase/careers-industry-core/inc/pathways/) and `seed.php`. The end-to-end tests' helper plugin calls it directly as well.
+
+**What goes in / what comes out.** The field's settings and the value that arrived. It hands back the cleaned value: text, a number, 0 or 1, or a list.
+
+<Walkthrough file="careers-industry-core/inc/collections.php" name="cic_clean_field">
+  <Step lines="1-2">The name, and a `switch` on the field's type.</Step>
+  <Step lines="3-4">`url`: WordPress's `esc_url_raw` keeps a web address and empties one with a protocol WordPress doesn't allow. The comment says only http(s) and mailto get through, but WordPress allows more, like `tel:` and `ftp:`.</Step>
+  <Step lines="5-6">`number`: empty stays empty, anything else becomes a whole number.</Step>
+  <Step lines="7-8">`bool`: 1 for anything that counts as true, 0 otherwise.</Step>
+  <Step lines="9-10">`textarea`: WordPress's `sanitize_textarea_field` removes HTML tags and keeps the line breaks.</Step>
+  <Step lines="11-12">`checks`: keeps only the ticked values that are among the field's options.</Step>
+  <Step lines="13-14">`relation`: every value as a whole number, with 0 and anything that isn't a number dropped.</Step>
+  <Step lines="15-17">`pick`: the ID is kept only if it is a post of the right post type, not in the trash, and in the field's major. Anything else becomes 0, meaning none.</Step>
+  <Step lines="18-19">`select`: kept only if it is exactly one of the options, otherwise empty.</Step>
+  <Step lines="20-23">Everything else, like plain text: WordPress's `sanitize_text_field` removes tags and line breaks.</Step>
+</Walkthrough>
+
+**If you changed this.** What can be stored would change everywhere at once: the edit screen and other code's saves. [`cic_pathways_convert`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathways_convert) relies on the `pick` check, and reads the value back to see whether it was kept. The end-to-end test `37-pathways.spec.js` checks that a Pathway of the other major, or a post that isn't a Pathway, is saved as none.
+
+**Related.** Uses [`cic_majors_of`](/codebase/careers-industry-core/inc/site-data/#fn-cic_majors_of). Called by [`cic_register_collections`](#fn-cic_register_collections)'s sanitize callback and this file's `save_post` code.
+</Function>
+
+<Function file="careers-industry-core/inc/collections.php" name="cic_role_sync_majors" hash="3b646c8c74">
+<Summary>Sets a Role Title's majors to match its Pathways: it is in each major it has a Pathway for.</Summary>
+
+**When it runs.** After staff save a Role Title, from this file's `save_post` code. [`cic_pathways_convert`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathways_convert) calls it for each Role Title it converts, and [`cic_seed_pathways`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_pathways) for each one it makes.
+
+**What goes in / what comes out.** The Role Title's ID. It hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/collections.php" name="cic_role_sync_majors">
+  <Step lines="1-2">The name and the ID. `$terms` starts as an empty list.</Step>
+  <Step lines="3-7">For each major key in `CIC_MAJORS`, it reads the post meta `ci_pathway_<key>`. A number above 0 means a Pathway is picked for that major, so the key goes on the list.</Step>
+  <Step lines="8-9">WordPress's `wp_set_object_terms` replaces the Role Title's majors with the list. An empty list takes every major away.</Step>
+</Walkthrough>
+
+**If you changed this.** The Role Title screen's help says the major is set from the two Pathway fields. Its Major box still shows and can be ticked, but when staff press Update this function replaces what they ticked. Quick Edit in the list doesn't send the Details box, so a major changed there stays until the entry is next saved from its edit screen. A change here would change which majors' columns and lists a Role Title appears under. The end-to-end test `37-pathways.spec.js` checks a Role Title in both majors has the major of each Pathway it points at.
+
+**Related.** Called by [`cic_pathways_convert`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathways_convert), [`cic_seed_pathways`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_pathways), and this file's `save_post` code.
+</Function>
+
+<Function file="careers-industry-core/inc/collections.php" name="cic_is_collection_post" hash="44090e8b6b">
+<Summary>Says whether a post is one the site data is made from: a collection entry or a Partner Organization.</Summary>
+
+**When it runs.** When a post is published or unpublished, trashed, restored from the trash, or deleted. This file's code at `transition_post_status`, `trashed_post`, `untrashed_post` and `deleted_post` asks it, and clears the site data when it says yes.
+
+**What goes in / what comes out.** A post or a post's ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/collections.php" name="cic_is_collection_post">
+  <Step lines="1-2">The name. WordPress's `get_post` turns an ID into the post, and leaves a post as it is.</Step>
+  <Step lines="3-4">True when there is a post and its type is one of [`cic_fields`](#fn-cic_fields)'s keys, or `ci_industry`, `ci_role` or `ci_org`. The first two are already among the keys; `ci_org`, a Partner Organization, is the one this list adds.</Step>
+</Walkthrough>
+
+**If you changed this.** Leaving a type out would mean trashing, restoring or deleting one, or publishing it from Quick Edit, leaves the public pages showing the old content for up to 12 hours, until the saved site data runs out. Adding one would clear the saved copy more often, which costs a rebuild on the next visit. The comment above it says pages, revisions, advising requests, inquiries and job submissions are left out on purpose, because the site data holds none of them.
+
+**Related.** Uses [`cic_fields`](#fn-cic_fields). Called by this file's code at the four actions above.
+</Function>
+
+<Function file="careers-industry-core/inc/collections.php" name="cic_ensure_majors" hash="e2f9d22de3">
+<Summary>Makes sure both majors exist in the Major list, and remembers that it checked, so it doesn't check again on every request.</Summary>
+
+**When it runs.** At WordPress's `init` action, priority 20, after [`cic_register_collections`](#fn-cic_register_collections) has made the `ci_major` list. [`cic_seed_all`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_all) calls it too, before making the seed content.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/collections.php" name="cic_ensure_majors">
+  <Step lines="1">The function's name. The comment above it says it also stores each major's degree and typical roles, but it doesn't: [`cic_seed_majors`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_majors) in `seed.php` does that.</Step>
+  <Step lines="2-6">`$sig` is a short fingerprint of the list of major keys, made with `md5`. If the option `cic_majors_v` already holds it, the majors were checked since the list last changed, and it stops. Looking for a term is a <Term k="query">query</Term> each time, so this saves two on every request.</Step>
+  <Step lines="7-11">For each major, WordPress's `term_exists` looks for a term with its key as the slug. A missing one is made with `wp_insert_term`, named from `CIC_MAJORS`.</Step>
+  <Step lines="12-13">It stores the fingerprint in `cic_majors_v`. The `true` makes WordPress load it with every request's options, so the check at the top costs nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** Adding a major to `CIC_MAJORS` changes the fingerprint, so the next request makes the new major's term. When staff delete a major, this file's code at `delete_ci_major` deletes `cic_majors_v`, and the next request makes it again: the two majors can't be removed from the dashboard for long.
+
+**Related.** Called by [`cic_seed_all`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_all).
+</Function>

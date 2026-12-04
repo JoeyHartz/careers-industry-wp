@@ -1,0 +1,188 @@
+{
+ "cic_inquiry_defaults": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "sanitize_option_cic_site",
+    "note": "the settings' cleaning callback, registered with `register_setting` on `admin_init`, falls back to these for a field the form didn't send"
+   }
+  ],
+  "assumes": [
+   "PURE. `confirm_copy` is off by default: a copy of the message would let the form send any text to any address.",
+   "Empty `inquiry_to` means the site's `admin_email`, filled in by `cic_site_opts` and `cic_inquiry_recipients`."
+  ]
+ },
+ "cic_site_opts": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/inquiry",
+    "note": "from the route callback, for the confirmation email's settings"
+   },
+   {
+    "kind": "cron",
+    "name": "cic_cron_advising",
+    "note": "the anonymous function in this file that deletes old inquiries reads `retention`"
+   }
+  ],
+  "calls": [
+   "cic_inquiry_defaults"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_site",
+    "note": "the inquiry settings; missing keys from `cic_inquiry_defaults`"
+   },
+   {
+    "kind": "option",
+    "name": "admin_email",
+    "note": "only when `inquiry_to` is empty"
+   }
+  ],
+  "assumes": [
+   "Despite its name, `cic_site` holds only the inquiry settings and the public contact email."
+  ]
+ },
+ "cic_interest_map": {
+  "calls": [
+   "cic_site_opts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_site",
+    "note": "`interests`, through `cic_site_opts`"
+   }
+  ],
+  "assumes": [
+   "Each line is `Topic | hint`, split at the first `|`; blank lines are skipped and a repeated topic keeps the later hint.",
+   "Never empty: with no topic it gives `[ 'Other' => '' ]`."
+  ]
+ },
+ "cic_interests": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/inquiry",
+    "note": "from the route callback: a topic not in this list is saved as `Other`"
+   }
+  ],
+  "calls": [
+   "cic_interest_map"
+  ]
+ },
+ "cic_inquiry_allowed": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/inquiry",
+    "note": "from the route callback, for whoever is sending: 403 when false"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/inquiry/followup",
+    "note": "from the route callback in `accounts/manage.php`: 404 when false"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/23-meetings.spec.js",
+    "note": "a student and a faculty member get 403 and no inquiries; signed out still gets 201"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "the account's roles, through `cic_user_kind`"
+   }
+  ],
+  "assumes": [
+   "With no `$uid`, it asks about the signed-in account (0 when signed out, which is allowed).",
+   "Only `student` and `faculty` are refused; Administrators, partners, alumni, pending accounts and accounts with no role are allowed.",
+   "When the accounts code isn't loaded (`cic_user_kind` missing), everyone is allowed."
+  ]
+ },
+ "cic_inquiry_recipients": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/inquiry",
+    "note": "from the route callback: the `inq_new` email's recipients, and the first one as the confirmation's Reply-To"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/inquiry/followup",
+    "note": "from the route callback in `accounts/manage.php`: the follow-up email's recipients"
+   },
+   {
+    "kind": "hook",
+    "name": "all_admin_notices",
+    "note": "the \"Sent to\" note on the Inquiries list, from the anonymous function in this file"
+   }
+  ],
+  "calls": [
+   "cic_site_opts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_site",
+    "note": "`inquiry_to`, through `cic_site_opts`"
+   },
+   {
+    "kind": "option",
+    "name": "admin_email",
+    "note": "when no valid address is left"
+   }
+  ],
+  "assumes": [
+   "Splits at any run of spaces, line breaks, commas or semicolons and keeps only pieces `is_email` accepts.",
+   "Never empty: falls back to `admin_email`."
+  ]
+ },
+ "cic_inquiry_settings_form": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Careers & Industry › Settings › Inquiries",
+    "note": "the `inquiries` tab listed in `cic_settings_hub`"
+   }
+  ],
+  "calls": [
+   "cic_site_opts",
+   "cic_inquiry_recipients"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`manage_options`, through `current_user_can`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_site",
+    "note": "through `cic_site_opts`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_inquiry",
+    "note": "the number of private inquiries, through `wp_count_posts`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "the settings form, posting to `options.php` in the settings group `cic_inquiries`"
+   }
+  ],
+  "assumes": [
+   "Prints nothing for anyone without `manage_options`.",
+   "What is saved is decided by the `sanitize_callback` registered on `admin_init` in this file, not by this form."
+  ]
+ }
+}

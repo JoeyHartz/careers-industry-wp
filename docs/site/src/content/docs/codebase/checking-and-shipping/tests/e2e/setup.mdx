@@ -1,0 +1,85 @@
+---
+title: setup.sh
+description: Sets up the end-to-end test site from scratch. It installs WordPress, turns on the theme and plugin, points the feeds at the test fixtures, adds the test people and Partner Organizations, and empties the caught email and the debug log.
+source: tests/e2e/setup.sh
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+The first time [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) starts the test site's containers, the site is an empty <Term k="wordpress">WordPress</Term>, not yet installed. This <Term k="shell">shell</Term> script makes it the site the <Term k="end-to-end-test">end-to-end tests</Term> expect: installed, with this <Term k="repository">repository</Term>'s <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term> turned on, and one account of each kind.
+
+It is safe to run again. Each run wipes the <Term k="database">database</Term> and installs WordPress afresh. The files WordPress keeps in its volume, such as uploaded pictures, are not wiped; `npm run e2e:stop` removes those.
+
+It has no <Term k="function">functions</Term>. It is a list of <Term k="command">commands</Term>, most of them WP-CLI commands: WordPress's command-line tool, where `wp option update …` changes a setting and `wp eval '…'` runs a line of <Term k="php">PHP</Term> inside the site.
+
+<Code file="tests/e2e/setup.sh" />
+
+## Where it fits
+
+<Flow title="From empty containers to a test site">
+  <Stage label="Start" who="server">`npm run e2e:start`, or `sites.sh start`, starts the containers with <Term k="docker">Docker</Term> Compose and waits until they are ready.</Stage>
+  <Stage label="Install" who="wordpress">This script installs WordPress, sets the address style and the Chicago <Term k="time-zone">time zone</Term>.</Stage>
+  <Stage label="Theme and plugin" who="plugin">It turns on the theme, makes the theme's pages, then turns on the plugin, which makes its tables and roles.</Stage>
+  <Stage label="People" who="database">It adds the test people with their roles, details and [Partner Organizations](/domain-words/#partner-organization).</Stage>
+  <Stage label="Clean" who="server">It empties the caught email and the debug log, and prints "Test site ready at" and the address.</Stage>
+</Flow>
+
+- `npm run e2e:start` in [`package.json`](/codebase/checking-and-shipping/package/) runs it after `docker compose up`. So does [`setup`](/codebase/checking-and-shipping/tests/e2e/sites/#fn-setup) in `sites.sh`, once per site, which the End-to-end suite <Term k="workflow">workflow</Term> runs.
+- The passwords it gives must match `USERS` in [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/), which the tests sign in with.
+- The empty mailbox comes from `ci_e2e_mail_clear` in the test site's <Term k="must-use-plugin">must-use plugin</Term>, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/).
+
+## Before reading this
+
+The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains the test site, and [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) its containers. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="option">options</Term>, users and roles.
+
+## What it does, step by step
+
+### Before WP-CLI starts
+
+1. `set -euo pipefail` stops the script at the first command that fails.
+2. It moves to `tests/e2e/`, where `docker-compose.yml` is.
+3. `URL` is the site's address: `E2E_URL` if it is set, or `http://localhost:` and `E2E_PORT` (8888 when that isn't set either). These are <Term k="environment-variable">environment variables</Term>. `COMPOSE_PROJECT_NAME` and `E2E_PORT` pick which site Docker Compose means, as [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) sets them.
+4. `docker compose run --rm -T -e URL="$URL" cli bash -s` starts one WP-CLI container, hands it `URL`, and runs everything up to the line `SETUP` inside it. The <Term k="comment">comment</Term> at the top says why it is one container: one per command took about a minute in all. The quotes in `<<'SETUP'` keep this computer's shell from changing anything in that text; the container's shell reads it as written.
+
+### Inside the WP-CLI container
+
+1. **Wait.** Up to 60 times, 2 seconds apart, it asks `wp core version`, until WordPress's files are in place. If they never are, it carries on, and the next command fails.
+2. **Install.** `wp db reset` empties the database. `wp core install` installs WordPress at `URL` with the title "Careers & Industry (e2e)" and the `admin` account, and `--skip-email` sends no welcome email. It sets addresses like `/events/` (`/%postname%/`) and the time zone `America/Chicago`.
+3. **Theme and plugin.** It turns on the theme, then calls [`ci_create_pages`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages) to make the site's pages. Then it turns on the plugin, which makes its own tables, roles and collections. The comment says the order matters: the theme makes the pages first.
+4. **Feeds and sign-up.** It points the advising calendar feed (`feed` in the option `cic_adv`) at `https://outlook.e2e.test/calendar.ics`, an address the test helpers answer themselves. It turns on `external` in the option `cic_acct`, which opens sign-up to partners and alumni; the security tests sign people up. Then [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) and [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch) fetch the job feed and the calendar now. The test helpers answer both from [`fixtures/postings.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/postings/) and a made-up busy time.
+5. **One account of each kind.** `editor` and `contributor` are WordPress's own roles. `student` (role `ci_student`) and `reviewer` (role `ci_faculty`) have `@illinois.edu` addresses, which the plugin treats as NetID accounts; here they sign in with a password, because the university's sign-in can't run in <Term k="ci">CI</Term>. Each gets the <Term k="user-meta">user meta</Term> the plugin checks: `cic_onboarded`, `cic_status` `approved`, and for students `cic_major` and `cic_grad_year` (next year). [`cic_record_agreement`](/codebase/careers-industry-core/inc/accounts/policies/#fn-cic_record_agreement) records that each agreed to the current version of the site's policies (the Privacy Notice and Terms of Use), if the plugin has it.
+6. **More people for Portfolio reviews.** Two more students, `student2` and `student3`, and a second faculty member, `faculty2`, who reviews nobody.
+7. **A partner and an alum.** `employer2` (role `ci_employer`, organization name "Acme Labs") and `alum2` (role `ci_alumni`). They book meetings, not advising.
+8. **Partner Organizations for the Expo.** Three more partners, `employer3` to `employer5`, for the [Expo](/domain-words/#expo)'s [Table Registrations](/domain-words/#table-registration). [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create) makes three Partner Organizations: Acme Labs, Beta Co and Gamma Studio. [`cic_org_link`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link) makes `employer2` and `employer3` [Members](/domain-words/#member) of Acme Labs, `employer4` of Beta Co and `employer5` of Gamma Studio. The comment says why the organizations get no email domains: other specs sign up new people at those domains.
+9. **Empty mailbox.** `ci_e2e_mail_clear` empties the test site's caught email.
+
+### After WP-CLI
+
+Back on this computer, it deletes `wp-content/debug.log` inside the WordPress container, so the PHP debug log starts empty. It prints "Test site ready at" and the address.
+
+## The accounts it makes
+
+Every password is the username, then `-e2e-Pass1!`, except the contributor's, which starts `contrib`. `USERS` in [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/) lists the same pairs.
+
+| Username | Role | Notes |
+|---|---|---|
+| `admin` | Administrator | Made by `wp core install`. |
+| `editor` | Editor | |
+| `contributor` | Contributor | |
+| `student`, `student2`, `student3` | Student (`ci_student`) | Approved and onboarded. `student`'s major is `id`, the others' `gd`. |
+| `reviewer`, `faculty2` | Faculty (`ci_faculty`) | Approved and onboarded. |
+| `employer2` to `employer5` | Employer partner (`ci_employer`) | Approved and onboarded. Members of the three Partner Organizations. |
+| `alum2` | Alumni (`ci_alumni`) | Approved and onboarded. |
+
+## If you changed this
+
+- **A password or username.** Change `USERS` in `helpers.js` too, or `global-setup.js` stops the run when it reaches that person's sign-in.
+- **An account's role or user meta.** Specs that sign in as that person would meet the site as a different kind of account, and fail where they expect the one this script makes.
+- **The order of theme and plugin.** The comment asks for the theme first, because it makes the pages.
+- **The fixtures' addresses.** The test helpers answer only `outlook.e2e.test` and job feeds on `raw.githubusercontent.com`; any other outside address is refused, so the feeds would show as failed.
+- **More setup steps.** Keep them inside the one WP-CLI container, so setup stays fast.

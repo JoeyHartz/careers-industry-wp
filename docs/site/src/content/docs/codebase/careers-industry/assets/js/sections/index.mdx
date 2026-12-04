@@ -1,0 +1,75 @@
+---
+title: The sections folder
+description: What each file in careers-industry/assets/js/sections/ draws, which page loads it, and how the files borrow their tools from site.js.
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+The `careers-industry/assets/js/sections/` <Term k="folder">folder</Term> holds the sections of the site's own pages, one <Term k="file">file</Term> for each page or group of pages. The <Term k="theme">theme</Term>'s main script, `assets/js/site.js`, draws those pages in the <Term k="browser">browser</Term>, but it doesn't hold their sections. Each file here adds its sections to `site.js` when the page loads, and a page loads only the files whose sections it shows. That keeps each page's <Term k="javascript">JavaScript</Term> small.
+
+## The files
+
+`CI_SECTION_FILES` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) lists every file with the pages (views) whose sections it holds. `ci_section_files` picks a page's files from it: those of the page's own view, and those of every section block in its content, so a section placed on another page brings its file with it. The block editor loads all of them.
+
+| File | Its sections | Loaded on |
+|---|---|---|
+| [`home.js`](/codebase/careers-industry/assets/js/sections/home/) | The hero with its search box, this week, the partner strip, the path year by year, ways in for partners, the dates and Start here | Home |
+| [`jobs.js`](/codebase/careers-industry/assets/js/sections/jobs/) | The page heading and the job board's frame | Open roles |
+| [`credit.js`](/codebase/careers-industry/assets/js/sections/credit/) | Facts at a glance, "Can I apply?", the steps, what can count and the questions | Internship credit |
+| [`events.js`](/codebase/careers-industry/assets/js/sections/events/) | The spring fair, the [Expo](/domain-words/#expo) and the season's [Events](/domain-words/#event) | Fairs & Events |
+| [`portfolio.js`](/codebase/careers-industry/assets/js/sections/portfolio/) | The frame of the portfolio guide, student portfolios and "Get feedback" | Portfolio |
+| [`resume.js`](/codebase/careers-industry/assets/js/sections/resume/) | The frame of the resume guide and "Get feedback" | Resume |
+| [`advising.js`](/codebase/careers-industry/assets/js/sections/advising/) | Picking a time and the form that requests it | Career advising |
+| [`pathways.js`](/codebase/careers-industry/assets/js/sections/pathways/) | The career ladder, the role search, each program's roles and industries, and the [Career Interests](/domain-words/#career-interests) ticks | Pathways |
+| [`partners.js`](/codebase/careers-industry/assets/js/sections/partners/) | Every way in, sponsored studios and the [Partnership levels](/domain-words/#partnership-level) | Partner with us |
+| [`contact.js`](/codebase/careers-industry/assets/js/sections/contact/) | The inquiry form and the meeting booker | Contact |
+| [`event-pages.js`](/codebase/careers-industry/assets/js/sections/event-pages/) | The shared sections of the five Event pages | Workshops, Guest Speakers, Exhibitions, Portfolio Reviews and Field Trips |
+| [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) | A [Review Event](/domain-words/#review-event)'s booking area | Portfolio Reviews, and an Event's own page when it has booking |
+| [`expo.js`](/codebase/careers-industry/assets/js/sections/expo/) | The Expo landing page's own sections | Illinois Design Expo |
+| [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) | The Expo's live parts, from the countdown to the Expo Survey | Illinois Design Expo |
+| [`employers.js`](/codebase/careers-industry/assets/js/sections/employers/) | Ways to hire, the programs, the [Listed](/domain-words/#listed) employers and annual partnership | Employers |
+| [`community.js`](/codebase/careers-industry/assets/js/sections/community/) | Why work together, the ways in, the Listed community partners and an example project | Community |
+| [`alumni.js`](/codebase/careers-industry/assets/js/sections/alumni/) | Ways to help, [Public Alumni Profiles](/domain-words/#public-alumni-profile), events and "Stay in touch" | Alumni |
+
+`review-event.js` is the one file `ci_section_files` adds for another reason: an Event's own page with booking draws its booking area with it.
+
+## How a file gets its sections onto the page
+
+Choose Next to follow a section from the server to the screen.
+
+<Flow title="A page's sections, from the server to the screen">
+  <Stage label="Pick" who="theme">On the <Term k="server">server</Term>, [`setup.php`](/codebase/careers-industry/inc/setup/) asks `ci_section_files` which files this page needs, and adds each to the page as a script that runs before `site.js`.</Stage>
+  <Stage label="Register" who="browser">Each file runs first and adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. Nothing is drawn yet.</Stage>
+  <Stage label="Hand over" who="browser">`site.js` starts and calls each function in `window.CI_SECS` with `SEC_API`, its toolbox. Each function calls [`SECTION`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-SECTION) once for each of its sections, with an id like `jobs.board`, a title for the editor, and a drawing function.</Stage>
+  <Stage label="Draw" who="browser">`site.js` draws the page. For each section, [`renderSection`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-renderSection) calls its drawing function, which hands back the section's <Term k="html">HTML</Term> as a <Term k="string">string</Term>.</Stage>
+  <Stage label="Fill" who="browser">`setupWidgets` in `site.js` looks for the empty places the sections left, like `#job-list` or `#bk-times`, and fills them: with the job feed, the advising times, the student portfolios.</Stage>
+</Flow>
+
+The files run in the order the page lists them, but the order doesn't matter: every file starts with `(window.CI_SECS = window.CI_SECS || [])`, which makes the array if no file has yet.
+
+## What the files share with site.js
+
+`SEC_API`, the toolbox `site.js` hands every file, is called `A` in each of them. It holds three kinds of things:
+
+- **Tools to draw a section.** `SECTION`; `T` and `TD`, which give a piece of wording or a list as staff changed it, or the default ([site.js: site text](/codebase/careers-industry/assets/js/site/site-text/)); `pageHead` and `split`, the page heading and the usual section layout, and `SN`, the section's number ([site.js: drawing helpers](/codebase/careers-industry/assets/js/site/drawing-helpers/)); `esc`, `attr` and `safeUrl`, which make text and addresses safe in HTML ([site.js: toolbox](/codebase/careers-industry/assets/js/site/toolbox/)).
+- **Pieces more than one page draws.** `waysGrid` (the Employers, Community and Alumni pages), `rows` (Community, the Event pages and the Expo), `partnerCards` (Employers and Community), `chipRow` (the job board), `art` (the placeholder pictures) and `evRows` (lists of Events).
+- **The site's facts and the visitor's state.** Things like `A.ME` (who is signed in), `A.S` (what the visitor chose on the page), `A.EMPLOYERS` and `A.COMMUNITY`. These are getters: each is read at the moment a section uses it, so a section always sees the current value, not the one from when the file loaded. [site.js: sections](/codebase/careers-industry/assets/js/site/sections/) lists them.
+
+A file keeps the tools it uses under short names in its first line, like `var SECTION = A.SECTION, T = A.T`, and reads facts as `A.ME` each time.
+
+Some of those facts come from the plugin as `CI.site`. A page's `CI.site` holds only the parts its files read: `CI_SECTION_SITE` in `sections.php` lists them for each file, and `ci_site_keys` puts them together.
+
+## What the files keep for themselves
+
+Most files hold only sections, and their drawing functions are anonymous, so their pages explain each section in a list. A few have named functions of their own, explained one by one on their pages: `events.js`, `home.js`, `pathways.js`, `alumni.js`, `contact.js`, `event-pages.js`, `review-event.js` and `expo-live.js`. The last is long enough to be explained over several pages.
+
+Every default piece of wording in these files, in `T(…)` and `TD(…)`, is also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the files in the order `CI_SECTION_FILES` lists them. The CI and release workflows fail while that copy is out of date.
+
+## Before reading the files
+
+Start with [`events.js`](/codebase/careers-industry/assets/js/sections/events/), which explains a section file step by step and has a function of its own to walk through. Then [site.js: sections](/codebase/careers-industry/assets/js/site/sections/) shows `SECTION` and how a page's sections are drawn. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function.

@@ -24,7 +24,7 @@ Almost everything else reads Events through it: the lists in `events.php`, the s
 
 ## Before reading this
 
-[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="post">posts</Term>, <Term k="post-type">post types</Term> and <Term k="hook">hooks</Term>, which this file is built on. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 4, WordPress, will cover the rest.
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="post">posts</Term>, <Term k="post-type">post types</Term> and <Term k="hook">hooks</Term>, which this file is built on. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 4, WordPress, covers the rest, in [Hooks: actions and filters](/learn/04-wordpress/01-hooks-actions-and-filters/) and [Where data lives: posts, meta, options and tables](/learn/04-wordpress/02-where-data-lives/).
 
 ## What runs when the file loads
 
@@ -41,7 +41,7 @@ Some of the file isn't inside a function. It runs once, when WordPress loads the
 <Function file="careers-industry-core/inc/events/store.php" name="cic_event_view" hash="27b1f10e72">
 <Summary>Gathers everything an Event's own page shows: its title, state, date, place, description, photo, breadcrumb, sign-up, booking, other dates and Add to calendar link.</Summary>
 
-**When it runs.** When a visitor opens an Event's page. The theme's `ci_render_event`, in `careers-industry/inc/event-page.php`, asks for it and turns the answer into the page's <Term k="html">HTML</Term>. The theme also asks for it to write the page's description for search results (`ci_meta_description` in `careers-industry/inc/setup.php`) and to decide whether to load the booking area's script. `cic_rev_front` in `careers-industry-core/inc/reviews/events.php` asks for its `rev`.
+**When it runs.** When a visitor opens an Event's page. The theme's `ci_render_event`, in `careers-industry/inc/event-page.php`, asks for it and turns the answer into the page's <Term k="html">HTML</Term>. The theme also asks for it to write the page's description for search results (`ci_meta_description` in [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/)) and to decide whether to load the booking area's script. `cic_rev_front` in `careers-industry-core/inc/reviews/events.php` asks for its `rev`.
 
 **What goes in / what comes out.** The Event's ID: the number WordPress gave it. It hands back an <Term k="array">array</Term> of plain text and small arrays: `title`, `state`, `when`, `on`, `loc`, `aud`, `desc`, `img`, `img_alt`, `type`, `crumbs` (the breadcrumb), `link` (the outside link and its label, or `null`), `signup`, `booking`, `rev`, `others` (the Series' other dates) and `ics` (the Add to calendar address, or empty). Nothing in it is made safe for HTML yet: the theme does that.
 
@@ -54,7 +54,7 @@ Some of the file isn't inside a function. It runs once, when WordPress loads the
   <Step lines="47-67">The Add to calendar address is the Event's address with `?ics=1` added by WordPress's `add_query_arg`, but only for a Published Event with a date and no password. Then everything goes back in one array.</Step>
 </Walkthrough>
 
-**If you changed this.** Every Event's page would change on its next visit: the plugin keeps no copy of this answer. The theme reads these names, so renaming one would leave a gap on the page. `dev/checks.php` checks parts of this function's code, such as that sign-up is never offered with a password.
+**If you changed this.** Every Event's page would change on its next visit: the plugin keeps no copy of this answer. The theme reads these names, so renaming one would leave a gap on the page. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks parts of this function's code, such as that sign-up is never offered with a password.
 
 **Related.** Uses [`cic_event_facts`](#fn-cic_event_facts), [`cic_event_key`](#fn-cic_event_key), [`cic_event_when`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_when), [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state), [`cic_event_signup_open`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_signup_open), [`cic_event_bases`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_bases), [`cic_event_url`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_url), [`cic_ev_pages`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_pages), and `cic_event_rev`, `cic_event_rev_live` and `cic_event_series_members` from `booking.php` and `series.php`.
 </Function>
@@ -245,7 +245,7 @@ Some of the file isn't inside a function. It runs once, when WordPress loads the
 <Function file="careers-industry-core/inc/events/store.php" name="cic_events_v2_clear" hash="3e905e57ff">
 <Summary>Once per site, removes what the [Webtools calendar](/domain-words/#webtools-calendar), which the site once read its Events from, left behind: sign-ups and Review Events that belong to no Event, and the old settings and saved copies.</Summary>
 
-**When it runs.** At the action `plugins_loaded` (priority 6) on every request, and when the plugin is turned on (`cic_activate` in `careers-industry-core/careers-industry-core.php`). It returns at once when the <Term k="option">option</Term> `cic_events_v` is 2 or more, which it sets when it finishes, so the work happens once.
+**When it runs.** At the action `plugins_loaded` (priority 6) on every request, and when the plugin is turned on (`cic_activate` in [`careers-industry-core/careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/)). It returns at once when the <Term k="option">option</Term> `cic_events_v` is 2 or more, which it sets when it finishes, so the work happens once.
 
 **What goes in / what comes out.** Nothing goes in and nothing comes back. It deletes rows and options.
 

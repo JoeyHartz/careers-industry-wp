@@ -1,0 +1,105 @@
+---
+title: 20-patterns.spec.js
+description: The end-to-end tests of the section patterns. Every section is a pattern of valid blocks with a feature for its live part, grouped by page, the inserter offers features rather than whole sections, and a page built from patterns works.
+source: tests/e2e/specs/20-patterns.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+Staff add a section to a page by picking its <Term k="block-pattern">pattern</Term>: the section written as ordinary <Term k="block">blocks</Term>, with a feature where its live part goes. The <Term k="block-editor">block editor</Term>'s inserter, the list of blocks staff can add, offers only the features themselves, not whole sections. This <Term k="file">file</Term> holds three <Term k="end-to-end-test">end-to-end tests</Term> of that. They check the patterns are valid and grouped by page, that the inserter offers features only, and that a page built from patterns works.
+
+## Where it fits
+
+- It borrows `login` and `watchErrors` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- It reads the patterns and their groups inside the editor with `wp.apiFetch`, WordPress's own way for editor code to call its <Term k="rest-api">REST API</Term>.
+- The section patterns are built by [`ci_section_patterns`](/codebase/careers-industry/inc/section-patterns/#fn-ci_section_patterns) in `section-patterns.php`, from the converter's generators. The features' names and words come from [`ci_feature_list`](/codebase/careers-industry/inc/convert-features/#fn-ci_feature_list). The section block's variations, which the inserter lists, are registered in [`editor.js`](/codebase/careers-industry/assets/js/editor/panels-and-blocks/).
+
+## Before reading this
+
+[Spec 19](/codebase/checking-and-shipping/tests/e2e/specs/19-featuresspec/) explains features, and [spec 12](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) checks the theme's other patterns. The [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page` and `await`.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the two helpers, and sets up [`editor`](#fn-editor). The rest is three tests.
+
+## The tests
+
+1. **Every section is a pattern of valid blocks, grouped by page.** In the editor, it lists every pattern whose name starts with `careers-industry/section-`: there must be at least 80. [`walk`](#fn-walk) finds no invalid or unknown block in any of them. No pattern holds a whole section, a section block without `c` ([`f`](#fn-f) looks for one). The pattern groups include "Careers & Industry: Home", "Careers & Industry: Internships for Credit" and "Careers & Industry: Event pages". The credit questions pattern is titled "Questions" and is made of Details blocks (`wp:details`). The contact form pattern holds the inquiry form as a feature, `"s":"contact.form","c":true`.
+2. **The inserter offers features, not whole sections.** It asks the editor which section blocks its inserter offers, and which variations of the section block it lists for the inserter. Every such variation has `c` set, and there are at least 20. The inserter's titles include "Job board", "Inquiry form", "Event calendar" and "Resume guide", and not "Internships for Credit › Questions", the name of a whole section.
+3. **A page made from section patterns draws, and its features work.** In the editor, it takes the <Term k="nonce">nonce</Term> WordPress set for the page's scripts (`wpApiSettings.nonce`) and the content of three patterns, read by [`get`](#fn-get): the credit questions, the credit checker and the contact form. It publishes a page made of them. In a signed-out tab, the questions show, ticking the checker's three boxes gives a good result, and the inquiry form's send button shows. No page errors happen. The page is deleted at the end.
+
+## Functions
+
+<Function file="tests/e2e/specs/20-patterns.spec.js" name="editor" hash="861eec7ecf">
+<Summary>Signs the page in as the test Administrator, opens a new page in the block editor, and waits until the editor and the section block are ready.</Summary>
+
+**When it runs.** At the start of every test in this file.
+
+**What goes in / what comes out.** A Playwright `page`. It hands back nothing. When it ends, the page shows the editor.
+
+<Walkthrough file="tests/e2e/specs/20-patterns.spec.js" name="editor">
+  <Step lines="1">The name and its <Term k="argument">argument</Term>.</Step>
+  <Step lines="2">Signs in as `admin` with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="3">Opens `post-new.php?post_type=page`, a new page in the editor.</Step>
+  <Step lines="4">Waits until the page's scripts have loaded: the `ci/section` block type is registered, the editor's data store is there, and more than 50 block types are known.</Step>
+  <Step lines="5">The end of the <Term k="function">function</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests run their checks inside this page with `page.evaluate`. If they started before the editor was ready, `wp.blocks` or `wp.data` would be missing and they would fail with an error rather than a clear message.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).
+</Function>
+
+<Function file="tests/e2e/specs/20-patterns.spec.js" name="walk" hash="2282a77631">
+<Summary>Visits one block and every block inside it, noting each that the editor finds invalid or doesn't know.</Summary>
+
+**When it runs.** Inside the editor page, from the first test, once for each top-level block of each section pattern.
+
+**What goes in / what comes out.** `n`, the pattern's name, and `b`, a block as `wp.blocks.parse` gives it. It hands back nothing. It adds a line like `careers-industry/section-credit-faq: core/missing` to `bad` for each bad block.
+
+<Walkthrough file="tests/e2e/specs/20-patterns.spec.js" name="walk">
+  <Step lines="1">If the block isn't valid or is `core/missing`, notes it. Then it calls itself on each inner block (<Term k="recursion">recursion</Term>).</Step>
+</Walkthrough>
+
+**If you changed this.** A pattern with an invalid block would show staff a warning the moment they insert it.
+
+**Related.** The same as [`walk`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/#fn-walk) in spec 12.
+</Function>
+
+<Function file="tests/e2e/specs/20-patterns.spec.js" name="f" hash="c95aabbfa2">
+<Summary>Says whether a block, or any block inside it, is a whole section: a section block without the feature setting `c`.</Summary>
+
+**When it runs.** Inside the editor page, in the first test, through `some` on each pattern's blocks.
+
+**What goes in / what comes out.** `b`, a block. It hands back `true` or `false`.
+
+<Walkthrough file="tests/e2e/specs/20-patterns.spec.js" name="f">
+  <Step lines="1">True when the block is `ci/section` and its `c` isn't set, or when any of its inner blocks is one. It is named `f` only so it can call itself on the inner blocks.</Step>
+</Walkthrough>
+
+**If you changed this.** It is how the test proves the patterns leave nothing as a whole section. A check of the top level only would miss a section inside columns, which is where features usually sit.
+
+**Related.** Features are written by [`ci_conv_feature`](/codebase/careers-industry/inc/convert-features/#fn-ci_conv_feature).
+</Function>
+
+<Function file="tests/e2e/specs/20-patterns.spec.js" name="get" hash="c1fea70cb4">
+<Summary>Finds one section pattern by the end of its name and hands back its content.</Summary>
+
+**When it runs.** Inside the editor page, three times in the third test.
+
+**What goes in / what comes out.** `n`, the end of the pattern's name, like `credit-faq`. It hands back the pattern's blocks as text.
+
+<Walkthrough file="tests/e2e/specs/20-patterns.spec.js" name="get">
+  <Step lines="1">Finds the pattern named `careers-industry/section-<n>` in the list already read, and hands back its `content`. If there were none, reading `.content` of nothing would throw an error.</Step>
+</Walkthrough>
+
+**If you changed this.** A renamed pattern would stop the test with that error, inside the page.
+
+**Related.** The patterns come from [`ci_section_patterns`](/codebase/careers-industry/inc/section-patterns/#fn-ci_section_patterns).
+</Function>

@@ -1,0 +1,60 @@
+---
+title: pathways.json
+description: The starting list of Pathways, Role Titles and Industries for each major, which fills a new site the first time the plugin is turned on.
+source: careers-industry-core/data/pathways.json
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+A new site needs something on its Pathways page. This <Term k="file">file</Term> holds the starting content, for each of the two majors: its degree, a short summary, its [Pathways](/domain-words/#pathway) with the [Role Titles](/domain-words/#role-title) in each, and its [Industries](/domain-words/#industry). It came from the site's first design.
+
+It is data, not <Term k="code">code</Term>: nothing in it runs. It is written in <Term k="json">JSON</Term>. Once a site has been filled from it, staff edit the Pathways, Role Titles and Industries in the <Term k="dashboard">dashboard</Term>, and this file is never read for that site again.
+
+## Where it fits
+
+- **[`seed.php`](/codebase/careers-industry-core/inc/seed/)** reads it, through [`cic_seed_data`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_data), when the <Term k="plugin">plugin</Term> is turned on. Each part of the seed runs only once per site. [`cic_seed_majors`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_majors) gives each major its degree and summary. [`cic_seed_pathways`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_pathways) makes the Industries, the Pathways and the Role Titles, using [`cic_pathway_plan`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_plan) in `pathways.php` to work out the Pathways.
+- **[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/)** reads it to <Term k="test">test</Term> `cic_pathway_plan` and `cic_pathway_groups` on real data: it must make 20 Pathways, one of them in both majors, keep each major's order, and give no nearly-the-same names.
+- **The end-to-end test [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/)** reads it to check that a new site's Pathways page shows the Graphic Design Pathways in this file's order.
+
+Nothing in the plugin or the theme reads it while the site is running. The end-to-end tests' helper plugin, [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), reads it through `cic_seed_data` to give the test site's Role Titles their old typed labels again, as the file has them, before a test of the change from labels.
+
+## The shape of the file
+
+The whole file is one list, written `[ … ]`, with one entry per major. Each entry is an <Term k="object">object</Term>, written `{ … }`: a set of named values. Graphic Design comes first, then Industrial Design.
+
+### A major
+
+| Name | What it holds | What reads it |
+|---|---|---|
+| `major` | The major's key: `gd` or `id`, the same keys as `CIC_MAJORS` in [`collections.php`](/codebase/careers-industry-core/inc/collections/). | `cic_seed_majors` finds the major by it; `cic_seed_pathways` uses it to file each Role Title and Industry under its major. |
+| `name` | The major's full name, like `Graphic Design`. | Nothing: the plugin takes the names from `CIC_MAJORS`. |
+| `degree` | The degree, `BFA`. | `cic_seed_majors` stores it as the major's term meta `ci_degree`. |
+| `summary` | A short list of typical jobs, like `Brand designer`. | `cic_seed_majors` joins them with ` · ` into the major's description. The site data splits them again for the Pathways page. |
+| `groups` | The major's Pathways, each with its Role Titles. Graphic Design's are in the order a new site's Pathways page shows them; Industrial Design's come out in another order (see Order, below). | `cic_seed_pathways`. |
+| `industries` | The names of the Industries that hire from this major. | `cic_seed_pathways`. |
+
+### A group
+
+Each item of `groups` has two values:
+
+- `area`: the Pathway's name, like `Brand & identity`. (Before Pathways were records of their own, a Pathway was a label typed on each Role Title, which the code called an area. The file keeps the old word.)
+- `roles`: the names of the Role Titles in that Pathway, in order.
+
+A name that appears under both majors is one record, not two. A Role Title listed under both is one Role Title in a Pathway of each major. `Leadership & independent work` is in both majors' `groups`, so it becomes one Pathway in both majors. An Industry listed under both is one Industry in both majors.
+
+### Order
+
+`cic_seed_pathways` reads the majors in the file's order, so Graphic Design's entries are met first. Each Role Title's order number is the place where it first appears in the whole file. That is why, on a new site, Industrial Design's `Leadership & independent work` is second on its list rather than last: it takes its place from Graphic Design. The comment at the top of `37-pathways.spec.js` says the same.
+
+## If you changed this
+
+A change reaches only sites that haven't been filled yet. On a site that has, the seed's Pathways part is marked done in the <Term k="option">option</Term> `cic_seeded` and never runs again, and staff's edits in the dashboard are the real list. To change a live site's Pathways, staff edit them there.
+
+On a new site, renaming an `area` renames that Pathway, and moving a Role Title to another group moves it to that Pathway. The checks in `dev/checks.php` count on this file: they expect 20 Pathways, exactly one of them in both majors, and no names that are nearly the same. Run them after any change.
+
+## The whole file
+
+<Code file="careers-industry-core/data/pathways.json" />

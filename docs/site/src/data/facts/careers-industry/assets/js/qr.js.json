@@ -1,0 +1,589 @@
+{
+ "R": {
+  "triggers": [
+   {
+    "kind": "file-load",
+    "name": "careers-industry/assets/js/qr.js",
+    "note": "the line before `window.CIQR` asks for `index` and `QRErrorCorrectLevel`; each module asks for the ones it needs as `require`"
+   }
+  ],
+  "calls": [
+   "fn",
+   "fn~2",
+   "fn~3",
+   "fn~4",
+   "fn~5",
+   "fn~6",
+   "fn~7",
+   "fn~8",
+   "fn~9",
+   "fn~10"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "M",
+    "note": "the table of modules inside the file's wrapper"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "M[n].done",
+    "note": "set before the module first runs, so it runs once"
+   }
+  ],
+  "assumes": [
+   "The name, once `./` and `.js` are cut off, is a key of `M`; any other name throws a `TypeError`.",
+   "Hands back `M[n].m.exports` as the module left it, so a module that replaces `module.exports` shares the replacement."
+  ]
+ },
+ "fn": {
+  "calls": [
+   "R"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "M['QR8bitByte'].m.exports",
+    "note": "through `module.exports`"
+   }
+  ]
+ },
+ "fn.QR8bitByte": {
+  "assumes": [
+   "Called with `new`. `data` is a string; nothing checks it, and `null` fails later in `getLength`."
+  ]
+ },
+ "fn.getLength": {
+  "assumes": [
+   "PURE. Counts UTF-16 code units (`String.length`), not bytes, which matches `write` only while every character is below U+0100."
+  ]
+ },
+ "fn.write": {
+  "calls": [
+   "fn.put"
+  ],
+  "assumes": [
+   "Each character is written as the low 8 bits of `charCodeAt`; a character above U+00FF (like `€`) loses its high bits. Characters U+0080 to U+00FF go out as single ISO-8859-1 (Latin-1) bytes, the QR standard's default for byte mode, not as UTF-8."
+  ]
+ },
+ "fn~2": {
+  "writes": [
+   {
+    "kind": "global",
+    "name": "M['QRBitBuffer'].m.exports",
+    "note": "through `module.exports`"
+   }
+  ]
+ },
+ "fn.QRBitBuffer": {
+  "assumes": [
+   "Called with `new`."
+  ]
+ },
+ "fn.get": {
+  "assumes": [
+   "PURE. Nothing in the file calls it: `QRCode.createBytes` reads `buffer.buffer` directly."
+  ]
+ },
+ "fn.put": {
+  "calls": [
+   "fn.putBit"
+  ],
+  "assumes": [
+   "Writes the low `length` bits of `num`, most significant first; higher bits are dropped without a check."
+  ]
+ },
+ "fn.getLengthInBits": {},
+ "fn.putBit": {},
+ "fn~3": {
+  "writes": [
+   {
+    "kind": "global",
+    "name": "M['QRErrorCorrectLevel'].m.exports",
+    "note": "through `module.exports`"
+   }
+  ],
+  "assumes": [
+   "The numbers are the standard's two-bit level indicators (L 01, M 00, Q 11, H 10), not a ranking."
+  ]
+ },
+ "fn~4": {
+  "writes": [
+   {
+    "kind": "global",
+    "name": "M['QRMaskPattern'].m.exports",
+    "note": "through `module.exports`"
+   }
+  ]
+ },
+ "fn~5": {
+  "writes": [
+   {
+    "kind": "global",
+    "name": "M['QRMath'].m.exports",
+    "note": "through `module.exports`"
+   },
+   {
+    "kind": "global",
+    "name": "QRMath.EXP_TABLE",
+    "note": "filled once, as the module runs"
+   },
+   {
+    "kind": "global",
+    "name": "QRMath.LOG_TABLE",
+    "note": "filled once, as the module runs"
+   }
+  ],
+  "assumes": [
+   "The arithmetic is GF(256) with the QR standard's polynomial 285 (`0x11D`)."
+  ]
+ },
+ "fn.glog": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "QRMath.LOG_TABLE"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "a thrown Error",
+    "note": "`glog(n)` when `n` is below 1"
+   }
+  ],
+  "assumes": [
+   "`n` is at most 255; above that it hands back `undefined` without an error."
+  ]
+ },
+ "fn.gexp": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "QRMath.EXP_TABLE"
+   }
+  ],
+  "assumes": [
+   "PURE. Any whole number; it is brought into 0 to 255 by steps of 255."
+  ]
+ },
+ "fn~6": {
+  "writes": [
+   {
+    "kind": "global",
+    "name": "M['QRMode'].m.exports",
+    "note": "through `module.exports`"
+   }
+  ]
+ },
+ "fn~7": {
+  "calls": [
+   "R"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "M['QRPolynomial'].m.exports",
+    "note": "through `module.exports`"
+   }
+  ]
+ },
+ "fn.QRPolynomial": {
+  "sends": [
+   {
+    "kind": "other",
+    "name": "a thrown Error",
+    "note": "`undefined/<shift>` when `num` has no `length`"
+   }
+  ],
+  "assumes": [
+   "Called with `new`. Places added by `shift` are left `undefined`, which the XOR sums treat as 0."
+  ]
+ },
+ "fn.get~2": {},
+ "fn.getLength~2": {},
+ "fn.multiply": {
+  "calls": [
+   "fn.getLength~2",
+   "fn.get~2",
+   "fn.glog",
+   "fn.gexp",
+   "fn.QRPolynomial"
+  ],
+  "assumes": [
+   "PURE. Neither polynomial has a 0 coefficient that reaches `glog` (the generator polynomials it is used for have none)."
+  ]
+ },
+ "fn.mod": {
+  "calls": [
+   "fn.getLength~2",
+   "fn.get~2",
+   "fn.glog",
+   "fn.gexp",
+   "fn.QRPolynomial",
+   "fn.mod"
+  ],
+  "assumes": [
+   "PURE. Recursive: one call per step of the long division, so up to about one per text byte of a block."
+  ]
+ },
+ "fn~8": {
+  "calls": [
+   "R"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "M['QRRSBlock'].m.exports",
+    "note": "through `module.exports`"
+   }
+  ]
+ },
+ "fn.QRRSBlock": {
+  "assumes": [
+   "Called with `new`."
+  ]
+ },
+ "fn.QRRSBlock.getRSBlocks": {
+  "calls": [
+   "fn.QRRSBlock.getRsBlockTable",
+   "fn.QRRSBlock"
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "a thrown Error",
+    "note": "`bad rs block @ typeNumber:…/errorCorrectLevel:…` when the size or level has no row"
+   }
+  ]
+ },
+ "fn.QRRSBlock.getRsBlockTable": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "QRRSBlock.RS_BLOCK_TABLE"
+   }
+  ],
+  "assumes": [
+   "PURE. `typeNumber` is 1 to 40; a bigger one finds no row and hands back `undefined`."
+  ]
+ },
+ "fn~9": {
+  "calls": [
+   "R"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "M['QRUtil'].m.exports",
+    "note": "through `module.exports`"
+   }
+  ]
+ },
+ "fn.getBCHTypeInfo": {
+  "calls": [
+   "fn.getBCHDigit"
+  ],
+  "assumes": [
+   "PURE. `data` is five bits: the level's two, then the mask's three."
+  ]
+ },
+ "fn.getBCHTypeNumber": {
+  "calls": [
+   "fn.getBCHDigit"
+  ],
+  "assumes": [
+   "PURE. `data` is the type number, 7 to 40."
+  ]
+ },
+ "fn.getBCHDigit": {
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "fn.getPatternPosition": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "QRUtil.PATTERN_POSITION_TABLE"
+   }
+  ],
+  "assumes": [
+   "PURE. `typeNumber` is 1 to 40."
+  ]
+ },
+ "fn.getMask": {
+  "sends": [
+   {
+    "kind": "other",
+    "name": "a thrown Error",
+    "note": "`bad maskPattern:…` for a mask outside 0 to 7"
+   }
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "fn.getErrorCorrectPolynomial": {
+  "calls": [
+   "fn.QRPolynomial",
+   "fn.multiply",
+   "fn.gexp"
+  ],
+  "assumes": [
+   "PURE. Not cached: built again for every block of every code."
+  ]
+ },
+ "fn.getLengthInBits~2": {
+  "sends": [
+   {
+    "kind": "other",
+    "name": "a thrown Error",
+    "note": "`mode:…` for an unknown mode, `type:…` for a size of 41 or more"
+   }
+  ],
+  "assumes": [
+   "PURE. A size below 1 is not refused: it falls into the sizes 10 to 26 branch. `make` always sets a size of 1 or more first."
+  ]
+ },
+ "fn.getLostPoint": {
+  "calls": [
+   "fn.getModuleCount",
+   "fn.isDark"
+  ],
+  "assumes": [
+   "The code is fully laid out. Its four penalty rules follow ISO/IEC 18004 loosely (neighbor counts instead of runs, no light-space check on the 1:1:3:1:1 shape, no rounding of the dark share), so the mask chosen can differ from other encoders'; every mask still gives a valid code."
+  ]
+ },
+ "fn~10": {
+  "calls": [
+   "R"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "M['index'].m.exports",
+    "note": "through `module.exports`"
+   }
+  ]
+ },
+ "fn.QRCode": {
+  "assumes": [
+   "Called with `new`. A `typeNumber` below 1 lets `make` choose the size."
+  ]
+ },
+ "fn.addData": {
+  "calls": [
+   "fn.QR8bitByte"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "this.dataList",
+    "note": "adds the text; `dataCache` is cleared"
+   }
+  ]
+ },
+ "fn.isDark": {
+  "sends": [
+   {
+    "kind": "other",
+    "name": "a thrown Error",
+    "note": "`row,col` for a place outside the grid"
+   }
+  ],
+  "assumes": [
+   "`make` has run, so `modules` is filled."
+  ]
+ },
+ "fn.getModuleCount": {},
+ "fn.make": {
+  "calls": [
+   "fn.QRRSBlock.getRSBlocks",
+   "fn.QRBitBuffer",
+   "fn.put",
+   "fn.getLength",
+   "fn.getLengthInBits~2",
+   "fn.write",
+   "fn.getLengthInBits",
+   "fn.getBestMaskPattern",
+   "fn.makeImpl"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "this.typeNumber",
+    "note": "when it was below 1"
+   },
+   {
+    "kind": "other",
+    "name": "this.modules",
+    "note": "through `makeImpl`"
+   }
+  ],
+  "assumes": [
+   "The size search tests sizes 1 to 39 and falls to 40 untested; a text too long for 40 throws later, in `QRCode.createData`."
+  ]
+ },
+ "fn.makeImpl": {
+  "calls": [
+   "fn.setupPositionProbePattern",
+   "fn.setupPositionAdjustPattern",
+   "fn.setupTimingPattern",
+   "fn.setupTypeInfo",
+   "fn.setupTypeNumber",
+   "fn.QRCode.createData",
+   "fn.mapData"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "this.modules"
+   },
+   {
+    "kind": "other",
+    "name": "this.moduleCount"
+   },
+   {
+    "kind": "other",
+    "name": "this.dataCache",
+    "note": "only when it is `null`"
+   }
+  ]
+ },
+ "fn.setupPositionProbePattern": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "this.modules"
+   }
+  ]
+ },
+ "fn.getBestMaskPattern": {
+  "calls": [
+   "fn.makeImpl",
+   "fn.getLostPoint"
+  ],
+  "assumes": [
+   "Leaves `modules` laid out with mask 7 as a test; `make` lays it out again with the chosen mask."
+  ]
+ },
+ "fn.createMovieClip": {
+  "calls": [
+   "fn.make"
+  ],
+  "assumes": [
+   "Never called: it draws into an Adobe Flash movie clip, from the library's Flash days."
+  ]
+ },
+ "fn.setupTimingPattern": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "this.modules"
+   }
+  ]
+ },
+ "fn.setupPositionAdjustPattern": {
+  "calls": [
+   "fn.getPatternPosition"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "this.modules"
+   }
+  ]
+ },
+ "fn.setupTypeNumber": {
+  "calls": [
+   "fn.getBCHTypeNumber"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "this.modules"
+   }
+  ]
+ },
+ "fn.setupTypeInfo": {
+  "calls": [
+   "fn.getBCHTypeInfo"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "this.modules"
+   }
+  ]
+ },
+ "fn.mapData": {
+  "calls": [
+   "fn.getMask"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "this.modules",
+    "note": "every module still `null`"
+   }
+  ]
+ },
+ "fn.QRCode.createData": {
+  "calls": [
+   "fn.QRRSBlock.getRSBlocks",
+   "fn.QRBitBuffer",
+   "fn.put",
+   "fn.getLength",
+   "fn.getLengthInBits~2",
+   "fn.write",
+   "fn.getLengthInBits",
+   "fn.putBit",
+   "fn.QRCode.createBytes"
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "a thrown Error",
+    "note": "`code length overflow. (bits>capacity)` when the text does not fit the size"
+   }
+  ],
+  "assumes": [
+   "PURE apart from the thrown error."
+  ]
+ },
+ "fn.QRCode.createBytes": {
+  "calls": [
+   "fn.getLength~2",
+   "fn.QRPolynomial",
+   "fn.mod",
+   "fn.get~2",
+   "fn.getErrorCorrectPolynomial"
+  ],
+  "assumes": [
+   "PURE. `buffer` holds whole bytes and exactly the blocks' text bytes, as `QRCode.createData` leaves it."
+  ]
+ },
+ "window.CIQR": {
+  "calls": [
+   "fn.QRCode",
+   "fn.addData",
+   "fn.make",
+   "fn.getModuleCount",
+   "fn.isDark"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned SVG",
+    "note": "`<svg … role=\"img\" aria-label=\"…\">` with a white `rect` and one black (`fill=\"#000\"`) `path`; 4 light modules of border"
+   }
+  ],
+  "assumes": [
+   "`text` is a string; `null` or `undefined` throws a `TypeError`, a number makes a code with no text, and more than 2,331 Latin-1 characters throws `code length overflow`. Only `pgQr` in `guides.js` catches.",
+   "`opts.label` is escaped for the attribute; `text` never reaches the output."
+  ]
+ }
+}

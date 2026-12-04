@@ -1,0 +1,152 @@
+---
+title: convert-sections.php
+description: The page converter's generators for the sections that are only wording and layout, a few helpers they share, and the full list of generators.
+source: careers-industry/inc/convert-sections.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+The page converter rewrites a page made of the <Term k="theme">theme</Term>'s sections as ordinary <Term k="block">blocks</Term>. It does that one section at a time, with a **generator** for each section: a small <Term k="function">function</Term> that writes that section as blocks, from the page's own wording. [`convert.php`](/codebase/careers-industry/inc/convert/) explains the whole converter.
+
+This <Term k="file">file</Term> holds the generators for the sections that are only wording and layout: page headings, text sections, the credit page's facts, steps and questions, the [Partnership levels](/domain-words/#partnership-level), and so on. It also holds four helpers the other generator files use. Its last function, [`ci_conv_generators_list`](#fn-ci_conv_generators_list), adds the generators from [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) and [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/), so it gives the full list.
+
+The theme's <Term k="javascript">JavaScript</Term> draws the same sections in the <Term k="browser">browser</Term>, in [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) and the files in `assets/js/sections/`. The file's top comment asks that the two be kept in step: when a section's wording changes there, its generator here must change too.
+
+## Where it fits
+
+- [`ci_conv_generators`](/codebase/careers-industry/inc/convert/#fn-ci_conv_generators) in `convert.php` asks [`ci_conv_generators_list`](#fn-ci_conv_generators_list) for the list once per <Term k="request">request</Term>. [`ci_conv_page`](/codebase/careers-industry/inc/convert/#fn-ci_conv_page) then runs one generator per section.
+- Each generator writes its blocks with the `ci_b_…` helpers in [`convert.php`](/codebase/careers-industry/inc/convert/), like [`ci_b_split`](/codebase/careers-industry/inc/convert/#fn-ci_b_split) for a section with its heading pinned on the left.
+- The same generators make the block editor's patterns, in [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/).
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. [`convert.php`](/codebase/careers-industry/inc/convert/) explains blocks as text, the `ci_b_…` helpers, and the two things every generator is given:
+
+- `$w`, the **reader** for the page's wording. `$w( 'Contact|Meeting › Heading' )` gives that piece of wording as it is, `$w( key, 'html' )` cleaned to safe <Term k="html">HTML</Term>, and `$w( key, 'text' )` <Term k="escape">escaped</Term> as plain text. Each key is a group and a label, as staff see them in the editor's side panel.
+- `$num`, the section's number, like `2.1`, or `''` when it shows none.
+
+A generator is an <Term k="anonymous-function">anonymous function</Term>, kept in an <Term k="array">array</Term> under the section's name. Many are written with `fn( $w ) => …`, PHP's short form for a function that hands back one value.
+
+## What runs when the file loads
+
+Only the usual first lines: the file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>. Everything else is a function, run when other code calls it.
+
+## Functions
+
+<Function file="careers-industry/inc/convert-sections.php" name="ci_conv_rows" hash="c6721c9e7a">
+<Summary>Writes a list of "title, then text" rows, like a section's details, as a list block in the rows style.</Summary>
+
+**When it runs.** In the generators for the [Expo](/domain-words/#expo)'s Students and Employers sections, Community's Good for both sides, and every [Event Type](/domain-words/#event-type) page's What to expect, here and in [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators).
+
+**What goes in / what comes out.** A list of rows, each `[ title, text ]`. It hands back the list block's markup. It matches `rows()` in `site.js`.
+
+<Walkthrough file="careers-industry/inc/convert-sections.php" name="ci_conv_rows">
+  <Step lines="1">The name and the list.</Step>
+  <Step lines="2">The items start empty.</Step>
+  <Step lines="3-5">Each row becomes the title in bold, escaped as text ([`ci_conv_e`](/codebase/careers-industry/inc/convert/#fn-ci_conv_e)), a space, and the text cleaned as HTML ([`ci_conv_h`](/codebase/careers-industry/inc/convert/#fn-ci_conv_h)). `?? ''` gives `''` for a missing part.</Step>
+  <Step lines="6">[`ci_b_list`](/codebase/careers-industry/inc/convert/#fn-ci_b_list) writes them as a list in style `rows`.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every rows list on a converted page would change. On the site, `rows()` writes a list of terms and their meanings. Here it is a plain list, which the `rows` style lays out to look the same.
+
+**Related.** Uses [`ci_conv_e`](/codebase/careers-industry/inc/convert/#fn-ci_conv_e), [`ci_conv_h`](/codebase/careers-industry/inc/convert/#fn-ci_conv_h) and [`ci_b_list`](/codebase/careers-industry/inc/convert/#fn-ci_b_list). Called by [`ci_conv_generators_list`](#fn-ci_conv_generators_list) and [`ci_conv_drawn_generators`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators).
+</Function>
+
+<Function file="careers-industry/inc/convert-sections.php" name="ci_conv_paras" hash="7b424de5b9">
+<Summary>Turns wording written as paragraphs (<code>&lt;p&gt;…&lt;/p&gt;</code>) into one paragraph block each.</Summary>
+
+**When it runs.** In the generator for a text section, `any.text`, in [`ci_conv_generators_list`](#fn-ci_conv_generators_list).
+
+**What goes in / what comes out.** The wording, as HTML, and an optional style. It hands back paragraph blocks, a blank line apart, or `''` for empty wording.
+
+<Walkthrough file="careers-industry/inc/convert-sections.php" name="ci_conv_paras">
+  <Step lines="1">The name, the wording and the style.</Step>
+  <Step lines="2">The wording as a <Term k="string">string</Term>, with spaces trimmed from both ends.</Step>
+  <Step lines="3-5">A <Term k="regular-expression">regular expression</Term> looks for every `<p …>…</p>`. When there is none, the whole wording is one paragraph, or nothing when it is empty.</Step>
+  <Step lines="6">Otherwise each paragraph's inside, cleaned, becomes its own paragraph block with the style.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A text section's paragraphs would become blocks differently. Anything outside the `<p>` tags, when there are some, is dropped.
+
+**Related.** Uses [`ci_b_p`](/codebase/careers-industry/inc/convert/#fn-ci_b_p) and [`ci_conv_h`](/codebase/careers-industry/inc/convert/#fn-ci_conv_h). Called by [`ci_conv_generators_list`](#fn-ci_conv_generators_list).
+</Function>
+
+<Function file="careers-industry/inc/convert-sections.php" name="ci_conv_btns" hash="827f67e904">
+<Summary>Writes a row of buttons, each given as a short list: label, link, style, options.</Summary>
+
+**When it runs.** In most generators that end with buttons, here and in [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators), and in [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for).
+
+**What goes in / what comes out.** Any number of buttons, each `[ label HTML, link, style, options ]`; style and options may be left out. It hands back a buttons block's markup.
+
+<Walkthrough file="careers-industry/inc/convert-sections.php" name="ci_conv_btns">
+  <Step lines="1">The name. The three dots gather every button into one list.</Step>
+  <Step lines="2">`array_filter` drops empty ones. Each other becomes a button block from [`ci_b_btn`](/codebase/careers-industry/inc/convert/#fn-ci_b_btn), and [`ci_b_btns`](/codebase/careers-industry/inc/convert/#fn-ci_b_btns) puts them in a row.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every row of buttons the converter and the Expo pages write would change.
+
+**Related.** Uses [`ci_b_btn`](/codebase/careers-industry/inc/convert/#fn-ci_b_btn) and [`ci_b_btns`](/codebase/careers-industry/inc/convert/#fn-ci_b_btns). Called by the generators and by `ci_page_blocks_for` in `expo-pages.php`.
+</Function>
+
+<Function file="careers-industry/inc/convert-sections.php" name="ci_conv_tiles" hash="22e335f2ce">
+<Summary>Writes the "ways in" tiles: cards with a label, a heading, a line of text and a link, which either opens the Contact page on a topic or goes to a page.</Summary>
+
+**When it runs.** In the generators for Employers' Ways to hire, Community's Work together and Alumni's Ways to help, here, and through [`ci_conv_ways`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_ways) for the ways to partner.
+
+**What goes in / what comes out.** A list of tiles, each with `k` (the label), `t` (the heading), `d` (the text), `go` (the link's words), `action` and `interest` or `href` (where it goes), and `tone` (`hot` or `dark`). `$style` is a style for the whole group, like `stack`. It hands back a group of tile groups. It matches `waysGrid()` in `site.js`.
+
+<Walkthrough file="careers-industry/inc/convert-sections.php" name="ci_conv_tiles">
+  <Step lines="1">The name, the tiles and the style.</Step>
+  <Step lines="2">The cards start empty.</Step>
+  <Step lines="3-4">Each tile, made an array.</Step>
+  <Step lines="5">Where its link goes. A tile with `action` opens the Contact page on a topic ([`ci_conv_inquire`](/codebase/careers-industry/inc/convert/#fn-ci_conv_inquire)): its `interest`, or else the `action` itself, which in the site's wording holds the topic, like `Recruiting`. Any other goes to its `href` ([`ci_conv_url`](/codebase/careers-industry/inc/convert/#fn-ci_conv_url)), or `#contact`.</Step>
+  <Step lines="6-7">Its tone and its link's words.</Step>
+  <Step lines="8-23">The card, a group laid out top to bottom (`flex`, `vertical`): the label as a paragraph with the class `ci-k`, the heading at level 3, the text with the class `ci-wd`, and, when there are link words, the link with an arrow, class `ci-go`. The card's classes are `ci-way` and `ci-hot` or `ci-dark` for its tone.</Step>
+  <Step lines="24-26">All the cards go in one group with the class `ci-ways` and the style. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The tiles on the Employers, Community, Alumni and partner pages would change once converted. On the site, a tile with `action` is a button: it fills in the inquiry form's topic, there on the page when the form is on it, or else on the Contact page. Converted, it is always a link to the Contact page.
+
+**Related.** Uses [`ci_conv_inquire`](/codebase/careers-industry/inc/convert/#fn-ci_conv_inquire), [`ci_conv_url`](/codebase/careers-industry/inc/convert/#fn-ci_conv_url), [`ci_b_group`](/codebase/careers-industry/inc/convert/#fn-ci_b_group), [`ci_b_pc`](/codebase/careers-industry/inc/convert/#fn-ci_b_pc), [`ci_b_h`](/codebase/careers-industry/inc/convert/#fn-ci_b_h), [`ci_conv_e`](/codebase/careers-industry/inc/convert/#fn-ci_conv_e), [`ci_conv_h`](/codebase/careers-industry/inc/convert/#fn-ci_conv_h) and [`ci_b_cls`](/codebase/careers-industry/inc/convert/#fn-ci_b_cls). Called by [`ci_conv_generators_list`](#fn-ci_conv_generators_list) and [`ci_conv_ways`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_ways).
+</Function>
+
+<Function file="careers-industry/inc/convert-sections.php" name="ci_conv_generators_list" hash="7ade36c069">
+<Summary>Builds the full list of generators: this file's own, then the ones for sections with a live part and for drawn sections.</Summary>
+
+**When it runs.** In [`ci_conv_generators`](/codebase/careers-industry/inc/convert/#fn-ci_conv_generators), once per request. The generators it hands back run later, when [`ci_conv_page`](/codebase/careers-industry/inc/convert/#fn-ci_conv_page) or the patterns call them.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array of generators keyed by section name, like `credit.faq`. Each takes the reader `$w` and the number `$num`, and hands back the section's blocks, or nothing to keep the section whole.
+
+<Walkthrough file="careers-industry/inc/convert-sections.php" name="ci_conv_generators_list">
+  <Step lines="1-3">The name, and the list, empty.</Step>
+  <Step lines="4-25">Page headings. For each page, its number (`01` to `09`), `Events` for the Expo, or `null`, and its wording group. Each gets a `….head` generator that calls [`ci_conv_head`](/codebase/careers-industry/inc/convert/#fn-ci_conv_head) with the number, the audience line (`Page label`) and the intro. For a page whose number is `null`, its group label (`Page label › Group`) stands in.</Step>
+  <Step lines="26-32">The five Event Type pages and the name of their wording, like `Portfolio reviews`. Each page's wording is one group of values: `aud`, `lede`, `expect`, `hostH` and `host`.</Step>
+  <Step lines="33-35">For each, `$c` reads that group, and the `….head` generator writes the heading with the label `Events`.</Step>
+  <Step lines="36-41">The `….expect` generator: the shared What to expect eyebrow and heading, and the page's `expect` rows. For Exhibitions and Portfolio reviews it hands back `null`, which would keep the section. But `convert-drawn.php` has generators of its own for those two, and they replace these in the last step, so that `null` is never reached.</Step>
+  <Step lines="42-51">The `….involved` generator: the Get involved eyebrow, the page's `hostH` heading, its `host` text as an intro, and a button to the Contact page on the host's topic.</Step>
+  <Step lines="52-61">A text section, `any.text`: its paragraphs ([`ci_conv_paras`](#fn-ci_conv_paras)) in style `lede`, and a button when it has a label. The button goes to its link, or `#contact` when it has none.</Step>
+  <Step lines="62-73">Internship credit, At a glance: each fact is a group of a big number, a bold title and a muted line, and the facts sit in a group in style `facts`.</Step>
+  <Step lines="74-87">How to apply: the steps as a numbered list, then a navy bar with the forms' text and two buttons, for undergraduate and graduate forms. Their links come from the wording and open in a new tab.</Step>
+  <Step lines="88">What can count: the list as pills.</Step>
+  <Step lines="89-95">Questions: each question and answer as a details block ([`ci_b_details`](/codebase/careers-industry/inc/convert/#fn-ci_b_details)). The first starts open.</Step>
+  <Step lines="96-120">The Expo's Students, Employers and Stay posted sections: eyebrow, heading, an intro, rows where there are some, and buttons. "Request a table" and "Ask about the Expo" open the Contact page on `Career fair`.</Step>
+  <Step lines="121-150">Employers, Community and Alumni: tiles ([`ci_conv_tiles`](#fn-ci_conv_tiles)) for the ways in, Go further and Stay in touch with their buttons, and Good for both sides as two columns of rows.</Step>
+  <Step lines="151-181">The home page's Start here, a heading and three big buttons, and the Pathways page's row of three buttons.</Step>
+  <Step lines="182-212">The Partnership levels. Each level is a card: its eyebrow, name, text, its list of benefits and a button to the Contact page on `Sponsorship / giving`. Its tone (`lt`, `or`, `dk`) picks the card's style, `card`, `card-orange` or `card-navy`. The cards sit side by side, one column each.</Step>
+  <Step lines="213-241">Get feedback, for the Portfolio and Resume pages, which point at each other: a promo card with a button to advising, and a muted line with a link to the other page.</Step>
+  <Step lines="242-246">Last, `array_merge` adds the generators from [`ci_conv_feature_generators`](/codebase/careers-industry/inc/convert-features/#fn-ci_conv_feature_generators) and [`ci_conv_drawn_generators`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators). When two have the same name, the later one wins. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Pages converted from then on, and every pattern in the block editor, would be written differently. Pages already converted keep their blocks. The end-to-end test [`tests/e2e/specs/15-convert.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) converts every page and checks that nothing is left as a whole section and every block is valid. It also checks that the credit page's converted content holds its head, glance, steps, eligibility check, what can count and questions.
+
+**Related.** Uses [`ci_conv_feature_generators`](/codebase/careers-industry/inc/convert-features/#fn-ci_conv_feature_generators) and [`ci_conv_drawn_generators`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators). Its generators use [`ci_conv_head`](/codebase/careers-industry/inc/convert/#fn-ci_conv_head), [`ci_b_split`](/codebase/careers-industry/inc/convert/#fn-ci_b_split), [`ci_conv_rows`](#fn-ci_conv_rows), [`ci_conv_paras`](#fn-ci_conv_paras), [`ci_conv_btns`](#fn-ci_conv_btns), [`ci_conv_tiles`](#fn-ci_conv_tiles) and most of the `ci_b_…` helpers. Called by [`ci_conv_generators`](/codebase/careers-industry/inc/convert/#fn-ci_conv_generators).
+</Function>

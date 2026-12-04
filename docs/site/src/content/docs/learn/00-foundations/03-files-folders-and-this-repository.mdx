@@ -29,13 +29,13 @@ The letters after the last dot in a file's name are its <Term k="file-extension"
 
 | Ends in | Holds | In this repository |
 |---|---|---|
-| `.php` | <Term k="php">PHP</Term> code | the theme's and the plugin's code, which runs on the server. The checks in `dev/` are PHP too, and run on their own, without a server or WordPress |
-| `.js` | <Term k="javascript">JavaScript</Term> code | mostly code that runs in the <Term k="browser">browser</Term>: the theme's, for visitors, and the plugin's `admin.js`, for staff. The ones in `tools/` and `tests/` run on the computer of whoever works on the site, and the tests also run on GitHub's computers for every proposed change |
+| `.php` | <Term k="php">PHP</Term> code | the theme's and the plugin's code, which runs on the server. The checks in [`dev/`](/codebase/checking-and-shipping/dev/) are PHP too, and run on their own, without a server or WordPress |
+| `.js` | <Term k="javascript">JavaScript</Term> code | mostly code that runs in the <Term k="browser">browser</Term>: the theme's, for visitors, and the plugin's [`admin.js`](/codebase/careers-industry-core/assets/admin-js/), for staff. The ones in [`tools/`](/codebase/checking-and-shipping/tools/) and `tests/` run on the computer of whoever works on the site, and the tests also run on GitHub's computers for every proposed change |
 | `.css` | <Term k="css">CSS</Term>: how pages look | the theme's styles, which the browser reads |
-| `.html` | <Term k="html">HTML</Term>: what is on a page | the theme's page layouts, in `careers-industry/templates/` and `careers-industry/parts/`. WordPress reads them on the server and builds each page from them; they are never sent to the browser as they are |
-| `.json` | <Term k="json">JSON</Term>: information written down so programs can read it | read by the theme's and the plugin's PHP, fetched by the theme's JavaScript, or read by the tools. WordPress itself reads the theme's `theme.json`, and the tools that set up the project read `composer.json` and `package.json` |
+| `.html` | <Term k="html">HTML</Term>: what is on a page | the theme's page layouts, in [`careers-industry/templates/`](/codebase/careers-industry/templates/) and [`careers-industry/parts/`](/codebase/careers-industry/parts/). WordPress reads them on the server and builds each page from them; they are never sent to the browser as they are |
+| `.json` | <Term k="json">JSON</Term>: information written down so programs can read it | read by the theme's and the plugin's PHP, fetched by the theme's JavaScript, or read by the tools. WordPress itself reads the theme's [`theme.json`](/codebase/careers-industry/theme/), and the tools that set up the project read [`composer.json`](/codebase/checking-and-shipping/composer/) and `package.json` |
 
-Some files, like `VERSION`, have no extension at all. Their name says enough.
+Some files, like [`VERSION`](/codebase/checking-and-shipping/version/), have no extension at all. Their name says enough.
 
 ## A path is a file's address
 
@@ -45,7 +45,7 @@ A path names every folder you open, from the outside in, and then the file, with
 careers-industry/assets/css/tokens.css
 ```
 
-Read it as directions: open the folder `careers-industry`, then `assets` inside it, then `css`, and there is the file `tokens.css`. On this site, a path always starts from the top of the repository.
+Read it as directions: open the folder `careers-industry`, then `assets` inside it, then `css`, and there is the file [`tokens.css`](/codebase/careers-industry/assets/css/tokens/). On this site, a path always starts from the top of the repository.
 
 ## A repository: the files and their history
 
@@ -78,13 +78,13 @@ Here is the whole top of the careers site's repository. This list is made from t
 
 A release, in these notes, is a finished new version of the theme and the plugin, packed up so the careers site can install it.
 
-A file whose name starts with a dot, like `.gitignore`, is a settings file for a tool. Computers often hide such files unless you ask to see them.
+A file whose name starts with a dot, like [`.gitignore`](/codebase/checking-and-shipping/gitignore/), is a settings file for a tool. Computers often hide such files unless you ask to see them.
 
 The list leaves out a few things that aren't code this course covers: the repository's documents (`README.md`, `CONTEXT.md`, and the `docs` folder, which holds this site), and two long lists of the exact tool versions, called lockfiles.
 
 ## Open a real file
 
-Here is one whole file from the theme: `careers-industry/style.css`. WordPress reads the lines between `/*` and `*/` to learn the theme's name, who made it and which versions of WordPress and PHP it needs. The numbers down the side are the file's own line numbers.
+Here is one whole file from the theme: [`careers-industry/style.css`](/codebase/careers-industry/style/). WordPress reads the lines between `/*` and `*/` to learn the theme's name, who made it and which versions of WordPress and PHP it needs. The numbers down the side are the file's own line numbers.
 
 <Code file="careers-industry/style.css" />
 

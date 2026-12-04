@@ -89,6 +89,7 @@ Hands back the time zone every Event is entered and shown in: Chicago.
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_mail`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_status`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event`
@@ -112,6 +113,7 @@ Hands back the time zone every Event is entered and shown in: Chicago.
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_viewer_data`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_slot_label`
+  - `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 - Writes:
   - global `static $tz`: the one `DateTimeZone` object, made on the first call
 - Assumes:
@@ -150,6 +152,7 @@ Hands out the list of upcoming Events, one entry per Event, from the saved copy 
   - `careers-industry-core/inc/accounts/manage.php#cic_me_open_events`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_event`
   - `careers-industry-core/inc/events.php#cic_events_for_lists`
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - transient `cic_ev_site`: the cached list; not read when `$staff` is true
 - Writes:
@@ -187,6 +190,14 @@ Builds the list of upcoming Events from the database: each Published Event that 
 - Assumes:
   - An Event with booking on whose Review Event is live and not Cancelled is listed with `rev` (its own address) and `format` added.
 
+Known quirks:
+
+- **question, open** (`event-rows-default-img-unused`, found batch 7 (theme styles, data, templates and patterns)): Every listed Event with no photo gets a default picture address in its row's `img`, but none of the lists the theme draws shows a picture.
+
+  The rows also go out through `GET /ci/v1/events` (events.php:141-150, `cic_events_for_lists()`), so something outside the theme may read them. If nothing does, the filter call and the field could go. If the lists should show pictures, the theme doesn't draw them yet.
+
+  Evidence: careers-industry-core/inc/events.php:73 runs apply_filters('cic_event_default_img', '', $facts['type']) for each listed Event; careers-industry-core/inc/events/rules.php:270 copies it into the row as 'img'. A grep of careers-industry/assets/js (site.js, sections/*.js, account.js) finds no read of a row's img. The only picture drawn is on an Event's own page (careers-industry/inc/event-page.php:41), fed by cic_event_view (events/store.php:112), not by these rows.
+
 ## `cic_events_for_lists`
 
 - Id: `careers-industry-core/inc/events.php#cic_events_for_lists`
@@ -204,7 +215,8 @@ Makes the list the site's pages show: the upcoming Events with the Expo added an
   - `careers-industry-core/inc/expo/notify.php#cic_expo_page_url`
   - `careers-industry-core/inc/events/rules.php#cic_event_rows_with_expo`
   - `careers-industry-core/inc/events/rules.php#cic_event_rows_folded`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Assumes:
   - The Expo functions may be missing: it checks `function_exists` for `cic_expo_current` and `cic_expo_page_url` and then lists no Expo.
 
@@ -244,6 +256,7 @@ Throws away three saved copies after an Event changes: the list of Events, the S
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change_tell`
+  - `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 - Writes:
   - transient `cic_ev_site`: deleted: the cached lists
   - transient `cic_ev_cal`: deleted: the cached Site calendar

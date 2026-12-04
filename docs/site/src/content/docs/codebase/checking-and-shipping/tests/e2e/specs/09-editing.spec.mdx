@@ -1,0 +1,274 @@
+---
+title: 09-editing.spec.js
+description: The editing spec. Site messages wording shows on the site, wording one page owns shows on the others, a page's Search snippet is the only text search results show and a page needs one to be published, and the block editor's Find wording and field filter work.
+source: tests/e2e/specs/09-editing.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+Staff change the site's words without touching code: on the Site messages screen, in a section's Wording panel in the <Term k="block-editor">block editor</Term>, and in a page's Search snippet. This <Term k="file">file</Term>'s seven <Term k="end-to-end-test">end-to-end tests</Term> make those changes as the Administrator and check where the new words show, and that the rules around them hold.
+
+## Where it fits
+
+- It loads `login` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- It reads the theme's list of wording, [`site-text.json`](/codebase/careers-industry/inc/site-text-json/), straight from the <Term k="repository">repository</Term>, for an original value.
+- It uses three routes of the test site's plugin, `ci-e2e.php`: `DELETE /limits` and `GET /page/<view>` ([the mail and privacy routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)) and `POST /snippet-migrate` ([the accounts and Program routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)). It also sends the <Term k="header">header</Term> `X-CI-Snippet-Check`, which [turns the Search snippet check on](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/) for one request.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 2.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. The pages for [`site-text.php`](/codebase/careers-industry/inc/site-text-php/), [`shared-text.php`](/codebase/careers-industry/inc/shared-text/) and [`snippet.php`](/codebase/careers-industry/inc/snippet/) explain the three kinds of wording.
+
+A section block in a page's content looks like `<!-- wp:ci/section {"s":"contact.head","t":{…}} /-->`. `s` names the section, and `t` holds the wording staff changed, by key, such as `Contact|Intro`. The tests change `t` through the <Term k="rest-api">REST API</Term>, the way the editor saves a page.
+
+## What runs when the file loads
+
+1. `FIELDS` is the `fields` list of `site-text.json`: every piece of wording, with its key `k` and original value `d`. [`def`](#fn-def) reads one.
+2. It defines [`admin`](#fn-admin), [`pageId`](#fn-pageId), [`attrs`](#fn-attrs), [`setWording`](#fn-setWording) and [`restore`](#fn-restore).
+3. Before every test, it clears the rate limits.
+4. `CHECK` is the header that turns the Search snippet check on, and [`desc`](#fn-desc) reads a page's description.
+
+## The tests
+
+### Page-not-found and message wording is edited on one screen and shows on the site
+
+Signed in as the Administrator, it opens Site messages (`admin.php?page=ci-footer`), drawn by [`ci_footer_page`](/codebase/careers-industry/inc/site-text-php/#fn-ci_footer_page).
+
+1. The heading must be "Site messages", and its **Header** link must point to the header template part in the Site Editor.
+2. Typing "saved jobs: removed" into the search box must leave exactly one row on show.
+3. It sets the page-not-found **Heading** to "Lost your way?" and **Saved jobs: Removed** to "Taken off your list", using [`field`](#fn-field), and saves. The screen must say "Saved".
+4. In a fresh, signed-out browser context: the home page's `window.CI.text` must hold "Taken off your list" under `Messages|Saved jobs › Removed`, and an address that doesn't exist must show "Lost your way?" as its `<h1>`. The page-not-found page reads its heading with [`ci_t`](/codebase/careers-industry/inc/site-text-php/#fn-ci_t).
+5. It empties both boxes and saves again. An empty box means the original wording.
+
+### Wording shared between pages is edited on its owner page and shows on the others
+
+Some wording appears on more than one page but belongs to one of them. The ways to partner with the school, under the key `Partner with us|Every way in, by time`, belong to the Partner with us page and show on the home page too.
+
+1. It copies the original list with [`def`](#fn-def) and puts a marker, "Shared wording check" and the time, in place of the first option's heading.
+2. It saves that on the Partner with us page's `partners.ways` section with [`setWording`](#fn-setWording).
+3. On the home page, `window.CI.text` must hold the marker under that key, and `<main>` must show it. [`ci_shared_text_for`](/codebase/careers-industry/inc/shared-text/#fn-ci_shared_text_for) hands the owner's edits to a page that shows the same wording.
+4. In the home page's block editor, `window.CI_ED.sharedFrom` must say the key is edited on "Partner with us", and `CI_ED.shared` must hold the marker. The editor uses them to tell staff where to edit it.
+
+The `finally` puts the Partner with us page's content back with [`restore`](#fn-restore).
+
+### Search results show the page's Search snippet, never its intro or excerpt
+
+The page description that search results and link previews show comes from [`ci_meta_description`](/codebase/careers-industry/inc/setup/#fn-ci_meta_description). It uses a page's Search snippet, the <Term k="post-meta">post meta</Term> `_ci_snippet`, and otherwise the site's own description.
+
+On the Contact page, it sets the intro to a new sentence with `setWording`, empties the snippet, and opens `/contact/`: the description must not be the intro. Then it sets a snippet of its own, and the description must be exactly that snippet. The `finally` puts the content back and empties the snippet again.
+
+The [README](/codebase/checking-and-shipping/tests/e2e/readme/)'s summary of this spec says "a page's intro is its search snippet unless one is set". This test, and the theme since 1.46.0, say the opposite: the intro never stands in for the snippet.
+
+### A page can't be published, or stay published, without a Search snippet; a draft can be saved
+
+Every request here sends `CHECK`, so the test site keeps the check on. The check is a filter in [`snippet.php`](/codebase/careers-industry/inc/snippet/) on WordPress's page saves through the REST API.
+
+1. A new Published page with only an excerpt: `400`, with the code `ci_snippet_required`.
+2. A new Draft with no snippet: `201`.
+3. Publishing that Draft: `400`. Publishing it with a snippet of two spaces: `400`, because spaces aren't a snippet. Publishing it with "What this page is for.": `200`.
+4. Emptying the snippet of the now Published page: `400`. Changing its title alone: `200`.
+
+The `finally` deletes the page.
+
+### Once, on upgrade, each page's excerpt becomes its Search snippet when it has none
+
+Before version 1.46.0, a page's excerpt was its search text. [`ci_snippet_from_excerpts`](/codebase/careers-industry/inc/snippet/#fn-ci_snippet_from_excerpts) copied each excerpt into the snippet once, on upgrade.
+
+1. It makes three Published pages with [`mk`](#fn-mk): one with an excerpt, one with an excerpt and its own snippet, one with neither.
+2. It runs the copy again with `POST /snippet-migrate`, which first forgets that it ran. Read with [`meta`](#fn-meta): the first page's snippet is now its excerpt, the second keeps its own, the third has none.
+3. It empties the first page's snippet and calls `/snippet-migrate?again=1`, which doesn't forget. The snippet must stay empty: the copy runs only once, so a snippet staff cleared isn't filled again.
+4. The Pages list must say "Missing" in the Search snippet column for the third page, and show the second page's snippet.
+
+The `finally` deletes all three.
+
+### The editor shows the Search snippet on every page, never the Excerpt, and says a page needs one
+
+It makes a Draft page of plain blocks, opens it in the block editor, turns off the welcome guide and opens the settings sidebar on the Page tab. Its comment says why it never presses a "Close" button: that could close the sidebar, and the editor remembers it for later specs. Then:
+
+- the **Search snippet** panel opens and shows "Shown in search results and link previews";
+- with the snippet empty, it says "A page needs a search snippet to be published.";
+- the editor's Excerpt panel is removed.
+
+The panel and the removal are in the theme's [`editor.js`](/codebase/careers-industry/assets/js/editor/panels-and-blocks/). The `finally` deletes the page.
+
+### The block editor finds wording across the page and filters a section's fields
+
+It opens the Internship credit page in the block editor and opens the **Find wording** panel in the page's settings. Typing "graduate" must list at least one match; choosing the first selects that section. In the block's settings, the Wording panel's filter box appears. Typing "graduate" there must leave some fields on show, but fewer than before. These panels are in [`editor.js`](/codebase/careers-industry/assets/js/editor/wording-panel/).
+
+## Functions
+
+<Function file="tests/e2e/specs/09-editing.spec.js" name="def" hash="79480e721e">
+<Summary>Hands back the original value of one piece of the theme's wording, by its key.</Summary>
+
+**When it runs.** In "wording shared between pages", to start from the original list of ways to partner.
+
+**What goes in / what comes out.** A key `k`, like `Partner with us|Every way in, by time`. The value `d` of that field in `site-text.json`: text, or a list for wording made of parts.
+
+<Walkthrough file="tests/e2e/specs/09-editing.spec.js" name="def">
+  <Step lines="1">Finds the field whose `k` is the key and hands back its `d`. A key that isn't there stops the test with an error.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads the file in the repository, not the site, so it gives the original wording even when the test site holds an edit.
+
+**Related.** Reads [`site-text.json`](/codebase/careers-industry/inc/site-text-json/), the same list [`ci_text_fields`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields) reads on the site.
+</Function>
+
+<Function file="tests/e2e/specs/09-editing.spec.js" name="admin" hash="8227d60c88">
+<Summary>Signs the page in as the Administrator and hands back the header that carries their REST nonce.</Summary>
+
+**When it runs.** First in every test of this file.
+
+**What goes in / what comes out.** A Playwright `page`. A <Term k="promise">promise</Term> of `{ 'X-WP-Nonce': … }`, ready to send with a request.
+
+<Walkthrough file="tests/e2e/specs/09-editing.spec.js" name="admin">
+  <Step lines="1">The name and its <Term k="argument">argument</Term>.</Step>
+  <Step lines="2">Signs in as `admin` with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="3">Opens the dashboard.</Step>
+  <Step lines="4">Gets the <Term k="nonce">nonce</Term> with [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) and hands it back as a header.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every test here would follow. Without the nonce, WordPress would treat the REST requests as signed out and refuse them.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). Spec 08's [`nonceFor`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/#fn-nonceFor) does the same for any person.
+</Function>
+
+<Function file="tests/e2e/specs/09-editing.spec.js" name="pageId" hash="43297e75f5">
+<Summary>Asks the test site for the ID of one of the theme's own pages, by the name the theme gives it.</Summary>
+
+**When it runs.** In the tests about shared wording, the Search snippet on Contact, and Find wording.
+
+**What goes in / what comes out.** A Playwright `request` and a view name, like `partners`, `home`, `contact` or `credit`. A promise of the page's ID (0 when there is none).
+
+<Walkthrough file="tests/e2e/specs/09-editing.spec.js" name="pageId">
+  <Step lines="1">Asks `GET /wp-json/ci-e2e/v1/page/<view>`, which reads the <Term k="option">option</Term> `ci_pages`, and hands back the answer's `id`.</Step>
+</Walkthrough>
+
+**If you changed this.** A wrong name gives 0, and the next request about page 0 fails.
+
+**Related.** The route is in [the mail and privacy routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/) of `ci-e2e.php`.
+</Function>
+
+<Function file="tests/e2e/specs/09-editing.spec.js" name="attrs" hash="520087904b">
+<Summary>Writes a block's attributes as JSON, escaped the way WordPress writes them inside a block comment.</Summary>
+
+**When it runs.** From [`setWording`](#fn-setWording), to write a section's changed attributes back into the page.
+
+**What goes in / what comes out.** An object `o` of attributes. A <Term k="string">string</Term> of JSON with `--`, `<`, `>` and `&` written as `\u` codes.
+
+<Walkthrough file="tests/e2e/specs/09-editing.spec.js" name="attrs">
+  <Step lines="1">Makes the JSON, then replaces each of the four with its code, so nothing in the wording can end the block comment early.</Step>
+</Walkthrough>
+
+**If you changed this.** Wording with a `>` or `--` in it would break the block, and the page would lose the section.
+
+**Related.** Spec 08 has its own copy, [`attrs`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/#fn-attrs).
+</Function>
+
+<Function file="tests/e2e/specs/09-editing.spec.js" name="setWording" hash="a5179ecdcd">
+<Summary>Changes some of one section's wording on a page, through the REST API as the editor saves it, and hands back the page's content as it was.</Summary>
+
+**When it runs.** In "wording shared between pages" (the Partner with us page) and "search results show the page's Search snippet" (the Contact page).
+
+**What goes in / what comes out.** The `page`, the header `h` from [`admin`](#fn-admin), the page's `id`, the section's name (like `contact.head`) and `t`, the wording to set by key. A promise of the old content, for [`restore`](#fn-restore).
+
+<Walkthrough file="tests/e2e/specs/09-editing.spec.js" name="setWording">
+  <Step lines="1">The name and its five arguments.</Step>
+  <Step lines="2-3">Reads the page with `context=edit`, which includes its raw content, and keeps that content in `old`.</Step>
+  <Step lines="4-6">The <Term k="comment">comment</Term> says why the search goes block by block: several can share a line. A <Term k="regular-expression">regular expression</Term> finds every self-closing `ci/section` block, and the first whose `s` is the section is kept. The test fails here if there is none.</Step>
+  <Step lines="7-8">Reads that block's attributes and lays `t` over any wording it already had.</Step>
+  <Step lines="9-10">Saves the page with that one block written anew by [`attrs`](#fn-attrs). The answer must be `200`.</Step>
+  <Step lines="11">Hands back the old content.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It sends the content without the Search snippet header, so the test site's snippet check stays off for these saves. If a section block were ever written with a closing tag rather than `/-->`, the search would miss it and the test would fail at the check.
+
+**Related.** Calls [`attrs`](#fn-attrs). The theme cleans the wording it saves with [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t).
+</Function>
+
+<Function file="tests/e2e/specs/09-editing.spec.js" name="restore" hash="7d444c6dcd">
+<Summary>Saves a page's old content back, with any other fields given, to undo a test's change.</Summary>
+
+**When it runs.** In the `finally` of the two tests that use [`setWording`](#fn-setWording).
+
+**What goes in / what comes out.** The `page`, the header `h`, the page's `id`, the `content` to put back, and `extra`, more fields to send (the snippet test sends an empty `_ci_snippet`). It hands back the request's promise; nobody checks its answer.
+
+<Walkthrough file="tests/e2e/specs/09-editing.spec.js" name="restore">
+  <Step lines="1">Sends `POST /wp-json/wp/v2/pages/<id>` with the content and the extra fields joined into one object.</Step>
+</Walkthrough>
+
+**If you changed this.** Its answer is never checked, so a failed restore leaves the edited wording on the test site for the rest of the shard without failing this spec.
+
+**Related.** Undoes [`setWording`](#fn-setWording).
+</Function>
+
+<Function file="tests/e2e/specs/09-editing.spec.js" name="field" hash="47600df695">
+<Summary>Finds the text box of a row on the Site messages screen, by the row's label.</Summary>
+
+**When it runs.** Four times in "page-not-found and message wording": to fill two boxes, then to empty them.
+
+**What goes in / what comes out.** A `label`, like `Heading`. A Playwright locator for the `<input>` in every `.ci-sw-row` whose label is exactly that.
+
+<Walkthrough file="tests/e2e/specs/09-editing.spec.js" name="field">
+  <Step lines="1">Finds the rows whose `<th>` text is exactly the label, from start (`^`) to end (`$`), and the `<input>` in each.</Step>
+</Walkthrough>
+
+**If you changed this.** The label isn't escaped before it goes into the pattern, so a label with `(` or `.` would match the wrong rows. The test takes `.first()` for "Heading", in case another group of messages gets a row with that label; today only the page-not-found heading has it.
+
+**Related.** Reads the rows [`ci_footer_page`](/codebase/careers-industry/inc/site-text-php/#fn-ci_footer_page) draws.
+</Function>
+
+<Function file="tests/e2e/specs/09-editing.spec.js" name="desc" hash="4aeb16e9c6">
+<Summary>Opens a page and reads its description, the text search results and link previews show.</Summary>
+
+**When it runs.** Twice in "search results show the page's Search snippet".
+
+**What goes in / what comes out.** The `page` and an address. A promise of the `content` of `<meta name="description">`.
+
+<Walkthrough file="tests/e2e/specs/09-editing.spec.js" name="desc">
+  <Step lines="1">Opens the address, then reads the description tag's `content`.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads the page as the signed-in Administrator. The description doesn't depend on who is signed in.
+
+**Related.** Reads what [`ci_meta_description`](/codebase/careers-industry/inc/setup/#fn-ci_meta_description) prints.
+</Function>
+
+<Function file="tests/e2e/specs/09-editing.spec.js" name="mk" hash="04fbe416db">
+<Summary>Makes a Published page with the fields given, and hands back its ID.</Summary>
+
+**When it runs.** Three times in "once, on upgrade, each page's excerpt becomes its Search snippet".
+
+**What goes in / what comes out.** `data`, the page's fields (title, excerpt, and sometimes `meta`). A promise of the new page's ID.
+
+<Walkthrough file="tests/e2e/specs/09-editing.spec.js" name="mk">
+  <Step lines="1">Sends `POST /wp-json/wp/v2/pages` with `status: 'publish'` and the fields, and hands back the answer's `id`.</Step>
+</Walkthrough>
+
+**If you changed this.** It sends no `CHECK` header, so the test site lets a page with no snippet be published. That is what lets the test make "Has neither".
+
+**Related.** Its pages are read by [`meta`](#fn-meta).
+</Function>
+
+<Function file="tests/e2e/specs/09-editing.spec.js" name="meta" hash="287e873240">
+<Summary>Reads a page's Search snippet through the REST API.</Summary>
+
+**When it runs.** Four times in "once, on upgrade".
+
+**What goes in / what comes out.** A page's `id`. A promise of its `_ci_snippet`, `''` when it has none.
+
+<Walkthrough file="tests/e2e/specs/09-editing.spec.js" name="meta">
+  <Step lines="1">Reads `GET /wp-json/wp/v2/pages/<id>?context=edit` with the nonce, and hands back `meta._ci_snippet`.</Step>
+</Walkthrough>
+
+**If you changed this.** The snippet is in the answer only because the theme registers `_ci_snippet` for the REST API; without that, `meta._ci_snippet` would be missing and every check would fail.
+
+**Related.** Reads what [`ci_snippet_from_excerpts`](/codebase/careers-industry/inc/snippet/#fn-ci_snippet_from_excerpts) wrote.
+</Function>

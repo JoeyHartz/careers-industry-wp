@@ -1,0 +1,239 @@
+---
+title: Reviewers
+description: The third part of 22-portfolio-reviews.spec.js. The tests of a Reviewer signing up with and without an account, the guards on the sign-up route, the private link and when it stops working, ticking times, copying them to the other dates, and the account's Portfolio reviews tab.
+source: tests/e2e/specs/22-portfolio-reviews.spec.js
+sidebar:
+  label: Reviewers
+  order: 3
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the third part of [`22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/), the "Reviewers" group. Its <Term k="end-to-end-test">end-to-end tests</Term> follow the [Reviewer](/domain-words/#reviewer)'s side of a [Review Event](/domain-words/#review-event): signing up, waiting for staff, choosing times, and managing the sign-up from a private link. Several also try the sign-up's <Term k="route">routes</Term> directly, the way someone up to no good would.
+
+By the end of the group, Rae Viewer (the test site's `reviewer` account) is approved for Portfolio Review Night with three [Slots](/domain-words/#slot) ticked, and has two times on the first virtual date and the second. The later groups count on that.
+
+## Where it fits
+
+- Signing up is `POST /ci/v1/reviews/<id>/reviewers`, registered at the end of `reviewers.php`. It runs [`cic_rev_reviewer_clean`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_reviewer_clean) on the fields and [`cic_rev_signup`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup) to save them.
+- The sign-up's own routes, `/ci/v1/reviews/reviewer/<rid>` and its `/copy`, are in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/). They let in only who [`cic_rev_rest_can`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_can) allows, which asks [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can).
+- The private link works while [`cic_rev_token_live`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_live) says so. Ticked times are saved by [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots), copied by [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots), and a withdrawal is [`cic_rev_withdraw`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_withdraw).
+- In the <Term k="browser">browser</Term>, the form and the times are drawn by [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/), and the account's tab by [`account.js`](/codebase/careers-industry/assets/js/account/).
+
+## Before reading this
+
+The [Portfolio reviews tour](/learn/05-features/03-reviews/), under "A Reviewer signs up", walks through the same steps in the product code. [`nightEvent`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/who-is-looking/#fn-nightEvent), which most tests here start with, is on the previous page.
+
+## What runs before each test
+
+`test.beforeEach` sends `DELETE /wp-json/ci-e2e/v1/limits`, which clears the site's rate limits. The sign-up route lets one connection make five sign-ups an hour without an account, and this group makes more than that.
+
+## The tests
+
+### An approved faculty member signs up in one click and is listed
+
+Signed in as `reviewer`, it opens Portfolio Review Night and clicks "Volunteer to review". The form must already hold the name Rae Viewer and the `reviewer` account's address: for a signed-in person the route always uses the account's own address. It picks the [Expertise Areas](/domain-words/#expertise-area) UI/UX and Packaging and sends the form. The box must say "You're reviewing" and "UI/UX", and still say it after a reload: an approved faculty account is approved at once.
+
+Then, in a student's window, the list of Reviewers must hold Rae Viewer. The public answer's `areas` must now include UI/UX and Packaging ([`cic_rev_event_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_areas) gathers them from the approved Reviewers), with no `reviewers` and no "Rae" anywhere in it.
+
+### A reviewer without an account waits for approval
+
+Signed out, the page must show no list of Reviewers. In the form, the "list me publicly" box `[name=public]` must start ticked, and a sign-in link must be offered. It types a name that starts with an `<img>` <Term k="html">HTML</Term> tag whose `onerror` would set `window.__x`, a new `example.com` address, and the area Branding, and sends it.
+
+- The thank-you must show, with no `img` in it and a "Create an account" link, and `window.__x` must stay unset: the name was never treated as HTML.
+- After the queued-email task runs, the "we got your sign-up" <Term k="email">email</Term> must reach that address. Its subject may hold no line break, and its body no `<img`. [`cic_rev_reviewer_clean`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_reviewer_clean) strips HTML from what a Reviewer types.
+- In a student's window, Rae Viewer is listed and "Pat" is not, because Pat is still waiting for staff. `window.__x` stays unset there too.
+
+Pat stays waiting until the Staff group approves them.
+
+### Line breaks in a name never reach the email headers
+
+It signs up anonymously through the route, with a name and a bio that each hold a line break followed by `Bcc: evil@example.com`. The answer must be 201. After the queued-email task, the mailbox must hold an email to the new address, none addressed to `evil@example.com`, and the new email's subject may hold no line break. A line break in an email header would start a new header, which is how a `Bcc:` could be slipped in.
+
+### The same email can't sign up twice
+
+The same name, address and area sent twice: the first answer is 201, the second 400 with the code `cic_rev_dupe`, from `cic_rev_signup`. Then, signed in as `reviewer`, the page must say "You're reviewing".
+
+That last step is meant to show that the account's own address counts as the same email too (its comment says so), but it only loads the page. It never tries a second sign-up with the account's address.
+
+### A bad sign-up reports the fields, and the hidden trap field is ignored
+
+An empty name, the address `nope` and no areas must answer 400, and the error's `data.fields` must name exactly `areas`, `email` and `name`. Then a sign-up that fills the hidden `website` field, which people never see but robots fill in, must answer 200 as if it worked. Sending the same address again without the trap must answer 201: had the first been saved, it would have been refused as a duplicate.
+
+### Sign-up is closed in the last 24 hours
+
+With [`shift`](#fn-shift), it moves Portfolio Review Night to 12 hours from now. A sign-up must answer 400 with `cic_rev_closed`, and the page must offer no volunteer button. Sign-up closes when booking does, `close_hours` (24 by default) before the start, as [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing) works out. The `finally` puts the start back exactly.
+
+### A Reviewer without an account: when their link stops working
+
+[`signUp`](#fn-signUp) makes an approved Reviewer with no account and reads the private <Term k="token">token</Term> from their email. [`view`](#fn-view) opens their sign-up with it and reports the <Term k="status-code">status code</Term>.
+
+1. Lia Link's link works (200). Declined through `rev-status`, it is refused (401). Approved again, it works.
+2. Lia withdraws with the link (`DELETE` with `?token=`, 200). The link is refused from then on.
+3. Lou Later's Review Event is moved so it ended 13 days ago: the link works. Moved so it ended 14 days and an hour ago: refused. Put back where it was: it works again.
+
+`cic_rev_token_live` allows a token only while the sign-up is pending or approved, has no account, and until `CIC_REV_PORTFOLIO_DAYS` (14) days after the Review Event ends. A refused link answers 401 to someone signed out.
+
+### A reviewer ticks the times they offer
+
+Signed in as `reviewer`, the page must offer six checkboxes, one per 20-minute Slot of the two-hour evening, and the first must read 5:00 pm. That is Chicago time, whatever the computer running the test uses. It ticks the first three and presses Save: "Saved". After a reload, three are ticked and the box says "3 times". A student must see "3 times open" on Rae's card.
+
+### Only the owner can change a sign-up
+
+It finds Rae's sign-up and reads it as staff with [`signUp~2`](#fn-signUp~2). Signed out, a `PATCH` with no token, a `PATCH` with the token `nope` and a `POST` to `/copy` must each answer 401. Signed in as `student` with the <Term k="nonce">nonce</Term>, a `PATCH` must answer 403. Staff's reading afterwards must be the same as before. `cic_rev_rest_can` answers 401 to someone signed out and 403 to someone signed in.
+
+### Copy to the other dates in the series
+
+This test proves two things: that the page's redraws never lose what the Reviewer is typing or ticking, and that Copy puts the ticked times on the other date.
+
+1. Signed in as `reviewer`, it finds the two virtual dates. It tells Playwright to hold the page's reads of the Review Event (`GET /ci/v1/reviews/<address>`, matched by [`match`](#fn-match)): the very first one until the form is filled in, and one later one until two times are ticked. That copies a slow connection on purpose.
+2. On the first date it opens the form, picks Motion and types "Motion designer" into the bio. It marks the form with `data-before`, lets the first read through and waits for it. The form must be drawn anew (the mark is gone), and typing ", ten years" must land in the same bio, with Motion still picked. [`formState`](/codebase/careers-industry/assets/js/sections/review-event/#fn-formState) in `review-event.js` reads what the open forms hold right before a redraw, and [`putFormState`](/codebase/careers-industry/assets/js/sections/review-event/#fn-putFormState) puts it back, with the caret where it was.
+3. It sends the form, ticks two times, marks the times with `data-before`, and lets the held read through. The times are drawn anew and two are still ticked.
+4. It stops holding reads and presses Copy (`.rev-copy`): "Saved". The second date must show "2 times" with two ticked, and the first date still two ticked.
+
+The last comment says "copying again adds nothing", but the test never presses Copy a second time.
+
+### A reviewer without an account manages their sign-up from the email link
+
+It signs up "Lin Link", approves them, and takes the link from the approval email. Opening the link must show "You're reviewing" and six times. It ticks the third and fourth and saves; after a reload two are ticked. The same link with a wrong token (64 `a`s) must say the link doesn't work, show no times, and not show Lin's name. Last, the page's own HTML, fetched signed out, must not contain the token, so no stored copy of the page can leak it.
+
+### A reviewer's account lists their sign-ups on a Portfolio reviews tab
+
+Signed in as `reviewer`, the account page's "Portfolio reviews" tab must list Portfolio Review Night with "3 times offered" and a "Choose times" link to its page. Signed in as `student`, there is no such tab.
+
+### A sign-up made without an account is linked to the account with the same verified email
+
+It signs up anonymously as "Ada S" with the address of the test site's `student` account. Signed out, a `PATCH` is refused. Signed in as `student`, the Review Event's answer must hold `mine` with six times in its grid, and a `PATCH` that offers the first time must answer 200 with that one time saved. [`cic_rev_claim`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_claim) links a sign-up with no account to a signed-in account whose verified address matches, and clears its token.
+
+## Functions
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="shift" hash="661ac9ccd6">
+<Summary>Moves Portfolio Review Night's start to a number of hours from now, or back to an exact time, through a test helper route.</Summary>
+
+**When it runs.** Twice in "sign-up is closed in the last 24 hours": `shift(12)`, then `shift(0, ev.start)` in the `finally`.
+
+**What goes in / what comes out.** `hours`, how far from now the start goes, and `start`, an exact <Term k="timestamp">timestamp</Term> that wins when given. It hands back nothing; it fails the test if the route doesn't answer with success.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="shift">
+  <Step lines="1">Posts `{ hours, start }` to `/wp-json/ci-e2e/v1/rev-shift/<id>` and expects an answer in the 200s. The route moves the end to two hours after the new start.</Step>
+</Walkthrough>
+
+**If you changed this.** The windows (sign-up, booking, the private link) are all counted from the start, so this is how the tests reach a moment that would otherwise take days. Forgetting to move it back would break every later test that books.
+
+**Related.** The route is on [the reviews and cron routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/). The same helper appears as [`shift~2`](#fn-shift~2) and, in the Emails group, as [`shift~3`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/emails/#fn-shift~3).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="shift~2" hash="661ac9ccd6">
+<Summary>The same as [`shift`](#fn-shift), declared again inside the private-link test.</Summary>
+
+**When it runs.** Three times in "a Reviewer without an account: their link stops…": so the Review Event ended 13 days ago, so it ended 14 days and an hour ago, and back to its start in the `finally`.
+
+**What goes in / what comes out.** `hours` and `start`, as for `shift`. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="shift~2">
+  <Step lines="1">Posts to `rev-shift` and expects success. The test passes negative hours, which move the Review Event into the past.</Step>
+</Walkthrough>
+
+**If you changed this.** Its lines are the same as `shift`'s, and so is its hash. Each test keeps its own copy so it can see `ev`.
+
+**Related.** See [`shift`](#fn-shift).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="signUp" hash="bc3891349f">
+<Summary>Makes a new, approved Reviewer without an account for Portfolio Review Night and hands back their sign-up's ID and the token from their approval email.</Summary>
+
+**When it runs.** Twice in "a Reviewer without an account: their link stops…", for Lia Link and Lou Later.
+
+**What goes in / what comes out.** `name`, the Reviewer's name. It hands back `{ rid, tok }`: the sign-up's number and the 64-character token.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="signUp">
+  <Step lines="1">An <Term k="async-function">async function</Term> kept in a <Term k="variable">variable</Term>.</Step>
+  <Step lines="2">A new address made from the name and the time, at `example.com`, so each run's is new.</Step>
+  <Step lines="3">Signs up through the real route, signed out, and expects 201.</Step>
+  <Step lines="4">Finds the sign-up's ID with the helper route `rev-reviewer`.</Step>
+  <Step lines="5">Approves it with `rev-approve`, which runs the staff screen's own approval and queues the email.</Step>
+  <Step lines="6">Runs the queued-email task with [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron).</Step>
+  <Step lines="7">Waits with [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail) for the "you're reviewing" email to that address.</Step>
+  <Step lines="8">Takes the link holding `?r=<number>&t=` with [`linkIn`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-linkIn) and cuts the token out of it with a <Term k="regular-expression">regular expression</Term>.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads the token from the email, not from the database, so it also proves the approval email carries a working link.
+
+**Related.** Calls [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron), [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail) and [`linkIn`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-linkIn). The link is built by [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="view" hash="30d264381f">
+<Summary>Opens a Reviewer's sign-up with their token, signed out, and hands back the status code.</Summary>
+
+**When it runs.** Seven times in "a Reviewer without an account: their link stops…".
+
+**What goes in / what comes out.** `u`, what [`signUp`](#fn-signUp) handed back. It hands back the status code: 200 when the link works, 401 when it is refused.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="view">
+  <Step lines="1">`GET /wp-json/ci/v1/reviews/reviewer/<rid>?t=<token>`. `REST` is declared further down the file; that is fine, because the test runs after the whole file has loaded.</Step>
+</Walkthrough>
+
+**If you changed this.** Sending it signed in would change the answers: a refused link answers 403 to someone signed in, not 401, and an Administrator, or the account that owns the sign-up, is let in by [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can) whatever the token says.
+
+**Related.** The route is the `GET` of `/reviews/reviewer/<rid>` in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/), guarded by [`cic_rev_rest_can`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_can).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="signUp~2" hash="f15577b05d">
+<Summary>Reads Rae's sign-up as staff and hands back its name, status and offered times as one piece of text, so two readings can be compared.</Summary>
+
+**When it runs.** Twice in "only the owner can change a sign-up": before the attempts and after them.
+
+**What goes in / what comes out.** Nothing; it uses the test's `page` and `url`. It hands back <Term k="json">JSON</Term> text of `[name, status, slots]`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="signUp~2">
+  <Step lines="1">An async function in a variable. Its name is the same as the earlier `signUp`, so the source index calls it `signUp~2`.</Step>
+  <Step lines="2">Signs the tab in as `admin` with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="3">Reads a REST nonce with [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).</Step>
+  <Step lines="4">Asks for the sign-up with the nonce and keeps its `mine` part.</Step>
+  <Step lines="5">Writes the three fields out as text.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It signs the shared tab in as `admin` each time, so the test signs in as `student` again after the first reading.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). The answer is built by [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="again" hash="c8af07cee6">
+<Summary>Says whether an address is the page's read of one Review Event, `/ci/v1/reviews/<address>`, from its text.</Summary>
+
+**When it runs.** In "copy to the other dates in the series": through [`match`](#fn-match) for each request the page sends, and twice on its own to wait for the right <Term k="response">response</Term>.
+
+**What goes in / what comes out.** `url`, an address as text. It hands back `true` or `false`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="again">
+  <Step lines="1">Takes the path of the address and tests it with a regular expression: `/ci/v1/reviews/` and then only lowercase letters, digits and hyphens to the end. So `/reviews/reviewer/7` or `/reviews/<id>/reviewers` don't match.</Step>
+</Walkthrough>
+
+**If you changed this.** The rule holds only `GET` reads, so the sign-up and the save are never held. But a looser pattern could match another read the page makes, such as `GET /reviews/reviewer/<id>`: the rule might hold that one instead, and the two waits could catch the wrong response.
+
+**Related.** Called by [`match`](#fn-match).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="match" hash="764b64d4ca">
+<Summary>The same test as [`again`](#fn-again), for the address object Playwright hands to a route rule.</Summary>
+
+**When it runs.** For every request the page sends while the test's `page.route(match, …)` rule is on.
+
+**What goes in / what comes out.** `url`, a `URL` <Term k="object">object</Term>. It hands back `true` or `false`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="match">
+  <Step lines="1">Passes the object's text, `url.href`, to [`again`](#fn-again).</Step>
+</Walkthrough>
+
+**If you changed this.** `page.unroute` must get the very same function to take the rule off, which is why it is kept in a name.
+
+**Related.** Calls [`again`](#fn-again).
+</Function>

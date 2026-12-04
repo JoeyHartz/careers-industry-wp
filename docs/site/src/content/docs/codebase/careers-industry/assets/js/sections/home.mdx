@@ -1,0 +1,74 @@
+---
+title: home.js
+description: The Home page's seven sections, drawn in the browser, and the search box under the hero's heading.
+source: careers-industry/assets/js/sections/home.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+The Home page is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>. This <Term k="file">file</Term> holds its seven sections: the hero with its big heading, "This week", the strip of names, the path through the degree year by year, the ways in for partners, the dates to mark, and "Start here".
+
+Most of it is wording and layout. The live parts (the jobs count, the next date, the moving parts) are filled in afterwards by `site.js`. The one <Term k="function">function</Term> with a name, [`homeFinder`](#fn-homeFinder), writes the search box that asks "What are you working on?".
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks them from the list `CI_SECTION_FILES`, where `home` is this file and the Home page. It also loads on any page whose <Term k="block">blocks</Term> hold a `home.*` section. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before `site.js`.
+- The file adds one function to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
+- The facts the sections show come from `A`: the next [Events](/domain-words/#event) (`A.upcoming`), the years of the path (`A.PATH`), the ways in (`A.WAYS`) and the names [In the Strip](/domain-words/#in-the-strip). The [sections part of `site.js`](/codebase/careers-industry/assets/js/site/sections/) lists them all.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it explains how a section file registers its sections. Part 2, JavaScript, covers the language in depth, starting with [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/).
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps seven helpers from `A` under short names (`HN`, `SECTION`, `T`, `countdownDays`, `esc`, `attr` and `marquee`), then registers seven sections with `SECTION( id, title, draw )`:
+
+- **`home.hero`, Hero.** The eyebrow "Industry Relations & Careers · School of Art & Design · Illinois", the heading "Getting hired / in design, / demystified." on three lines, with a drawn swash under the last word, the intro, and [`homeFinder`](#fn-homeFinder)'s search box. Its `core` version, used when the section is placed as a feature, is the search box alone. The swash is an <Term k="svg">SVG</Term> picture with `aria-hidden="true"`, so a <Term k="screen-reader">screen reader</Term> skips it.
+- **`home.week`, This week.** Three tiles. The first links to the jobs board and holds empty places (`#hj-k`, `#hj-n`, `#hj-list`) that `site.js` fills once the jobs feed has loaded (`updateHomeJobs`). The second is the next date on the calendar, the first of `A.upcoming`: how far away it is (`countdownDays` gives "Today", "Tomorrow" or "In 5 days"), its title, date, time and place. With no upcoming date, it says "New dates coming soon." instead. The third is the Illinois Design [Expo](/domain-words/#expo).
+- **`home.strip`, Partner names strip.** A line of names that scrolls sideways, made by `marquee`, with the label "Students and alumni have joined". `marquee` hands back nothing when no names are In the Strip, so the section disappears.
+- **`home.path`, The path, year by year.** One chapter for each year in `A.PATH` (first year to "After Illinois"), each numbered `01`, `02` and so on by `padStart`, with a heading, a paragraph and a button to the page that helps. Beside them sits a meter with a button for each year. `site.js` answers those buttons (`data-action="path-go"`) by scrolling to the year, and moves the meter as the reader scrolls (`setupPath`, then `updatePath` at each scroll).
+- **`home.partners`, For partners: ways in.** A card for each of `A.WAYS`, from "Post a role." to "Program Partner.", with a meter of five marks showing how much each asks of a partner. Its button has `data-action="inquire"` and the matching interest, so `site.js` opens the Contact <Term k="form">form</Term> with that interest chosen.
+- **`home.dates`, Dates.** Up to seven upcoming Events as cards that scroll sideways, with Earlier and Later arrow buttons (`data-action="scroll-dates"`). With none, it says "New dates are added through the year." Its `core` version cuts the eyebrow and heading out of the full section with a <Term k="regular-expression">regular expression</Term>, because a feature's heading is an ordinary block around it.
+- **`home.start`, Start here.** Three big buttons: Browse open roles, Partner with us, and Ask a question.
+
+A few things to notice:
+
+- `HN()` numbers the Home page's headings `01`, `02` and so on, in the order the sections are drawn.
+- Links like `href="#jobs"` are short names for the site's pages. `site.js` swaps each one for the page's real address once the page is drawn (`rewriteLinks`).
+- `data-reveal` and the class `magnetic` ask `site.js` for its motion: a section rises into view as the reader scrolls, and a button leans toward the pointer.
+- Text from Events, like a title or a place, goes through `esc`, which <Term k="escape">escapes</Term> it. Wording from `T` is not escaped again: `T` already makes staff's changes safe.
+
+## If you changed this
+
+The Home page would show your change, for any wording staff haven't changed. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date. The years of the path and the ways in are lists in `site.js` (`A.PATH`, `A.WAYS`), so changing them means changing that file.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/home.js" name="homeFinder" hash="62a6a4316b">
+<Summary>Writes the search box under the hero's heading: its label, the text box and an empty place for the suggestion buttons.</Summary>
+
+**When it runs.** Each time the `home.hero` section is drawn. In the full hero it is the last part; in the hero's `core` version, used when the section is placed as a feature on a page built from blocks, it is the whole section.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the box's <Term k="html">HTML</Term> as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry/assets/js/sections/home.js" name="homeFinder">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2-3">The label "What are you working on?", from `T`, so staff can change it. `for="home-find"` ties the label to the text box, so a screen reader reads it out when the box has <Term k="focus">focus</Term>.</Step>
+  <Step lines="4">A magnifying glass drawn in SVG, hidden from screen readers, and the text box `#home-find`. `autocomplete="off"` stops the browser offering things typed before.</Step>
+  <Step lines="5">The placeholder, the grey hint inside the empty box: "Try “credit”". `attr` makes the wording safe inside an <Term k="attribute">attribute</Term>.</Step>
+  <Step lines="6-7">The empty `#home-chips`, where the suggestion buttons go, and the closing tags.</Step>
+</Walkthrough>
+
+The box comes to life in `site.js`. Once the page is drawn, `setupWidgets` sees `#home-chips` and runs `renderHomeChips`, which fills it with up to six buttons that match what is typed, and `typewriter`, which types example searches into the placeholder one letter at a time. Pressing Enter goes to the first match.
+
+**If you changed this.** The search box on the Home page, and on any page with the hero as a feature, would change. Keep the ids `home-find` and `home-chips`: `site.js` finds the box and its buttons by them, and without them the box would do nothing. The placeholder written here shows only until `typewriter` starts, because `typewriter` writes its own examples over it.
+
+**Related.** The wording comes from [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T) and is made safe for the attribute by [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr). The box is brought to life by [`renderHomeChips`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-renderHomeChips) and [`typewriter`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-typewriter), started by [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets).
+</Function>

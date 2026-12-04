@@ -1,0 +1,123 @@
+{
+ "el": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "a new element",
+    "note": "not yet in the page; the caller puts it there"
+   }
+  ],
+  "assumes": [
+   "`text` is set as text, never as HTML; a key starting with `on` is a listener; `null`, `undefined` and `false` attributes are left out."
+  ]
+ },
+ "clone": {
+  "assumes": [
+   "PURE. The value can be written as JSON. Exported as `CIFields.clone`, which no other file reads."
+  ]
+ },
+ "same": {
+  "assumes": [
+   "PURE. Compares JSON text, so key order matters. Exported as `CIFields.same`, which no other file reads."
+  ]
+ },
+ "grp": {
+  "assumes": [
+   "PURE. Never called and not exported."
+  ]
+ },
+ "lab": {
+  "assumes": [
+   "PURE. Exported as `CIFields.lab`, which no other file reads."
+  ]
+ },
+ "human": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "DICT",
+    "note": "the file's labels for short keys"
+   }
+  ],
+  "assumes": [
+   "PURE apart from reading `DICT`."
+  ]
+ },
+ "show": {
+  "assumes": [
+   "PURE. Only `&amp;` is turned back into `&`, and only when `html` is true."
+  ]
+ },
+ "blank": {
+  "assumes": [
+   "PURE. A list of at most six plain values keeps its length (a fixed set of parts); `HIDE` keys keep their value."
+  ]
+ },
+ "partsLabels": {
+  "assumes": [
+   "PURE. A string hint (a sentence) gives `null`."
+  ]
+ },
+ "editor": {
+  "calls": [
+   "el",
+   "show",
+   "row",
+   "itemTitle",
+   "blank",
+   "human",
+   "editor"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "TUPLES",
+    "note": "and `HIDE`"
+   },
+   {
+    "kind": "global",
+    "name": "OPEN",
+    "note": "and `SHUT`: which list items were opened or closed, by path"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the fields it builds",
+    "note": "handed back to the caller, which puts them in the side panel"
+   },
+   {
+    "kind": "global",
+    "name": "OPEN",
+    "note": "and `SHUT`, when an item is opened, closed or added"
+   },
+   {
+    "kind": "other",
+    "name": "the value `v`",
+    "note": "changed in place, then passed to `set`"
+   }
+  ],
+  "assumes": [
+   "The caller passes a copy as `v`; every `set` hands back that same object, changed in place, so a caller that stores it without copying keeps a live reference. `redraw` must rebuild the fields after a list changes.",
+   "Remove asks `confirm('Remove this item?')` unless the list holds only plain values.",
+   "It adds listeners to the fields it builds (input on text and number boxes, change on checkboxes, click on Move up, Move down, Remove and + Add, toggle on list items); those listeners call `set` and `redraw`, not `editor` itself."
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "confirm(\"Remove this item?\")",
+    "note": "from Remove, unless the list holds only plain values"
+   }
+  ]
+ },
+ "itemTitle": {
+  "assumes": [
+   "PURE. Tags are removed and the text cut to 58 characters plus `…` when over 60."
+  ]
+ },
+ "row": {
+  "calls": [
+   "el"
+  ]
+ }
+}

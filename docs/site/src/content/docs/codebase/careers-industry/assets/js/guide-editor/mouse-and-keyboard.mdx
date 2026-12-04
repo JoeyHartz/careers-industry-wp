@@ -1,0 +1,253 @@
+---
+title: Mouse and keyboard
+description: The fifth part of guide-editor.js. What happens when staff press, drag and let go on the layout editor's canvas, double-click a block, or use the keys there and in the side panel, and how the window asks before closing.
+source: careers-industry/assets/js/guide-editor.js
+sidebar:
+  label: Mouse and keyboard
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+The canvas of the layout editor in [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/) answers the mouse and the keyboard. Staff press a block's box to select it, drag it to move it, drag a handle to resize it, press twice to edit its words, and use keys to nudge, copy, paste, duplicate, remove, undo and move between blocks.
+
+The <Term k="function">functions</Term> on this page are those <Term k="event-listener">event listeners</Term>, and the small helpers they share. One more listener, [`k`](#fn-GuideLayoutEditor-k), catches undo, redo and Escape in the rest of the window, and [`askClose`](#fn-GuideLayoutEditor-askClose) decides whether closing needs a question first.
+
+## Where it fits
+
+The canvas is an <Term k="iframe">iframe</Term>, with its own document. Once the canvas is ready, and again whenever the draft, the type, the format, the page or the zoom changes (not when only the selection changes), an effect in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor) adds these listeners to that document and takes the old ones away:
+
+| Event | Listener |
+|---|---|
+| `pointerdown` (the button pressed), caught on its way in | [`down`](#fn-GuideLayoutEditor-down) |
+| `pointermove` | [`move`](#fn-GuideLayoutEditor-move) |
+| `pointerup` (the button let go) | [`up`](#fn-GuideLayoutEditor-up) |
+| `keydown` | [`key`](#fn-GuideLayoutEditor-key) |
+| `dblclick` | [`dbl`](#fn-GuideLayoutEditor-dbl) |
+
+A drag lives in one <Term k="variable">variable</Term>, `drag`, shared by `down`, `move` and `up`. While the mouse moves, only the block's element and its box are moved ([`place`](#fn-GuideLayoutEditor-place)); nothing is saved and nothing is drawn again. When the button is let go, `up` writes the new position into the page and saves it, which draws everything again.
+
+## Before reading this
+
+Read [Drawing the page and its boxes](/codebase/careers-industry/assets/js/guide-editor/drawing/) first: the listeners look for the boxes (`.ge-b`) and handles (`.ge-h`) it draws, and use `R.current.scale`, `ox` and `oy`, which it works out. [Editing text, snapping and arranging](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/) has the functions the keys call.
+
+One thing to know about <Term k="react">React</Term>: a function made while the window was drawn sees the values of that draw. A listener added once and kept is still looking at the old ones. That is why the window keeps copies of some values in refs (`selRef`, `editRef`, `pickRef`), which always hold the latest value.
+
+## Functions
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.place" hash="267cee1249">
+<Summary>Moves the dragged blocks and their boxes on the canvas while the mouse moves, without saving or drawing the page again.</Summary>
+
+**When it runs.** On every mouse move during a drag, from [`move`](#fn-GuideLayoutEditor-move).
+
+**What goes in / what comes out.** The drag's items, each with its frame, its position `i` and its new left, top, width and height in page pixels, and `sizeH` when its height is being changed. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.place">
+  <Step lines="1">The name, and a comment.</Step>
+  <Step lines="2">For each item:</Step>
+  <Step lines="3">The block's element gets its new place and width straight in its style, in percent, as the site would draw it. Its height is set only while it is being resized from the top or bottom.</Step>
+  <Step lines="4">Its box moves to match, in screen pixels. The box's height is the new height when resizing it, or else the element's height as drawn.</Step>
+  <Step lines="5">The end of the loop.</Step>
+  <Step lines="6">The handles and the name tag are hidden: they would be in the wrong place until the boxes are drawn again.</Step>
+  <Step lines="7">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Drawing the whole example on every mouse move would make dragging slow. Because the element itself moves, text wraps as it will on the site while the block is dragged or resized.
+
+**Related.** Uses [`elOf`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-elOf) and [`r4`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-r4). Called by [`move`](#fn-GuideLayoutEditor-move).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.down" hash="f45e4a0f60">
+<Summary>Answers a press of the mouse button on the canvas: selects a block, adds or takes it out of the selection with Shift, starts editing on a second press, places a pin, or gets a move or resize ready.</Summary>
+
+**When it runs.** On `pointerdown` in the canvas's document, caught on its way in (the `true` when it is added), so it runs before anything inside the page.
+
+**What goes in / what comes out.** The browser's event, with the button, the element pressed, Shift and the mouse's place. Nothing comes back, but it sets `drag` when a move or resize may follow.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.down">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Only the main button counts.</Step>
+  <Step lines="3">Presses on the editing toolbar are left to its buttons.</Step>
+  <Step lines="4">While a block is being edited, a press inside it moves the cursor in the text as usual. A press anywhere else ends the editing first ([`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit)).</Step>
+  <Step lines="5">Was a handle or a box pressed?</Step>
+  <Step lines="6">Gets the page shown.</Step>
+  <Step lines="7">Neither: a press on the empty canvas clears the selection.</Step>
+  <Step lines="8">Stops the browser from selecting text or starting its own drag, and gives the canvas the <Term k="focus">focus</Term>, so the keys reach [`key`](#fn-GuideLayoutEditor-key).</Step>
+  <Step lines="9">The selection as it is now.</Step>
+  <Step lines="10">While a pin is being placed, the block pressed gets the pin ([`pinFrame`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-pinFrame), through `PICK`).</Step>
+  <Step lines="11-12">A box: which block, and the time.</Step>
+  <Step lines="13-14">A second press on the same block within 450 milliseconds selects it and starts editing its words ([`startEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-startEdit)). The comment says why the browser's own double-click can't be trusted: the boxes are drawn again between the presses.</Step>
+  <Step lines="15">Remembers this press.</Step>
+  <Step lines="16">With Shift, the block is added to the selection, or taken out if it was in, and nothing is dragged.</Step>
+  <Step lines="17-18">A block outside the selection becomes the only one selected. A block already in it keeps the whole selection, so several can be dragged together.</Step>
+  <Step lines="19">The blocks to move: the selected ones that aren't locked. If there are none, it stops.</Step>
+  <Step lines="20">Gets the drag ready: the handle's direction if one was pressed, where the mouse started, a copy of the page, each block's position in pixels at the start, and the snapping lines from [`targets`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-targets).</Step>
+  <Step lines="21">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The selection is set straight away, in the <Term k="state">state</Term> and in `selRef`, so a drag that follows at once moves the right blocks.
+
+**Related.** Uses [`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit), [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`pinFrame`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-pinFrame), [`startEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-startEdit), [`px`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-px) and [`targets`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-targets). Added as a listener by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.move" hash="89b7d45460">
+<Summary>While the button is held, works out the dragged blocks' new place, or the resized block's new edges, snapped to nearby lines, and shows them.</Summary>
+
+**When it runs.** On every `pointermove` in the canvas's document. It does nothing unless a drag was got ready by [`down`](#fn-GuideLayoutEditor-down).
+
+**What goes in / what comes out.** The browser's event, with the mouse's place and Alt. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.move">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No drag, nothing to do. Notes the time, for `PERF`.</Step>
+  <Step lines="3">How far the mouse has moved since the press, turned into page pixels.</Step>
+  <Step lines="4">Until it has moved 2 screen pixels, a press is still a click, not a drag.</Step>
+  <Step lines="5">`thr`: the snapping distance, 5 screen pixels, in page pixels. With Alt held, nothing snaps.</Step>
+  <Step lines="6-9">A move: finds the box around all the dragged blocks as they started, and snaps its left edge, middle and right edge, and its top, middle and bottom, to the lines ([`snap`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-snap)).</Step>
+  <Step lines="10-11">Each block moves by the mouse's distance plus the snap, and the guide lines show what it snapped to ([`guides`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-guides)).</Step>
+  <Step lines="12-13">A resize (one block, by a handle): its four edges as they started.</Step>
+  <Step lines="14-17">Each edge the handle holds (`w`, `e`, `n`, `s`) moves with the mouse and snaps on its own.</Step>
+  <Step lines="18-19">A block can't get smaller than 8 pixels either way: the edge being dragged stops there.</Step>
+  <Step lines="20">The block's new place and size. `sizeH` notes whether its height is being changed, which only the top and bottom handles do.</Step>
+  <Step lines="21">The end of the resize.</Step>
+  <Step lines="22">Shows the change on the canvas ([`place`](#fn-GuideLayoutEditor-place)).</Step>
+  <Step lines="23">Counts the step and its time in `PERF.moves` and `PERF.moveMs`.</Step>
+  <Step lines="24">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing here is saved: only [`up`](#fn-GuideLayoutEditor-up) writes the result into the draft. A resize from a side handle changes the width only; the height follows the text as the element is drawn.
+
+**Related.** Uses [`snap`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-snap), [`guides`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-guides) and [`place`](#fn-GuideLayoutEditor-place). Added as a listener by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.up" hash="f344b1c3a5">
+<Summary>When the button is let go, ends the drag and saves where the blocks ended up, or, if the mouse didn't move, draws the boxes again for the new selection.</Summary>
+
+**When it runs.** On `pointerup` in the canvas's document. It does nothing unless a drag was got ready.
+
+**What goes in / what comes out.** Nothing it uses goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.up">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No drag, nothing to do. Otherwise the drag is over, and the guide lines are cleared.</Step>
+  <Step lines="3">If the mouse never moved far enough, it was a click: the boxes are drawn again ([`drawOverlay`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-drawOverlay)) and nothing is saved.</Step>
+  <Step lines="4">The copy of the page the drag started with.</Step>
+  <Step lines="5-8">Each block's new left, top and width, in percent. Its height only if it was resized from the top or bottom, and then its height no longer follows its text: `fit`, and `g` (which way a fitted block grows), are removed.</Step>
+  <Step lines="9">Saves the page ([`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage)), one step of undo for the whole drag.</Step>
+  <Step lines="10">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Only this function writes a drag into the draft. Saving the page here draws the whole example again, so the text, the boxes, the handles and the small pages all catch up with the block's new place.
+
+**Related.** Uses [`guides`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-guides), [`drawOverlay`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-drawOverlay), [`r4`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-r4) and [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). Added as a listener by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.dbl" hash="5f8e3e1c6b">
+<Summary>On the browser's double-click on a block's box, selects the block and starts editing its words.</Summary>
+
+**When it runs.** On `dblclick` in the canvas's document.
+
+**What goes in / what comes out.** The browser's event. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.dbl">
+  <Step lines="1">If a box was double-clicked: selects that block and calls [`startEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-startEdit).</Step>
+</Walkthrough>
+
+**If you changed this.** [`down`](#fn-GuideLayoutEditor-down) already starts editing on a second quick press, because the boxes are drawn again between presses and the browser may not see a double-click on the same box. This listener catches the cases where it does.
+
+**Related.** Uses [`startEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-startEdit). Added as a listener by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.nudge" hash="6b8c05e168">
+<Summary>Moves the selected blocks that aren't locked by a few pixels, and saves the page.</Summary>
+
+**When it runs.** When staff press an arrow key on the canvas ([`key`](#fn-GuideLayoutEditor-key)).
+
+**What goes in / what comes out.** `dx` and `dy`, the distance in page pixels across and down: 1, or 8 with Shift. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.nudge">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Gets the page, and the selected blocks (from `selRef`, the latest) that aren't locked. If there are none, it stops.</Step>
+  <Step lines="3">Adds the distance, in percent, to each one's `x` and `y`.</Step>
+  <Step lines="4">Saves the page.</Step>
+  <Step lines="5">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Each press is its own step of undo, and its own redraw. Nudged blocks don't snap.
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`r4`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-r4) and [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). Called by [`key`](#fn-GuideLayoutEditor-key).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.key" hash="5eb4d59ea4">
+<Summary>Answers the keys on the canvas: undo and redo, copy, paste, duplicate, remove, edit, Tab between blocks, Escape, and the arrows to nudge.</Summary>
+
+**When it runs.** On `keydown` in the canvas's document.
+
+**What goes in / what comes out.** The browser's event. Nothing comes back. For each key it handles, it stops the browser's own action (`preventDefault`).
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.key">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Keys typed into a box, a text area or a list are left alone.</Step>
+  <Step lines="3">While a block is being edited, Escape ends the editing ([`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit)), and Enter does nothing, except in a list (`UL`), where it starts a new item. Every other key types as usual.</Step>
+  <Step lines="4">The page, how many frames it has, the selection (`selRef`, the latest), and whether Ctrl or Cmd is held.</Step>
+  <Step lines="5">Ctrl+Z undoes, and Ctrl+Shift+Z redoes ([`undo`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-undo), [`redo`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-redo)).</Step>
+  <Step lines="6">Ctrl+Y redoes too.</Step>
+  <Step lines="7">Ctrl+C with blocks selected: [`copy`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-copy).</Step>
+  <Step lines="8">Ctrl+V: [`paste`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-paste).</Step>
+  <Step lines="9">Ctrl+D with blocks selected: [`duplicate`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-duplicate).</Step>
+  <Step lines="10">Delete or Backspace with blocks selected: [`remove`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-remove).</Step>
+  <Step lines="11">Enter with one block selected: [`startEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-startEdit).</Step>
+  <Step lines="12">Tab selects the next block, and Shift+Tab the one before, going round at the ends and skipping removed blocks ([`live`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-live)).</Step>
+  <Step lines="13">Escape stops placing a pin; if no pin is being placed, it clears the selection; and with nothing selected, it asks to close ([`askClose`](#fn-GuideLayoutEditor-askClose)).</Step>
+  <Step lines="14-16">The arrows nudge the selection ([`nudge`](#fn-GuideLayoutEditor-nudge)) 1 pixel, or 8 (`GRID`) with Shift.</Step>
+  <Step lines="17">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The checks here read the selection from `selRef`, but `copy`, `duplicate` and `remove` read `sel`, the selection as it was when this listener was added: after the last change to the draft, the type, the format, the page or the zoom. Selecting a block with a click changes none of those, so the key can act on an older selection than the one on screen. The buttons in the side panel are made on every draw and use the current one.
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit), [`undo`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-undo), [`redo`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-redo), [`copy`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-copy), [`paste`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-paste), [`duplicate`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-duplicate), [`remove`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-remove), [`startEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-startEdit), [`live`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-live), [`askClose`](#fn-GuideLayoutEditor-askClose) and [`nudge`](#fn-GuideLayoutEditor-nudge). Added as a listener by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.k" hash="99e972bc3b">
+<Summary>Catches undo, redo and Escape anywhere in the window outside the canvas, so they work from the side panel too.</Summary>
+
+**When it runs.** On `keydown` anywhere in the block editor's document, caught on its way in. An effect in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor) adds it while the window is open, again whenever the discard question shows or hides or the draft changes. Keys pressed inside the canvas go to its own document, and to [`key`](#fn-GuideLayoutEditor-key), instead.
+
+**What goes in / what comes out.** The browser's event. Nothing comes back. For the keys it handles, it also stops the event going any further, so it doesn't reach the rest of the block editor.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.k">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Keys typed into a box, a text area, a list or anything editable are left alone.</Step>
+  <Step lines="3">Whether Ctrl or Cmd is held.</Step>
+  <Step lines="4">Ctrl+Z undoes, Ctrl+Shift+Z redoes.</Step>
+  <Step lines="5">Ctrl+Y redoes.</Step>
+  <Step lines="6">Escape closes the discard question if it is showing; otherwise it stops placing a pin; otherwise it asks to close the window ([`askClose`](#fn-GuideLayoutEditor-askClose)).</Step>
+  <Step lines="7">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, undo, redo and Escape would work only while the canvas has the focus, and pressing them in the side panel would pass them on to the block editor around the window.
+
+**Related.** Uses [`undo`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-undo), [`redo`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-redo) and [`askClose`](#fn-GuideLayoutEditor-askClose). Added as a listener by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.askClose" hash="a7275f1cca">
+<Summary>Closes the window if nothing has changed, or asks "Discard your changes?" first if something has.</Summary>
+
+**When it runs.** When staff press the window's Close button (the ✕) or **Cancel**, press Escape on the canvas with nothing selected and no pin being placed ([`key`](#fn-GuideLayoutEditor-key)), or press Escape elsewhere in the window with no question showing and no pin being placed ([`k`](#fn-GuideLayoutEditor-k)).
+
+**What goes in / what comes out.** Nothing goes in or comes out. It calls `onClose`, from `editor.js`, or shows the question.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.askClose">
+  <Step lines="1">Ends any editing first, so words being typed count. Then it compares the whole draft ([`snapAll`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-snapAll)) with how it was on opening. If it differs, `asking` shows the question; if not, the window closes.</Step>
+</Walkthrough>
+
+**If you changed this.** A change undone back to the start counts as no change, because the draft is compared, not the undo list. The question's **Discard** calls `onClose`, which closes the window without handing anything back.
+
+**Related.** Uses [`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit) and [`snapAll`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-snapAll). Called by [`key`](#fn-GuideLayoutEditor-key), [`k`](#fn-GuideLayoutEditor-k) and the Close and Cancel buttons in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>

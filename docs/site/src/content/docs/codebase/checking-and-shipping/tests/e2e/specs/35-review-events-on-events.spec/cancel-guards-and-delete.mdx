@@ -1,0 +1,205 @@
+---
+title: Cancel, guards and delete
+description: The third part of 35-review-events-on-events.spec.js. Tests that cancelling an Event with booking tells its people once through the reviews code, that a busy Review Event stops the cancel, that a closed Event's Review Event takes nothing from the public, that the Event can't leave Published, and that deleting for good leaves nothing behind.
+source: tests/e2e/specs/35-review-events-on-events.spec.js
+sidebar:
+  label: Cancel, guards and delete
+  order: 3
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the third part of [`35-review-events-on-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/), the group "Cancel, guards and delete". Its <Term k="end-to-end-test">end-to-end tests</Term> follow an [Event](/domain-words/#event) with booking to its end. Cancelling it cancels its [Review Event](/domain-words/#review-event) too and tells each person once. While the Review Event is busy, nothing is cancelled. A [Draft](/domain-words/#draft), trashed or [Cancelled](/domain-words/#cancelled) Event's Review Event takes nothing from the public, and opens again when the Event comes back. An Event with people attached can't leave [Published](/domain-words/#published). Deleting it for good takes every row of its Review Event with it.
+
+## Where it fits
+
+- Cancelling is [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel). For an Event with a Review Event it first asks the reviews code for the [Session Change](/domain-words/#session-change) `event_cancelled`, which emails "Portfolio review: … was cancelled". It counts the Review Event's people into `mailed` with [`cic_event_rev_told`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_rev_told), and never sends them the sign-ups' "Cancelled:" <Term k="email">email</Term>. If the Review Event stays busy, it refuses with `CIC_EVENT_CANCEL_REV_BUSY`.
+- The confirmation's sentence is [`cic_event_cancel_sentence`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel_sentence). Restore is [`cic_event_restore`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_restore).
+- Whether the public may use a Review Event is [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live), worked out from the Event each time. The public routes ask it through [`cic_rev_rest_live`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_live).
+- The guard on leaving Published is [`cic_event_guard`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_guard), applied by [`cic_event_leave_refusal`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_leave_refusal). A refused change is kept for staff in the <Term k="post-meta">post meta</Term> `_cic_ev_refused`, which the block editor reads as the field `cic_refused`.
+- The permanent delete's sentence is [`cic_event_delete_says`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_delete_says), its screen is [`cic_event_delete_screen`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_delete_screen), and [`cic_event_rev_delete`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_delete) removes the Review Event's rows.
+
+## Before reading this
+
+[Owning the Review Event](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/) explains [`event`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-event) and [`rev`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-rev); [Following the Event](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/following-the-event/) explains the seeded scene, [`flushQueue`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/following-the-event/#fn-flushQueue) and [`about`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/following-the-event/#fn-about). Spec 34's [Cancel and restore](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/) tests the same cancel for an Event with sign-ups.
+
+## What runs when the file loads
+
+Above this group the file declares [`GUARD`](#fn-GUARD), the <Term k="constant">constant</Term> `CANCEL_BUSY` (the sentence `CIC_EVENT_CANCEL_REV_BUSY`), and four helpers: [`cancelEvent`](#fn-cancelEvent), [`restoreEvent`](#fn-restoreEvent), [`rest`](#fn-rest) and [`publicly`](#fn-publicly). One test declares a fifth inside itself, [`make`](#fn-make).
+
+## The tests
+
+### Cancelling says who it emails, cancels the Review Event first, and emails the student and the Reviewer once each through the reviews code
+
+1. It seeds the scene: a [Reviewer](/domain-words/#reviewer) and a booked [Review Session](/domain-words/#review-session) for `student`. Signed in as `admin`, the cancel confirmation screen says "Cancelling emails 2 people who are booked, reviewing or on the waitlist."
+2. Cancelling answers `{ mailed: 2 }`. The Review Event and the session are `cancelled`, and the Event is Cancelled.
+3. After the mail queue is sent, exactly two emails name the Event: "Portfolio review: … was cancelled", one to the student and one to the Reviewer. None is the sign-ups' "Cancelled: …".
+4. The Reviewer's own <Term k="route">route</Term> takes no more changes: a `PATCH` to `/ci/v1/reviews/reviewer/<id>` answers 404 "No such sign-up.", as for a sign-up that doesn't exist. A `GET` of it still answers 200.
+5. People were told, so Restore is refused ("… cannot be restored …"). No <Term k="php">PHP</Term> error.
+
+The title says the Review Event is cancelled first. The code does that, but the test only sees the end state, so it can't tell the order.
+
+### While its Review Event is busy, cancelling changes nothing and emails nobody
+
+It seeds the scene, then holds the Review Event's <Term k="lock">lock</Term> for 25 seconds with `event-rev-hold`, waiting until it is held. Cancelling answers exactly `{ error: CANCEL_BUSY }`, and the hold was still held when it ended. The Review Event is `active`, the session `booked`, the Event not Cancelled, and nobody is emailed. Once the lock is free, the cancel goes through with `{ mailed: 2 }`.
+
+### Someone who joins while the cancel waits for the Review Event is told, counted, and keeps Restore refused (fix round 1)
+
+The Review Event has nobody on it. The test holds the lock for 6 seconds, shorter than the 10 seconds a cancel waits, and starts a cancel without waiting for its answer. So the cancel counts nobody, then waits. A moment later `student2` is written onto the waitlist with `rev-wait`, as a join that got the lock first would leave it.
+
+The cancel answers `mailed: 1`: `cic_event_rev_told` takes the larger of the count made before the lock and the count made after it plus the sessions it cancelled, so the person who joined is counted. The Review Event is `cancelled`, Restore is refused, and exactly one "was cancelled" email goes out.
+
+### A Cancelled, Draft or trashed Event's Review Event takes no booking, waitlist or Reviewer and leaves the Reviews dates; restored, it is open again
+
+The test allows itself two minutes. It signs `student` into a window of its own and `admin` into the test's tab. [`publicly`](#fn-publicly) tries everything the public can do, and its answer is compared with one of two pictures:
+
+| What | Open | Shut |
+|---|---|---|
+| `live`, `dates` | true, true | false, false |
+| The Review Event's page data | 200 | 404 |
+| Booking with a Reviewer that doesn't exist | 404 "No such reviewer at this event." | 404 "No such review event." |
+| Joining the waitlist | 200 | 400 (booking isn't open) |
+| A Reviewer signing up | 201 | 404 |
+| `/events/portfolio-reviews/event-<id>/` | 404 | 404 |
+| The Event's own page | 200 | 404 |
+
+The comments explain two rows. The address under Portfolio Reviews answers 404 open or shut, because an Event's Review Event has no page there: its page is the Event's (B9). The Event's own page answers 200 while it is Published and 404 as a Draft or in the Trash (B7).
+
+Each Event is made with [`make`](#fn-make), three days away, so booking is open and nobody is on it, which lets it leave Published.
+
+1. **A Draft.** Shut, and its row is still `active`: nothing was changed, only closed. Published again: open.
+2. **In the Trash.** `DELETE /wp/v2/ci_event/<id>` as `admin` answers 200. Shut. Then, on the Trash screen, the row's Restore link. Once WordPress's own <Term k="rest-api">REST API</Term> says the Event is `publish` again, it is open, with no other step. The plugin's `wp_untrash_post_status` filter in [`store.php`](/codebase/careers-industry-core/inc/events/store/) brings it back as it was; <Term k="wordpress">WordPress</Term> alone would make it a Draft.
+3. **Cancelled, nobody told.** `{ mailed: 0 }`, and the row is `cancelled`. Shut, with two differences: joining answers 404, because the row is cancelled too, and the Event's own page answers 200, because a Cancelled Event's page stays (P8). Restored: `{ ok: true }`, the row is `active`, and it is open.
+
+### Leaving Published is refused with the sentence about the Review Event's people
+
+With the scene seeded, as `admin`:
+
+1. `POST /wp/v2/ci_event/<id>` with status `draft` answers 409, code `cic_event_guard`, and `GUARD(2)`: "2 people are booked, reviewing or on the waitlist for this Event. Cancel it instead, so they are told."
+2. `DELETE` (to the Trash) answers 409 with the same sentence.
+3. The helper route saves it as a Draft. It answers with no error, but WordPress's view of the Event says `publish`, and `cic_refused` holds `GUARD(2)`.
+4. Cancelling (`{ mailed: 2 }`) clears `cic_refused`: it told staff to cancel, and now they have.
+
+### Deleting for good names the Reviewers and Review Sessions, and afterwards nothing of the Review Event remains
+
+1. It seeds the scene, puts `student2` on the waitlist, and writes one [Session Survey](/domain-words/#session-survey) answer for the session. [`carried`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-carried) counts one of each.
+2. Cancelling answers `{ mailed: 3 }`: the Reviewer, the booked student and the student waiting. As `admin`, a Cancelled Event can be moved to the Trash: 200.
+3. `DELETE …?force=true` answers 409 `cic_event_guard`, with "Deleting "…" permanently also deletes 1 Reviewer and 1 Review Session. This cannot be undone."
+4. On the Trash screen, the row's Delete Permanently link points at the plugin's own confirmation (`delete=<id>`). That screen shows the same sentence. Pressing Delete permanently shows "Deleted “…” permanently, with 1 Reviewer and 1 Review Session."
+5. The Event has no Review Event, and `carried` counts nothing left in any table: rows, Reviewers, sessions, waitlist and answers. No PHP error.
+
+The comment above step 4, "Empty Trash keeps it, as an Event with records", gives the reason the row's own link matters: Empty Trash would keep this Event ([`cic_event_kept_says`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_kept_says) tells staff to delete it from its row), so that link is the way to delete it. This test doesn't press Empty Trash itself; spec 34 does.
+
+## Functions
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="GUARD" hash="022477c298">
+<Summary>Writes the sentence that refuses taking an Event with booking out of Published, for a given number of people.</Summary>
+
+**When it runs.** In "leaving Published is refused…", with 2.
+
+**What goes in / what comes out.** `n`, how many people. It hands back the sentence: "1 person is …" for one, "N people are …" for more.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="GUARD">
+  <Step lines="1">Picks "1 person is" or "N people are", then adds the rest of the sentence. It copies the booking branch of `cic_event_guard` word for word.</Step>
+</Walkthrough>
+
+**If you changed this.** It is a copy, so a change of wording in the plugin fails the test until both match. That is the point: the test pins the words staff read.
+
+**Related.** The plugin's [`cic_event_guard`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_guard).
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="cancelEvent" hash="2ae3549a66">
+<Summary>Cancels an Event the way the confirmation screen's button does, and hands back what the plugin answered.</Summary>
+
+**When it runs.** In the cancel, guard and delete tests, and in later parts that need a Cancelled Event.
+
+**What goes in / what comes out.** `request` and the Event's `id`. It hands back `{ mailed }` or `{ error }`.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="cancelEvent">
+  <Step lines="1">Posts `{ id }` to `/wp-json/ci-e2e/v1/event-cancel`, which runs `cic_event_cancel`, and hands back the answer read as <Term k="json">JSON</Term>. It doesn't check the request worked: the tests compare the whole answer with `toEqual`.</Step>
+</Walkthrough>
+
+**If you changed this.** A new key in the route's answer would break every `toEqual({ mailed: … })`.
+
+**Related.** The plugin's [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel). Spec 34 has the same helper as [`cancel`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/#fn-cancel).
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="restoreEvent" hash="f4c286597f">
+<Summary>Restores a Cancelled Event the way its Restore button does.</Summary>
+
+**When it runs.** In the tests that expect Restore to be refused, and in the one that restores an Event nobody was told about.
+
+**What goes in / what comes out.** `request` and the Event's `id`. It hands back `{ ok: true }` or `{ error }`.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="restoreEvent">
+  <Step lines="1">Posts `{ id }` to `/wp-json/ci-e2e/v1/event-restore`, which runs `cic_event_restore`, and hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The refused cases check only that `error` holds "cannot be restored", so a change to the rest of that sentence wouldn't fail them.
+
+**Related.** The plugin's [`cic_event_restore`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_restore).
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="rest" hash="ea5c1fdfa8">
+<Summary>Sends a REST request as the signed-in tab, with its nonce, and hands back the status and the answer.</Summary>
+
+**When it runs.** Wherever a test acts as a signed-in student or as staff through a REST API route: in this part, the first part, the part on the Event's page and the lists, and the end-to-end test.
+
+**What goes in / what comes out.** `page` (a signed-in tab), `method` (`GET`, `POST`, `PATCH` or `DELETE`), `path` (after `/wp-json`) and `data`, the body. It hands back `{ status, body }`, with the body read as JSON.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="rest">
+  <Step lines="1">An <Term k="async-function">async function</Term> with four <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Gets the tab's REST <Term k="nonce">nonce</Term> with [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). Without it, WordPress treats the request as signed out.</Step>
+  <Step lines="3">Sends the request with the tab's sign-in, the method, the body and the header `X-WP-Nonce`.</Step>
+  <Step lines="4-5">Hands back the <Term k="status-code">status code</Term> and the answer read as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** An answer that isn't JSON (a PHP error page, say) would stop the test at `r.json()` rather than at the check that follows.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). Called by [`publicly`](#fn-publicly) and [`timesOf`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/page-and-lists/#fn-timesOf).
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="publicly" hash="33ddf32010">
+<Summary>Tries everything the public can do with an Event's Review Event and hands back one status for each, so a test can compare the whole picture at once.</Summary>
+
+**When it runs.** Six times in "a Cancelled, Draft or trashed Event's Review Event takes no booking…", before and after each Event comes back.
+
+**What goes in / what comes out.** `request` (signed out), `student` (a tab signed in as `student`) and `e`, the Event. It hands back `live`, `dates`, `data`, `book` (status and message), `join`, `sign`, `page` and `event`.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="publicly">
+  <Step lines="1">An async function with three arguments.</Step>
+  <Step lines="2-3">Reads the Review Event with [`rev`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-rev) and takes its ID.</Step>
+  <Step lines="4">Asks, signed out, for the Review Event's page data: `GET /wp-json/ci/v1/reviews/event-<id>`.</Step>
+  <Step lines="5">As the student, tries to book with a Reviewer ID that doesn't exist. An open Review Event answers "No such reviewer", a shut one "No such review event", so nothing is booked either way.</Step>
+  <Step lines="6-7">As the student, joins the waitlist. If that worked, leaves it again at once, so the Event is left with nobody on it.</Step>
+  <Step lines="8">Signed out, signs a Reviewer, "Nadia Nope", up with a new `example.com` address. `failOnStatusCode: false` lets a refusal come back as a status.</Step>
+  <Step lines="9-10">Asks, without following <Term k="redirect">redirects</Term>, for the old address under Portfolio Reviews and for the Event's own page.</Step>
+  <Step lines="11-12">Hands back the statuses in one <Term k="object">object</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** A Reviewer who signs up on an open Review Event stays signed up: only the waitlist join is undone. Each Event is checked open only after it has been shut, and the test ends there, so the Reviewer left behind changes nothing it checks.
+
+**Related.** Calls [`rev`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-rev), [`rest`](#fn-rest) and [`uniq`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-uniq). The routes it tries are in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/).
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="make" hash="038bdfd881">
+<Summary>Makes a Portfolio Reviews Event with booking three days away, with a new title made from the word given.</Summary>
+
+**When it runs.** In "a Cancelled, Draft or trashed Event's Review Event takes no booking…", for the Draft and the Cancelled Event. The trashed Event is made directly, because the test needs its title for the Trash screen.
+
+**What goes in / what comes out.** `t`, the start of the title. It hands back what [`event`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-event) hands back.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="make">
+  <Step lines="1">Builds the fields with [`reviews`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-reviews), the title plus [`uniq`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-uniq), `booking: '1'` and [`day(3)`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-day), and saves them. The comment above says why three days: by default a Review Event's booking opens seven days before it and closes 24 hours before, so three days out it is open.</Step>
+</Walkthrough>
+
+**If you changed this.** With a date two weeks away, booking wouldn't be open yet, so the "open" picture's waitlist join would no longer answer 200.
+
+**Related.** Calls [`event`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-event), [`reviews`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-reviews), [`uniq`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-uniq) and [`day`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-day).
+</Function>

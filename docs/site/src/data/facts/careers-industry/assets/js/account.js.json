@@ -1,0 +1,3422 @@
+{
+ "$": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "visibilitychange (coming back)"
+   },
+   {
+    "kind": "js-event",
+    "name": "hashchange"
+   },
+   {
+    "kind": "js-event",
+    "name": "change in #ac-ci-ask"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   },
+   {
+    "kind": "js-event",
+    "name": "change (student forms)"
+   },
+   {
+    "kind": "js-event",
+    "name": "input (student forms)"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on #rev-edit-f"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "keydown Escape"
+   },
+   {
+    "kind": "js-event",
+    "name": "change (join role, proposal kind, directory filters)"
+   },
+   {
+    "kind": "js-event",
+    "name": "change on a photo box"
+   },
+   {
+    "kind": "js-event",
+    "name": "change on a logo box"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax]"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the root given, or the document",
+    "note": "`querySelector`"
+   }
+  ],
+  "assumes": [
+   "Kept in a variable; the first match, or null."
+  ]
+ },
+ "$$": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the root given, or the document",
+    "note": "`querySelectorAll`, as an array"
+   }
+  ]
+ },
+ "esc": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "change on #f-expo-inv"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   },
+   {
+    "kind": "js-event",
+    "name": "change (student forms)"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on #rev-edit-f"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "input in a password box"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax]"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax=\"resend-verify\"]"
+   }
+  ],
+  "assumes": [
+   "PURE. Escapes & < > \" and ' for HTML; null and undefined become an empty string."
+  ]
+ },
+ "safeUrl": {
+  "assumes": [
+   "PURE. Keeps http(s), mailto:, tel:, #, / and ? addresses and relative ones; drops any other scheme, control characters, and a start of two slashes or backslashes."
+  ]
+ },
+ "api": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "visibilitychange (coming back)"
+   },
+   {
+    "kind": "js-event",
+    "name": "change on #f-expo-inv"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   },
+   {
+    "kind": "js-event",
+    "name": "change (student forms)"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on #rev-edit-f"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "change on a photo box"
+   },
+   {
+    "kind": "js-event",
+    "name": "change on a logo box"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax]"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax=\"resend-verify\"]"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#ciRestUrl"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.rest",
+    "note": "kept as `REST`"
+   },
+   {
+    "kind": "global",
+    "name": "CI.nonce",
+    "note": "sent as `X-WP-Nonce`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "the REST API, ci/v1",
+    "note": "`fetch` through `window.ciRestUrl`: GET without a body, POST with one, or `opts.method`; JSON or FormData; `cache: no-store`, same-origin credentials, `keepalive` when asked"
+   }
+  ],
+  "assumes": [
+   "A status that is not OK rejects with an Error carrying the answer's `message`, its `data` (or `{}`) and `status`; an answer that is not JSON reads as `{}`.",
+   "Also handed to `CI_INTERESTS.sender` (interests.js) on the file's top level, which calls it for one Career Interest change at a time."
+  ]
+ },
+ "toast": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "change on #f-expo-inv"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   },
+   {
+    "kind": "js-event",
+    "name": "change (student forms)"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on #rev-edit-f"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "change on a photo box"
+   },
+   {
+    "kind": "js-event",
+    "name": "change on a logo box"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax]"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax=\"resend-verify\"]"
+   }
+  ],
+  "calls": [
+   "$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#toast",
+    "note": "printed by careers-industry/inc/parts.php"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#toast",
+    "note": "its HTML and the `show` class, taken off 3.2 seconds later"
+   },
+   {
+    "kind": "global",
+    "name": "toastT",
+    "note": "the timer"
+   }
+  ],
+  "assumes": [
+   "The message is HTML: callers escape what came from outside."
+  ]
+ },
+ "isoDay": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   }
+  ],
+  "assumes": [
+   "Reads the clock when no date is given; the browser's own time zone."
+  ]
+ },
+ "fmtDate": {
+  "assumes": [
+   "A number is a Unix timestamp; text is read as its first 10 characters, at noon. The year shows only when it is not this year."
+  ]
+ },
+ "size": {
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "initials": {
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "phead": {
+  "calls": [
+   "esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.home"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "section.phead: crumbs, eyebrow, h1, lede and any extra HTML"
+   }
+  ]
+ },
+ "field": {
+  "calls": [
+   "esc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.field#ff-<id> with a label, a select, textarea or input #f-<id>, and an empty .err"
+   }
+  ],
+  "assumes": [
+   "The id, `o.type`, `o.rows`, `o.ac` and `o.extra` go in as they are; callers pass the file's own text. The label, hint, value, `ph` and the menu's choices are escaped."
+  ]
+ },
+ "val": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit on #rev-edit-f"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "change (join role, proposal kind, directory filters)"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax]"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   }
+  ],
+  "calls": [
+   "$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#f-<id>",
+    "note": "its value, trimmed"
+   }
+  ]
+ },
+ "clearBad": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit on #rev-edit-f"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   }
+  ],
+  "calls": [
+   "$",
+   "$$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".field.bad and .ac-err in the form",
+    "note": "marks and messages cleared"
+   }
+  ]
+ },
+ "showBad": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit on #rev-edit-f"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   }
+  ],
+  "calls": [
+   "$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ff-<key> or [data-err=\"<key>\"] in the form"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the matching fields",
+    "note": "`bad` class and message; focus on the first"
+   }
+  ],
+  "assumes": [
+   "An empty or missing `fields` shows nothing."
+  ]
+ },
+ "busy": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "change (student forms)"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on #rev-edit-f"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "change on a photo box"
+   },
+   {
+    "kind": "js-event",
+    "name": "change on a logo box"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the button",
+    "note": "`disabled`, its text, and `data-label` to put it back"
+   }
+  ]
+ },
+ "years": {
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "signinTo": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "to",
+    "note": "from `location.search`"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct.account"
+   }
+  ]
+ },
+ "netidUrl": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.acct.netid"
+   }
+  ]
+ },
+ "renderSignin": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the Sign In page",
+    "note": "the file's last line, by the `#view` element's `data-view`"
+   }
+  ],
+  "calls": [
+   "phead",
+   "esc",
+   "signinTo",
+   "netidUrl",
+   "partnerCard",
+   "tsMount",
+   "get"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.me"
+   },
+   {
+    "kind": "request",
+    "name": "m"
+   },
+   {
+    "kind": "request",
+    "name": "u"
+   },
+   {
+    "kind": "request",
+    "name": "t"
+   },
+   {
+    "kind": "request",
+    "name": "email"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct",
+    "note": "`logout`, `shib`, `privacy`, `terms`, `local`"
+   },
+   {
+    "kind": "global",
+    "name": "MSGS"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "SI",
+    "note": "`step`, `welcome`, `email`, `msg`"
+   },
+   {
+    "kind": "dom",
+    "name": "#view"
+   }
+  ]
+ },
+ "tabsFor": {
+  "calls": [
+   "tabsFor2"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.tabs"
+   },
+   {
+    "kind": "global",
+    "name": "D.can"
+   }
+  ]
+ },
+ "tabFromHash": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "hashchange"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "location.hash"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "FOCUS_APP",
+    "note": "for `#app-<id>`"
+   }
+  ]
+ },
+ "loadAccount": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   },
+   {
+    "kind": "page-load",
+    "name": "Your Account",
+    "note": "the file's last line, by the `#view` element's `data-view`"
+   }
+  ],
+  "calls": [
+   "phead",
+   "api",
+   "toast",
+   "renderAccount",
+   "esc",
+   "get"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.me"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct.signin"
+   },
+   {
+    "kind": "request",
+    "name": "m"
+   },
+   {
+    "kind": "global",
+    "name": "MSGS"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "D",
+    "note": "with empty saved keys dropped"
+   },
+   {
+    "kind": "dom",
+    "name": "#view"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "redirect",
+    "name": "Sign In",
+    "note": "`location.replace`, with `?to=` this page, when nobody is signed in"
+   },
+   {
+    "kind": "http",
+    "name": "GET /ci/v1/me"
+   }
+  ]
+ },
+ "renderAccount": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "visibilitychange (coming back)"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   }
+  ],
+  "calls": [
+   "renderBlocked",
+   "renderWaiting",
+   "renderSetup",
+   "ciAskNow",
+   "renderInterestsAsk",
+   "renderAgree",
+   "tabsFor",
+   "tabFromHash",
+   "heroSub",
+   "esc",
+   "initials",
+   "phead",
+   "tabCount",
+   "renderTab"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.user"
+   },
+   {
+    "kind": "global",
+    "name": "EDIT_SETUP"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct",
+    "note": "`admin`, `logout`"
+   },
+   {
+    "kind": "global",
+    "name": "KIND_LABEL"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "TAB"
+   },
+   {
+    "kind": "dom",
+    "name": "#view"
+   }
+  ]
+ },
+ "tabCount": {
+  "calls": [
+   "jobByKey"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.user.kind"
+   },
+   {
+    "kind": "global",
+    "name": "A"
+   },
+   {
+    "kind": "global",
+    "name": "D.saved"
+   },
+   {
+    "kind": "global",
+    "name": "JOBS"
+   },
+   {
+    "kind": "global",
+    "name": "JOBS_LOADED"
+   },
+   {
+    "kind": "global",
+    "name": "D.apps"
+   },
+   {
+    "kind": "global",
+    "name": "D.signups"
+   },
+   {
+    "kind": "global",
+    "name": "D.jobs"
+   },
+   {
+    "kind": "global",
+    "name": "D.proposals"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "\" <span class=\\\"ac-n\\\">3</span>\", or ''"
+   }
+  ]
+ },
+ "refreshTabs": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   }
+  ],
+  "calls": [
+   "$",
+   "$$",
+   "esc",
+   "tabCount"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".ac-tabs a"
+   },
+   {
+    "kind": "global",
+    "name": "TAB"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".ac-tabs a",
+    "note": "`aria-current` and the count"
+   },
+   {
+    "kind": "dom",
+    "name": ".ac-tabs",
+    "note": "scrolled sideways to the current tab"
+   }
+  ]
+ },
+ "renderTab": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "visibilitychange (coming back)"
+   },
+   {
+    "kind": "js-event",
+    "name": "hashchange"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   },
+   {
+    "kind": "js-event",
+    "name": "change (student forms)"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on #rev-edit-f"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "change (join role, proposal kind, directory filters)"
+   },
+   {
+    "kind": "js-event",
+    "name": "change on a photo box"
+   },
+   {
+    "kind": "js-event",
+    "name": "change on a logo box"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax]"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   }
+  ],
+  "calls": [
+   "$",
+   "refreshTabs",
+   "loadAdmin",
+   "adminTab",
+   "profileTab",
+   "profile2",
+   "studentsTab",
+   "jobsTab",
+   "propsTab",
+   "inviteTab",
+   "orgTab",
+   "securityTab",
+   "savedTab",
+   "appsTab",
+   "eventsTab",
+   "reviewsTab",
+   "advisingTab",
+   "overviewTab",
+   "overview2",
+   "loadJobs"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.user"
+   },
+   {
+    "kind": "global",
+    "name": "D.profile"
+   },
+   {
+    "kind": "global",
+    "name": "TAB"
+   },
+   {
+    "kind": "global",
+    "name": "FOCUS_APP"
+   },
+   {
+    "kind": "global",
+    "name": "A"
+   },
+   {
+    "kind": "global",
+    "name": "JOBS"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#ac-body"
+   },
+   {
+    "kind": "global",
+    "name": "FOCUS_APP",
+    "note": "cleared"
+   },
+   {
+    "kind": "dom",
+    "name": "#app-<id>",
+    "note": "`ac-flash`, scrolled to, its stage menu focused"
+   }
+  ]
+ },
+ "unsaved": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "visibilitychange (coming back)"
+   }
+  ],
+  "calls": [
+   "$",
+   "$$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ac-body inputs, textareas and selects",
+    "note": "against their default values"
+   }
+  ]
+ },
+ "markSaved": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   }
+  ],
+  "calls": [
+   "$$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the form's fields",
+    "note": "default value, checked or selected set to what they hold"
+   }
+  ]
+ },
+ "renderSetup": {
+  "calls": [
+   "phead",
+   "field",
+   "years",
+   "esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.user"
+   },
+   {
+    "kind": "global",
+    "name": "D.privacy"
+   },
+   {
+    "kind": "global",
+    "name": "D.terms"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct.logout"
+   },
+   {
+    "kind": "global",
+    "name": "MAJOR_OPTS"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#view"
+   }
+  ]
+ },
+ "ciList": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.careerInterests"
+   }
+  ]
+ },
+ "ciAskNow": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CI_INTERESTS",
+    "note": "as `CII`"
+   },
+   {
+    "kind": "global",
+    "name": "D.user"
+   },
+   {
+    "kind": "global",
+    "name": "D.careerInterests"
+   },
+   {
+    "kind": "global",
+    "name": "EDIT_SETUP"
+   }
+  ]
+ },
+ "ciBoxes": {
+  "calls": [
+   "esc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "a label.ac-check with a tick box per option, none ticked"
+   }
+  ]
+ },
+ "ciGroups": {
+  "calls": [
+   "esc",
+   "ciBoxes"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.ciOptions"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "up to two fieldsets"
+   }
+  ]
+ },
+ "renderInterestsAsk": {
+  "calls": [
+   "esc",
+   "ciGroups",
+   "renderInterestsAsk.has",
+   "phead"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.user.major"
+   },
+   {
+    "kind": "global",
+    "name": "MAJORS"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#view"
+   }
+  ]
+ },
+ "renderInterestsAsk.has": {
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "ciAskPicked": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "change in #ac-ci-ask"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   }
+  ],
+  "calls": [
+   "ciAskPicked.ids"
+  ]
+ },
+ "ciAskPicked.ids": {
+  "calls": [
+   "$$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "input[name=<kind>]:checked in the form"
+   }
+  ]
+ },
+ "ciMine": {
+  "calls": [
+   "ciList",
+   "esc",
+   "ciMine.chips",
+   "careers-industry/assets/js/interests.js#over"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.ciOptions"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes.pathways"
+   },
+   {
+    "kind": "global",
+    "name": "CI_INTERESTS.NOTE"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the chips, or a line and a link to the Pathways page"
+   }
+  ]
+ },
+ "ciMine.chips": {
+  "calls": [
+   "esc",
+   "safeUrl"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ci-set with a chip and a Remove button per ticked option"
+   }
+  ]
+ },
+ "ciSection": {
+  "calls": [
+   "ciMine",
+   "sec"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.careerInterests"
+   },
+   {
+    "kind": "global",
+    "name": "window.CI_INTERESTS"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "My interests, or ''"
+   }
+  ]
+ },
+ "ciRedraw": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   }
+  ],
+  "calls": [
+   "$",
+   "ciMine"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#ac-ci"
+   }
+  ]
+ },
+ "renderWaiting": {
+  "calls": [
+   "phead",
+   "esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.user"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct.logout"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#view"
+   }
+  ]
+ },
+ "renderAgree": {
+  "calls": [
+   "phead",
+   "esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.privacy"
+   },
+   {
+    "kind": "global",
+    "name": "D.terms"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#view"
+   }
+  ]
+ },
+ "loadJobs": {
+  "calls": [
+   "api",
+   "safeUrl",
+   "renderTab"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "TAB"
+   },
+   {
+    "kind": "global",
+    "name": "D"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "JOBS"
+   },
+   {
+    "kind": "global",
+    "name": "JOBS_LOADED"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /ci/v1/jobs"
+   }
+  ],
+  "assumes": [
+   "A role's key is its link, title, company and place joined with `|`; roles past their apply-by date are left out. A failure leaves `JOBS` empty."
+  ]
+ },
+ "jobByKey": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "JOBS"
+   }
+  ]
+ },
+ "tag": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PROG_KEY"
+   },
+   {
+    "kind": "global",
+    "name": "TAGL"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "span.tag"
+   }
+  ]
+ },
+ "sec": {
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "section.ac-sec"
+   }
+  ],
+  "assumes": [
+   "The heading and intro go in as HTML; callers escape."
+  ]
+ },
+ "empty": {
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ac-empty"
+   }
+  ],
+  "assumes": [
+   "Its words go in as HTML."
+  ]
+ },
+ "stat": {
+  "calls": [
+   "esc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "a.ac-stat"
+   }
+  ]
+ },
+ "expoOver": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo"
+   }
+  ]
+ },
+ "loadMyExpo": {
+  "calls": [
+   "expoOver",
+   "api",
+   "$",
+   "renderTab"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "MYX"
+   },
+   {
+    "kind": "global",
+    "name": "MYX_LOADING"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes.expo-my"
+   },
+   {
+    "kind": "global",
+    "name": "TAB"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "MYX"
+   },
+   {
+    "kind": "global",
+    "name": "MYX_LOADING"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /ci/v1/expo/me"
+   }
+  ]
+ },
+ "myExpoCard": {
+  "calls": [
+   "loadMyExpo",
+   "expoOver",
+   "esc",
+   "sec"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "MYX"
+   },
+   {
+    "kind": "global",
+    "name": "CI.expo"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes.expo-my"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div#ac-myexpo, or ''"
+   }
+  ]
+ },
+ "expoInvitesCard": {
+  "calls": [
+   "sec"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.user.kind"
+   },
+   {
+    "kind": "global",
+    "name": "D.user.expoInvites"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the #f-expo-inv tick box"
+   }
+  ]
+ },
+ "overviewTab": {
+  "calls": [
+   "stat",
+   "myExpoCard",
+   "expoInvitesCard",
+   "esc",
+   "sec",
+   "jobByKey",
+   "empty",
+   "jobRow"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.user"
+   },
+   {
+    "kind": "global",
+    "name": "D.signups"
+   },
+   {
+    "kind": "global",
+    "name": "D.advising"
+   },
+   {
+    "kind": "global",
+    "name": "D.profile"
+   },
+   {
+    "kind": "global",
+    "name": "D.files"
+   },
+   {
+    "kind": "global",
+    "name": "D.apps"
+   },
+   {
+    "kind": "global",
+    "name": "D.share"
+   },
+   {
+    "kind": "global",
+    "name": "D.saved"
+   },
+   {
+    "kind": "global",
+    "name": "JOBS"
+   },
+   {
+    "kind": "global",
+    "name": "JOBS_LOADED"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct.admin",
+    "note": "the Administrator tools' links, in a branch that never runs"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Overview tab"
+   }
+  ]
+ },
+ "loadAdmin": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "visibilitychange (coming back)"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   }
+  ],
+  "calls": [
+   "api",
+   "refreshTabs",
+   "renderTab",
+   "$",
+   "esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "A"
+   },
+   {
+    "kind": "global",
+    "name": "A_LOADING"
+   },
+   {
+    "kind": "global",
+    "name": "D"
+   },
+   {
+    "kind": "global",
+    "name": "TAB"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "A"
+   },
+   {
+    "kind": "global",
+    "name": "A_LOADING"
+   },
+   {
+    "kind": "dom",
+    "name": "#ac-body",
+    "note": "a banner when it fails"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /ci/v1/me/admin"
+   }
+  ]
+ },
+ "ago": {
+  "calls": [
+   "fmtDate"
+  ],
+  "assumes": [
+   "Reads the clock."
+  ]
+ },
+ "waitClass": {
+  "assumes": [
+   "Reads the clock."
+  ]
+ },
+ "qRow": {
+  "calls": [
+   "esc",
+   "ago",
+   "waitClass"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ac-item"
+   }
+  ]
+ },
+ "advRow": {
+  "calls": [
+   "esc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ac-item"
+   }
+  ]
+ },
+ "evRow": {
+  "calls": [
+   "esc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ac-item"
+   }
+  ]
+ },
+ "inqRow": {
+  "calls": [
+   "esc",
+   "ago"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ac-item"
+   }
+  ]
+ },
+ "adminTab": {
+  "calls": [
+   "esc",
+   "sec",
+   "empty",
+   "qRow",
+   "advRow",
+   "inqRow",
+   "evRow",
+   "ago",
+   "stat"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "A"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct.admin"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the tab"
+   }
+  ]
+ },
+ "jobRow": {
+  "calls": [
+   "esc",
+   "isoDay",
+   "fmtDate",
+   "tag",
+   "safeUrl"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.saved"
+   },
+   {
+    "kind": "global",
+    "name": "D.apps"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ac-item"
+   }
+  ]
+ },
+ "savedTab": {
+  "calls": [
+   "jobByKey",
+   "sec",
+   "esc",
+   "empty",
+   "jobRow"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.saved"
+   },
+   {
+    "kind": "global",
+    "name": "D.apps"
+   },
+   {
+    "kind": "global",
+    "name": "JOBS_LOADED"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes.jobs"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Saved jobs tab"
+   }
+  ]
+ },
+ "appsTab": {
+  "calls": [
+   "sec",
+   "isoDay",
+   "field",
+   "esc",
+   "safeUrl",
+   "fmtDate",
+   "empty"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.apps"
+   },
+   {
+    "kind": "global",
+    "name": "STAGES"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Applications tab"
+   }
+  ]
+ },
+ "eventsTab": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "reads the Your sign-ups items through their `ev-cancel` button"
+   }
+  ],
+  "calls": [
+   "sec",
+   "esc",
+   "empty"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.signups"
+   },
+   {
+    "kind": "global",
+    "name": "D.events"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes.events"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Events tab"
+   }
+  ]
+ },
+ "revSessionItem": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "\"a student books and cancels a Slot from the Event's page\" presses `.rev-cancel`"
+   }
+  ],
+  "calls": [
+   "esc",
+   "field"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "REVEDIT"
+   },
+   {
+    "kind": "global",
+    "name": "D.files"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ac-item.rev-session, and the #rev-edit-f form when open"
+   }
+  ]
+ },
+ "reviewsTab": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "\"a reviewer's account lists their sign-ups on a Portfolio reviews tab\""
+   }
+  ],
+  "calls": [
+   "sec",
+   "esc",
+   "empty",
+   "revSessionItem",
+   "reviewsTab.item"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.reviews"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes.reviews"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Portfolio reviews tab"
+   }
+  ]
+ },
+ "reviewsTab.booked": {
+  "calls": [
+   "esc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.rev-booked, or ''"
+   }
+  ]
+ },
+ "reviewsTab.item": {
+  "calls": [
+   "esc",
+   "reviewsTab.booked"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "REV_STATUS"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ac-item"
+   }
+  ]
+ },
+ "advItem": {
+  "calls": [
+   "esc",
+   "movePanel"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "MOVE"
+   },
+   {
+    "kind": "global",
+    "name": "ADV_LABEL"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ac-item#adv-<id>"
+   }
+  ]
+ },
+ "movePanel": {
+  "calls": [
+   "esc",
+   "field"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "MOVE",
+    "note": "`slots`, `day`, `err`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ac-move, or the #ac-move-f form"
+   }
+  ]
+ },
+ "inqItem": {
+  "calls": [
+   "esc",
+   "fmtDate",
+   "field"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "FU_OPEN"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ac-item#inq-<id>"
+   }
+  ]
+ },
+ "advisingTab": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/23-meetings.spec.js",
+    "note": "an employer partner or alum sees Your inquiries, not Career advising"
+   }
+  ],
+  "calls": [
+   "sec",
+   "empty",
+   "advItem",
+   "esc",
+   "inqItem"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.user.kind"
+   },
+   {
+    "kind": "global",
+    "name": "D.advising"
+   },
+   {
+    "kind": "global",
+    "name": "D.inquiries"
+   },
+   {
+    "kind": "global",
+    "name": "MEET_KINDS"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Advising tab"
+   }
+  ]
+ },
+ "profileTab": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "counts the five sharing boxes and ticks the Career Interests one"
+   }
+  ],
+  "calls": [
+   "sec",
+   "esc",
+   "field",
+   "years",
+   "profileTab.fileRow",
+   "ciSection",
+   "fmtDate"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.user"
+   },
+   {
+    "kind": "global",
+    "name": "D.profile"
+   },
+   {
+    "kind": "global",
+    "name": "D.files"
+   },
+   {
+    "kind": "global",
+    "name": "D.fileSlots"
+   },
+   {
+    "kind": "global",
+    "name": "D.share"
+   },
+   {
+    "kind": "global",
+    "name": "D.shareItems"
+   },
+   {
+    "kind": "global",
+    "name": "MAJOR_OPTS"
+   },
+   {
+    "kind": "global",
+    "name": "THIS_YEAR"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the student Profile tab"
+   }
+  ]
+ },
+ "profileTab.fileRow": {
+  "calls": [
+   "esc",
+   "fmtDate",
+   "size"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.files"
+   },
+   {
+    "kind": "global",
+    "name": "D.fileSlots"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ac-file"
+   }
+  ]
+ },
+ "saveApps": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   },
+   {
+    "kind": "js-event",
+    "name": "change (student forms)"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ac- forms"
+   }
+  ],
+  "calls": [
+   "esc",
+   "api",
+   "toast",
+   "refreshTabs"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "D.apps",
+    "note": "before the answer, then the server's list"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /ci/v1/me/apps"
+   }
+  ],
+  "assumes": [
+   "The promise always resolves; a failure is shown as a toast and not undone."
+  ]
+ },
+ "saveSaved": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   }
+  ],
+  "calls": [
+   "esc",
+   "api",
+   "toast",
+   "refreshTabs"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "D.saved"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-saved-roles-v2"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /ci/v1/me/saved"
+   }
+  ],
+  "assumes": [
+   "The promise always resolves; a failure is shown as a toast and not undone."
+  ]
+ },
+ "saveNotes": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout, 700 ms",
+    "note": "after typing in a note stops (the `input` listener)"
+   },
+   {
+    "kind": "js-event",
+    "name": "visibilitychange (hidden)"
+   },
+   {
+    "kind": "js-event",
+    "name": "pagehide"
+   }
+  ],
+  "calls": [
+   "api",
+   "saveApps"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "noteV"
+   },
+   {
+    "kind": "global",
+    "name": "D"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "noteT"
+   },
+   {
+    "kind": "global",
+    "name": "noteV"
+   },
+   {
+    "kind": "global",
+    "name": "D.apps"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /ci/v1/me/apps",
+    "note": "with `keepalive` when leaving, errors ignored; otherwise through saveApps"
+   }
+  ]
+ },
+ "openDelete": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   }
+  ],
+  "calls": [
+   "field",
+   "$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "document.activeElement"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "lastFocus"
+   },
+   {
+    "kind": "dom",
+    "name": "body",
+    "note": "#ac-modal added, scrolling stopped"
+   },
+   {
+    "kind": "dom",
+    "name": "#f-confirm",
+    "note": "focused 30 ms later"
+   }
+  ]
+ },
+ "closeModal": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ac]"
+   },
+   {
+    "kind": "js-event",
+    "name": "keydown Escape"
+   }
+  ],
+  "calls": [
+   "$"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "lastFocus"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#ac-modal",
+    "note": "removed"
+   },
+   {
+    "kind": "dom",
+    "name": "body",
+    "note": "scrolling allowed"
+   },
+   {
+    "kind": "dom",
+    "name": "lastFocus",
+    "note": "focused"
+   }
+  ]
+ },
+ "get": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms",
+    "note": "`ax-reset` reads `u` and `t` through `QS.get`"
+   }
+  ],
+  "assumes": [
+   "PURE. Only when `URLSearchParams` throws; always `null`."
+  ]
+ },
+ "tsBox": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.acct.tsKey"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div#ts-<id> and a turnstile error line, or ''"
+   }
+  ]
+ },
+ "tsMount": {
+  "calls": [
+   "tsMount.go"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.acct.tsKey"
+   },
+   {
+    "kind": "dom",
+    "name": "#ts-<id>"
+   }
+  ]
+ },
+ "tsMount.go": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout, 250 ms",
+    "note": "again until `window.turnstile` exists; never stops"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.turnstile"
+   },
+   {
+    "kind": "dom",
+    "name": "html[data-theme]"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "TS[id]",
+    "note": "the widget and its token, set and cleared by Turnstile's callbacks"
+   },
+   {
+    "kind": "dom",
+    "name": "#ts-<id>",
+    "note": "the widget"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "Cloudflare Turnstile",
+    "note": "`turnstile.render` with the site key"
+   }
+  ]
+ },
+ "tsToken": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax=\"resend-verify\"]"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "TS"
+   }
+  ]
+ },
+ "tsReset": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "TS"
+   },
+   {
+    "kind": "global",
+    "name": "window.turnstile"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "TS[id].token"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "Cloudflare Turnstile",
+    "note": "`turnstile.reset`"
+   }
+  ]
+ },
+ "trap": {
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ax-trap with the `website` box"
+   }
+  ]
+ },
+ "pwChecks": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "input in a password box"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.acct.pwRules",
+    "note": "as `PW`; 12 characters and all four kinds when missing"
+   }
+  ]
+ },
+ "pwField": {
+  "calls": [
+   "esc",
+   "pwChecks"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.field#ff-<id> with a password box, Show, and ul#rules-<id>"
+   }
+  ]
+ },
+ "partnerCard": {
+  "calls": [
+   "field",
+   "tsBox",
+   "trap",
+   "esc",
+   "careers-industry/assets/js/qr.js#window.CIQR",
+   "pwField"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SI"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct",
+    "note": "`join`, `extOpen`"
+   },
+   {
+    "kind": "global",
+    "name": "window.CIQR"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div#ax-partner for `SI.step`"
+   }
+  ],
+  "assumes": [
+   "`SI.msg` goes in as HTML; whatever sets it escapes."
+  ]
+ },
+ "siRender": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax]"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax=\"resend-verify\"]"
+   }
+  ],
+  "calls": [
+   "$",
+   "partnerCard",
+   "tsMount"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ax-partner"
+   },
+   {
+    "kind": "global",
+    "name": "SI.step"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#ax-partner",
+    "note": "replaced"
+   },
+   {
+    "kind": "dom",
+    "name": "the first box or choice in the card",
+    "note": "focused, except on the first step"
+   }
+  ]
+ },
+ "siRestart": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax]"
+   }
+  ],
+  "calls": [
+   "siRender"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "SI.step"
+   },
+   {
+    "kind": "global",
+    "name": "SI.msg"
+   }
+  ]
+ },
+ "siErr": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax]"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   }
+  ],
+  "calls": [
+   "esc",
+   "siRestart",
+   "$",
+   "showBad"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "p.ax-formerr",
+    "note": "made at the top of the form when missing"
+   }
+  ]
+ },
+ "renderJoin": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   },
+   {
+    "kind": "page-load",
+    "name": "the Create an account page",
+    "note": "the file's last line, by the `#view` element's `data-view`"
+   }
+  ],
+  "calls": [
+   "phead",
+   "esc",
+   "tsBox",
+   "trap",
+   "tsMount",
+   "api",
+   "renderJoin.roleCard",
+   "field",
+   "years",
+   "pwField",
+   "renderJoin",
+   "get"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.me"
+   },
+   {
+    "kind": "request",
+    "name": "invite"
+   },
+   {
+    "kind": "request",
+    "name": "role"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct",
+    "note": "`extOpen`, `account`, `logout`, `signin`, `privacy`, `terms`"
+   },
+   {
+    "kind": "global",
+    "name": "JN"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes.contact"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "JN",
+    "note": "`invite`, `token`, `inviteErr`"
+   },
+   {
+    "kind": "dom",
+    "name": "#view"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /ci/v1/auth/invite",
+    "note": "with `t`, once per page"
+   }
+  ]
+ },
+ "renderJoin.roleCard": {
+  "calls": [
+   "esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "EXT_ROLES"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "label.ac-role with a radio button"
+   }
+  ]
+ },
+ "tabsFor2": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.can"
+   },
+   {
+    "kind": "global",
+    "name": "D.org"
+   },
+   {
+    "kind": "global",
+    "name": "D.reviews"
+   },
+   {
+    "kind": "global",
+    "name": "D.user.external"
+   },
+   {
+    "kind": "global",
+    "name": "MEET_KINDS"
+   }
+  ]
+ },
+ "heroSub": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "MAJORS"
+   },
+   {
+    "kind": "global",
+    "name": "D.org"
+   },
+   {
+    "kind": "global",
+    "name": "EXT_ROLES"
+   }
+  ]
+ },
+ "renderBlocked": {
+  "calls": [
+   "esc",
+   "phead"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.user"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes.contact"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct.logout"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#view"
+   }
+  ]
+ },
+ "overview2": {
+  "calls": [
+   "stat",
+   "esc",
+   "sec",
+   "field",
+   "dirCount",
+   "myExpoCard",
+   "expoInvitesCard"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.user"
+   },
+   {
+    "kind": "global",
+    "name": "D.can"
+   },
+   {
+    "kind": "global",
+    "name": "D.signups"
+   },
+   {
+    "kind": "global",
+    "name": "D.jobs"
+   },
+   {
+    "kind": "global",
+    "name": "D.proposals"
+   },
+   {
+    "kind": "global",
+    "name": "D.saved"
+   },
+   {
+    "kind": "global",
+    "name": "D.advising"
+   },
+   {
+    "kind": "global",
+    "name": "D.profile"
+   },
+   {
+    "kind": "global",
+    "name": "D.alumni"
+   },
+   {
+    "kind": "global",
+    "name": "D.studentTerms"
+   },
+   {
+    "kind": "global",
+    "name": "D.invites"
+   },
+   {
+    "kind": "global",
+    "name": "D.empReq"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Overview tab"
+   }
+  ]
+ },
+ "dirCount": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout, 0",
+    "note": "from overview2"
+   }
+  ],
+  "calls": [
+   "$",
+   "loadDir"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-dirn]"
+   },
+   {
+    "kind": "global",
+    "name": "D.studentTerms"
+   },
+   {
+    "kind": "global",
+    "name": "D.user.kind"
+   },
+   {
+    "kind": "global",
+    "name": "DIR.list"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "[data-dirn]"
+   }
+  ]
+ },
+ "loadDir": {
+  "calls": [
+   "api"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "DIR.list"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "DIR.list"
+   },
+   {
+    "kind": "global",
+    "name": "DIR.err"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /ci/v1/directory"
+   }
+  ]
+ },
+ "studentsTab": {
+  "calls": [
+   "sec",
+   "loadDir",
+   "drawDir",
+   "openDeep",
+   "field",
+   "years",
+   "dirOpts"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.studentTerms"
+   },
+   {
+    "kind": "global",
+    "name": "D.user.kind"
+   },
+   {
+    "kind": "global",
+    "name": "DIR"
+   },
+   {
+    "kind": "global",
+    "name": "MAJOR_OPTS"
+   },
+   {
+    "kind": "global",
+    "name": "THIS_YEAR"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Students tab"
+   }
+  ],
+  "assumes": [
+   "The terms' HTML from the server goes in as it is."
+  ]
+ },
+ "dirOpts": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.ciOptions"
+   }
+  ]
+ },
+ "dirHas": {
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "dirNames": {
+  "calls": [
+   "esc",
+   "safeUrl"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.ciOptions"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the names, linked where they have a page"
+   }
+  ]
+ },
+ "dirInterests": {
+  "calls": [
+   "dirNames"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Pathways and Industries lines"
+   }
+  ]
+ },
+ "drawDir": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout, 150 ms",
+    "note": "after typing in #f-dir-q pauses"
+   },
+   {
+    "kind": "js-event",
+    "name": "change (join role, proposal kind, directory filters)"
+   },
+   {
+    "kind": "js-event",
+    "name": "input in #f-dir-q"
+   }
+  ],
+  "calls": [
+   "$",
+   "esc",
+   "dirHas",
+   "dirInterests",
+   "empty"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "DIR"
+   },
+   {
+    "kind": "global",
+    "name": "SHARE_LABEL"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#ax-dir"
+   }
+  ]
+ },
+ "openDeep": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout, 0",
+    "note": "from studentsTab, once the list is loaded"
+   }
+  ],
+  "calls": [
+   "openStudent",
+   "get"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "student"
+   },
+   {
+    "kind": "global",
+    "name": "DEEP_DONE"
+   },
+   {
+    "kind": "global",
+    "name": "DIR.err"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "DEEP_DONE"
+   },
+   {
+    "kind": "other",
+    "name": "the address",
+    "note": "`student` taken out with `history.replaceState`"
+   }
+  ]
+ },
+ "openStudent": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax]"
+   }
+  ],
+  "calls": [
+   "openModal",
+   "api",
+   "esc",
+   "dirNames",
+   "modalBody"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /ci/v1/directory/<id>",
+    "note": "the server records the view"
+   }
+  ]
+ },
+ "jobsTab": {
+  "calls": [
+   "field",
+   "esc",
+   "fmtDate",
+   "sec"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.opts"
+   },
+   {
+    "kind": "global",
+    "name": "D.jobs"
+   },
+   {
+    "kind": "global",
+    "name": "D.org"
+   },
+   {
+    "kind": "global",
+    "name": "D.user.name"
+   },
+   {
+    "kind": "global",
+    "name": "JOB_OPEN"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct.terms"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes.jobs"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Jobs tab"
+   }
+  ]
+ },
+ "propsTab": {
+  "calls": [
+   "field",
+   "esc",
+   "fmtDate",
+   "sec"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.can"
+   },
+   {
+    "kind": "global",
+    "name": "D.user"
+   },
+   {
+    "kind": "global",
+    "name": "D.proposals"
+   },
+   {
+    "kind": "global",
+    "name": "D.org"
+   },
+   {
+    "kind": "global",
+    "name": "D.opts.subLabels"
+   },
+   {
+    "kind": "global",
+    "name": "PROP_KIND"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PROP_KIND"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Proposals tab"
+   }
+  ]
+ },
+ "inviteTab": {
+  "calls": [
+   "esc",
+   "field",
+   "fmtDate",
+   "sec"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.can.invite"
+   },
+   {
+    "kind": "global",
+    "name": "D.user.kind"
+   },
+   {
+    "kind": "global",
+    "name": "D.org"
+   },
+   {
+    "kind": "global",
+    "name": "D.invites"
+   },
+   {
+    "kind": "global",
+    "name": "INV_LABEL"
+   },
+   {
+    "kind": "global",
+    "name": "INV_STATUS"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Invite tab"
+   }
+  ]
+ },
+ "orgTab": {
+  "calls": [
+   "sec",
+   "empty",
+   "esc",
+   "orgPublic"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.org"
+   },
+   {
+    "kind": "global",
+    "name": "D.can.invite"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes.contact"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Organization tab"
+   }
+  ]
+ },
+ "orgPublic": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "sends the #ax-org form"
+   }
+  ],
+  "calls": [
+   "esc",
+   "initials",
+   "field",
+   "orgPublic.grp",
+   "sec"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the listing status, logo and #ax-org form"
+   }
+  ]
+ },
+ "orgPublic.grp": {
+  "calls": [
+   "esc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "fieldset.ac-grp"
+   }
+  ]
+ },
+ "profile2": {
+  "calls": [
+   "esc",
+   "sec",
+   "field",
+   "deleteSec",
+   "initials",
+   "years"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.user"
+   },
+   {
+    "kind": "global",
+    "name": "D.profile"
+   },
+   {
+    "kind": "global",
+    "name": "D.org"
+   },
+   {
+    "kind": "global",
+    "name": "D.alumni"
+   },
+   {
+    "kind": "global",
+    "name": "THIS_YEAR"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Profile or Your details tab"
+   }
+  ]
+ },
+ "deleteSec": {
+  "calls": [
+   "sec"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.org"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Delete account section"
+   }
+  ]
+ },
+ "securityTab": {
+  "calls": [
+   "esc",
+   "field",
+   "careers-industry/assets/js/qr.js#window.CIQR",
+   "sec",
+   "pwField"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "D.user"
+   },
+   {
+    "kind": "global",
+    "name": "SEC.setup"
+   },
+   {
+    "kind": "global",
+    "name": "window.CIQR"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Security tab"
+   }
+  ]
+ },
+ "openModal": {
+  "calls": [
+   "closeModal",
+   "$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "document.activeElement"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "lastFocus"
+   },
+   {
+    "kind": "dom",
+    "name": "body",
+    "note": "#ac-modal added, scrolling stopped"
+   },
+   {
+    "kind": "dom",
+    "name": ".ax-x",
+    "note": "focused 30 ms later"
+   }
+  ]
+ },
+ "modalBody": {
+  "calls": [
+   "$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#ax-m-body"
+   }
+  ]
+ },
+ "fail": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   }
+  ],
+  "calls": [
+   "busy",
+   "siErr"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "btn",
+    "note": "the form's submit button, in the listener"
+   }
+  ]
+ },
+ "done": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit on ax- forms"
+   }
+  ],
+  "calls": [
+   "toast",
+   "busy",
+   "refreshTabs",
+   "renderTab"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "btn",
+    "note": "the form's submit button, in the listener"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "D"
+   }
+  ]
+ }
+}

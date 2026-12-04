@@ -1,0 +1,49 @@
+---
+title: fonts.css
+description: Five lines that tell the browser where the theme's heading font, Fraunces, is and which weights and styles each file holds. The text font's matching rules are written by setup.php.
+source: careers-industry/assets/css/fonts.css
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+
+## What this file is for
+
+A <Term k="browser">browser</Term> only knows a few fonts of its own. To show the site in Fraunces, it needs to be told where the font's <Term k="file">files</Term> are, so it can download them. Fonts sent this way are called <Term k="web-font">web fonts</Term>. This file tells it, for Fraunces, the font of the site's headings.
+
+It is <Term k="css">CSS</Term> only, two comments and two rules. It has no <Term k="function">functions</Term>, so this page has no Functions section.
+
+## Where it fits
+
+- [`inc/setup.php`](/codebase/careers-industry/inc/setup/) adds it to every page of the site at the `wp_enqueue_scripts` <Term k="action">action</Term>, under the name `ci-fonts`. It names <Term k="wordpress">WordPress</Term>'s own `global-styles` (made from [`theme.json`](/codebase/careers-industry/theme/)) as a stylesheet to come first, when there is one, so the <Term k="theme">theme</Term>'s rules come later and win where both style the same thing.
+- Right after this file, `setup.php` writes two more pieces into the page: the matching rules for Inter Tight, from [`ci_local_inter_css`](/codebase/careers-industry/inc/setup/#fn-ci_local_inter_css), and the <Term k="design-token">design tokens</Term> from [`tokens.css`](/codebase/careers-industry/assets/css/tokens/). The tokens are where the font names are used: `--font-display` asks for `Fraunces`, and `--font-sans` for `Inter Tight`.
+- In the <Term k="block-editor">block editor</Term>'s canvas, `setup.php` names it second of the three editor styles, and [`inc/sections.php`](/codebase/careers-industry/inc/sections/) adds it again with the tokens at `enqueue_block_assets`. `sections.php` also hands its address to the editor's resume layout window.
+- `setup.php` also asks the browser to start downloading `Fraunces-Variable.woff2` early on every page, with a `<link rel="preload">` in the page's head, and the italic file too on the home page, where the big heading's italic second line is the largest thing on the screen.
+
+[The fonts folder](/codebase/careers-industry/assets/fonts/) explains the font files themselves and their licenses.
+
+## Before reading this
+
+[What code is](/learn/00-foundations/04-what-is-code/) shows how a CSS rule is written. Part 1, HTML & CSS, covers CSS in depth, starting with [CSS rules and selectors](/learn/01-html-and-css/03-css-rules-and-selectors/), and [Design tokens, layout and small screens](/learn/01-html-and-css/04-tokens-layout-and-small-screens/) explains how the fonts load.
+
+## The file
+
+<Code file="careers-industry/assets/css/fonts.css" />
+
+- **The first comment** names the font's license file, and says the `.woff2` files hold only Latin letters and are made by [`tools/fonts/build.py`](/codebase/checking-and-shipping/tools/fonts/build/), about a quarter of the size of the original font files.
+- **The two `@font-face` rules** each describe one file. A rule starting with `@` isn't about <Term k="element">elements</Term> on the page: this one adds a font to the browser's list.
+  - `font-family: "Fraunces"` is the name other rules ask for.
+  - `src` is where the file is: `../fonts/` goes up out of `css/` and into `assets/fonts/`. `format("woff2")` tells the browser it is a compressed web font before it downloads it.
+  - `font-weight: 100 900` says the one file holds every weight from thin (100) to black (900). It is a <Term k="variable-font">variable font</Term>, so one file serves the light headings and the bold ones.
+  - `font-style` says which file is upright (`normal`) and which is italic. When a rule asks for italic Fraunces, the browser picks the second file.
+  - `font-display: swap` lets the browser show the text in a fallback font, Georgia or another serif from `--font-display`, until Fraunces arrives, then swap it in. Without it, a slow connection would show no heading text at all for a moment.
+- **The last comment** says why Inter Tight has no rules here: its rules are written by `ci_local_inter_css` in `setup.php`, and its original font files are in `tools/fonts/src`.
+
+Inter Tight's rules are written in <Term k="php">PHP</Term> because they depend on which files are there. `ci_local_inter_css` adds an Inter Tight file only when it exists in `assets/fonts/`, and gives the weights 400 to 800, the range those files hold. When the upright Inter Tight file (`InterTight-Variable.woff2`, or a `.ttf` of the same name) is missing, `setup.php` loads the font from Google Fonts instead. Both files are in the <Term k="repository">repository</Term>, so the site uses its own copies.
+
+## If you changed this
+
+- **A file's name or <Term k="folder">folder</Term>** must change here, in `setup.php`'s preload links, in `tools/fonts/build.py`, which writes the files, and in this site's `docs/site/scripts/copy-brand.mjs`, which copies them. If only this file is wrong, headings fall back to Georgia, and the preloaded file downloads for nothing.
+- **The weight range** should match what the file holds. Fraunces' files keep every weight, so `100 900` matches. A range that doesn't match leaves the browser to guess for the weights outside it, and headings can come out lighter or heavier than the design.
+- **`font-display`**: taking out `swap` hides heading text until the font arrives.
+- The site reads this file, or its <Term k="minify">minified</Term> copy `fonts.min.css` after a release, for each page it builds, so a change shows on the next page opened. The end-to-end tests don't check fonts.

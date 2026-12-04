@@ -35,7 +35,7 @@ Every change here holds the Expo's <Term k="lock">lock</Term>, taken with [`cic_
   - The daily task [`cic_expo_daily`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_daily) calls [`cic_expo_release_stale`](#fn-cic_expo_release_stale).
 - `cic_expo_entry_save` in `schedule.php` calls `cic_expo_promote_locked` when a Workshop's time changes, since someone waiting may no longer clash.
 - The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) show [`cic_expo_interest`](#fn-cic_expo_interest) for each item, and [`cic_expo_do_item`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_do_item) reads [`cic_expo_places_taken`](#fn-cic_expo_places_taken).
-- The person's data export in `privacy.php` reads [`cic_expo_waitlist`](#fn-cic_expo_waitlist) to give each waitlist row its number in line.
+- The person's data export in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/) reads [`cic_expo_waitlist`](#fn-cic_expo_waitlist) to give each waitlist row its number in line.
 
 ## Before reading this
 
@@ -119,7 +119,7 @@ Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first.
 <Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_held_clash" hash="fbec36bfb3">
 <Summary>Says whether a place in this item would be at the same time as one of the person's other places, from places already read. It reads nothing itself.</Summary>
 
-**When it runs.** In [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked) and [`cic_expo_places_from_choices`](#fn-cic_expo_places_from_choices), once for each person in line. `dev/checks.php` runs it.
+**When it runs.** In [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked) and [`cic_expo_places_from_choices`](#fn-cic_expo_places_from_choices), once for each person in line. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) runs it.
 
 **What goes in / what comes out.** One person's places from [`cic_expo_places_held`](#fn-cic_expo_places_held) (item ID with start and end), the item's ID, and its Schedule Entry. It hands back `true` or `false`.
 
@@ -222,7 +222,7 @@ Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first.
 <Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_choose" hash="10a44c2d51">
 <Summary>Adds a published Program Item to an Expo Attendee's My Expo: a Workshop Place while one is free, else a place on its waitlist, and anything else as `chosen`. Choosing again changes nothing.</Summary>
 
-**When it runs.** When a signed-in person presses Add to My Expo: `POST /ci/v1/expo/choose` in `rest.php` checks they haven't made 60 changes this hour and that the item belongs to the current Expo, then calls it. The end-to-end tests' own route in `tests/e2e/mu-plugins/ci-e2e.php` calls it, one after the other, to set up choices for two people.
+**When it runs.** When a signed-in person presses Add to My Expo: `POST /ci/v1/expo/choose` in `rest.php` checks they haven't made 60 changes this hour and that the item belongs to the current Expo, then calls it. The end-to-end tests' own route in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) calls it, one after the other, to set up choices for two people.
 
 **What goes in / what comes out.** The account's ID and the item's ID. It hands back the `status` (`chosen`, `place` or `waitlist`), the `position` in line (or `null`), and `notes` about overlaps with the new item. Or a `WP_Error`:
 
@@ -361,7 +361,7 @@ Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first.
 <Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_places_busy_alert">
   <Step lines="1-3">The Expo, and an empty list of people.</Step>
   <Step lines="4-7">Each person is named with their display name and email address, or "Account #" and the ID when the account is gone.</Step>
-  <Step lines="8-17">`cic_email`, in `emails.php`, sends `expo_alert_places_busy` at once to the address `cic_notify_to( 'expo' )` gives: the people, the Expo's title (or "Expo #" and the ID), and a link to the Expo's Program in wp-admin.</Step>
+  <Step lines="8-17">`cic_email`, in [`emails.php`](/codebase/careers-industry-core/inc/emails/), sends `expo_alert_places_busy` at once to the address `cic_notify_to( 'expo' )` gives: the people, the Expo's title (or "Expo #" and the ID), and a link to the Expo's Program in wp-admin.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff would no longer hear of places left held. The daily task tries again either way.

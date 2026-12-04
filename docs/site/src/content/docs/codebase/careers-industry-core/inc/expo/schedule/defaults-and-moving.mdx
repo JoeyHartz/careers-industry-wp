@@ -34,7 +34,7 @@ The times are moved by [`cic_expo_shift_ts`](/codebase/careers-industry-core/inc
 
 ## Before reading this
 
-[Schedule Entries](/codebase/careers-industry-core/inc/expo/schedule/entries/) explains the entries and [`cic_expo_entry_put`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_put), which stores each new one here. A <Term k="pure-function">pure function</Term> works only from what it is given and changes nothing else, so `dev/checks.php` can <Term k="test">test</Term> it without a site. The first function here is one.
+[Schedule Entries](/codebase/careers-industry-core/inc/expo/schedule/entries/) explains the entries and [`cic_expo_entry_put`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_put), which stores each new one here. A <Term k="pure-function">pure function</Term> works only from what it is given and changes nothing else, so [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) can <Term k="test">test</Term> it without a site. The first function here is one.
 
 ## Functions
 
@@ -98,7 +98,7 @@ The times are moved by [`cic_expo_shift_ts`](/codebase/careers-industry-core/inc
   <Step lines="35-36">A busy Expo makes `cic_expo_locked` hand back an error, which counts as 0: nothing was added, and the next visit to the screen tries again.</Step>
 </Walkthrough>
 
-**If you changed this.** It runs on every visit to an Expo's screen, so it must stay quick and safe to run again: it adds only what is missing. The end-to-end test "the Expo screen gives an Expo with no career fair entry, or no review entry, what a new one gets, once" in `tests/e2e/specs/28-expo-program.spec.js` checks it adds them once.
+**If you changed this.** It runs on every visit to an Expo's screen, so it must stay quick and safe to run again: it adds only what is missing. The end-to-end test "the Expo screen gives an Expo with no career fair entry, or no review entry, what a new one gets, once" in [`tests/e2e/specs/28-expo-program.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/) checks it adds them once.
 
 **Related.** Uses `cic_expo_get`, `cic_expo_locked`, `cic_ev_tz`, [`cic_expo_entry_of_kind`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_of_kind), [`cic_expo_entries`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entries), [`cic_expo_schedule_default_rows`](#fn-cic_expo_schedule_default_rows), [`cic_expo_entry_put`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_put) and `cic_expo_review` in `review.php`. Called by `cic_expo_admin_expo` in `admin.php`.
 </Function>

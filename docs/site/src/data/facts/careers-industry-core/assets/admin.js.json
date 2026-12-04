@@ -1,0 +1,148 @@
+{
+ "rows": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a staff screen with a survey question editor",
+    "note": "once, through the start-up code"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-cic-sv-list] children"
+   }
+  ]
+ },
+ "sync": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a staff screen with a survey question editor",
+    "note": "for every row"
+   },
+   {
+    "kind": "js-event",
+    "name": "change in [data-cic-survey]"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-sv=\"type\"]"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".cic-sv__opts hidden"
+   }
+  ]
+ },
+ "names": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "input in a [data-sv=\"label\"] field"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-sv=\"label\"] value"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "aria-label of [data-cic-sv-up], [data-cic-sv-down], [data-cic-sv-del]"
+   }
+  ]
+ },
+ "edges": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a staff screen with a survey question editor"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on Add question, Delete, Move up or Move down"
+   },
+   {
+    "kind": "js-event",
+    "name": "dragend in [data-cic-sv-list]"
+   }
+  ],
+  "calls": [
+   "rows",
+   "names"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "disabled of [data-cic-sv-up] and [data-cic-sv-down]"
+   }
+  ]
+ },
+ "run": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "Expo check-in (#expo-find)"
+   },
+   {
+    "kind": "js-event",
+    "name": "input in #expo-find"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#expo-find value"
+   },
+   {
+    "kind": "dom",
+    "name": "tr[data-find]"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "tr[data-find] hidden"
+   },
+   {
+    "kind": "dom",
+    "name": "input[name=\"q\"] value"
+   }
+  ]
+ },
+ "count": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "Expo Return Invitations (#expo-returns-form)"
+   },
+   {
+    "kind": "js-event",
+    "name": "change in #expo-returns-form"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-cic-ret-all]"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "input[name=\"u[]\"]:checked"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "[data-cic-ret-send] text and disabled"
+   }
+  ]
+ }
+}

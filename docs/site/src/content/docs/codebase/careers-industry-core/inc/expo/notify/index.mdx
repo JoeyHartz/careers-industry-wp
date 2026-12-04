@@ -39,20 +39,20 @@ Choose Next to follow one email, from staff confirming a table to the inboxes of
   <Stage label="Confirm" who="plugin">Staff press Confirm on an Expo's screen. `cic_expo_reg_act`, in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), saves the registration as confirmed and calls [`cic_expo_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_mail) with the email's ID, `expo_reg_confirmed`.</Stage>
   <Stage label="Look up" who="database">[`cic_expo_mail_context`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_mail_context) reads the Expo and the organization's name from the <Term k="database">database</Term>. `cic_org_members` finds every account linked to the organization.</Stage>
   <Stage label="Fill" who="plugin">For each approved [Member](/domain-words/#member), [`cic_expo_mail_vars`](/codebase/careers-industry-core/inc/expo/notify/table-registrations/#fn-cic_expo_mail_vars) fills the gaps: their first name, the organization, the Expo's name and date, the [Sponsorship Package](/domain-words/#sponsorship-package) and its price.</Stage>
-  <Stage label="Queue" who="wordpress">`cic_email_queue`, in `careers-industry-core/inc/emails.php`, takes the wording from the definition in this file (or staff's edit of it), fills the gaps, and puts the finished email in the mail queue, a <Term k="table">table</Term> of emails waiting to be sent.</Stage>
+  <Stage label="Queue" who="wordpress">`cic_email_queue`, in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), takes the wording from the definition in this file (or staff's edit of it), fills the gaps, and puts the finished email in the mail queue, a <Term k="table">table</Term> of emails waiting to be sent.</Stage>
   <Stage label="Send" who="server">A <Term k="cron">cron</Term> task sends the queue in batches, so staff's Confirm doesn't wait for every email.</Stage>
 </Flow>
 
 The file leans on its neighbors:
 
 - `careers-industry-core/inc/emails.php` keeps every email's definition (`cic_email_def`), renders and sends them (`cic_email` at once, `cic_email_queue` through the queue), and says who on staff is told (`cic_notify_to( 'expo' )`, the address staff set in Settings › Email › Who gets notified).
-- `careers-industry-core/inc/advising.php` makes calendar file text safe (`cic_ics_escape`, `cic_ics_param`) and folds its long lines (`cic_ics_fold`).
+- [`careers-industry-core/inc/advising.php`](/codebase/careers-industry-core/inc/advising/) makes calendar file text safe (`cic_ics_escape`, `cic_ics_param`) and folds its long lines (`cic_ics_fold`).
 - [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/) reads an Expo ([`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get)).
 - [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/), [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/), [`program.php`](/codebase/careers-industry-core/inc/expo/program/), [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/), [`day.php`](/codebase/careers-industry-core/inc/expo/day/), [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/) and [`returns.php`](/codebase/careers-industry-core/inc/expo/returns/) send the emails whose wording lives here.
 
 ## Before reading this
 
-[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth. The Portfolio reviews emails work the same way, and [their notify.php's emails page](/codebase/careers-industry-core/inc/reviews/notify/emails/) explains how a definition and its wording are written.
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Part 3, PHP basics, covers the <Term k="php">PHP</Term> in more depth, starting with [PHP files and functions](/learn/03-php-basics/01-php-files-and-functions/). The Portfolio reviews emails work the same way, and [their notify.php's emails page](/codebase/careers-industry-core/inc/reviews/notify/emails/) explains how a definition and its wording are written.
 
 ## What runs when the file loads
 

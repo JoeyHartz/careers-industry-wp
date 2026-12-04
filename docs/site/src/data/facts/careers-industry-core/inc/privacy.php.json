@@ -1,0 +1,508 @@
+{
+ "cic_priv_posts": {
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_adv_request, ci_inquiry, ci_job_sub, ci_proposal",
+    "note": "whatever `$type` the caller names, in every post status (Trash included), through `get_posts` with `suppress_filters`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_email",
+    "note": "the default `$email_key`; empty turns off matching by address"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_user",
+    "note": "the default `$user_key`; the submissions group passes `cic_by`"
+   }
+  ],
+  "assumes": [
+   "Returns `[]` when given neither an address (with an email key) nor an account, so it never lists every post of the type.",
+   "The address is compared as stored (`=` in a meta query), with the database's own case rules."
+  ]
+ },
+ "cic_priv_date": {
+  "assumes": [
+   "A positive number (or numeric string) is a Unix timestamp, written `Y-m-d H:i` by `wp_date` in WordPress's time zone setting, not `cic_ev_tz()`; anything else is returned as a string unchanged."
+  ]
+ },
+ "cic_priv_val": {
+  "assumes": [
+   "PURE. Arrays and objects become JSON (unescaped Unicode and slashes), booleans `Yes`/`No`, everything else `(string)`."
+  ]
+ },
+ "cic_priv_pairs": {
+  "calls": [
+   "cic_priv_val"
+  ],
+  "assumes": [
+   "PURE. Returns WordPress's exporter `data` shape, `[ [ 'name' => …, 'value' => … ], … ]`, dropping values that are empty after `trim`."
+  ]
+ },
+ "cic_priv_rev_sessions": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_signups_of"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "`student_id` for the student side, `reviewer_id IN (…)` for the Reviewer side"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "the person's sign-ups by account or email, through `cic_rev_signups_of`"
+   },
+   {
+    "kind": "global",
+    "name": "$wpdb"
+   }
+  ],
+  "assumes": [
+   "`$side` is `student` or `reviewer`; any other value is treated as `reviewer`.",
+   "The student side needs an account; the Reviewer side matches sign-ups by account or by email."
+  ]
+ },
+ "cic_priv_rev_answer_pairs": {
+  "calls": [
+   "cic_priv_pairs"
+  ],
+  "assumes": [
+   "PURE. Each row has `q_label` and `value`; a repeated wording becomes `wording (2)`, `wording (3)`…"
+  ]
+ },
+ "cic_priv_groups": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "wp_privacy_personal_data_exporters",
+    "note": "the closure in this file builds one exporter per group"
+   },
+   {
+    "kind": "filter",
+    "name": "wp_privacy_personal_data_erasers",
+    "note": "the closure in this file builds one eraser per group"
+   },
+   {
+    "kind": "hook",
+    "name": "delete_user",
+    "note": "priority 5: the closure in this file runs the erasers of cic-advising, cic-inquiries, cic-invites, rev_answers, rev_reviewers, rev_sessions, rev_waitlist, cic-expo, cic-email and cic-submissions with `$must` true (advising and inquiries skipped for a `manage_options` account; the address passed only when the account owns it)"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/16-privacy.spec.js",
+    "note": "runs every exporter and eraser through the `ci-e2e/v1/privacy/run` route"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "cic_priv_date",
+   "cic_priv_pairs",
+   "cic_priv_posts",
+   "cic_priv_rev_sessions",
+   "cic_priv_rev_answer_pairs",
+   "careers-industry-core/inc/accounts/career-interests.php#cic_ci_stored",
+   "careers-industry-core/inc/pathways.php#cic_pathway_name",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_reqs_by",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_req_drop",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data",
+   "careers-industry-core/inc/accounts/alumni.php#cic_photo_remove",
+   "careers-industry-core/inc/accounts/files.php#cic_files_delete_all",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now",
+   "careers-industry-core/inc/advising.php#cic_adv_set_status",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/survey.php#cic_rev_builtin_id",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_signups_of",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_change",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_org_name",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_package_get",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_person_email",
+   "careers-industry-core/inc/expo/program.php#cic_expo_format_label",
+   "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_status_label",
+   "careers-industry-core/inc/expo/program.php#cic_expo_copresenter_pitches",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_wait_position",
+   "careers-industry-core/inc/expo/myexpo.php#cic_expo_waitlist",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_reps",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_reg_get",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_alert",
+   "careers-industry-core/inc/expo/program.php#cic_expo_erase_person",
+   "careers-industry-core/inc/expo/survey.php#cic_expo_erase_after"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$wpdb"
+   },
+   {
+    "kind": "other",
+    "name": "WordPress roles",
+    "note": "each role's readable name, from `wp_roles()->role_names`, for \"Account type\""
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_profile, cic_files, cic_photo, cic_emp_req, cic_saved, cic_apps, cic_expo_no_invites",
+    "note": "in the exports"
+   },
+   {
+    "kind": "user-meta",
+    "name": "the `cic_` keys of CIC_PRIV_LABELS",
+    "note": "cic_major, cic_major_other, cic_grad_year, cic_title, cic_company, cic_org_name, cic_alum_*, cic_public, cic_status, cic_req_role, cic_last_signin, cic_approved_at, cic_agreed_at, cic_student_terms_at"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_career_interests",
+    "note": "through `cic_ci_stored`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_pathway, ci_industry",
+    "note": "titles of the ticked Career Interests, by ID"
+   },
+   {
+    "kind": "post",
+    "name": "ci_adv_request, ci_inquiry",
+    "note": "by `ci_email` or `ci_user`, through `cic_priv_posts`; an inquiry's content is its message"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_name, ci_email, ci_type, ci_org, ci_major, ci_year, ci_topic, ci_format, ci_notes, ci_start, ci_status, ci_reply",
+    "note": "advising requests"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_interest, ci_email, ci_inq_status",
+    "note": "inquiries"
+   },
+   {
+    "kind": "post",
+    "name": "ci_job_sub, ci_proposal",
+    "note": "by `cic_by`; every plain-text `cic_` post meta is exported"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "through `cic_org_list_reqs_by`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_consent"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_signups"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_invites"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "by `to_addr` only"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`subject_id` or `actor_id`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_answers"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_pitches"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_people"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_surveys"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_answers"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_returns"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "every `cic_` key",
+    "note": "cic-account eraser: deleted unless in CIC_PRIV_KEEP_META or `cic_files`/`cic_photo`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_files, cic_photo",
+    "note": "deleted with the files, through `cic_files_delete_all` and `cic_photo_remove`"
+   },
+   {
+    "kind": "file",
+    "name": "the account's private upload folder",
+    "note": "every file and the folder deleted, through `cic_files_delete_all` and `cic_photo_remove`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "the person's waiting requests, through `cic_org_list_req_drop`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted through `cic_bust_site_data`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_consent",
+    "note": "rows of the account deleted"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "rows of the account deleted; freed places promoted through `cic_signup_promote_now`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_adv_request, ci_inquiry",
+    "note": "deleted with `wp_delete_post( …, true )`; an upcoming pending or confirmed advising request is first cancelled with `cic_adv_set_status`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_by",
+    "note": "set to 0 on the person's ci_job_sub and ci_proposal posts"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_reply",
+    "note": "deleted from those posts"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "rows to the address or account deleted; rows the account sent get `inviter_id = 0, note = ''`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_answers",
+    "note": "the person's own side's answers (rev_answers); all answers of the student's sessions (rev_sessions)"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "each sign-up marked withdrawn by its `reviewer_erased` Session Change (`cic_rev_change`), then deleted"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "upcoming ones cancelled through `cic_rev_change` (`student_erased`, `reviewer_erased`); the student's rows then deleted"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist",
+    "note": "rows of the account deleted"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps",
+    "note": "the person's rows deleted, under each Expo's lock"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "the account's rows deleted, under each Expo's lock"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "`created_by` set to 0"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_pitches, wp_cic_expo_people, wp_cic_expo_choices",
+    "note": "through `cic_expo_erase_person`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_surveys, wp_cic_expo_answers, wp_cic_expo_returns",
+    "note": "through `cic_expo_erase_after`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "rows to the address deleted"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "a `rev_withdraw` row for each Reviewer sign-up withdrawn, written by `cic_rev_change`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`detail` emptied for the account's rows and for rows whose detail contains the address; rows kept"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "advising request cancelled (to the person and the adviser)",
+    "note": "`adv_cancelled_student` and `adv_cancelled_adviser` (or its `_self` form), through `cic_adv_set_status`, for an upcoming pending or confirmed request; a confirmed one with a calendar cancellation"
+   },
+   {
+    "kind": "email",
+    "name": "Review cancelled by the Reviewer (to the student)",
+    "note": "`rev_cancelled_reviewer`, through the `reviewer_erased` Session Change, with a calendar cancellation"
+   },
+   {
+    "kind": "email",
+    "name": "Staff alert: a Reviewer withdrew",
+    "note": "through `cic_rev_change` (`reviewer_erased`), once per sign-up that was still active"
+   },
+   {
+    "kind": "email",
+    "name": "Review cancelled by the student (to the Reviewer)",
+    "note": "`rev_cancelled_student`, through the `student_erased` Session Change, with a calendar cancellation"
+   },
+   {
+    "kind": "email",
+    "name": "A review time opened (to the Review Event's waitlist)",
+    "note": "`rev_slot_open`, queued through `cic_rev_change` when a `reviewer_erased` or `student_erased` change cancelled a session"
+   },
+   {
+    "kind": "email",
+    "name": "Exhibitor has no Representatives (to staff)",
+    "note": "`expo_alert_no_reps`, through `cic_expo_alert`, for a pending, confirmed or withdraw_req Table Registration left with no Representatives"
+   },
+   {
+    "kind": "email",
+    "name": "Off the waitlist",
+    "note": "through `cic_signup_promote_now`, to whoever moves up for a freed Event place"
+   },
+   {
+    "kind": "response",
+    "name": "export: a list of items `{ group_id, group_label, item_id, data }`",
+    "note": "per group"
+   },
+   {
+    "kind": "response",
+    "name": "erase: `[ removed, retained, messages, done? ]`",
+    "note": "`done` false (with CIC_PRIV_REV_BUSY, CIC_PRIV_EXPO_BUSY or the advising message) when a Review Event, Expo or advising request was busy"
+   }
+  ],
+  "assumes": [
+   "Building the groups reads and writes nothing; only running an export or eraser does.",
+   "Each eraser is handed `( email, WP_User|null, must )`; `$must` (account deletion) makes busy Review Events and Expos be waited for, then gone ahead with (Expos without the lock).",
+   "The account is never deleted by erasing; `CIC_PRIV_KEEP_META` (status, two-step sign-in, the Return Invitation opt-out and more) survives.",
+   "The `delete_user` closure indexes groups by ID (`$groups[ $id ][2]`), so a renamed group ID breaks it.",
+   "In rev_reviewers and rev_sessions, any `cic_rev_change` error other than `cic_rev_none` is treated as busy."
+  ]
+ },
+ "cic_priv_person": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "wp_privacy_personal_data_exporters",
+    "note": "first thing in each exporter callback built by the closure in this file"
+   },
+   {
+    "kind": "filter",
+    "name": "wp_privacy_personal_data_erasers",
+    "note": "first thing in each eraser callback built by the closure in this file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the account with that email, `get_user_by( 'email' )`"
+   }
+  ],
+  "assumes": [
+   "Returns `[ sanitize_email( address ), WP_User|null ]`; an invalid address gives `[ '', null ]`."
+  ]
+ },
+ "cic_privacy_settings": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Settings › Personal data",
+    "note": "`admin.php?page=cic-settings&tab=data`, the `data` tab of `cic_settings_hub` in admin-menu.php (needs `manage_options`)"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "saved",
+    "note": "shows the Saved notice; not nonce-checked"
+   },
+   {
+    "kind": "option",
+    "name": "cic_uninstall_wipe"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Personal data tab",
+    "note": "links to export-personal-data.php and erase-personal-data.php, and a form to admin-post.php (`action=cic_privacy_save`, nonce `cic_privacy_save`, checkbox `wipe`)"
+   }
+  ],
+  "assumes": [
+   "The form is saved by the `admin_post_cic_privacy_save` closure in this file, which checks `manage_options` and the nonce, saves `cic_uninstall_wipe` as 0 or 1 (not autoloaded) and redirects back with `saved=1`; uninstall.php reads it."
+  ]
+ }
+}

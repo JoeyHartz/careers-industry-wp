@@ -1,0 +1,156 @@
+{
+ "ci_part_attributes": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "an anonymous function in `inc/blocks.php`, registering `ci/header` and `ci/footer`"
+   }
+  ],
+  "assumes": [
+   "PURE. `$block` is `ci/header` or `ci/footer`: any other name is not a key of `CI_PART_TEXT`.",
+   "Each wording setting is a string, empty by default (meaning the original wording); each switch is a boolean, on by default."
+  ]
+ },
+ "ci_part_text": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp_footer",
+    "note": "this file's anonymous function, priority 1: the Quick find box's four pieces of wording, with the header's settings from `$GLOBALS['ci_header_attrs']`"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/site-text.php#ci_t"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['ci_in_part']",
+    "note": "how many template parts are being drawn around this block"
+   },
+   {
+    "kind": "option",
+    "name": "ci_site_text",
+    "note": "through `ci_t`, under `Header & footer|<old key>`, only for an empty setting outside a template part"
+   }
+  ],
+  "assumes": [
+   "`$k` is a key of `CI_PART_TEXT[ $block ]`.",
+   "The wording is returned as it is, not escaped: callers escape it."
+  ]
+ },
+ "ci_part_on": {
+  "assumes": [
+   "PURE. A switch that isn't set counts as on. `$block` is not used."
+  ]
+ },
+ "ci_block_comment": {
+  "assumes": [
+   "PURE. `<` `>` and `&` in the attributes' JSON are written as `\\u003c`-style codes, so the comment can't be broken out of."
+  ]
+ },
+ "ci_part_header_markup": {
+  "calls": [
+   "ci_block_comment"
+  ],
+  "assumes": [
+   "PURE. `$attrs` holds only the settings that differ from the defaults."
+  ]
+ },
+ "ci_part_footer_markup": {
+  "triggers": [
+   {
+    "kind": "block",
+    "name": "ci/footer",
+    "note": "the render callback in `inc/blocks.php`, with `$band_only` true, when the block isn't inside a template part and the request isn't a REST request"
+   }
+  ],
+  "calls": [
+   "ci_block_comment"
+  ],
+  "assumes": [
+   "PURE. A school band field that is missing or blank gets its original wording from `CI_SCHOOL_TEXT`.",
+   "The eyebrow and heading keep only `<i>`, `<b>`, `<em>`, `<strong>` and `<br>`; the button labels are decoded and then escaped, and the links pass through `esc_url`."
+  ]
+ },
+ "ci_parts_migrate": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "added by name, priority 30; does nothing once the option `ci_parts_v` is set"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test-only route `POST /ci-e2e/v1/parts-migrate`, which saves old wording and deletes `ci_parts_v` first"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/14-site-parts.spec.js",
+    "note": "\"wording saved on the old Header & footer screen moves into the parts once\""
+   }
+  ],
+  "calls": [
+   "ci_parts_save",
+   "ci_part_header_markup",
+   "ci_part_footer_markup"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_parts_v"
+   },
+   {
+    "kind": "option",
+    "name": "ci_site_text",
+    "note": "`CI_TEXT_OPT`: the wording saved under `Header & footer|…`, kept only when it is not blank and differs from the original"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "ci_parts_v",
+    "note": "set to 1, loaded on every page, once every save it tried worked (or when there was nothing to move)"
+   },
+   {
+    "kind": "post",
+    "name": "wp_template_part",
+    "note": "the `header` and `footer` parts, through `ci_parts_save`, only when there is wording to move"
+   }
+  ],
+  "assumes": [
+   "The old wording stays in `ci_site_text` after the move."
+  ]
+ },
+ "ci_parts_save": {
+  "reads": [
+   {
+    "kind": "option",
+    "name": "stylesheet",
+    "note": "the theme's folder name, through `get_stylesheet`"
+   },
+   {
+    "kind": "post",
+    "name": "wp_template_part",
+    "note": "a published or draft part with this slug, in the `wp_theme` term of this theme"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "wp_template_part",
+    "note": "a new published part with this slug, title and content, only when none exists"
+   },
+   {
+    "kind": "other",
+    "name": "wp_theme, wp_template_part_area",
+    "note": "the new part's terms: the theme's folder name, and the area named like the slug (`header` or `footer`)"
+   }
+  ],
+  "assumes": [
+   "A part that already exists is left as it is, and the save counts as done."
+  ]
+ }
+}

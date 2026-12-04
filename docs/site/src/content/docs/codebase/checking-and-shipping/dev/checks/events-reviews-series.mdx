@@ -1,0 +1,80 @@
+---
+title: Events with Review Events, Series and the Site calendar
+description: The sixth part of checks.php. The checks for an Event that owns a Review Event, redirects that keep a visitor's query, Duplicate and Series, the Site calendar, and pages that are never stored.
+source: dev/checks.php
+sidebar:
+  label: Review Events, Series, calendar
+  order: 6
+---
+
+import Term from '../../../../../../components/Term.astro';
+
+## What this part is for
+
+This part of [`checks.php`](/codebase/checking-and-shipping/dev/checks/) goes on with [Events](/domain-words/#event). It covers the later phases of the Events work: a Portfolio Reviews Event that owns its own [Review Event](/domain-words/#review-event) (the comments call those rules B1 to B11), [Series](/domain-words/#series) and Duplicate (S1 to S11), and the [Site calendar](/domain-words/#site-calendar). It declares no <Term k="function">functions</Term> of its own.
+
+## What the checks guard against
+
+In the order they appear in the file.
+
+### An Event that owns a Review Event
+
+- **Booking on or off.** Booking is on only for a Portfolio Reviews Event, which then takes no ordinary sign-ups and has no limit. Any other Event Type keeps its sign-up as given.
+- **The Review Event copies its Event.** Its row is keyed by the Event, copies exactly the title (cut to 255 characters), place, description, address and all day, and is made only for a Published Event with booking on.
+- **What can't change once people are attached.** Turning booking off with a [Reviewer](/domain-words/#reviewer), or changing the Event Type with a [Review Session](/domain-words/#review-session), is refused. So is turning booking on with people signed up, or switching between all day and set times with anyone attached. With nobody attached, each is allowed.
+- **One lock.** A Reviewer's sign-up and joining the waitlist read the Review Event again inside its <Term k="lock">lock</Term>, before anything is written. Nothing can be added to a Review Event between counting its people and deleting it.
+- **The Event moves, or its place changes.** After a save, an Event with booking on asks its Review Event to follow, as a Session Change. A busy Review Event puts back what the save changed. A new place on a Published Event that isn't Past tells the people booked. The same place but for spaces, or a Past, Cancelled or Draft Event, tells no one.
+- **Cancel, the guards and delete.** Cancelling an Event cancels its Review Event first, and when that is busy nothing is cancelled. The count of people told is taken again after the lock, so someone who joined in between is counted. A permanent delete takes the Review Event and its answers, sessions, Reviewers and waitlist, under its lock, and the confirmation names them.
+- **Open only while its Event is.** Booking, listing and the Review Event's old address work only while the Event is Published, not Cancelled, and has no password.
+- **Other dates.** When a Reviewer chooses "Save and copy to the other dates", the other dates are the other Events of the same Series. An Event never counts itself.
+
+### The Event page and the lists
+
+- **Addresses.** A Review Event's <Term k="slug">slug</Term> is its title and date, with `-2` when that is taken, and a long title is cut before the date, which always stays. The Expo's Review Events take the new address form once.
+- **The page.** A live Review Event puts its booking area on the Event page in place of sign-up. A Past Event keeps it, for surveys and a person's own sessions. A Cancelled Event says Cancelled and has none. A survey link to an Event page is never cached.
+- **The lists** link an Event with a live Review Event to its own page.
+
+### Redirects that keep the visitor's query
+
+When an Event's old address <Term k="redirect">redirects</Term> to its new one, the redirect must keep the visitor's query, because it may carry a personal link like a Reviewer's `?r=…&t=…`. It must also drop WordPress's own routing variables, or the redirect could loop. These checks run the redirect query on many cases:
+
+- Encoded values, `&` and `#` inside values survive unchanged, and an address that already has `?ci_event=` gets `&`.
+- A key PHP would turn into a routing variable is dropped too. `cic_query_key_name` names a key exactly as PHP's own `parse_str` does: a `.`, a space, a `+` and a lone `[` become `_`, and a NUL byte cuts the name short. So a key made to look harmless can't carry a routing variable on.
+- The 301 redirect is not cached when it carries a query.
+
+### Staff screens and wording
+
+- The All events booking cell, and a new Event opened from Portfolio reviews as a Portfolio Reviews Event with booking on.
+- The staff screens point at the Event, and the code left from matching Review Events to the old calendar is gone, defined nowhere and called nowhere.
+- No staff-facing wording in `inc/reviews/` says Review Events come from a calendar. Calendar invites and cancellations are a different thing, and may.
+
+### Duplicate and Series
+
+- **Duplicate** makes a linked Draft copy. It copies exactly an allow-list of facts, and never the date or anything that only belongs to the original.
+- **A Series.** An Event in no Series starts one named after itself, and one already in a Series keeps it.
+- **One entry per Series.** On a list, a Series is folded into one entry, led by its first, that shows its dates. An Event of the Series that is on now leads it. A Series of one is an ordinary entry. Sign-ups, the account page and the staff screen still keep one row per Event.
+- **Other dates** on an Event's page link to each other date, escaped.
+- **The Expo's entry** on Fairs & Events: a public Expo still to come lands in date order, links to the Expo page, and takes no sign-up. A Draft, Cancelled or finished Expo has none. One that has started and isn't over is still listed.
+
+### The Site calendar and Add to calendar
+
+The Site calendar is a calendar file people can subscribe to. These checks build its entries and its text and look at each line:
+
+- **Each entry.** A timed Event is in UTC with its ID and title. An all-day Event is a date that ends the next day, also on the day clocks change. 11:30 pm Chicago is the next UTC day. There is no attendee, organizer or alarm.
+- **Hostile text.** A title is one property, escaped. A place can't start a new entry, and a page address can't carry a line break. Tags are stripped. A Cancelled Event is `STATUS:CANCELLED`.
+- **The file's text.** No line is over 75 bytes, every line ends with a carriage return and a line feed, and a fold never splits a character. A stray byte that isn't valid text is replaced.
+- **The four small fixes from that review.** A Restore is newer than its cancel, an entry has no end at or before its start, no stray byte reaches the folding, and the Expo's ID is its own.
+- **Which Events.** Published Events only, never one with a password, from 30 days back. The file answers only at the home address or `site-calendar.ics`, with its type and cache headers, and every Event change clears its cached copy.
+- **Add to calendar** on an Event's page, and Subscribe and Copy the address on Fairs & Events.
+
+### Pages that carry a personal link
+
+A page or redirect that carries a personal link must never be stored by a <Term k="browser">browser</Term> or a shared cache. `cic_no_store` sends WordPress's no-cache headers and then `Cache-Control` with `no-store` and `private`. These checks look for it in every place that should call it.
+
+## Where it fits
+
+The code is explained on [`booking.php`](/codebase/careers-industry-core/inc/events/booking/), [`series.php`](/codebase/careers-industry-core/inc/events/series/), [`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/) and [`routes.php`](/codebase/careers-industry-core/inc/events/routes/), and the theme's Event page on [`event-page.php`](/codebase/careers-industry/inc/event-page/). The Review Event side is under [the reviews folder](/codebase/careers-industry-core/inc/reviews/).
+
+## Before reading this
+
+Read [Events and sign-ups](/codebase/checking-and-shipping/dev/checks/events/) first, the part before this one. The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) explains how an Event gets its Review Event.

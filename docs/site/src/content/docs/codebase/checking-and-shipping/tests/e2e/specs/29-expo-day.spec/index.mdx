@@ -1,0 +1,69 @@
+---
+title: 29-expo-day.spec.js
+description: The My Expo spec. What its tests prove about who has a My Expo, choosing Program Items, Workshop Places and their waitlists, the calendar file, a Representative's link, the Expo's features on a page, the Program and My Expo pages and the Expo menu, and a map of the file's parts.
+source: tests/e2e/specs/29-expo-day.spec.js
+sidebar:
+  label: About 29-expo-day.spec.js
+  order: 0
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of [My Expo](/domain-words/#my-expo): one person's own day at the [Expo](/domain-words/#expo). People taking part add [Program Items](/domain-words/#program-item) to it, a Workshop with a capacity gives out [Workshop Places](/domain-words/#workshop-place) and keeps a waitlist, and the day downloads as one <Term k="calendar-file">calendar file</Term>.
+
+The first part works through the plugin's <Term k="rest-api">REST API</Term>, as the page's <Term k="javascript">JavaScript</Term> does. The later parts open real pages in the <Term k="browser">browser</Term> and check what the Expo's features draw for each kind of person. The staff side of the same day, the [Expo Schedule](/domain-words/#expo-schedule) and the Program, is tested in [`28-expo-program.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/).
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file. The file marks each part after the first with a comment like `/* ---------- The features on a page ---------- */`.
+
+| Page | What it covers |
+|---|---|
+| [My Expo through the routes](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/my-expo/) | The file's setup and helpers, who has a My Expo, the Program's times, choosing, two students racing for one place, clashes, the calendar file, the waitlist moving up, presenters, staff changing a capacity, a Representative's link, the daily task, and staff's counts. |
+| [The features on a page](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/features-on-a-page/) | The Program, My Expo, Program Pitch and Panel invitations features on one test page: signed out, as a student, as a partner pitching, as an invitee by link and signed in, and as a Representative. |
+| [The Program and My Expo pages, the menu and the landing](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/pages-menu-and-landing/) | The two real pages, the Expo menu's one-time update, My Expo on the Expo's landing page and in the account, and an accessibility check in light and dark. |
+
+## Where it fits
+
+A typical test here acts as one person through the routes, then checks their day. Choose Next to follow one: a Workshop Place freed by someone cancelling.
+
+<Flow title="One test, step by step">
+  <Stage label="Seed" who="server">Before any test, `test.beforeAll` makes a fresh Expo with the helper <Term k="route">route</Term> `expo-seed?schedule=defaults`, then Program Items with times and [Spaces](/domain-words/#space) through `expo-item`: "Cardboard prototyping" is a Workshop with one place.</Stage>
+  <Stage label="Act" who="browser">A student signs up (`POST expo/attend`) and asks for the Workshop (`POST expo/choose`). It is taken, so they are number 1 on the waitlist.</Stage>
+  <Stage label="Change" who="browser">The student who holds the place cancels their sign-up with `DELETE expo/attend`.</Stage>
+  <Stage label="Work" who="plugin">[`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel) releases their places, and the first on the waitlist gets the one that came free. Their "a place opened up" email goes into the mail queue.</Stage>
+  <Stage label="Check" who="browser">The waiting student's `GET expo/my` now says `place`. The test runs the mail queue and waits for the email.</Stage>
+</Flow>
+
+What it borrows:
+
+- From [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/): `login`, `waitForMail`, `clearMail`, `mail`, `runCron`, `watchErrors`, `leaveDashboard` and `restNonce`.
+- From the test site's helper routes in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/): `expo-seed`, `expo-hold`, `expo-item`, `expo-item-cap` and `expo-entry` (on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/)); `expo-act`, `expo-table`, `expo-invite`, `expo-pitch-act`, `expo-menu` and `expo-page` (on [the account and Program routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)); `cron` (on [the reviews and cron routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/)); and `limits`, `page`, `convert` and the mailbox (on [the mail and privacy routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)).
+- The product code it reaches: My Expo in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/), signing up in [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/), the routes in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) and [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/), the rules in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/), and on the page the Expo's features in [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/). The theme's [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) and [`menus.php`](/codebase/careers-industry/inc/menus/) make the pages and the menu, and the account's card is in [`account.js`](/codebase/careers-industry/assets/js/account/overview/).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) leaves it out of the first three lists, so it runs in shard 4.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built from `test`, `expect`, `page` and `request`. The tour [The Illinois Design Expo](/learn/05-features/02-expo/), under "A student signs up and plans their day" and "Workshop Places and the waitlist", explains the feature.
+
+## How the tests depend on each other
+
+The file sets `test.describe.configure({ mode: 'serial' })`, and its top comment says why: later tests rely on what earlier ones make. In serial mode, one failed test skips every test after it.
+
+Two `let` <Term k="variable">variables</Term> carry the story of the first part. When `student` and `student2` race for the one place in "Cardboard prototyping", `holder` is set to whoever got it and `waiting` to the other. Then the holder gives the place up, the waiting student is promoted, and the two names swap. Later, the holder cancels their sign-up altogether. So from then on, `holder` names a student who is not signed up, and `waiting` one who is. The features part signs `holder` up again from the page.
+
+Other values pass along too: `IT` holds the seeded Program Items, `repQ` the Representative's link found in an email in the first part and opened in the second, and `pitchId` the pitch the features part makes.
+
+## What runs when the file loads
+
+- It loads Node's `fs` (to read downloaded files and the axe library), `test` and `expect` from <Term k="playwright">Playwright</Term>, and the eight helpers listed above.
+- It sets the whole file to serial mode, and the addresses `REST` (`/wp-json/ci/v1/`) and `E2E` (`/wp-json/ci-e2e/v1/`).
+- `PK` will hold the seeded Expo's IDs and `IT` the Program Items. `pages` keeps one signed-in tab per person, made by [`as`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/my-expo/#fn-as). `FEATURES` names the five features the test page holds, and `pg` that page.
+- `PLACE_MAIL` holds the start of the three Workshop Place email subjects: reserved, waitlisted and promoted.
+- `test.beforeAll` clears the rate limits, runs the mail queue and empties the mailbox (what earlier specs left queued isn't this one's), seeds the Expo, and makes five Program Items with [`item`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/my-expo/#fn-item): the Talk "Design systems at scale" (11:00 to 11:45 in Room 101, presented by `faculty2`), the Workshops "Cardboard prototyping" (one place, 13:00 to 14:00 in Room 102) and "Clay modelling" (five places, 13:30 to 14:30 in Room 103), the Talk "Lightning talks" (14:00 to 14:30 in Room 101), and "A talk with no time yet". It adds a Fixed Entry for Exhibitors only, "Exhibitor set-up", 08:30 to 09:45 in Main Hall, and makes the test page with the five features.
+- `test.afterAll` closes every tab in `pages` and deletes the test page, so later specs that count pages never see it.
+- The second and third parts declare their own helpers before their tests. The third also reads the axe library into `AXE` and lists the two pages in `EXPO_PAGES` and the full Expo menu in `MENU_ALL`.

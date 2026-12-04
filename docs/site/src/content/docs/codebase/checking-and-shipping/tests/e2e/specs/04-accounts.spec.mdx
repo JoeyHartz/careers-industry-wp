@@ -1,0 +1,54 @@
+---
+title: 04-accounts.spec.js
+description: The personal email spec. A student's personal email counts only once the link emailed to it is used, and the link works only once.
+source: tests/e2e/specs/04-accounts.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Code from '../../../../../../../components/Code.astro';
+
+## What this file is for
+
+A student can add a personal email to their profile. After graduation it becomes how they sign in, so the site has to know the address really is theirs. A new address counts only once someone opens the link emailed to it and presses Confirm. This <Term k="file">file</Term>'s two <Term k="end-to-end-test">end-to-end tests</Term> check that, and that the link can't be used again.
+
+All its code is inside the tests, which are <Term k="function">functions</Term> with no name, so the source index lists no functions here. This page walks through the tests.
+
+<Code file="tests/e2e/specs/04-accounts.spec.js" />
+
+## Where it fits
+
+- It loads `login`, `clearMail`, `waitForMail`, `linkIn`, `runCron` and `watchErrors` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- Saving the profile goes to the route `POST /ci/v1/me/profile` in [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), which calls [`cic_pemail_request`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_request) for a new address. The link is handled in [`accounts/convert.php`](/codebase/careers-industry-core/inc/accounts/convert/).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 3.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. The [accounts tour](/learn/05-features/04-accounts/) explains a student's account page.
+
+## What runs when the file loads
+
+`PERSONAL` is a new address each time the file loads, like `ada.personal.1764800000000@example.com`, made from the time. Its comment gives the reason: saving the address that is already confirmed sends nothing. In fact the profile route sends a link only when the address differs from the one the profile held before, confirmed or not, so an address from an earlier run would never get one.
+
+Both tests use this one address. That is what ties them together, and it has a cost. Playwright loads the file again in a new worker after a failed test, so a retry gets a different `PERSONAL`. The README says so too: the second test reads the email the first one left, and a retry of it alone fails.
+
+## The tests
+
+### A student confirms their personal email
+
+1. It empties the test mailbox, starts watching for script errors and signs in as the test student.
+2. It opens the Profile tab of the account page (`/account/#profile`), types `PERSONAL` into the personal email box and presses **Save profile**. Under the box, the hint must say "Not confirmed yet". [`cic_pemail_request`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_request) has cleared the account's confirmed address and put the email in the mail queue, with a link made by [`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_make).
+3. It runs the background task `cic_acct_mailq` with `runCron`. That hook runs [`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run), which sends the queue. The test site's scheduled tasks are off, so a test must run them itself.
+4. It waits for the email to `PERSONAL` and takes the link with `cic_pemail=` from it.
+5. Opening the link only asks "Confirm your personal email?". The test presses the button and must land on an address with `m=pemail-ok`: the link handler saved the address as confirmed and sent the student back to their account page.
+6. It opens the Profile tab again. The hint must no longer say "Not confirmed yet": [`cic_pemail_confirmed`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_confirmed) now says yes.
+7. No script error happened.
+
+### A used confirmation link doesn't work twice
+
+It finds the same email again and asks for its link with a `request`, which carries no sign-in. The answer must be `403`. The handler asks [`cic_link_use`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_use) whether the link is still good, and confirming used it up. The link needs no sign-in to work, so the `403` comes from the used link, not from being signed out.
+
+## If you changed this
+
+- **The mail queue.** If the confirmation were sent at once rather than queued, step 3 would still pass. If it were queued under another hook, the email would never come and step 4 would time out.
+- **The confirm step.** If opening the link confirmed at once, step 5 would fail: the page would never ask.
+- **The link's life.** If a link could be used twice, the second test would get `200`, the question page, and fail.

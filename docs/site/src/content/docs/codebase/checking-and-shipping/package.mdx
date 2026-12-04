@@ -1,0 +1,66 @@
+---
+title: package.json
+description: The JavaScript tools that build the release's smaller files and run the end-to-end tests, at exact versions, and the npm scripts that start, run and stop the test site.
+source: package.json
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+
+## What this file is for
+
+<Term k="npm">npm</Term> downloads the tools a project needs and runs its named tasks. This <Term k="file">file</Term> tells npm what this <Term k="repository">repository</Term> needs: five tools, used to <Term k="build">build</Term> a release and to <Term k="test">test</Term> the site, and four named tasks, called scripts.
+
+As with [`composer.json`](/codebase/checking-and-shipping/composer/), none of it is part of the site. Its description says the tools are "not shipped in the release zips". The <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term> need nothing from npm to run.
+
+It is a <Term k="json">JSON</Term> file: data, not code. It has no <Term k="function">functions</Term>, so this page walks through its parts. The docs site you are reading has its own, separate `docs/site/package.json`.
+
+## Where it fits
+
+- `npm ci` reads this file and `package-lock.json`, the <Term k="lockfile">lockfile</Term>, and installs exactly the versions the lockfile records into `node_modules/`. [`.gitignore`](/codebase/checking-and-shipping/gitignore/) keeps `node_modules/` out of <Term k="git">Git</Term>.
+- The Checks workflow, [`.github/workflows/ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/), runs `npm ci --ignore-scripts --no-audit --no-fund` in its `site` job, then uses the tools. Its `audit` job runs `npm audit --audit-level=high`, which fails when a tool in the lockfile has a known security problem rated high or critical.
+- The Release workflow, [`.github/workflows/release.yml`](/codebase/checking-and-shipping/github/workflows/release/), runs the same `npm ci` and then [`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) to make the smaller files the zips hold. `--ignore-scripts` stops any tool from running its own install code there; the workflow's comment says why: that job can publish releases.
+- The end-to-end suite's workflow, [`.github/workflows/e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/), runs `npm ci`, then `npm run build`, before it starts the test site.
+
+## Before reading this
+
+[Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/) shows where this file sits.
+
+## The file
+
+<Code file="package.json" />
+
+### Who the project is
+
+`name` is `careers-industry-wp`. `private: true` tells npm never to publish this project to npm's public list of packages, even by mistake. `description` says what the file is for.
+
+### scripts: four named tasks
+
+You run each with `npm run` and its name, from the top of the repository.
+
+| Script | Runs | What it does |
+|---|---|---|
+| `build` | `bash tools/build-assets.sh` | Makes `.min.js` and `.min.css` copies of the theme's scripts and stylesheets: <Term k="minify">minified</Term>, so they download faster. The release does this too. |
+| `e2e:start` | `docker compose … up -d --wait`, then `bash tests/e2e/setup.sh` | Starts a test WordPress site in <Term k="docker">Docker</Term>, from `tests/e2e/docker-compose.yml`, waits until it is ready, then sets it up from scratch. |
+| `e2e` | `playwright test --config tests/e2e/playwright.config.js` | Runs the end-to-end tests against that site. |
+| `e2e:stop` | `docker compose … down -v` | Stops the test site and, with `-v`, deletes its stored data too, so the next start is clean. |
+
+### devDependencies: the tools
+
+`devDependencies` lists tools needed only to work on the code. Each has an exact version, with no `^` or `~` in front, so npm takes that version and no other.
+
+| Tool | Used by | What it does |
+|---|---|---|
+| `@playwright/test` | the end-to-end tests in `tests/e2e/` | Drives a real <Term k="browser">browser</Term> through the site and checks what it shows. |
+| `acorn` and `acorn-walk` | `tools/prune-sections.js` | Read JavaScript and turn it into a tree of its parts, so the tool can find variables that are never read. |
+| `axe-core` | the accessibility tests, such as [`tests/e2e/specs/07-accessibility.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/) | Checks a page against the WCAG accessibility rules. |
+| `esbuild` | `tools/build-assets.sh` | Minifies the theme's scripts and stylesheets. `build-assets.sh` names the same version for `npx` to fetch when no installed copy is found, so the two should change together. |
+
+## If you changed this
+
+- **A tool's version.** Run `npm install` so `package-lock.json` changes with it, and commit both. `npm ci` stops with an error when the two disagree, so the Checks workflow fails until they match.
+- **`esbuild`'s version.** The `.min` files in the next release are made by the new version. They should do the same; the end-to-end tests run against them.
+- **`@playwright/test`'s version.** The end-to-end suite's workflow reads the installed version to decide which browser download it can reuse, so the first run after a change downloads a new one.
+- **A script.** Only what `npm run` does changes. The workflows call `tools/build-assets.sh` and Playwright in their own words, except that the end-to-end suite's workflow runs `npm run build`.
+
+The site never changes from this file alone: the tools only build and check it.

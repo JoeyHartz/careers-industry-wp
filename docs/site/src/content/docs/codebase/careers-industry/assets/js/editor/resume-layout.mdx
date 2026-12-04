@@ -1,0 +1,176 @@
+---
+title: The example resume's layout
+description: The fifth part of editor.js. The Layout tab of the resume guide window, where staff reorder, hide and place the example resume's sections and pick its columns, spacing and type size, and the one-line summaries of both guides' layouts.
+source: careers-industry/assets/js/editor.js
+sidebar:
+  label: The example resume's layout
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+The resume guide shows an example resume for each program (Industrial Design and Graphic Design). Each example has a layout: the order of its sections (Experience, Projects, Education and the rest), which are hidden, whether it has one column or two and which sections go in the side column, its spacing and its type size. Name and contact always come first.
+
+This part of [`editor.js`](/codebase/careers-industry/assets/js/editor/) is the **Layout** tab of the resume guide window, where staff change all of that for the example on show. It also holds two short <Term k="function">functions</Term> that put a guide's layout changes into one line for the side panel: one for the resume guide, one for the portfolio guide.
+
+All the examples' layouts live together in the section block's setting `l`, an <Term k="object">object</Term> with one entry per example that has been changed. An example with no entry has the original layout.
+
+## Where it fits
+
+- [`ResumeGuideWindow`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow) draws [`ResumeLayoutPanel`](#fn-ResumeLayoutPanel) as its Layout tab, and keeps each change in its draft until Done.
+- [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit) shows [`layoutSummary`](#fn-layoutSummary) in the Resume guide's side panel and [`glSummary`](#fn-glSummary) in the Portfolio guide's.
+- A layout is read through [`resumeLayout`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-resumeLayout) in `site.js`, which fills in anything missing. On the site, `ci_clean_rlayout` in [`sections.php`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_rlayout) cleans the saved layouts.
+
+## Before reading this
+
+Read [The section block](/codebase/careers-industry/assets/js/editor/section-block/), and [About editor.js](/codebase/careers-industry/assets/js/editor/) for how <Term k="react">React</Term> components work.
+
+## What runs when the file loads
+
+Two short lists are set before these functions: `RS_SPACING` (Compact, Standard, Roomy) and `RS_SCALE` (Small, Standard, Large), the choices of the Spacing and Type size lists.
+
+## Functions
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeLayoutPanel" hash="20674c53bc">
+<Summary>The Layout tab: a list of the example's sections to drag or move with arrows, each with Show and Side column boxes, then Columns, Spacing and Type size, and a way back to the original layout.</Summary>
+
+**When it runs.** Each time the resume guide window draws itself while its **Layout** tab is open.
+
+**What goes in / what comes out.** `p`: `all`, every example's layout; `prog`, the example on show; `label`, its name; `onChange`, the function to call with all the layouts after a change; `hover`, to light up a section in the preview; and `sel`, the section picked in the preview. It hands back what to draw.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeLayoutPanel">
+  <Step lines="1-3">`L` is the example's layout, complete, from [`resumeLayout`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-resumeLayout). `names` holds each section's name, from [`resumeSections`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-resumeSections). `drag` remembers the section being dragged, and `over` the row it is over, as <Term k="state">state</Term>.</Step>
+  <Step lines="4-7">[`save`](#fn-ResumeLayoutPanel-save) stores a change.</Step>
+  <Step lines="8">`body`, the order without the first section, Name and contact, which can't move.</Step>
+  <Step lines="9-10">[`move`](#fn-ResumeLayoutPanel-move) and [`toggle`](#fn-ResumeLayoutPanel-toggle).</Step>
+  <Step lines="11-26">[`row`](#fn-ResumeLayoutPanel-row) draws one section's row.</Step>
+  <Step lines="27">`changed`: this example has a layout of its own.</Step>
+  <Step lines="28-30">A line, "For the Industrial Design example. Drag sections (or use the arrows) to reorder them. Name and contact always come first." (with the example's name), and the list of rows.</Step>
+  <Step lines="31">**Columns**: One column, or Two columns.</Step>
+  <Step lines="32">With two columns but no shown section in the side column, a note: "Tick “Side” on the sections that go in the side column. Until then it stays one column."</Step>
+  <Step lines="33-34">**Spacing** and **Type size**.</Step>
+  <Step lines="35-36">When the example has its own layout, **Back to the original layout**, which removes its entry.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would arrange the example resumes differently. Every change goes to the window's draft first, and reaches the block only on Done, then the site only when the page is updated. The note asks staff to tick "Side", but the box beside each section is labeled "Side column".
+
+**Related.** Uses [`resumeLayout`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-resumeLayout), [`resumeSections`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-resumeSections) and its four inner functions. Drawn by [`ResumeGuideWindow`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeLayoutPanel.save" hash="92253ad2e0">
+<Summary>Stores a change to the example's layout: the whole layout with the change on top, put back among every example's layouts.</Summary>
+
+**When it runs.** After every change in the Layout tab: a move, a tick, a column, spacing or type size choice.
+
+**What goes in / what comes out.** `ch`, the parts that changed, like `{ cols: 2 }`. It calls `p.onChange` with all the layouts, and hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeLayoutPanel.save">
+  <Step lines="1">The name and the change.</Step>
+  <Step lines="2">`n` is the whole layout: the order without Name and contact, the hidden and side sections, the columns, spacing and type size, with `ch` on top. `all` is a copy of every example's layouts.</Step>
+  <Step lines="3-4">Puts `n` in for this example and hands `all` to `onChange`.</Step>
+</Walkthrough>
+
+**If you changed this.** Saving only the changed part would leave the other parts to the defaults the next time the layout is read.
+
+**Related.** Called by [`move`](#fn-ResumeLayoutPanel-move), [`toggle`](#fn-ResumeLayoutPanel-toggle) and the Columns, Spacing and Type size controls.
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeLayoutPanel.move" hash="691b43c7dc">
+<Summary>Moves one section to a new place in the example's order.</Summary>
+
+**When it runs.** When staff drop a dragged row on another, or press a row's up or down arrow.
+
+**What goes in / what comes out.** `k`, the section, and `to`, its new place. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeLayoutPanel.move">
+  <Step lines="1">Takes `k` out of the order, puts it back at `to` (kept between the start and the end), and saves the new order with [`save`](#fn-ResumeLayoutPanel-save).</Step>
+</Walkthrough>
+
+**If you changed this.** Reordering in the Layout tab would stop working or place sections wrongly.
+
+**Related.** Calls [`save`](#fn-ResumeLayoutPanel-save). Called from [`row`](#fn-ResumeLayoutPanel-row).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeLayoutPanel.toggle" hash="fa08dca3cc">
+<Summary>Adds a section to, or takes it out of, the example's hidden or side-column list.</Summary>
+
+**When it runs.** When staff tick or untick **Show** or **Side column** on a row.
+
+**What goes in / what comes out.** `list` (`'hidden'` or `'side'`), the section `k`, and `on`: whether it should be in the list. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeLayoutPanel.toggle">
+  <Step lines="1">Takes `k` out of the list, adds it back at the end when `on`, and saves the list with [`save`](#fn-ResumeLayoutPanel-save).</Step>
+</Walkthrough>
+
+**If you changed this.** Show and Side column would stop working.
+
+**Related.** Calls [`save`](#fn-ResumeLayoutPanel-save). Called from [`row`](#fn-ResumeLayoutPanel-row).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="ResumeLayoutPanel.row" hash="30de027300">
+<Summary>Draws one section's row in the Layout tab: a grip to drag it, its name, up and down arrows, **Show**, and **Side column** when there are two columns.</Summary>
+
+**When it runs.** For each section but Name and contact, each time the Layout tab is drawn.
+
+**What goes in / what comes out.** `k`, the section, and `i`, its place in the list. It hands back the row.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="ResumeLayoutPanel.row">
+  <Step lines="1-2">Whether the section is shown and whether it is in the side column.</Step>
+  <Step lines="3">A list item that can be dragged. Its classes mark it hidden (`off`), dragged over (`over`) or picked in the preview (`sel`).</Step>
+  <Step lines="4">Pointing at the row, or moving to it with Tab, lights up its section in the preview; leaving it clears that.</Step>
+  <Step lines="5">Starting a drag remembers the section.</Step>
+  <Step lines="6">Dragging over a row marks it, and leaving it clears the mark.</Step>
+  <Step lines="7">Dropping on another row moves the dragged section to this row's place, with [`move`](#fn-ResumeLayoutPanel-move).</Step>
+  <Step lines="8">When the drag ends anywhere, the marks are cleared.</Step>
+  <Step lines="9-12">The grip, the name, and the up and down arrows (off at the ends of the list). Each arrow has a label for <Term k="screen-reader">screen readers</Term>, like "Move Projects up".</Step>
+  <Step lines="13-16">**Show**, which hides or shows the section, and with two columns **Side column**. Both go through [`toggle`](#fn-ResumeLayoutPanel-toggle).</Step>
+</Walkthrough>
+
+**If you changed this.** The Layout tab's list would look or behave differently. The arrows let staff who don't use a mouse reorder too.
+
+**Related.** Calls [`move`](#fn-ResumeLayoutPanel-move) and [`toggle`](#fn-ResumeLayoutPanel-toggle).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="glSummary" hash="1336610615">
+<Summary>Says in one line how much of the portfolio guide's layout has changed: how many example pages, in how many design types.</Summary>
+
+**When it runs.** When the Portfolio guide block draws its **Example layouts** panel.
+
+**What goes in / what comes out.** `d`, the layout draft, from the page's <Term k="post-meta">post meta</Term> `_ci_guide_layout`. It hands back a sentence, like "3 pages changed from the original layout, in 2 design types.", or "All pages have their original layout."
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="glSummary">
+  <Step lines="1-2">The name. `n` counts pages, `types` counts design types.</Step>
+  <Step lines="3">For each design type, it counts the pages it holds in its website and its PDF format. A type with any counts once.</Step>
+  <Step lines="4-5">The sentence, with "page" or "pages", and the number of design types only when there are more than one.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the line in the side panel would change.
+
+**Related.** Called by [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit). The draft is made by [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="layoutSummary" hash="20eb268837">
+<Summary>Says, for each example resume, what its layout changed from the original: reordered, some hidden, two columns, other spacing or type size.</Summary>
+
+**When it runs.** When the Resume guide block draws its **Resume guide** panel in the side panel.
+
+**What goes in / what comes out.** `all`, every example's layout (the block's `l`), and `progs`, the examples as `[key, name]` pairs. It hands back one line per example, joined by spaces, like "Industrial Design: reordered, 2 hidden. Graphic Design: original layout."
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="layoutSummary">
+  <Step lines="1-2">The name, and one line per example.</Step>
+  <Step lines="3">`L` is the example's layout, and `d` the original one, both from [`resumeLayout`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-resumeLayout).</Step>
+  <Step lines="4">An example with no layout of its own: "original layout."</Step>
+  <Step lines="5-9">Otherwise each difference adds a word: a different order, how many are hidden, two columns (when some section is in the side column), and spacing or type size other than Standard.</Step>
+  <Step lines="10-12">The example's name and its words, or "original layout" when none apply. The lines are joined with spaces.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the line in the side panel would change.
+
+**Related.** Uses [`strip`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-strip) and [`resumeLayout`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-resumeLayout). Called by [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit).
+</Function>

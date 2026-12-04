@@ -1,0 +1,260 @@
+---
+title: The section blocks
+description: The second part of sections.php. The two blocks and their scripts, the place a section prints on a page built from blocks, the cleaning of each section's wording, and the list of a page's sections the browser draws from.
+source: careers-industry/inc/sections.php
+sidebar:
+  label: The section blocks
+  order: 2
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`sections.php`](/codebase/careers-industry/inc/sections/) makes the section <Term k="block">block</Term> work on the site:
+
+- It registers the two blocks, `ci/section` and `ci/guide-step`, and the <Term k="javascript">JavaScript</Term> <Term k="file">files</Term> that draw them.
+- On a page built from blocks, each section block prints an empty, marked place for the browser to fill ([`ci_section_mount`](#fn-ci_section_mount)).
+- It cleans the wording staff typed into each section, so that only known wording, and only safe <Term k="html">HTML</Term>, reaches the page ([`ci_clean_t`](#fn-ci_clean_t) and the two after it).
+- It builds the list of a page's sections, with their cleaned wording, that the browser draws from, and keeps a copy with the page ([`ci_page_blocks`](#fn-ci_page_blocks)).
+- It tells the rest of the <Term k="theme">theme</Term> whether a page is made only of sections or built from blocks ([`ci_is_section_page`](#fn-ci_is_section_page)).
+
+## Where it fits
+
+- `ci_render_page_area` in [`blocks.php`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area) asks [`ci_is_section_page`](#fn-ci_is_section_page) which way to draw a page. One of the site's own pages made only of sections is drawn by [`site.js`](/codebase/careers-industry/assets/js/site/) from `window.CI.blocks`. Any other page, even one made only of sections, is drawn as a page built from blocks. For a page built from blocks, it sets the global `ci_native_render` while <Term k="wordpress">WordPress</Term> draws the blocks, so [`ci_section_mount`](#fn-ci_section_mount) prints each section's place.
+- `ci_front_data` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) builds `window.CI`. This part's code at its <Term k="filter">filter</Term> adds the sections, from [`ci_page_blocks`](#fn-ci_page_blocks). `setup.php` also asks [`ci_is_section_page`](#fn-ci_is_section_page) whether to include the site's [Events](/domain-words/#event).
+- [`shared-text.php`](/codebase/careers-industry/inc/shared-text/) reads the cleaned wording with [`ci_page_blocks`](#fn-ci_page_blocks), and shares [`ci_parsed_blocks`](#fn-ci_parsed_blocks).
+- The page converter in [`convert.php`](/codebase/careers-industry/inc/convert/) uses [`ci_clean_t`](#fn-ci_clean_t) and [`ci_section_blocks`](#fn-ci_section_blocks). The Portfolio guide's history in [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/) uses [`ci_page_blocks_build`](#fn-ci_page_blocks_build) on old copies of the page.
+- [`snapshot.php`](/codebase/careers-industry/inc/snapshot/) gives [`ci_section_mount`](#fn-ci_section_mount) what each section drew last time, so the page shows it before the scripts run.
+
+## Before reading this
+
+Read [About sections.php](/codebase/careers-industry/inc/sections/) and [The list of sections](/codebase/careers-industry/inc/sections/the-section-list/). [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains blocks and <Term k="hook">hooks</Term>.
+
+## What runs at the hooks
+
+Two <Term k="anonymous-function">anonymous functions</Term> in this part wait at WordPress's hooks. They have no names, so they have no entries of their own below.
+
+**Registering the blocks, at the <Term k="action">action</Term> `init`, priority 20.** WordPress runs `init` early in every <Term k="request">request</Term>. This code:
+
+- Registers the scripts, without loading them yet: `ci-guides` ([`assets/js/guides.js`](/codebase/careers-industry/assets/js/guides/), the resume and portfolio guides), one `ci-sec-…` for each file in `CI_SECTION_FILES`, `ci-site-lib` (`assets/js/site.js` for the editor, which needs the guides and every section file), and `ci-fields` ([`assets/js/field-editor.js`](/codebase/careers-industry/assets/js/field-editor/)). Before `ci-site-lib` runs, one line sets `window.CI_EDITOR = true`, so `site.js` knows it is in the editor. Each address and version comes from `ci_asset` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_asset), which picks the smaller `.min.js` copy when there is one. The site's pages load `ci-guides` and the `ci-sec-…` files too, from `setup.php`.
+- Registers the block `ci/section`, titled "Careers & Industry section". Its settings (WordPress calls them attributes) are `s`, the section id, which starts as `any.text`; `t`, the wording staff changed; `l`, the Resume guide's example layouts; `h`, drawn without its own heading; `num`, its number on a converted page; and `c`, a feature, which draws only the section's live part. Staff can't edit its HTML, save it as a reusable block or give it a class name. WordPress draws it with [`ci_section_mount`](#fn-ci_section_mount), and the editor with the script `ci-editor`, which [`blocks.php`](/codebase/careers-industry/inc/blocks/) registers.
+- Registers the block `ci/guide-step`, one step of the resume or portfolio guide, which may only sit inside a section block. Its settings are `kind` (`resume` or `portfolio`) and `step` (the step itself, starting as `CI_STEP_DEFAULT`). WordPress's `__return_empty_string` draws it as nothing: the guide section in the browser draws its steps from the page's list.
+
+**Adding the sections to `window.CI`, at the filter `ci_front_data`.** `ci_front_data` in `setup.php` hands its facts through this filter before printing them into the page. This code adds:
+
+- `view`, the page's view, from `ci_current_view` in [`pages.php`](/codebase/careers-industry/inc/pages/#fn-ci_current_view), and `version`, the theme's version.
+- The site's edited messages, the pop-ups and status lines `site.js` shows. It takes every saved wording from the <Term k="option">option</Term> `ci_site_text` whose key starts `Messages|` and whose value is text, and adds them to `text`. They were cleaned when they were saved, so the field list isn't read here.
+- On a page showing one post or page, `blocks`: the page's sections from [`ci_page_blocks`](#fn-ci_page_blocks), when there are any.
+
+## Functions
+
+<Function file="careers-industry/inc/sections.php" name="ci_section_mount" hash="1e2ee0ec81">
+<Summary>Draws a section block on a page built from blocks: an empty, full-width place, marked with the section's id and its number among the page's sections, for `site.js` to fill. Anywhere else it prints nothing.</Summary>
+
+**When it runs.** Each time WordPress draws a `ci/section` block: it is the block's `render_callback`.
+
+**What goes in / what comes out.** The block's settings. It hands back the place's HTML as a <Term k="string">string</Term>, or `''`.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_section_mount">
+  <Step lines="1-2">`static $n` counts the page's own sections drawn so far in this request. It starts at -1, so the first is 0.</Step>
+  <Step lines="3-5">Unless `ci_render_page_area` is drawing a page built from blocks (it sets `ci_native_render`), and the post is a page, it prints nothing. On one of the site's own pages made only of sections, `ci_render_page_area` never sets it, because `site.js` draws everything itself.</Step>
+  <Step lines="6">The section id, with every character except lowercase letters, digits, dots and dashes removed.</Step>
+  <Step lines="7-9">Is this one of the page's own sections? Not if it is inside a synced pattern (the global `ci_in_synced`, counted by [Pages only, and synced patterns](/codebase/careers-industry/inc/sections/pages-only/)), and not if the post being drawn isn't the page being shown, as in a list of other pages.</Step>
+  <Step lines="10-12">A section that isn't the page's own gets the number -1, so `site.js` draws it with its original wording. Inside it, a `<noscript>` line says the part needs JavaScript, for a browser with scripts off.</Step>
+  <Step lines="13-14">An own section takes the next number. `ci_snapshot_mount` in [`snapshot.php`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_mount) gives what this section drew last time, if an Administrator's saved copy of the page is still up to date.</Step>
+  <Step lines="15-16">The place: a `<div class="ci-mount alignfull">` with `data-ci-sec` and `data-ci-n`, holding the saved copy or the `<noscript>` line.</Step>
+</Walkthrough>
+
+**If you changed this.** The numbering must count the page's sections in the same order as [`ci_page_blocks_build`](#fn-ci_page_blocks_build) lists them. In the browser, `site.js` takes the entry of `CI.blocks` with the place's number, and if its id doesn't match the place's, it draws the section with the original wording instead. So a numbering slip shows staff's edits in the wrong place, or not at all. The end-to-end test [`tests/e2e/specs/08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/) checks that a section in a post (not a page) draws nothing.
+
+**Related.** Uses `ci_snapshot_mount` in [`snapshot.php`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_mount). Registered as the block's drawing <Term k="function">function</Term> by the code at `init` above.
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_clean_t" hash="b5a90ba132">
+<Summary>Cleans a section's wording: keeps only keys the site knows, each value cleaned for its kind of field, and drops the rest.</Summary>
+
+**When it runs.** For each section, in [`ci_page_blocks_build`](#fn-ci_page_blocks_build). The page converter in [`convert.php`](/codebase/careers-industry/inc/convert/) cleans with it too.
+
+**What goes in / what comes out.** The section's `t` setting: an <Term k="array">array</Term> of wording keys and what staff typed, like `[ 'Contact|Intro' => 'Write to us…' ]`. It hands back the same kind of array, cleaned.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_clean_t">
+  <Step lines="1-4">The list of every field from `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields), and a <Term k="loop">loop</Term> over the wording.</Step>
+  <Step lines="5-14">A key the list doesn't have is dropped, with one exception. Staff can add a design type to the Portfolio guide in its layout editor, and its example is saved under a key like `Portfolio guide|Example: furniture` (`ci_pg_added_key` in [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_pg_added_key) checks the shape). Such an example is cleaned as if it were the Product Design example, and kept only if it still has its `stages`.</Step>
+  <Step lines="15-19">The text section's button link goes through WordPress's `esc_url_raw`, which keeps only a safe web address. An address it empties is dropped.</Step>
+  <Step lines="20-23">Every other value goes through `ci_text_clean` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_clean): a field whose default is a web address keeps only a safe address, a field marked as taking HTML (`html` in the field list) keeps a few simple tags, and any other becomes plain text. The result is kept only if it is the same kind of value as the default (`gettype` names the kind: text, list, number…), so text can't replace a list.</Step>
+  <Step lines="24-26">It hands back the cleaned wording.</Step>
+</Walkthrough>
+
+**If you changed this.** Everything staff type into sections passes here before a visitor's browser gets it. Letting more through would let wording add HTML or scripts to a page. The end-to-end test "encoded markup in plain wording is drawn as text, on pages made of sections and among blocks", in `tests/e2e/specs/08-security.spec.js`, saves wording that tries to add an image with a script, and checks that none runs. Saved copies in `_ci_blocks_cache` are rebuilt only when the page or the theme changes.
+
+**Related.** Uses `ci_text_fields` and `ci_text_clean` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/), and `ci_pg_added_key` in [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_pg_added_key). Called by [`ci_page_blocks_build`](#fn-ci_page_blocks_build) and the converter in [`convert.php`](/codebase/careers-industry/inc/convert/).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_clean_step" hash="f04bae148f">
+<Summary>Cleans one step of the resume or portfolio guide. Its name and its callout labels become plain text; everything else may keep simple HTML.</Summary>
+
+**When it runs.** For each guide step block in a section, in [`ci_page_blocks_build`](#fn-ci_page_blocks_build).
+
+**What goes in / what comes out.** The step block's `step` setting, an array like `[ 'n' => 'Education', 'h' => 'Your <i>education</i>', … ]`. It hands back the cleaned array.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_clean_step">
+  <Step lines="1-3">`$c` will hold the cleaned step. A loop over its keys and values.</Step>
+  <Step lines="4-6">A key must start with a letter and be no more than 21 letters, digits or underscores long. A <Term k="regular-expression">regular expression</Term> checks it; any other key is skipped.</Step>
+  <Step lines="7">`n` (the step's name), `k` and `ann` (callout labels) are plain text.</Step>
+  <Step lines="8-11">`ci_text_clean` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_clean) cleans the value: plain, or with simple HTML for every other key. There is no default to compare with (`null`). A value it can't clean is dropped.</Step>
+  <Step lines="12-14">It hands back the step.</Step>
+</Walkthrough>
+
+**If you changed this.** The guides' steps would show more or less of what staff typed. Making `n` take HTML would put tags in the step's name, which the guides show as text.
+
+**Related.** Uses `ci_text_clean` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_clean). Called by [`ci_page_blocks_build`](#fn-ci_page_blocks_build).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_clean_rlayout" hash="681c3b8b35">
+<Summary>Cleans the Resume guide's example layouts: for each example resume, the order of its sections, which are hidden or in the side column, its columns, spacing and type size. Anything it doesn't know is dropped.</Summary>
+
+**When it runs.** In [`ci_page_blocks_build`](#fn-ci_page_blocks_build), for the `resume.guide` section when it has an `l` setting.
+
+**What goes in / what comes out.** The section's `l` setting: an array keyed by example, like `[ 'design' => [ 'order' => [ 'experience', 'skills' ], 'cols' => 2 ] ]`. It hands back the cleaned layouts. The constant `CI_RESUME_SECS` above the function lists the eight resume sections it knows: experience, projects, publications, research, awards, involvement, skills and education.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_clean_rlayout">
+  <Step lines="1-3">`$out` will hold the layouts. A loop over the examples.</Step>
+  <Step lines="4-6">An example's name must be 1 to 12 lowercase letters, and its layout an array. Anything else is skipped.</Step>
+  <Step lines="7">`$list` is a small function that cleans one list: each item as text, only names in `CI_RESUME_SECS` (`array_intersect`), each once (`array_unique`), numbered from 0 again.</Step>
+  <Step lines="8-13">The three lists, and the columns: 2 only when it is 2, otherwise 1.</Step>
+  <Step lines="14-19">Spacing is kept only if it is `compact`, `standard` or `roomy`, and the size only if it is `small`, `standard` or `large`.</Step>
+  <Step lines="20-23">The cleaned example is added, and the layouts handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** The Resume guide's examples would take other layouts. Whatever this leaves out, `site.js` fills from the defaults.
+
+**Related.** Called by [`ci_page_blocks_build`](#fn-ci_page_blocks_build).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_page_blocks" hash="789577aa18">
+<Summary>Hands back a page's sections with their cleaned wording, the list `site.js` draws from. The list is saved with the page, so the cleaning runs again only when the page or the theme changes.</Summary>
+
+**When it runs.** On every view of a page with sections, from the code at the filter `ci_front_data` above, which puts it in `window.CI.blocks`. [`shared-text.php`](/codebase/careers-industry/inc/shared-text/) reads it too.
+
+**What goes in / what comes out.** A page, or its ID. It hands back the list from [`ci_page_blocks_build`](#fn-ci_page_blocks_build), or an empty list for anything that isn't a page with a section block.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_page_blocks">
+  <Step lines="1-5">`get_post` reads the post. Sections belong on pages, so anything else, including an old copy WordPress keeps of a page (a revision), gives an empty list. So does a page with no section block.</Step>
+  <Step lines="6-8">The signature of the saved list: an `md5` <Term k="hash">hash</Term> of when the page was last changed, its content, the theme's version and when `site-text.json` was last changed.</Step>
+  <Step lines="9-12">The saved list is <Term k="post-meta">post meta</Term> named `_ci_blocks_cache`. If its signature matches, it is handed back without cleaning anything.</Step>
+  <Step lines="13">Otherwise [`ci_page_blocks_build`](#fn-ci_page_blocks_build) builds the list.</Step>
+  <Step lines="14-23">It saves the new list with its signature, unless this is a preview: a preview of unsaved changes, or a preview of the page converter's result (`ci_conv_preview_request` in [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_preview_request)). A preview's content isn't the page's saved content.</Step>
+  <Step lines="24-25">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The saved list is the reason a page view doesn't clean every section's wording each time. A change to how wording is cleaned reaches each page only when its saved list is rebuilt: when the page is saved, or when the theme's version or `site-text.json` changes. Saving the list happens during a visitor's page view, the first time the page is shown after a change.
+
+**Related.** Uses [`ci_page_blocks_build`](#fn-ci_page_blocks_build) and `ci_conv_preview_request` in [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_preview_request). Called by the code at `ci_front_data` above and by [`shared-text.php`](/codebase/careers-industry/inc/shared-text/).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_section_blocks" hash="38d44dc8e0">
+<Summary>Finds every section block among a page's blocks, at the top level and inside groups and columns, in the order the page draws them.</Summary>
+
+**When it runs.** In [`ci_page_blocks_build`](#fn-ci_page_blocks_build), and in the page converter in [`convert.php`](/codebase/careers-industry/inc/convert/). It also calls itself for blocks inside blocks.
+
+**What goes in / what comes out.** A list of blocks as WordPress's `parse_blocks` reads them from a page's content. It hands back the section blocks.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_section_blocks">
+  <Step lines="1-3">`$out` will hold the sections. A loop over the blocks.</Step>
+  <Step lines="4-5">A section block is added.</Step>
+  <Step lines="6-8">Any other block that holds blocks of its own (`innerBlocks`), like a group, is searched the same way: the function calls itself with those blocks, and adds what it finds. A section's own inner blocks, its guide steps, are not searched.</Step>
+  <Step lines="9-11">It hands back the sections found.</Step>
+</Walkthrough>
+
+**If you changed this.** The list `site.js` draws from would change, and [`ci_section_mount`](#fn-ci_section_mount)'s numbers would stop matching it, so sections would show their original wording instead of staff's.
+
+**Related.** Called by [`ci_page_blocks_build`](#fn-ci_page_blocks_build) and the converter in [`convert.php`](/codebase/careers-industry/inc/convert/).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_is_section_page" hash="03e78a5370">
+<Summary>Says whether a page is made only of section blocks, rather than built from blocks with sections among them. For one of the site's own pages, that decides whether `site.js` draws the whole page. The answer is kept for the rest of the request.</Summary>
+
+**When it runs.** Several times on each page view: `ci_render_page_area` in [`blocks.php`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area) asks it how to draw the page, and `ci_front_data` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) asks it whether to include the site's Events. The converter's screen in [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/) asks it too.
+
+**What goes in / what comes out.** A page, or its ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_is_section_page">
+  <Step lines="1-2">`static $memo` keeps the answers for the rest of the request.</Step>
+  <Step lines="3-6">Only a page with at least one section block can be one. Anything else is `false` at once.</Step>
+  <Step lines="7-10">The answer is kept under the page's ID and a hash of its content, so a changed content gets a new answer. A kept answer is handed back.</Step>
+  <Step lines="11-12">Otherwise [`ci_is_section_page_check`](#fn-ci_is_section_page_check) works it out, and it is kept.</Step>
+</Walkthrough>
+
+**If you changed this.** A page could be drawn the wrong way: a page built from blocks drawn by `site.js` would lose its ordinary blocks, and a page made of sections drawn by WordPress would show only the sections' places.
+
+**Related.** Uses [`ci_is_section_page_check`](#fn-ci_is_section_page_check). Called by `ci_render_page_area` in [`blocks.php`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area), `ci_front_data` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) and code in [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_is_section_page_check" hash="cb194a2360">
+<Summary>Does the work for [`ci_is_section_page`](#fn-ci_is_section_page): every top-level block must be a section block.</Summary>
+
+**When it runs.** Only from [`ci_is_section_page`](#fn-ci_is_section_page), when it has no kept answer.
+
+**What goes in / what comes out.** The page. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_is_section_page_check">
+  <Step lines="1-3">A loop over the page's top-level blocks, read once per request by [`ci_parsed_blocks`](#fn-ci_parsed_blocks). `$name` is the block's type.</Step>
+  <Step lines="4-6">The blank lines between blocks come back as blocks with no name and nothing in them. They are skipped.</Step>
+  <Step lines="7-9">Any other block that isn't a section, even an empty paragraph, means the page is built from blocks: `false`.</Step>
+  <Step lines="10-12">Every block was a section: `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** As for [`ci_is_section_page`](#fn-ci_is_section_page). [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this function as text, to check that it uses `ci_parsed_blocks` rather than reading the blocks again.
+
+**Related.** Uses [`ci_parsed_blocks`](#fn-ci_parsed_blocks). Called by [`ci_is_section_page`](#fn-ci_is_section_page).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_parsed_blocks" hash="74ad3c1e7d">
+<Summary>Reads a page's content into blocks once per request, for the checks a page view makes, and hands back the same result every time it is asked.</Summary>
+
+**When it runs.** In [`ci_is_section_page_check`](#fn-ci_is_section_page_check), and in `ci_shared_borrowed_check` in [`shared-text.php`](/codebase/careers-industry/inc/shared-text/#fn-ci_shared_borrowed_check).
+
+**What goes in / what comes out.** The page. It hands back its blocks, as WordPress's `parse_blocks` reads them.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_parsed_blocks">
+  <Step lines="1-2">`static $memo` keeps the results for the rest of the request.</Step>
+  <Step lines="3">The key: the page's ID and a hash of its content.</Step>
+  <Step lines="4-6">The first time, `parse_blocks` turns the content's text into blocks. Reading a long page this way takes time, which is why it is done once.</Step>
+  <Step lines="7-8">It hands back the kept blocks.</Step>
+</Walkthrough>
+
+**If you changed this.** Page views would get slower if every check read the blocks again. `dev/checks.php` checks that this function keeps its results with `static $memo`.
+
+**Related.** Called by [`ci_is_section_page_check`](#fn-ci_is_section_page_check) and `ci_shared_borrowed_check` in [`shared-text.php`](/codebase/careers-industry/inc/shared-text/#fn-ci_shared_borrowed_check).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_page_blocks_build" hash="917b9a7705">
+<Summary>Builds the list of a page's sections for `site.js`: each section's id, its cleaned wording, and its other settings, layouts and guide steps.</Summary>
+
+**When it runs.** In [`ci_page_blocks`](#fn-ci_page_blocks), when the page's saved list is out of date. The Portfolio guide's history in [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/) calls it on each old copy of the page, which [`ci_page_blocks`](#fn-ci_page_blocks) would refuse.
+
+**What goes in / what comes out.** A post. It hands back a list with one entry per section, like `{ s: 'contact.form', t: { … } }`, plus `h`, `num`, `c`, `l` and `steps` when the section has them.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_page_blocks_build">
+  <Step lines="1-3">A loop over the page's sections, found by [`ci_section_blocks`](#fn-ci_section_blocks) in the order they are drawn.</Step>
+  <Step lines="4">The section id, cleaned as in [`ci_section_mount`](#fn-ci_section_mount), or `any.text` when it has none.</Step>
+  <Step lines="5-8">The entry: the id and the wording cleaned by [`ci_clean_t`](#fn-ci_clean_t). `(object)` makes empty wording `{}` rather than `[]` when it becomes <Term k="json">JSON</Term>, so it is always a group of named values.</Step>
+  <Step lines="9-11">`h: 1` when the section is drawn without its own heading, because the page has one in blocks.</Step>
+  <Step lines="12-14">`num`, its number on a converted page, with everything but digits and dots removed.</Step>
+  <Step lines="15-17">`c: 1` when the section is a feature, which draws only its live part.</Step>
+  <Step lines="18-23">For the Resume guide, its example layouts cleaned by [`ci_clean_rlayout`](#fn-ci_clean_rlayout), when there are any.</Step>
+  <Step lines="24-29">A loop over the section's guide step blocks. A step with no `step` setting is the default new step, `CI_STEP_DEFAULT`.</Step>
+  <Step lines="30-34">[`ci_clean_step`](#fn-ci_clean_step) cleans the step. The portfolio guide's marker step, `process`, keeps its marker. `ci_clean_step` always hands back an array, so the check `is_array` is always true.</Step>
+  <Step lines="35-38">The steps are added when there are any.</Step>
+  <Step lines="39-42">The entry is added to the list, and the list handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** What `site.js` draws for every section would change, once each page's saved list is rebuilt. `dev/checks.php` checks that the guide's history calls this function, not [`ci_page_blocks`](#fn-ci_page_blocks).
+
+**Related.** Uses [`ci_section_blocks`](#fn-ci_section_blocks), [`ci_clean_t`](#fn-ci_clean_t), [`ci_clean_rlayout`](#fn-ci_clean_rlayout) and [`ci_clean_step`](#fn-ci_clean_step). Called by [`ci_page_blocks`](#fn-ci_page_blocks) and code in [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/).
+</Function>

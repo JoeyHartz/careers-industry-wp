@@ -1,0 +1,80 @@
+---
+title: account.js
+description: The Sign In, Create an Account and Your Account pages, drawn in the browser. Signing in with a NetID or an email and password, joining, first-time setup, and every tab of the account page for students, faculty, partners, alumni and Administrators.
+source: careers-industry/assets/js/account.js
+sidebar:
+  label: About account.js
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+Three pages of the site are personal: **Sign In**, **Create an Account** and **Your Account**. Their <Term k="html">HTML</Term> holds almost nothing, because the <Term k="server">server</Term> never puts anything personal in a page that could be kept and shown to someone else. This <Term k="file">file</Term> draws all three in the <Term k="browser">browser</Term>, with the theme's <Term k="javascript">JavaScript</Term>, and answers everything a person presses on them.
+
+- **Sign In.** Students and faculty go to the university's Illinois Login with their NetID. Employer Partners, Community Partners and Alumni sign in here with an <Term k="email">email</Term>, a password and a six-digit code (two-step verification). The same card handles a forgotten password and a reset link.
+- **Create an Account.** The Join <Term k="form">form</Term> for partners and alumni, with or without an invitation.
+- **Your Account.** First-time setup and the wait for approval, then a row of tabs. Which tabs a person sees depends on who they are: a student has Saved jobs, Applications, Events, Portfolio reviews, Advising and Profile; a partner has Organization, Students, Jobs, Proposals and Security; an Administrator has a small dashboard of what needs a decision.
+
+Everything the page shows about a person comes from the plugin's <Term k="rest-api">REST API</Term>, asked for by the person's own browser after the page has loaded.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [Shared helpers](/codebase/careers-industry/assets/js/account/shared/) | Finding things on the page, escaping text, checking a web address, the one way the file talks to the server, and the helpers that draw a form field and its error. |
+| [Sign in with a NetID](/codebase/careers-industry/assets/js/account/sign-in/) | Where to go after signing in, the Illinois Login link, and the Sign In page as a whole. |
+| [The account page and its tabs](/codebase/careers-industry/assets/js/account/account-and-tabs/) | Loading the account, choosing what to draw, the tab row and its counts, and refreshing quietly when someone comes back. |
+| [First sign-in and Career Interests](/codebase/careers-industry/assets/js/account/setup-and-career-interests/) | The setup form, the one-time question about [Career Interests](/domain-words/#career-interests), My interests on the profile, the wait for approval, and agreeing to changed terms. |
+| [Jobs, My Expo and a student's Overview](/codebase/careers-industry/assets/js/account/overview/) | The job board's roles, the small helpers every tab uses, the My Expo card, the [Return Invitations](/domain-words/#return-invitation) switch and a student's Overview. |
+| [The Administrator dashboard](/codebase/careers-industry/assets/js/account/administrator-dashboard/) | What an Administrator sees: what waits for a decision, advising, Event sign-ups, counts and shortcuts. |
+| [A student's tabs](/codebase/careers-industry/assets/js/account/student-tabs/) | Saved jobs, Applications, Events, Portfolio reviews, Advising and the student's Profile. |
+| [Saving and what students do](/codebase/careers-industry/assets/js/account/saving-and-student-actions/) | Saving jobs and applications, notes saved as you type, the delete dialog, and the <Term k="event-listener">event listeners</Term> behind every student button and form. |
+| [Partner and alumni sign-in](/codebase/careers-industry/assets/js/account/partner-sign-in/) | The bot check, the password rules, and the email-and-password card step by step. |
+| [Create an account](/codebase/careers-industry/assets/js/account/join/) | The Join page, and the listeners for its role choice, the directory's filters and the photo and logo uploads. |
+| [Tabs and Overview for faculty, partners and alumni](/codebase/careers-industry/assets/js/account/partner-overview/) | Their list of tabs, the line under their name, a blocked account's page, and their Overview. |
+| [The Students directory](/codebase/careers-industry/assets/js/account/students-directory/) | The list of students who share their profiles, its filters, and one student's profile in a dialog. |
+| [Jobs, proposals, invitations, organization, profile and security](/codebase/careers-industry/assets/js/account/partner-tabs/) | The rest of a partner's, an alum's or a faculty member's tabs. |
+| [The dialog and what partners do](/codebase/careers-industry/assets/js/account/partner-actions/) | The general dialog, and the listeners behind every partner button and form, the sign-in card's included. |
+
+## Where it fits
+
+- `inc/setup.php` in the theme loads this file, at the action `wp_enqueue_scripts`, only on the three pages whose view is `account`, `signin` or `join`. It loads after `site.js` and `qr.js` (which draws the QR code for an authenticator app). On Your Account, `interests.js` (for Career Interests) loads before `site.js` too, and on Sign In and Create an Account, Cloudflare Turnstile's script once the plugin says it is set up. [`inc/setup.php`](/codebase/careers-industry/inc/setup/) explains it.
+- The page's facts come from [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) as `window.CI`. This file reads `CI.acct`, the account settings and addresses, from [`cic_acct_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front); `CI.me`, the signed-in person or nothing, from [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front); `CI.rest` and `CI.nonce`, the REST address and its <Term k="nonce">nonce</Term>; `CI.routes`, the site's page addresses; `CI.home`; and `CI.expo`, the [Expo](/domain-words/#expo)'s public details.
+- It uses three things other files put on `window`: `ciRestUrl` from `site.js`, to join a path to the REST address; `CI_INTERESTS` from `interests.js`, to change Career Interests; and `CIQR` from `qr.js`, to draw a QR code.
+- Every request goes to the plugin's REST API at `ci/v1/…`. The biggest answer is `GET /me`, made by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data): the person, their profile, files, saved jobs, applications, sign-ups, advising, reviews, permissions and the list of tabs they may see. Most changes answer with the same object, so the page draws itself again from what the server now holds.
+
+Choose Next to follow a student who moves an application to Interviewing.
+
+<Flow title="A student moves an application">
+  <Stage label="Load" who="browser">The student opens Your Account at `#apps`. [`loadAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-loadAccount) asks the server for `GET /me` with [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api).</Stage>
+  <Stage label="Answer" who="plugin">The plugin's [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) gathers the student's account, applications and tabs from the <Term k="database">database</Term>, and sends them back.</Stage>
+  <Stage label="Draw" who="browser">[`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount) draws the heading and the tab row, and [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) asks [`appsTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-appsTab) for the Applications tab.</Stage>
+  <Stage label="Change" who="browser">The student picks Interviewing in an application's Stage menu. The file's `change` listener sends the whole list with [`saveApps`](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#fn-saveApps) as `POST /me/apps`.</Stage>
+  <Stage label="Save" who="database">The plugin saves the list in the <Term k="user-meta">user meta</Term> `cic_apps` and answers with it.</Stage>
+  <Stage label="Show" who="browser">A short message says "Moved to Interviewing", the tab is drawn again, and <Term k="focus">focus</Term> goes back to the same menu.</Stage>
+</Flow>
+
+## Before reading this
+
+Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it explains a smaller JavaScript file. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function, and [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains the <Term k="request">requests</Term> this file sends. The tour [Accounts, a guided tour](/learn/05-features/04-accounts/) follows accounts from end to end. Part 2, JavaScript, covers the language in depth, starting with [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/).
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term> that runs at once. It:
+
+- finds the page's `<main id="view">` and reads its `data-view` <Term k="attribute">attribute</Term>. Unless the view is `account`, `signin` or `join`, it stops and does nothing else.
+- keeps the page's facts in short names: `CI`, `ACCT` (`CI.acct`), `REST` (`CI.rest`) and `ROUTES` (`CI.routes`), each an empty value when missing.
+- sets a few fixed values: `RM`, whether the person asked their system for reduced motion; `ARR`, the arrow drawn after a button's label; `MAJORS`, the majors from `CI.acct.majors` (or Graphic Design, Industrial Design and Other); `THIS_YEAR`; and `STAGES`, the five stages of an application.
+- makes the state the account page keeps in memory: `D` (the `GET /me` answer), `JOBS` (the job board's roles), `TAB` (the open tab), `A` (the Administrator's dashboard), `MYX` (the person's `GET /expo/me` answer), `DIR` (the Students directory), and the drafts of the forms that are open. Nothing about the account is kept in the browser's storage, except the saved jobs' copy that [`saveSaved`](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#fn-saveSaved) writes for the job board.
+- reads the page address once, as `QS`, with a stand-in ([`get`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-get)) for a browser that can't.
+- makes `ciChange` from `CI_INTERESTS.sender`, so each Career Interest removed on the profile is sent on its own.
+- adds the event listeners each part's page explains: [the account page](/codebase/careers-industry/assets/js/account/account-and-tabs/#what-this-part-listens-for), [Career Interests](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#what-this-part-listens-for), [the Return Invitations switch](/codebase/careers-industry/assets/js/account/overview/#what-this-part-listens-for), [students' buttons and forms](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#what-this-part-listens-for), [the password rules](/codebase/careers-industry/assets/js/account/partner-sign-in/#what-this-part-listens-for), [the Join page and the uploads](/codebase/careers-industry/assets/js/account/join/#what-this-part-listens-for), and [partners' buttons and forms](/codebase/careers-industry/assets/js/account/partner-actions/#what-this-part-listens-for).
+- last, draws the page: [`renderSignin`](/codebase/careers-industry/assets/js/account/sign-in/#fn-renderSignin) on Sign In, [`renderJoin`](/codebase/careers-industry/assets/js/account/join/#fn-renderJoin) on Create an Account, and [`loadAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-loadAccount) on Your Account.
+
+Most listeners are on the whole `document`, not on one button. The page is drawn again and again, so a listener on the document keeps working for every button, whichever drawing it came from. Each button says what it does in a `data-ac` attribute (the student side and the account page) or a `data-ax` attribute (partners, alumni, faculty tools and the email sign-in).

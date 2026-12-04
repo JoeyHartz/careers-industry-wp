@@ -1,0 +1,74 @@
+{
+ "conv": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/15-convert.spec.js", "note": "the test \"every page converts to valid blocks, with its live parts as features\", once per view" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci-e2e/v1/convert/<view>" }
+  ]
+ },
+ "pageId": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/15-convert.spec.js", "note": "the second, third and fourth tests" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci-e2e/v1/page/<view>" }
+  ]
+ },
+ "serverMain": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/15-convert.spec.js", "note": "the test \"a converted page looks like the original and its live parts work; Restore puts it back\"" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET <path>", "note": "with `Cache-Control: no-cache`; no script runs" }
+  ]
+ },
+ "layout": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/15-convert.spec.js", "note": "the second and fourth tests, before and after converting" }
+  ],
+  "calls": ["layout.top"],
+  "reads": [
+   { "kind": "dom", "name": "#view h2", "note": "the visible ones: their text and position" },
+   { "kind": "dom", "name": "#view", "note": "where its bottom edge sits" }
+  ]
+ },
+ "layout.top": {
+  "reads": [
+   { "kind": "global", "name": "scrollY" }
+  ]
+ },
+ "axe": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/15-convert.spec.js", "note": "the test \"converting every page…\", light and dark" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "AXE", "note": "the checker's code, read from `axe-core/axe.min.js` when the file loads" },
+   { "kind": "dom", "name": "main" }
+  ],
+  "writes": [
+   { "kind": "dom", "name": "<script>", "note": "the checker added to the page" }
+  ]
+ },
+ "adminForm": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/15-convert.spec.js", "note": "the second test's `finally` (Restore) and the fourth test (Convert all, Restore all)" }
+  ],
+  "reads": [
+   { "kind": "dom", "name": ".notice-success, .notice-error" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-admin/themes.php?page=ci-convert", "note": "then the button's form post to `admin-post.php` (action `ci_convert`)" }
+  ],
+  "assumes": ["The first button holding the label is the one meant: \"Restore\" also matches \"Restore all\", which comes after the rows' buttons on the screen."]
+ },
+ "walk": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/15-convert.spec.js", "note": "inside `page.evaluate` in the first test, in the editor page" }
+  ],
+  "calls": ["walk"],
+  "writes": [
+   { "kind": "other", "name": "out", "note": "a line for each invalid or unknown block" }
+  ]
+ }
+}

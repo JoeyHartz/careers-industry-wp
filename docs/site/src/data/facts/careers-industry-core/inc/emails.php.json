@@ -1,0 +1,574 @@
+{
+ "cic_email_def": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/advising.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/accounts/convert.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/accounts/core.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/accounts/external.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/accounts/invites.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/accounts/manage.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/accounts/org-public.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/accounts/orgs.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/accounts/reports.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/accounts/seniors.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/accounts/signups.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/accounts/submissions.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/contact.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/expo/notify.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/reviews/notify.php",
+    "note": "top-level code, as the file loads"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS[cic_email_defs]",
+    "note": "the email under its id, missing keys filled with defaults (group `Other`, the id as label, empty `to`, `subject`, `body`, `vars`, `required`, `sample`)"
+   }
+  ],
+  "assumes": [
+   "A second call with the same id replaces the first whole.",
+   "Registered on every request, before anything sends; lives only for that request."
+  ]
+ },
+ "cic_email_defs": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/advising.php",
+    "note": "top-level code reads the `adv_` emails to define the matching `mtg_` ones"
+   },
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "the Settings › Email edit form's handler checks that the posted `cic_email_id` is registered"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS[cic_email_defs]"
+   }
+  ],
+  "assumes": [
+   "Only emails whose files have loaded are listed."
+  ]
+ },
+ "cic_email_saved": {
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_emails",
+    "note": "`[ id => {subject, body, at, by} ]`; anything not an array reads as empty"
+   }
+  ]
+ },
+ "cic_email_text": {
+  "calls": [
+   "cic_email_defs",
+   "cic_email_saved"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_emails",
+    "note": "through `cic_email_saved`"
+   }
+  ],
+  "assumes": [
+   "An unknown id gives `[ '', '' ]`.",
+   "Subject and body are chosen separately: a saved part that is empty or only spaces falls back to the default."
+  ]
+ },
+ "cic_email_block": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/inquiry",
+    "note": "the inquiry emails' `details` and `message` blocks, in contact.php"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. The HTML is trusted and inserted as it is: the caller escapes anything a person typed."
+  ]
+ },
+ "cic_email_note": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/proposals",
+    "note": "the submitted proposal's details, in accounts/submissions.php"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/inquiry/followup",
+    "note": "the follow-up message, in accounts/manage.php"
+   }
+  ],
+  "calls": [
+   "cic_email_block"
+  ],
+  "assumes": [
+   "PURE. The text is escaped with `esc_html` and its line breaks kept; empty or whitespace-only text gives an empty block."
+  ]
+ },
+ "cic_email_fill": {
+  "assumes": [
+   "PURE. Does not escape, whatever its comment says: callers escape.",
+   "A placeholder with no value stays as written, braces and all; a block used inline becomes its HTML with the tags stripped."
+  ]
+ },
+ "cic_email_inline": {
+  "calls": [
+   "cic_email_text_html",
+   "cic_email_fill"
+  ],
+  "assumes": [
+   "PURE. A link's address is filled raw, then passed through `esc_url`; an address `esc_url` refuses leaves only the escaped label.",
+   "`$links` is replaced with this line's `[url, label]` pairs."
+  ]
+ },
+ "cic_email_text_html": {
+  "calls": [
+   "cic_email_fill"
+  ],
+  "assumes": [
+   "PURE. Bold is applied after the values are filled and escaped, so `**` inside a value is made bold too."
+  ]
+ },
+ "cic_email_render_text": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "the Settings › Email edit form's Send me a test, with the form's wording and `cic_email_sample_vars`; the test then always goes through `cic_mail`, even for an email that is really sent with `system`"
+   }
+  ],
+  "calls": [
+   "cic_email_fill",
+   "cic_email_inline",
+   "careers-industry-core/inc/helpers.php#cic_mail_button"
+  ],
+  "assumes": [
+   "Hands back `[ subject, html ]`; the HTML is the inner body, wrapped later by `cic_mail_wrap`.",
+   "A paragraph that is only a placeholder whose value is a block inserts the block's HTML; a quiet (`~ `) paragraph of only links stays a line, not buttons."
+  ]
+ },
+ "cic_email_render": {
+  "calls": [
+   "cic_email_text",
+   "cic_email_render_text"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_emails",
+    "note": "through `cic_email_text`"
+   }
+  ]
+ },
+ "cic_email": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/inquiry",
+    "note": "in contact.php"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/emp-request",
+    "note": "in accounts/orgs.php"
+   },
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "`?cic_empmail=` in accounts/orgs.php and `?cic_2fa_reset=` in accounts/external.php"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/inquiry/followup",
+    "note": "in accounts/manage.php"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/join",
+    "note": "in accounts/external.php"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/lost-2fa",
+    "note": "in accounts/external.php"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/reset",
+    "note": "in accounts/external.php"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/password",
+    "note": "in accounts/external.php"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/2fa",
+    "note": "in accounts/external.php"
+   }
+  ],
+  "calls": [
+   "cic_email_defs",
+   "cic_email_render",
+   "careers-industry-core/inc/helpers.php#cic_mail",
+   "careers-industry-core/inc/accounts/external.php#cic_mail_system"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_emails",
+    "note": "through `cic_email_render`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "the email registered under `$id`",
+    "note": "with `$args['system']` through `cic_mail_system` (the other args ignored), otherwise through `cic_mail` with `reply_to`, `from`, `ical` and the rest"
+   }
+  ],
+  "assumes": [
+   "An unregistered id sends nothing and hands back false, with no log.",
+   "Hands back whether `wp_mail` accepted the email."
+  ]
+ },
+ "cic_email_queue": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers",
+    "note": "in reviews/reviewers.php"
+   },
+   {
+    "kind": "hook",
+    "name": "cic_rev_notify_wait",
+    "note": "a closure in reviews/notify.php"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/forgot",
+    "note": "in accounts/external.php"
+   }
+  ],
+  "calls": [
+   "cic_email_defs",
+   "cic_email_render",
+   "careers-industry-core/inc/accounts/core.php#cic_mailq_add"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_emails",
+    "note": "through `cic_email_render`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "one row with the finished subject and body, the `$args` as JSON, and `sys` = 1 when `$args['system']` is set (the queue sends those first, through `cic_mail_system`), through `cic_mailq_add`"
+   }
+  ],
+  "assumes": [
+   "The email is rendered now and stored finished, so a wording edit saved later does not reach it.",
+   "Hands back false for an unknown id or a row that couldn't be written."
+  ]
+ },
+ "cic_notify_to": {
+  "calls": [
+   "careers-industry-core/inc/advising.php#cic_adv_opts"
+  ],
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "`?cic_empmail=`, in accounts/orgs.php, for the `accounts` alert"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_notify",
+    "note": "`accounts`, `submissions`, `reviews` or `expo`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "the advising `notify` address, through `cic_adv_opts`, when no valid address is set for the kind"
+   },
+   {
+    "kind": "option",
+    "name": "admin_email",
+    "note": "only when `cic_adv_opts` is not loaded"
+   }
+  ],
+  "assumes": [
+   "Any kind name is accepted; one with no valid address falls back to the advising Notify address (itself the site admin email when empty)."
+  ]
+ },
+ "cic_email_check": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "the Settings › Email edit form, for every action except `reset`"
+   }
+  ],
+  "calls": [
+   "cic_email_defs"
+  ],
+  "assumes": [
+   "PURE apart from the registry. A required placeholder counts when it appears in the subject or the body."
+  ]
+ },
+ "cic_email_save": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "the Settings › Email edit form: `save`, and `reset` (with empty subject and body)"
+   }
+  ],
+  "calls": [
+   "cic_email_saved",
+   "cic_email_defs",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_emails",
+    "note": "through `cic_email_saved`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_emails",
+    "note": "the edit `{subject, body, at, by}`, a part equal to the default stored empty; removed when both parts are empty or default; not autoloaded"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`email_edited` with the email's label, through `cic_log`, when it is loaded"
+   }
+  ],
+  "assumes": [
+   "The id is registered (the caller checks).",
+   "Cleans again with `sanitize_text_field` and `sanitize_textarea_field`, which strip tags and remove `%` followed by two hex digits."
+  ]
+ },
+ "cic_email_sample_vars": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "Send me a test on the Settings › Email edit form"
+   }
+  ],
+  "calls": [
+   "cic_email_defs",
+   "cic_email_block",
+   "cic_email_note",
+   "careers-industry-core/inc/advising.php#cic_adv_sample_details",
+   "careers-industry-core/inc/advising.php#cic_mtg_sample_details"
+  ],
+  "assumes": [
+   "The id is registered.",
+   "A sample that is a string starting with `cic_` and naming an existing function is called (in this repository `cic_adv_sample_details` and `cic_mtg_sample_details`); one for a placeholder alone on a line of the default body becomes a block (`wp_kses_post` HTML when it contains `<`, else a note)."
+  ]
+ },
+ "cic_email_settings_page": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/10-emails.spec.js"
+   }
+  ],
+  "calls": [
+   "cic_email_edit_page",
+   "cic_email_defs",
+   "cic_email_saved",
+   "cic_email_text",
+   "careers-industry-core/inc/advising.php#cic_adv_opts",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+   "careers-industry-core/inc/accounts/admin.php#cic_fmt_time"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "$_GET[email]"
+   },
+   {
+    "kind": "option",
+    "name": "cic_mail_from"
+   },
+   {
+    "kind": "option",
+    "name": "cic_notify"
+   },
+   {
+    "kind": "option",
+    "name": "cic_emails",
+    "note": "through `cic_email_saved`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`manage_options`, through `current_user_can`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "the advising `notify` address the alert fields fall back to, through `cic_adv_opts`"
+   },
+   {
+    "kind": "option",
+    "name": "admin_email",
+    "note": "only when `cic_adv_opts` is not loaded"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "the Sending and Who gets notified form (posts to `options.php`, group `cic_site`), the emails grouped and sorted by group, the Inquiry confirmation row in the Inquiries group, and an inline script that filters rows on `input` in `#cic-em-q`"
+   }
+  ],
+  "assumes": [
+   "Prints nothing for anyone without `manage_options`.",
+   "With a registered `?email=`, draws that email's screen instead."
+  ]
+ },
+ "cic_email_edit_page": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/10-emails.spec.js"
+   }
+  ],
+  "calls": [
+   "cic_email_defs",
+   "cic_email_text",
+   "cic_email_saved",
+   "cic_email_render_text",
+   "cic_email_sample_vars",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+   "careers-industry-core/inc/helpers.php#cic_mail_wrap"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_email_draft_<user id>",
+    "note": "`[id, subject, body, error]`, used after `msg` `draft`, `sent` or `notsent` when it is for this email"
+   },
+   {
+    "kind": "request",
+    "name": "$_GET[msg]"
+   },
+   {
+    "kind": "option",
+    "name": "cic_emails",
+    "note": "through `cic_email_text` and `cic_email_saved`"
+   },
+   {
+    "kind": "other",
+    "name": "the signed-in user's email",
+    "note": "`wp_get_current_user()->user_email`, named in the Test sent message"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "the edit form (`cic_email_edit` nonce, `cic_email_id`, `cic_email_act` set by each button's `onclick`), the placeholders, a sandboxed `iframe` preview, and an inline script that inserts a placeholder at the cursor on `click`"
+   }
+  ],
+  "assumes": [
+   "The id is registered and the caller checked `manage_options`.",
+   "Shows \"These changes aren’t saved yet\" for `msg` `draft` or `sent` without an error even when the draft has expired.",
+   "The placeholder buttons' script treats a cursor at position 0 as no cursor and inserts at the end."
+  ]
+ }
+}

@@ -1,0 +1,477 @@
+---
+title: The job feed and accounts
+description: The third part of site.js. Date helpers, loading the job feed, the spring fair's start time, the roles a visitor saves, the application tracker and the Event sign-up button.
+source: careers-industry/assets/js/site.js
+sidebar:
+  label: Job feed and accounts
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`site.js`](/codebase/careers-industry/assets/js/site/) holds the data the job board and the account features work from:
+
+- **Dates.** Three small helpers turn dates into text and back, and [`centralTs`](#fn-window-CI_SITE-centralTs) reads a Chicago time.
+- **The job feed.** [`loadFeed`](#fn-window-CI_SITE-loadFeed) asks the site for its copy of the job feed, and [`normalize`](#fn-window-CI_SITE-normalize) cleans each role.
+- **Saved roles.** A visitor can save roles, signed in or not. [`savedLoad`](#fn-window-CI_SITE-savedLoad) decides whose list this browser holds, so on a shared computer one person's list never ends up in another's account.
+- **The application tracker** and **[Event](/domain-words/#event) sign-ups**, for people with an account.
+
+## Where it fits
+
+- The job feed comes from the plugin's `GET /ci/v1/jobs` ([jobs.php](/codebase/careers-industry-core/inc/jobs/)), which keeps the last good copy of the feed. The page's own sections show it: `jobs.js` draws the board, and `home.js` the home page's three newest roles.
+- The signed-in person's facts are `CI.me`, kept as `ME`, from the plugin's `cic_me_front`: their saved roles, tracked applications, Event sign-ups and what they may do. Saved roles, the tracker and sign-ups are changed through the plugin's routes `me/saved`, `me/apps` and `signups` ([accounts/rest.php](/codebase/careers-industry-core/inc/accounts/rest/)).
+- The page-wide click <Term k="event-listener">listener</Term> ([Clicks, forms and dialogs](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/)) calls [`trackJob`](#fn-window-CI_SITE-trackJob), [`evSignupClick`](#fn-window-CI_SITE-evSignupClick) and [`syncSaved`](#fn-window-CI_SITE-syncSaved).
+
+## Before reading this
+
+Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, for [`api`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-api) and `store`. The [Events tour](/learn/05-features/01-events/) follows an Event from staff to the lists.
+
+## Functions
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.isoDay" hash="e85a7e2ae7">
+<Summary>Gives a date some days from today as `YYYY-MM-DD`, in the visitor's own calendar.</Summary>
+
+**When it runs.** As the <Term k="file">file</Term> starts, to give the sample roles dates near today, and in [`trackJob`](#fn-window-CI_SITE-trackJob) for the day an application is added.
+
+**What goes in / what comes out.** A number of days: `0` for today, `-3` for three days ago. It hands back a <Term k="string">string</Term> like `2026-12-04`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.isoDay">
+  <Step lines="1">It adds the days, as milliseconds (`DAY`), to `today`, midnight of the visitor's day. Then it writes the year, the month (JavaScript counts months from 0, so `+ 1`) and the day, each padded to two digits with `padStart`.</Step>
+</Walkthrough>
+
+**If you changed this.** Tracked applications would get another date format, and the account page that lists them reads this one.
+
+**Related.** Called by [`trackJob`](#fn-window-CI_SITE-trackJob) and as the file starts.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.parseD" hash="e362f6488e">
+<Summary>Reads a date written `YYYY-MM-DD` (with anything after it) as a date in the visitor's own calendar, or nothing.</Summary>
+
+**When it runs.** From [`normalize`](#fn-window-CI_SITE-normalize), for each role's posted date and apply-by date.
+
+**What goes in / what comes out.** A value like `2027-02-10` or `2027-02-10T00:00:00`. It hands back a `Date` at local midnight, or `null` when the value is empty or can't be read.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.parseD">
+  <Step lines="1">Empty: `null`. It keeps the first ten characters and splits them at `-`. Fewer than three parts: `null`. `new Date(year, month - 1, day)` makes the date; `isNaN` catches one that isn't a real date.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading the date as UTC instead would put it a day early for every visitor west of London, and "Apply by" and "NEW" would shift.
+
+**Related.** Called by [`normalize`](#fn-window-CI_SITE-normalize).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.fmtD" hash="794a658890">
+<Summary>Writes a date as a short month and day, like `Feb 10`.</Summary>
+
+**When it runs.** Wherever a role's dates are shown: the job board, the home page's roles, the job details drawer, and "Apply by".
+
+**What goes in / what comes out.** A date, or nothing. It hands back the text, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.fmtD">
+  <Step lines="1">`toLocaleDateString('en-US', …)` asks the browser to write the date in US English with a short month and a day.</Step>
+</Walkthrough>
+
+**If you changed this.** Every role's date on the board, the home page and the drawer would change together.
+
+**Related.** Called by [`dlText`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-dlText), [`renderJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs), [`updateHomeJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-updateHomeJobs) and [`openDrawer`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openDrawer).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.normalize" hash="5efe4c7c2a">
+<Summary>Turns the job feed's list into the board's list: every field filled, the address checked, roles past their apply-by date dropped, newest first.</Summary>
+
+**When it runs.** Once, when the feed arrives, from [`finish`](#fn-window-CI_SITE-loadFeed-finish).
+
+**What goes in / what comes out.** The feed's list of postings, each with `title`, `company`, `location`, `program`, `type`, `region`, `term`, `pay`, `note`, `link`, `found` and `apply_by`. It hands back a new list of roles, each with:
+
+- `key`, the link, title, company and place joined by `|`. Saved roles and tracked applications are remembered by this key.
+- `disc`, the program as `ID`, `GD`, `UX` or `Both` (anything unknown counts as both programs).
+- `found` and `applyBy` as dates; `isNew` when it was posted in the last seven days; `daysLeft` until its apply-by date.
+- `id`, its place in the list.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.normalize">
+  <Step lines="1">The name. It is given the feed's list.</Step>
+  <Step lines="2">`map` makes a new role from each posting.</Step>
+  <Step lines="3">The two dates, read by [`parseD`](#fn-window-CI_SITE-parseD).</Step>
+  <Step lines="4-7">The role. Each missing text field becomes `''`; a missing program counts as `ID + GD` and a missing type as `Position`. The link goes through [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl). `today - f` is the time since it was posted, in milliseconds.</Step>
+  <Step lines="8">Roles whose apply-by date is before today are dropped.</Step>
+  <Step lines="9">The rest are sorted newest first. `||` means a tie on the date is settled by the company's name.</Step>
+  <Step lines="10">Each role gets its place in the list as `id`. The buttons on the board carry this number.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A different `key` would make every saved role and tracked application stop matching its role, for every visitor. The plugin's job board block reads the same feed with the same rules, so the two should keep agreeing.
+
+**Related.** Calls [`parseD`](#fn-window-CI_SITE-parseD) and [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl). Called by [`finish`](#fn-window-CI_SITE-loadFeed-finish).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadFeed" hash="69cbaab9b0">
+<Summary>Asks for the job feed once per page, and gives up after 12 seconds.</Summary>
+
+**When it runs.** From [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount), when the page has the job board (`#job-list`) or the home page's roles (`#hj-n`); and from [`openPal`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openPal), so Quick find can search roles.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. When the answer arrives, [`finish`](#fn-window-CI_SITE-loadFeed-finish) stores the roles and draws them.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadFeed">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">If the feed was already asked for on this page, it stops. Otherwise it notes that it has.</Step>
+  <Step lines="3">`settled` will say whether an answer has been used.</Step>
+  <Step lines="4-9">[`finish`](#fn-window-CI_SITE-loadFeed-finish), defined here so it can see `settled` and `timer`.</Step>
+  <Step lines="10">[`fail`](#fn-window-CI_SITE-loadFeed-fail).</Step>
+  <Step lines="11">A timer runs `fail` after 12 seconds.</Step>
+  <Step lines="12-14">`try` catches an error the browser might throw while starting the request. The comment says why it asks the site, not GitHub: the site's copy is cached by the browser for the five minutes the server allows, and the server falls back to its last good copy.</Step>
+  <Step lines="15">[`get`](#fn-window-CI_SITE-loadFeed-get) fetches an address and reads its <Term k="json">JSON</Term>.</Step>
+  <Step lines="16-18">With the plugin's REST API, it asks `REST + 'jobs'`; without it, the raw feed's address, `FEED`. A list is the answer; anything else, or a failure, is a fail.</Step>
+  <Step lines="19">If starting the request threw, it fails at once.</Step>
+  <Step lines="20">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The board waits on it: it shows gray lines until it finishes. The path is joined to `REST` by hand, not with `ciRestUrl`, which works because `jobs` has no query of its own.
+
+**Related.** Calls [`get`](#fn-window-CI_SITE-loadFeed-get), [`finish`](#fn-window-CI_SITE-loadFeed-finish) and [`fail`](#fn-window-CI_SITE-loadFeed-fail). Called by [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount) and [`openPal`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openPal).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadFeed.finish" hash="959f9266dd">
+<Summary>Stores the feed's roles once, counts the new ones, and draws whatever shows them.</Summary>
+
+**When it runs.** When the feed answers with a list, or from [`fail`](#fn-window-CI_SITE-loadFeed-fail). Only the first of these counts.
+
+**What goes in / what comes out.** The list and the feed's state: `live`, `error` or `sample`. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadFeed.finish">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">If something already finished, it stops. Otherwise it marks itself done and stops the 12-second timer.</Step>
+  <Step lines="3">The roles are cleaned by [`normalize`](#fn-window-CI_SITE-normalize) into `JOBS`, and the state is kept in `FEED_STATE`.</Step>
+  <Step lines="4">`FEED_NEW` counts the roles posted this week, for the status line.</Step>
+  <Step lines="5">[`onFeed`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-onFeed) draws the board and the home page's roles.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without `settled`, a slow answer after the timer would replace the "couldn't load" message with the roles, or the other way round.
+
+**Related.** Calls [`normalize`](#fn-window-CI_SITE-normalize) and [`onFeed`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-onFeed). Called by [`loadFeed`](#fn-window-CI_SITE-loadFeed) and [`fail`](#fn-window-CI_SITE-loadFeed-fail).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadFeed.fail" hash="7dcdd46e2f">
+<Summary>Finishes with no roles and the state `error`, or, when the page's facts ask for a demo, with the sample roles.</Summary>
+
+**When it runs.** After 12 seconds without an answer, when the request fails, or when the answer isn't a list.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadFeed.fail">
+  <Step lines="1">With `CI.demo` set, the fourteen sample roles in `SAMPLE` are used, with the state `sample`. Otherwise an empty list with `error`, and the board says the feed couldn't load.</Step>
+</Walkthrough>
+
+**If you changed this.** Visitors see "The job feed couldn't load right now" when it runs. Nothing in the theme or the plugin sets `CI.demo`, so on the site the sample roles never show.
+
+**Related.** Calls [`finish`](#fn-window-CI_SITE-loadFeed-finish). Run by [`loadFeed`](#fn-window-CI_SITE-loadFeed)'s timer and request.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadFeed.get" hash="e90d901b2c">
+<Summary>Fetches an address and reads its answer as JSON, failing on an error status.</Summary>
+
+**When it runs.** Once, from [`loadFeed`](#fn-window-CI_SITE-loadFeed).
+
+**What goes in / what comes out.** The address. It hands back a <Term k="promise">promise</Term> of the data, rejected when the <Term k="status-code">status code</Term> isn't a success.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadFeed.get">
+  <Step lines="1">`fetch` sends the request. `r.ok` is false for a status like 404 or 500, and then it throws the status, which `loadFeed`'s `catch` turns into a fail.</Step>
+</Walkthrough>
+
+**If you changed this.** Unlike [`api`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-api), it lets the browser keep a copy for as long as the server allows. That cache is what keeps the feed from being fetched on every page.
+
+**Related.** Called by [`loadFeed`](#fn-window-CI_SITE-loadFeed).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.centralTs" hash="72fe79c39f">
+<Summary>Reads a Chicago time written `YYYY-MM-DD HH:MM` and gives the moment as a <Term k="timestamp">timestamp</Term> in milliseconds, with daylight time worked out by hand.</Summary>
+
+**When it runs.** Once, as the file starts, for the spring fair's start (`FAIR_TS`), which the countdown counts down to.
+
+**What goes in / what comes out.** A time like `2027-02-10 10:00`, the default of the editable wording "Fairs & events › The spring fair › Date and start time". It hands back the milliseconds since 1970 in UTC, or `0` when it can't read the value. The file then uses 10 am on 10 February 2027 instead.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.centralTs">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">A <Term k="regular-expression">regular expression</Term> reads the year, month and day, and optionally the hour and minute. No match: `0`.</Step>
+  <Step lines="3">Each part as a number. The month counts from 0. A missing hour or minute is 0.</Step>
+  <Step lines="4">[`sun`](#fn-window-CI_SITE-centralTs-sun) finds the day of the month of a month's first or second Sunday.</Step>
+  <Step lines="5">`md` writes the date as one number, month times 100 plus day, so dates can be compared. `a` is the second Sunday of March; `b` the first Sunday of November.</Step>
+  <Step lines="6">Daylight time is between those two days, and on the first from 2 am, and on the last until 2 am.</Step>
+  <Step lines="7">Chicago is 5 hours behind UTC in daylight time and 6 otherwise, so it adds those hours and asks `Date.UTC` for the moment.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The countdown on the Fairs & Events page would count to another moment. It works the same for every visitor, wherever their computer's clock is set, because it never uses the computer's <Term k="time-zone">time zone</Term>.
+
+**Related.** Calls [`sun`](#fn-window-CI_SITE-centralTs-sun). The countdown is [`tickCountdown`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-tickCountdown); `events.js` reads `A.FAIR_TS` too.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.centralTs.sun" hash="bc5c4a46d9">
+<Summary>Gives the day of the month of a month's first, second or later Sunday.</Summary>
+
+**When it runs.** Twice per [`centralTs`](#fn-window-CI_SITE-centralTs): for March and for November.
+
+**What goes in / what comes out.** The month (from 0) and which Sunday. It hands back a day of the month. It uses the year `y` from `centralTs`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.centralTs.sun">
+  <Step lines="1">`getUTCDay` gives the weekday of the 1st (0 is Sunday). `(7 - f) % 7` is how many days until the first Sunday; then a week for each further Sunday.</Step>
+</Walkthrough>
+
+**If you changed this.** The days daylight time starts and ends would move, and the countdown would be an hour off for part of the year.
+
+**Related.** Called by [`centralTs`](#fn-window-CI_SITE-centralTs).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.savedLoad" hash="7a5a57dc22">
+<Summary>Decides which saved roles to show, whether to send this browser's list to the account, and whose list this browser now holds. It is how saved roles stay private on a shared computer.</Summary>
+
+**When it runs.** Once, as the file starts. The checks in [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) run it on many cases, and on a run of sign-ins and sign-outs.
+
+**What goes in / what comes out.** Four things: the account's list (`null` when signed out), this browser's list, who this browser's list belongs to (`ci-saved-roles-who`), and the signed-in account's ID (`0` when none). The owner is one of: `''` (nobody), `anon` (saved signed out), `pend:<id>` (being brought into account `<id>`), or `acct` (an account's). It hands back `{ saved, sync, who }`: the list to use, whether to send it to the account, and the new owner. For example:
+
+- Signed out, with an `acct` list: an empty list and owner `''`. The next person at this computer doesn't see the last account's roles.
+- Signed in to account 7 with an empty list, and an `anon` list `['a']`: `['a']`, send it, owner `pend:7`.
+- Signed in with roles already on the account: the account's list, owner `acct`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.savedLoad">
+  <Step lines="1">The name and its four <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">`pend` is true when the owner starts with `pend`.</Step>
+  <Step lines="3">Signed out: a list that was an account's, or was being sent to one, is dropped. Otherwise the browser's list stays as it is.</Step>
+  <Step lines="4">Signed in, and the account has roles: the account's list wins, and this browser now holds the account's.</Step>
+  <Step lines="5">The account has none. This browser's list is used only if it was saved signed out, or was already being sent to this same account.</Step>
+  <Step lines="6">If there is anything, it is sent, and the owner is `pend:` and the ID until the account has it. Otherwise the owner is `acct`.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It is the rule that keeps one person's saved roles out of another's account. Run the checks in `dev/checks.php`: they cover every case, and a run of sign-ins and sign-outs.
+
+**Related.** Its `sync` answer makes the starting code call [`syncSaved`](#fn-window-CI_SITE-syncSaved).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.syncSaved" hash="abbc8094ba">
+<Summary>Sends the saved roles to the signed-in person's account, and marks the list as the account's once it is saved.</Summary>
+
+**When it runs.** As the file starts, when [`savedLoad`](#fn-window-CI_SITE-savedLoad) says this browser's roles should go into the account; and each time a role is saved or unsaved (`data-action="save"`).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It reads `S.saved`. Signed out, it does nothing.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.syncSaved">
+  <Step lines="1">Signed in, it sends `POST me/saved` with the whole list. When that succeeds, `ci-saved-roles-who` becomes `acct`. When it fails, a toast says "Couldn't save to your account. Try again." and the owner is left as it was. After a first sign-in that is `pend:<id>`, so the same account's next page tries again.</Step>
+</Walkthrough>
+
+**If you changed this.** Marking the list as the account's before the server answers would lose the roles if the request failed. `dev/checks.php` checks that `acct` is written only on success.
+
+**Related.** Calls [`api`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-api), [`set`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-set), [`toast`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-toast) and [`TR`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TR).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.signinBack" hash="8bae362d7a">
+<Summary>Gives the address to come back to after signing in, without any private link's secret in it.</Summary>
+
+**When it runs.** From [`signinHref`](#fn-window-CI_SITE-signinHref), each time a sign-in link is drawn. The checks in `dev/checks.php` run it.
+
+**What goes in / what comes out.** An address. It hands back the same address without the query fields `r`, `t`, `survey` and `w`, which carry a Reviewer's link or a Session Survey link's signature. `https://x.test/r/?survey=3&w=student&t=sig&keep=1#book` gives `https://x.test/r/?keep=1#book`. An address without them comes back unchanged.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.signinBack">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">`try` catches an address the browser can't read.</Step>
+  <Step lines="3">The browser's `URL` reads the address. `keys` are the four fields to drop.</Step>
+  <Step lines="4">None of them: the address is handed back exactly as it was.</Step>
+  <Step lines="5">Each is deleted.</Step>
+  <Step lines="6">The address, rebuilt.</Step>
+  <Step lines="7">An address it couldn't read is handed back as it was.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A <Term k="token">token</Term> left in the address would travel through the sign-in page and the university's NetID sign-in, and could be kept in their logs.
+
+**Related.** Called by [`signinHref`](#fn-window-CI_SITE-signinHref).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.signinHref" hash="69909cf830">
+<Summary>Gives the sign-in page's address, with a `to=` that brings the person back to this page.</Summary>
+
+**When it runs.** Whenever a "Sign in" link is drawn: for Event sign-up, on a Pathway's or Industry's page, and in section files through `A.signinHref`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the sign-in address (`CI.acct.signin`, or `#` when there is none) with `?to=` or `&to=` and this page's address, cleaned by [`signinBack`](#fn-window-CI_SITE-signinBack) and encoded for an address.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.signinHref">
+  <Step lines="1">It adds `&` if the sign-in address already has a `?`, and `?` if not. `encodeURIComponent` writes the address so its own `?` and `&` can't be mistaken for the sign-in address's.</Step>
+</Walkthrough>
+
+**If you changed this.** Everyone who signs in from a page would come back somewhere else. `dev/checks.php` checks it keeps going through `signinBack`.
+
+**Related.** Calls [`signinBack`](#fn-window-CI_SITE-signinBack). Called by [`evSignup`](#fn-window-CI_SITE-evSignup), [`pageTicks`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-pageTicks), and the section files through `A.signinHref`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.trackHref" hash="1e869dc3a9">
+<Summary>Gives the address of a tracked application on the account page, or of the tracker itself.</Summary>
+
+**When it runs.** From [`trackBtn`](#fn-window-CI_SITE-trackBtn) and [`trackJob`](#fn-window-CI_SITE-trackJob).
+
+**What goes in / what comes out.** A role's key. It hands back the account page's address with `#app-` and the application's ID when the role is tracked, or `#apps`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.trackHref">
+  <Step lines="1">`ME.trackedIds` maps each tracked role's key to its application's ID.</Step>
+</Walkthrough>
+
+**If you changed this.** The account page (`account.js`) reads these anchors to open the right application.
+
+**Related.** Called by [`trackBtn`](#fn-window-CI_SITE-trackBtn) and [`trackJob`](#fn-window-CI_SITE-trackJob).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.trackBtn" hash="c24964142b">
+<Summary>Draws the job details drawer's tracker button: "Tracking ✓", a link to the application, once the role is tracked, or "Track application".</Summary>
+
+**When it runs.** From [`openDrawer`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openDrawer) for someone who may track (`ME.canTrack`), and from [`trackJob`](#fn-window-CI_SITE-trackJob) once a role is added.
+
+**What goes in / what comes out.** The role and its `id`. It hands back the button's <Term k="html">HTML</Term>.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.trackBtn">
+  <Step lines="1">If the role's key is in `ME.tracked`, a link to it; otherwise a button with `data-action="track"`, which the click listener answers.</Step>
+</Walkthrough>
+
+**If you changed this.** Only signed-in people who may track see it, in the drawer.
+
+**Related.** Calls [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`trackHref`](#fn-window-CI_SITE-trackHref). Called by [`openDrawer`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openDrawer) and [`trackJob`](#fn-window-CI_SITE-trackJob).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.trackJob" hash="871d3f57bd">
+<Summary>Adds a role to the signed-in person's application tracker as "applied", unless it is there already.</Summary>
+
+**When it runs.** When someone presses Track application in the drawer (`data-action="track"`).
+
+**What goes in / what comes out.** The role and the button pressed. Nothing comes back. It asks for the tracker, adds the role, saves the whole tracker, then swaps the button for a link and shows a toast.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.trackJob">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Signed out: nothing.</Step>
+  <Step lines="3">The button is turned off so it can't be pressed twice.</Step>
+  <Step lines="4">`GET me` fetches the account as the server has it now.</Step>
+  <Step lines="5">Its tracked applications, or an empty list.</Step>
+  <Step lines="6">Already there: a toast says so, and it stops. The button stays turned off: nothing turns it back on on this path.</Step>
+  <Step lines="7">A new ID: `a` and the time in base 36, short and different each time.</Step>
+  <Step lines="8">The application goes first in the list, at stage `applied`, dated today by [`isoDay`](#fn-window-CI_SITE-isoDay).</Step>
+  <Step lines="9">`POST me/apps` saves the whole list.</Step>
+  <Step lines="10">Once saved, the page's copy of `ME` learns the role is tracked, and its ID.</Step>
+  <Step lines="11">The button is replaced by [`trackBtn`](#fn-window-CI_SITE-trackBtn)'s link.</Step>
+  <Step lines="12">A toast: "Added to your tracker." with a link to it.</Step>
+  <Step lines="13">The end of the inner steps.</Step>
+  <Step lines="14">On any error, the button comes back on, and a toast shows the server's message, escaped.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It saves the whole list it read. If the account page in another tab saved a change in between, that change would be lost; asking for the list first keeps this rare.
+
+**Related.** Calls [`api`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-api), [`isoDay`](#fn-window-CI_SITE-isoDay), [`trackBtn`](#fn-window-CI_SITE-trackBtn), [`trackHref`](#fn-window-CI_SITE-trackHref), [`toast`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-toast), [`TR`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TR) and [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.evSignupKey" hash="45e504304e">
+<Summary>Gives the key the person's sign-ups are kept under: the Event's key, a colon and its start time.</Summary>
+
+**When it runs.** From [`evSignup`](#fn-window-CI_SITE-evSignup), to look up whether the person is signed up.
+
+**What goes in / what comes out.** An Event from the lists. It hands back a string like `123:1802275200`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.evSignupKey">
+  <Step lines="1">`ekey` and `ts` are the Event's key and its start timestamp, from `CI.events`.</Step>
+</Walkthrough>
+
+**If you changed this.** It must match the keys of `ME.signups` from the server, or every Sign up button would forget the person had signed up.
+
+**Related.** Called by [`evSignup`](#fn-window-CI_SITE-evSignup). [`evSignupClick`](#fn-window-CI_SITE-evSignupClick) builds the same key itself.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.evSignup" hash="c635e02b67">
+<Summary>Draws an Event's sign-up button for the person looking: Sign up, ✓ Signed up, ✓ On the waitlist, "Sign in to sign up", or nothing.</Summary>
+
+**When it runs.** From [`evLink`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-evLink), for each Event in a list, and from [`fillEvSignups`](#fn-window-CI_SITE-fillEvSignups) on an Event's own page.
+
+**What goes in / what comes out.** The Event and the button's class. A class without `btn` (`remind`) makes the small button the lists use. It hands back the button's HTML, or `''` when there is nothing to offer: sign-up isn't on, the Event has started, accounts aren't shown yet (`ACCT.visible`), or the person may not sign up for Events (`ME.canEvents`).
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.evSignup">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No sign-up, no key or time, an Event that has started (`ts` is in seconds, so `* 1000`), or accounts not shown: nothing.</Step>
+  <Step lines="3">`small` is for the lists' small button.</Step>
+  <Step lines="4">Signed out: a link to sign in, through [`signinHref`](#fn-window-CI_SITE-signinHref).</Step>
+  <Step lines="5">Signed in but not allowed to sign up for Events: nothing.</Step>
+  <Step lines="6">The person's sign-up for this Event: `confirmed`, `waitlist` or none.</Step>
+  <Step lines="7">The label for each.</Step>
+  <Step lines="8">The button carries `data-action="ev-signup"`, the Event's key and time, and `aria-pressed` saying whether they are signed up, which <Term k="screen-reader">screen readers</Term> announce. Signed up, its title says pressing it cancels.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Sign up button on the lists and on Event pages comes from here; `dev/checks.php` checks that this is the only place in `site.js` that draws one. The server decides again when the button is pressed, so a change here can't let someone sign up who may not.
+
+**Related.** Calls [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc), [`signinHref`](#fn-window-CI_SITE-signinHref) and [`evSignupKey`](#fn-window-CI_SITE-evSignupKey). Called by [`evLink`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-evLink) and [`fillEvSignups`](#fn-window-CI_SITE-fillEvSignups).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.fillEvSignups" hash="284eafbeb4">
+<Summary>Puts the sign-up button into each place an Event's own page leaves for it.</Summary>
+
+**When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), when the page has a `[data-ev-signup]` place. `inc/event-page.php` prints that place while sign-up is open ([event-page.php](/codebase/careers-industry/inc/event-page/)).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.fillEvSignups">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">For each place, it calls [`evSignup`](#fn-window-CI_SITE-evSignup) with the key and time the place carries, `signup: true`, and the full-size class `btn solid`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An Event's page would show a different button from the lists. The page itself holds no button, so the server never caches anyone's sign-up state in it.
+
+**Related.** Calls [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$) and [`evSignup`](#fn-window-CI_SITE-evSignup). Called by [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.fillEvBooking" hash="7fd7ad9d9a">
+<Summary>On an Event's own page with booking, draws its [Review Event](/domain-words/#review-event)'s booking area, once, into the place the page leaves for it.</Summary>
+
+**When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), when the page has a `[data-ev-booking]` place.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It asks the section `reviews.event` from [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) for its live part, for the Review Event the place names in `data-rev`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.fillEvBooking">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">For each place on the page:</Step>
+  <Step lines="3-4">Already drawn: skip. `review-event.js` keeps it up to date itself. Otherwise it marks it drawn.</Step>
+  <Step lines="5">[`renderSection`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-renderSection) draws `reviews.event`'s live part (`c: 1`) for that Review Event.</Step>
+  <Step lines="6-7">The HTML goes in. An empty one hides the place.</Step>
+  <Step lines="8-9">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Drawing it again on every [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) would throw away what a person was typing in the booking form.
+
+**Related.** Calls [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$) and [`renderSection`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-renderSection). Called by [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.evSignupClick" hash="d2d6776127">
+<Summary>Signs the person up for an Event, or cancels their sign-up after asking, and updates every button for that Event on the page.</Summary>
+
+**When it runs.** When someone presses a Sign up button (`data-action="ev-signup"`).
+
+**What goes in / what comes out.** The button. Nothing comes back. It sends `POST signups` with the Event's key, its time and whether to cancel, then shows what the server says.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.evSignupClick">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The Event's key and time from the button, the sign-up key, and the person's sign-up now.</Step>
+  <Step lines="3">The Event from the lists, for its title. An Event's own page has no list, so its title comes from the page's facts, or "this event".</Step>
+  <Step lines="4">Signed up already: `window.confirm` asks "Cancel your sign-up for …?". No: it stops.</Step>
+  <Step lines="5">Every button for this Event is turned off while waiting.</Step>
+  <Step lines="6">The request: sign up, or cancel.</Step>
+  <Step lines="7-8">The server answers with all the person's sign-ups, which replace the page's copy. `now` is this Event's.</Step>
+  <Step lines="9">A toast: "Sign-up cancelled.", "You're on the waitlist.…" or "You're signed up.…".</Step>
+  <Step lines="10">Every button for this Event comes back on, with its new label, `aria-pressed` and title.</Step>
+  <Step lines="11-14">On an error, the buttons come back on, and a toast shows the server's message, escaped.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The server decides whether the person may sign up, has a place, or goes on the waitlist, and emails the confirmation. This function only asks and shows the answer.
+
+**Related.** Calls [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$), [`api`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-api), [`toast`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-toast), [`TR`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TR) and [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc). Called by the click listener.
+</Function>

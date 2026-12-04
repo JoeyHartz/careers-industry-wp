@@ -1,0 +1,142 @@
+---
+title: site-text.js
+description: The tool that reads every default piece of wording out of the theme's code and writes the list of them, careers-industry/inc/site-text.json, or checks that the saved list is current.
+source: tools/site-text.js
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+The site's default wording lives in the theme's code, next to the code that shows it: `T('Group|Label', 'Default text')` in the <Term k="javascript">JavaScript</Term>, `ci_t( 'Group|Label', 'Default text' )` in the <Term k="php">PHP</Term>. Staff can change most of it in the <Term k="block-editor">block editor</Term>. For that, the <Term k="server">server</Term> needs one list of every piece of wording, its key and its default.
+
+This tool makes that list. It reads the theme's code <Term k="file">files</Term> as text, finds every one of those calls, and writes [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/). With `--check`, it writes nothing and fails if the saved file differs from what it would write.
+
+The key, like `Not found|Heading`, is also the label staff see in the editor's side panel. The tool's top <Term k="comment">comment</Term> warns that renaming a key loses any edit saved under the old one.
+
+## Where it fits
+
+<Flow title="A new piece of wording reaches the editor">
+  <Stage label="Write" who="theme">A developer adds a new `T('Group|Label', 'Default text')` to a section in `site.js`. On the site, [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T) shows the wording saved under that key, or else the default.</Stage>
+  <Stage label="Run" who="server">They run `node tools/site-text.js`. It finds the new call, reads the key and the default, and adds them to `fields` in `site-text.json`.</Stage>
+  <Stage label="Check" who="server">On their <Term k="pull-request">pull request</Term>, the Checks workflow runs `node tools/site-text.js --check`. It passes only if the saved `site-text.json` is what the tool would write now.</Stage>
+  <Stage label="Edit" who="wordpress">On the site, the theme reads `site-text.json` for the list of fields, so the editor offers a box for the new wording, and the server cleans what staff type into it.</Stage>
+</Flow>
+
+- **Reads**: [`site.js`](/codebase/careers-industry/assets/js/site/), [`guides.js`](/codebase/careers-industry/assets/js/guides/), each section file in [`assets/js/sections/`](/codebase/careers-industry/assets/js/sections/), the list `CI_SECTION_FILES` in [`inc/sections.php`](/codebase/careers-industry/inc/sections/the-section-list/), the other design types' examples in [`assets/data/pg-examples.json`](/codebase/careers-industry/assets/data/pg-examples/), and three PHP files: [`inc/chrome.php`](/codebase/careers-industry/inc/chrome/), [`inc/pages.php`](/codebase/careers-industry/inc/pages/) and [`inc/blocks.php`](/codebase/careers-industry/inc/blocks/).
+- **Writes**: [`site-text.json`](/codebase/careers-industry/inc/site-text-json/), whose page explains its four parts and everything that reads it.
+- **Run by**: a developer after changing wording; the step "Site text list is current" in the Checks <Term k="ci">CI</Term> workflow ([`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/)); and the step "Check site text list is current" in the [release workflow](/codebase/checking-and-shipping/github/workflows/release/).
+
+## Before reading this
+
+[`site-text.php`](/codebase/careers-industry/inc/site-text-php/) explains wording keys, and the [Site text part of `site.js`](/codebase/careers-industry/assets/js/site/site-text/) explains `T`, `TD` and `TR`. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 2, JavaScript, covers the language, starting with [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/).
+
+The tool never runs the theme's code. It reads the code as text, the way you would search a document, so it only finds calls written in the plain shape it looks for.
+
+## What runs when the file loads
+
+The tool is one program with a few helpers. Most of its work is code outside any function, which runs from top to bottom when you start it:
+
+1. **Settings.** `ROOT` is the top of the <Term k="repository">repository</Term>, found from the tool's own folder, so it works from any folder. `OUT` is `careers-industry/inc/site-text.json`. `JS` names `site.js` and `guides.js`, and `PHP` the three PHP files.
+2. **Putting the JavaScript in its old order.** The wording used to be all in `site.js`, and the tool's comments say it reads the pieces where they used to sit "so the fields keep their order". Today the guides are in `guides.js` and each page's sections in its own file. So the tool rebuilds the old order: `site.js` up to the note that starts `/* The pages' sections live in assets/js/sections/`, then each section file in the order `CI_SECTION_FILES` in `inc/sections.php` lists them, then `site.js` up to its `GUIDES` note, then `guides.js`, then the rest of `site.js`. If either note or the list is missing, it stops with an error naming it. Each piece remembers how many lines came before it in its file, so error messages name the right line.
+3. **Finding `T`, `TD` and `TR`.** In each piece, a <Term k="regular-expression">regular expression</Term> finds every `T(`, `TD(` or `TR(` followed by a quote, but not one after a letter or a dot (so `A.T(` and `PT(` don't count). For each, [`exprEnd`](#fn-exprEnd) finds where each <Term k="argument">argument</Term> ends, [`evalLit`](#fn-evalLit) turns the key, the default and any labels into values, and [`add`](#fn-add) puts them in the list. A `T` or `TR` whose default isn't text stops the tool.
+4. **The other examples.** It reads `pg-examples.json` and puts each design type's example into the list right after the field `Portfolio guide|Product Design example`, where those examples sat when they were in the code. A key that is also in the code stops the tool.
+5. **Finding `ci_t`.** In each PHP file, a regular expression finds every `ci_t( '…', '…' )` whose key and default are both written in single quotes, and [`unq`](#fn-unq) removes the `\` before each escaped quote. A `ci_t` built any other way, like `parts.php`'s, which joins its key at run time, isn't found.
+6. **The sections.** It finds every `SECTION('page.part', 'Title'` in `site.js` and the section files (not `guides.js`), giving the list of sections and their titles. It reads `SEC_KEYS` from `site.js`, the wording keys each section's side panel shows, by finding `var SEC_KEYS = ` and turning the text up to its closing `};` into a value.
+7. **Writing or checking.** It puts the four parts together as <Term k="json">JSON</Term>, one space per level of indent, with a note saying not to edit it by hand. With `--check`, it compares that with the saved file and either prints `site-text.json is up to date` with the number of fields, or prints that it is out of date, with the command to run, and stops with <Term k="exit-code">exit code</Term> 1. Without `--check`, it writes the file and prints how many fields it wrote.
+
+## Functions
+
+<Function file="tools/site-text.js" name="exprEnd" hash="ab07be40b0">
+<Summary>Finds where one argument of a call ends in the code's text: at the next comma or closing bracket that isn't inside quotes or inner brackets.</Summary>
+
+**When it runs.** For every `T`, `TD` or `TR` call the tool finds, once per argument, from the file's top-level code.
+
+**What goes in / what comes out.** The text `s` and the position `i` where the argument starts. It hands back the position of the `,` or `)` that ends it. If the text ends first, it throws the error `Unclosed call`, which stops the tool.
+
+<Walkthrough file="tools/site-text.js" name="exprEnd">
+  <Step lines="1-2">The function's name and its two arguments. `depth` counts how many brackets are open inside the argument so far.</Step>
+  <Step lines="3-4">Goes through the text one character at a time, from `i`.</Step>
+  <Step lines="5">At a quote (`'`, `"` or a backtick) it skips ahead to the matching closing quote, so a comma inside a <Term k="string">string</Term> doesn't end the argument. A backslash skips the character after it, so `\'` doesn't close the string.</Step>
+  <Step lines="6">An opening bracket of any kind goes one level deeper.</Step>
+  <Step lines="7">A closing bracket at depth 0 is the call's own `)`, so the argument ends here. Otherwise it goes one level back up.</Step>
+  <Step lines="8">A comma at depth 0 separates this argument from the next.</Step>
+  <Step lines="9-11">Reaching the end of the text without either means the call was never closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Every call's arguments would be cut in different places, and the list would change or the tool would stop with an error. It knows nothing of comments or of `${…}` inside a backtick string, so a quote or comma there could cut an argument short. [`evalLit`](#fn-evalLit) would then stop the tool with "not a plain value" and the place. Run `node tools/site-text.js --check` after any change: it passes only if the list comes out the same.
+
+**Related.** Called by the file's top-level code. Its result is handed to [`evalLit`](#fn-evalLit).
+</Function>
+
+<Function file="tools/site-text.js" name="evalLit" hash="501e1a806e">
+<Summary>Turns a piece of code's text, like `'Default text'` or `['a', 'b']`, into the value it stands for, or stops the tool with a clear error if it is anything more than a plain value.</Summary>
+
+**When it runs.** For each key, default and set of labels the tool finds in a `T`, `TD` or `TR` call, for each section's title, and once for `SEC_KEYS`.
+
+**What goes in / what comes out.** `src`, the text of the value, and `where`, the file and line to name in an error. It hands back the value: text, a list or an <Term k="object">object</Term>.
+
+<Walkthrough file="tools/site-text.js" name="evalLit">
+  <Step lines="1">Wraps the text in `return ( … );` and makes it into a small function with JavaScript's `Function`, then runs it, so the result is the value the text describes. `"use strict"` makes JavaScript stricter about mistakes while it does. If anything goes wrong, like a name that doesn't exist, it throws a new error: the place, `not a plain value:`, and the first 80 characters of the text.</Step>
+</Walkthrough>
+
+**If you changed this.** A default that calls a function or names a <Term k="variable">variable</Term> (`T('Jobs|Title', TITLE)`) can't be read here, because the value would only exist while the site runs. Such a default stops the tool, which is how it keeps every default a plain value. The text comes from the repository's own files, so running it is safe here. Never pass it text from anywhere else.
+
+**Related.** Called by the file's top-level code, with text cut out by [`exprEnd`](#fn-exprEnd).
+</Function>
+
+<Function file="tools/site-text.js" name="add" hash="db1daa6bd6">
+<Summary>Adds one piece of wording to the list, after checking its key, or skips it if the same key and default are already there.</Summary>
+
+**When it runs.** For each `T`, `TD` or `TR` call in the JavaScript, and each `ci_t` in the PHP, from the file's top-level code.
+
+**What goes in / what comes out.** `k`, the key; `d`, the default; `m`, the labels a `TD` list may have (or nothing); and `where`, the file and line. It hands back nothing. It adds to two variables the whole script shares: `fields`, the list that becomes the file's `fields`, and `seen`, each key seen so far with its default.
+
+<Walkthrough file="tools/site-text.js" name="add">
+  <Step lines="1-2">A key must be a group, a `|`, then a label, like `Jobs|Title`. Anything else stops the tool with the place and the key.</Step>
+  <Step lines="3-6">A key seen before is fine only with exactly the same default: the same wording can be shown in two places. The two defaults are compared as JSON text. A different default stops the tool, because staff would edit one box for two different texts. A repeat is skipped, so each key is in the list once.</Step>
+  <Step lines="7-9">A new key: remember it, and add `{ k, d }` to `fields`, with `m` too when there are labels.</Step>
+</Walkthrough>
+
+**If you changed this.** The checks here are what keeps `site-text.json` sound: without the repeat check, two defaults for one key would leave the editor showing one of them. Run `node tools/site-text.js --check`.
+
+**Related.** Called by the file's top-level code.
+</Function>
+
+<Function file="tools/site-text.js" name="lines" hash="c2d284b376">
+<Summary>Counts the line breaks in some text, so the tool knows how many lines of `site.js` come before each piece it reads.</Summary>
+
+**When it runs.** Twice, while the tool puts the JavaScript in its old order: for the part of `site.js` before the sections note, and for the part before the `GUIDES` note.
+
+**What goes in / what comes out.** Some text. It hands back the number of line breaks in it.
+
+<Walkthrough file="tools/site-text.js" name="lines">
+  <Step lines="1">Splits the text at each line break and counts the pieces, less one.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the line numbers in the tool's error messages would change. The list it writes would not.
+
+**Related.** Called by the file's top-level code.
+</Function>
+
+<Function file="tools/site-text.js" name="unq" hash="5f5c8a8732">
+<Summary>Takes the escaping out of PHP text in single quotes: `\'` becomes `'` and `\\` becomes `\`.</Summary>
+
+**When it runs.** For the key and the default of every `ci_t( '…', '…' )` the tool finds in the PHP files.
+
+**What goes in / what comes out.** The text between the quotes, as written in the file. It hands back the text PHP would see.
+
+<Walkthrough file="tools/site-text.js" name="unq">
+  <Step lines="1">A regular expression finds a backslash followed by a quote or another backslash, and keeps only the second character.</Step>
+</Walkthrough>
+
+**If you changed this.** A default with an apostrophe, like `'Don\'t'`, would keep its backslash in the list, and the editor's box would show it. Run `node tools/site-text.js --check`.
+
+**Related.** Called by the file's top-level code, for the files in `PHP`.
+</Function>

@@ -1,0 +1,86 @@
+---
+title: guide-editor.js
+description: The portfolio guide's layout editor. A full-screen window in the block editor where Administrators move, resize and edit the blocks on the guide's example pages, add and remove pages, and arrange the guide's steps, design types, footer line and history.
+source: careers-industry/assets/js/guide-editor.js
+sidebar:
+  label: About guide-editor.js
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+The Portfolio page holds the portfolio guide: a walk through a made-up student's portfolio, one step at a time, with example pages drawn beside it. Each design type (Product Design, Branding, UI/UX and the rest) has its own example, in two formats, a website and a PDF. The example pages are drawn by the theme's own <Term k="code">code</Term>, then placed from layout data: a list of boxes, called frames, each with a position and a size.
+
+This <Term k="file">file</Term> is the window where staff change that layout data. In the <Term k="block-editor">block editor</Term>, the Portfolio guide section has a button, **Edit layouts**. Pressing it loads this file and opens a window over the whole screen. In it, an Administrator sees one example page at a time, drawn by the same code the site uses, and can:
+
+- move, resize, add, copy, hide, lock and remove the blocks on the page, and edit their text in place;
+- add, copy, reorder and delete pages;
+- choose which pages each step of the guide shows, and put numbered pins on the parts a step talks about;
+- add, rename, hide and delete design types, change the footer line every page carries (the master), and bring back an earlier published version.
+
+Nothing is saved while the window is open. Every change goes into a draft, which can be undone. **Done** hands the draft to the block editor, and the page saves it when staff press Update.
+
+The file is written with WordPress's copy of <Term k="react">React</Term>, which builds a screen out of <Term k="component">components</Term> that draw themselves again whenever a value they remember, their <Term k="state">state</Term>, changes.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [Settings and small helpers](/codebase/careers-industry/assets/js/guide-editor/helpers/) | The lists of names and colors, the new blocks the Add menu makes, block names, rounding, IDs, a block copied as HTML, cleaning edited text, the drawing picker and a text box that saves when you leave it. |
+| [The window and its draft](/codebase/careers-industry/assets/js/guide-editor/the-draft/) | `GuideLayoutEditor`, the window itself, and the <Term k="function">functions</Term> that read and change the draft: which pages an example has and in what order, a page's frames, undo and redo. |
+| [Drawing the page and its boxes](/codebase/careers-industry/assets/js/guide-editor/drawing/) | How the example is drawn into the canvas and the strip of small pages, and the boxes, handles and pins drawn over it. |
+| [Editing text, snapping and arranging](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/) | Editing a block's text on the page, where a dragged block snaps to, and duplicating, copying, removing, aligning and adding blocks, with images from the Media Library. |
+| [Mouse and keyboard](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/) | Pressing, dragging and the keys on the canvas, and the keys in the side panel. |
+| [Pages](/codebase/careers-industry/assets/js/guide-editor/pages/) | Moving, adding, copying and deleting pages, a website page's height, and moving old side-panel wording into pages. |
+| [Steps](/codebase/careers-industry/assets/js/guide-editor/steps/) | The guide's steps: which pages each shows, its pins, adding, moving and removing steps, and the guide check. |
+| [Design types, the master and history](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/) | Adding, renaming and deleting design types, copying a page from another example, the footer line, and the published versions. |
+| [The side panel](/codebase/careers-industry/assets/js/guide-editor/side-panel/) | Number boxes, bringing blocks forward and back, a smart block's own settings, the step list's groups, and the Add menu. |
+
+## Where it fits
+
+Follow one change from the button to the saved page. Choose Next to go through it.
+
+<Flow title="Staff move a block on an example page">
+  <Stage label="Open" who="browser">On the Portfolio page in the block editor, staff press **Edit layouts**. `editor.js` adds a `<script>` tag for this file, at the address `inc/sections.php` gave it in `window.CI_ED.guideEditor`. When the file has run, `editor.js` draws `window.CIGuideEditor.Window`, which is [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).</Stage>
+  <Stage label="Draw" who="theme">The window asks `window.CI_ED_API.lib`, from `editor.js`, for a copy of the site's code that reads the draft. Its [`guideDoc`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-guideDoc) draws the whole example, and the window shows one page of it in an <Term k="iframe">iframe</Term>, with a box over each block.</Stage>
+  <Stage label="Drag" who="browser">Staff drag a block. While the mouse moves, only the block and its box move. When the button is let go, [`up`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-up) writes the new position into the page's frames in the draft, and the page is drawn again.</Stage>
+  <Stage label="Done" who="browser">Staff press **Done**. The window hands `editor.js` the draft, and the examples' wording and the steps if they changed. `editor.js` puts the draft in the page's <Term k="post-meta">post meta</Term> `_ci_guide_layout`, the wording in the block's `t`, and the steps as the section's Guide step blocks. None of it is saved yet.</Stage>
+  <Stage label="Save" who="wordpress">Staff press Update. <Term k="wordpress">WordPress</Term> saves the page. Before the post meta is stored, [`ci_gl_clean_saved`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_clean_saved) in `inc/guide-layout.php` cleans it, and only an Administrator may write it. WordPress keeps a copy with the page's <Term k="revision">revision</Term>, which is what the window's History lists.</Stage>
+  <Stage label="Show" who="theme">Visitors see the portfolio guide drawn from the new layout data by the same code the window used.</Stage>
+</Flow>
+
+The file works with:
+
+- **`editor.js`**, the block editor's script, which loads it, gives it `window.CI_ED_API` (its own `lib`, which makes a copy of `site.js`'s code, and `META`, one such copy made at the start) and takes the draft back.
+- **`site.js`**, whose [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi) draws the examples and answers questions about them: the design types, the pages' names, a type's example, the footer line, a smart block's defaults.
+- **`guides.js`**, which draws the portfolio guide from the layout data (its `pgDocL`), on the site and in this window alike.
+- **[`inc/guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/)**, which registers the post meta, cleans it, and answers the History panel at the address `ci/v1/guide-history/<page ID>` ([`ci_gl_history`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_history)).
+- **[`inc/guide-layout.md`](/codebase/careers-industry/inc/guide-layout-md/)**, which describes the layout data's keys for developers.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) shows the dashboard and the block editor. Part 2, JavaScript, covers the language in more depth, starting with [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/). [What the block editor asks for](/codebase/careers-industry/assets/js/site/editor/) explains the `site.js` functions this window calls.
+
+Three words come up on every page:
+
+- **A page** of an example is one section of the drawn guide (`.rd-sec`). Its ID is the section's (`head`, `cover`, a stage's key), or, for a page staff added, the section's ID, a `~` and a few random characters.
+- **A frame** is one block's box on a page: `x`, `y`, `w` and `h` in percent of the page's width and height, a stacking order `z`, and either `src`, the path to a block the code draws (like `1.0`, the first child of the second child), or `c`, the block's own content.
+- **The draft** is the whole `_ci_guide_layout` value: for each design type and format, its saved pages and their order, and `_master`, the footer line.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term> that runs at once, handed `window.wp`. It:
+
+- takes React's tools from `wp.element` and the ready-made controls from `wp.components`, and reads `window.CI_ED_API` and `window.CI_ED`;
+- sets the lists the window uses: the grid of 8 units, the 5-pixel snapping distance, 100 steps of undo, the zoom levels, the names of block kinds and of parts (`ROLE_NAMES`), the text styles, the seven colors, and `NEW`, what each item of the Add menu makes;
+- sets `TYPES_NOW` to `null`, with a comment saying every design type is editable. Nothing reads it;
+- makes `PERF`, which counts how long the last redraw took and how many drag steps ran and for how long. Its comment says the tests read it, but no test in the repository does;
+- defines the functions on the other pages, and last, sets `window.CIGuideEditor` to `{ Window: GuideLayoutEditor, perf: PERF }`, which is how `editor.js` finds the window.
+
+`editor.js` also hands the window `fields` and `types`, which this file never reads.

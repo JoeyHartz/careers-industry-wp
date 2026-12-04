@@ -20,14 +20,14 @@ Each tick is kept as the Pathway's or Industry's ID, its number in <Term k="word
 
 ## Where it fits
 
-- The Pathways page's script, `careers-industry/assets/js/interests.js`, sends one tick or untick at a time to the address `me/career-interests`. The account page's script, `careers-industry/assets/js/account.js`, sends the whole list from the screen after setting up, or only `asked` when the student skips that screen.
-- Pages learn what can be ticked from [`cic_ci_options`](#fn-cic_ci_options), which `cic_site_data` in `careers-industry-core/inc/site-data.php` and [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php` include. A student's own ticks reach the Pathways page through [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front) in `signin.php` and the account page through `cic_me_data`, both with [`cic_career_interests`](#fn-cic_career_interests).
+- The Pathways page's script, [`careers-industry/assets/js/interests.js`](/codebase/careers-industry/assets/js/interests/), sends one tick or untick at a time to the address `me/career-interests`. The account page's script, [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/), sends the whole list from the screen after setting up, or only `asked` when the student skips that screen.
+- Pages learn what can be ticked from [`cic_ci_options`](#fn-cic_ci_options), which `cic_site_data` in [`careers-industry-core/inc/site-data.php`](/codebase/careers-industry-core/inc/site-data/) and [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php` include. A student's own ticks reach the Pathways page through [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front) in `signin.php` and the account page through `cic_me_data`, both with [`cic_career_interests`](#fn-cic_career_interests).
 - The student directory's card, [`cic_dir_card`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_dir_card) in `directory.php`, shows a student's ticks by name, with [`cic_ci_names`](#fn-cic_ci_names), when they share them.
-- Staff see the ticks on one account's screen ([`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) calls [`cic_ci_admin_rows`](#fn-cic_ci_admin_rows)) and in Reports › Career Interests ([`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report) calls [`cic_ci_report`](#fn-cic_ci_report)). The privacy tools in `privacy.php` list everything kept, hidden ticks included, with [`cic_ci_stored`](#fn-cic_ci_stored).
+- Staff see the ticks on one account's screen ([`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) calls [`cic_ci_admin_rows`](#fn-cic_ci_admin_rows)) and in Reports › Career Interests ([`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report) calls [`cic_ci_report`](#fn-cic_ci_report)). The privacy tools in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/) list everything kept, hidden ticks included, with [`cic_ci_stored`](#fn-cic_ci_stored).
 
 ## Before reading this
 
-[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, covers the <Term k="php">PHP</Term> in more depth, starting with [PHP files and functions](/learn/03-php-basics/01-php-files-and-functions/).
 
 Pathways and Industries are <Term k="post">posts</Term> of the <Term k="post-type">post types</Term> `ci_pathway` and `ci_industry`. A student's ticks are kept in one piece of <Term k="user-meta">user meta</Term>, `cic_career_interests`: an <Term k="array">array</Term> with two lists of IDs, `pathways` and `industries`.
 
@@ -48,14 +48,14 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 - with `asked` set, saves the time in the user meta `cic_ci_asked`, so the account page doesn't ask again after setting up;
 - answers with the student's account data from [`cic_ok`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_ok). Nothing is logged: the list as it stands is what matters.
 
-A request with none of these changes nothing and still answers 200. The end-to-end tests in `tests/e2e/specs/38-career-interests.spec.js` check this address: who may save, that a page left open doesn't undo ticks made elsewhere, that a request with nothing in it changes nothing, and that a Pathway in draft or the Trash hides its tick until it comes back.
+A request with none of these changes nothing and still answers 200. The end-to-end tests in [`tests/e2e/specs/38-career-interests.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/38-career-interestsspec/) check this address: who may save, that a page left open doesn't undo ticks made elsewhere, that a request with nothing in it changes nothing, and that a Pathway in draft or the Trash hides its tick until it comes back.
 
 ## Functions
 
 <Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_clean" hash="c30499a2cf">
 <Summary>Cleans what a request sent into lists fit to keep: only IDs from the two allowed lists, each once, in the allowed lists' order. Anything else gives empty lists.</Summary>
 
-**When it runs.** In the `me/career-interests` address when the whole list is sent, and in [`cic_career_interests`](#fn-cic_career_interests), which uses it to drop hidden ticks. `dev/checks.php` lifts it out of the file and checks it on its own.
+**When it runs.** In the `me/career-interests` address when the whole list is sent, and in [`cic_career_interests`](#fn-cic_career_interests), which uses it to drop hidden ticks. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) lifts it out of the file and checks it on its own.
 
 **What goes in / what comes out.** What was sent (anything at all), the allowed Pathway IDs and the allowed Industry IDs. It hands back an array with `pathways` and `industries`, each a list of whole numbers.
 
@@ -75,14 +75,14 @@ A request with none of these changes nothing and still answers 200. The end-to-e
 <Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_options" hash="0ed15e036f">
 <Summary>Lists the published Pathways and Industries that can be ticked, in the Pathways page's order, each with its ID, name, majors and the address of its own page.</Summary>
 
-**When it runs.** Whenever something needs what can be ticked: `cic_site_data` in `site-data.php` (for the Pathways page's tick boxes), [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) (for the account page), and in this file [`cic_career_interests`](#fn-cic_career_interests), [`cic_ci_names`](#fn-cic_ci_names), [`cic_ci_report`](#fn-cic_ci_report) and the `me/career-interests` address. The end-to-end tests' helper plugin, `tests/e2e/mu-plugins/ci-e2e.php`, uses it too.
+**When it runs.** Whenever something needs what can be ticked: `cic_site_data` in `site-data.php` (for the Pathways page's tick boxes), [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) (for the account page), and in this file [`cic_career_interests`](#fn-cic_career_interests), [`cic_ci_names`](#fn-cic_ci_names), [`cic_ci_report`](#fn-cic_ci_report) and the `me/career-interests` address. The end-to-end tests' helper plugin, [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), uses it too.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an array with `pathways` and `industries`, each a list of entries with `id`, `name`, `majors` and `url`. `url` is empty while the Pathway or Industry has no page of its own.
 
 <Walkthrough file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_options">
   <Step lines="1-9">The name, the two empty lists, and the two kinds with their post types.</Step>
   <Step lines="10">`cic_q` in `site-data.php` reads every published post of the type, in the order staff set (then by title).</Step>
-  <Step lines="11-17">Each becomes an entry. A Pathway's name goes through `cic_pathway_name` in `pathways.php`, which turns codes like `&amp;` back into `&`; an Industry's title is used as it is. `cic_majors_of` says which majors it belongs to, and `cic_pp_url` in `pathway-pages.php` gives its page's address, or `''` when it doesn't [have a page](/domain-words/#has-a-page).</Step>
+  <Step lines="11-17">Each becomes an entry. A Pathway's name goes through `cic_pathway_name` in [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), which turns codes like `&amp;` back into `&`; an Industry's title is used as it is. `cic_majors_of` says which majors it belongs to, and `cic_pp_url` in [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) gives its page's address, or `''` when it doesn't [have a page](/domain-words/#has-a-page).</Step>
   <Step lines="18-20">The end of both loops, and the lists.</Step>
 </Walkthrough>
 

@@ -1,0 +1,86 @@
+---
+title: qr.js
+description: The theme's QR code maker. A copy of a small open-source library that turns text into a QR code, and the site's own function, CIQR, that draws the code as an SVG picture.
+source: careers-industry/assets/js/qr.js
+sidebar:
+  label: About qr.js
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+A QR code is the square of black and white dots a phone camera can read. This <Term k="file">file</Term> makes them in the <Term k="browser">browser</Term>, without asking the <Term k="server">server</Term>. You give it some text, like a <Term k="url">web address</Term>, and it hands back a picture of the QR code for that text.
+
+The site draws QR codes in two places:
+
+- **Two-step verification.** When a person who signs in with an email and password adds an authenticator app, the Sign In page and the Security tab of Your Account show a QR code. The app on their phone reads it to learn the secret key.
+- **The portfolio guide.** A QR block in the guide's example pages shows a real code for the address set on it, in the guide on the site and in the <Term k="block-editor">block editor</Term>.
+
+Almost all of the file is a <Term k="library">library</Term>: <Term k="code">code</Term> other people wrote and shared. Its first line names it: QRCode for <Term k="javascript">JavaScript</Term>, written by Kazuhiko Arase in 2009 under the MIT license, as copied into the qrcode-terminal package. That library came as ten files, and they are packed into this one, each inside a small wrapper. The site's own parts are that packing (the loader on the second line, and the first and last line of each wrapper) and the last four lines. Those make one <Term k="function">function</Term>, `window.CIQR`, which asks the library for the code and turns it into an <Term k="svg">SVG</Term> picture.
+
+## How a QR code is made
+
+You need a few words to read this file. A QR code is a grid of small squares, which the code calls **modules**. Each module is dark or light. The grid is always square, and its size is called the **type number** (the QR standard calls it the version): type 1 is 21 modules across, and each type adds 4, up to type 40 at 177 across.
+
+Some modules are always the same, so a camera can find and line up the code:
+
+- three big squares in the corners, the **position probe** patterns (finder patterns),
+- smaller squares spread over bigger codes, the **position adjust** patterns (alignment patterns),
+- a row and a column of alternating modules between the corners, the **timing** patterns,
+- a strip of modules beside the corners that records how the code was made, the **type info** (format information), and from type 7 a block that records the type number.
+
+The text goes into the modules that are left, as <Term k="bit">bits</Term>: each dark module is a 1 and each light one a 0. Extra bits are added so that a phone can still read the code when part of it is dirty or hidden. This is **error correction**, and it uses a kind of arithmetic called Reed-Solomon. The site always asks for level M, which can rebuild about 15% of the code. Last, a **mask** flips some modules in a fixed pattern, so the code has no big blank patches or shapes that look like the corner squares. There are eight masks, and the library tries all eight and keeps the one that scores best.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file. Each part of the library is a <Term k="module">module</Term>: a box of code that hands the others only what it chooses to share.
+
+| Page | What it covers |
+|---|---|
+| [The loader and the small modules](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/) | The tiny loader `R` that runs each module once, and the small modules: the text as bytes, the list of bits, the names of the levels, masks and modes, and the arithmetic tables. |
+| [Polynomials and blocks](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/) | The two modules behind error correction: the Reed-Solomon arithmetic, and the table of how each size of code splits its data into blocks. |
+| [The rules of the standard](/codebase/careers-industry/assets/js/qr/qrutil/) | `QRUtil`: where the alignment squares go, the eight masks, how many bits the length takes, and the score that picks a mask. |
+| [Building the code](/codebase/careers-industry/assets/js/qr/qrcode/) | `QRCode`, which picks the size, places every fixed pattern, turns the text into bytes with error correction, and lays them into the grid. |
+| [CIQR: from text to a picture](/codebase/careers-industry/assets/js/qr/ciqr/) | The site's own function, which makes the code and writes it out as SVG. |
+
+## Where it fits
+
+Here is what happens when a person adds an authenticator app. Choose Next to follow it.
+
+<Flow title="Showing a QR code for an authenticator app">
+  <Stage label="Load" who="wordpress">On the Sign In, Create an Account and Your Account pages, the theme's `inc/setup.php` asks <Term k="wordpress">WordPress</Term> to load this file before `account.js`.</Stage>
+  <Stage label="Ready" who="browser">As the file loads, it builds the library and puts one function on the page's `window`: `window.CIQR`. Nothing is drawn yet.</Stage>
+  <Stage label="Ask" who="plugin">The person chooses Authenticator app. The <Term k="plugin">plugin</Term> makes a new secret key and sends back an `otpauth://` address that holds it.</Stage>
+  <Stage label="Draw" who="theme">`account.js` passes that address to `window.CIQR`, with the label "QR code for your authenticator app". It gets back an SVG picture as text and puts it on the page.</Stage>
+  <Stage label="Scan" who="browser">The person points their phone at the screen. The app reads the code, learns the key, and starts showing six-digit codes.</Stage>
+</Flow>
+
+The files that load or use it:
+
+- [`inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it, as the script `ci-qr`, on the pages whose view is `account`, `signin` or `join`, and on the portfolio guide when one of its QR blocks has an address.
+- [`inc/blocks.php`](/codebase/careers-industry/inc/blocks/) registers it in the <Term k="dashboard">dashboard</Term> and lists it as something the theme's editor script, `editor.js`, needs, so the block editor can draw the guide's QR blocks.
+- [`account.js`](/codebase/careers-industry/assets/js/account/) calls `window.CIQR` in [`partnerCard`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-partnerCard) and [`securityTab`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-securityTab).
+- [`guides.js`](/codebase/careers-industry/assets/js/guides/) calls it in [`pgQr`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgQr), for the portfolio guide's QR block, and colors the code navy.
+
+Every caller first checks that `window.CIQR` is there, so a page without this file shows no QR code instead of breaking.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Part 2, JavaScript, covers the language in more depth, starting with [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/). You don't need to follow the arithmetic of error correction to read this file: each entry says what a function is for, and the walkthroughs say what each line does.
+
+## What runs when the file loads
+
+The whole file sits inside one <Term k="anonymous-function">anonymous function</Term> that runs as soon as the browser reads it, `(function(){ … })()`. That keeps the library's names, like `QRCode` and `M`, out of the rest of the page: the only name it leaves behind is `window.CIQR`.
+
+Inside, it runs in this order:
+
+1. It makes an empty <Term k="object">object</Term>, `M`, and the loader [`R`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-R).
+2. It puts the ten modules into `M`, one after another, each under its name. Putting a module in `M` doesn't run it yet.
+3. The line before `window.CIQR` asks `R` for the module `index` (the `QRCode` maker) and for `QRErrorCorrectLevel`. Asking for `index` runs it, and it asks in turn for every module it needs, so by the end of this line each module has run once.
+4. It puts [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR) on the page.
+
+On the site's pages, `inc/setup.php` loads the file with `defer`, so the browser runs it after it has read the page, and before the scripts that list it as needed. In the dashboard, `inc/blocks.php` has it load at the end of the page, before the theme's editor script, `editor.js`, which lists it as needed.

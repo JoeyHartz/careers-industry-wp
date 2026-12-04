@@ -1,0 +1,254 @@
+---
+title: updater.php
+description: The theme's copy of the updater, the same file as the plugin's, which lets the theme update itself from GitHub's releases when the Core plugin is off.
+source: careers-industry/inc/updater.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> is a copy. It is the same, byte for byte, as the <Term k="plugin">plugin</Term>'s [`updater.php`](/codebase/careers-industry-core/inc/updater/), which teaches <Term k="wordpress">WordPress</Term> to find new versions of the <Term k="theme">theme</Term> and the plugin in the project's GitHub releases, and checks each download before it is installed.
+
+This page says how the theme's copy fits in, and gives each method a short entry. The plugin's page explains every method at length, with the journey of one update from the release to the site. Read that page first.
+
+## Where it fits
+
+The theme carries its own copy so that it can still update when the plugin is off. Either copy can make the <Term k="class">class</Term> `CI_GitHub_Updater`, and only the first one WordPress loads does: the file makes the class only if no class with that name exists yet.
+
+- **While the plugin is on**, plugins load before the theme, so the plugin's copy makes the class. When the theme's `functions.php` loads this file, the class already exists, and nothing in this file runs. The theme's `functions.php` then registers the theme on the plugin's class.
+- **While the plugin is off**, this copy makes the class, and the theme's `functions.php` registers the theme on it. Only the theme updates this way then: nothing registers the plugin.
+- **In a request where WordPress loads the plugin's file after the theme's**, such as the request that turns the plugin on, the class is this copy's, and the plugin's main file registers the plugin on it.
+
+The two copies must stay the same. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) compares them (the check `updater copies match`), and the Checks and Release workflows on GitHub compare them too, with `diff`. A change to one copy without the other fails all three.
+
+## Before reading this
+
+Read the plugin's [`updater.php`](/codebase/careers-industry-core/inc/updater/) page. [What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term> and <Term k="filter">filters</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>.
+
+## What runs when the file loads
+
+The theme's `functions.php` loads this file last of all its files, and on the next line calls [`register`](#fn-CI_GitHub_Updater--register) for the theme. The file stops if `ABSPATH` isn't set. Then, only if no class named `CI_GitHub_Updater` exists yet, it makes the class, with its three <Term k="constant">constants</Term> (`DEFAULT_REPO`, `MIN_WP` and `ASSET_HOSTS`) and its empty list of registered components. The plugin's page says what each holds.
+
+## Functions
+
+Each method's name has the class in front, like `CI_GitHub_Updater::release`. Every method here is `static`: code calls it by the class's name.
+
+<Function file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::register" hash="dbc5119673">
+<Summary>Adds a component (the theme, or the plugin) to the list of things that update from GitHub, and, the first time, joins WordPress's update steps.</Summary>
+
+**When it runs.** As the theme's `functions.php` loads, for the theme, on every request while the plugin is off. The plugin's main file calls it only in a request where this copy made the class.
+
+**What goes in / what comes out.** Five <Term k="argument">arguments</Term>: the type (`plugin` or `theme`), WordPress's name for it (for the theme, its folder's name from `get_template`), the <Term k="zip">zip file</Term>'s name in the release (`careers-industry.zip` for the theme), the version installed now, and the name to show. Nothing comes back.
+
+<Walkthrough file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::register">
+  <Step lines="1-2">Saves the five values in the list of registered components, under a key such as `theme:careers-industry`.</Step>
+  <Step lines="3-5">If something was already registered, the hooks are in place, so it stops here.</Step>
+  <Step lines="6-9">Adds the methods below to WordPress's filters: the two that save the lists of available updates, the one before any download, and the one that fills the View details window.</Step>
+  <Step lines="10-22">Two <Term k="anonymous-function">anonymous functions</Term> delete the stored release, the site <Term k="transient">transient</Term> `ci_gh_release`: after any update finishes, and when Dashboard › Updates loads with `force-check` in its address (the Check again link).</Step>
+  <Step lines="23">The end of the method.</Step>
+</Walkthrough>
+
+**If you changed this.** The plugin's copy must get the same change, or the checks fail. The [plugin's entry](/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--register) explains each line.
+
+**Related.** Called by the theme's `functions.php`, and by the plugin's `careers-industry-core.php` in a request where this copy made the class. Hooks in [`inject_plugins`](#fn-CI_GitHub_Updater--inject_plugins), [`inject_themes`](#fn-CI_GitHub_Updater--inject_themes), [`download`](#fn-CI_GitHub_Updater--download) and [`plugin_info`](#fn-CI_GitHub_Updater--plugin_info).
+</Function>
+
+<Function file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::repo" hash="9892dbeedc">
+<Summary>Says which GitHub <Term k="repository">repository</Term> the releases come from.</Summary>
+
+**When it runs.** Whenever [`release`](#fn-CI_GitHub_Updater--release), [`download`](#fn-CI_GitHub_Updater--download) or [`status`](#fn-CI_GitHub_Updater--status) needs the repository's name.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `owner/name`: `CI_GITHUB_REPO` if `wp-config.php` defines it, otherwise `DEFAULT_REPO`.
+
+<Walkthrough file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::repo">
+  <Step lines="1-2">`defined` asks whether the constant exists, and the `? :` picks the first value if so and the second if not.</Step>
+</Walkthrough>
+
+**If you changed this.** The site would look for releases somewhere else. The same change belongs in the plugin's copy; its [entry](/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--repo) says more.
+
+**Related.** Called by [`release`](#fn-CI_GitHub_Updater--release), [`download`](#fn-CI_GitHub_Updater--download) and [`status`](#fn-CI_GitHub_Updater--status).
+</Function>
+
+<Function file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::token" hash="782e5559b6">
+<Summary>Hands back the GitHub key from `wp-config.php`, or empty text when there isn't one.</Summary>
+
+**When it runs.** Before each request to GitHub's addresses: from [`release`](#fn-CI_GitHub_Updater--release) and [`download`](#fn-CI_GitHub_Updater--download).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `CI_GITHUB_TOKEN` as a <Term k="string">string</Term>, or `''`.
+
+<Walkthrough file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::token">
+  <Step lines="1-2">If the constant exists, its value as text; if not, empty text.</Step>
+</Walkthrough>
+
+**If you changed this.** The key is read only from `wp-config.php`, never from the <Term k="database">database</Term>. The [plugin's entry](/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--token) says why that matters.
+
+**Related.** Called by [`release`](#fn-CI_GitHub_Updater--release) and [`download`](#fn-CI_GitHub_Updater--download).
+</Function>
+
+<Function file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::release" hash="c58190a8aa">
+<Summary>Finds the latest release on GitHub: its version, notes, zips and their checksums. It keeps the answer for an hour.</Summary>
+
+**When it runs.** Whenever another method needs the latest release: [`update_for`](#fn-CI_GitHub_Updater--update_for), [`verified`](#fn-CI_GitHub_Updater--verified), [`plugin_info`](#fn-CI_GitHub_Updater--plugin_info) and [`status`](#fn-CI_GitHub_Updater--status).
+
+**What goes in / what comes out.** `$force`, which skips the stored copy when `true`; nothing in the repository passes it. It hands back an <Term k="array">array</Term> (`version`, `tested`, `notes`, `url`, `date`, `assets` and `digests`) or a `WP_Error` saying what went wrong.
+
+<Walkthrough file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::release">
+  <Step lines="1-4">If a copy is stored in `ci_gh_release`, it hands that back.</Step>
+  <Step lines="5-7">With no key, it hands back an error that tells staff to add one, and stores nothing.</Step>
+  <Step lines="8-20">Asks GitHub for the latest release, with the key in the `Authorization` <Term k="header">header</Term>, following no <Term k="redirect">redirect</Term>, waiting at most 12 seconds.</Step>
+  <Step lines="21-24">A failed request, or a <Term k="status-code">status code</Term> other than 200, becomes an error.</Step>
+  <Step lines="25-35">Reads the <Term k="json">JSON</Term>: each attached file's API address by name, and each SHA-256 checksum GitHub recorded, by address.</Step>
+  <Step lines="36-37">Finds "Tested with WordPress" and a version in the release notes.</Step>
+  <Step lines="38-47">Builds the answer, with the version taken from the release's tag without its `v`.</Step>
+  <Step lines="48-50">Stores it for an hour, or an error for 15 minutes, and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** A new release would reach the site sooner or later than an hour. The [plugin's entry](/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--release) explains each step and what `dev/checks.php` checks here (on the plugin's copy).
+
+**Related.** Calls [`token`](#fn-CI_GitHub_Updater--token) and [`repo`](#fn-CI_GitHub_Updater--repo).
+</Function>
+
+<Function file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::update_for" hash="9d5d2eaf15">
+<Summary>Says whether the latest release is an update for one component, and if so, what WordPress needs to install it.</Summary>
+
+**When it runs.** From [`inject_plugins`](#fn-CI_GitHub_Updater--inject_plugins) and [`inject_themes`](#fn-CI_GitHub_Updater--inject_themes), once for each registered component of the right type.
+
+**What goes in / what comes out.** One component's entry from the registered list. It hands back `null` when there is no update, or an array: the new version, the zip's address (`package`), the release's page and the tested WordPress.
+
+<Walkthrough file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::update_for">
+  <Step lines="1-2">`private` means only the class's own methods can call it. It gets the latest release.</Step>
+  <Step lines="3-5">No update if the release couldn't be read, has no version, or has no zip for this component.</Step>
+  <Step lines="6-8">No update if the release's version is not newer than the one installed (`version_compare`).</Step>
+  <Step lines="9-15">Otherwise, hands back what WordPress needs.</Step>
+</Walkthrough>
+
+**If you changed this.** WordPress would offer updates on different terms. See the [plugin's entry](/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--update_for).
+
+**Related.** Calls [`release`](#fn-CI_GitHub_Updater--release). Called by [`inject_plugins`](#fn-CI_GitHub_Updater--inject_plugins) and [`inject_themes`](#fn-CI_GitHub_Updater--inject_themes).
+</Function>
+
+<Function file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::inject_plugins" hash="fa3fae783a">
+<Summary>Adds each registered plugin to WordPress's list of plugin updates. With this copy in use, usually no plugin is registered, so it changes nothing.</Summary>
+
+**When it runs.** At the filter `pre_set_site_transient_update_plugins`, each time WordPress saves its list of plugin updates.
+
+**What goes in / what comes out.** The <Term k="object">object</Term> WordPress is about to save. It hands back the same object, with an entry for each registered plugin.
+
+<Walkthrough file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::inject_plugins">
+  <Step lines="1-4">If what WordPress passed isn't an object, it hands it back untouched.</Step>
+  <Step lines="5-8">Goes through the registered components and skips anything that isn't a plugin.</Step>
+  <Step lines="9-22">Asks [`update_for`](#fn-CI_GitHub_Updater--update_for), then builds the entry WordPress expects.</Step>
+  <Step lines="23-27">Puts it under `response` with an update, or under `no_update` without one.</Step>
+  <Step lines="28-30">Hands the list back to WordPress to save.</Step>
+</Walkthrough>
+
+**If you changed this.** While the plugin is off, nothing would change: only the theme is registered. See the [plugin's entry](/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--inject_plugins).
+
+**Related.** Calls [`update_for`](#fn-CI_GitHub_Updater--update_for). Added to WordPress by [`register`](#fn-CI_GitHub_Updater--register).
+</Function>
+
+<Function file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::inject_themes" hash="d563b2ab08">
+<Summary>Adds the theme to WordPress's list of theme updates: as an update when there is a newer release, or as up to date when there isn't.</Summary>
+
+**When it runs.** At the filter `pre_set_site_transient_update_themes`, each time WordPress saves its list of theme updates.
+
+**What goes in / what comes out.** The object WordPress is about to save. It hands back the same object with the theme's entry set.
+
+<Walkthrough file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::inject_themes">
+  <Step lines="1-4">If it isn't an object, it hands it back untouched.</Step>
+  <Step lines="5-8">Goes through the registered components and skips anything that isn't a theme.</Step>
+  <Step lines="9-18">Asks [`update_for`](#fn-CI_GitHub_Updater--update_for), then builds the theme's entry, as an array.</Step>
+  <Step lines="19-23">Puts it under `response` with an update and under `no_update` without one.</Step>
+  <Step lines="24-26">Hands the list back.</Step>
+</Walkthrough>
+
+**If you changed this.** What staff see for the theme on the Themes and Updates screens would change the next time WordPress checks. See the [plugin's entry](/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--inject_themes).
+
+**Related.** Calls [`update_for`](#fn-CI_GitHub_Updater--update_for). Added to WordPress by [`register`](#fn-CI_GitHub_Updater--register).
+</Function>
+
+<Function file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::download" hash="6f6dbdbd28">
+<Summary>Downloads an update's zip from the private repository with the key, then hands it to [`verified`](#fn-CI_GitHub_Updater--verified) to check before WordPress installs it.</Summary>
+
+**When it runs.** At the filter `upgrader_pre_download`, before WordPress downloads any update. It acts only on this repository's release files.
+
+**What goes in / what comes out.** What earlier filters answered (`$reply`), the package's address, and WordPress's updater, which it doesn't use. It hands back the <Term k="path">path</Term> of the downloaded zip, a `WP_Error`, or `$reply` untouched.
+
+<Walkthrough file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::download">
+  <Step lines="1-4">If another filter already answered, or the address isn't one of this repository's release files, it hands `$reply` back, and the key is never sent.</Step>
+  <Step lines="5-16">Asks for the file with the key, following no redirect, waiting up to 30 seconds.</Step>
+  <Step lines="17-19">If the request failed, hands back that error.</Step>
+  <Step lines="20-25">GitHub usually answers with a redirect to a short-lived download address. A redirect with no address is an error.</Step>
+  <Step lines="26-29">The new address must use `https` and be one of `ASSET_HOSTS` exactly.</Step>
+  <Step lines="30">Downloads the zip from there without the key, and hands it to `verified`.</Step>
+  <Step lines="31-36">If GitHub sent the file at once (200), it is written to a temporary file, which `verified` checks.</Step>
+  <Step lines="37-38">Any other answer is an error with its status code.</Step>
+</Walkthrough>
+
+**If you changed this.** Every update of this theme goes through here while the plugin is off. The [plugin's entry](/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--download) explains why the key must not follow the redirect.
+
+**Related.** Calls [`repo`](#fn-CI_GitHub_Updater--repo), [`token`](#fn-CI_GitHub_Updater--token) and [`verified`](#fn-CI_GitHub_Updater--verified). Added to WordPress by [`register`](#fn-CI_GitHub_Updater--register).
+</Function>
+
+<Function file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::verified" hash="5c0a4f0127">
+<Summary>Checks a downloaded zip against the SHA-256 checksum GitHub recorded for it. A zip with no checksum, or the wrong one, is deleted and never installed.</Summary>
+
+**When it runs.** From [`download`](#fn-CI_GitHub_Updater--download), straight after each download.
+
+**What goes in / what comes out.** The downloaded file's path (or an error from the download), and the package's address. It hands back the path when the zip is good, or a `WP_Error`.
+
+<Walkthrough file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::verified">
+  <Step lines="1-4">If the download already failed, hands that error on.</Step>
+  <Step lines="5-6">Looks up the checksum recorded for this package's address in the latest release.</Step>
+  <Step lines="7-10">With none, the zip is deleted, and staff are told to press Check again and update again.</Step>
+  <Step lines="11-14">Works out the zip's own checksum and compares the two. If they differ, the zip is deleted.</Step>
+  <Step lines="15-16">Otherwise it hands the path back, and WordPress installs the zip.</Step>
+</Walkthrough>
+
+**If you changed this.** This is what stops a damaged or swapped zip from being installed. See the [plugin's entry](/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--verified).
+
+**Related.** Calls [`release`](#fn-CI_GitHub_Updater--release). Called by [`download`](#fn-CI_GitHub_Updater--download).
+</Function>
+
+<Function file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::plugin_info" hash="d7dc1231c8">
+<Summary>Fills the View details window for a registered plugin with the latest release's details. With this copy in use, usually no plugin is registered, so it hands WordPress's answer back unchanged.</Summary>
+
+**When it runs.** At the filter `plugins_api`, whenever WordPress asks about a plugin, such as for View details on the Plugins screen.
+
+**What goes in / what comes out.** What earlier filters answered (`$res`), what WordPress is asking for (`$action`) and about which plugin (`$args`). It hands back the plugin's details as an object, or `$res` untouched.
+
+<Walkthrough file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::plugin_info">
+  <Step lines="1-4">Only the question `plugin_information` is answered here.</Step>
+  <Step lines="5-8">Goes through the registered plugins and skips any whose folder name isn't the one asked about.</Step>
+  <Step lines="9-12">Gets the latest release. If it can't, it leaves `$res` as it was.</Step>
+  <Step lines="13-23">Hands back the details, with the release notes made safe (`esc_html`) and turned into paragraphs (`wpautop`).</Step>
+  <Step lines="24-26">If no registered plugin matched, hands back `$res`.</Step>
+</Walkthrough>
+
+**If you changed this.** While the plugin is off, nothing would change. See the [plugin's entry](/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--plugin_info).
+
+**Related.** Calls [`release`](#fn-CI_GitHub_Updater--release). Added to WordPress by [`register`](#fn-CI_GitHub_Updater--register).
+</Function>
+
+<Function file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::status" hash="92dd4a1976">
+<Summary>Says in one line whether updates are working, for the Careers & Industry dashboard.</Summary>
+
+**When it runs.** Only the plugin's dashboard calls it (`cic_dashboard_health` in the plugin's `inc/admin-menu.php`). That dashboard exists only while the plugin is on, when the class is the plugin's copy, so this copy's `status` has no caller in practice.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a pair: `true` with "Connected to" the repository and the latest version, or `false` with the error's message.
+
+<Walkthrough file="careers-industry/inc/updater.php" name="CI_GitHub_Updater::status">
+  <Step lines="1-2">Gets the latest release.</Step>
+  <Step lines="3-5">If it couldn't, hands back `false` and the error's message.</Step>
+  <Step lines="6-7">Otherwise `true`, and the line "Connected to" the repository, "· latest release" and the version.</Step>
+</Walkthrough>
+
+**If you changed this.** The plugin's copy must change with it; there, the dashboard's Updates row would say something else. See the [plugin's entry](/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--status).
+
+**Related.** Calls [`release`](#fn-CI_GitHub_Updater--release) and [`repo`](#fn-CI_GitHub_Updater--repo).
+</Function>

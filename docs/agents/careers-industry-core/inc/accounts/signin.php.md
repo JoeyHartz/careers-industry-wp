@@ -132,7 +132,8 @@ Gathers the facts about the signed-in person that the site's scripts need on eve
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_map`
   - `careers-industry-core/inc/accounts/perms.php#cic_can`
   - `careers-industry-core/inc/accounts/orgs.php#cic_is_alum_employer`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - other `the signed-in user`: `wp_get_current_user()`: ID, display name, first name, email, roles
   - user-meta `cic_org_name`: for `org` when no Partner Organization is linked
@@ -167,7 +168,8 @@ Gathers the settings and addresses the site's scripts need for signing in and fo
   - `careers-industry-core/inc/accounts/signin.php#cic_signin_url`
   - `careers-industry-core/inc/accounts/policies.php#cic_policy_url`
   - `careers-industry-core/inc/accounts/signin.php#cic_shib_active`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - option `cic_acct`: `live`, through `cic_acct_opts`
   - global `CIC_TS_SITEKEY`: the bot check's public key, only when `cic_turnstile_ready()`

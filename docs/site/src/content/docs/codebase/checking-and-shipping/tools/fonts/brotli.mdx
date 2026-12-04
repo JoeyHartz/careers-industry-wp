@@ -1,0 +1,86 @@
+---
+title: brotli.py
+description: A small stand-in for Python's brotli module that compresses and decompresses with Node.js, so tools/fonts/build.py can save WOFF2 fonts without brotli installed.
+source: tools/fonts/brotli.py
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+A WOFF2 font is compressed with Brotli, a way of packing data smaller. When fontTools, the <Term k="python">Python</Term> <Term k="library">library</Term> [`build.py`](/codebase/checking-and-shipping/tools/fonts/build/) uses, saves a WOFF2 file, it needs a Python <Term k="module">module</Term> to do the packing. Recent versions of fontTools load one named `brotlicffi` if it is installed, and otherwise one named `brotli`. Neither comes with Python: each has to be installed separately.
+
+This file is a module named `brotli` too, with a few of the names the real module has: `compress`, `decompress`, the three `MODE_…` <Term k="constant">constants</Term> and `error`. Instead of packing the data itself, it hands the data to <Term k="node">Node.js</Term>, which has Brotli built in. Its top <Term k="comment">comment</Term> calls it a "minimal brotli shim".
+
+## Where it fits
+
+- **Used by**: fontTools, while `build.py` saves each `.woff2` file. Python finds this file because it sits beside `build.py`. When you start `python3 tools/fonts/build.py`, Python looks in the script's own folder before anywhere else, so this file is used even when the real `brotli` is installed. Only an installed `brotlicffi`, which fontTools tries first, takes its place. (`build.py`'s comments say it is used only when `brotli` is missing.)
+- **Needs**: Node.js, run as the <Term k="command">command</Term> `node`.
+- **Writes**: nothing itself. fontTools writes the fonts with what this hands back.
+
+## Before reading this
+
+[The fonts tool folder](/codebase/checking-and-shipping/tools/fonts/) explains where WOFF2 fits, and [Reading a function](/learn/00-foundations/05-reading-a-function/) how to read a <Term k="function">function</Term>. In Python, `def name(arguments):` starts a function, and an argument written `mode=MODE_GENERIC` has a default.
+
+## What runs when the file loads
+
+When fontTools loads the module, three things are set up besides the functions:
+
+- `MODE_GENERIC`, `MODE_TEXT` and `MODE_FONT` are 0, 1 and 2, the numbers the real module uses for the kind of data being packed.
+- `_JS` is a short <Term k="javascript">JavaScript</Term> program, kept as text. It reads everything sent to it, then, given `c`, compresses it with Node.js's `zlib` at the best quality (11), in font mode, telling Brotli the data's size; given anything else, it decompresses it. It writes the result back out.
+- `error = Exception` gives the module the name `error`, which the real module has for its own kind of error. Python's most general error stands in for it.
+
+## Functions
+
+<Function file="tools/fonts/brotli.py" name="_run" hash="cfcc01e39a">
+<Summary>Runs Node.js with the small JavaScript program, sends it the data, and hands back what it writes out.</Summary>
+
+**When it runs.** From [`compress`](#fn-compress) and [`decompress`](#fn-decompress).
+
+**What goes in / what comes out.** `mode`, the text `c` to compress or `d` to decompress, and `data`, the bytes. It hands back the bytes Node.js wrote.
+
+<Walkthrough file="tools/fonts/brotli.py" name="_run">
+  <Step lines="1">The name starts with `_`, which in Python says it is for this file's own use.</Step>
+  <Step lines="2">`subprocess.run` starts the command `node -e <the program> <mode>`: `-e` runs the text that follows as a program, and the mode is handed to it as its argument. The data goes in as its input, and its output is collected. `check=True` raises an error if Node.js ends with an <Term k="exit-code">exit code</Term> other than 0, which stops `build.py`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every WOFF2 file `build.py` saves would be packed by whatever this runs. If Node.js isn't installed, starting it fails, and `build.py` stops with an error.
+
+**Related.** Called by [`compress`](#fn-compress) and [`decompress`](#fn-decompress).
+</Function>
+
+<Function file="tools/fonts/brotli.py" name="compress" hash="202c699ce6">
+<Summary>Packs data with Brotli, through Node.js, always at the best quality and in font mode.</Summary>
+
+**When it runs.** When fontTools saves a WOFF2 file, during `python3 tools/fonts/build.py`, for each of the four fonts.
+
+**What goes in / what comes out.** The data, plus the settings the real module takes: `mode`, `quality`, `lgwin` and `lgblock`. fontTools passes only `mode`: font mode for the font itself, and text mode for a file's extra information, if it has any. This stand-in ignores all four settings, and always uses quality 11 and font mode. It hands back the packed bytes.
+
+<Walkthrough file="tools/fonts/brotli.py" name="compress">
+  <Step lines="1">Hands the data to [`_run`](#fn-_run) with `c`.</Step>
+</Walkthrough>
+
+**If you changed this.** The `.woff2` files would be packed differently. A browser can unpack any valid Brotli, so the site would look the same, but the files could be bigger. Run `build.py` and compare the sizes it prints.
+
+**Related.** Uses [`_run`](#fn-_run).
+</Function>
+
+<Function file="tools/fonts/brotli.py" name="decompress" hash="b27a575b95">
+<Summary>Unpacks Brotli data through Node.js.</Summary>
+
+**When it runs.** Not during `build.py`, which reads only `.ttf` files. Older versions of fontTools called `brotli.decompress` to read a WOFF2 file. Recent ones use `brotli.Decompressor` instead, which this stand-in doesn't have, so with them nothing calls this, and reading a WOFF2 file through the stand-in would fail.
+
+**What goes in / what comes out.** The packed bytes. It hands back the unpacked bytes.
+
+<Walkthrough file="tools/fonts/brotli.py" name="decompress">
+  <Step lines="1">Hands the data to [`_run`](#fn-_run) with `d`.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing `build.py` does today would change. It is here so the stand-in offers both halves of the real module's simplest functions.
+
+**Related.** Uses [`_run`](#fn-_run).
+</Function>

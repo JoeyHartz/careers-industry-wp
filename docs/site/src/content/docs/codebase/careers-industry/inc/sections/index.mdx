@@ -1,0 +1,80 @@
+---
+title: sections.php
+description: The section blocks the site's pages are made of. Which sections exist and which script files draw them, the blocks themselves and their cleaned wording, the editor's setup, the once-only changes to old pages, and a page's intro.
+source: careers-industry/inc/sections.php
+sidebar:
+  label: About sections.php
+  order: 0
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+Most of the site's pages are made of **sections**: the home page's hero, the Jobs page's board, the Contact page's inquiry form. In the <Term k="block-editor">block editor</Term>, each section is one <Term k="block">block</Term>, `ci/section`. Its settings say which section it is, like `contact.form`, and hold only the wording staff changed. The section itself is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/), with the code for that page's sections from a file in `assets/js/sections/`. The editor uses the same code, so a section looks the same in both places.
+
+This <Term k="file">file</Term> is the <Term k="php">PHP</Term> side of all that. It:
+
+- keeps the list of sections and the script file each one is drawn by, so a page loads only the files it needs;
+- registers the section block, and the guide step block that sits inside the resume and portfolio guides;
+- cleans each section's wording before the browser gets it, and keeps the cleaned copy with the page;
+- hands the editor what it needs to draw sections, and gives the editor the site's styles;
+- made a few changes to old pages once, when the site was upgraded;
+- keeps each page's <Term k="excerpt">excerpt</Term> in step with the intro of its first section.
+
+A page can be made in two ways. One of the site's own pages **made only of sections** is drawn whole by `site.js`. Any other page, including one someone made from sections alone, is drawn as a page **built from blocks**. That kind of page is drawn by <Term k="wordpress">WordPress</Term>, with sections placed among ordinary blocks; each section's block prints an empty place, and `site.js` fills it in.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [The list of sections](/codebase/careers-industry/inc/sections/the-section-list/) | The section list from `site-text.json`, each section's wording keys, and which script files a page loads. |
+| [The section blocks](/codebase/careers-industry/inc/sections/blocks/) | Registering the two blocks, the place a section block prints, cleaning the wording, and the list of a page's sections the browser gets. |
+| [In the block editor](/codebase/careers-industry/inc/sections/editor/) | What the editor is handed to draw sections, and the styles it loads. |
+| [Switching old pages to sections](/codebase/careers-industry/inc/sections/old-pages/) | Three changes made once to the site's pages: old pages turned into sections, guide steps repaired, and the meeting section added to the Contact page. |
+| [The intro and the excerpt](/codebase/careers-industry/inc/sections/intro-and-excerpt/) | The Search snippet's post meta, and how a page's excerpt follows its intro or its snippet. |
+| [Pages only, and synced patterns](/codebase/careers-industry/inc/sections/pages-only/) | Keeping sections out of other kinds of content, and noticing sections inside a synced pattern. |
+
+## Where it fits
+
+Follow a visit to a page built from blocks that holds the Contact page's inquiry form section. Choose Next to go through it.
+
+<Flow title="A section on a page built from blocks">
+  <Stage label="Ask" who="browser">A visitor opens the page, and the browser sends a <Term k="request">request</Term> for it.</Stage>
+  <Stage label="Draw blocks" who="theme">`ci_render_page_area` in [`blocks.php`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area) sees a page built from blocks. It sets the global `ci_native_render` and asks WordPress to draw the page's blocks.</Stage>
+  <Stage label="Place" who="theme">WordPress meets the `ci/section` block and calls [`ci_section_mount`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_mount). It prints an empty `<div>` marked with the section id `contact.form` and its number among the page's sections, counting from 0. If an Administrator's saved copy of the page exists, the place holds what the section drew last time.</Stage>
+  <Stage label="Scripts" who="theme">[`setup.php`](/codebase/careers-industry/inc/setup/) asks [`ci_section_files`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_files) which section files to load. The page's content holds a `contact.` section, so [`sections/contact.js`](/codebase/careers-industry/assets/js/sections/contact/) loads before `site.js`.</Stage>
+  <Stage label="Wording" who="theme">`ci_front_data` in `setup.php` builds `window.CI`, the facts `site.js` reads. This file's code at the <Term k="filter">filter</Term> `ci_front_data` adds `blocks`: each section's id and cleaned wording, from [`ci_page_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks). The cleaned list is kept in the page's <Term k="post-meta">post meta</Term>, so the cleaning runs again only when the page or the theme changes.</Stage>
+  <Stage label="Draw" who="browser">In the browser, `site.js` finds each marked place, reads the entry of `CI.blocks` with the same number, and draws the inquiry form there with the code from `contact.js`.</Stage>
+</Flow>
+
+Other files use this file in more places:
+
+- [`blocks.php`](/codebase/careers-industry/inc/blocks/), [`setup.php`](/codebase/careers-industry/inc/setup/) and [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/) ask [`ci_is_section_page`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_is_section_page) which kind of page a page is.
+- [`shared-text.php`](/codebase/careers-industry/inc/shared-text/) reads the sections' wording keys with [`ci_section_keys`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_keys) and their cleaned wording with [`ci_page_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks).
+- The page converter in [`convert.php`](/codebase/careers-industry/inc/convert/) cleans wording with [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t) and finds sections with [`ci_section_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_blocks). [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/) builds a pattern for each section in [`ci_page_sections`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_page_sections).
+- [`pages.php`](/codebase/careers-industry/inc/pages/) writes a new site page's sections with [`ci_view_to_sections`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_view_to_sections), and [`site-text.php`](/codebase/careers-industry/inc/site-text-php/) reads its field list through [`ci_sections_json`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_sections_json).
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains blocks and <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. The section files in `assets/js/sections/` have their own pages, like [`events.js`](/codebase/careers-industry/assets/js/sections/events/), which show the browser's side.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. It sets a few <Term k="constant">constants</Term>, the lists the rest of the file reads. Then <Term k="anonymous-function">anonymous functions</Term> wait at WordPress's hooks. Each is explained on the page for its part:
+
+| Hook | What the code does | Explained on |
+|---|---|---|
+| <Term k="action">action</Term> `init`, priority 20 | Registers the scripts and the two blocks. | [The section blocks](/codebase/careers-industry/inc/sections/blocks/#what-runs-at-the-hooks) |
+| filter `ci_front_data` | Adds the saved messages and the page's sections to `window.CI`. | [The section blocks](/codebase/careers-industry/inc/sections/blocks/#what-runs-at-the-hooks) |
+| action `enqueue_block_editor_assets`, twice | Hands the editor its facts, and loads the side panel's styles. | [In the block editor](/codebase/careers-industry/inc/sections/editor/) |
+| action `enqueue_block_assets` | Loads the site's styles inside the editor. | [In the block editor](/codebase/careers-industry/inc/sections/editor/) |
+| action `init`, priorities 30, 40 and 45 | The three once-only changes to old pages. | [Switching old pages to sections](/codebase/careers-industry/inc/sections/old-pages/#what-runs-at-the-hooks) |
+| action `init` | Registers the Search snippet's post meta. | [The intro and the excerpt](/codebase/careers-industry/inc/sections/intro-and-excerpt/#what-runs-at-the-hooks) |
+| action `wp_after_insert_post` | Keeps a page's excerpt in step with its snippet or intro. | [The intro and the excerpt](/codebase/careers-industry/inc/sections/intro-and-excerpt/#what-runs-at-the-hooks) |
+| filter `allowed_block_types_all` | Keeps sections out of everything but pages. | [Pages only, and synced patterns](/codebase/careers-industry/inc/sections/pages-only/) |
+| filters `render_block_data` and `render_block_core/block` | Count whether WordPress is drawing a synced pattern. | [Pages only, and synced patterns](/codebase/careers-industry/inc/sections/pages-only/) |

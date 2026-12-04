@@ -77,7 +77,7 @@ Read [Sending](/codebase/careers-industry-core/inc/expo/survey/sending/) first: 
 <Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_find">
   <Step lines="1">The name and the two <Term k="argument">arguments</Term>.</Step>
   <Step lines="2">The row, when the number is above 0.</Step>
-  <Step lines="3-5">`cic_verify` in `helpers.php` checks the signature against the same text [`cic_expo_survey_link`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_link) signed: `expo-survey|`, the number and the email. A good link always works, however many bad ones came before.</Step>
+  <Step lines="3-5">`cic_verify` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/) checks the signature against the same text [`cic_expo_survey_link`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_link) signed: `expo-survey|`, the number and the email. A good link always works, however many bad ones came before.</Step>
   <Step lines="6">A bad link. `cic_rate_ok` in `helpers.php` counts it against this connection, in a <Term k="transient">transient</Term> that lasts an hour. It says no once 30 were counted, and then the answer is the slow one. So the 31st bad try in an hour gets 429.</Step>
   <Step lines="7">The end.</Step>
 </Walkthrough>

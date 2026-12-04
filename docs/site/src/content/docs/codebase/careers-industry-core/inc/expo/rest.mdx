@@ -25,7 +25,7 @@ The file's own functions are the small parts every address shares:
 
 Who may do what is not decided here. `registrations.php`, `attendees.php`, `pitches.php`, `myexpo.php`, `program.php`, `survey.php` and `returns.php` decide, and their functions say no with a `WP_Error`, which WordPress sends as an error with its <Term k="status-code">status code</Term>. This file asks only what every address needs first: is someone signed in, have they made too many changes, is there an Expo now.
 
-The scripts that call these addresses are in the <Term k="theme">theme</Term>: [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) draws the Expo's pages, and `careers-industry/assets/js/account.js` reads `/expo/me` and sends `/me/expo-invites` from the account page.
+The scripts that call these addresses are in the <Term k="theme">theme</Term>: [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) draws the Expo's pages, and [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/) reads `/expo/me` and sends `/me/expo-invites` from the account page.
 
 ## Before reading this
 
@@ -136,7 +136,7 @@ The survey and opt-out routes read the signature through [`cic_rev_str`](/codeba
 
 <Walkthrough file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_rate">
   <Step lines="1">The name and the ID.</Step>
-  <Step lines="2-3">`cic_rate_ok` in `careers-industry-core/inc/helpers.php`, with the bucket `expo_w`, 30, an hour, and the ID, counts in a <Term k="transient">transient</Term> per account. Each call counts one, whether or not the change then works.</Step>
+  <Step lines="2-3">`cic_rate_ok` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), with the bucket `expo_w`, 30, an hour, and the ID, counts in a <Term k="transient">transient</Term> per account. Each call counts one, whether or not the change then works.</Step>
 </Walkthrough>
 
 **If you changed this.** All these routes share one count, so 30 sign-ups and cancellations leave none for a registration in the same hour. `/expo/choose` has its own limit, and `/me/expo-invites` and the signed-link routes have none from here.

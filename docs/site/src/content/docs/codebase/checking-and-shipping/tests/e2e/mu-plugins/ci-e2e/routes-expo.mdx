@@ -1,0 +1,96 @@
+---
+title: "Routes: the Expo"
+description: The fifth part of ci-e2e.php. The test routes that make a fresh Illinois Design Expo, move its day, stage its surveys and Return Invitations, make chosen writes fail, add Program Items and Schedule Entries, and set up the privacy tests' Program data.
+source: tests/e2e/mu-plugins/ci-e2e.php
+sidebar:
+  label: "Routes: the Expo"
+  order: 5
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+
+## What this part is for
+
+This is the fifth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve the [Expo](/domain-words/#expo) tests. An Expo's life runs over months: packages go on sale, people sign up, the day comes, a survey goes out after it, and invitations to next year follow. A test can't wait for any of that, so most of these routes either build an Expo in one step or move its dates and times so that the moment the test needs is now.
+
+How a route is added, and why every one is open to anyone, is on [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/#how-a-route-is-added).
+
+## Where it fits
+
+The Expo specs, `24-expo-registrations` to `31-expo-return`, call most of these. `16-privacy` calls `expo-seed`, `expo-hold` and the two privacy routes. `32-partner-orgs`, `35-review-events-on-events` and `36-series-and-site-calendar` call `expo-seed` too, and the last two also call `expo-review`. The Expo code they reach is in `careers-industry-core/inc/expo/`: [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/) for Expos and Sponsorship Packages, `schedule.php` for [Spaces](/domain-words/#space) and [Schedule Entries](/domain-words/#schedule-entry), `program.php` for [Program Items](/domain-words/#program-item), `survey.php` for the [Expo Survey](/domain-words/#expo-survey) and the hourly job, and [`review.php`](/codebase/careers-industry-core/inc/expo/review/) for the Expo's own [Review Event](/domain-words/#review-event).
+
+## Before reading this
+
+Read [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) and the [expo folder overview](/codebase/careers-industry-core/inc/expo/). The query filters these routes switch on are explained on [The guards, switches and forced failures](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/#make-one-write-fail-on-purpose).
+
+## The routes
+
+The address of each is `/wp-json/ci-e2e/v1` and the path shown. Most read their values from the address's query, after `?`.
+
+### A fresh Expo, and its lock
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/expo-hold/<id>` | GET, POST | Holds the Expo's <Term k="lock">lock</Term>, `expo_` and its ID, for `?secs=` seconds (1 to 25), the way a registration in progress does, without waiting if someone has it. It answers only when it lets go. GET says whether anyone holds it now. |
+| `/expo-seed` | POST | Starts the Expo tests from a clean slate. See below. |
+| `/expo-day` | POST | `?on=1` moves the Expo `?id=` to today, with hours around now, so check-in is open and the day's report shows. The start it had is kept in the <Term k="option">option</Term> `ci_e2e_expo_day`, and `?on=0` puts it back. Only the Expo's row changes, and nobody is emailed. |
+
+**`POST /expo-seed` in detail.** It deletes the Expo Survey's questions option, so they go back to the defaults. Then it empties every Expo <Term k="table">table</Term>: Expos, packages, [Table Registrations](/domain-words/#table-registration), [Expo Attendees](/domain-words/#expo-attendee), Spaces, entries and the Program. It deletes the Expos' own Review Events too (every one whose uid starts `expo-`), with their [Reviewers](/domain-words/#reviewer), sessions, survey answers and waitlists. It puts the test account `employer3` back in `employer2`'s organization, and clears the website from three test organizations. Then it makes:
+
+- With `?last_year=1`, last year's Expo, 325 days ago, marked `past`.
+- "Illinois Design Expo (e2e)", Published, 40 days from today, 10:00 to 16:00 Chicago, at the Krannert Center. `?signup_close=past` closes Expo Attendee sign-up an hour ago; a number sets that close time exactly.
+- Two [Sponsorship Packages](/domain-words/#sponsorship-package): "Table" at $500 with no limit, and "Sponsor" at $2,500, one place, two tables.
+- With `?schedule=defaults`, the three [Fixed Entries](/domain-words/#fixed-entry) a new Expo starts with.
+
+It answers the Expo's ID and the two packages' IDs, which every later step of an Expo spec uses.
+
+### The Expo Survey and Return Invitations
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/expo-survey-age` | POST | Pretends the Expo Survey went out, without emailing anyone or making survey rows: `?sent=1` sets the Expo's `survey_sent` to now, `?sent=0` clears it. `?days=<n>` moves `survey_sent`, and the `sent` time of its survey rows, n days back. |
+| `/expo-survey-fail` | POST | `?nth=<n>` makes the n-th insert into the Expo answers table fail in each request (it sets the option `ci_e2e_answers_fail`). 0 clears it. |
+| `/expo-returns-fail` | GET, POST | For [Return Invitations](/domain-words/#return-invitation). POST `?nth=<n>` makes the n-th insert into the returns table fail in each request (the option `ci_e2e_returns_fail`; 0 clears it). POST `?leftover=<login>&expo=<id>` adds a returns row for that person, as a send that stopped midway leaves one. GET `?expo=<id>` answers that Expo's rows, as logins, and its `returns_sent`. |
+| `/expo-tick` | POST | Runs the Expo's hourly job, `cic_expo_hourly_tick`, as if the time were `?at=` (a <Term k="timestamp">timestamp</Term>; now if left out). That job sends the day-before <Term k="email">email</Term>, the Expo Survey and its reminder when each is due. It answers how many Expos each went out for. |
+| `/expo-surveys` | GET, POST | An Expo's survey rows. See below. |
+
+**`/expo-surveys` in detail.** GET `?expo=<id>` hands back every survey row of that Expo, with its rated items decoded and the <Term k="signature">signature</Term> its survey link carries (made with `cic_sign`, as the real email's link is), and every answer. POST does one of four things, by which value it gets:
+
+- `?fail=<n>`: makes the n-th insert into the surveys table fail in each request (the option `ci_e2e_surveys_fail`; 0 clears it).
+- `?make=<email>&expo=<id>&items=<ids>`: adds a student's survey row, dated when the survey went out, without emailing anyone.
+- `?unanswer=<row id>`: deletes that row's answers and marks it unanswered, so it can be answered again.
+- `?answered=<row id>`: marks that row answered now.
+
+### Program Items, Spaces and Schedule Entries
+
+Two small inner functions help the routes below. `$expo_at` turns a time like `14:30` into a timestamp on the Expo's own date, in Chicago. `$expo_space` finds the Expo's Space with a given name, or adds one, and hands back its ID (0 for no name).
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/expo-schedule` | GET | The Expo `?expo=` (or the current one), its Spaces, its Schedule Entries, and how many Review Event rows it has. `null` when there is no Expo. |
+| `/expo-entries-drop` | POST | Deletes the Expo's Schedule Entries of the kinds `?kinds=` (like `fair,review`), or all of them when it is empty, as an Expo made before the Expo Schedule existed would have none. Answers how many went. |
+| `/expo-item` | POST | Makes a Published Program Item of the current Expo, as staff do: its format, title and capacity, and with `?presenter=<login>` a presenter. With `?start=` and `?end=` it gives the item's entry that time, and then `?space=` puts it in a Space. Answers the item's ID and its entry's ID. `?cancel=<id>` cancels that item instead. |
+| `/expo-item-cap` | POST | Changes a Program Item's capacity, as staff do on its form. |
+| `/expo-entry` | POST | Adds a Schedule Entry of the kind `other` to the current Expo, as staff do: a title, a time, an audience, whether it is fixed, and a Space. With `?id=`, it gives that entry a new time instead. |
+| `/expo-review` | GET, POST | The Expo's own Review Event row, or `null`. POST `?create=1` first creates it, as staff do from the Expo screen, signed in as `admin` for the call. POST `?book_days=<n>` and `?close_hours=<n>` change when its booking opens and closes, written straight into its settings. The seeded Expo is 40 days out and booking opens 7 days before by default, so a test opens it early this way. |
+
+### The privacy tests' Program data
+
+**`POST /expo-priv-seed?uid=&waiting=<login>`** gives the privacy tests' throwaway person (`uid`) a record in every corner of the Program, beside a second person (`waiting`) whose records must survive when the first is erased:
+
+- Both sign up for the current Expo.
+- A Published Workshop with room for one: the throwaway person takes the only [Workshop Place](/domain-words/#workshop-place), and the waiting person waits behind them.
+- A Published Panel, with the throwaway person as an accepted [Panelist](/domain-words/#panelist).
+- A [Program Pitch](/domain-words/#program-pitch) of theirs, waiting for changes, with a co-presenter. And another person's pitch that lists the throwaway person's address, in capitals, as a co-presenter, which erasing must clean.
+- For each of the two: an answered Expo Survey row with two answers (one a rating of the Workshop) and a Return Invitation.
+- The Return Invitation opt-out, for the throwaway person.
+
+It answers the other person's pitch ID as `foreign`, the Workshop's and Panel's IDs, the waiting person's ID, and each one's Workshop status.
+
+**`GET /expo-priv-state`** answers, for the throwaway person: how many pitches, Program places, choices, survey rows, answers and Return Invitations they have; what the other pitch's co-presenters hold now; the waiting person's Workshop status; how many rows the waiting person still has; the opt-out; and whose answers staff's survey results still show.
+
+## Things to notice
+
+- **`expo-seed` is the reset button.** It wipes every Expo, so the Expo specs can run again and again. That is safe only because the tests run one at a time: [`tests/e2e/playwright.config.js`](/codebase/checking-and-shipping/tests/e2e/playwrightconfig/) sets one worker and turns running in parallel off.
+- **Writing settings directly.** `expo-review` writes `book_days` and `close_hours` into the row without the staff form's checks, so a test can set values the form would refuse.
+- **The forced failures last until cleared.** `expo-survey-fail`, `expo-returns-fail` and `expo-surveys?fail=` save an option, so every later request fails the same way until a test sends 0. A spec that sets one and then fails before clearing it would leave the next spec's saves failing too.

@@ -1,0 +1,75 @@
+---
+title: admin.php
+description: Three small jobs for the staff screens. It registers the "Emails come from" setting, loads the plugin's own styles and script on its screens, and answers whether a mail plugin is installed.
+source: careers-industry-core/inc/admin.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> is small, and most of what it once held has moved to other files. Three things are left. It tells <Term k="wordpress">WordPress</Term> about one setting, the name and address emails come from. It loads the <Term k="plugin">plugin</Term>'s own <Term k="css">CSS</Term> and <Term k="javascript">JavaScript</Term> on the plugin's staff screens. And it holds [`cic_smtp_ready`](#fn-cic_smtp_ready), which the Dashboard screen asks whether email is likely to arrive.
+
+Its top comment still says it holds "the Careers & Industry overview" and the site settings. The overview is now the Dashboard screen in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), and the settings form for email is in [`emails.php`](/codebase/careers-industry-core/inc/emails/).
+
+## Where it fits
+
+- The plugin's main file, `careers-industry-core.php`, loads this file with the others, after `site-data.php` and before `admin-menu.php`.
+- [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) in `admin-menu.php` calls [`cic_smtp_ready`](#fn-cic_smtp_ready) for its Email line.
+- The styles and script it loads are [`assets/admin.css`](/codebase/careers-industry-core/assets/admin-css/) and [`assets/admin.js`](/codebase/careers-industry-core/assets/admin-js/).
+- The setting it registers, `cic_mail_from`, is filled in on Settings › Email (`cic_email_settings_page` in `emails.php`) and read by [`cic_mail`](/codebase/careers-industry-core/inc/helpers/#fn-cic_mail) in `helpers.php` each time an email goes out.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [Hooks: actions and filters](/learn/04-wordpress/01-hooks-actions-and-filters/) shows how code like this is wired into WordPress.
+
+## What runs when the file loads
+
+After the usual first lines (the file stops if WordPress didn't load it), the file adds two <Term k="anonymous-function">anonymous functions</Term> to hooks:
+
+- On `admin_init`, which runs at the start of every staff screen, it calls WordPress's `register_setting`. This says the <Term k="option">option</Term> `cic_mail_from` belongs to the settings group `cic_site`, holds an <Term k="array">array</Term>, and must be cleaned before it is saved. The cleaning keeps only two parts: `name`, with tags and line breaks taken out, and `email`, with anything that can't be in an email address taken out. Because the option is registered, WordPress's own `options.php` will save it when the Settings › Email <Term k="form">form</Term> is sent.
+- On `admin_enqueue_scripts`, which runs as each staff screen gets ready, it looks at the screen's name. WordPress names each screen from its menu address, and every menu page this plugin adds holds `cic-`, `cic_` or `careers-industry` in its name. On any other screen it stops, so WordPress's own screens, like the list of Inquiries or the Event editor, don't get these files. On the plugin's screens it loads WordPress's Media Library picker (`wp_enqueue_media`), then `assets/admin.css` and `assets/admin.js`, both marked with the plugin's version number so a browser fetches a fresh copy after an update. The script asks for jQuery to be loaded first, and goes at the end of the page.
+
+The comment above that second hook says the script is a "media picker for event photos". Today the only photo picker it drives is the image of an Expo [Program Item](/domain-words/#program-item), and the Event editor isn't one of these screens.
+
+## Functions
+
+<Function file="careers-industry-core/inc/admin.php" name="cic_smtp_ready" hash="daa51b4e1a">
+<Summary>Guesses whether a mail plugin is installed that sends the site's email through a proper mail server, so the Dashboard can warn staff when there isn't one.</Summary>
+
+**When it runs.** Each time an Administrator opens Careers & Industry › Dashboard: [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) asks it for the Email line of "Is everything working?". Nothing else calls it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` when it finds a sign of a mail plugin, and `false` when it finds none.
+
+<Walkthrough file="careers-industry-core/inc/admin.php" name="cic_smtp_ready">
+  <Step lines="1">The function's name. It takes nothing.</Step>
+  <Step lines="2">Five questions joined by `||`, which means "or": the answer is `true` as soon as one of them is. The first four look for a name that a popular mail plugin defines when it is active: a function, two classes and a constant. The last, `has_action( 'phpmailer_init' )`, asks whether any code at all has joined WordPress's `phpmailer_init` hook, the moment right before WordPress sends an email, which is where mail plugins change how it is sent.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the Dashboard's Email line would change: "An SMTP mailer is active" in green, or "No SMTP plugin found; email may not arrive. Install WP Mail SMTP or similar." in red. Sending itself doesn't ask this function. The answer is a guess: any plugin that joins `phpmailer_init` for another reason makes it say yes. [`cic_mail`](/codebase/careers-industry-core/inc/helpers/#fn-cic_mail) joins that hook too, but only while it sends one email, and it takes its code off again straight after, so it never makes this answer yes on the Dashboard.
+
+**Related.** Called by [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) in `admin-menu.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/admin.php" name="cic_site_settings_page" hash="44e51bfd8b">
+<Summary>An old name for the Settings › Email screen, which hands the work to `cic_email_settings_page` in `emails.php`.</Summary>
+
+**When it runs.** Never, today. No menu, tab or other function in the repository calls it. The comment above it says Settings › Email moved to `inc/emails.php` in version 1.20.0. The Email tab of Settings calls `cic_email_settings_page` directly, through [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub).
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back. If it ran, the Email settings screen would be printed.
+
+<Walkthrough file="careers-industry-core/inc/admin.php" name="cic_site_settings_page">
+  <Step lines="1">The function's name. It takes nothing.</Step>
+  <Step lines="2">Calls `cic_email_settings_page` in [`emails.php`](/codebase/careers-industry-core/inc/emails/), which prints the whole Settings › Email screen.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing a visitor or staff member sees would change, because nothing runs it. Removing it would be safe within this repository, unless some code outside it still calls the old name.
+
+**Related.** Calls `cic_email_settings_page` in [`emails.php`](/codebase/careers-industry-core/inc/emails/). Nothing calls it.
+</Function>

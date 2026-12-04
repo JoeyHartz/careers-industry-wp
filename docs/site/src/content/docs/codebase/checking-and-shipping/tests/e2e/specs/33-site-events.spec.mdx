@@ -1,0 +1,342 @@
+---
+title: 33-site-events.spec.js
+description: The end-to-end tests of Events made on the site. Staff make and publish them in the block editor, each has its own page under its Event Type's page, the lists read them, Drafts and password-protected Events stay private, and addresses keep working when the title, date or type changes.
+source: tests/e2e/specs/33-site-events.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+An [Event](/domain-words/#event) is made and kept on the site, and each has its own page. This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of that: staff making Events in wp-admin, what an Event's page shows, where its address is and how the address follows a new title, date or [Event Type](/domain-words/#event-type), what the lists show, and the staff screen All events. Its first comment says the same, and adds how the tests make their Events: through the test site's helper <Term k="route">route</Term>, which uses the Details box's own save, unless a test says "in wp-admin".
+
+## Where it fits
+
+- The helper route `POST /wp-json/ci-e2e/v1/event` saves an Event with the plugin's [`cic_event_apply`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply), the same function the Details box calls. It is on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/), with `event-publish`, `event-signups`, `event-rev` and `rev-seed`.
+- The rules of an Event are in [`rules.php`](/codebase/careers-industry-core/inc/events/rules/): [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) checks what staff typed, and [`cic_event_slug`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_slug) makes the address. [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug) keeps a Published Event's address in step and remembers the old ones.
+- Addresses are answered by [`routes.php`](/codebase/careers-industry-core/inc/events/routes/): [`cic_event_route_vars`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_route_vars) decides what an address means, and old addresses are sent on with a 301.
+- An Event's page is drawn by the theme's [`event-page.php`](/codebase/careers-industry/inc/event-page/), from [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view). The lists read `GET /wp-json/ci/v1/events`, added by [`events.php`](/codebase/careers-industry-core/inc/events/).
+- The staff screen All events is [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page).
+- It borrows `login`, `watchErrors`, `ourPhpErrors`, `restNonce`, `day` and `uniq` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/). It also loads `runCron`, but never uses it.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists it in shard 1.
+
+## Before reading this
+
+The tour [Events, a guided tour](/learn/05-features/01-events/) explains the feature. The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built.
+
+The tests don't depend on each other. Each makes its own Events, and [`uniq`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-uniq) adds a new word to every title, so a site that has run the file before still gives each test new addresses. The tests run in order all the same, as every spec does with one worker.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the helpers, then sets up eight small <Term k="function">functions</Term>: [`event`](#fn-event), [`workshop`](#fn-workshop), [`pathOf`](#fn-pathOf), [`head`](#fn-head), [`listed`](#fn-listed), [`as`](#fn-as), [`newEventEditor`](#fn-newEventEditor) and [`publish`](#fn-publish). Everything else is tests, in five `test.describe` groups.
+
+## The tests
+
+### Making Events
+
+1. **Staff create and publish an Event in wp-admin.** Signed in as `admin`, [`newEventEditor`](#fn-newEventEditor) opens the <Term k="block-editor">block editor</Term> for a new Event. The test sets the title through the editor's own data store (`wp.data`), fills the Details box with tomorrow from 16:00 to 17:00, a place and the type `workshops`, and [`publish`](#fn-publish) publishes it. Every View link the editor then offers must point to `/events/workshops/<title>-<date>/`. The comment says the test waits, retrying, because the editor corrects those links only after the Details box's own save, which comes second. That address must answer 200 with the title as its heading, with no script error and no PHP error from the theme or plugin.
+2. **Publishing an Event with no date keeps it a [Draft](/domain-words/#draft) and says why.** The test gives a new Event a title and a type but no date, and publishes. The editor must show "Give the event a date." and no "published" message, and the Event's status must be `draft`, after a reload too. The Details box (`#cic_event_details`) says the same. The Event isn't in the public list, and its address by ID answers 404. Given a date, all day, and published again, the message goes, the status is `publish`, and the Event appears in the list. [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) gives the refusal, [`cic_event_refusal`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_refusal) decides that a refused first publish goes back to Draft, and a script the plugin adds to the editor shows it as an error notice.
+3. **A refused edit of a [Published](/domain-words/#published) Event keeps its page and says why.** The helper makes a Published Event, and staff open it. The test changes the title in the editor and types an end time before the start in the Details box. Then the inner helper [`save`](#fn-save) presses Update once: the editor sends the new title in its own request, and the Details box's save sends the end time. The notice must say "The end time is before the start time." and "still Published", and the status stays `publish`. The address follows the new title with the date it kept, the old address answers 301 to it ([`head`](#fn-head)), and the page still shows "4–5 pm". The list has the new title with the old times. After a reload, the Details box still says why, and still holds the "15:00" staff typed: the comment calls this P12, and it is [`cic_event_form_typed`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_form_typed). Corrected to 18:00 and saved, the message goes, and the list shows "4–6 pm".
+4. **A scheduled Event gets its dated address when it becomes Published.** The helper makes an Event scheduled for an hour from now, which must not be listed. The helper route `event-publish` then publishes it, as WordPress's scheduled tasks would. Read from WordPress's own REST view, not from the helper, its address must be `/events/guest-speakers/<title>-<date>/` and answer 200. The plugin's `transition_post_status` handler in [`store.php`](/codebase/careers-industry-core/inc/events/store/) calls `cic_event_upkeep_slug` whenever an Event becomes Published.
+
+### An Event's page
+
+1. **An Event's page shows its facts and free area.** It has one heading, the title; the facts (`.ev-facts`) hold "4–5 pm" and the place; the free area (`.ev-free`) holds the content "Bring a draft."; and the breadcrumb links Workshops to `/events/workshops/`. No script error.
+2. **A title with <Term k="html">HTML</Term> in it is shown as text.** The title starts with `<script>window.__x=1</script>`, which the helper keeps by turning off WordPress's cleaner. On the Event's page and on Workshops, the title must show as visible text, and `window.__x` must never be set, so the script never ran.
+3. **Events with no photo use the type's default image.** The photo is `/assets/img/events/workshops.svg`, from [`ci_event_default_img`](/codebase/careers-industry/inc/event-page/#fn-ci_event_default_img).
+4. **A [Past](/domain-words/#past) Event keeps its page and leaves the lists.** An Event from yesterday answers 200 and says "This event has passed.", and isn't in the list.
+5. **Staff preview a Draft, and a page under Fairs & Events still previews as itself.** Staff open a Draft's preview address: 200, with its title. They then use the editor's own preview link, read from WordPress's REST view with `context=edit` and the REST <Term k="nonce">nonce</Term>, and see the title again. Last, `/events/workshops/?preview=true` must still be the Workshops page, not taken for an Event.
+
+### Addresses
+
+1. **An Event with no type sits under Fairs & Events.** Its address is `/events/<slug>/` and answers 200, and it is listed on `/events/`. On each of the five type pages, once the dates list has drawn, its title is absent.
+2. **The type page lists its Events and links to their pages.** On Workshops, the Event's row has a "Details" link to its address, which opens in the same tab.
+3. **A Draft is not public.** A Draft's address by ID answers 404, and it isn't listed. A Published Event put back to Draft loses its address: `/?ci_event=<slug>` and its dated address both answer 404, and it leaves the list. The test also tries `/?ci_event=` for the first Draft, but only `if (draft.slug)`, and a Draft made by the helper never has one, so that check never runs.
+4. **A signed-in account that is not staff gets nothing of a Draft.** The test makes a Draft and an Event that was Published once, then signs in `student` with [`as`](#fn-as). It checks the nonce is real and that WordPress knows the request as the student's. For both Events, the inner helper [`nothing`](#fn-nothing) asks for its address by ID, plain and as a preview, and, only when the Event has a slug, its slug addresses too, then WordPress's REST view of it, plain and with `context=edit`: each must answer 401, 403 or 404, and the page must not hold the Event's title. A Draft made by the helper has no slug, so its slug addresses are never tried. WordPress's REST list of Events must not hold the Draft, though only if the list answers at all, and asking it for drafts by status, or with `context=edit`, must answer 400, 401 or 403. The plugin's own list must not hold it either.
+5. **An Event with a password shows only the password form, is out of the lists, sign-up and booking, and staff still see it on Sign-ups.** Two Events get the password `e2e-door`: a workshop, and a Portfolio Reviews Event with booking on.
+   - The workshop's page has WordPress's password form and none of the facts, the free area or the place ([`cic_event_password_shown`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_password_shown)). It isn't in the list, nor in the Workshops page's data, `CI.events`.
+   - Signed in as `student`, a sign-up for it answers 404 "That event isn't open for sign-up." ([`cic_signup_open_copy`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_open_copy)), and no sign-up row is written.
+   - The second Event has a [Review Event](/domain-words/#review-event), but it isn't open to the public ([`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live)). A booking on it answers 404 with `cic_rev_none` and "No such review event.": the booking route asks [`cic_rev_rest_live`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_live), and answers as it does for a Review Event that doesn't exist when that says no.
+   - Staff's Sign-ups screen still lists the workshop once, so its people can be checked in. No PHP error.
+6. **Two Events with the same title on the same day.** The second Event's address is the first's with `-2` added, and both answer 200. `cic_event_upkeep_slug` asks WordPress's `wp_unique_post_slug` for a free address.
+7. **A retitled Event's old address redirects.** After a new title, the old address answers 301 to the new one, which answers 200.
+8. **A retyped Event's old address redirects.** Changing a workshop to `speakers` keeps its slug and moves it to `/events/guest-speakers/<slug>/`. The old Workshops address answers 301 to it.
+9. **On a site whose home address is in a folder, an Event's page is served at its address.** Each request sends the header `X-CI-Home-Folder: careers`, a switch of the test site that makes WordPress see its home as `/careers` for that request ([the guards and switches page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/)). The Event's own address in the folder answers 200 with its title, not a redirect to itself. The address under the wrong base, `/careers/events/<slug>/`, answers 301 to the right one, and so does `/careers/?ci_event=<slug>`.
+10. **A real page wins over an Event address.** `/events/workshops/` has the same shape as an untyped Event's address, `/events/<slug>/`. It must answer 200 with the Workshops heading: the first step of `cic_event_route_vars` lets a published page at the path win.
+11. **A Portfolio Reviews Event lives under Portfolio Reviews, and a Review Event's page still loads.** After `rev-seed` makes the test Review Events, an Event of the type `reviews` sits at `/events/portfolio-reviews/<slug>/` and answers 200. The Portfolio Reviews page links a "Portfolio Review Night" by its dated address, and that page answers 200 too.
+
+### The lists
+
+1. **The Portfolio Reviews page shows Review Events and Portfolio Reviews Events.** Both a "Portfolio Review Night" and the new Event are rows of the dates list. The Night's row links its dated address, and the Event's "Details" links its own.
+2. **An exhibition that is on shows "On now".** An all-day exhibition from three days ago to ten days from now must say "On now, until…" ([`cic_event_when`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_when)), and, for a signed-in student, has no Sign up button, because it has already started.
+3. **Sign-up from the list respects the Event's limit.** A workshop takes one person. The inner helper [`signUp`](#fn-signUp) presses Sign up as `student`, who gets "✓ Signed up", then as `student2`, who gets "✓ On the waitlist". The button's words are set by the theme's [`evSignupClick`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-evSignupClick).
+4. **A student signs up from the list for a Portfolio Reviews Event.** A `reviews` Event with sign-up on shows a Sign up button on Portfolio Reviews, and pressing it gives "✓ Signed up".
+
+### Staff
+
+1. **The calendar settings screen is gone.** Events in wp-admin has an "All events" tab and no "Calendar and event pages" tab. The old address `tab=calendar` lands on All events, sent there by a redirect in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/).
+2. **All events: the filters, the Trash link, and Restore bringing the page back.** The test makes four Events whose titles share one new word: upcoming, a talk, past and a Draft. [`titles`](#fn-titles) reads the matching rows' titles across every page of the list.
+   - The first view shows the talk and the upcoming one; Past shows the past one; Drafts the Draft, marked "Draft"; All shows all four. Filtering by `speakers` leaves the talk, and the view stays All.
+   - Staff then trash the upcoming Event from its editor. The button moved between versions of WordPress, so the test tries "Move to trash", then the Actions menu, and confirms the question newer editors ask. The editor goes back to All events, sent there by the plugin, and the Event's page answers 404.
+   - A "Trash (n)" link appears. In WordPress's own Trash list, the test hovers the row and presses Restore. The notice says it was restored from the Trash, the page answers 200 again, and All events lists the talk and the upcoming one as before. WordPress restores a post as a Draft; the plugin's `wp_untrash_post_status` filter in `store.php` gives an Event back the status it had. No PHP error.
+
+## Functions
+
+<Function file="tests/e2e/specs/33-site-events.spec.js" name="event" hash="8874c86d1d">
+<Summary>Makes an Event, or changes one when given its ID, through the test site's helper route, and hands back what the test needs to know about it.</Summary>
+
+**When it runs.** In almost every test, once for each Event it makes or changes.
+
+**What goes in / what comes out.** `request`, and `body`: the Event's title, status, content or password, and any Details box field (`date`, `from`, `to`, `type`, `cap` and so on), with `id` to change an existing one. It hands back `{ id, key, url, slug, error }` and `thumb`: the post's ID, its sign-up key, its full address, its slug, and the refusal's words, empty when the save went through.
+
+<Walkthrough file="tests/e2e/specs/33-site-events.spec.js" name="event">
+  <Step lines="1">An <Term k="async-function">async function</Term> with two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Posts `body` as <Term k="json">JSON</Term> to `/wp-json/ci-e2e/v1/event`.</Step>
+  <Step lines="3">The route must answer with success, or the test stops with the route's text.</Step>
+  <Step lines="4">Reads the answer and hands it back.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A refusal by the plugin is not a failed request: the route answers 200 with `error` set. So a test that needs the save to go through checks `expect(ev.error).toBe('')` itself. A Draft made here has an empty `slug`, because WordPress gives a Draft no slug and the plugin sets one only on publishing.
+
+**Related.** The route is on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/). It saves through [`cic_event_apply`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply).
+</Function>
+
+<Function file="tests/e2e/specs/33-site-events.spec.js" name="workshop" hash="c4f1c38bb8">
+<Summary>Builds the body of a typical workshop for [`event`](#fn-event): tomorrow, 16:00 to 17:00, in Art & Design Building, Room 145, with anything given laid on top.</Summary>
+
+**When it runs.** Whenever a test wants an ordinary Event and doesn't care about most of its facts.
+
+**What goes in / what comes out.** A `title`, and `more`, an <Term k="object">object</Term> of fields to add or replace, empty by default. It hands back the body.
+
+<Walkthrough file="tests/e2e/specs/33-site-events.spec.js" name="workshop">
+  <Step lines="1">An arrow function that hands back one object: the title, tomorrow's date from [`day`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-day), the times, the place, the type `workshops`, and then `...more`, whose fields replace any of those with the same name.</Step>
+</Walkthrough>
+
+**If you changed this.** Several tests check the words "4–5 pm" or the place on a page, or that a page is under `/events/workshops/`. A different default time, place or type would break them all at once.
+
+**Related.** Calls [`day`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-day).
+</Function>
+
+<Function file="tests/e2e/specs/33-site-events.spec.js" name="pathOf" hash="ba8a367b47">
+<Summary>Takes a full address and keeps only its path, like `/events/workshops/resume-clinic-2027-02-09/`.</Summary>
+
+**When it runs.** In the tests that compare addresses, so the site's host doesn't matter.
+
+**What goes in / what comes out.** A full <Term k="url">URL</Term>. It hands back its path.
+
+<Walkthrough file="tests/e2e/specs/33-site-events.spec.js" name="pathOf">
+  <Step lines="1">Reads the address with JavaScript's `URL` and hands back its `pathname`.</Step>
+</Walkthrough>
+
+**If you changed this.** It throws on anything that isn't a full address. That is why the folder test reads a redirect's `location` with `|| 'http://x/'` before it calls this: a missing header would give an empty string.
+
+**Related.** None.
+</Function>
+
+<Function file="tests/e2e/specs/33-site-events.spec.js" name="head" hash="4699977473">
+<Summary>Asks for an address without following a redirect, and hands back its status code and where it points.</Summary>
+
+**When it runs.** In "a refused edit of a Published Event", "a retitled Event's old address redirects" and "a retyped Event's old address redirects".
+
+**What goes in / what comes out.** `request` and an address. It hands back `{ status, to }`: the <Term k="status-code">status code</Term>, and the `Location` <Term k="header">header</Term>, or an empty string.
+
+<Walkthrough file="tests/e2e/specs/33-site-events.spec.js" name="head">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Sends a `GET` with `maxRedirects: 0`, so the <Term k="redirect">redirect</Term> itself comes back instead of the page it leads to.</Step>
+  <Step lines="3">Hands back the status and the `location` header.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Despite its name, it sends `GET`, not `HEAD`, as its comment says. The tests compare the whole answer with `{ status: 301, to: … }`, so a 302 would fail them: a 301 tells browsers and search engines that the move is for good.
+
+**Related.** The redirects come from the Event routing in [`routes.php`](/codebase/careers-industry-core/inc/events/routes/).
+</Function>
+
+<Function file="tests/e2e/specs/33-site-events.spec.js" name="listed" hash="3a24dfc494">
+<Summary>Reads the public list of upcoming Events, the one the site's lists draw from.</Summary>
+
+**When it runs.** In the tests that check whether an Event is listed, or what its row says.
+
+**What goes in / what comes out.** `request`. It hands back the list: one entry per Event, with short names like `t` for the title, `id` for the sign-up key and `time`.
+
+<Walkthrough file="tests/e2e/specs/33-site-events.spec.js" name="listed">
+  <Step lines="1">Sends `GET /wp-json/ci/v1/events` and reads the answer as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The list's `id` is the Event's sign-up key, not its post ID, which is why the tests look for `ev.key` in it. The plugin keeps a copy of the list in the <Term k="transient">transient</Term> `cic_ev_site` and forgets it after a change, so a test that checks the list right after a save also checks that the copy was forgotten. Two tests use `expect.poll` here, trying again until the list catches up.
+
+**Related.** The route is added by [`events.php`](/codebase/careers-industry-core/inc/events/), and its rows are shaped by [`cic_event_row`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_row).
+</Function>
+
+<Function file="tests/e2e/specs/33-site-events.spec.js" name="as" hash="65313f78e8">
+<Summary>Opens a new, separate browser window and signs one test person in there.</Summary>
+
+**When it runs.** In the tests that need someone other than the test's own `page`: the student checks, the password test's student and staff, the exhibition test, the Portfolio Reviews sign-up test, and the limit test through [`signUp`](#fn-signUp).
+
+**What goes in / what comes out.** `browser`, the site's `baseURL`, and `who`, the test person's name. It hands back `{ ctx, page }`, the window and its signed-in tab. The caller closes `ctx`.
+
+<Walkthrough file="tests/e2e/specs/33-site-events.spec.js" name="as">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2">Opens a new browser context, with the site's address as its base, so short paths like `/events/` work.</Step>
+  <Step lines="3">Opens a tab in it.</Step>
+  <Step lines="4">Signs the tab in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="5-6">Hands back the context and the tab.</Step>
+</Walkthrough>
+
+**If you changed this.** Every caller closes `ctx` in a `finally` block, so a failed check doesn't leave the window open. A new context starts with no cookies, so the person is signed in only there.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).
+</Function>
+
+<Function file="tests/e2e/specs/33-site-events.spec.js" name="newEventEditor" hash="fc5256381e">
+<Summary>Opens the block editor for a new Event and makes sure the Details box can be seen.</Summary>
+
+**When it runs.** In the first two tests of "Making Events".
+
+**What goes in / what comes out.** A signed-in staff `page`. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/33-site-events.spec.js" name="newEventEditor">
+  <Step lines="1">The name and its one argument.</Step>
+  <Step lines="2">Opens `post-new.php` for the post type `ci_event`.</Step>
+  <Step lines="3">Waits until the editor's data store exists and knows the new post's ID, which means the editor has loaded.</Step>
+  <Step lines="4">Turns off the editor's welcome guide, a pop-up that would cover the page, through its preferences store.</Step>
+  <Step lines="5">Finds the Details box's date field.</Step>
+  <Step lines="6-11">If the field can't be seen, it opens the folded "Meta Boxes" pane. The comment explains why it uses the keyboard: the pane's button sits under a drag handle, so a click could land on the handle.</Step>
+  <Step lines="12">The date field must now be visible.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Newer versions of WordPress put the old-style boxes in a pane below the content, folded. Without the unfolding step, the test would try to type into a hidden field and time out. The second test calls this, then unfolds the pane again inline after its reload. The third test, on an Event that already exists, never calls this and unfolds the pane inline twice.
+
+**Related.** The Details box is drawn by [`cic_event_details_box`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_details_box).
+</Function>
+
+<Function file="tests/e2e/specs/33-site-events.spec.js" name="publish" hash="0f3f310fa4">
+<Summary>Presses Publish in the block editor, then Publish again on the check panel, and waits until both saves have finished.</Summary>
+
+**When it runs.** In the first two tests of "Making Events": three times in all.
+
+**What goes in / what comes out.** A `page` showing the editor. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/33-site-events.spec.js" name="publish">
+  <Step lines="1">The name and its one argument.</Step>
+  <Step lines="2">Clicks the Publish button in the editor's top bar. Two class names are given, for newer and older versions of the editor.</Step>
+  <Step lines="3">Clicks Publish in the panel that slides open to confirm.</Step>
+  <Step lines="4-5">The comment says what comes next: the editor saves the post over the <Term k="rest-api">REST API</Term>, then posts the Details box in the background. It waits until the editor is saving neither.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Details box's save is the one that can refuse. If this stopped waiting after the first save, the checks after it would read the editor before the plugin had said no, and see "published".
+
+**Related.** The box's save runs [`cic_event_apply`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply), at the <Term k="action">action</Term> `save_post_ci_event`.
+</Function>
+
+<Function file="tests/e2e/specs/33-site-events.spec.js" name="save" hash="0facb1cfed">
+<Summary>Presses Update (or Save) in the block editor and waits until the post and the Details box have both been saved.</Summary>
+
+**When it runs.** Twice in "a refused edit of a Published Event": once with the refused end time, once corrected.
+
+**What goes in / what comes out.** Nothing. It uses the test's own `page`. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/33-site-events.spec.js" name="save">
+  <Step lines="1">An arrow function kept in a `const` inside the test.</Step>
+  <Step lines="2">Clicks the top bar's button named exactly Update or Save.</Step>
+  <Step lines="3">Waits until the editor is saving neither the post nor the boxes, like [`publish`](#fn-publish).</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A Published Event's button is Update in some versions of the editor and Save in others, so the test accepts both. The pattern `^(Update|Save)$` matches the whole name, so "Save draft" doesn't count.
+
+**Related.** The same save path as [`publish`](#fn-publish).
+</Function>
+
+<Function file="tests/e2e/specs/33-site-events.spec.js" name="nothing" hash="fbde9212b7">
+<Summary>Asks for one address as the signed-in student and checks it was refused, then hands back the answer's text.</Summary>
+
+**When it runs.** For each address in "a signed-in account that is not staff gets nothing of a Draft": up to eight for each of the two Events.
+
+**What goes in / what comes out.** A `path`, and `opts` for the request, like the nonce header. It hands back the answer's text, which the caller checks for the title.
+
+<Walkthrough file="tests/e2e/specs/33-site-events.spec.js" name="nothing">
+  <Step lines="1">An arrow function kept in a `const`, with two arguments.</Step>
+  <Step lines="2">Sends a `GET` from the student's request tool. It follows redirects.</Step>
+  <Step lines="3">The final status must be 401, 403 or 404. The message names the path, the status and where the request ended, so a failure says which address leaked.</Step>
+  <Step lines="4">Hands back the text.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The comment above it explains why redirects are followed: WordPress answers a preview it won't show by sending the visitor to another address that is then refused. Checking only the first answer would see a redirect and fail.
+
+**Related.** Its request tool comes from [`as`](#fn-as).
+</Function>
+
+<Function file="tests/e2e/specs/33-site-events.spec.js" name="signUp" hash="0ed11ae9d5">
+<Summary>Signs one student in, presses the Event's Sign up button on the Workshops page, and checks what the button then says.</Summary>
+
+**When it runs.** Twice in "sign-up from the list respects the Event's limit": for `student`, then `student2`.
+
+**What goes in / what comes out.** `who`, the student, and `want`, the words the button must show afterwards. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/33-site-events.spec.js" name="signUp">
+  <Step lines="1">An arrow function kept in a `const`, with two arguments.</Step>
+  <Step lines="2">Signs the student in, in a window of their own, with [`as`](#fn-as).</Step>
+  <Step lines="3">Starts a `try`, so the window is closed even if a check fails.</Step>
+  <Step lines="4">Opens Workshops.</Step>
+  <Step lines="5">Finds the Sign up button in the Event's row.</Step>
+  <Step lines="6">The button must say "Sign up" before anything is pressed.</Step>
+  <Step lines="7">Presses it. The theme's script sends the sign-up to the plugin.</Step>
+  <Step lines="8">The button must then say `want`.</Step>
+  <Step lines="9-11">Closes the window, whatever happened.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The button says what the plugin answered, `confirmed` or `waitlist`, so the second student's "✓ On the waitlist" proves the server counted the limit of one, not only the page.
+
+**Related.** Calls [`as`](#fn-as). The click is handled by [`evSignupClick`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-evSignupClick).
+</Function>
+
+<Function file="tests/e2e/specs/33-site-events.spec.js" name="rows" hash="71a8b5a508">
+<Summary>Finds the rows of the All events table that belong to this test, by the word its titles share.</Summary>
+
+**When it runs.** Inside [`titles`](#fn-titles) on each page of the list, and once more to check the Draft row says "Draft".
+
+**What goes in / what comes out.** Nothing. It uses the test's `page` and `tag`. It hands back a Playwright locator for the rows.
+
+<Walkthrough file="tests/e2e/specs/33-site-events.spec.js" name="rows">
+  <Step lines="1">Finds the table's body rows, kept to those whose text holds `tag`.</Step>
+</Walkthrough>
+
+**If you changed this.** The test site keeps every Event earlier runs made. Without the filter, the checks would see all of them.
+
+**Related.** Used by [`titles`](#fn-titles).
+</Function>
+
+<Function file="tests/e2e/specs/33-site-events.spec.js" name="titles" hash="ef98ac8551">
+<Summary>Reads the titles of this test's rows from every page of All events, sorted, and goes back to the page it started on.</Summary>
+
+**When it runs.** Six times in "All events: the filters, the Trash link, and Restore".
+
+**What goes in / what comes out.** Nothing. It hands back a sorted list of titles.
+
+<Walkthrough file="tests/e2e/specs/33-site-events.spec.js" name="titles">
+  <Step lines="1">An arrow function kept in a `const`.</Step>
+  <Step lines="2">Remembers the address it started on.</Step>
+  <Step lines="3">Starts an empty list.</Step>
+  <Step lines="4">A <Term k="loop">loop</Term> with no end condition of its own: it stops only at `break`.</Step>
+  <Step lines="5">Adds the titles of [`rows`](#fn-rows) on this page, read from the second column's bold text.</Step>
+  <Step lines="6-7">Looks for a "Next" link. With none, this is the last page, and the loop stops.</Step>
+  <Step lines="8-9">Otherwise it clicks Next and goes round again.</Step>
+  <Step lines="10">If it moved, it goes back to the first page, so the test's next click is on the page it expects.</Step>
+  <Step lines="11">Hands back the titles, sorted, so their order on the screen doesn't matter.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The comment explains the paging: All events shows 50 a page, and a site that has run this file before has many Events, so this test's rows can be on any page.
+
+**Related.** Calls [`rows`](#fn-rows). The list is drawn by [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page), which pages with [`cic_event_page_window`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_page_window).
+</Function>

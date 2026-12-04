@@ -1,0 +1,84 @@
+---
+title: Page headings, Event pages and blocks
+description: The fifth part of site.css. The big heading at the top of inner pages, an Event's own page from its heading to the other dates of its Series, the two-column layout most sections use, and the rules that make pages built from blocks look like the drawn ones.
+source: careers-industry/assets/css/site.css
+sidebar:
+  label: Page headings, Event pages
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this part is for
+
+This part of [`site.css`](/codebase/careers-industry/assets/css/site/), under the comment `Inner pages`, styles:
+
+- the heading at the top of every inner page: a trail of links, a huge title and a lead paragraph.
+- an [Event](/domain-words/#event)'s own page: its heading and notices, a photo beside its text, its sign-up and booking areas, its free area, and the other dates of its [Series](/domain-words/#series).
+- the end of the Fairs & events page, where visitors subscribe to the [Site calendar](/domain-words/#site-calendar).
+- `.split`, the two-column layout most sections use: a heading pinned on the left, content on the right.
+- small fixes so that pages built from <Term k="block">blocks</Term> are spaced like the pages the script draws.
+- two helpers, `.muted` and `.small`.
+
+## Where it fits
+
+- [`pageHead`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-pageHead) in `site.js` draws the inner pages' heading (`.phead`), and [`split`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-split) the two-column layout. A Pathway's own page uses `.phead` too ([`pathway-page.php`](/codebase/careers-industry/inc/pathway-page/)).
+- [`ci_event_html`](/codebase/careers-industry/inc/event-page/#fn-ci_event_html) in `inc/event-page.php` prints an Event's page. `site.js` fills its sign-up area, and [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) its booking area.
+- [`events.js`](/codebase/careers-industry/assets/js/sections/events/) draws the Site calendar's subscribe line.
+- The `ci-…` <Term k="css-class">classes</Term> come from the <Term k="file">files</Term> that turn the drawn pages into blocks, mainly [`convert-features.php`](/codebase/careers-industry/inc/convert-features/), and from `site.js` and the section files when they draw only a section's live part.
+
+## Before reading this
+
+Read [About site.css](/codebase/careers-industry/assets/css/site/) first. The [`event-page.php`](/codebase/careers-industry/inc/event-page/) page explains what an Event's page holds, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) what blocks are.
+
+## The rules, part by part
+
+### The heading of an inner page
+
+- **`.phead`** is the heading's section, with room that grows with the window and a 2-pixel line under it.
+- **`.crumbs`** is the trail of links at the top ("Home / Jobs"), its links underlined.
+- **`.phead h1`** is the title: serif, up to 140 pixels. Its rule asks for weight 800; the title weight rules at the end of the file make it 500. Its words sit in `.ovf`, which hides what spills out, and rise into view (`rise`, an <Term k="keyframes">animation</Term> defined with the home page's rules).
+- **`.phead p.lede`** is the slate lead paragraph, no wider than 720 pixels, fading up a moment later.
+
+### An Event's own page
+
+The comment above these rules says what the page holds: the page heading, a photo beside the text, then the Event's free area.
+
+- **`.phead.ev-head h1`** makes an Event's title smaller than other pages' (up to 80 pixels), and lets a long word break anywhere.
+- **`.ev-notice`** is a pill-shaped notice under the title: "This event has passed." **`.ev-notice.ev-cancelled`** fills it with `var(--ink)` for a [Cancelled](/domain-words/#cancelled) Event, in larger text, with the word "Cancelled".
+- **`.ev-facts`** is the line of facts under the title, in slate: when, where, and who it is for ("For students" or "For partners"), with dots between them.
+- **`.ev-body`** is a grid: the photo (`.ev-photo`) in 5 parts of the width, the text (`.ev-text`) in 7. The photo box has rounded corners and a 3:2 shape, and the picture fills it (`object-fit: cover`). Each item in the text has a space under it.
+- **`.ev-desc`** is the description: 18-pixel text, no wider than 62 letters, breaking long words anywhere.
+- **`.ev-signup:empty`** hides the sign-up area while it is empty. Its comment says why: `site.js` fills it, so it stays empty without scripts, or for an account that can't sign up.
+- **`.ev-booking`** is the booking area of a Portfolio Reviews Event: its [Review Event](/domain-words/#review-event)'s, drawn by `review-event.js`. It is hidden while empty or `hidden`. Each part in it (`.ev-book-part`) is a heading and its body, 32 pixels apart.
+- **`.ci-event`** is the whole page's wrapper, with room at the bottom.
+- **`.wrap.ev-free`** is the Event's free area, where staff add their own blocks. Each block is no wider than 760 pixels, with a space between blocks.
+- **`.wrap.ev-others`** lists the other dates of the Event's Series, after the free area: a heading and a list of links, each on a line with a rule above it. The rule `#view .ev-others ul` takes away the list's dots and indent; its comment says it has to win over the indent [`blocks.css`](/codebase/careers-industry/assets/css/blocks/) gives block lists, which is why it starts with `#view`.
+- **`.ev-sub`** is the end of the Fairs & events page: a line above, then Subscribe to the Site calendar and its address. **`.ev-sub-copy`** is the address, underlined, at least 44 pixels tall, breaking anywhere so a long address fits.
+- **760 pixels or less**: the photo goes above the text, in one column, and the facts get smaller.
+
+### The two-column layout
+
+- **`.split`** puts an `<aside>` and a `.body` side by side, wrapping on narrow screens. The aside is sticky under the header, so the section's number and heading stay in view while its content scrolls. Its heading is 48 pixels. The body takes the rest of the width (`flex: 2.4`). `.split.last` adds room under the last section of a page.
+- **900 pixels or less**: the aside stops being sticky, and sits above the body.
+
+### Pages built from blocks
+
+A page can be built from blocks, with a section's live part placed among them. These rules make such pages match the drawn ones.
+
+- **`.split.ci-core`** is a section drawing only its live part (the comment dates this to version 1.29.0), in a column of its page's blocks: no columns, no padding.
+- **`.hero-foot > .ci-mount`** gives the home search box, placed as a block, the same room beside the intro as the drawn one.
+- **`.ci-hero`** is the home page's top built from blocks. Its rules take away the blocks' own margins, so the spacing comes from `.hero`'s grid. Its title's lines are 1.13 tall, or 0.9 once `site.js` has split it into rising lines (`.ci-rising`). Its `strong` words ask for weight 800 and its `em` words are italic and orange, like the drawn title's lines; the title weight rules at the end of the file then give the bold words the title's own weight ([the title weights](/codebase/careers-industry/assets/css/site/site-wide/#how-heavy-the-titles-are)).
+- **`.ci-dates-head`** is the home dates' heading built from blocks, spaced like `.dates-head`. **`.dates.ci-core-dates`** is the dates' live part under it; its arrows are moved back up onto the heading's row (`position: absolute`, at the bottom right of the heading).
+- **`.rg-wrap.ci-core-guide`** takes the space off the top of a guide placed under heading blocks.
+- **`.ci-strip-label`** is the label of the partner names strip, as a block.
+- **`.wp-block-group.is-style-section.ci-guide-head`** is the heading row above a guide, as blocks, with 52 pixels above it.
+
+### Helpers
+
+- **`.muted`** colors text slate (`var(--slate)`).
+- **`.small`** makes it 14 pixels.
+
+## If you changed this
+
+An Event's page is printed by PHP, so changes to its rules show on every Event at once, including Past and Cancelled ones. The `ci-…` rules exist so that a page converted to blocks looks like the drawn page: if you change `.hero`, `.dates-head` or `.split`, change their `ci-…` partners too, or the two kinds of page will drift apart. `.muted` and `.small` are used all over the site.

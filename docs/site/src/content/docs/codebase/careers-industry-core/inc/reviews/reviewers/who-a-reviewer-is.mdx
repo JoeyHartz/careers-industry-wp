@@ -21,13 +21,13 @@ A [Reviewer](/domain-words/#reviewer) may sign up with an account or without one
 - **By email address.** A sign-up made without an account is found by its address. Once that person has an account with the same address, and has proved the address is theirs, the sign-up becomes theirs.
 - **By <Term k="token">token</Term>.** A sign-up made without an account gets a long secret code. The emails to that Reviewer carry it in their own link, and holding the link is how they prove who they are.
 
-This part of [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) holds the <Term k="function">functions</Term> that check these, and the ones that say who is acting on a [Review Session](/domain-words/#review-session). The file marks four of them `PURE`: they are <Term k="pure-function">pure functions</Term>, which `dev/checks.php` tests on their own.
+This part of [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) holds the <Term k="function">functions</Term> that check these, and the ones that say who is acting on a [Review Session](/domain-words/#review-session). The file marks four of them `PURE`: they are <Term k="pure-function">pure functions</Term>, which [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) tests on their own.
 
 ## Where it fits
 
 - `careers-industry-core/inc/reviews/rest.php` asks these functions, in its permission checks, whether a <Term k="request">request</Term> may see or change a sign-up or a Review Session.
 - [A Reviewer's own sign-up](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/) uses them to find a person's sign-up and to decide who may change it.
-- `careers-industry-core/inc/privacy.php` finds every sign-up of a person with [`cic_rev_signups_of`](#fn-cic_rev_signups_of) when it exports or erases their data, and `survey.php` counts a person's [No-shows](/domain-words/#no-show) as a Reviewer with [`cic_rev_person_where`](#fn-cic_rev_person_where).
+- [`careers-industry-core/inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/) finds every sign-up of a person with [`cic_rev_signups_of`](#fn-cic_rev_signups_of) when it exports or erases their data, and `survey.php` counts a person's [No-shows](/domain-words/#no-show) as a Reviewer with [`cic_rev_person_where`](#fn-cic_rev_person_where).
 
 ## Before reading this
 

@@ -1,0 +1,273 @@
+---
+title: The calendar and the open times
+description: The second part of advising.php. Reading the adviser's published calendar in the background, turning the weekly hours and blocked dates into times, and working out which times are open.
+source: careers-industry-core/inc/advising.php
+sidebar:
+  label: The calendar and the open times
+  order: 2
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`advising.php`](/codebase/careers-industry-core/inc/advising/) answers one question: which times can someone book right now? To answer it, it needs four things:
+
+- **The adviser's busy times.** The adviser publishes their Outlook calendar as a web address that shows only free and busy. [`cic_adv_fetch`](#fn-cic_adv_fetch) reads it and keeps a copy, so no visitor ever waits for Outlook.
+- **The adviser's weekly hours**, written as text like `09:00-12:00, 13:00-16:00`. [`cic_adv_ranges`](#fn-cic_adv_ranges) turns that text into numbers.
+- **The blocked dates**, like holidays, from [`cic_adv_blocked_dates`](#fn-cic_adv_blocked_dates).
+- **The requests already holding a time**, from [`cic_adv_holds`](#fn-cic_adv_holds).
+
+[`cic_adv_slots`](#fn-cic_adv_slots) puts them together into every time in the next two weeks, each with a status. [`cic_adv_public`](#fn-cic_adv_public) keeps only the open ones for the page.
+
+## Where it fits
+
+- The <Term k="rest-api">REST API</Term> address `GET /wp-json/ci/v1/advising`, in [Booking addresses and email links](/codebase/careers-industry-core/inc/advising/routes-and-links/), sends back [`cic_adv_public`](#fn-cic_adv_public). The Career Advising page and the Start an Inquiry page show it.
+- [`cic_adv_create_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create_locked) asks [`cic_adv_slots`](#fn-cic_adv_slots) again before it saves a request, to be sure the time is still open. So does the move route in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/).
+- The [Advising screen](/codebase/careers-industry-core/inc/advising/admin-screen/) draws every time and its status as a grid.
+- Reading the calendar file itself, including repeating entries, is done by `cic_ics_parse`, `cic_ics_expand` and `cic_ics_unsupported` in `careers-industry-core/inc/ics.php`.
+
+## Before reading this
+
+Read [About advising.php](/codebase/careers-industry-core/inc/advising/) and [Settings and who books what](/codebase/careers-industry-core/inc/advising/settings/) first. [`cic_adv_ranges`](#fn-cic_adv_ranges) and [`cic_adv_date_ok`](#fn-cic_adv_date_ok) read text with <Term k="regular-expression">regular expressions</Term>.
+
+A <Term k="transient">transient</Term> is a saved value that WordPress throws away after a set time. This part keeps the calendar in one, so it is a kind of <Term k="cache">cache</Term>.
+
+## The background read
+
+The file adds one more piece of code here, at the action `cic_adv_refresh`: it calls [`cic_adv_fetch( true )`](#fn-cic_adv_fetch), which reads the calendar whatever copy there is. Nothing runs `cic_adv_refresh` on a timer. `cic_adv_fetch` itself books it with WordPress's `wp_schedule_single_event`, to run once, as soon as WordPress next runs its <Term k="cron">cron</Term> tasks, when it needs a fresh copy. The constant `CIC_ADV_STALE_MAX` says how long an old copy may stand in while the calendar can't be read: 6 hours.
+
+## Functions
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_fetch" hash="af991fd61e">
+<Summary>Gives the adviser's busy times for the coming days, from the published calendar. Outside the dashboard it never reads the calendar itself: it serves the last copy and asks for a fresh read in the background.</Summary>
+
+**When it runs.** [`cic_adv_slots`](#fn-cic_adv_slots) asks it every time it works out times. The `cic_cron_advising` task in `careers-industry-core/careers-industry-core.php` calls it with `true` every 5 minutes, and so does the background read above. The Refresh calendar now button on the [Advising screen](/codebase/careers-industry-core/inc/advising/admin-screen/) calls it with `true`. The plugin's `cic_activate` calls it with `true` when the plugin is turned on, and the dashboard's health check in `careers-industry-core/inc/admin-menu.php` asks it whether the calendar can be read.
+
+**What goes in / what comes out.** `$force`: `true` to read the calendar now, whatever copy there is. It hands back a list of busy times, each `[ start, end, status ]`, where the status is the calendar's own word, like `BUSY`, `OOF` (out of office), `TENTATIVE` or `FREE`. If it can't give any, it hands back a `WP_Error` that says why.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_fetch">
+  <Step lines="1">The function's name and `$force`, `false` unless given.</Step>
+  <Step lines="2-6">It reads the settings and the calendar's address. No address: an error, "No calendar link is set."</Step>
+  <Step lines="7">An address starting `webcal://`, as Outlook sometimes gives, is changed to `https://`.</Step>
+  <Step lines="8">The name the copy is kept under: `cic_adv_` and an `md5` <Term k="hash">hash</Term> of the address and the number of days shown. A new address or a new number of days gets a new name, so an old copy is never served for it.</Step>
+  <Step lines="9-12">Not forced: if the transient is still there, that copy goes straight back.</Step>
+  <Step lines="13">Otherwise it looks for the longer-lived copy in the option `cic_adv_stale`. `cic_feed_copy`, in `careers-industry-core/inc/helpers.php`, gives it back only if it was saved for this same address and is at most 6 hours old.</Step>
+  <Step lines="14-17">No usable copy, and the last read failed in the past 5 minutes (the transient `cic_adv_err` holds why): it gives that error again rather than trying on every page load.</Step>
+  <Step lines="18-25">If there is an old copy, or this isn't the dashboard (`is_admin()`), it doesn't read the calendar now. It books the background read, once, and hands back the old copy, or the error "The calendar hasn't been read yet." A visitor's page never waits for Outlook.</Step>
+  <Step lines="26">So only a forced read, or the dashboard with no copy at all, gets past this point.</Step>
+  <Step lines="27">`cic_http_get`, in `helpers.php`, fetches the calendar, waiting at most 12 seconds.</Step>
+  <Step lines="28-38">Four ways it can fail, each with a message: the request itself failed; the answer wasn't `200`, the <Term k="status-code">status code</Term> for "here it is"; the answer isn't a calendar file; or it has a repeating entry whose rule `ics.php` can't follow. The last one counts as a failure on purpose: placed on the wrong days, the real busy time would be offered to students. The check reads the file with `cic_ics_parse` and asks `cic_ics_unsupported` about entries from a day ago on.</Step>
+  <Step lines="39-48">On a failure it saves what happened in the option `cic_adv_log`, which the Advising screen and the dashboard show.</Step>
+  <Step lines="49-55">It looks for the long copy again. If a copy of 6 hours or less is still there, it serves that for the next 3 minutes and hands it back. If not, it removes the short copy too, keeps the error for 5 minutes in `cic_adv_err`, and hands back the error.</Step>
+  <Step lines="56">The end of the failure branch.</Step>
+  <Step lines="57-62">Success. `cic_ics_expand` turns every entry, repeating ones included, into real times from a day ago to two days past the window. Each becomes `[ start, end, status ]`.</Step>
+  <Step lines="63">The short copy lasts as many minutes as the "Refresh every" setting, never less than 2.</Step>
+  <Step lines="64-72">The long copy goes in `cic_adv_stale`, with its name and the time, for the next failure to fall back on. The `false` at the end tells WordPress not to load this option on every page.</Step>
+  <Step lines="73">Any saved error is cleared.</Step>
+  <Step lines="74-83">The log says it worked: how many entries it read, how many fall in the window, and the file's size.</Step>
+  <Step lines="84-85">It hands back the busy times.</Step>
+</Walkthrough>
+
+**If you changed this.** Every open time depends on it. If the calendar can't be read and no copy is 6 hours old or less, the Career Advising page offers no times at all and shows the backup Bookings link if one is set, and a booking is refused. Remember the copies when you change it: a change to how busy times are worked out shows only after the next read, which `cic_cron_advising` forces every 5 minutes. Saving the settings also deletes the short copies kept as transients in the database, but not the long copy in `cic_adv_stale`. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks, by reading this function's code, that outside the dashboard the calendar is never read while a visitor waits, and that both reads of the long copy go through `cic_feed_copy`.
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), [`cic_feed_copy`](/codebase/careers-industry-core/inc/helpers/#fn-cic_feed_copy), [`cic_http_get`](/codebase/careers-industry-core/inc/helpers/#fn-cic_http_get), and `cic_ics_parse`, `cic_ics_expand` and `cic_ics_unsupported` in [`ics.php`](/codebase/careers-industry-core/inc/ics/). Called by [`cic_adv_slots`](#fn-cic_adv_slots), [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)'s Refresh button, `cic_activate`, and `cic_dashboard_health` in `admin-menu.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_ranges" hash="fbc004efac">
+<Summary>Reads one day's hours, written as text like `09:00-12:00, 13:00-16:00`, and turns them into pairs of minutes from midnight: `[[540, 720], [780, 960]]`.</Summary>
+
+**When it runs.** Inside [`cic_adv_slots`](#fn-cic_adv_slots), once for each day in the window.
+
+**What goes in / what comes out.** The text for one day. It hands back a list of `[ from, to ]` pairs, in minutes. An empty day gives an empty list.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_ranges">
+  <Step lines="1-2">The function's name, and an empty list to fill.</Step>
+  <Step lines="3-4">It splits the text at every comma or semicolon. Each part is matched against a regular expression: an hour, maybe `:` and minutes, maybe `am` or `pm`, then a dash or the word `to`, then the same again. Parts that don't match are skipped.</Step>
+  <Step lines="5-6">[`cic_adv_min`](#fn-cic_adv_min) turns each end into minutes. `?? 0` and `?? ''` fill in a missing part.</Step>
+  <Step lines="7-9">A range is kept only if it ends after it starts. `5-9`, read as 5 to 9 in the morning, is kept; `9-5` is dropped without a word.</Step>
+  <Step lines="10-13">The ends of the <Term k="loop">loops</Term>, and it hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Which times are offered on every day would change. The time pickers on the settings screen hold their own copy of the same regular expression in <Term k="javascript">JavaScript</Term>, to read the saved text back into pickers, so change both. The end-to-end test "weekly advising hours are set with time pickers and saved in the same format" checks that a range saved from the pickers reads back.
+
+**Related.** Uses [`cic_adv_min`](#fn-cic_adv_min). Called by [`cic_adv_slots`](#fn-cic_adv_slots).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_min" hash="50e3c29eb2">
+<Summary>Turns an hour, minutes and an optional am or pm into minutes since midnight: 1pm is 780.</Summary>
+
+**When it runs.** Inside [`cic_adv_ranges`](#fn-cic_adv_ranges), twice per range.
+
+**What goes in / what comes out.** The hour and the minutes, as text or numbers, and `am`, `pm` or nothing. It hands back a whole number.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_min">
+  <Step lines="1">The function's name and its three arguments.</Step>
+  <Step lines="2-4">Turns the hour and minutes into numbers, and `am` or `pm` into lowercase.</Step>
+  <Step lines="5-7">Afternoon: 1pm to 11pm gain 12 hours. 12pm stays 12, which is noon.</Step>
+  <Step lines="8-10">12am is midnight, hour 0.</Step>
+  <Step lines="11-12">Hours times 60, plus the minutes. With no am or pm, the hour is read as a 24-hour clock.</Step>
+</Walkthrough>
+
+**If you changed this.** Every range written with am or pm would move. It saves nothing, so the change shows on the next page load.
+
+**Related.** Called by [`cic_adv_ranges`](#fn-cic_adv_ranges).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_date_ok" hash="bbd97ccfff">
+<Summary>Says whether text like `2026-11-25` is a real date. The pattern alone would let `2026-13-01` through, and reading that as a date throws an error.</Summary>
+
+**When it runs.** In [`cic_adv_blocked_dates`](#fn-cic_adv_blocked_dates), for each date it reads, and when the settings are saved, to leave out a blocked-date line with an impossible date.
+
+**What goes in / what comes out.** The text. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_date_ok">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">Two tests, both needed. The regular expression asks for exactly four digits, a dash, two digits, a dash and two digits, and keeps each part in `$m`. PHP's `checkdate` then asks whether that month has that day in that year.</Step>
+</Walkthrough>
+
+**If you changed this.** A looser check would let an impossible date reach `DateTimeImmutable`, which throws an error and stops the page. `dev/checks.php` tests it: `2026-11-25` and `2028-02-29` pass; `2026-13-01`, `2026-02-30`, `2027-02-29`, `0000-01-01` and `2026-1-1` fail.
+
+**Related.** Called by [`cic_adv_blocked_dates`](#fn-cic_adv_blocked_dates) and the settings check in [The Advising screen](/codebase/careers-industry-core/inc/advising/admin-screen/).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_blocked_dates" hash="7e5b01fb83">
+<Summary>Reads the Blocked dates setting, one date or one range per line, and hands back every blocked day.</Summary>
+
+**When it runs.** Inside [`cic_adv_slots`](#fn-cic_adv_slots), each time times are worked out.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array whose keys are the blocked days, like `2026-11-25`, each set to `true`. Looking a day up that way is quick.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_blocked_dates">
+  <Step lines="1-2">The function's name, and an empty set.</Step>
+  <Step lines="3">It splits the setting into lines. `\R` matches any kind of line break.</Step>
+  <Step lines="4-6">On each line it finds every date. A line is skipped if it has none, or if its first or second date isn't real ([`cic_adv_date_ok`](#fn-cic_adv_date_ok)). A line saved before impossible dates were refused is skipped this way, rather than stopping the page.</Step>
+  <Step lines="7-8">The first date is the start. The second, if there is one, is the end; otherwise the range is that one day. Both are read in the advising <Term k="time-zone">time zone</Term>.</Step>
+  <Step lines="9-11">A loop adds every day from start to end. `$g` counts the days and stops at 400, so a mistyped range of years can't run for ever.</Step>
+  <Step lines="12-14">The end of the loop, and it hands back the set.</Step>
+</Walkthrough>
+
+**If you changed this.** Which days show no times on the page, and which show as blocked on the Advising screen, would change at once. `dev/checks.php` tests it with the lines `2026-13-01`, `2026-11-25 to 2026-11-27`, `2026-02-30 to 2026-03-02` and `2026-12-24`: it gets 25, 26 and 27 November and 24 December, and skips the two lines with impossible dates.
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), [`cic_adv_date_ok`](#fn-cic_adv_date_ok) and [`cic_adv_tz`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz). Called by [`cic_adv_slots`](#fn-cic_adv_slots).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_holds" hash="1f6ed7c233">
+<Summary>Lists the requests that hold a time: pending and confirmed ones that start from a day ago on, leaving out pending ones past their release.</Summary>
+
+**When it runs.** Inside [`cic_adv_slots`](#fn-cic_adv_slots), each time times are worked out.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of `[ start, end, status, id ]`.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_holds">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-25">One <Term k="query">query</Term>, with WordPress's `get_posts`, for the IDs of every `ci_adv_request` whose `ci_status` is `pending` or `confirmed` and whose `ci_start` is no more than a day ago. Older ones can't block a time that is still offered. `no_found_rows` skips counting the total, which nothing needs.</Step>
+  <Step lines="26-28">`update_meta_cache` loads the post meta of all of them in one go, so the loop below doesn't ask the <Term k="database">database</Term> once per field.</Step>
+  <Step lines="29-30">The settings, and an empty list.</Step>
+  <Step lines="31-33">For each request, its start and status.</Step>
+  <Step lines="34-37">A pending request past its release ([`cic_adv_past_release`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_past_release)) holds nothing, even before the background task marks it expired. So its time is offered again at once.</Step>
+  <Step lines="38-39">Otherwise it joins the list, with its end and ID.</Step>
+  <Step lines="40-41">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Times could be offered twice, or stay taken after a request was released. `dev/checks.php` checks, by reading the code, that a pending request past its release holds no time.
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts) and [`cic_adv_past_release`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_past_release). Called by [`cic_adv_slots`](#fn-cic_adv_slots).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_slots" hash="1a05cd9c6a">
+<Summary>Works out every time in the window, day by day, each with its status: open, busy, pending, confirmed, soon, full or blocked. It also says whether the calendar could be read.</Summary>
+
+**When it runs.** For the open times on the page, through [`cic_adv_public`](#fn-cic_adv_public). Before a request is saved, in [`cic_adv_create_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create_locked). When someone moves an appointment from their account page, in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/). And on the [Advising screen](/codebase/careers-industry-core/inc/advising/admin-screen/), with `$for_admin` set to `true`.
+
+**What goes in / what comes out.** `$for_admin`: `true` keeps blocked days in the list, so the grid can show them. It hands back an array with `days`, each with its date, labels and `slots`, and `feed_ok`, whether the calendar gave busy times. Each slot has its start `ts`, its `end`, a `label` like `9 am` or `9:30 am`, and its `status`.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_slots">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-6">The settings, the time zone, and the busy times from [`cic_adv_fetch`](#fn-cic_adv_fetch). If it gave an error, `feed_ok` is `false` and the busy list is empty.</Step>
+  <Step lines="7-8">Only busy times whose status the adviser chose to block (by default `BUSY`, `OOF` and `TENTATIVE`) are kept. A `FREE` entry never blocks.</Step>
+  <Step lines="9-10">The requests holding times, and the blocked days.</Step>
+  <Step lines="11-14">The appointment length, the gap between start times and the buffer, all in seconds, each with a floor so a bad setting can't make a loop that never ends. `$earliest` is now plus the lead time: nothing sooner is offered.</Step>
+  <Step lines="15-16">Today, at midnight in the advising time zone, and an empty list of days.</Step>
+  <Step lines="17-22">A loop over each day in the window. `format( 'N' )` gives the day of the week, 1 for Monday to 7 for Sunday, which picks that day's hours. A day with no hours is skipped.</Step>
+  <Step lines="23-27">The day's date and its first and last second. `$taken` counts the requests that start that day. If there is a daily limit and it is reached, the day is `$full`.</Step>
+  <Step lines="28-30">For each range of hours, start times every `step` minutes, as long as a whole appointment fits before the range ends.</Step>
+  <Step lines="31-33">The start and end of this time, as timestamps. It begins as `open`.</Step>
+  <Step lines="34-37">A blocked day makes every time `blocked`. A time before `$earliest` is `soon`.</Step>
+  <Step lines="38-43">Otherwise, a request that overlaps the time, buffer included, gives the time that request's status: `pending` or `confirmed`.</Step>
+  <Step lines="44-50">Still open: a busy time on the calendar that overlaps, buffer included, makes it `busy`.</Step>
+  <Step lines="51-54">Still open on a full day: `full`.</Step>
+  <Step lines="55-62">The time joins the day's list. The label drops `:00`, so 9:00 am reads `9 am`.</Step>
+  <Step lines="63-65">Visitors never see a blocked day at all. The screen does.</Step>
+  <Step lines="66-72">The day joins the list with a short label (`Tue, Dec 1`) and the weekday's name.</Step>
+  <Step lines="73-77">It hands back the days and `feed_ok`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every open time on both booking pages, the check before a request is saved, and the grid on the Advising screen would change together. Nothing stores the result, but its busy times come from the calendar copy, so a calendar change shows only after the next read. `dev/checks.php` checks, by reading the code, that working out the times never releases a request (and so never sends an expiry email). Notice the order of the tests: a time inside the lead time shows as `soon` even when a request holds it, so on the Advising screen a confirmed appointment tomorrow morning shows as "Inside lead time", not "Confirmed".
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), [`cic_adv_tz`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz), [`cic_adv_fetch`](#fn-cic_adv_fetch), [`cic_adv_holds`](#fn-cic_adv_holds), [`cic_adv_blocked_dates`](#fn-cic_adv_blocked_dates) and [`cic_adv_ranges`](#fn-cic_adv_ranges). Called by [`cic_adv_public`](#fn-cic_adv_public), [`cic_adv_create_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create_locked), [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page) and the move route in `manage.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_topics" hash="36100ac168">
+<Summary>Gives the topics to pick from: career advising's, or for a meeting, the meeting topics.</Summary>
+
+**When it runs.** For the page, through [`cic_adv_public`](#fn-cic_adv_public), and when the booking address checks that the topic sent is one of them. [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) sends career advising's topics to the account page.
+
+**What goes in / what comes out.** `advising` (the default) or `meeting`. It hands back a list of topics, like `Resume` and `Portfolio`.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_topics">
+  <Step lines="1">The function's name and the kind of request.</Step>
+  <Step lines="2">The settings.</Step>
+  <Step lines="3-4">It picks `mtopics` or `topics`, splits it into lines, trims each one, drops empty lines with `array_filter`, and renumbers the list from 0 with `array_values`.</Step>
+</Walkthrough>
+
+**If you changed this.** The topic buttons on the page and the topics the booking address accepts come from the same list, so they always agree. Requests already saved keep the topic they were saved with.
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts). Called by [`cic_adv_public`](#fn-cic_adv_public), the booking address and [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_formats" hash="98849319cd">
+<Summary>Gives the ways to meet that the adviser offers: in person, virtual, or both.</Summary>
+
+**When it runs.** For the page, through [`cic_adv_public`](#fn-cic_adv_public), and when the booking address checks the format sent.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list, each with a `key` (`in-person` or `virtual`), a `label`, and a `detail`: the room for in person, or a line saying the video link comes with the invite.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_formats">
+  <Step lines="1-3">The function's name, the settings, and an empty list.</Step>
+  <Step lines="4-10">If In person is ticked, it adds it, with the room as its detail.</Step>
+  <Step lines="11-17">If Virtual is ticked, it adds it.</Step>
+  <Step lines="18-19">It hands back the list. If neither is ticked, the list is empty and no format can be picked, so every booking is refused.</Step>
+</Walkthrough>
+
+**If you changed this.** The format buttons on the page and the formats the booking address accepts change together.
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts). Called by [`cic_adv_public`](#fn-cic_adv_public) and the booking address.
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_public" hash="548fe4489b">
+<Summary>Builds what the booking page is sent: only the open times, plus the topics, formats and rules the page needs. Busy, held and too-soon times never leave the server.</Summary>
+
+**When it runs.** When the address `GET /wp-json/ci/v1/advising` is asked, by the Career Advising page or, with `?type=meeting`, by the Start an Inquiry page.
+
+**What goes in / what comes out.** `advising` (the default) or `meeting`. It hands back an array the route sends as <Term k="json">JSON</Term>: `days` with only their open times, `feedOk`, `length`, the adviser's name, the `type`, `canBook`, `topics`, `formats`, `illinoisOnly`, the `backup` link, `lead` and `window`.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_public">
+  <Step lines="1">The function's name and the kind of request.</Step>
+  <Step lines="2-3">The settings, and every time from [`cic_adv_slots`](#fn-cic_adv_slots).</Step>
+  <Step lines="4-6">The comments give the rule: only open times are sent.</Step>
+  <Step lines="7">While the calendar can't be read, its busy times are unknown, so it loops over no days at all and offers nothing. A booking would be refused anyway.</Step>
+  <Step lines="8-11">It keeps a day's open times, and skips a day with none.</Step>
+  <Step lines="12-20">Each time is cut down to its start, its label and `open`. Its end and status stay on the server.</Step>
+  <Step lines="21">The end of the loop.</Step>
+  <Step lines="22-36">The answer. `canBook` is [`cic_adv_can_book`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_can_book) for whoever is asking. `illinoisOnly` applies only to career advising: meetings take any email address.</Step>
+</Walkthrough>
+
+**If you changed this.** What every visitor sees on both booking pages. The route adds the header `Cache-Control: no-store`, so no browser or proxy keeps an old list. Sending more than open times would show visitors when the adviser is busy. `dev/checks.php` checks that no day is sent while the calendar can't be read, and the end-to-end test "the job feed, the Events and advising times come through" asks this address for times.
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), [`cic_adv_slots`](#fn-cic_adv_slots), [`cic_adv_can_book`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_can_book), [`cic_adv_topics`](#fn-cic_adv_topics) and [`cic_adv_formats`](#fn-cic_adv_formats). Called by the `GET` route in [Booking addresses and email links](/codebase/careers-industry-core/inc/advising/routes-and-links/).
+</Function>

@@ -1,0 +1,142 @@
+---
+title: Settings and who books what
+description: The first part of advising.php. The settings and their starting values, a one-time fix for older sites, who may book career advising or a meeting, and the post type that keeps requests.
+source: careers-industry-core/inc/advising.php
+sidebar:
+  label: Settings and who books what
+  order: 1
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+Everything else in [`advising.php`](/codebase/careers-industry-core/inc/advising/) starts here. This part holds:
+
+- **The settings.** They are saved together as one <Term k="option">option</Term>, `cic_adv`. The <Term k="constant">constant</Term> `CIC_ADV_DEFAULTS` gives every setting its starting value: the weekly hours (9 to 12 and 1 to 4 on Monday to Thursday, 9 to 12 on Friday), 30-minute appointments, 24 hours' notice, 14 days shown, release after 48 hours, the topics, and more. The calendar address, the adviser's name and the backup Bookings page start empty.
+- **A one-time fix for older sites.** Before version 1.19.0, the defaults held the first adviser's own calendar, Bookings page and name. A site that never saved those settings was using them. So code at the `init` <Term k="action">action</Term>, with priority 5, checks the option `cic_adv_v`. If it isn't `2`, and the option `cic_seeded` says the site was set up before, it writes those three old values into `cic_adv`, but only for settings the site never saved. Then it sets `cic_adv_v` to `2`, so it never runs again. A new site gets `cic_adv_v` set when the <Term k="plugin">plugin</Term> is turned on, so it starts with blank settings.
+- **Who books what**: [`cic_adv_can_book`](#fn-cic_adv_can_book) and the constant `CIC_MEETING_KINDS`, which lists `employer`, `community` and `alumni`.
+- **Small helpers about a request's kind**: whether it is a meeting, which email it uses, and where to book again.
+- **Where requests are kept.** Code at `init` adds the <Term k="post-type">post type</Term> `ci_adv_request`. It is private: not public, not shown in the <Term k="dashboard">dashboard</Term>'s own lists, and not in WordPress's <Term k="rest-api">REST API</Term>. Each request is one <Term k="post">post</Term>, and its details are <Term k="post-meta">post meta</Term> named `ci_` and the field, like `ci_start` and `ci_status`.
+
+## Where it fits
+
+- Nearly every function in the file starts with [`cic_adv_opts`](#fn-cic_adv_opts). So do `careers-industry-core/inc/emails.php`, which falls back to the adviser's address for staff alerts, `careers-industry-core/inc/accounts/external.php`, and the theme's [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/), which hands the backup Bookings link to the page.
+- The booking address in [Booking addresses and email links](/codebase/careers-industry-core/inc/advising/routes-and-links/) asks [`cic_adv_can_book`](#fn-cic_adv_can_book) before it takes a request. [`cic_adv_public`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_public) asks it too, so the page knows whether to show the form.
+- The email functions in [Emails](/codebase/careers-industry-core/inc/advising/emails/) use [`cic_adv_ek`](#fn-cic_adv_ek) and [`cic_adv_book_url`](#fn-cic_adv_book_url).
+- [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), in `accounts/core.php`, says what kind of account someone has.
+
+## Before reading this
+
+Read [About advising.php](/codebase/careers-industry-core/inc/advising/) for the journey of a booking. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term> and options.
+
+## Functions
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_opts" hash="b063581d9a">
+<Summary>Hands back every advising setting: what the adviser saved, with the starting value filled in for anything they didn't.</Summary>
+
+**When it runs.** Almost every time the file does anything: working out times, saving a request, sending an email, drawing the screen. Other files call it too, as listed above.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> with one entry per setting, like `hours`, `length`, `notify` and `tz`.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_opts">
+  <Step lines="1">The function's name. It takes nothing.</Step>
+  <Step lines="2">`get_option` reads the saved settings, or an empty array if there are none. WordPress's `wp_parse_args` lays them over `CIC_ADV_DEFAULTS`: a saved value wins, and a missing one takes the default. It works only one level deep, so a saved `hours` replaces the whole default `hours`, all seven days at once.</Step>
+  <Step lines="3-5">If nobody gave an address for requests (`notify`), it uses the site's own address, the option `admin_email`.</Step>
+  <Step lines="6-7">It hands back the settings.</Step>
+</Walkthrough>
+
+**If you changed this.** A different default would reach every site that never saved that setting, at once, because nothing keeps a copy. The address fallback matters most: without it, the adviser's emails would go nowhere on a new site. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) replaces this function with a stand-in for its blocked-dates check, so it doesn't test it.
+
+**Related.** Called by almost every function in the file, and by `cic_notify_to` and the email settings in `careers-industry-core/inc/emails.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_tz" hash="618c90d0bf">
+<Summary>Hands back the advising <Term k="time-zone">time zone</Term>, the one in Settings › Advising, America/Chicago unless changed.</Summary>
+
+**When it runs.** Whenever the file turns a timestamp into a day or a clock time: working out the open times, the blocked dates, and the times in emails and on screens. The move route in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/) asks it too.
+
+**What goes in / what comes out.** Nothing goes in. It hands back PHP's `DateTimeZone` <Term k="object">object</Term> for the zone.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_tz">
+  <Step lines="1-2">It reads the `tz` setting and hands it to `cic_tz`, in `careers-industry-core/inc/helpers.php`, which makes the time zone and falls back to America/Chicago if the name is unknown.</Step>
+</Walkthrough>
+
+**If you changed this.** Every open time would move to another zone's clock: 9:00 would mean 9:00 somewhere else. The settings check only lets a real zone name be saved.
+
+**Related.** Uses [`cic_adv_opts`](#fn-cic_adv_opts) and [`cic_tz`](/codebase/careers-industry-core/inc/helpers/#fn-cic_tz).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_can_book" hash="19f5f112fd">
+<Summary>Says whether someone may book career advising or a meeting. Students and people who aren't signed in may book career advising. Signed-in employer partners, community partners and alumni may book meetings. Administrators may book both, and faculty neither.</Summary>
+
+**When it runs.** When the booking address receives a request, before anything else is checked, and when [`cic_adv_public`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_public) tells the page whether to show the form (`canBook`).
+
+**What goes in / what comes out.** The kind of request, `advising` or `meeting`, and an account ID, which defaults to whoever is signed in (0 means nobody). It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_can_book">
+  <Step lines="1">The function's name and its two <Term k="argument">arguments</Term>. `$uid = null` means "if not given".</Step>
+  <Step lines="2">No ID given: it uses the signed-in account's.</Step>
+  <Step lines="3">For a signed-in account, [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) says its kind: `admin`, `student`, `faculty`, `employer` and so on. For nobody, the kind is an empty <Term k="string">string</Term>.</Step>
+  <Step lines="4-6">A meeting: only the three meeting kinds and `admin` may book.</Step>
+  <Step lines="7-8">Anything else is career advising: everyone except the three meeting kinds and `faculty`. That includes people who aren't signed in, students and Administrators.</Step>
+</Walkthrough>
+
+**If you changed this.** Who sees the booking form on each page, and who the booking address turns away, would change together. The end-to-end <Term k="test">tests</Term> in [`tests/e2e/specs/23-meetings.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/23-meetingsspec/) check each kind of account: a student can't book a meeting, faculty get neither, an employer partner or an alum books a meeting and not career advising, and a signed-out meeting request is refused with 401.
+
+**Related.** Uses [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind). Called by [`cic_adv_public`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_public) and the booking address.
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_is_meeting" hash="2fb38d8088">
+<Summary>Says whether a request is a meeting rather than career advising.</Summary>
+
+**When it runs.** Wherever a request's wording or address differs between the two kinds: in the emails, the invite, and the Advising screen's list.
+
+**What goes in / what comes out.** A request as an array, like the one [`cic_adv_req`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_req) hands back. It hands back `true` when its `type` is `meeting`.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_is_meeting">
+  <Step lines="1-3">`?? ''` gives an empty string when the request has no `type`, so an older array without one counts as career advising.</Step>
+</Walkthrough>
+
+**If you changed this.** Every meeting would be treated as career advising, or the other way round: the wrong emails, the wrong invite title, the wrong page to book again.
+
+**Related.** Called by [`cic_adv_ek`](#fn-cic_adv_ek), [`cic_adv_book_url`](#fn-cic_adv_book_url), [`cic_adv_ics`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_ics), [`cic_adv_details_html`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_details_html) and [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_ek" hash="afea1cbf22">
+<Summary>Picks which email to send for a request: the advising email itself, or for a meeting, the meetings' copy of it.</Summary>
+
+**When it runs.** Each time an email function sends one of the file's emails.
+
+**What goes in / what comes out.** The request, and an advising email's name, which always starts `adv_`. It hands back the same name, or for a meeting the name with `adv` swapped for `mtg`: `adv_declined` becomes `mtg_declined`.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_ek">
+  <Step lines="1-3">`substr( $id, 3 )` drops the first three letters, `adv`, and `'mtg' .` puts the new ones in front.</Step>
+</Walkthrough>
+
+**If you changed this.** Partners and alumni would get emails that talk about career advising and students. Each meeting email exists only because the loop in [Emails](/codebase/careers-industry-core/inc/advising/emails/) made a copy under the `mtg_` name, so the two must stay in step.
+
+**Related.** Uses [`cic_adv_is_meeting`](#fn-cic_adv_is_meeting). Called by [`cic_adv_mail_new`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_new), [`cic_adv_mail_confirmed`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_confirmed), [`cic_adv_mail_declined`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_declined), [`cic_adv_mail_expired`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_expired) and [`cic_adv_mail_cancelled`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_cancelled).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_book_url" hash="e052aceb04">
+<Summary>Gives the page to book again from: the Career Advising page, or for a meeting, the Start an Inquiry page at its meeting form.</Summary>
+
+**When it runs.** When a request is declined or expires, for the "Pick another time" button in the email.
+
+**What goes in / what comes out.** The request. It hands back a <Term k="url">web address</Term>.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_book_url">
+  <Step lines="1">The function's name and the request.</Step>
+  <Step lines="2-4">`ci_page_url` lives in the theme, in [`careers-industry/inc/pages.php`](/codebase/careers-industry/inc/pages/). If the theme isn't active, the function doesn't exist, and the home page is used instead.</Step>
+  <Step lines="5-6">A meeting goes to the `contact` page with `#meeting` on the end, which jumps to the meeting form. Career advising goes to the `advising` page.</Step>
+</Walkthrough>
+
+**If you changed this.** The button in the declined and expired emails would lead somewhere else. Those emails are sent and gone, so a change reaches only emails sent after it.
+
+**Related.** Uses [`cic_adv_is_meeting`](#fn-cic_adv_is_meeting) and the theme's `ci_page_url`. Called by [`cic_adv_mail_declined`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_declined) and [`cic_adv_mail_expired`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_expired).
+</Function>

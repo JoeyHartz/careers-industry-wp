@@ -1,0 +1,127 @@
+---
+title: The harness
+description: The first part of checks.php. The helpers every check uses, how a function is lifted out of a plugin file, and the checks that test the helpers themselves.
+source: dev/checks.php
+sidebar:
+  label: The harness
+  order: 1
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`checks.php`](/codebase/checking-and-shipping/dev/checks/), the <Term k="file">file</Term> of quick checks that run without <Term k="wordpress">WordPress</Term>. A harness is the frame a set of <Term k="test">tests</Term> runs in. This one is five small <Term k="function">functions</Term>:
+
+- [`check`](#fn-check) counts one check and prints a line when it fails. Every check in the file is a call to it.
+- [`lift`](#fn-lift) copies one function out of a <Term k="plugin">plugin</Term> or <Term k="theme">theme</Term> file and makes it real in this run, so a check can call it.
+- [`before`](#fn-before), [`in_order`](#fn-in_order) and [`block`](#fn-block) help the checks that read code as text: is this word before that one, are these in order, and what is the whole block that starts here.
+
+The setup above them (the counters, the warning catcher and the end-of-run guard) is described on [About checks.php](/codebase/checking-and-shipping/dev/checks/#what-runs-when-the-file-loads).
+
+## Where it fits
+
+Every later part of the file uses these helpers. Right after them the file sets two short names, `$core` for the plugin's `inc/` folder and `$theme` for the theme's, which the rest of the file uses in its paths. Then three checks test the text helpers themselves, so a broken helper can't make other checks pass by mistake:
+
+- `before` is true only when both words are found and the first comes first. A missing word is false, not true.
+- `in_order` is true only when every position is found and each is greater than the one before. One position alone is false.
+- `block` hands back the whole block from its head, inner brackets included, or `''` when the head isn't there.
+
+## Before reading this
+
+Read [About checks.php](/codebase/checking-and-shipping/dev/checks/) first, for how the run starts and ends. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+## Functions
+
+<Function file="dev/checks.php" name="check" hash="eb6f7ebf0b">
+<Summary>Counts one check. When it failed, it also counts a failure and prints `FAIL` and the check's label.</Summary>
+
+**When it runs.** Once for every check in the file, from the code at the top level of the file. Some checks are inside <Term k="loop">loops</Term>, so one line of the file can be many checks.
+
+**What goes in / what comes out.** `$label` is a few words saying what should be true, like `csv guards "=1+1"`. `$ok` is whether it was. Nothing comes back. What it changes are the two counters, `$fails` and `$n`.
+
+<Walkthrough file="dev/checks.php" name="check">
+  <Step lines="1">`global` lets the function use the file's `$fails` and `$n`, not new ones of its own. It adds one to `$n`. When `$ok` is false, it adds one to `$fails` and prints `FAIL`, two spaces and the label, then a new line. A passed check prints nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** Every check goes through it, so the summary line and the <Term k="exit-code">exit code</Term> depend on it. If it stopped adding to `$fails`, a failing run would still print `All N checks passed` and <Term k="ci">CI</Term> would let it through. `$ok` is used as true or false, so a check that passes a number or a string counts as passed whenever PHP reads that value as true.
+
+**Related.** The summary at the end of the file reads both counters (see [About checks.php](/codebase/checking-and-shipping/dev/checks/#what-runs-when-the-file-loads)). The warning catcher at the top adds to `$fails` too, without calling `check`.
+</Function>
+
+<Function file="dev/checks.php" name="lift" hash="59975cef23">
+<Summary>Copies one top-level function out of a file by its name and runs its code, so the function exists in this run. It refuses when a function of that name already came from somewhere else.</Summary>
+
+**When it runs.** Before a group of checks, from the top level of the file, once for each function the group needs: `lift( "$core/helpers.php", 'cic_csv_safe' )`, or a loop over a list of names.
+
+**What goes in / what comes out.** `$file` is the path of a <Term k="php">PHP</Term> file, and `$fn` is the name of a function in it. Nothing comes back. Afterwards the function can be called. When the name can't be found in the file, or a function of that name already exists from another file, it throws an <Term k="exception">exception</Term>. Most calls don't catch it, so it stops the run before its summary, and the run fails. Some groups put the call inside `try { … } catch`, and turn the exception into one failed check, like `cic_rev_next_id exists`, so the rest of the run goes on.
+
+<Walkthrough file="dev/checks.php" name="lift">
+  <Step lines="1-2">`static $lifted` is a list that stays between calls: for each function lifted so far, in lowercase, the file it came from.</Step>
+  <Step lines="3-7">A function of this name already exists. The file it came from is the one in `$lifted`, or, for a function loaded some other way, the file PHP itself says it was written in (`ReflectionFunction`). When that is the same file as `$file`, there is nothing to do, and the function returns. Otherwise the existing one is a <Term k="stand-in">stand-in</Term> a check declared, or a function of the same name from another file, and lifting would leave the check testing the wrong code. So it throws, naming both files.</Step>
+  <Step lines="8-10">It records the file for this name, then reads the whole file into `$src`. A <Term k="regular-expression">regular expression</Term> finds the line that starts with `function`, the name and an opening bracket. `^` with the `m` flag means "at the start of a line", so only a function written at the very start of a line is found: a top-level one, not one inside an `if` or a class. `PREG_OFFSET_CAPTURE` also hands back where in the text it was found. Not found is an exception.</Step>
+  <Step lines="11-15">From the first `{` after the name, it walks the text one character at a time. Each `{` adds one to `$depth` and each `}` takes one away. When the count gets back to 0, the function's last brace is found. This walk doesn't know about strings or comments, so a lone `{` or `}` inside one would end the function in the wrong place.</Step>
+  <Step lines="16-17">`substr` takes the text from `function` through that last brace. <Term k="eval">`eval`</Term> runs it as PHP, which declares the function. Anything the function calls must already exist by the time the function runs, or the call fails.</Step>
+</Walkthrough>
+
+**If you changed this.** Every check that tests real plugin or theme code starts with it. If it let a second definition through, a check could end up testing a stand-in and pass whatever the real function does. The doc comment above it says the rule to follow: declare a stand-in inside `if ( ! function_exists( … ) )`, after the checks that lift the real one. Several names are lifted twice in the file, from the same file each time. The second call returns at once.
+
+**Related.** The other way the file looks at a function is [`fn_body`](/codebase/checking-and-shipping/dev/checks/audit/#fn-fn_body), which hands back its text without running it. [`js_fn_src`](/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-js_fn_src) does the same brace walk for a <Term k="javascript">JavaScript</Term> function.
+</Function>
+
+<Function file="dev/checks.php" name="before" hash="bbe9873610">
+<Summary>Says whether one piece of text comes before another in a string, and only when both are there.</Summary>
+
+**When it runs.** From the checks that read a file as text, wherever the order of two things in the code matters. For example: cancelling an Event takes its <Term k="lock">lock</Term> before it reads the Event again.
+
+**What goes in / what comes out.** `$src` is the text to look in, and `$a` and `$b` are the two pieces. It hands back `true` when both are found and the first `$a` is earlier than the first `$b`, and `false` otherwise.
+
+<Walkthrough file="dev/checks.php" name="before">
+  <Step lines="1-2">`strpos` gives where each piece is first found, or `false` when it isn't there. `(string)` makes sure `$src` is text, even when the file couldn't be read.</Step>
+  <Step lines="3-4">Both must be found, and `$a` must be first. Comparing `strpos` results alone would be wrong: PHP counts `false` as smaller than any position after the very first character, so a missing `$a` would look like it came first. That is why the doc comment above it exists.</Step>
+</Walkthrough>
+
+**If you changed this.** An order check that should fail could pass. The first harness check, right after these helpers, tests a missing word on each side and the wrong order, and would fail first.
+
+**Related.** [`in_order`](#fn-in_order) does the same for more than two positions.
+</Function>
+
+<Function file="dev/checks.php" name="in_order" hash="6541f6e816">
+<Summary>Says whether a list of positions was all found and each is after the one before.</Summary>
+
+**When it runs.** From the text checks that need three or more things in order, or a position worked out some other way than "first found". For example `in_order( strrpos( $s, $close ), strpos( $s, $x ) )` means "the first `$x` comes after the last `$close`".
+
+**What goes in / what comes out.** Any number of positions, each a number or `false` from `strpos` or `strrpos`. It hands back `true` when none is `false`, each is greater than the one before, and there are at least two. Otherwise `false`.
+
+<Walkthrough file="dev/checks.php" name="in_order">
+  <Step lines="1-2">`...$at` gathers every <Term k="argument">argument</Term> into one array. The loop looks at each: a `false` fails at once, and so does any position after the first that isn't greater than the one before it. Two equal positions fail too.</Step>
+  <Step lines="3-4">With every position in order, it hands back whether there were more than one. One position alone says nothing about order, so it is `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** As with [`before`](#fn-before), an order check could pass with something missing. The second harness check tests a missing position, an equal pair, the wrong order and a single position.
+
+**Related.** [`before`](#fn-before) is the two-piece version that finds the positions itself.
+</Function>
+
+<Function file="dev/checks.php" name="block" hash="f44e84eaef">
+<Summary>Cuts one whole block, call or array out of a piece of code: from where it starts through the bracket that closes it.</Summary>
+
+**When it runs.** From the text checks that need to look inside one part of a file, like one `if` block or one call's arguments, without being fooled by the same words elsewhere.
+
+**What goes in / what comes out.** `$src` is the code as text. `$head` is the text the part starts with, like `if ( x )` or `f(`. `$open` is the kind of bracket to follow: `{` (the default), `(` or `[`. It hands back the text from `$head` through the matching closing bracket, or `''` when `$head` isn't there or nothing closes.
+
+<Walkthrough file="dev/checks.php" name="block">
+  <Step lines="1-2">It finds the first `$head` in the text, and picks the closing bracket that goes with `$open`.</Step>
+  <Step lines="3">No `$head`, or no opening bracket after it, hands back `''`.</Step>
+  <Step lines="4-7">From the first opening bracket at or after the head, it counts: each opening bracket adds one, each closing one takes one away. At 0 the block is complete, and it hands back the text from the head to there. Only the chosen kind of bracket counts, and brackets inside strings or comments count too.</Step>
+  <Step lines="8-9">The text ended before the brackets balanced, so it hands back `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** A check that looks inside a block would look at too much or too little. Too much could find words that belong to the next block, and pass. The third harness check tests a nested block, a missing head and a call with brackets inside its arguments.
+
+**Related.** [`lift`](#fn-lift) and [`js_fn_src`](/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-js_fn_src) walk braces the same way, but start from a function's name.
+</Function>
