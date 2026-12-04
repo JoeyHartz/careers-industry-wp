@@ -124,7 +124,7 @@ The lines above `jobs:` are settings, not jobs.
 **Related.** [`package.json`](/codebase/checking-and-shipping/package/) and [`composer.json`](/codebase/checking-and-shipping/composer/). Run by [`release.yml`'s `checks` job](/codebase/checking-and-shipping/github/workflows/release/#fn-jobs-checks).
 </Function>
 
-<Function file=".github/workflows/ci.yml" name="jobs.docs" hash="dce36b44be">
+<Function file=".github/workflows/ci.yml" name="jobs.docs" hash="6f50909b92">
 <Summary>Checks this Learn site in `docs/site/`: that its agent reference is up to date, that it builds, and that its own tests pass.</Summary>
 
 **When it runs.** On every pull request, and on **Run workflow** unless the `docs` box is unticked. When another workflow calls this one, if it passes `docs: true`. (The test reads the event that started the whole run, so a caller started by a pull request would get this job too; no caller is started that way now.) The Release workflow is started by a push or **Run workflow** and passes nothing, so a release never runs it.
@@ -144,7 +144,7 @@ The lines above `jobs:` are settings, not jobs.
   <Step lines="27-28">`npm run check` rebuilds the index, runs the coverage check, checks the agent reference again, builds the site, and runs its unit and browser tests.</Step>
 </Walkthrough>
 
-**If you changed this.** Without this job, nothing would run the Learn site's unit and browser tests or the agent reference check on a pull request. A broken build would still show in Docs site's own build, but only when the Cloudflare secrets are set. The comment at the top of the file says why Release leaves this job out: the docs don't ship in the theme or plugin, so a docs problem must not hold a release back. The coverage check inside `npm run check` reports problems as warnings for now, because `docs/site/coverage.config.json` has `strict` set to false.
+**If you changed this.** Without this job, nothing would run the Learn site's unit and browser tests or the agent reference check on a pull request. A broken build would still show in Docs site's own build, but only when the Cloudflare secrets are set. The comment at the top of the file says why Release leaves this job out: the docs don't ship in the theme or plugin, so a docs problem must not hold a release back. The coverage check inside `npm run check` fails the job on any problem (a stale or orphan entry, or a file or function with no page), because `docs/site/coverage.config.json` has `strict` set to true. Facts and notes problems stay warnings.
 
 **Related.** [`docs.yml`](/codebase/checking-and-shipping/github/workflows/docs/), which builds and deploys the same site.
 </Function>
