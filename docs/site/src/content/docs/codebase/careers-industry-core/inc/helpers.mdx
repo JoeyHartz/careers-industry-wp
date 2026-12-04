@@ -248,7 +248,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
 <Function file="careers-industry-core/inc/helpers.php" name="cic_send_cap" hash="da09632850">
 <Summary>Caps how many emails a public form sends to an address someone typed: a few a day to one address, and a larger number a day across the site.</Summary>
 
-**When it runs.** Before a public form sends an email to an address the visitor typed: an advising request, which sends a receipt (3 a day to one address, 60 across the site), the Reviewer sign-up confirmation for someone without an account (3 and 100), a copy of a contact form message (2 and 100), the personal email confirmation ([`cic_pemail_request`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_request), 3 and 300), and the resend and forgot-password emails in `accounts/external.php` (3 and 150).
+**When it runs.** Before a public form sends an email to an address the visitor typed: an advising request, which sends a receipt (3 a day to one address, 60 across the site), the Reviewer sign-up confirmation for someone without an account (3 and 100), a copy of a contact form message (2 and 100), the personal email confirmation ([`cic_pemail_request`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_request), 3 and 300), and the Join form's "You already have an account" email and the resend and forgot-password emails in `accounts/external.php` (3 and 150).
 
 **What goes in / what comes out.** `$email`, the address. `$bucket`, the form's name. `$per`, how many a day to one address, 3 unless told. `$site`, how many a day across the site, 150 unless told. It hands back `true` when the email may go, and counts it then.
 

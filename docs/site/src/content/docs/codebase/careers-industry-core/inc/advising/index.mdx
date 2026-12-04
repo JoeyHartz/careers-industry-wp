@@ -53,7 +53,7 @@ Follow one booking from start to finish. Choose Next to move through it.
   <Stage label="Invite" who="plugin">[`cic_adv_set_status`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status) marks it confirmed, and [`cic_adv_mail_confirmed`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_confirmed) sends both people the invite.</Stage>
 </Flow>
 
-If the adviser never answers, the request is released. A background task, [`cic_adv_expire_pending`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_expire_pending), marks it expired after 48 hours, or 2 hours before its time, whichever comes first, and tells both people. Those are the default numbers, and the adviser can change them.
+If the adviser never answers, the request is released. A background task, [`cic_adv_expire_pending`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_expire_pending), marks it expired after 48 hours, or 2 hours before its time, whichever comes first, and tells both people. Those are the default numbers, and the adviser can change them. A Confirm that comes after that moment, before the task has run, expires the request instead of confirming it, because its time may already be someone else's.
 
 Other files reach into this one:
 

@@ -21,7 +21,7 @@ Once a sign-up is cleaned, it has to be saved. This part of [`reviewers.php`](/c
 
 - The sign-up <Term k="form">form</Term>'s address, set out on [the file's overview](/codebase/careers-industry-core/inc/reviews/reviewers/), and [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots) save sign-ups with [`cic_rev_signup`](#fn-cic_rev_signup).
 - Almost every other reviews file reads a Reviewer with [`cic_rev_reviewer`](#fn-cic_rev_reviewer).
-- `change.php` and the staff screens in `admin.php` ask [`cic_rev_next_room`](#fn-cic_rev_next_room) for a room when a Reviewer moves to Zoom.
+- `change.php` asks [`cic_rev_next_room`](#fn-cic_rev_next_room) for a room when a Reviewer moves to Zoom, including when staff move one in `admin.php`.
 
 ## Before reading this
 
@@ -38,7 +38,7 @@ The sign-up gives this same answer whatever happened to the earlier sign-up: pen
 <Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_next_room" hash="c852f0e7ee">
 <Summary>Finds the lowest Reviewer Room number not yet taken by a Reviewer on Zoom at a Review Event.</Summary>
 
-**When it runs.** In three places, each time a Reviewer starts using Zoom. [`cic_rev_signup`](#fn-cic_rev_signup) asks it for a new sign-up whose [Reviewer Mode](/domain-words/#reviewer-mode) is `zoom`. `cic_rev_change_facts` in `change.php` asks it, under the Review Event's lock, for every Session Change of the kind `reviewer_room_changed`: a Reviewer changing their own mode, for example. And in `admin.php` staff's screens ask it when staff move a Reviewer to Zoom without typing a room, or change a whole Review Event's [Event Format](/domain-words/#event-format) so its Reviewers move.
+**When it runs.** In two places, each time a Reviewer starts using Zoom. [`cic_rev_signup`](#fn-cic_rev_signup) asks it for a new sign-up whose [Reviewer Mode](/domain-words/#reviewer-mode) is `zoom`. `cic_rev_change_facts` in `change.php` asks it, under the Review Event's lock, for every Session Change of the kind `reviewer_room_changed`: a Reviewer changing their own mode, for example, or staff in `admin.php` moving a Reviewer to Zoom without typing a room, or changing a whole Review Event's [Event Format](/domain-words/#event-format) so its Reviewers move.
 
 **What goes in / what comes out.** The Review Event's ID. It hands back a whole <Term k="number">number</Term>, 1 or more.
 
@@ -53,7 +53,7 @@ The number by itself doesn't stop two Reviewers taking one room. Only a caller t
 
 **If you changed this.** Reviewer Rooms are named and numbered in the emails and calendar invites students get, and in the Zoom room students choose. A new rule would only reach Reviewers who move to Zoom after the change, since each saved row keeps its number. `dev/checks.php` checks that the Session Change asks for the room under the lock.
 
-**Related.** Uses [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). Called by [`cic_rev_signup`](#fn-cic_rev_signup), `cic_rev_change_facts` in `change.php`, and two staff functions in `admin.php`.
+**Related.** Uses [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). Called by [`cic_rev_signup`](#fn-cic_rev_signup) and `cic_rev_change_facts` in `change.php`.
 </Function>
 
 <Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_signup" hash="af89e093a7">

@@ -19,7 +19,7 @@ This is the third part of [`35-review-events-on-events.spec.js`](/codebase/check
 
 ## Where it fits
 
-- Cancelling is [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel). For an Event with a Review Event it first asks the reviews code for the [Session Change](/domain-words/#session-change) `event_cancelled`, which emails "Portfolio review: … was cancelled". It counts the Review Event's people into `mailed` with [`cic_event_rev_told`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_rev_told), and never sends them the sign-ups' "Cancelled:" <Term k="email">email</Term>. If the Review Event stays busy, it refuses with `CIC_EVENT_CANCEL_REV_BUSY`.
+- Cancelling is [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel). For an Event with a Review Event it closes the sign-ups, then asks the reviews code for the [Session Change](/domain-words/#session-change) `event_cancelled`, which emails "Portfolio review: … was cancelled". It counts the Review Event's people into `mailed` with [`cic_event_rev_told`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_rev_told), and never sends them the sign-ups' "Cancelled:" <Term k="email">email</Term>. If the Review Event stays busy, it opens the sign-ups again and refuses with `CIC_EVENT_CANCEL_REV_BUSY`.
 - The confirmation's sentence is [`cic_event_cancel_sentence`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel_sentence). Restore is [`cic_event_restore`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_restore).
 - Whether the public may use a Review Event is [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live), worked out from the Event each time. The public routes ask it through [`cic_rev_rest_live`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_live).
 - The guard on leaving Published is [`cic_event_guard`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_guard), applied by [`cic_event_leave_refusal`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_leave_refusal). A refused change is kept for staff in the <Term k="post-meta">post meta</Term> `_cic_ev_refused`, which the block editor reads as the field `cic_refused`.
@@ -43,7 +43,7 @@ Above this group the file declares [`GUARD`](#fn-GUARD), the <Term k="constant">
 4. The Reviewer's own <Term k="route">route</Term> takes no more changes: a `PATCH` to `/ci/v1/reviews/reviewer/<id>` answers 404 "No such sign-up.", as for a sign-up that doesn't exist. A `GET` of it still answers 200.
 5. People were told, so Restore is refused ("… cannot be restored …"). No <Term k="php">PHP</Term> error.
 
-The title says the Review Event is cancelled first. The code does that, but the test only sees the end state, so it can't tell the order.
+The title says the Review Event is cancelled first. The code cancels it before the Event is marked Cancelled, but after the sign-ups are closed. The test only sees the end state, so it can't tell the order.
 
 ### While its Review Event is busy, cancelling changes nothing and emails nobody
 

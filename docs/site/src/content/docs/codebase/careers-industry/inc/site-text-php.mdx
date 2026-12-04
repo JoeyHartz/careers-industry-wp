@@ -110,7 +110,7 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
   <Step lines="3-4">If the option is an array, `array_intersect_key` keeps only the keys that are also in [`ci_text_fields`](#fn-ci_text_fields). Anything else gives an empty array.</Step>
 </Walkthrough>
 
-**If you changed this.** The option also holds old keys, like the header and footer wording saved before version 1.24 (`Header & footer|…`), which are not in the list. They are dropped here, so [`ci_text_save`](#fn-ci_text_save) writes the option back without them the next time a save on the Site messages screen changes any field. [`ci_t`](#fn-ci_t) reads the option without this filter, so `parts.php` still finds that old wording until such a save, and not after it.
+**If you changed this.** The option also holds old keys, like the header and footer wording saved before version 1.24 (`Header & footer|…`), which are not in the list. They are dropped here. [`ci_text_save`](#fn-ci_text_save) adds the `Header & footer|…` keys back from the option when it writes it, so they survive a save, and [`ci_t`](#fn-ci_t) reads the option without this filter, so `parts.php` still finds that old wording.
 
 **Related.** Uses [`ci_text_fields`](#fn-ci_text_fields). Called by [`ci_text_save`](#fn-ci_text_save) and [`ci_footer_page`](#fn-ci_footer_page).
 </Function>

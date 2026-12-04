@@ -50,7 +50,7 @@ Read [the sign-up form](/codebase/careers-industry-core/inc/reviews/reviewers/si
   <Step lines="13-14">With at least one part, it joins them with `OR` inside brackets: either the account or the email. With none, it hands back `0 = 1`, which is never true, so the search finds nothing rather than everything.</Step>
 </Walkthrough>
 
-An account alone never finds sign-ups made without an account. Only the email part reaches those, which is why the callers pass the account's email as well.
+An account alone never finds sign-ups made without an account. Only the email part reaches those, which is why the callers pass an email as well. The account page and the Review Event's page ([`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing) and [`cic_rev_mine`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_mine)) pass the account's email only once it is verified, and an empty one otherwise.
 
 **If you changed this.** Every place that finds a person's sign-ups would follow: their account page's list, their sign-up on a [Review Event](/domain-words/#review-event)'s page, the export and erasing of their data, and their No-show count. Dropping the `0 = 1` would make an empty person match every sign-up. `dev/checks.php` checks four cases, for example that account 7 with ` Rae@X.edu ` gives `( r.user_id = %d OR r.email = %s )` with the values 7 and `rae@x.edu`.
 
