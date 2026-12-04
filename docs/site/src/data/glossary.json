@@ -35,6 +35,15 @@
       "loop"
     ]
   },
+  "arrow-function": {
+    "term": "arrow function",
+    "short": "A short way to write a small job in a script, with an arrow (=>) between what it needs and what it hands back.",
+    "long": "An arrow function is a [[javascript|JavaScript]] [[function]] written without the word `function`: `(a, b) => a + b` takes two [[argument|arguments]] and hands back their sum. With no `{ }` after the arrow, the value after it is the [[return-value|return value]], with no `return` written. It has no name of its own, so it is an [[anonymous-function|anonymous function]], often kept in a [[constant]] or handed to other code. `tests/e2e/helpers.js` writes `uniq` this way: `const uniq = () => …`. The theme's own scripts write every function with `function` instead.",
+    "see": [
+      "function",
+      "anonymous-function"
+    ]
+  },
   "artifact": {
     "term": "artifact",
     "short": "A file that a run on GitHub keeps for a set number of days after it ends, so a person or a later run can download it.",
@@ -72,6 +81,16 @@
       "theme"
     ]
   },
+  "block-style": {
+    "term": "block style",
+    "short": "A named look for one kind of piece in the WordPress editor, such as an orange or a navy button, that staff pick from a list instead of changing colors by hand.",
+    "long": "A block style is a named look a [[theme]] offers for one kind of [[block]]. Staff pick it in the [[block-editor]]'s Styles panel, and WordPress adds a [[css-class|class]] made of `is-style-` and the style's name to the block, which the theme's [[css]] then draws. In this repository the list is the constant `CI_BLOCK_STYLES` in `careers-industry/inc/block-styles.php` (for example `hot`, labeled \"Orange\", on buttons), and the looks are in `careers-industry/assets/css/blocks.css`.",
+    "see": [
+      "block",
+      "css-class",
+      "block-editor"
+    ]
+  },
   "boolean": {
     "term": "boolean",
     "short": "A value that can only be true or false.",
@@ -106,6 +125,16 @@
     "see": [
       "command",
       "npm"
+    ]
+  },
+  "cascade": {
+    "term": "cascade",
+    "short": "The way a web browser chooses which style rule wins when two rules give the same part of a page different looks.",
+    "long": "When two [[css|CSS]] rules set the same [[property]] on the same [[element]], the browser settles it with the cascade. It asks three questions in turn and stops at the first that decides: is one declaration marked `!important` (that one wins), which [[selector]] has the higher [[specificity]], and, if they are still equal, which rule comes later in the file. In this repository the cascade is why the large titles drawn inside `main#view` come out weight 500: two `!important` rules in `site.css` disagree, and the one whose selector holds the id `#view` wins.",
+    "see": [
+      "css",
+      "selector",
+      "specificity"
     ]
   },
   "ci": {
@@ -214,6 +243,16 @@
       "timestamp"
     ]
   },
+  "cross-site-scripting": {
+    "term": "cross-site scripting",
+    "short": "An attack where text someone typed ends up running as a script on a website, in another person's browser.",
+    "long": "If a page prints text from outside without [[escape|escaping]] it, that text can add [[html|HTML]] or [[javascript|JavaScript]] to the page. The [[browser]] then runs it as if the site had written it, with the visitor's sign-in, so it can act as that person. It is often shortened to XSS. The cure is to escape every value at the moment it is printed, with the function for its place: `esc_html` for text, `esc_attr` inside an [[attribute]], `esc_url` for an address. This repository's end-to-end test `08-security.spec.js` saves an Event whose title holds a script and checks that the script never runs.",
+    "see": [
+      "escape",
+      "sanitize",
+      "html"
+    ]
+  },
   "css": {
     "term": "CSS",
     "short": "The language that sets how a web page looks: its colors, fonts, spacing and layout.",
@@ -232,6 +271,26 @@
       "selector",
       "element",
       "attribute"
+    ]
+  },
+  "css-grid": {
+    "term": "CSS grid",
+    "short": "A way of laying out the parts inside a box in rows and columns whose sizes you set.",
+    "long": "CSS grid is a CSS layout. `display: grid` on an element places its children into columns (and rows) defined by `grid-template-columns`. A size like `5fr` means five shares of the free room, so `minmax(0, 5fr) minmax(0, 7fr)` makes two columns of 5 and 7 twelfths of the room left after the gap. In this repository, an Event's page puts its photo and description side by side with a grid (`.ev-body` in `site.css`), and a [[media-query]] turns it into one column on narrow screens.",
+    "see": [
+      "css",
+      "flexbox",
+      "media-query"
+    ]
+  },
+  "custom-property": {
+    "term": "custom property",
+    "short": "A value in a style sheet given a name that starts with two dashes, so other style rules can reuse it by that name.",
+    "long": "A custom property is a CSS value with a name of your own, written with two dashes in front, like `--ink: #13294b;`. Any rule can read it with `var(--ink)`, and the browser puts the value in its place. Setting a custom property again in a later rule, such as a dark mode rule, changes it for every rule that reads it. People often call them CSS variables. This site's [[design-token|design tokens]] are custom properties, all set in `careers-industry/assets/css/tokens.css`.",
+    "see": [
+      "css",
+      "design-token",
+      "property"
     ]
   },
   "dashboard": {
@@ -286,6 +345,16 @@
     "long": "Docker packs a program with everything it needs, like the right version of [[php|PHP]], into a container. Anyone with Docker can start the same container and get the same setup. This repository uses Docker to start a real [[wordpress|WordPress]] site for its end-to-end [[automated-test|automated tests]]: the setup is in `tests/e2e/docker-compose.yml`.",
     "see": [
       "automated-test"
+    ]
+  },
+  "dom": {
+    "term": "DOM",
+    "short": "The browser's own copy of a web page, kept as a tree of parts that code can find and change while the page is open.",
+    "long": "DOM is short for Document Object Model. When a [[browser]] reads a page's [[html|HTML]], it builds one [[object]] for each [[element]], with the elements inside it as its children, like a family tree. [[javascript|JavaScript]] reaches that tree through the name `document`: `document.querySelector('#view')` finds an element, and changing it (its `textContent`, its classes) changes the screen at once, without asking the [[server]]. In this repository, `site.js` writes each page into the element `#view`, and `account.js` finds parts of the page with its short helpers `$` and `$$`.",
+    "see": [
+      "html",
+      "element",
+      "javascript"
     ]
   },
   "element": {
@@ -396,6 +465,15 @@
       "end-to-end-test"
     ]
   },
+  "flexbox": {
+    "term": "flexbox",
+    "short": "A way of laying out the parts inside a box in a row (or a column), with control over the space between them and whether they wrap onto a new line.",
+    "long": "Flexbox is a CSS layout. `display: flex` on an element lays out its children side by side in a row. `flex-wrap: wrap` moves a child that doesn't fit onto the next line, and `gap` sets the space between them. In this repository, the line of facts under an Event's title (`.ev-facts` in `site.css`) is a flex row that wraps.",
+    "see": [
+      "css",
+      "css-grid"
+    ]
+  },
   "folder": {
     "term": "folder",
     "short": "A named container on a computer that holds files and other folders.",
@@ -468,6 +546,16 @@
     "long": "This glossary explains the technical words used on this site. Wherever a page uses one for the first time, the word has a dotted underline: point at it or move to it with Tab to see a short meaning, or choose it to come here.",
     "see": []
   },
+  "guard-clause": {
+    "term": "guard clause",
+    "short": "A check at the very start of a set of instructions that gives an answer at once and stops, for a case the rest of the instructions don't need to handle.",
+    "long": "A guard clause is an `if` at the top of a [[function]] whose body ends in `return`, so the function hands back an answer and stops there for that case. Code below it can then assume the case is gone, with no `else` and no extra braces around the main path. Guards are read in order, and the first one that matches decides. `cic_event_state` has two: anything WordPress doesn't call `publish` is `draft`, then an Event whose end has gone by is `past` or `cancelled`. Only an Event whose end hasn't come yet, still to come or on now, reaches its last line.",
+    "see": [
+      "function",
+      "condition",
+      "return-value"
+    ]
+  },
   "hash": {
     "term": "hash",
     "short": "A short code worked out from some text, which changes completely if the text changes at all.",
@@ -529,6 +617,16 @@
       "css"
     ]
   },
+  "landmark": {
+    "term": "landmark",
+    "short": "A part of a web page marked as a named region, such as the top bar, the main content or the bottom bar, so that people who have the page read aloud can jump straight to it.",
+    "long": "Some [[html|HTML]] elements name a region of the page as well as holding it: `<header>`, `<nav>`, `<main>` and `<footer>` among them. A [[screen-reader|screen reader]] lists these landmarks and lets its user jump to one, the way a sighted reader glances at the top or bottom of a page. A `<nav>` can carry an `aria-label` to tell several menus apart. On the careers site, `ci_render_header` writes a `<header>` holding `<nav aria-label=\"Main\">`, `ci_render_event` puts an Event's page in a `<main>`, and `ci_render_footer` writes a `<footer>`.",
+    "see": [
+      "html",
+      "screen-reader",
+      "element"
+    ]
+  },
   "localhost": {
     "term": "localhost",
     "short": "The name a computer uses for itself, so an address with it reaches only that same computer.",
@@ -584,6 +682,16 @@
       "selector"
     ]
   },
+  "merge": {
+    "term": "merge",
+    "short": "To add the changes from one copy of a project into another, usually into its main version, so they become part of it.",
+    "long": "When the [[commit|commits]] on a [[branch]] are ready and a [[pull-request|pull request]] is approved, the branch is merged: its changes are added to another branch, usually `main`. A squash-merge first combines all of the branch's commits into one new commit. This repository's workflows expect pull requests to be squash-merged, so the commit on `main` holds the same code the pull request's tests checked, as long as `main` didn't change in between.",
+    "see": [
+      "branch",
+      "commit",
+      "pull-request"
+    ]
+  },
   "must-use-plugin": {
     "term": "must-use plugin",
     "short": "A file of extra code a website always runs, from a special folder, with no switch to turn it off.",
@@ -620,6 +728,15 @@
       "build"
     ]
   },
+  "null": {
+    "term": "null",
+    "short": "A value in code that means \"nothing here\", written on purpose.",
+    "long": "In [[javascript|JavaScript]], `null` is a value a program uses to say there is nothing: no person signed in, no element found. `document.querySelector` hands back `null` when no [[element]] matches. It is different from `undefined`, which is what a name holds before it has been given anything. Both count as false in a [[condition]].",
+    "see": [
+      "javascript",
+      "undefined"
+    ]
+  },
   "number": {
     "term": "number",
     "short": "A value code can count and do arithmetic with, like 3, -1 or 2.5.",
@@ -634,6 +751,15 @@
     "long": "Options are [[wordpress|WordPress]]'s settings, like the site's title or its [[time-zone|time zone]]. Code reads one with `get_option( 'name' )` and saves one with `update_option`. When this theme sets up the site's pages, it sets the `timezone_string` option to `America/Chicago` if no time zone is set yet.",
     "see": [
       "database"
+    ]
+  },
+  "parameter": {
+    "term": "parameter",
+    "short": "A name in the first line of a named piece of code that receives one of the values handed to it when it runs.",
+    "long": "A [[function]]'s parameters are listed in brackets after its name, in its first line. Each time the function is run, the [[argument|arguments]] in the call are put into the parameters, in the same order, and the function's steps use them like [[variable|variables]]. A parameter can have a default value, written with `=`, which it gets when the call leaves that argument out. `cic_rate_key( $bucket, $uid = 0 )` in `careers-industry-core/inc/helpers.php` has two parameters, and `$uid` is `0` unless the caller gives an account's ID.",
+    "see": [
+      "function",
+      "argument"
     ]
   },
   "path": {
@@ -708,6 +834,26 @@
       "post"
     ]
   },
+  "prefix": {
+    "term": "prefix",
+    "short": "A few letters put at the start of every name a program makes, so its names can't clash with anyone else's.",
+    "long": "Everything [[wordpress|WordPress]] loads shares one list of [[function]] names, so two plugins that each define a function with the same name stop the site with an error. To avoid that, each one starts its names with its own prefix. In this repository every function the [[plugin]] defines on its own starts with `cic_` (Careers & Industry Core) and every one the [[theme]] defines starts with `ci_` (Careers & Industry); the only exceptions are functions inside a [[class]], like `CI_GitHub_Updater`. Many saved names follow the same rule, like the [[transient]] `cic_site_data`.",
+    "see": [
+      "function",
+      "plugin",
+      "theme"
+    ]
+  },
+  "priority": {
+    "term": "priority",
+    "short": "A number that sets the order in which several pieces of code waiting for the same moment run, lowest first.",
+    "long": "When several [[function|functions]] join the same [[hook]], WordPress runs them in order of their priority, a whole number given as the third argument to `add_action` or `add_filter`. Lower numbers run first, and a function added without one gets 10. Two functions with the same priority run in the order they were added. In this repository, the plugin joins `init` at 10, 20 and 30 so that its kinds of content are registered before the majors are made, and both before the Pathways conversion runs.",
+    "see": [
+      "hook",
+      "action",
+      "filter"
+    ]
+  },
   "process": {
     "term": "process",
     "short": "One program while it is running on a computer, doing its own work alongside the others.",
@@ -772,6 +918,16 @@
     "see": [
       "rewrite-rule",
       "url"
+    ]
+  },
+  "queue": {
+    "term": "queue",
+    "short": "A waiting line for work: items are added at one end and handled later, oldest first, a few at a time.",
+    "long": "A queue lets a program accept work now and do it later, at a pace it can manage. Items join at the back and are taken from the front. This plugin keeps a mail queue: `cic_mailq_add` in `careers-industry-core/inc/accounts/core.php` writes each email as a row of a [[table]], and `cic_mailq_run`, run every 5 minutes by [[cron]], sends the next batch, sign-in emails first and then the oldest.",
+    "see": [
+      "table",
+      "cron",
+      "email"
     ]
   },
   "redirect": {
@@ -874,6 +1030,16 @@
       "workflow-job"
     ]
   },
+  "sanitize": {
+    "term": "sanitize",
+    "short": "To clean a value as it arrives, keeping only the kind of value the code expects and throwing the rest away.",
+    "long": "Anything that reaches a [[server]] from outside (a [[form]]'s fields, the part of a [[url|web address]] after `?`, a [[request]] from a script) could hold anything, because anyone can type an address or send a request by hand. Sanitizing turns it into the shape the code expects: a whole number, one line of plain text, one of a few allowed options. [[wordpress|WordPress]] has a [[function]] for each kind: `sanitize_text_field` removes tags, line breaks and extra spaces, `sanitize_textarea_field` does the same but keeps line breaks, and `absint` makes a whole number that isn't negative. Sanitizing happens on the way in. [[escape|Escaping]] happens on the way out, and a page needs both. In this repository, `cic_list_q` sanitizes a staff list's page number and search words.",
+    "see": [
+      "escape",
+      "request",
+      "form"
+    ]
+  },
   "screen-reader": {
     "term": "screen reader",
     "short": "Software that reads a page aloud, or shows it in braille, for people who cannot see the screen.",
@@ -899,6 +1065,15 @@
       "request",
       "response",
       "browser"
+    ]
+  },
+  "shard": {
+    "term": "shard",
+    "short": "One share of a long set of tests, run on its own computer at the same time as the other shares so the whole set finishes sooner.",
+    "long": "When a project's [[test|tests]] take too long to run one after another, they are cut into shards: shares that each run separately, at the same time, and pass or fail on their own. Here the [[end-to-end-test|end-to-end tests]] are cut into four. `tests/e2e/shard.sh` names the spec files of shards 1 to 3, balanced by how long each took, and shard 4 takes every spec they don't name, so a new spec always runs. Each shard gets its own test site, and on GitHub each runs as its own [[workflow-job|job]].",
+    "see": [
+      "end-to-end-test",
+      "workflow-job"
     ]
   },
   "shell": {
@@ -927,6 +1102,16 @@
       "post"
     ]
   },
+  "specificity": {
+    "term": "specificity",
+    "short": "A score a web browser gives each style rule by how exactly it names the parts of a page it applies to, so that when two rules disagree, the more exact one wins.",
+    "long": "Specificity is how [[css|CSS]] ranks two [[selector|selectors]] that pick the same [[element]]. The browser counts the ids in each (`#view`), then the classes and similar parts (`.toast`, `:hover`), then the element names (`h1`). It compares the ids first, and only on a tie the classes, then the element names, so one id beats any number of classes. `:is( … )` and `:not( … )` count as the most specific selector inside them. It is the second question of the [[cascade]], after `!important`. In `site.css`, `.toast.show` (two classes) beats `.toast` (one), which is how the toast slides into view.",
+    "see": [
+      "css",
+      "selector",
+      "cascade"
+    ]
+  },
   "string": {
     "term": "string",
     "short": "A piece of text in code, written between quotation marks.",
@@ -951,6 +1136,16 @@
     "long": "Each row of a table is one item, and each column is one fact about it. [[wordpress|WordPress]]'s [[database]] has a table for [[post|posts]], one for [[post-meta|post meta]], one for users and more. This plugin adds tables of its own, made with `CREATE TABLE` in `careers-industry-core/inc/reviews/schema.php`.",
     "see": [
       "database"
+    ]
+  },
+  "tag": {
+    "term": "tag",
+    "short": "A word between angle brackets, like <p> or </p>, that starts or ends one part of a web page.",
+    "long": "In [[html|HTML]], an [[element]] is written between an opening tag, like `<h2>`, and a closing tag with a `/`, like `</h2>`. A few elements, like `<br>` and `<input>`, have only an opening tag. [[attribute|Attributes]] go inside the opening tag. Text that holds tags is read by the [[browser]] as HTML, which is why text from people is [[escape|escaped]] before it goes into a page.",
+    "see": [
+      "html",
+      "element",
+      "attribute"
     ]
   },
   "taxonomy": {
@@ -1032,6 +1227,16 @@
     "see": [
       "time-zone",
       "number"
+    ]
+  },
+  "undefined": {
+    "term": "undefined",
+    "short": "The value a name has before anything has been put in it.",
+    "long": "In [[javascript|JavaScript]], a [[variable]] that has not been given a value holds `undefined`, and so does an [[argument]] the code running a [[function]] left out. Asking `undefined` for anything, as in `undefined.indexOf('?')`, stops the script with an error in the [[console]]. That is why `ciRestUrl` in `site.js` starts with `base = String(base || '')`: a missing base becomes the empty [[string]]. Compare [[null]], which code writes on purpose.",
+    "see": [
+      "javascript",
+      "null",
+      "variable"
     ]
   },
   "url": {
@@ -1286,7 +1491,7 @@
   },
   "attribute": {
     "term": "attribute",
-    "short": "A named setting written inside a tag of a web page, like the address in a link, that adds to what that tag does.",
+    "short": "A named setting written inside the opening part of a piece of a web page, like the address in a link, that adds to what that piece does.",
     "long": "In [[html|HTML]], an attribute sits inside an [[element]]'s opening tag as a name and a value: `<a href=\"/events/\">` gives a link its address, and `<button form=\"cic-ev-restore-7\">` ties a button to a [[form]] printed elsewhere on the page. Some attributes have no value: `hidden` hides the element. Names starting `data-`, like `data-ev-signup`, are free for a site's own [[javascript|JavaScript]] to read.",
     "see": [
       "html",
