@@ -969,6 +969,9 @@ function cic_expo_invite_apply( array $p, string $do, bool $by_link = false ) {
 			if ( 'cancelled' === ( cic_expo_get( $expo['id'] )['status'] ?? '' ) ) { // cancelled meanwhile
 				return cic_expo_invite_gone();
 			}
+			if ( 'cancelled' === ( cic_expo_item( $p['item_id'] )['status'] ?? 'cancelled' ) ) { // the Panel cancelled meanwhile
+				return new WP_Error( 'cic_expo_item_cancelled', 'This Panel is cancelled.', [ 'status' => 409 ] );
+			}
 			$cur = cic_expo_person_get( $p['id'] );
 			if ( ! $cur || ! in_array( $cur['role'], [ 'panelist', 'moderator' ], true ) || ( $by_link && $cur['invited'] !== $p['invited'] ) ) {
 				return $by_link ? cic_expo_invite_bad() : new WP_Error( 'cic_expo_none', 'No such invitation.', [ 'status' => 404 ] );

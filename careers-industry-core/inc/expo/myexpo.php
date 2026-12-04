@@ -440,7 +440,8 @@ function cic_expo_choose( int $uid, int $item_id ) {
 /**
  * Take a Program Item off this person's My Expo. A Workshop Place they held goes to the first on its waitlist, under the
  * same lock, and every waitlist they are on is tried again (the place that clashed may have been this one); those
- * promoted are emailed after it (expo_place_promoted).
+ * promoted are emailed after it (expo_place_promoted). Refused (409 cic_expo_over) unless the Expo is published and its
+ * day hasn't ended.
  *
  * @return array|WP_Error removed (false when it wasn't on their My Expo).
  */
@@ -453,6 +454,9 @@ function cic_expo_unchoose( int $uid, int $item_id ) {
 		$item['expo_id'],
 		function () use ( $uid, $item_id, $item ) {
 			global $wpdb;
+			if ( ! cic_expo_open_for_changes( cic_expo_get( $item['expo_id'] ) ) ) { // over or cancelled: My Expo stays as it was, and no place opens up
+				return cic_expo_choose_error( 'over', 409, cic_expo_attend_message( 'over' ) );
+			}
 			$mine = cic_expo_choices_of( $item['expo_id'], $uid )[ $item_id ] ?? null;
 			if ( ! $mine ) {
 				return [ false, [] ];
@@ -490,7 +494,8 @@ function cic_expo_unchoose( int $uid, int $item_id ) {
 
 /**
  * Take every Program Item off this person's My Expo at one Expo (they cancelled their sign-up, or are being erased): the
- * Workshop Places they held go to the waitlists, under the lock, and those promoted are emailed after it. Unless $force
+ * Workshop Places they held go to the waitlists, under the lock, and those promoted are emailed after it; at an Expo
+ * that is over or cancelled, the choices go but nobody is promoted. Unless $force
  * (erasure), nothing happens when they're attending again by the time the lock is held: a fresh sign-up keeps its
  * choices. A busy Expo is waited for twice, then staff are alerted.
  */
@@ -508,11 +513,12 @@ function cic_expo_release_try( int $expo_id, int $uid, bool $force = false ): bo
 		if ( ! $force && $att && 'attending' === $att['status'] ) {
 			return []; // signed up again meanwhile: their choices are theirs
 		}
-		$out = [];
+		$out  = [];
+		$open = cic_expo_open_for_changes( cic_expo_get( $expo_id ) ); // over or cancelled (an erasure): the choices go, but no place opens up
 		foreach ( cic_expo_choices_of( $expo_id, $uid ) as $iid => $c ) {
 			$wpdb->delete( cic_expo_tables()['choices'], [ 'id' => $c['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 			cic_expo_front_bust(); // places left
-			if ( 'place' === $c['status'] ) {
+			if ( $open && 'place' === $c['status'] ) {
 				foreach ( cic_expo_promote_locked( $iid ) as $who ) {
 					$out[] = [ $who, $iid ];
 				}
