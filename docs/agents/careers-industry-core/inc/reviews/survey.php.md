@@ -409,6 +409,7 @@ Counts No-shows from the attendance answers: one student No-show each time a Rev
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_builtin_id`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_person_where`
 - Called by:
+  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_survey`
 - Reads:
   - table `wp_cic_rev_answers`: `no` answers to the two attendance questions, joined to `wp_cic_rev_sessions` and `wp_cic_rev_reviewers`

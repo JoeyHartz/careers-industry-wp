@@ -75,6 +75,7 @@ Makes the copy of an Event that each sign-up record keeps: its title, when it is
   - `careers-industry-core/inc/events/rules.php#cic_event_row`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_when`
 - Called by:
+  - `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_after_save`
 
 ## `cic_event_put_time_back`

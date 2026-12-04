@@ -22,6 +22,13 @@ Hands back the time zone every Event is entered and shown in: Chicago.
   - call `careers-industry-core/inc/reviews/admin.php`: the `admin_post_cic_rev_csv` download's file name
   - call `careers-industry-core/inc/accounts/signups.php`: its `cic_events_for_site` filter, which adds the test event's row
 - Called by:
+  - `careers-industry-core/inc/accounts/admin.php#cic_signups_page`
+  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_events`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_ways_hits`
+  - `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`
+  - `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders`
+  - `careers-industry-core/inc/accounts/signups.php#cic_signup_when`
+  - `careers-industry-core/inc/accounts/signups.php#cic_test_event_ts`
   - `careers-industry-core/inc/events.php#cic_events_for_lists`
   - `careers-industry-core/inc/events.php#cic_events_for_site_build`
   - `careers-industry-core/inc/events/admin.php#cic_event_apply`
@@ -139,6 +146,9 @@ Hands out the list of upcoming Events, one entry per Event, from the saved copy 
   - `careers-industry-core/inc/events.php#cic_events_for_site_build`
   - `careers-industry-core/inc/events/rules.php#cic_event_rows_live`
 - Called by:
+  - `careers-industry-core/inc/accounts/admin.php#cic_signups_page`
+  - `careers-industry-core/inc/accounts/manage.php#cic_me_open_events`
+  - `careers-industry-core/inc/accounts/signups.php#cic_signup_event`
   - `careers-industry-core/inc/events.php#cic_events_for_lists`
 - Reads:
   - transient `cic_ev_site`: the cached list; not read when `$staff` is true
@@ -218,6 +228,7 @@ Throws away three saved copies after an Event changes: the list of Events, the S
   - test `dev/checks.php`: lifted and run by the checks
   - test `tests/e2e/mu-plugins/ci-e2e.php`: its test-only REST routes
 - Called by:
+  - `careers-industry-core/inc/accounts/signups.php#cic_signup_move`
   - `careers-industry-core/inc/events/admin.php#cic_event_apply`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_delete`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_drop`

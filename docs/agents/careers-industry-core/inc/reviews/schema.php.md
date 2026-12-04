@@ -18,6 +18,7 @@ Gives the full names of the five Portfolio reviews tables, each under a short la
 - Runs when:
   - test `tests/e2e/mu-plugins/ci-e2e.php`: its test-only REST routes
 - Called by:
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_ways_hits`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_counts`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_delete`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_drop`

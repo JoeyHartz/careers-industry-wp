@@ -527,6 +527,8 @@ A student's own Review Sessions, soonest first, as their pages show them: the bo
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_zoom_for`
   - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_timing`
 - Called by:
+  - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
+  - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_viewer_data`
 - Reads:
   - table `wp_cic_rev_sessions`: the student's booked sessions, and upcoming ones their Reviewer cancelled

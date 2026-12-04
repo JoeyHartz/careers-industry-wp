@@ -61,6 +61,7 @@ Clears the cached public data and the remembered Expos, after something the Expo
 - Calls:
   - `careers-industry-core/inc/expo/expos.php#cic_expo_memo_reset`
 - Called by:
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_logo_store`
   - `careers-industry-core/inc/expo/expos.php#cic_expo_package_delete`
   - `careers-industry-core/inc/expo/expos.php#cic_expo_package_save`
   - `careers-industry-core/inc/expo/expos.php#cic_expo_save`

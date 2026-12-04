@@ -161,7 +161,9 @@ Says whether partners may still change or withdraw their registrations for this 
 
 Says whether a picture is the logo (the featured image) of any post other than this organization, so it isn't deleted while something else uses it.
 
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_logo_remove`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_logo_store`
 - Reads:
   - table `wp_postmeta`: `_thumbnail_id` rows naming the attachment, on any post but `$org_id`
 
@@ -290,6 +292,7 @@ Reads a Partner Organization's name, or `''`.
 - Calls:
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_get`
 - Called by:
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_logo_store`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`

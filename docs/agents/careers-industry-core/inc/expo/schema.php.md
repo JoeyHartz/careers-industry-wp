@@ -19,6 +19,8 @@ Gives the full names of the fourteen Expo tables, each under a short label like 
   - test `dev/checks.php`: lifted and run by the checks
   - test `tests/e2e/mu-plugins/ci-e2e.php`: its test-only REST routes
 - Called by:
+  - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_ways_hits`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_attendees_of`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_reg_counts`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_regs_of`

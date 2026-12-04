@@ -505,6 +505,8 @@ Says whether an account is one that may review: an approved faculty, employer, c
   - `careers-industry-core/inc/accounts/core.php#cic_user_kind`
   - `careers-industry-core/inc/accounts/core.php#cic_user_status`
 - Called by:
+  - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
+  - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_signup`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_can_view_portfolio`
 - Assumes:
@@ -809,7 +811,9 @@ Lists every sign-up a person has made as a Reviewer, with their account or its e
   - `careers-industry-core/inc/reviews/events.php#cic_rev_time`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_url`
   - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_timing`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
+  - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
 - Reads:
   - table `wp_cic_rev_reviewers`: the account's sign-ups, by account or by its email
   - table `wp_cic_rev_events`: each sign-up's Review Event, read twice

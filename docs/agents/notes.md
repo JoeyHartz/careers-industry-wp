@@ -4,6 +4,481 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ## Open
 
+### careers-industry-core/inc/accounts/actas.php
+
+- `cic_actas_button`, **text-mismatch, open** (`actas-blocked-list-incomplete`, found batch 3 (Accounts)): The button's description and the file's top comment name three things nobody can do while acting, but the REST filter refuses five.
+
+  Staff aren't told that a student's sharing and the student information terms can't be changed on someone's behalf either. The e2e test `08-security.spec.js` checks `/me/share` too.
+
+  Evidence: careers-industry-core/inc/accounts/actas.php:140 (and the header comment actas.php:3-6) name the password, two-step verification and deleting the account; actas.php:108 also refuses `/ci/v1/me/share` and `/ci/v1/directory/terms`.
+- `cic_actas_start`, **question, open** (`actas-start-ignores-status`, found batch 3 (Accounts)): cic_actas_start doesn't check the account's status, so a crafted form can act as a declined, suspended or removed account; only the button hides it.
+
+  Low risk, since only an Administrator can send it with a valid `cic_actas` nonce, but the rule lives in the screen, not in the function that acts.
+
+  Evidence: careers-industry-core/inc/accounts/actas.php:36 checks `manage_options`, existence, Administrator and self only; admin.php:806-808 shows `cic_actas_button` only for status `approved` or `pending`; the admin_init closure at actas.php:120-134 passes any `cic_actas_start` ID.
+- `cic_actas_start`, **dead-code, open** (`ext-login-constant-no-effect`, found batch 3 (Accounts)): Defining CIC_EXT_LOGIN in cic_actas_start appears to have no effect: its only reader is external.php's authenticate filter, and wp_set_auth_cookie never runs that filter.
+
+  The same holds for external.php's own definitions in `cic_ext_signin_done` and the `/me/password` route, which also sign in with `wp_set_auth_cookie`. The `authenticate` guard itself still matters for wp-login.php.
+
+  Evidence: careers-industry-core/inc/accounts/actas.php:40-42 `define( 'CIC_EXT_LOGIN', true )`; the only check is external.php:601 inside `add_filter( 'authenticate', … )`; actas.php:53 signs in with `wp_set_auth_cookie`, which applies `attach_session_information` and `auth_cookie_expiration` but not `authenticate`. Nothing in the plugin calls `wp_signon` or `wp_authenticate`. external.php:739-743 (cic_ext_signin_done) and 1409-1411 (/me/password).
+
+### careers-industry-core/inc/accounts/admin.php
+
+- `cic_accounts_actions`, **bug, open** (`accounts-refusals-shown-as-success`, found batch 3 (Accounts)): Most refused decisions come back as plain text, so the admin_init code in admin-menu.php shows them in a green success notice. Only a refused decision on a request to be Listed comes back as a WP_Error and shows in red.
+
+  Example: approving a partner with no organization chosen makes `cic_acct_decide` return `WP_Error( 'Choose the organization they belong to.' )`. `cic_accounts_actions` turns it into a string, and admin-menu.php flashes it as a success. The function's own docblock says it returns a WP_Error when a decision was refused, which is true only for `list_approve` and `list_decline`, so it is also a comment mismatch.
+
+  Evidence: careers-industry-core/inc/accounts/admin.php:144 (docblock: 'a WP_Error when a decision was refused'), :158, :273, :294, :303, :317 (the error is turned into its message string) vs :285 (the WP_Error is kept); careers-industry-core/inc/admin-menu.php:270-278 (is_wp_error -> cic_flash(false); any other non-empty value -> cic_flash(true)).
+- `cic_accounts_actions`, **question, open** (`edit-role-skips-approval-facts`, found batch 3 (Accounts)): Edit details can move an account from Pending (waiting, declined, suspended or removed) to an approved role, with status 'approved', without setting cic_approved_at and without an organization for Employer or Community Partner, unlike cic_acct_decide.
+
+  An account approved this way is missing from the Reports measures and from the dashboard's "new accounts" count, and a partner can hold `ci_employer` with no organization. A suspended or removed account moved back this way also keeps its `cic_prev_role`, which Reactivate (`cic_acct_suspend`) deletes and `cic_expo_kind` still reads. The screen says the change sends no email, so the silence is intended. The missing facts may not be.
+
+  Evidence: careers-industry-core/inc/accounts/admin.php:212-219; careers-industry-core/inc/accounts/core.php:718-730 (cic_acct_decide requires an organization for partner roles and sets cic_approved_at); careers-industry-core/inc/accounts/reports.php:422 and careers-industry-core/inc/accounts/dashboard.php:211 (count by cic_approved_at).
+- `cic_accounts_actions`, **bug, open** (`move-member-keeps-list-request`, found batch 3 (Accounts)): When staff move a Member straight to a different organization, the Member's waiting request to list the old organization is kept, so approving it later emails someone who no longer belongs to it.
+
+  Only the "no organization" branch and `cic_org_remove_member` drop the request ("nobody to tell any more"). `cic_org_link` only writes `cic_org` and the log. `cic_org_list_req_drop`'s docblock says a request for an organization they left is removed "so nobody should be emailed about it on their behalf", and `cic_org_list_decide` emails the request's `by`. Calling `cic_org_list_req_drop( (int) $uid, $was )` in the move branch too (when `$was`) would match the stated rule. The e2e test "a Member who leaves takes their waiting request with them" unlinks rather than moves, so it doesn't catch this.
+
+  Evidence: careers-industry-core/inc/accounts/admin.php:230-238 (`if ( $org && $org !== $was … ) { cic_org_link( $uid, $org ); } elseif ( ! $org && $was ) { …; cic_org_list_req_drop( (int) $uid, $was ); … }`); orgs.php:126-129 (cic_org_link), orgs.php:138-139 (cic_org_remove_member drops it); org-public.php:461-464 (cic_org_list_req_drop docblock), org-public.php:671-684 (cic_org_list_decide emails `by`).
+- `cic_accounts_activity`, **question, open** (`activity-filter-misses-actions`, found batch 3 (Accounts)): The Activity log's filter lists 40 actions by hand. It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.
+
+  Building the list from `cic_log_label`'s keys would keep it complete.
+
+  Evidence: careers-industry-core/inc/accounts/admin.php:860 (the list); :218, :237, :243, :299 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:772 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.
+- `cic_accounts_one`, **text-mismatch, open** (`account-activity-capped-at-50`, found batch 3 (Accounts)): The heading 'Activity (last 90 days)' sits over a query that stops at the newest 50 lines. A busy account's older lines within the 90 days are not shown, and the page doesn't say so.
+
+  The same pattern was fixed for All accounts (the comment there says it "stopped at 500 before, without saying so").
+
+  Evidence: careers-industry-core/inc/accounts/admin.php:825-826 (LIMIT 50, heading 'Activity (last 90 days)'); admin.php:582.
+- `cic_accounts_one`, **bug, open** (`account-activity-mixes-org-log-rows`, found batch 3 (Accounts)): An account's Activity section picks log rows by subject_id, but several actions log a Partner Organization's post ID as subject_id. So an account whose user ID equals an organization's post ID shows that organization's log lines, and cic_log_table labels them with that account.
+
+  User IDs and post IDs are separate sequences, so small numbers collide routinely. On Reports › Activity log the same rows show the colliding account's name, or "Deleted account", in the Account column.
+
+  Evidence: careers-industry-core/inc/accounts/admin.php:825 (WHERE subject_id = %d), :842-844 (cic_log_table reads subject_id as a user); careers-industry-core/inc/accounts/org-public.php:582, :631, :670, :726; careers-industry-core/inc/accounts/orgs.php:354; careers-industry-core/inc/accounts/org-move.php:270 (cic_log with $oid or $id as subject_id).
+- `cic_accounts_one`, **question, open** (`status-label-classes-unstyled`, found batch 3 (Accounts)): The status labels on the account screens use the classes cic-st and cic-st--<status>, but no stylesheet has a rule for them. The badges they seem meant to be show as plain text.
+
+  The pages describe the labels without colors because of this. Either add the rules to admin.css or drop the classes.
+
+  Evidence: careers-industry-core/inc/accounts/admin.php:387 ('Personal email'), :651 (All accounts status), :668 (status beside the name), :1073 (checked-in tick); `grep -rn cic-st` finds the classes only in admin.php; careers-industry-core/assets/admin.css has no rule for them.
+- `cic_signups_page`, **question, open** (`checkin-resubmits-on-refresh`, found batch 3 (Accounts)): The Check in and Undo forms are handled while the page is drawn, not redirected with a one-time notice like the other staff forms. Refreshing the page after Check in sends the form again, saves a new check-in time and writes another checked_in log line.
+
+  It does little harm, since the person stays checked in, but the time changes and the log gets a duplicate line.
+
+  Evidence: careers-industry-core/inc/accounts/admin.php:1048-1050 (handled in the page, no redirect); careers-industry-core/inc/accounts/signups.php:730-733 (overwrites checked_in, logs again); careers-industry-core/inc/helpers.php:276-279 and careers-industry-core/inc/admin-menu.php:261-264 (the 1.21.0 pattern that stops a refresh from repeating an action).
+
+### careers-industry-core/inc/accounts/alumni.php
+
+- `cic_alum_missing`, **comment-mismatch, open** (`alum-missing-docblock-says-string`, found batch 3 (Accounts)): The docblock says the function returns `''` when the profile is complete. It returns an array of missing parts, which is empty when the profile is complete.
+
+  Evidence: careers-industry-core/inc/accounts/alumni.php:40 ("What's missing before an alum can go public: '' when complete."), 43 (`$m = [];`), 56 (`return $m;`). Callers treat the result as an array: alumni.php:284-285 (`implode( ', ', $m )`), accounts/admin.php:815, accounts/rest.php:180.
+- `cic_alumni_public`, **bug, open** (`alumni-first-save-not-busted`, found batch 3 (Accounts)): When a public alum saves a detail for the first time, the Alumni page doesn't refresh. The cache hook joins only `updated_user_meta`, and WordPress runs `added_user_meta` for a new value, so the card can lag by up to 12 hours.
+
+  An alum who joined with email and password gets `cic_title`, `cic_alum_program` and `cic_alum_year` rows at sign-up. That account has no `cic_alum_company` row, and usually no `cic_profile` row, until the first save. A converted alum (convert.php) has no `cic_title` or `cic_alum_company` row either. Example: a public alum adds a company for the first time. `update_user_meta( $uid, 'cic_alum_company', … )` creates the row and fires `added_user_meta`, not `updated_user_meta`. The saved site data is kept, so the Alumni page shows the card without the company until the transient expires or something else clears it. Joining `added_user_meta` too, as the `cic_org` hook does, would fix it.
+
+  Evidence: careers-industry-core/inc/accounts/alumni.php:198-207 (only `updated_user_meta`, for `cic_public`, `cic_profile`, `cic_title`, `cic_alum_company`, `cic_alum_program`, `cic_alum_year`); the `cic_org` hook at 209-220 joins both actions. careers-industry-core/inc/accounts/rest.php:458-479 (`/me/profile` saves them with `update_user_meta` and no `cic_bust_site_data`). careers-industry-core/inc/site-data.php:139-145 saves `cic_site_data` for 12 hours. external.php:405-416 (rows at sign-up).
+- `cic_photo_store`, **question, open** (`photo-metadata-imagick`, found batch 3 (Accounts)): The comment says re-saving as JPEG drops camera metadata, but the function has no step of its own that removes metadata. It relies on WordPress's image editor (GD or Imagick, chosen by the host), whose code isn't in this repository, so the claim is unconfirmed.
+
+  Worth confirming on the production host: upload a photo with GPS EXIF data and check that the served file has none. A public photo can be fetched by anyone.
+
+  Evidence: careers-industry-core/inc/accounts/alumni.php:131 ("re-saved as JPEG (drops camera metadata)"), 147-154 (`wp_get_image_editor`, `crop( …, 600, 600 )`, `set_quality`), 164 (`save`). Nothing in the function calls a strip step.
+- `cic_photo_url`, **question, open** (`public-photo-cached-after-private`, found batch 3 (Accounts)): A public profile's photo is served with `Cache-Control: public, max-age=86400`, and its address changes only when the photo changes. After an alum makes the profile private, browsers and shared caches may keep serving the photo for up to a day.
+
+  Question for the owner: is a lag of up to a day acceptable after a profile is made private? The alternatives are serving the photo as `private`, or putting the public state into `v`.
+
+  Evidence: careers-industry-core/inc/accounts/alumni.php:66 (`v` is the md5 of the file name only), 125 (`public, max-age=86400` while public), 116 (later requests are refused, but nothing asks a cached copy).
+
+### careers-industry-core/inc/accounts/convert.php
+
+- `cic_accounts_graduating`, **text-mismatch, open** (`graduating-missing-includes-unconfirmed`, found batch 3 (Accounts)): The Graduating tab heads the `missing` list "No personal email yet" and says everyone "with a personal email" converts, but `missing` also holds students whose personal email is not confirmed, and only confirmed ones convert; the run's log line, the Settings label and the reminder email say the same.
+
+  Staff could think a listed senior has never added an email when they only need to open the confirmation link, and the "Email them a reminder now" button (`cic_convert_actions`, `remind`) sends those seniors a reminder to add an address they already added.
+
+  Evidence: careers-industry-core/inc/accounts/convert.php:30 (ready needs `cic_pemail_confirmed`), convert.php:236 ('everyone with a personal email becomes an Alumni account automatically'), convert.php:253 ('No personal email yet'), convert.php:169 ('without a personal email'); admin.php:894 ('Convert graduating seniors with a personal email'); the reminder `alumni_add_personal_email` (seniors.php:35) says 'Add a personal email'.
+- `cic_convert_actions`, **question, open** (`graduating-remind-no-limit`, found batch 3 (Accounts)): "Email them a reminder now" queues `alumni_add_personal_email` to every missing senior on each press, with no cap and without setting `cic_senior_mailed`, so repeated presses (or a press the same month as the cron reminder) email students again.
+
+  Evidence: careers-industry-core/inc/accounts/convert.php:213-228 (loop over `cic_seniors()['missing']`, `cic_email_queue` each time); compare seniors.php:54-68 `cic_seniors_daily`, which skips anyone whose `cic_senior_mailed` is this month and sets it after sending.
+- `cic_convert_run`, **question, open** (`convert-runs-once-a-year`, found batch 3 (Accounts)): `cic_convert_last` records the year on every run, even when nobody converted and whoever started it, so the daily June code converts at most once a year, and not at all in a year when staff pressed "Convert all" earlier; seniors who confirm their personal email afterwards stay students until staff convert them. Is that intended?
+
+  The file's header says seniors without a personal email stay students so an Administrator can handle them later, which may cover the late-confirmer case, but not the early staff run cancelling June.
+
+  Evidence: careers-industry-core/inc/accounts/convert.php:158-168 (option saved with `year` always); convert.php:190-194 (daily code returns when `$last['year'] === $y`); convert.php:210-211 (staff's `all` calls the same `cic_convert_run`); convert.php:264 ('Normally this runs by itself in June. Run it early only if you’re sure') does not say the June run is then skipped.
+- `cic_convert_to_alumni`, **question, open** (`convert-wp-email-change-notice`, found batch 3 (Accounts)): Changing the account's email with `wp_update_user` makes WordPress send its own "Email Changed" notice to the old NetID address at every conversion, directly and outside the mail queue; nothing in the plugin turns `send_email_change_email` off. Is that wanted?
+
+  In June the conversion run sends one such WordPress email per converted senior synchronously, besides the queued `alumni_welcome`.
+
+  Evidence: careers-industry-core/inc/accounts/convert.php:81-86 (`wp_update_user( [ 'ID' => $uid, 'user_email' => $email ] )`); `grep -rn 'send_email_change_email' careers-industry careers-industry-core` finds nothing (only the e2e mu-plugin hooks `pre_wp_mail`).
+- `cic_pemail_request`, **bug, open** (`pemail-capped-send-silent`, found batch 3 (Accounts)): When the daily send cap for the address is reached, no confirmation email is sent and the old link is deleted, but nothing tells the student: the profile save answers OK, the toast says "We emailed a link to …", and the hint says "use the link we emailed to it".
+
+  A student who changes their address a fourth time in a day (or anyone once 300 were sent site-wide) is left with an unconfirmed address and no link, and is told one was emailed.
+
+  Evidence: careers-industry-core/inc/accounts/convert.php:313-317 (sets cic_pemail_ok '', then on `! cic_send_cap( $email, 'pemail', 3, 300 )` deletes cic_link_pemail and returns); rest.php:541-545 returns `cic_ok( $uid )` regardless; careers-industry/assets/js/account.js:842-843 (hint 'Not confirmed yet: use the link we emailed to it' and toast ' We emailed a link to ' + address).
+- `cic_seniors`, **comment-mismatch, open** (`seniors-docblock-omits-confirmation`, found batch 3 (Accounts)): The file header and cic_seniors' docblock say a senior with a personal email is converted ("ready"), but cic_seniors and cic_convert_to_alumni also require the personal email to be confirmed.
+
+  Addresses saved before confirmation existed (no `cic_pemail_ok` meta) still count as confirmed, by design (`cic_pemail_confirmed`).
+
+  Evidence: convert.php header: "In June, every senior with a personal email becomes an Alumni account ... Seniors without a personal email stay as students"; cic_seniors docblock: "split into ready (personal email) and missing". Code: ready only when `cic_pemail_confirmed( $u->ID )`; cic_convert_to_alumni returns WP_Error "They haven't confirmed their personal email yet".
+
+### careers-industry-core/inc/accounts/core.php
+
+- `cic_acct_install_roles`, **dead-code, open** (`kind-capabilities-never-checked`, found batch 3 (Accounts)): The capabilities cic_student, cic_faculty, cic_partner and cic_alumni, and the Administrator's cic_manage_accounts, are granted, but nothing in the theme or plugin ever checks them.
+
+  The kind of account comes from the role, through `cic_user_kind`. `cic_manage_accounts` is also in the uninstall list `CIC_WIPE_CAPS`, which removes it and does not check it. The other six capabilities (`cic_events`, `cic_track_jobs`, `cic_submit_jobs`, `cic_propose`, `cic_directory`, `cic_invite`) are checked in rest.php, perms.php, directory.php, invites.php, external.php and events/store.php.
+
+  Evidence: Granted at careers-industry-core/inc/accounts/core.php:129, 137, 148, 159, 170 and 184. `grep -rn "'cic_student'\|'cic_faculty'\|'cic_partner'\|'cic_alumni'\|cic_manage_accounts" careers-industry careers-industry-core tests dev` finds cic_student, cic_faculty, cic_partner and cic_alumni only in core.php; cic_manage_accounts also in inc/uninstall-wipe.php:20.
+- `cic_acct_retention`, **bug, open** (`declined-retention-checks-only-200`, found batch 3 (Accounts)): The clean-up loads at most 200 declined accounts of any age a day, in WordPress's default order (by sign-in name), then deletes those over 90 days old. While 200 or more declined accounts sort ahead, older ones further down that order are kept well past 90 days, although the privacy notice says declined requests are kept 90 days.
+
+  `get_users( [ 'role' => 'ci_pending', 'meta_key' => 'cic_status', 'meta_value' => 'declined', 'fields' => 'ID', 'number' => 200 ] )` has no `orderby` and no date condition, so the default `login` order applies, and the age check `$at && $at < time() - 90 * DAY_IN_SECONDS` runs afterwards in PHP. The same 200 accounts (some still recent) can fill each daily run while newly declined accounts with early-sorting logins keep joining them. Filtering on `cic_declined_at` in the query (a NUMERIC meta_compare) would avoid it. It only matters with more than 200 declined accounts waiting.
+
+  Evidence: careers-industry-core/inc/accounts/core.php:536-544 (the query) and core.php:547-551 (only those whose cic_declined_at is over 90 days old are deleted). The 90 days are promised in careers-industry-core/inc/accounts/policies.php.
+- `cic_acct_retention`, **performance, open** (`retention-deletes-user-data-twice`, found batch 3 (Accounts)): For each expired declined account, the clean-up calls cic_acct_delete_user_data itself and then wp_delete_user. wp_delete_user fires delete_user, whose closure in this file calls cic_acct_delete_user_data again, so all its deletes and both Expo erasers run twice per account. The direct first call also deletes the Expo Attendee rows before inc/privacy.php's delete_user function can take them under each Expo's lock.
+
+  WordPress's `wp_delete_user` calls `do_action( 'delete_user', … )` before deleting. The second pass finds nothing to delete, but `cic_expo_erase_person` and `cic_expo_erase_after` look up and lock each Expo again. The comment in the `delete_user` closure says the privacy eraser takes the attendee rows under the lock first. That holds for other deletions, because privacy.php hooks `delete_user` at priority 5, but not here.
+
+  Evidence: careers-industry-core/inc/accounts/core.php:550-551 (cic_acct_delete_user_data( $uid ); wp_delete_user( $uid );), core.php:575 (the comment), core.php:587-593 (add_action( 'delete_user', … cic_acct_delete_user_data( $uid ); cic_log( 'deleted', $uid ); )); expo/program.php:442 (cic_expo_erase_person); expo/survey.php:1006 (cic_expo_erase_after); privacy.php:1154-1173.
+- `cic_log`, **dead-code, open** (`log-detail-encoded-twice`, found batch 3 (Accounts)): The first line of the function already turns `$detail` into a string, so the second `is_string( $detail ) ? $detail : wp_json_encode( $detail )` in the insert always takes its first branch.
+
+  It does no harm, and one of the two can go.
+
+  Evidence: careers-industry-core/inc/accounts/core.php:336 ($detail = is_string( $detail ) ? $detail : wp_json_encode( $detail );) and core.php:348 (the same test again).
+- `cic_log_label`, **text-mismatch, open** (`log-actions-without-labels`, found batch 3 (Accounts)): Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.
+
+  For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.
+
+  Evidence: The labels are at careers-industry-core/inc/accounts/core.php:354-434, and the function falls back to the key at :435. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.
+- `cic_user_kind`, **comment-mismatch, open** (`user-kind-docblock-misses-kinds`, found batch 3 (Accounts)): The docblock says the function returns admin, student, faculty, pending or '', but it also returns employer, community and alumni.
+
+  Evidence: careers-industry-core/inc/accounts/core.php:244 (docblock) vs core.php:260-268 (returns 'employer', 'community', 'alumni').
+- `cic_user_status`, **comment-mismatch, open** (`user-status-docblock-misses-statuses`, found batch 3 (Accounts)): The docblock says pending | approved | declined, but the function also returns unverified, suspended and removed from `cic_status`, and '' when there is no such account.
+
+  Evidence: careers-industry-core/inc/accounts/core.php:275 (docblock) vs core.php:279 (return '') and core.php:287 (in_array( $s, [ 'declined', 'unverified', 'suspended', 'removed' ] )).
+
+### careers-industry-core/inc/accounts/dashboard.php
+
+- `cic_dash_events`, **bug, open** (`dash-events-limit-before-test-filter`, found batch 3 (Accounts)): The query keeps the first 12 rows before it filters out the test Event. When the test Event has sign-ups but is switched off, the dashboard shows 11 Events even when more are coming.
+
+  Evidence: careers-industry-core/inc/accounts/dashboard.php:173 (`… ORDER BY event_ts ASC LIMIT 12`), 175-177 (the test Event is dropped afterwards). The WordPress Dashboard card's "N upcoming events" (careers-industry-core/inc/admin-menu.php:314, 321, `cic_dashboard_page`) counts the same list.
+- `cic_dash_events`, **comment-mismatch, open** (`dash-events-lists-all-cancelled`, found batch 3 (Accounts)): The docblock says "Upcoming events that have sign-ups", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, and it counts toward the WordPress Dashboard's "N upcoming events".
+
+  Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 173 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:399-405 (cancelling updates the row to `cancelled` instead of deleting it).
+- `cic_dash_queue`, **bug, open** (`dash-queue-trim-splits-middle-dot`, found batch 3 (Accounts)): `trim( … , ' ·' )` treats its character list as bytes, so it trims the middle dot's two UTF-8 bytes one by one. A company name that begins with a character whose first byte is 0xC2 (such as ©, ®, °, «, or a non-breaking space) loses that byte, and the detail becomes invalid UTF-8.
+
+  PHP's `trim` reads its character list byte by byte, and `·` is 0xC2 0xB7. With an empty company it works as intended ("alum"). The case is rare, but the broken string can make `wp_json_encode` fail in the `me/admin` answer, or show as a replacement character on the WordPress Dashboard.
+
+  Evidence: careers-industry-core/inc/accounts/dashboard.php:40 (`'detail' => trim( ( $r['company'] ?? '' ) . ' · alum', ' ·' )`).
+- `cic_dash_role_label`, **text-mismatch, open** (`dash-role-labels-lowercase-partner`, found batch 3 (Accounts)): The queue labels say "Employer partner" and "Community partner" with a lowercase p. `CIC_EXT_ROLES`, the reports' `CIC_KIND_LABELS` and the queue's own "Employer Partner request" capitalize it: "Employer Partner" and "Community Partner".
+
+  Evidence: careers-industry-core/inc/accounts/dashboard.php:15-16 and 38; careers-industry-core/inc/accounts/external.php:17-21 (`CIC_EXT_ROLES`); careers-industry-core/inc/accounts/reports.php:154-155 (`CIC_KIND_LABELS`).
+
+### careers-industry-core/inc/accounts/directory.php
+
+- `cic_dir_viewer`, **comment-mismatch, open** (`directory-admins-skip-terms`, found batch 3 (Accounts)): The comment says the directory is for approved faculty, partners, alumni and Administrators "(who have also agreed to the terms)", but any account with manage_options gets in without having agreed.
+
+  The behavior looks intended, since the account page also lets an Administrator in without asking. If so, the comment (and the perms.php safeguard wording) should say Administrators don't need to agree. If not, the code is too lenient.
+
+  Evidence: careers-industry-core/inc/accounts/directory.php:31 (comment) vs :36 `return ! $need_terms || cic_student_terms_ok( $uid ) || user_can( $uid, 'manage_options' );`. careers-industry/assets/js/account.js:1143 also treats kind `admin` as agreed. perms.php:5-6 lists "after the viewer agrees to the student information terms" as a safeguard fixed in code.
+
+### careers-industry-core/inc/accounts/external.php
+
+- `cic_ext_create`, **security, open** (`join-already-have-email-not-send-capped`, found batch 3 (Accounts)): The Join route's "You already have an account" email has no per-address cap from `cic_send_cap`, unlike the resend and forgot-password emails. So the Join form can send it to an existing account's address 8 times an hour from each connection.
+
+  The only limits are `cic_bot_check( $q, 'join', 8 )`, per client address, and Turnstile once its secret key is set. `/auth/resend` and `/auth/forgot` both also call `cic_send_cap` (3 a day per address, 150 a day across the site) before they send to a typed address. This email is also sent at once, not queued.
+
+  Evidence: careers-industry-core/inc/accounts/external.php:867, 931-941 (join sends signin_already_have with no send cap); external.php:980 and 1329 (resend and forgot use cic_send_cap); careers-industry-core/inc/helpers.php:118-130.
+- `cic_ext_create`, **question, open** (`join-invite-role-error-on-email-field`, found batch 3 (Accounts)): When an invitation is for a different kind of account, the Join route shows `cic_invite_allows`' message ("This invitation is for a … account.") under the email field, not the role field.
+
+  Evidence: careers-industry-core/inc/accounts/external.php:925-927 (`$e['email'] = $why` for any invitation mismatch); careers-industry-core/inc/accounts/invites.php:44-46 (the role mismatch message).
+- `cic_ext_create`, **question, open** (`join-login-is-email-length-and-cleaning`, found batch 3 (Accounts)): The account's login name is its email address, but Join checks only `is_email`. `wp_insert_user` refuses a login over 60 characters, and the visitor then sees "Your account couldn’t be created. Username may not be longer than 60 characters." That message is about a username they never chose.
+
+  `wp_insert_user` refuses a `user_login` over 60 characters with `user_login_too_long`, and the route adds WordPress's message after its own. WordPress also cleans the login strictly (`sanitize_user( …, true )` keeps only letters, digits, space, `_`, `.`, `-` and `@`), so an address with `+` gets a login without it. If that cleaned login already belongs to another account, the visitor sees "Sorry, that username already exists!". That answer also tells them that the other address has an account, which is the thing the duplicate check tries to hide.
+
+  Evidence: careers-industry-core/inc/accounts/external.php:391 (user_login = email), 897 (is_email only), 947-952 (the error message is added to the answer).
+- `cic_ext_ready_for_review`, **question, open** (`confirmed-without-2fa-never-cleaned`, found batch 3 (Accounts)): An account that confirmed its email but never set up two-step verification stays `unverified` for good. The daily clean-up deletes only unconfirmed accounts, and it looks at only the first 200 `unverified` accounts, so these accounts can crowd out older unconfirmed sign-ups.
+
+  The `cic_acct_daily` callback asks `get_users` for 200 IDs with role `ci_pending` and status `unverified`, in the default order (by login). It deletes only those with no `cic_email_ok` that joined more than 7 days ago. Confirmed accounts with no two-step verification are never deleted and never reach `pending`. Once 200 or more of them sort first, the unconfirmed sign-ups after them are never looked at.
+
+  Evidence: careers-industry-core/inc/accounts/external.php:1527-1550 (the clean-up); external.php:458 (ready_for_review needs a 2FA method).
+- `cic_link_make`, **comment-mismatch, open** (`link-section-comment-reset-30-min`, found batch 3 (Accounts)): The section comment above the one-time link functions says a password reset link lasts 30 minutes, but reset links last `CIC_PW_LINK_TTL`, which is 2 hours.
+
+  The comment reads "One-time links (email verification 24 h, 2FA reset 30 min, password reset 30 min)". `/auth/forgot` calls `cic_link_make( $u->ID, 'pw', CIC_PW_LINK_TTL )`, and `dev/checks.php` checks that `CIC_PW_LINK_TTL` is 7200. The `/auth/forgot` route's comment ("2 hours, works once") and the email `signin_password_reset` ("The link works once, for 2 hours.") agree with the constant, whose own comment explains the 2 hours (long enough to arrive through the mail queue). The 24 h and 2FA 30 min parts of the section comment are right.
+
+  Evidence: careers-industry-core/inc/accounts/external.php:300 (comment), 315 (CIC_PW_LINK_TTL = 2 hours), 798 (email body), 1330 (cic_link_make with CIC_PW_LINK_TTL); dev/checks.php:2415.
+- `cic_link_use`, **bug, open** (`reset-link-use-result-ignored`, found batch 3 (Accounts)): `/auth/reset` ignores the result of the `cic_link_use` call that uses the link up. Two requests sent at the same moment with one reset link can both pass the earlier check and both set a password, so the link isn't strictly once-only.
+
+  The route first checks with `cic_link_use( …, false )`, then checks the password, then calls `cic_link_use( $uid, $purpose, $t )` and calls `wp_set_password` whatever that returned. No lock covers the two calls.
+
+  Evidence: careers-industry-core/inc/accounts/external.php:1369 (check without using it up), 1376 (use it up, result ignored), 1377 (wp_set_password).
+- `cic_lock_hit`, **security, open** (`signed-in-password-check-not-limited`, found batch 3 (Accounts)): The current-password check on `/me/password` and on `/me/2fa` (step start) has no rate limit and doesn't count toward the lockout, so a signed-in session can try passwords without limit.
+
+  Only `/auth/signin` and `/auth/verify` call `cic_lock_hit`. The two signed-in routes compare `current` with `wp_check_password` and answer 400 on a mismatch, with no count, no `cic_rate_ok` and no lock. Starting a switch to email codes also sends a code every time the password is right, with no per-account limit.
+
+  Evidence: careers-industry-core/inc/accounts/external.php:1401-1403 (/me/password), 1446-1448 and 1459 (/me/2fa); cic_lock_hit is called only at 1030 and 1128.
+- `cic_mail_h`, **dead-code, open** (`mail-heading-helper-unused`, found batch 3 (Accounts)): `cic_mail_h` is never called. The emails get their headings from a paragraph that starts with `# `, which `emails.php` styles the same way.
+
+  Evidence: grep for `cic_mail_h` across careers-industry, careers-industry-core, dev, tests and tools finds only its definition at careers-industry-core/inc/accounts/external.php:41. careers-industry-core/inc/emails.php:121-122 makes the identical heading.
+- `cic_mail_system`, **question, open** (`system-emails-reply-without-reply-to`, found batch 3 (Accounts)): Several system emails tell the owner to "reply to this email", but `cic_mail_system` sets no From or Reply-To header. A reply goes to whatever sender WordPress or a mail plugin on the server uses, which may not reach Industry Relations.
+
+  `cic_mail_system` passes only `Content-Type` to `wp_mail`, and nothing in the repository filters `wp_mail_from`. Without a mail plugin that forces a From address, WordPress's default sender is used. (The dashboard recommends an SMTP plugin such as WP Mail SMTP, which may set one.) `signin_password_changed`, `signin_password_changed_account`, `signin_2fa_changed` and `signin_2fa_was_reset` all ask the owner to reply if it wasn't them, and all are sent with `system => true`. Only `signin_2fa_was_reset` also gives an address (`{ir_email}`).
+
+  Evidence: careers-industry-core/inc/accounts/external.php:38-40 (cic_mail_system); external.php:524, 817, 833, 843 (the bodies that say to reply); careers-industry-core/inc/emails.php:155-156 (system emails go to cic_mail_system); careers-industry-core/inc/helpers.php:133-138 (cic_mail adds From, cic_mail_system doesn't); careers-industry-core/inc/admin-menu.php:477; grep for wp_mail_from finds nothing.
+- `cic_password_problem`, **question, open** (`password-symbol-rule-counts-space`, found batch 3 (Accounts)): The symbol rule accepts any character that is not a letter or a digit, so a space (or an emoji) counts as "a symbol". The section comment says the rules match Password Policy Manager's defaults, and nothing in the repository can confirm that.
+
+  Evidence: careers-industry-core/inc/accounts/external.php:100 (comment), 129 (`/[^\p{L}\d]/u`).
+
+### careers-industry-core/inc/accounts/files.php
+
+- `cic_file_can_view`, **comment-mismatch, open** (`file-can-view-stage-2-done`, found batch 3 (Accounts)): The docblock says "stage 2 adds people the student shares with", but that is already done: `directory.php` and `reviews/sessions.php` both add to the `cic_file_can_view` filter.
+
+  The plugin's README ("Private files: … Links last 10 minutes, work only for the owner and Administrators") is out of date in the same way: directory viewers see a shared resume or portfolio, and Reviewers a booked student's portfolio, including a Reviewer without an account through `cic_file_anon_ok`.
+
+  Evidence: careers-industry-core/inc/accounts/files.php:164; careers-industry-core/inc/accounts/directory.php:49-56; careers-industry-core/inc/reviews/sessions.php:447-454, 470-480; careers-industry-core/README.md:158.
+- `cic_file_url`, **comment-mismatch, open** (`file-header-says-every-opening-logged`, found batch 3 (Accounts)): The file's header says "every opening is logged", but the file route logs `file_viewed` only when someone other than the owner opens the file.
+
+  The route runs `cic_log( 'file_viewed', … )` only `if ( get_current_user_id() !== $owner )`. The plugin's README says "every opening by someone else is logged", which matches the code. The note sits on `cic_file_url` because the route itself is an anonymous function with no unit.
+
+  Evidence: careers-industry-core/inc/accounts/files.php:8, 229-231; careers-industry-core/README.md:158.
+- `cic_private_dir`, **question, open** (`private-folder-foreign-mark-used`, found batch 3 (Accounts)): A folder whose `.cic-private` mark belongs to another site is still used as this site's private folder (only not recorded), so two sites that resolve to the same folder share per-account subfolders.
+
+  The loop returns the first writable candidate whatever its mark; the mark only decides whether `cic_private_dir_used` is saved. A staging copy installed beside the live site (both with the same parent folder) would pick the same `cic-private`, and since account IDs match in a copy, its uploads replace and delete the live site's files (`cic_file_store` unlinks the old file named in its own copy of `cic_files`; `cic_files_delete_all` empties the whole `/<id>/` folder). Because the option is never set in that case, the `admin_init` function also calls `cic_private_dir` on every dashboard page. Question for the owner: should a foreign mark make the candidate be skipped?
+
+  Evidence: careers-industry-core/inc/accounts/files.php:35-37, 54-79 (the loop at 71-78), 128, 157-160.
+- `cic_private_dir_outside_web`, **bug, open** (`private-dir-outside-web-uses-abspath`, found batch 3 (Accounts)): "Outside the web root" is decided by comparing with WordPress's folder (`ABSPATH`), so on a site where WordPress is installed in a subfolder of the web root, the default `cic-private` beside WordPress is reported as outside the web root while it is still inside it.
+
+  The Settings screen (`cic_accounts_settings`) prints "Outside the web root: …" when this returns true. The second candidate in `cic_private_dir` is `dirname( ABSPATH ) . '/cic-private'`, which is the web root itself when WordPress lives in, say, `public_html/wp/`. The `.htaccess` still protects it on Apache.
+
+  Evidence: careers-industry-core/inc/accounts/files.php:51, 90; careers-industry-core/inc/accounts/admin.php:879.
+
+### careers-industry-core/inc/accounts/invites.php
+
+- `cic_invite_allows`, **bug, open** (`invite-allows-double-escaped`, found batch 3 (Accounts)): The messages pass the invited address and the organization's name through `esc_html`, but the Join page puts field errors in with `textContent`, so an `&` (or `<`, `'`) shows as an entity such as `&amp;`.
+
+  Evidence: careers-industry-core/inc/accounts/invites.php:48 and :53 (`esc_html( $inv->email )`, `esc_html( $o['name'] )`); external.php:925-927 puts it in the `email` field; careers-industry/assets/js/account.js:55 (`showBad` sets `.textContent = fields[k]`).
+- `cic_invite_send`, **bug, open** (`invite-student-not-deduplicated`, found batch 3 (Accounts)): The same-day duplicate check only looks at invitations with status `sent`, but student invitations are saved with status `student`, so the same student (whose address has no account yet) can be invited and emailed any number of times a day, up to the sender's 25.
+
+  Every other kind of invitation gets "Someone already invited that person today."; a student invitation never does.
+
+  Evidence: careers-industry-core/inc/accounts/invites.php:260 (`... WHERE email = %s AND status = 'sent' AND created > %s`) and invites.php:275 (`'status' => $role === 'student' ? 'student' : 'sent'`); invites.php:297-298 sends `invite_student` with `cic_email` at once.
+
+### careers-industry-core/inc/accounts/org-move.php
+
+- `cic_org_move_run`, **text-mismatch, open** (`org-move-count-says-organizations`, found batch 3 (Accounts)): The message after a move says "Moved N organizations", but N counts the entries moved, not organizations: two old entries moved onto one organization say "Moved 2 organizations".
+
+  tests/e2e/specs/32-partner-orgs.spec.js expects "Moved 3 organizations" for three entries going to three different organizations, so it doesn't catch it.
+
+  Evidence: careers-industry-core/inc/accounts/org-move.php:286-288 (`$n = count( $plan )`, one item per entry, then `'organization' : 'organizations'`); org-move.php:250-259 builds `$plan` from every entry, and several may pick the same organization.
+
+### careers-industry-core/inc/accounts/org-public.php
+
+- `cic_org_clean_details`, **comment-mismatch, open** (`org-website-non-ascii-gets-http`, found batch 3 (Accounts)): The docblock says a website without a scheme gets https://, but a bare host that isn't plain ASCII (for example bücher.de) gets http:// from esc_url_raw instead.
+
+  The case is rare, and the address still works. Either allow `\x80-\xff` in the bare-host regex or narrow the comment.
+
+  Evidence: careers-industry-core/inc/accounts/org-public.php:23 ("A website without a scheme gets https://") vs :39, where the bare-host regex `#^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+…#i` matches ASCII only. Anything else goes to esc_url_raw (:42), which keeps bytes \x80-\xff and adds `http://` to an address with no `:`. The host check at :43 accepts \x80-\xff, so `http://bücher.de` is saved.
+- `cic_org_logo_store`, **dead-code, open** (`org-logo-extra-expo-bust`, found batch 3 (Accounts)): The explicit cic_expo_front_bust() call after cic_bust_site_data() changes nothing: deleting the cic_site_data transient already runs cic_expo_front_bust through expos.php's delete_transient_cic_site_data hook.
+
+  Harmless. `dev/checks.php` (P1) requires exactly one `cic_expo_front_bust();` in this function, so removing the call means updating that check too.
+
+  Evidence: careers-industry-core/inc/accounts/org-public.php:213-216; careers-industry-core/inc/site-data.php:10-11 (`delete_transient( 'cic_site_data' )`); careers-industry-core/inc/expo/expos.php:43 `add_action( 'delete_transient_cic_site_data', 'cic_expo_front_bust' );` (WordPress's delete_transient fires that action every time, and the hook is registered whenever the function_exists guard would pass); dev/checks.php:2727.
+- `cic_org_unlist`, **question, open** (`member-can-unlist-without-staff`, found batch 3 (Accounts)): CONTEXT.md says Members may ask to be Listed or removed and only staff decide, but cic_org_unlist lets a Member take a Listed organization off the page at once, with staff only told afterwards.
+
+  It deletes the `cic_org_listed` and `cic_org_list_req` post meta, then emails `org_unlisted` to `cic_notify_to( 'accounts' )`. Either CONTEXT.md should say removal needs no decision, or the code differs from the intended rule. The tour describes what the code does.
+
+  Evidence: CONTEXT.md, Listed: "Members may ask to be listed or removed; only staff decide." careers-industry-core/inc/accounts/org-public.php, cic_org_unlist's docblock: "A Member takes the organization off the page: unlisted at once, any waiting request removed, staff told."
+
+### careers-industry-core/inc/accounts/orgs.php
+
+- `cic_clean_domains`, **bug, open** (`org-domains-trim-after-prefix`, found batch 3 (Accounts)): A domain typed after a comma and a space, or in capitals, keeps its `https://`, `www.` or `@`, because the spaces are trimmed and the letters lowercased only after the start is looked for. So `acme.com, https://beta.com` drops beta.com, `acme.com, www.beta.com` saves `www.beta.com` (no address at beta.com matches it), and `HTTPS://beta.com` is dropped.
+
+  Checked with PHP: ` https://beta.com` gives `https:` (dropped), ` @delta.com` stays `@delta.com` (dropped), ` www.gamma.com` gives `www.gamma.com` (kept), `HTTPS://Zeta.com` gives `https:` (dropped). The box's own placeholder is `example.com, example.org`, with a space after the comma. Trimming and lowercasing each item before the `preg_replace` would fix it. Domains decide sign-up matching (`cic_org_for_email`) and who may be invited, so a saved `www.` domain fails without a word.
+
+  Evidence: careers-industry-core/inc/accounts/orgs.php:76 (the case-sensitive `preg_replace` with `^…` runs inside `trim` and `strtolower`); orgs.php:225 (the save splits the field at `,` only, so each item after the first starts with a space).
+- `cic_emp_decide`, **question, open** (`emp-decide-allows-community-org`, found batch 3 (Accounts)): Approving an alum's Employer Partner request accepts any organization, including a community one, so an alum can become an Employer Partner Member of a community organization.
+
+  Evidence: careers-industry-core/inc/accounts/orgs.php:582 checks only `get_post_type( $oid ) !== 'ci_org'`; careers-industry-core/inc/accounts/admin.php:433-435 (`cic_org_select`) offers every organization; `cic_org_for_email` (orgs.php:101-112) may suggest a community one by domain.
+- `cic_emp_decide`, **bug, open** (`emp-decide-no-lock`, found batch 3 (Accounts)): `cic_emp_decide` reads and writes the request without a lock, so two Approve presses that arrive together (a double click) both see `pending`; with "Create new" they make two organizations, and either way the alum gets two emails.
+
+  Evidence: careers-industry-core/inc/accounts/orgs.php:572-591: status read at 572, `cic_org_create` at 578, status written at 591, no `cic_lock`. Compare `cic_org_list_decide` (careers-industry-core/inc/accounts/org-public.php:648-650), which takes a lock for the same kind of decision.
+- `cic_emp_req`, **comment-mismatch, open** (`emp-req-comment-misses-fields`, found batch 3 (Accounts)): The comment above `cic_emp_req` lists the request's fields as company, email, status, at and note, but the request also holds `title`, and `decided` once staff decide.
+
+  Evidence: careers-industry-core/inc/accounts/orgs.php:374 (the comment); orgs.php:446-451 (saves `title`); orgs.php:590 (`decided`).
+- `cic_emp_req`, **bug, open** (`work-email-link-confirms-on-open`, found batch 3 (Accounts)): The work-email confirmation link (`?cic_empmail=`, the `template_redirect` handler in orgs.php) confirms the request and uses up the one-time link as soon as it is opened. A company mail scanner that opens links confirms the request, and the alum then gets 'link expired' when they click.
+
+  The handler is an anonymous function, so this note sits on `cic_emp_req`, which it reads. Work addresses are the ones most likely to sit behind a link-scanning mail filter.
+
+  Evidence: careers-industry-core/inc/accounts/orgs.php:497-527 (acts on any GET; `cic_link_use` at 507 consumes the token); careers-industry-core/inc/accounts/convert.php:352-353 guards the personal-email link against exactly this ('opening the link only asks; confirming takes the button, so a mail scanner can't confirm on its own'); careers-industry-core/inc/helpers.php:270-272 (`cic_is_post`: 'the signed-link pages only act on a button press, never on opening the link').
+- `cic_org_public_fields`, **dead-code, open** (`org-box-id-check-unreachable`, found batch 3 (Accounts)): The Organization box checks `$p->ID` before drawing the public details and the Members table, but on WordPress's edit screen the post always has an ID: Add organization saves an auto-draft before the screen opens. The fallback `?: [ 'type' => 'employer', 'domains' => [] ]` after `cic_org_get` is unreachable there too.
+
+  The check sits in an anonymous function, so the note is on `cic_org_public_fields`, the function it guards. Harmless, but the check suggests a new organization has no public details yet, which isn't so.
+
+  Evidence: careers-industry-core/inc/accounts/orgs.php:190-200 (the anonymous meta box callback: `cic_org_get( $p->ID ) ?: […]`, `if ( $p->ID )`, `$p->ID ? cic_org_members( $p->ID ) : []`); WordPress's post-new.php calls `get_default_post_to_edit( $post_type, true )`, which inserts an auto-draft, and `cic_org_get` returns an array for any `ci_org` post whatever its status.
+- `cic_org_remove_member`, **question, open** (`removing-alum-member-demotes-account`, found batch 3 (Accounts)): Removing a Member who is an alum (linked through an approved Employer Partner request) moves their whole account to Pending with the status `removed`, so they lose their alumni account too, not only the organization. Their `cic_emp_req` stays `approved`.
+
+  Question for the owner: should an alum who leaves their company keep their alumni account (unlink and end their employer status only)?
+
+  Evidence: careers-industry-core/inc/accounts/orgs.php:141-147 demotes everyone who isn't an Administrator, with no check of their kind; orgs.php:131-153 never touches `cic_emp_req`; `cic_emp_decide` (orgs.php:585-591) links an alum with `cic_org_link` while they keep the Alumni role and sets the request to `approved`. The file's top comment says only 'When someone leaves, they lose access'.
+- `cic_org_save_public_fields`, **bug, open** (`org-listed-tick-ignores-decide-result`, found batch 3 (Accounts)): When ticking Listed approves a waiting request, what `cic_org_list_decide` hands back is ignored. If it fails (its lock is busy, 503, or the request went in the meantime), the organization isn't Listed, the box comes back unticked, and staff aren't told why.
+
+  Evidence: careers-industry-core/inc/accounts/orgs.php:334-335 calls `cic_org_list_decide( $id, true )` without looking at the result; careers-industry-core/inc/accounts/org-public.php:648-656 returns a `WP_Error` when `cic_lock( 'org_list_<id>', 5 )` fails ('Lots of requests right now…') or no request is left. The branch above (orgs.php:332-333) flashes a warning; this one doesn't.
+
+### careers-industry-core/inc/accounts/perms.php
+
+- `cic_accounts_perms`, **bug, open** (`perm-overrides-list-capped-200`, found batch 3 (Accounts)): "People with their own permissions" can leave people out: it reads only 200 accounts that have the key cic_perm_over, and the key is saved even when a person has no overrides.
+
+  Every account whose Permissions section was ever saved keeps the key, even with nothing set. Once more than 200 accounts have it, the query returns 200 of them (ordered by login) and the filter can drop the ones with real overrides from the list on Settings › Permissions. Deleting the key when `$o` is empty, or querying for a non-empty value, would avoid it.
+
+  Evidence: careers-industry-core/inc/accounts/perms.php:197 `update_user_meta( $uid, 'cic_perm_over', $o )` runs on every per-person save, also when `$o` is empty; perms.php:234-241 `get_users( [ 'meta_key' => 'cic_perm_over', 'meta_compare' => 'EXISTS', 'number' => 200 ] )` then filters out empty ones.
+- `cic_can`, **question, open** (`alum-employer-features-from-employer-column`, found batch 3 (Accounts)): An alum approved as an Employer Partner takes job, project and invite_employer only from the Employer Partners column, so switching one on for Alumni but off for Employer Partners takes it away from them alone.
+
+  The comment ("unless switched off for Employer Partners") matches the code, but the screen's "also get" reads as an addition to what alumni have. With Post jobs on for Alumni and off for Employer Partners, every alum can post jobs except those approved as Employer Partners.
+
+  Evidence: careers-industry-core/inc/accounts/perms.php:93-95 returns `! empty( $p['employer'][ $feature ] )` without looking at `$p['alumni']`; perms.php:227 tells staff these alumni "also get" the features when on for Employer Partners; perms.php:39 (the comment).
+
+### careers-industry-core/inc/accounts/policies.php
+
+- `cic_policy_pages_install`, **question, open** (`policy-pages-flag-set-on-failure`, found batch 3 (Accounts)): The `init` closure sets `cic_policy_pages_v` to `1` whether or not `cic_policy_pages_install` made both pages. If `wp_insert_post` fails, that page isn't tried again until someone reactivates the plugin, and `cic_policy_url` points at an address with no page.
+
+  Evidence: careers-industry-core/inc/accounts/policies.php:60-62 (a failed insert is skipped silently) and 73-81 (the closure sets cic_policy_pages_v to '1' every time). The fallback is in cic_policy_url at policies.php:19.
+- `cic_policy_version`, **comment-mismatch, open** (`policy-header-wrong-menu-path`, found batch 3 (Accounts)): The file's header comment says to choose Accounts › Settings › "Ask everyone to agree again", and that this applies "at their next sign-in". The button is under Careers & Industry › Settings › Accounts and sign-in, and people are asked to agree on their next visit to the account page.
+
+  Evidence: careers-industry-core/inc/accounts/policies.php:3-5. The menu: careers-industry-core/inc/admin-menu.php:59 and 63 (Settings is a sibling of Accounts), 289 (its Accounts and sign-in tab is cic_accounts_settings). The button: careers-industry-core/inc/accounts/admin.php:905-907. Staff's message: admin.php:266 ("at their next visit to their account"). account.js:129.
+- `cic_record_agreement`, **question, open** (`acting-admin-can-agree-to-policies`, found batch 3 (Accounts)): An Administrator acting on someone's behalf can agree to the privacy notice and terms for them, through `/me/agree` or the `agree` box on `/me/onboard`. `actas.php` blocks agreeing to the student information terms (`/ci/v1/directory/terms`) and changing sharing (`/me/share`) while acting, but not these two routes.
+
+  The log does show who did it. But a person's agreement to the policies is a consent much like the student information terms, which this rule says only the person may give. Is it meant to be allowed?
+
+  Evidence: careers-industry-core/inc/accounts/actas.php:108 (the blocked list: me/password, me/2fa, me/delete, me/share, directory/terms). rest.php:430-443 (/me/agree) and 418-420 (/me/onboard) call cic_record_agreement. cic_log in core.php:337-340 then records the Administrator as the actor.
+- `cic_user_needs_agreement`, **question, open** (`agreement-checked-only-by-account-page`, found batch 3 (Accounts)): Only the account page's script asks people to agree to a new privacy notice or terms version. No server route checks `cic_user_needs_agreement`, so someone who hasn't agreed again can keep using every other route (saving jobs, Event sign-ups, submissions, the directory).
+
+  The notice's own wording says people will be told "when you next sign in" and asked to agree again. Is anything on the server meant to wait until they do?
+
+  Evidence: Its only callers are careers-industry-core/inc/accounts/rest.php:125 (needsAgreement in the account data), 398 and 418 (onboard) and 438 (agree). careers-industry/assets/js/account.js:129, 207 and 210 show the agree screen. site.js and signin.php's cic_me_front never look at it. policies.php:157, 204 (the notice's wording).
+
+### careers-industry-core/inc/accounts/reports.php
+
+- `cic_admins_actions`, **question, open** (`admin-promotion-overwrites-prev-role`, found batch 3 (Accounts)): Making a suspended account an Administrator overwrites the role suspension saved in cic_prev_role, and removing them later gives back the Pending role with status approved, which reads as Pending.
+
+  An edge case (promoting a suspended or Pending account), but the account's original role is lost and it lands back in the review queue rather than in its old group. The two features share one meta key without knowing about each other.
+
+  Evidence: careers-industry-core/inc/accounts/reports.php:47-52 saves `reset( $u->roles )` (here `ci_pending`) to `cic_prev_role` and sets `cic_status` to `approved`; core.php:753-758 suspension keeps the real role in the same `cic_prev_role` key; reports.php:103-106 restores `ci_pending` because it is a real role; core.php:281-287 `cic_user_status` gives `pending` for the Pending role with status `approved`.
+- `cic_report`, **question, open** (`approval-time-negative-waits`, found batch 3 (Accounts)): The two approval-time figures differ: `accounts` floors each wait at 0 days, `measures` does not, so the measure can average in negative waits.
+
+  When `cic_onboarded` is later than `cic_approved_at`, the Measures of success average (and the dashboard's copy of it, kept for an hour in the transient `cic_dash_measures`) is pulled down, while the New accounts report shows 0 for the same account.
+
+  Evidence: careers-industry-core/inc/accounts/reports.php:185 `max( 0, ( $ap - $st ) / DAY_IN_SECONDS )` in `accounts`; reports.php:433 `$d[] = ( $ap - $s0 ) / DAY_IN_SECONDS;` in `measures`.
+- `cic_report`, **question, open** (`profile-views-report-capped-5000`, found batch 3 (Accounts)): The "Who viewed student profiles" report and its CSV stop at the newest 5000 views without saying so.
+
+  For a busy 90 days the table and the downloaded CSV would be silently incomplete for the older part of the range.
+
+  Evidence: careers-industry-core/inc/accounts/reports.php:313 `... ORDER BY id DESC LIMIT 5000`; reports.php:320 the description mentions only the 90-day log limit.
+- `cic_report`, **question, open** (`report-jobs-approved-by-submission-date`, found batch 3 (Accounts)): "Partner and faculty jobs approved" counts jobs submitted in the range that later went live, not jobs approved in the range, and includes jobs from any submitter.
+
+  A job submitted before the range and approved inside it is not counted; one submitted at the end of the range and approved later is. `cic_live_at` holds the approval time and could be compared instead. Alumni approved as Employer Partners can also submit jobs (`CIC_ALUM_EMPLOYER_FEATURES`), so the count isn't only partners and faculty.
+
+  Evidence: careers-industry-core/inc/accounts/reports.php:395-413: `ci_job_sub` posts with `cic_live_at` EXISTS and a `date_query` on `post_date` (the submission date); reports.php:460 labels it "Partner and faculty jobs approved" with a per-month rate over the range; submissions.php:634-636 sets `cic_live_at` to the approval time.
+- `cic_report`, **text-mismatch, open** (`report-org-member-not-approved`, found batch 3 (Accounts)): The measure "Partner organizations with an approved member" counts organizations with any linked account, approved or not.
+
+  An organization whose only linked account is suspended or still Pending is counted. The label promises an approved member.
+
+  Evidence: careers-industry-core/inc/accounts/reports.php:394 counts `cic_members_by_org()` keys that are organizations; admin.php:65-73 `cic_members_by_org` reads every `cic_org` user meta with no status or role check; core.php:758-759 suspending sets the role to `ci_pending` and status `suspended` but keeps `cic_org`; admin.php:230-233 staff can link any account, a Pending one too, to an organization; reports.php:459 (the label).
+
+### careers-industry-core/inc/accounts/rest.php
+
+- `cic_bad`, **bug, open** (`profile-save-partial-before-400`, found batch 3 (Accounts)): The `POST /ci/v1/me/profile` route saves some fields as soon as each passes its own check: the title, an alum's company, program and year, and a student's major and graduation year. Only after that does it return `cic_bad( 'Check the highlighted fields.' )` for a mistake in another field. So a 400 answer can follow a partial save.
+
+  Example: a student sends a new major and a portfolio link without `https://`. The answer is 400 "Use a full link starting with https://", but `cic_major` has already changed. The note is attached to `cic_bad` because the route is an anonymous function, not a unit. `/me/onboard` checks every field before writing, so it doesn't have this problem.
+
+  Evidence: careers-industry-core/inc/accounts/rest.php:457-472 (title, company, program and year written with update_user_meta), 515-536 (major, major_other and grad_year written), then 537-539 (`if ( $errs ) return cic_bad(...)`), while `cic_profile` is saved only at 540.
+- `cic_me_data`, **dead-code, open** (`senior-banner-month-test-always-true`, found batch 3 (Accounts)): `seniorBanner` is `cic_is_senior( $uid ) && (int) wp_date( 'n' ) >= 1`. Every month number is 1 or more, so the second test is always true and `seniorBanner` always equals `senior`.
+
+  Either the month check was meant to be something else (a later start month for the banner), or it can go and `seniorBanner` can be dropped in favor of `senior`.
+
+  Evidence: careers-industry-core/inc/accounts/rest.php:127-128. cic_is_senior already limits it to January to June (`$m <= 6`), careers-industry-core/inc/accounts/core.php:308-316. account.js reads `seniorBanner` only at line 160 (the personal-email banner) and `senior` at 387, 649 and 842.
+- `cic_me_inquiries`, **dead-code, open** (`inquiry-followup-regex-unused`, found batch 3 (Accounts)): The second regular expression cuts off anything after a `--- Follow-up` line in an inquiry's text, "because follow-ups are listed separately". Nothing in the code writes such a line today: follow-ups go only into the post meta `ci_followups`.
+
+  It may be left over for inquiries saved by an earlier version that appended follow-ups to the text. If no such inquiries remain, the second `preg_replace` can go.
+
+  Evidence: careers-industry-core/inc/accounts/rest.php:302. The /me/inquiry/followup route in careers-industry-core/inc/accounts/manage.php:252-257 appends to `ci_followups` and leaves post_content unchanged. The contact form's body in inc/contact.php:160 has no such line. A grep for `--- Follow-up` finds only rest.php:302.
+
+### careers-industry-core/inc/accounts/seniors.php
+
+- `cic_seniors_daily`, **bug, open** (`senior-mailed-mark-set-when-not-queued`, found batch 3 (Accounts)): The month's mark `cic_senior_mailed` is saved whether or not the email was queued. If the queue insert fails, that senior gets no automatic reminder that month.
+
+  `cic_email_queue` returns `cic_mailq_add`'s result, which is false when `$wpdb->insert` fails. The email id is always defined, because seniors.php defines it, so a failed insert is the only way this happens.
+
+  Evidence: careers-industry-core/inc/accounts/seniors.php:60-68 (the result of cic_email_queue( 'alumni_add_personal_email', … ) is ignored, and update_user_meta( $u->ID, 'cic_senior_mailed', $month ) runs next); emails.php:161-166; core.php:442; seniors.php:28.
+- `cic_seniors_daily`, **question, open** (`senior-reminder-manual-and-daily-overlap`, found batch 3 (Accounts)): Staff's "send reminders" button in Accounts › Graduating sends the same email without reading or setting `cic_senior_mailed`, so a senior can get the manual reminder and the automatic one in the same month, or on the same day.
+
+  The two also greet people differently: the button uses `first_name` or the whole display name, while the daily run uses the first word of the display name or "there".
+
+  Evidence: careers-industry-core/inc/accounts/convert.php:213-228 (cic_convert_actions 'remind': cic_email_queue( 'alumni_add_personal_email', … ) for each cic_seniors()['missing'], no meta written; convert.php:216 the greeting) vs seniors.php:56 and :68 (the daily run's monthly mark) and seniors.php:59 (its greeting).
+- `cic_seniors_daily`, **comment-mismatch, open** (`seniors-comment-says-conversion-later`, found batch 3 (Accounts)): The file's top comment says "The June conversion to Alumni comes in stage 3", but the conversion now exists in convert.php.
+
+  Evidence: careers-industry-core/inc/accounts/seniors.php:5; convert.php:2-10 and cic_convert_run (convert.php:146).
+- `cic_seniors_missing_email`, **question, open** (`seniors-missing-query-duplicated`, found batch 3 (Accounts)): This function repeats the query and the test of cic_seniors() in convert.php (its 'missing' list), so the two can drift apart. The daily email could use cic_seniors()['missing'] instead.
+
+  Evidence: careers-industry-core/inc/accounts/seniors.php:11-26 (get_users role ci_student, meta cic_grad_year = wp_date('Y'), kept when ! is_email( personal_email ) || ! cic_pemail_confirmed) vs convert.php:17-41 (the same get_users arguments plus orderby display_name, and the same test split into ready and missing).
+
+### careers-industry-core/inc/accounts/signin.php
+
+- `cic_account_url`, **comment-mismatch, open** (`signin-dashboard-open-to-edit-posts`, found batch 3 (Accounts)): The file header and the `admin_init` comment say only Administrators reach the WordPress dashboard, but the code also lets in anyone with `edit_posts` (WordPress's Editor, Author and Contributor roles), and shows them the admin bar; yet `login_redirect` still sends those accounts to the account page after sign-in, because it only spares `manage_options`.
+
+  The note sits on `cic_account_url`, the redirect target, because the hook functions are anonymous. No role this plugin creates has `edit_posts`. perms.php's file header makes the same claim. Question for the owner: is the `edit_posts` allowance intended (then fix the comments), and should an Editor land on the dashboard after signing in?
+
+  Evidence: careers-industry-core/inc/accounts/signin.php:4 and 121 (comments), 128 (`current_user_can( 'manage_options' ) || current_user_can( 'edit_posts' )`), 142 (admin bar), 108 (login_redirect uses cic_is_admin_user = manage_options, careers-industry-core/inc/accounts/core.php:241-242); core.php:123-125; careers-industry-core/inc/admin-menu.php:57 (menus for edit_posts) and careers-industry-core/inc/helpers.php:257-258 (mentions Editors and Authors).
+
+### careers-industry-core/inc/accounts/signups.php
+
+- `cic_signup_add_locked`, **bug, open** (`signup-rejoin-keeps-old-place-in-line`, found batch 3 (Accounts)): Signing up again reuses the person's cancelled row with its old `id`, and the waitlist is ordered by `id`, so someone who cancelled and signs up again goes ahead of everyone who joined the waitlist after their first sign-up, while their email gives a place at the back.
+
+  The unique key `one_per_user` forces reuse of the row, but the code resets `created` and keeps `id`. Example: A signs up (id 5) and cancels; B and C join the waitlist (ids 9, 10); A signs up again while full. A is told "number 3", but the account page says 1 and `cic_signup_promote` moves A up first. Ordering by `created` (or giving the row a new id) would match the email.
+
+  Evidence: careers-industry-core/inc/accounts/signups.php:348-356 (update of the existing row by its id), 364 (position = waitlist count + 1), 451 (promote: ORDER BY id ASC), 232 (account page place: waitlisted rows with smaller id), 720 (staff list: ORDER BY status, id); core.php:74 (one_per_user).
+- `cic_signup_open_copy`, **dead-code, open** (`signup-test-event-started-unreachable`, found batch 3 (Accounts)): For the test Event the `started` refusal can't happen: the list it is found in always gives the test Event a start still to come, because cic_test_event_ts moves a passed start three days ahead, so a started test Event is not found and gets the 404 "isn’t open" answer instead.
+
+  Harmless (bar a race of under a second). Noted so nobody relies on the 409 for the test Event.
+
+  Evidence: careers-industry-core/inc/accounts/signups.php:284-288 (lookup in the list, then `(int) $e['ts'] < time() ? 'started'`), 21-26 (cic_test_event_ts renews a start that has passed), 43 (the filter builds the entry from cic_test_event_ts()).
+- `cic_signup_promote`, **dead-code, open** (`signup-promote-send-now-path-unused`, found batch 3 (Accounts)): The send-at-once path (no `$mails` list) is never used: both callers pass `$mails`, so promotion emails always go after the lock.
+
+  The docblock still offers it. Sending under the lock is what P5 avoids, so a future caller using it would bring the problem back.
+
+  Evidence: careers-industry-core/inc/accounts/signups.php:412 (cic_signup_cancel_locked passes $mails), 429 (cic_signup_promote_now passes $mails), 467-468 (the unused branch); grep for cic_signup_promote( finds no other caller in careers-industry-core, careers-industry, dev or tests.
+- `cic_signup_promote`, **text-mismatch, open** (`signup-promoted-email-says-someone-cancelled`, found batch 3 (Accounts)): The "Off the waitlist" email (event_promoted) says "someone cancelled, so you’ve moved off the waitlist", but people also move up when staff raise the limit, when an account is deleted, and when a person's data is erased.
+
+  Staff can reword it under Settings › Email, but the default wording is wrong when a place opens because the limit was raised.
+
+  Evidence: careers-industry-core/inc/accounts/signups.php:538 (body); careers-industry-core/inc/events/lifecycle.php:157-158 (promote after a save, e.g. a higher limit); careers-industry-core/inc/accounts/core.php:563-569; careers-industry-core/inc/privacy.php:346-351; tests/e2e/specs/34-event-sign-ups.spec.js:616 ("raising the limit moves the next person off the waitlist and sends them the usual email").
+- `cic_signup_queue_reminders`, **question, open** (`signup-reminder-marked-when-not-queued`, found batch 3 (Accounts)): Each row that is not skipped is marked `reminded = 1` even when no reminder was queued (no account, an invalid address, or `cic_email_queue` returning false), so a reminder that failed to queue is never tried again.
+
+  For a deleted account this is harmless. For a queue insert that failed, the person silently gets no reminder. Question for the owner: mark only when queued?
+
+  Evidence: careers-industry-core/inc/accounts/signups.php:707-711 (the update runs outside the `if ( $m && is_email( $m[1] ) )` and ignores cic_email_queue's result); careers-industry-core/inc/emails.php:161-167 (cic_email_queue can return false).
+- `cic_signup_when`, **text-mismatch, open** (`signup-email-samples-short-dates`, found batch 3 (Accounts)): The sample values of the six sign-up emails (seen by staff in Settings › Email) write the time as "Thu, Dec 3 · 6–8 pm", but the real `event_when` from cic_signup_when is "Thursday, December 3 · 6–8 pm"; and event_reminder's `to` points at "Settings › Accounts › Reminders", while the setting is "Event reminders" on Settings › Accounts and sign-in.
+
+  Only the preview is affected; real emails use the stored copy.
+
+  Evidence: careers-industry-core/inc/accounts/signups.php:250 (format 'l, F j'), 495-497, 523-525, 549-551, 575-577, 603-608, 630-632 (samples); 562 (event_reminder `to`); careers-industry-core/inc/accounts/admin.php:895 (the setting's label "Event reminders"); careers-industry-core/inc/admin-menu.php:289 ("Accounts and sign-in"); dev/checks.php:1473 expects "Tuesday, March 16 · 6–8 pm".
+
+### careers-industry-core/inc/accounts/submissions.php
+
+- `cic_job_status`, **question, open** (`expired-pending-job-can-be-approved`, found batch 3 (Accounts)): A pending job whose apply-by date passes while it waits can still be approved: it is saved as `live` and its sender is told "Your job is live", but `cic_job_status` reports it `closed` at once, so it never appears on the job board.
+
+  The form refuses a past date only when the job is sent (`cic_job_fields`). `cic_job_status` turns only `live` jobs into `closed` by date, so the queue still shows the expired job as pending (with "by <date>"), and `cic_sub_decide` approves it without looking at the date, sending `job_live` with ", until its apply-by date". Question for the owner: should the queue mark or refuse such jobs?
+
+  Evidence: careers-industry-core/inc/accounts/submissions.php:80-87, 280-281, 630, 649; careers-industry-core/inc/accounts/admin.php:511.
+- `cic_sub_decide`, **bug, open** (`job-decline-ignores-status`, found batch 3 (Accounts)): Any job that isn't pending can still be declined: a withdrawn, declined or closed job becomes `declined` and its sender is emailed "We weren't able to post" again, and declining a live job closes it with no email while staff's screen still says the person was emailed.
+
+  The guard is `status !== 'pending' && ! ( $job && ! $approve )`, so every decline of a job passes it, and staff's edits are saved too. The new status is then `closed` for a stored-`live` job and `declined` for any other, and the email goes out unless the status is `closed`. The review queue lists only pending jobs (`cic_pending_subs`), and the jobs list offers only Close (`sub_close`, which doesn't call this), so this happens when staff press Decline on a queue page opened before the submitter withdrew the job or before another Administrator approved or declined it. `cic_accounts_actions` shows "Done. The person who submitted it has been emailed." whenever this returns `true`.
+
+  Evidence: careers-industry-core/inc/accounts/submissions.php:612, 630, 639-641, 652; careers-industry-core/inc/accounts/admin.php:294, 401, 956.
+- `cic_sub_decide`, **bug, open** (`job-note-loses-line-breaks-on-decision`, found batch 3 (Accounts)): A job's note loses its line breaks when staff decide it from the Review queue. The queue always sends the note's textarea as e_note, and cic_sub_decide saves every edited field with sanitize_text_field, which removes the line breaks that sanitize_textarea_field kept.
+
+  `cic_job_fields` cleans the submitter's note with `sanitize_textarea_field` (keeps line breaks), and `cic_accounts_actions` cleans the `e_note` edit with `sanitize_textarea_field` too, but `cic_sub_decide` runs every edited field, the note included, through `sanitize_text_field` before saving. It happens on approve and decline alike, even when staff didn't touch the note, because the field is always in the form.
+
+  Evidence: careers-industry-core/inc/accounts/admin.php:510-511 (e_note textarea), :288-291 (sanitize_textarea_field, passed on as edits['note']); careers-industry-core/inc/accounts/submissions.php:624-628 (sanitize_text_field on every edit); careers-industry-core/inc/accounts/submissions.php:241 (the note was saved with sanitize_textarea_field at submission).
+- `cic_subs_for`, **bug, open** (`former-member-sees-org-submissions`, found batch 3 (Accounts)): A former Member's account page still lists the jobs and proposals they sent for their old organization, with Close or Withdraw buttons, but `cic_sub_owner_ok` refuses them and the routes answer "That job wasn't found."
+
+  `cic_subs_for` matches `cic_by` = the person whatever the record's `cic_org`, while `cic_sub_owner_ok` lets only current Members manage a record whose organization still exists. `cic_me_data` asks for the jobs whenever the person may still submit jobs or now belongs to an organization (another one included), and for proposals whenever they have `cic_propose`. `account.js` shows Close/Withdraw for any `live` or `pending` job and any `pending` proposal. The file's header says partners' submissions belong to their organization and stay when someone leaves.
+
+  Evidence: careers-industry-core/inc/accounts/submissions.php:143-158, 63-66, 406-407, 501-502; careers-industry-core/inc/accounts/rest.php:174-175; careers-industry/assets/js/account.js:1230, 1257.
+
 ### careers-industry-core/inc/emails.php
 
 - `cic_notify_to`, **comment-mismatch, open** (`notify-to-docblock-omits-expo`, found batch 2 (Expo)): `cic_notify_to`'s docblock lists only the keys accounts, submissions and reviews, but the code also passes 'expo', and Settings › Email has an Illinois Design Expo field for it.
