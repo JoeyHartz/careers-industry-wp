@@ -370,7 +370,7 @@
   },
   "javascript": {
     "term": "JavaScript",
-    "short": "The language for code that runs inside the browser and makes web pages react to what you do.",
+    "short": "The language for code that runs inside the browser and makes web pages respond to what you do.",
     "long": "JavaScript can change a page after it loads: open a menu, check a form, or fetch new information from the [[server]] without loading a new page. This [[theme]]'s JavaScript lives in `careers-industry/assets/js/`. It isn't related to Java, despite the name.",
     "see": [
       "programming-language",
@@ -1199,6 +1199,74 @@
     "see": [
       "html",
       "css"
+    ]
+  },
+  "bit": {
+    "term": "bit",
+    "short": "The smallest piece of information a computer keeps, a single 0 or 1, with eight of them making a byte.",
+    "long": "Everything a computer stores is bits: a [[number]] is a row of them, and so is each letter of text, through an [[encoding]]. Eight bits make a byte, which holds a number from 0 to 255. [[javascript|JavaScript]] has signs that work on single bits, like `>>>` (move the bits right) and `&` (keep only the bits set in both). In a QR code each dark square is a 1 and each light one a 0.",
+    "see": [
+      "number",
+      "encoding"
+    ]
+  },
+  "exception": {
+    "term": "exception",
+    "short": "A signal a program raises when something goes so wrong that it can't carry on, which stops the work unless another part catches it.",
+    "long": "In [[javascript|JavaScript]] a program raises one with `throw new Error('…')`, and code can catch it with `try { … } catch (e) { … }` to carry on another way. Uncaught, it stops what was running and prints its message in the browser's [[console]]. `QRCode.createData` in `careers-industry/assets/js/qr.js` throws `code length overflow` when the text is too long for any QR code; `pgQr` in `guides.js` catches it, and the portfolio guide draws its placeholder instead.",
+    "see": [
+      "console"
+    ]
+  },
+  "getter": {
+    "term": "getter",
+    "short": "A small piece of code inside a bundle of named values that runs whenever one of those values is read, and hands back its value at that moment.",
+    "long": "A getter looks like an ordinary entry of an [[object]] from outside: code reads `G.rgP` as it would read any value. But reading it runs a small [[function]], written as `get rgP() { … }`, so the answer is worked out at that moment rather than copied once when the object was made. `guides.js` hands nearly every entry back to `site.js` through a getter. For `PF_CUR`, the one value there that changes after the object is made, reading `G.PF_CUR` gives the current value. `site.js` hands its data to each section file the same way, through `SEC_API`. A setter (`set name(v) { … }`) is the matching function that runs when the entry is written.",
+    "see": [
+      "object",
+      "property"
+    ]
+  },
+  "library": {
+    "term": "library",
+    "short": "Code that other people wrote and share for anyone to use, copied into a project so it doesn't have to write that part itself.",
+    "long": "A library does one job well, like drawing QR codes or reading dates, and many projects use the same one. Each comes with a license that says how it may be used. The theme's `careers-industry/assets/js/qr.js` is a copy of a small [[javascript|JavaScript]] library, QRCode for JavaScript, with the site's own [[function]] `window.CIQR` added at the end.",
+    "see": [
+      "module"
+    ]
+  },
+  "module": {
+    "term": "module",
+    "short": "One part of a program kept in its own box, which shares with the rest only what it chooses to hand out.",
+    "long": "Modules let a big program be split into pieces that can't trip over each other's names. In [[javascript|JavaScript]] run by Node.js, each [[file]] is a module: it shares values by putting them in `module.exports`, and another file asks for them with `require('./Name')`. `careers-industry/assets/js/qr.js` packs ten such modules into one file, with a small loader, `R`, playing the part of `require`.",
+    "see": [
+      "library"
+    ]
+  },
+  "react": {
+    "term": "React",
+    "short": "A widely used toolkit for building screens in the browser that draw themselves again when what they show changes.",
+    "long": "React is a [[library]] for building screens out of small pieces called components. A component is a [[function]] that hands back what to show. React calls it again whenever its data (its props or its [[state]]) changes, and updates only what differs on the page. WordPress's [[block-editor|block editor]] is built with React, and the theme's editor code (`editor.js`, `guide-editor.js`, `block-options.js`) uses it through `wp.element`: `createElement` (shortened to `el`), and hooks such as `useState`, `useEffect`, `useRef` and `useMemo`. Hooks must be called in the same order every time a component is drawn.",
+    "see": [
+      "state",
+      "block-editor"
+    ]
+  },
+  "state": {
+    "term": "state",
+    "short": "A value a piece of a screen remembers while it is open; changing it makes that piece draw itself again.",
+    "long": "In [[react|React]], state is a value a component remembers from one drawing to the next, made with `useState`. It hands back the value and a [[function]] to change it, and calling that function makes React draw the component again with the new value. The theme's editor uses state for things like which tab is open, which step is on show or whether a box has the [[focus]]. State lives only in the [[browser]] while the editor is open and is never saved: what is saved goes into block [[attribute|attributes]] or [[post-meta|post meta]].",
+    "see": [
+      "react"
+    ]
+  },
+  "constructor-function": {
+    "term": "constructor",
+    "short": "A recipe in a program that makes a new bundle of named values of one kind each time it is asked.",
+    "long": "In [[javascript|JavaScript]] a constructor is a [[function]] called with `new`, like `new QRCode(-1, EC.M)`. Inside it, `this` is the new [[object]], and the constructor fills in its [[property|properties]]. Every object made by one constructor shares the functions kept on its `prototype`, so `QRCode.prototype.make` is how each code builds itself. `careers-industry/assets/js/qr.js` has five constructors: `QR8bitByte`, `QRBitBuffer`, `QRPolynomial`, `QRRSBlock` and `QRCode`.",
+    "see": [
+      "object",
+      "function"
     ]
   }
 }
