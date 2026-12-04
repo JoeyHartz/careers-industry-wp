@@ -35,7 +35,7 @@ This <Term k="file">file</Term> does both halves. First it makes sure the person
 
 ## Before reading this
 
-[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains hooks. The [accounts folder](/codebase/careers-industry-core/inc/accounts/) page shows how this file works with the others. Part 4 will cover WordPress's accounts and roles.
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains hooks. The [accounts folder](/codebase/careers-industry-core/inc/accounts/) page shows how this file works with the others. [REST routes, nonces and permissions](/learn/04-wordpress/03-rest-routes-nonces-and-permissions/), in Part 4, covers WordPress's roles and what each account may do.
 
 Two ideas from other files help. Most facts about a person are kept as <Term k="user-meta">user meta</Term>: named values stored with their account, like `cic_grad_year` for the expected graduation year. And a one-time link is a long random code, a <Term k="token">token</Term>, put in a <Term k="url">web address</Term>. The site keeps only a scrambled copy of it, a <Term k="hash">hash</Term>, with an end time, so the link works once and only until then.
 

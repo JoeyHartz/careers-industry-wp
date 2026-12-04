@@ -28,7 +28,7 @@ This file is the <Term k="server">server</Term>'s side of that. It reads the def
 
 ## Before reading this
 
-[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, covers the <Term k="php">PHP</Term> in more depth, starting with [PHP files and functions](/learn/03-php-basics/01-php-files-and-functions/).
 
 Most of this file cleans data. Cleaning here means: keep only the keys the format knows, turn each number into a number inside a fixed range, strip any character an id may not have, and pass any HTML through <Term k="wordpress">WordPress</Term>'s `wp_kses`, which keeps only the tags and <Term k="attribute">attributes</Term> on a list it is given and removes the rest. Anything that doesn't fit is dropped, not fixed. This matters because the layout editor's data comes from the browser, and anything in it could end up in the page's HTML.
 

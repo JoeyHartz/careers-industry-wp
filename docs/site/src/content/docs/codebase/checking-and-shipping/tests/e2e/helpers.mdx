@@ -25,7 +25,7 @@ Most helpers talk to the test site through the routes that its <Term k="must-use
 
 ## Before reading this
 
-[Browser and server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 2, JavaScript, will cover the language. The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite runs.
+[Browser and server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 2, JavaScript, covers the language, starting with [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/). The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite runs.
 
 Almost every helper here is an <Term k="async-function">async function</Term>: it starts with `async`, and each `await` inside it waits for something slow, like the browser loading a page, before the next line runs. A `page` is one browser tab that Playwright controls. A `request` is Playwright's way to send a request without a tab.
 

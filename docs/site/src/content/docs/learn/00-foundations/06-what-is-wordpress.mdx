@@ -55,7 +55,7 @@ A hook where WordPress runs your code when something happens is an <Term k="acti
 - At the `init` hook, which WordPress reaches early in every visit, the plugin tells WordPress about the `ci_event` post type. Without that, WordPress wouldn't know Events exist.
 - At the `transition_post_status` hook, which WordPress reaches each time it saves a post's state ([Draft](/domain-words/#draft), [Published](/domain-words/#published) and so on), the plugin checks whether an Event has, at that moment, become Published. If it has, it runs `cic_event_upkeep_slug`, which asks `cic_event_slug`, from the last lesson, for the Event's address.
 
-That is what makes `cic_event_upkeep_slug` run, and with it `cic_event_slug`. Nobody runs them by hand. WordPress reaches a hook, the plugin's code joins in, and the address is made. Saving an Event's details runs it too, through another hook, `save_post_ci_event`, which WordPress reaches each time an Event is saved. Part 4 is all about hooks.
+That is what makes `cic_event_upkeep_slug` run, and with it `cic_event_slug`. Nobody runs them by hand. WordPress reaches a hook, the plugin's code joins in, and the address is made. Saving an Event's details runs it too, through another hook, `save_post_ci_event`, which WordPress reaches each time an Event is saved. Part 4 is all about hooks, starting with [Hooks: actions and filters](/learn/04-wordpress/01-hooks-actions-and-filters/).
 
 ## Try it: the real site, in your browser
 
@@ -106,4 +106,4 @@ If the box says the site couldn't start, you haven't missed anything: this page 
 
 That is the end of Foundations. You now know what a website is made of, where its files are, how to read a function, and how WordPress, the theme and the plugin fit together.
 
-Part 1, HTML & CSS, comes next. It opens the theme's own HTML and CSS and teaches you to read them.
+Part 1, HTML & CSS, comes next. It opens the theme's own HTML and CSS and teaches you to read them, starting with [HTML elements and attributes](/learn/01-html-and-css/01-html-elements-and-attributes/).

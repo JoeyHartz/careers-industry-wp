@@ -34,7 +34,7 @@ This tool finds those variables and removes them, with the lines that do nothing
 
 ## Before reading this
 
-[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Part 2, JavaScript, will cover variables and how JavaScript reads them.
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/), in Part 2, covers variables and how JavaScript reads them.
 
 This tool works on a syntax tree, not on the text. acorn turns code like `var x = esc(name);` into a tree of labeled parts: a `VariableDeclaration`, holding a declarator whose name is the `Identifier` `x` and whose starting value is a `CallExpression` that calls `esc`. The helpers below ask questions of those parts by their labels. A few words you will meet:
 
