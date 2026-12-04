@@ -62,11 +62,11 @@
  {
   "id": "event-rev-follow-set-update-unchecked",
   "unit": "careers-industry-core/inc/events/booking.php#cic_event_rev_follow",
-  "hash": "ceeaa6748e",
+  "hash": "85c96ec70d",
   "kind": "question",
   "status": "open",
   "summary": "On the `set` path the `$wpdb->update` result is never checked, so the function returns true and the save reports success even when the Review Event kept its old times.",
-  "detail": "A later save would probably catch up, because the times would still differ and `cic_event_rev_move_kind` would give `set` again. Is that self-healing enough, or should a failed write come back as a WP_Error with `time` set, so that `cic_event_after_save` puts the time back? The update of the copied words and the `moved` mark (line 199) is unchecked too: if it fails on a `move`, `event_moved` is still asked for a row that was never marked.\n\nEvidence: careers-industry-core/inc/events/booking.php:153-178, 198-206.",
+  "detail": "A later save would probably catch up, because the times would still differ and `cic_event_rev_move_kind` would give `set` again. Is that self-healing enough, or should a failed write come back as a WP_Error with `time` set, so that `cic_event_after_save` puts the time back? The update of the copied words and the `moved` mark (line 202) is unchecked too: if it fails on a `move`, `event_moved` is still asked for a row that was never marked.\n\nEvidence: careers-industry-core/inc/events/booking.php:152-182, 193-204.",
   "found": "pilot (Events)"
  },
  {
@@ -82,7 +82,7 @@
  {
   "id": "event-pages-rev-rows-empty-branch-unused",
   "unit": "careers-industry/assets/js/sections/event-pages.js#revRows",
-  "hash": "96db02d799",
+  "hash": "d9e44fe9d9",
   "kind": "dead-code",
   "status": "open",
   "summary": "The empty-list branch (`if (!list.length) return evRows([])`) never runs, because its only caller, the `reviews.dates` section, calls `revRows` only when `revs.length` is non-zero.",
@@ -172,11 +172,11 @@
  {
   "id": "rev-do-reviewer-unused-wpdb",
   "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer",
-  "hash": "41f01782ce",
+  "hash": "02d7948ebb",
   "kind": "dead-code",
   "status": "open",
   "summary": "It declares `global $wpdb` but never uses it.",
-  "detail": "Evidence: careers-industry-core/inc/reviews/admin.php:282.",
+  "detail": "Evidence: careers-industry-core/inc/reviews/admin.php:298.",
   "found": "batch 1 (Reviews)"
  },
  {
@@ -222,7 +222,7 @@
  {
   "id": "rev-reviewer-sessions-phpcs-ignore-misplaced",
   "unit": "careers-industry-core/inc/reviews/sessions.php#cic_rev_reviewer_sessions",
-  "hash": "84195e45d0",
+  "hash": "1a7a24d62a",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The `phpcs:ignore` for the direct database query is four lines above the query, on the `if` that comes before it.",
@@ -422,21 +422,21 @@
  {
   "id": "rev-change-facts-reads-waitlist-for-every-cause",
   "unit": "careers-industry-core/inc/reviews/change.php#cic_rev_change_facts",
-  "hash": "bb64a0d3a3",
+  "hash": "34ce8e435f",
   "kind": "performance",
   "status": "open",
   "summary": "`cic_rev_change_facts` reads the waitlist for every event cause (`event_cancelled`, `event_moved`, `zoom_changed`, `event_place_changed`), but only `event_cancelled` uses `waiting`.",
-  "detail": "Evidence: careers-industry-core/inc/reviews/change.php:173-177, careers-industry-core/inc/reviews/change.php:666-670.",
+  "detail": "Evidence: careers-industry-core/inc/reviews/change.php:173-177, careers-industry-core/inc/reviews/change.php:682-686.",
   "found": "batch 1 (Reviews)"
  },
  {
   "id": "rev-cancelled-email-to-text-misses-pending-and-waitlist",
   "unit": "careers-industry-core/inc/reviews/change.php#cic_rev_change_plan",
-  "hash": "c7d9074b91",
+  "hash": "ef7e966f27",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "The `rev_event_cancelled` email's \"to\" text says \"Everyone booked, and the approved Reviewers\", but the plan also emails pending Reviewers and the students on the waitlist.",
-  "detail": "Evidence: careers-industry-core/inc/reviews/notify.php:336, careers-industry-core/inc/reviews/change.php:661-670.",
+  "detail": "Evidence: careers-industry-core/inc/reviews/notify.php:336, careers-industry-core/inc/reviews/change.php:677-686.",
   "found": "batch 1 (Reviews)"
  },
  {
@@ -452,9 +452,9 @@
  {
   "id": "rev-shift-every-error-is-false",
   "unit": "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift",
-  "hash": "7f1ac7a509",
+  "hash": "36fb7e7d9f",
   "kind": "question",
-  "status": "open",
+  "status": "fixed",
   "summary": "`cic_rev_shift` turns every `WP_Error` from the Session Change into `false`, so staff's Shift action reports every failure as \"busy\".",
   "detail": "This includes a clash or not-moved refusal that appeared after `cic_rev_shift_blocked` was checked outside the lock, and a failed save (`cic_rev_save`). The admin action checks `cic_rev_shift_blocked` first, so a rule refusal here needs a change to land between that check and the lock.\n\nEvidence: careers-industry-core/inc/reviews/lifecycle.php:100-108, careers-industry-core/inc/reviews/admin.php:458-469.",
   "found": "batch 1 (Reviews)"
@@ -462,9 +462,9 @@
  {
   "id": "rev-cancel-event-docblock-says-busy-only",
   "unit": "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_cancel_event",
-  "hash": "2f6fef5486",
+  "hash": "2506e03c5c",
   "kind": "comment-mismatch",
-  "status": "open",
+  "status": "fixed",
   "summary": "`cic_rev_cancel_event`'s docblock says it \"Returns false when the event was busy\", but it returns false for any `WP_Error`, including `cic_rev_none` and `cic_rev_save`, and the admin action then reports each of them as busy.",
   "detail": "Evidence: careers-industry-core/inc/reviews/lifecycle.php:110-116, careers-industry-core/inc/reviews/change.php:67-68, careers-industry-core/inc/reviews/admin.php:476-478.",
   "found": "batch 1 (Reviews)"
@@ -582,11 +582,11 @@
  {
   "id": "expo-pay-table-editable-when-cancelled",
   "unit": "careers-industry-core/inc/expo/admin.php#cic_expo_do_pay",
-  "hash": "e6ead29b07",
+  "hash": "4e118daa7f",
   "kind": "question",
   "status": "open",
   "summary": "`cic_expo_do_pay` and `cic_expo_do_table` have no closed check, and their forms are drawn whatever the Expo's state. So payment and table labels can be changed on a Cancelled Expo too. The notice saying they can still be changed is shown only for an Expo that is over, not for a cancelled one. Is that intended?",
-  "detail": "Evidence: careers-industry-core/inc/expo/admin.php:532-565 (do_pay and do_table, no cic_expo_is_closed), 989-999 (notice only when over), 1717-1737 (pay and table forms drawn unconditionally).",
+  "detail": "Evidence: careers-industry-core/inc/expo/admin.php:532-569 (do_pay and do_table, no cic_expo_is_closed), 993-1003 (notice only when over), 1721-1741 (pay and table forms drawn unconditionally).",
   "found": "batch 2 (Expo)"
  },
  {
@@ -702,11 +702,11 @@
  {
   "id": "expo-erase-person-daily-release-current-only",
   "unit": "careers-industry-core/inc/expo/program.php#cic_expo_erase_person",
-  "hash": "b9526ddd11",
+  "hash": "0d0a84903a",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The comment says that after an account deletion finds the Expo busy, 'the daily task releases what's left'. But `cic_expo_release_stale` only looks at the current, published Expo, so choices at any other Expo stay.",
-  "detail": "With `$must`, a failed `cic_expo_release_try` alerts staff and moves on. The work under the lock that follows deletes pitches and people rows, but not choices. Choices (and Workshop Places) of a deleted account at an Expo that isn't the current published one are never released by the daily task.\n\nEvidence: careers-industry-core/inc/expo/program.php:464-465; careers-industry-core/inc/expo/myexpo.php:541-546 (cic_expo_release_stale returns unless cic_expo_current() is published).",
+  "detail": "With `$must`, a failed `cic_expo_release_try` alerts staff and moves on. The work under the lock that follows deletes pitches and people rows, but not choices. Choices (and Workshop Places) of a deleted account at an Expo that isn't the current published one are never released by the daily task.\n\nEvidence: careers-industry-core/inc/expo/program.php:468-469; careers-industry-core/inc/expo/myexpo.php:551-556 (cic_expo_release_stale returns unless cic_expo_current() is published).",
   "found": "batch 2 (Expo)"
  },
  {
@@ -862,21 +862,21 @@
  {
   "id": "expo-pitch-resubmit-cancelled-expo",
   "unit": "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update",
-  "hash": "c82e2e10fb",
+  "hash": "25f1d98779",
   "kind": "question",
   "status": "open",
   "summary": "Resubmitting accepts `pitch_can`'s 'closed', which also covers an Expo that isn't Published (e.g. cancelled); the lock checks only `end_ts`, so a pitcher can resubmit to a cancelled Expo, alerting staff, who can no longer act on it.",
-  "detail": "Evidence: careers-industry-core/inc/expo/pitches.php:247-249 allows '' and 'closed'; pitches.php:68 'closed' includes 'published' !== $expo['status']; pitches.php:265 checks only time() > end_ts. The PATCH route's cic_expo_rest_my_pitch (rest.php:72-76) only needs the pitch's Expo to be the current one, which a cancelled Expo (cancelled_from published) is until its day ends. admin.php:135-137 cic_expo_is_closed is true for cancelled, and cic_expo_do_pitch refuses then (admin.php:1426-1428).",
+  "detail": "Evidence: careers-industry-core/inc/expo/pitches.php:247-249 allows '' and 'closed'; pitches.php:68 'closed' includes 'published' !== $expo['status']; pitches.php:265 checks only time() > end_ts. The PATCH route's cic_expo_rest_my_pitch (rest.php:72-76) only needs the pitch's Expo to be the current one, which a cancelled Expo (cancelled_from published) is until its day ends. admin.php:135-137 cic_expo_is_closed is true for cancelled, and cic_expo_do_pitch refuses then (admin.php:1433-1435).",
   "found": "batch 2 (Expo)"
  },
  {
   "id": "expo-pitch-withdraw-after-close",
   "unit": "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_act",
-  "hash": "6f36acc8fc",
+  "hash": "d5d3230ecf",
   "kind": "question",
   "status": "open",
   "summary": "Nothing checks the Expo's state for a withdrawal: an owner can withdraw a waiting pitch after the Expo is over or cancelled, while staff can no longer act on pitches then.",
-  "detail": "Probably harmless (it only marks the pitch declined with `(withdrawn)` and sends no email), but it changes a closed Expo's record, which staff's screen treats as read-only, and it shifts the after-Expo report's pitch counts (day.php counts withdrawn apart).\n\nEvidence: careers-industry-core/inc/expo/pitches.php:352-418 reads no Expo; the withdraw route (rest.php:386-405) checks only cic_expo_rest_my_pitch, i.e. that the pitch's Expo is cic_expo_current(), which an ended Published Expo stays (cic_expo_pick_current's latest past) until another is current. Staff's cic_expo_do_pitch refuses on cic_expo_is_closed (admin.php:1426-1428).",
+  "detail": "Probably harmless (it only marks the pitch declined with `(withdrawn)` and sends no email), but it changes a closed Expo's record, which staff's screen treats as read-only, and it shifts the after-Expo report's pitch counts (day.php counts withdrawn apart).\n\nEvidence: careers-industry-core/inc/expo/pitches.php:351-419 reads no Expo; the withdraw route (rest.php:386-405) checks only cic_expo_rest_my_pitch, i.e. that the pitch's Expo is cic_expo_current(), which an ended Published Expo stays (cic_expo_pick_current's latest past) until another is current. Staff's cic_expo_do_pitch refuses on cic_expo_is_closed (admin.php:1433-1435).",
   "found": "batch 2 (Expo)"
  },
  {
@@ -1332,11 +1332,11 @@
  {
   "id": "edit-role-skips-approval-facts",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
-  "hash": "c60f743872",
+  "hash": "4aa95da496",
   "kind": "question",
   "status": "open",
   "summary": "Edit details can move an account from Pending (waiting, declined, suspended or removed) to an approved role, with status 'approved', without setting cic_approved_at and without an organization for Employer or Community Partner, unlike cic_acct_decide.",
-  "detail": "An account approved this way is missing from the Reports measures and from the dashboard's \"new accounts\" count, and a partner can hold `ci_employer` with no organization. A suspended or removed account moved back this way also keeps its `cic_prev_role`, which Reactivate (`cic_acct_suspend`) deletes and `cic_expo_kind` still reads. The screen says the change sends no email, so the silence is intended. The missing facts may not be.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:212-219; careers-industry-core/inc/accounts/core.php:718-730 (cic_acct_decide requires an organization for partner roles and sets cic_approved_at); careers-industry-core/inc/accounts/reports.php:422 and careers-industry-core/inc/accounts/dashboard.php:211 (count by cic_approved_at).",
+  "detail": "An account approved this way is missing from the Reports measures and from the dashboard's \"new accounts\" count, and a partner can hold `ci_employer` with no organization. A suspended or removed account moved back this way also keeps its `cic_prev_role`, which Reactivate (`cic_acct_suspend`) deletes and `cic_expo_kind` still reads. The screen says the change sends no email, so the silence is intended. The missing facts may not be.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:212-219; careers-industry-core/inc/accounts/core.php:742-754 (cic_acct_decide requires an organization for partner roles and sets cic_approved_at); careers-industry-core/inc/accounts/reports.php:422 and careers-industry-core/inc/accounts/dashboard.php:211 (count by cic_approved_at).",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -1352,7 +1352,7 @@
  {
   "id": "account-activity-capped-at-50",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-  "hash": "1cbd9e3562",
+  "hash": "15dec52fe3",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "The heading 'Activity (last 90 days)' sits over a query that stops at the newest 50 lines. A busy account's older lines within the 90 days are not shown, and the page doesn't say so.",
@@ -1372,11 +1372,11 @@
  {
   "id": "status-label-classes-unstyled",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-  "hash": "1cbd9e3562",
+  "hash": "15dec52fe3",
   "kind": "question",
   "status": "open",
   "summary": "The status labels on the account screens use the classes cic-st and cic-st--<status>, but no stylesheet has a rule for them. The badges they seem meant to be show as plain text.",
-  "detail": "The pages describe the labels without colors because of this. Either add the rules to admin.css or drop the classes.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:387 ('Personal email'), :651 (All accounts status), :668 (status beside the name), :1073 (checked-in tick); `grep -rn cic-st` finds the classes only in admin.php; careers-industry-core/assets/admin.css has no rule for them.",
+  "detail": "The pages describe the labels without colors because of this. Either add the rules to admin.css or drop the classes.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:387 ('Personal email'), :651 (All accounts status), :668 (status beside the name), :1074 (checked-in tick); `grep -rn cic-st` finds the classes only in admin.php; careers-industry-core/assets/admin.css has no rule for them.",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -1422,11 +1422,11 @@
  {
   "id": "retention-deletes-user-data-twice",
   "unit": "careers-industry-core/inc/accounts/core.php#cic_acct_retention",
-  "hash": "7a6b37df64",
+  "hash": "0e1a485697",
   "kind": "performance",
   "status": "open",
   "summary": "For each expired declined account, the clean-up calls cic_acct_delete_user_data itself and then wp_delete_user. wp_delete_user fires delete_user, whose closure in this file calls cic_acct_delete_user_data again, so all its deletes and both Expo erasers run twice per account. The direct first call also deletes the Expo Attendee rows before inc/privacy.php's delete_user function can take them under each Expo's lock.",
-  "detail": "WordPress's `wp_delete_user` calls `do_action( 'delete_user', … )` before deleting. The second pass finds nothing to delete, but `cic_expo_erase_person` and `cic_expo_erase_after` look up and lock each Expo again. The comment in the `delete_user` closure says the privacy eraser takes the attendee rows under the lock first. That holds for other deletions, because privacy.php hooks `delete_user` at priority 5, but not here.\n\nEvidence: careers-industry-core/inc/accounts/core.php:550-551 (cic_acct_delete_user_data( $uid ); wp_delete_user( $uid );), core.php:575 (the comment), core.php:587-593 (add_action( 'delete_user', … cic_acct_delete_user_data( $uid ); cic_log( 'deleted', $uid ); )); expo/program.php:442 (cic_expo_erase_person); expo/survey.php:1006 (cic_expo_erase_after); privacy.php:1154-1173.",
+  "detail": "WordPress's `wp_delete_user` calls `do_action( 'delete_user', … )` before deleting. The second pass finds nothing to delete, but `cic_expo_erase_person` and `cic_expo_erase_after` look up and lock each Expo again. The comment in the `delete_user` closure says the privacy eraser takes the attendee rows under the lock first. That holds for other deletions, because privacy.php hooks `delete_user` at priority 5, but not here.\n\nEvidence: careers-industry-core/inc/accounts/core.php:572-573 (cic_acct_delete_user_data( $uid ); wp_delete_user( $uid );), core.php:597 (the comment), core.php:611-617 (add_action( 'delete_user', … cic_acct_delete_user_data( $uid ); cic_log( 'deleted', $uid ); )); expo/program.php:446 (cic_expo_erase_person); expo/survey.php:1006 (cic_expo_erase_after); privacy.php:1154-1173.",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -1472,11 +1472,11 @@
  {
   "id": "senior-reminder-manual-and-daily-overlap",
   "unit": "careers-industry-core/inc/accounts/seniors.php#cic_seniors_daily",
-  "hash": "68ccf1ef7f",
+  "hash": "a5ea9d47b5",
   "kind": "question",
   "status": "open",
   "summary": "Staff's \"send reminders\" button in Accounts › Graduating sends the same email without reading or setting `cic_senior_mailed`, so a senior can get the manual reminder and the automatic one in the same month, or on the same day.",
-  "detail": "The two also greet people differently: the button uses `first_name` or the whole display name, while the daily run uses the first word of the display name or \"there\".\n\nEvidence: careers-industry-core/inc/accounts/convert.php:213-228 (cic_convert_actions 'remind': cic_email_queue( 'alumni_add_personal_email', … ) for each cic_seniors()['missing'], no meta written; convert.php:216 the greeting) vs seniors.php:56 and :68 (the daily run's monthly mark) and seniors.php:59 (its greeting).",
+  "detail": "The two also greet people differently: the button uses `first_name` or the whole display name, while the daily run uses `first_name`, else the first word of the display name, else \"there\".\n\nEvidence: careers-industry-core/inc/accounts/convert.php:213-229 (cic_convert_actions 'remind': cic_email_queue( 'alumni_add_personal_email', … ) for each cic_seniors()['missing'], no meta written; convert.php:216 the greeting) vs seniors.php:56 and :69 (the daily run's monthly mark, now written only when the email was queued) and seniors.php:59 (its greeting).",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -1492,7 +1492,7 @@
  {
   "id": "seniors-comment-says-conversion-later",
   "unit": "careers-industry-core/inc/accounts/seniors.php#cic_seniors_daily",
-  "hash": "68ccf1ef7f",
+  "hash": "a5ea9d47b5",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The file's top comment says \"The June conversion to Alumni comes in stage 3\", but the conversion now exists in convert.php.",
@@ -1582,11 +1582,11 @@
  {
   "id": "policy-pages-flag-set-on-failure",
   "unit": "careers-industry-core/inc/accounts/policies.php#cic_policy_pages_install",
-  "hash": "126f3eaf9d",
+  "hash": "5c3bb280d1",
   "kind": "question",
   "status": "open",
   "summary": "The `init` closure sets `cic_policy_pages_v` to `1` whether or not `cic_policy_pages_install` made both pages. If `wp_insert_post` fails, that page isn't tried again until someone reactivates the plugin, and `cic_policy_url` points at an address with no page.",
-  "detail": "Evidence: careers-industry-core/inc/accounts/policies.php:60-62 (a failed insert is skipped silently) and 73-81 (the closure sets cic_policy_pages_v to '1' every time). The fallback is in cic_policy_url at policies.php:19.",
+  "detail": "Evidence: careers-industry-core/inc/accounts/policies.php:61-63 (a failed insert is skipped silently) and 74-82 (the closure sets cic_policy_pages_v to '1' every time). The fallback is in cic_policy_url at policies.php:19.",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -1622,21 +1622,21 @@
  {
   "id": "signup-promoted-email-says-someone-cancelled",
   "unit": "careers-industry-core/inc/accounts/signups.php#cic_signup_promote",
-  "hash": "117bc59363",
+  "hash": "c8252d8db0",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "The \"Off the waitlist\" email (event_promoted) says \"someone cancelled, so you’ve moved off the waitlist\", but people also move up when staff raise the limit, when an account is deleted, and when a person's data is erased.",
-  "detail": "Staff can reword it under Settings › Email, but the default wording is wrong when a place opens because the limit was raised.\n\nEvidence: careers-industry-core/inc/accounts/signups.php:538 (body); careers-industry-core/inc/events/lifecycle.php:157-158 (promote after a save, e.g. a higher limit); careers-industry-core/inc/accounts/core.php:563-569; careers-industry-core/inc/privacy.php:346-351; tests/e2e/specs/34-event-sign-ups.spec.js:616 (\"raising the limit moves the next person off the waitlist and sends them the usual email\").",
+  "detail": "Staff can reword it under Settings › Email, but the default wording is wrong when a place opens because the limit was raised.\n\nEvidence: careers-industry-core/inc/accounts/signups.php:539 (body); careers-industry-core/inc/events/lifecycle.php:157-158 (promote after a save, e.g. a higher limit); careers-industry-core/inc/accounts/core.php:585-591; careers-industry-core/inc/privacy.php:346-351; tests/e2e/specs/34-event-sign-ups.spec.js:616 (\"raising the limit moves the next person off the waitlist and sends them the usual email\").",
   "found": "batch 3 (Accounts)"
  },
  {
   "id": "signup-promote-send-now-path-unused",
   "unit": "careers-industry-core/inc/accounts/signups.php#cic_signup_promote",
-  "hash": "117bc59363",
+  "hash": "c8252d8db0",
   "kind": "dead-code",
   "status": "open",
   "summary": "The send-at-once path (no `$mails` list) is never used: both callers pass `$mails`, so promotion emails always go after the lock.",
-  "detail": "The docblock still offers it. Sending under the lock is what P5 avoids, so a future caller using it would bring the problem back.\n\nEvidence: careers-industry-core/inc/accounts/signups.php:412 (cic_signup_cancel_locked passes $mails), 429 (cic_signup_promote_now passes $mails), 467-468 (the unused branch); grep for cic_signup_promote( finds no other caller in careers-industry-core, careers-industry, dev or tests.",
+  "detail": "The docblock still offers it. Sending under the lock is what P5 avoids, so a future caller using it would bring the problem back.\n\nEvidence: careers-industry-core/inc/accounts/signups.php:413 (cic_signup_cancel_locked passes $mails), 430 (cic_signup_promote_now passes $mails), 468-472 (the unused branch); grep for cic_signup_promote( finds no other caller in careers-industry-core, careers-industry, dev or tests.",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -1802,11 +1802,11 @@
  {
   "id": "emp-decide-allows-community-org",
   "unit": "careers-industry-core/inc/accounts/orgs.php#cic_emp_decide",
-  "hash": "fe49651d2b",
+  "hash": "37405e6726",
   "kind": "question",
   "status": "open",
   "summary": "Approving an alum's Employer Partner request accepts any organization, including a community one, so an alum can become an Employer Partner Member of a community organization.",
-  "detail": "Evidence: careers-industry-core/inc/accounts/orgs.php:582 checks only `get_post_type( $oid ) !== 'ci_org'`; careers-industry-core/inc/accounts/admin.php:433-435 (`cic_org_select`) offers every organization; `cic_org_for_email` (orgs.php:101-112) may suggest a community one by domain.",
+  "detail": "Evidence: careers-industry-core/inc/accounts/orgs.php:601 checks only `get_post_type( $oid ) !== 'ci_org'`; careers-industry-core/inc/accounts/admin.php:433-435 (`cic_org_select`) offers every organization; `cic_org_for_email` (orgs.php:101-112) may suggest a community one by domain.",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -2002,11 +2002,11 @@
  {
   "id": "dash-events-lists-all-cancelled",
   "unit": "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events",
-  "hash": "923711be4f",
+  "hash": "a49a88bfe3",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The docblock says \"Upcoming events that have sign-ups\", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, and it counts toward the WordPress Dashboard's \"N upcoming events\".",
-  "detail": "Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 173 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:399-405 (cancelling updates the row to `cancelled` instead of deleting it).",
+  "detail": "Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 177 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:400-406 (cancelling updates the row to `cancelled` instead of deleting it).",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -2132,11 +2132,11 @@
  {
   "id": "adv-confirm-page-says-accept-invite",
   "unit": "careers-industry-core/inc/advising.php#cic_adv_mail_confirmed",
-  "hash": "4f6632a085",
+  "hash": "d9e1646100",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "After the adviser confirms from the email link, the page says \"Calendar invites are on their way to you and NAME. Accept yours so the time shows as busy\". But when the adviser is the organizer (cic_adv_self), they get a PUBLISH \"add to calendar\" copy with nothing to accept.",
-  "detail": "Evidence: advising.php:1500 (the template_redirect success message); :1074-1085 the cic_adv_self() branch sends adv_confirmed_adviser_self with ical_method PUBLISH; :834-839 a PUBLISH file gets no ATTENDEE lines.",
+  "detail": "Evidence: advising.php:1508 (the template_redirect success message); :1082-1093 the cic_adv_self() branch sends adv_confirmed_adviser_self with ical_method PUBLISH; :839-844 a PUBLISH file gets no ATTENDEE lines.",
   "found": "batch 4 (rest of the plugin)"
  },
  {
@@ -2152,11 +2152,11 @@
  {
   "id": "mtg-emails-comment-names-organization-placeholder",
   "unit": "careers-industry-core/inc/advising.php#cic_mtg_sample_details",
-  "hash": "9aedf0cd17",
+  "hash": "bc2dd7862e",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The comment above the meetings' emails says their placeholders are the advising email's \"plus {organization}\". No {organization} placeholder is defined or filled in: the organization appears only as a row of the details table.",
-  "detail": "Evidence: advising.php:1280-1283 comment; :893-904 cic_adv_mail_vars has no 'organization'; :1315-1319 the loop only renames advising_url to booking_url and rewrites the descriptions.",
+  "detail": "Evidence: advising.php:1288-1291 comment; :898-909 cic_adv_mail_vars has no 'organization'; :1323-1327 the loop only renames advising_url to booking_url and rewrites the descriptions.",
   "found": "batch 4 (rest of the plugin)"
  },
  {
@@ -2172,11 +2172,11 @@
  {
   "id": "adv-mail-vars-docblock-misplaced",
   "unit": "careers-industry-core/inc/advising.php#cic_adv_sample_details",
-  "hash": "c4855c2578",
+  "hash": "8eaa23a013",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "Two docblocks are stacked above cic_adv_sample_details. The first, \"Placeholders every advising email can use.\", describes cic_adv_mail_vars, which follows with no docblock of its own.",
-  "detail": "Evidence: advising.php:873-874 two /** */ lines before function cic_adv_sample_details at :875; :893 function cic_adv_mail_vars.",
+  "detail": "Evidence: advising.php:878-879 two /** */ lines before function cic_adv_sample_details at :880; :898 function cic_adv_mail_vars.",
   "found": "batch 4 (rest of the plugin)"
  },
  {
@@ -2252,7 +2252,7 @@
  {
   "id": "priv-secret-meta-constant-unused",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "3b9627ec1d",
+  "hash": "bbf3469263",
   "kind": "dead-code",
   "status": "open",
   "summary": "Nothing reads CIC_PRIV_SECRET_META. Its comment (\"erased, never exported\") is only half true: cic_2fa, cic_2fa_secret, cic_2fa_step and cic_fails are also in CIC_PRIV_KEEP_META, so the account eraser keeps them.",
@@ -2262,7 +2262,7 @@
  {
   "id": "privacy-settings-list-leaves-out-groups",
   "unit": "careers-industry-core/inc/privacy.php#cic_privacy_settings",
-  "hash": "e27db74253",
+  "hash": "acd3a29b09",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Settings › Personal data says the export and erase tools cover \"the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, emails sent and the activity log\". They also cover job postings and studio proposals, the four portfolio review groups and the Illinois Design Expo.",
@@ -2272,17 +2272,17 @@
  {
   "id": "priv-export-mixes-utc-and-local-times",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "3b9627ec1d",
+  "hash": "bbf3469263",
   "kind": "question",
   "status": "open",
   "summary": "Several export groups print stored UTC datetimes as they are, with no zone named (consent When, Event sign-up Signed up, invitation Sent, Reviewer sign-up Signed up, Review Session Booked, waitlist Joined, email Queued and Sent, activity When). The Expo group converts its UTC times to Chicago or the site's zone, so one export mixes clocks.",
-  "detail": "The Expo part's comment (R6, R11, R14) says stored UTC times are shown in the site's zone, and the end-to-end test checks that for the Expo. The other groups' values are written with `current_time( 'mysql', true )` (UTC) and exported raw. `cic_priv_date` uses WordPress's zone for timestamps.\n\nEvidence: careers-industry-core/inc/privacy.php:253, 335, 514, 636, 698, 754, 1042-1043, 1072 (raw values) vs privacy.php:808, 824, 835-837, 911-912 (converted); accounts/core.php:344 (log `at`), 449 (mail queue `created`), 487 (`sent_at`); accounts/rest.php:618 (consent `at`); accounts/signups.php:336; reviews/reviewers.php:193 and 212; reviews/change.php:685 and 696; reviews/sessions.php:333 (waitlist); accounts/invites.php:265 (all `current_time( 'mysql', true )`).",
+  "detail": "The Expo part's comment (R6, R11, R14) says stored UTC times are shown in the site's zone, and the end-to-end test checks that for the Expo. The other groups' values are written with `current_time( 'mysql', true )` (UTC) and exported raw. `cic_priv_date` uses WordPress's zone for timestamps.\n\nEvidence: careers-industry-core/inc/privacy.php:253, 335, 514, 636, 698, 754, 1042-1043, 1072 (raw values) vs privacy.php:808, 824, 835-837, 911-912 (converted); accounts/core.php:355 (log `at`), 460 (mail queue `created`), 498 (`sent_at`); accounts/rest.php:633 (consent `at`); accounts/signups.php:337; reviews/reviewers.php:193 and 212; reviews/change.php:701 and 712; reviews/sessions.php:333 (waitlist); accounts/invites.php:265 (all `current_time( 'mysql', true )`).",
   "found": "batch 4 (rest of the plugin)"
  },
  {
   "id": "priv-rev-erasers-count-failures-as-busy",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "3b9627ec1d",
+  "hash": "bbf3469263",
   "kind": "question",
   "status": "open",
   "summary": "The rev_reviewers and rev_sessions erasers count any cic_rev_change error other than cic_rev_none as busy. So a failed write (cic_rev_save) or a data-rule error is reported to staff as CIC_PRIV_REV_BUSY. During account deletion ($must), rev_sessions then returns early and leaves the student's sessions in place, pointing at an account that is about to be deleted.",
@@ -2292,7 +2292,7 @@
  {
   "id": "priv-log-eraser-matches-substring",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "3b9627ec1d",
+  "hash": "bbf3469263",
   "kind": "question",
   "status": "open",
   "summary": "The cic-log eraser blanks the detail of every activity log row whose detail contains the address anywhere, so erasing one address also empties rows about longer addresses that contain it (erasing `ann@…` also matches `joann@…`).",
@@ -2302,7 +2302,7 @@
  {
   "id": "wipe-comment-says-attachments-go",
   "unit": "careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe",
-  "hash": "ec968f8091",
+  "hash": "6270d90c9d",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The comment says revisions and attachments of the plugin's posts are deleted with them, but the query takes only revisions, so attachments (an Event's photo, for example) stay in the Media Library after a full wipe.",
@@ -2322,7 +2322,7 @@
  {
   "id": "wipe-clean-post-cache-zero-no-op",
   "unit": "careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe",
-  "hash": "ec968f8091",
+  "hash": "6270d90c9d",
   "kind": "dead-code",
   "status": "open",
   "summary": "`clean_post_cache( 0 )` clears nothing: WordPress's `clean_post_cache` looks the post up with `get_post`, and ID 0 names no post (with no global post while uninstalling), so it returns at once.",
@@ -2332,7 +2332,7 @@
  {
   "id": "wipe-header-says-direct-queries-for-roles",
   "unit": "careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe",
-  "hash": "ec968f8091",
+  "hash": "6270d90c9d",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The file header says posts, terms and roles are removed with direct queries; roles are removed with WordPress's own `remove_role`, `WP_User::remove_role` and `WP_Role::remove_cap`, and the policy pages with `wp_delete_post`.",
@@ -2432,11 +2432,11 @@
  {
   "id": "hub-account-handler-loop-unreachable",
   "unit": "careers-industry-core/inc/admin-menu.php#cic_hub",
-  "hash": "87d5182499",
+  "hash": "7defac5e62",
   "kind": "dead-code",
   "status": "open",
-  "summary": "The account-handler loop in `cic_hub` can never produce a message, so its success notice never shows; on a POST to a tabbed screen it only calls each handler a second time.",
-  "detail": "On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notice at admin-menu.php:201-203 is therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)\n\nEvidence: careers-industry-core/inc/admin-menu.php:190-196 calls cic_accounts_actions, cic_perms_actions, cic_convert_actions and cic_admins_actions; the admin_init hook at admin-menu.php:264-282 runs the same four on every POST from a manage_options user and calls cic_flash_back (redirect + exit, helpers.php:285-288) whenever one returns a message or WP_Error.",
+  "summary": "The account-handler loop in `cic_hub` can never produce a message, so its notices (an error for a WP_Error, a success notice otherwise) never show; on a POST to a tabbed screen it only calls each handler a second time.",
+  "detail": "On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notices at admin-menu.php:201-205 are therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)\n\nEvidence: careers-industry-core/inc/admin-menu.php:190-196 calls cic_accounts_actions, cic_perms_actions, cic_convert_actions and cic_admins_actions; the admin_init hook at admin-menu.php:266-283 runs the same four on every POST from a manage_options user and calls cic_flash_back (redirect + exit, helpers.php:285-288) whenever one returns a message or WP_Error.",
   "found": "batch 4 (rest of the plugin)"
  },
  {
@@ -2512,7 +2512,7 @@
  {
   "id": "list-pager-docblock-says-nothing-printed",
   "unit": "careers-industry-core/inc/helpers.php#cic_list_pager",
-  "hash": "624ee88abb",
+  "hash": "7427369cdf",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The doc comment says the pager prints \"nothing when everything fits on one page\", but it then prints a line with the item count (\"N items\").",
@@ -2632,11 +2632,11 @@
  {
   "id": "email-test-uses-other-sender",
   "unit": "careers-industry-core/inc/emails.php#cic_email_edit_page",
-  "hash": "546491f67a",
+  "hash": "a3478bcc63",
   "kind": "question",
   "status": "open",
   "summary": "Send me a test always sends through `cic_mail`, with the 'Emails come from' sender. Real sign-in emails go out through `cic_mail_system` (`system`), which uses the SMTP plugin's address. So a test of a sign-in email comes from a different sender than the real one.",
-  "detail": "Evidence: careers-industry-core/inc/emails.php:272 (`cic_mail( wp_get_current_user()->user_email, '[Test] ' . $s, $h )`, in the admin_init handler behind this screen's Send me a test button) vs :155-157 in `cic_email` (`$args['system']` → `cic_mail_system`). The Sending help text at :316 says sign-in emails use the SMTP plugin's address.",
+  "detail": "Evidence: careers-industry-core/inc/emails.php:282 (`cic_mail( wp_get_current_user()->user_email, '[Test] ' . $s, $h )`, in the admin_init handler behind this screen's Send me a test button) vs :155-157 in `cic_email` (`$args['system']` → `cic_mail_system`). The Sending help text at :326 says sign-in emails use the SMTP plugin's address.",
   "found": "batch 4 (rest of the plugin)"
  },
  {
@@ -2672,11 +2672,11 @@
  {
   "id": "ics-header-overstates-rule-check",
   "unit": "careers-industry-core/inc/ics.php#cic_ics_rrule_unsupported",
-  "hash": "18e9172aa2",
+  "hash": "ae9ab09d10",
   "kind": "comment-mismatch",
   "status": "open",
-  "summary": "The file's top comment says the reader handles FREQ, INTERVAL, COUNT, UNTIL, BYDAY and BYMONTHDAY and that a rule with any other part is reported. In fact a yearly BYMONTH equal to the start's month and most WKST values are accepted, and a part the check doesn't know at all (like `RSCALE` or an `X-` part) is never reported.",
-  "detail": "Accepting a yearly BYMONTH that matches the start, and a WKST that changes nothing, is right. An unknown part passing silently is the one case where the comment's promise matters: such a rule could be placed on the wrong days. Either the comment should list what is checked, or unknown parts should be reported.\n\nEvidence: careers-industry-core/inc/ics.php:4-5 (the header) against ics.php:275-279 (only six named parts are refused), ics.php:293-295 (a yearly BYMONTH passes when it is DTSTART's month) and ics.php:313-319 (WKST is reported only for INTERVAL>1 with days on both sides of it). Run with CIC_TESTING: `FREQ=WEEKLY;RSCALE=HEBREW;X-FOO=1` gives cic_ics_unsupported [].",
+  "summary": "The file's top comment says the reader handles FREQ, INTERVAL, COUNT, UNTIL, BYDAY and BYMONTHDAY and that a rule with any other part is reported. In fact a yearly BYMONTH that is the start's month alone and most WKST values are accepted, and a part the check doesn't know at all (like `RSCALE` or an `X-` part) is never reported.",
+  "detail": "Accepting a yearly BYMONTH that matches the start, and a WKST that changes nothing, is right. An unknown part passing silently is the one case where the comment's promise matters: such a rule could be placed on the wrong days. Either the comment should list what is checked, or unknown parts should be reported.\n\nEvidence: careers-industry-core/inc/ics.php:4-5 (the header) against ics.php:279-283 (only six named parts are refused), ics.php:297-300 (a yearly BYMONTH passes when it is one value, DTSTART's month) and ics.php:318-324 (WKST is reported only for INTERVAL>1 with days on both sides of it). Run with CIC_TESTING: `FREQ=WEEKLY;RSCALE=HEBREW;X-FOO=1` gives cic_ics_unsupported [].",
   "found": "batch 4 (rest of the plugin)"
  },
  {
@@ -3022,11 +3022,11 @@
  {
   "id": "conv-nested-sections-left-whole",
   "unit": "careers-industry/inc/convert.php#ci_conv_page",
-  "hash": "ded0bc7d89",
+  "hash": "173383d17d",
   "kind": "question",
   "status": "open",
   "summary": "Only top-level blocks are converted: a section block inside a group or columns is copied whole, and is listed in neither `converted` nor `kept`, so the screen's \"Stays a section\" column doesn't mention it.",
-  "detail": "`ci_conv_page` loops over `parse_blocks()` at the top level and serializes any non-section block, children included. `ci_conv_wording` meanwhile reads the wording of nested sections too (through `ci_section_blocks`). A page built from blocks whose only remaining whole sections are nested is not offered for conversion (`ci_conv_can` needs a non-empty `converted`). Is leaving nested sections whole intended?\n\nEvidence: careers-industry/inc/convert.php:151, 222-229; careers-industry/inc/convert-admin.php:114, 329-333.",
+  "detail": "`ci_conv_page` loops over `parse_blocks()` at the top level and serializes any non-section block, children included. `ci_conv_wording` meanwhile reads the wording of nested sections too (through `ci_section_blocks`). A page built from blocks whose only remaining whole sections are nested is not offered for conversion (`ci_conv_can` needs a non-empty `converted`). Is leaving nested sections whole intended?\n\nEvidence: careers-industry/inc/convert.php:151, 223-230; careers-industry/inc/convert-admin.php:114, 329-333.",
   "found": "batch 5 (theme PHP)"
  },
  {
@@ -3042,11 +3042,11 @@
  {
   "id": "conv-comment-live-sections-kept",
   "unit": "careers-industry/inc/convert.php#ci_conv_page",
-  "hash": "ded0bc7d89",
+  "hash": "173383d17d",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The file's top comment says a section with live data \"stays a Careers & Industry section block … keeps its wording in its side panel, and keeps its number\", but since 1.29.0 such a section becomes blocks around a feature whose `num` is removed.",
-  "detail": "The live sections now have generators in convert-features.php: their eyebrow (with the number) and heading become ordinary blocks, and `ci_conv_feature` unsets `num` and `h`; the feature's side panel leaves out the framing wording (`ci_conv_feature_framing`). Only a section without any generator, or with `h` set, is still kept with `num`. The comment also says the previous version stays \"in its revisions\"; convert-admin.php keeps it in a `ci_conv_before` post too.\n\nEvidence: careers-industry/inc/convert.php:5-11, 250-261; careers-industry/inc/convert-features.php:16-26, 117-120; careers-industry/inc/convert-admin.php:7-9, 231.",
+  "detail": "The live sections now have generators in convert-features.php: their eyebrow (with the number) and heading become ordinary blocks, and `ci_conv_feature` unsets `num` and `h`; the feature's side panel leaves out the framing wording (`ci_conv_feature_framing`). Only a section without any generator, or with `h` set, is still kept with `num`. The comment also says the previous version stays \"in its revisions\"; convert-admin.php keeps it in a `ci_conv_before` post too.\n\nEvidence: careers-industry/inc/convert.php:5-11, 262-273; careers-industry/inc/convert-features.php:16-26, 117-120; careers-industry/inc/convert-admin.php:7-9, 231.",
   "found": "batch 5 (theme PHP)"
  },
  {
@@ -3142,11 +3142,11 @@
  {
   "id": "site-text-history-never-read",
   "unit": "careers-industry/inc/site-text.php#ci_text_save",
-  "hash": "9debd58980",
+  "hash": "17953d2b9a",
   "kind": "dead-code",
   "status": "open",
   "summary": "Each save keeps the last five earlier values of a field, with the time and the editor's display name, in the option `ci_site_text_hist`, but nothing in the theme, the plugin or the tests ever reads it, and nothing removes it (the plugin's privacy eraser and uninstall wipe cover only its own `cic_` data).",
-  "detail": "Either show the history somewhere (as the guide layouts' history route does) or stop writing it.\n\nEvidence: site-text.php:15 (`CI_TEXT_HIST`), :169, :193-202, :207; `grep -rn 'ci_site_text_hist\\|CI_TEXT_HIST'` over careers-industry, careers-industry-core, dev, tests, tools and .github finds only these lines; careers-industry-core/inc/uninstall-wipe.php:26 (`CIC_WIPE_OPTION_LIKE` is `cic\\_%` and transients only).",
+  "detail": "Either show the history somewhere (as the guide layouts' history route does) or stop writing it.\n\nEvidence: site-text.php:15 (`CI_TEXT_HIST`), :169, :193-202, :210; `grep -rn 'ci_site_text_hist\\|CI_TEXT_HIST'` over careers-industry, careers-industry-core, dev, tests, tools and .github finds only these lines, and dev/checks.php:3602 and :3620, which only name the option and clear it for a check; careers-industry-core/inc/uninstall-wipe.php:26 (`CIC_WIPE_OPTION_LIKE` is `cic\\_%` and transients only).",
   "found": "batch 5 (theme PHP)"
  },
  {
@@ -3202,11 +3202,11 @@
  {
   "id": "site-messages-comment-says-footer",
   "unit": "careers-industry/inc/site-text.php#ci_footer_page",
-  "hash": "0a029f3373",
+  "hash": "0fbed9762c",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The `admin_menu` code's comment says \"the footer sits in Site Content next to Menus\", but the screen it adds is Site messages, which edits the page-not-found page and the messages; the footer is a template part edited in the Site Editor. sections.php:462's comment likewise calls the screen \"Site Content › Header & footer\".",
-  "detail": "The function name `ci_footer_page`, the slug `ci-footer` and the nonce `ci_footer_save` are left from the old Header & footer screen; renaming the slug would break bookmarks and the plugin's links, so only the comments need updating.\n\nEvidence: site-text.php:215 (comment), :217-219 (menu title \"Site messages\"), :253 and :269 (the header and footer are template parts, edited in the Site Editor); sections.php:462.",
+  "detail": "The function name `ci_footer_page`, the slug `ci-footer` and the nonce `ci_footer_save` are left from the old Header & footer screen; renaming the slug would break bookmarks and the plugin's links, so only the comments need updating.\n\nEvidence: site-text.php:218 (comment), :220-222 (menu title \"Site messages\"), :256 and :272 (the header and footer are template parts, edited in the Site Editor); sections.php:462.",
   "found": "batch 5 (theme PHP)"
  },
  {
@@ -3302,21 +3302,21 @@
  {
   "id": "site-sec-api-signin-href-twice",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "9efdc7d3b4",
+  "hash": "7631a32ed5",
   "kind": "dead-code",
   "status": "open",
   "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
-  "detail": "Evidence: site.js:417 `signinHref: signinHref,` and site.js:467 `signinHref: signinHref,`",
+  "detail": "Evidence: site.js:423 `signinHref: signinHref,` and site.js:473 `signinHref: signinHref,`",
   "found": "batch 6 (theme JavaScript)"
  },
  {
   "id": "site-xyz-and-remind-never-written",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "9efdc7d3b4",
+  "hash": "7631a32ed5",
   "kind": "dead-code",
   "status": "open",
   "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",
-  "detail": "Evidence: site.js:225 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:599, 773 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 790 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.",
+  "detail": "Evidence: site.js:225 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:605, 779 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 796 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.",
   "found": "batch 6 (theme JavaScript)"
  },
  {
@@ -3532,7 +3532,7 @@
  {
   "id": "qr-header-comment-names-only-2fa",
   "unit": "careers-industry/assets/js/qr.js#window.CIQR",
-  "hash": "263856e321",
+  "hash": "2ddba91df0",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The file's header comment calls it the \"QR code generator for the 2FA setup screen\", but it is also loaded for the portfolio guide's QR blocks, both on the site and in the block editor.",
@@ -3602,7 +3602,7 @@
  {
   "id": "guide-editor-perf-comment-names-tests",
   "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor",
-  "hash": "48a0991ed9",
+  "hash": "a1028786b3",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The comment on `PERF` says the tests read it, but no test in the repository reads `PERF` or `window.CIGuideEditor.perf`.",
@@ -3612,7 +3612,7 @@
  {
   "id": "guide-editor-types-now-and-props-unused",
   "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor",
-  "hash": "48a0991ed9",
+  "hash": "a1028786b3",
   "kind": "dead-code",
   "status": "open",
   "summary": "`TYPES_NOW` is set to null at the top of the file and never read. `editor.js` also passes the props `fields` and `types`, which the window never reads.",
@@ -3792,11 +3792,11 @@
  {
   "id": "editor-step-edit-counts-default-process-steps",
   "unit": "careers-industry/assets/js/editor.js#StepEdit",
-  "hash": "08a157c745",
+  "hash": "39c1323a8f",
   "kind": "question",
   "status": "open",
   "summary": "Step numbering counts a process-steps block as the theme default Product Design number of process steps, for every design type and whatever the block's own wording says.",
-  "detail": "Evidence: careers-industry/assets/js/editor.js:845-846 `var proc = (META.processSteps('id') || []).length;` used for every step with `process`; META is drawn with no block wording (editor.js:24), and processSteps reads `G.PGP[prog] || G.PGP.id` (site.js:1728).",
+  "detail": "Evidence: careers-industry/assets/js/editor.js:845-846 `var proc = (META.processSteps('id') || []).length;` used for every step with `process`; META is drawn with no block wording (editor.js:24), and processSteps reads `G.PGP[prog] || G.PGP.id` (site.js:1736).",
   "found": "batch 6 (theme JavaScript)"
  },
  {
@@ -3852,7 +3852,7 @@
  {
   "id": "editor-pg-page-keys-tiles-twice",
   "unit": "careers-industry/assets/js/editor.js#FieldsCards",
-  "hash": "d80836e221",
+  "hash": "198a11d74c",
   "kind": "dead-code",
   "status": "open",
   "summary": "PG_PAGE_KEYS, which FieldsCards reads, lists 'tiles' twice.",
@@ -5212,11 +5212,11 @@
  {
   "id": "acct-daily-drifts-after-daylight-saving",
   "unit": "careers-industry-core/inc/accounts/core.php#cic_acct_retention",
-  "hash": "7a6b37df64",
+  "hash": "0e1a485697",
   "kind": "question",
   "status": "open",
   "summary": "`cic_acct_daily` is first scheduled for 7:00 am Chicago time, then repeats on WordPress's fixed `daily` interval of 86,400 seconds. After a daylight-saving change, the daily task (Event reminders, senior reminders, `cic_rev_remind`, retention) runs at 6:00 or 8:00 am Central until it is scheduled again. Is the 7 am time meant to hold?",
-  "detail": "The scheduler is an anonymous `init` function, so this note sits on `cic_acct_retention`, which the daily task runs. Its comment (\"7:00 am Central tomorrow (or today if still before 7)\") describes only the first run. The Expo's daily task does the same, but its doc comment already says \"WordPress's daily interval can drift from it\".\n\nEvidence: careers-industry-core/inc/accounts/core.php:493-508 (wp_schedule_event( $d->getTimestamp(), 'daily', 'cic_acct_daily' )), 512-527 (the cic_acct_daily handler); careers-industry-core/inc/expo/program.php:1136, 1145-1157.",
+  "detail": "The scheduler is an anonymous `init` function, so this note sits on `cic_acct_retention`, which the daily task runs. Its comment (\"7:00 am Central tomorrow (or today if still before 7)\") describes only the first run. The Expo's daily task does the same, but its doc comment already says \"WordPress's daily interval can drift from it\".\n\nEvidence: careers-industry-core/inc/accounts/core.php:504-519 (wp_schedule_event( $d->getTimestamp(), 'daily', 'cic_acct_daily' )), 523-538 (the cic_acct_daily handler); careers-industry-core/inc/expo/program.php:1142, 1151-1163.",
   "found": "batch 9 (Learn lessons: parts 1–4 and 6)"
  },
  {
