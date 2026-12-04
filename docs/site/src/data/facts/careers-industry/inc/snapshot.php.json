@@ -82,6 +82,7 @@
    }
   ],
   "calls": [
+   "ci_snapshot_memo",
    "ci_snapshot_load"
   ],
   "reads": [
@@ -101,6 +102,19 @@
   "assumes": [
    "A snapshot is `[ html, mounts, sig, v, at ]`; null means the page has none.",
    "It is read once per request: a snapshot another request stores meanwhile is not seen until the next request."
+  ]
+ },
+ "ci_snapshot_memo": {
+  "triggers": [],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$memo",
+    "note": "a `static` array of the snapshots read or stored in this request, keyed by page ID"
+   }
+  ],
+  "assumes": [
+   "It returns by reference (`function &`), and each caller takes it with `=&`, so all three change the same array."
   ]
  },
  "ci_snapshot_posts": {
@@ -197,6 +211,7 @@
    }
   ],
   "calls": [
+   "ci_snapshot_memo",
    "ci_snapshot_posts"
   ],
   "reads": [
@@ -247,6 +262,7 @@
    }
   ],
   "calls": [
+   "ci_snapshot_memo",
    "ci_snapshot_posts"
   ],
   "writes": [

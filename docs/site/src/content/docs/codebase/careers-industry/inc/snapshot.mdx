@@ -143,6 +143,24 @@ The route `POST /ci/v1/snapshot` is where `site.js` sends a capture. Its permiss
 **Related.** Uses [`ci_snapshot_load`](#fn-ci_snapshot_load). Called by the functions named under "When it runs".
 </Function>
 
+<Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_memo" hash="d9e779fd8c">
+<Summary>Keeps the list of snapshots already read or stored in this request, and hands out that list itself rather than a copy.</Summary>
+
+**When it runs.** Whenever [`ci_snapshot_get`](#fn-ci_snapshot_get) reads a snapshot, [`ci_snapshot_put`](#fn-ci_snapshot_put) stores one, or [`ci_snapshot_delete`](#fn-ci_snapshot_delete) removes one.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the list: page ID → snapshot array, or `null` for a page with none.
+
+<Walkthrough file="careers-industry/inc/snapshot.php" name="ci_snapshot_memo">
+  <Step lines="1">The name. The `&` before it means the function hands back the list itself, not a copy, so a caller that writes `$memo = &ci_snapshot_memo();` changes the one shared list.</Step>
+  <Step lines="2">`static` makes the empty list once and keeps it between calls, until the request ends.</Step>
+  <Step lines="3-4">Hands the list back.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the `&`, here and in each caller, every caller would change its own copy: a snapshot just stored or deleted would not be seen by the next read in the same request, and each read would query the database again. Nothing keeps the list after the request, so it never goes stale between visits.
+
+**Related.** Used by [`ci_snapshot_get`](#fn-ci_snapshot_get), [`ci_snapshot_put`](#fn-ci_snapshot_put) and [`ci_snapshot_delete`](#fn-ci_snapshot_delete).
+</Function>
+
 <Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_posts" hash="7a86300d27">
 <Summary>Finds the IDs of a page's snapshot posts, newest first. There is one, unless two requests stored the page's first snapshot at the same moment.</Summary>
 
