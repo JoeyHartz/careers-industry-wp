@@ -849,9 +849,9 @@
       api('me/profile', { body: pb }).then(function (d) {
         D = d; busy(btn, false); refreshTabs(); markSaved(f);
         // a new personal email waits for its owner to confirm it: say so under the field and in the message
-        var p = D.profile || {}, pending = !!p.personal_email && p.personal_email_ok === false, h = $('#ff-personal_email .hint');
-        if (h) h.textContent = pending ? 'Not confirmed yet: use the link we emailed to it' : (D.user && D.user.senior ? 'Add one before you graduate' : 'Keeps your account after graduation');
-        toast('<b>Profile saved.</b>' + (pending ? ' We emailed a link to ' + esc(p.personal_email) + ' to confirm it.' : ''));
+        var p = D.profile || {}, pending = !!p.personal_email && p.personal_email_ok === false, unsent = pending && !!d.pemailUnsent, h = $('#ff-personal_email .hint');
+        if (h) h.textContent = unsent ? 'Not confirmed yet: we couldn’t send a link today. Save again tomorrow to get one' : pending ? 'Not confirmed yet: use the link we emailed to it' : (D.user && D.user.senior ? 'Add one before you graduate' : 'Keeps your account after graduation');
+        toast('<b>Profile saved.</b>' + (unsent ? ' We couldn’t email a link to ' + esc(p.personal_email) + ': too many were sent today. Save your profile again tomorrow to get one.' : pending ? ' We emailed a link to ' + esc(p.personal_email) + ' to confirm it.' : ''));
       }).catch(function (er) { busy(btn, false); var fl = (er.data && er.data.fields) || {}; showBad(f, fl); if (!Object.keys(fl).length) toast(esc(er.message)); });
       return;
     }

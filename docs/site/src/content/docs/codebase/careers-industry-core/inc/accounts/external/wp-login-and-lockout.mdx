@@ -24,7 +24,7 @@ This is the fourth part of [`external.php`](/codebase/careers-industry-core/inc/
 
 ## Where it fits
 
-- The routes `/auth/signin` and `/auth/verify`, on [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/), use every function here. `/auth/setup` and `/auth/setup/confirm` use the challenge and finish with [`cic_ext_signin_done`](#fn-cic_ext_signin_done).
+- The routes `/auth/signin` and `/auth/verify`, on [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/), use every function here. `/me/password` and `/me/2fa` count a wrong current password through [`cic_current_pw_check`](#fn-cic_current_pw_check). `/auth/setup` and `/auth/setup/confirm` use the challenge and finish with [`cic_ext_signin_done`](#fn-cic_ext_signin_done).
 - WordPress's other sign-in protection, for `wp-login.php` itself, is in [`careers-industry-core/inc/security.php`](/codebase/careers-industry-core/inc/security/). Its count of wrong tries is separate from the one here.
 - `actas.php`, where an Administrator acts on someone's behalf, sets the same `CIC_EXT_LOGIN` <Term k="constant">constant</Term> that [`cic_ext_signin_done`](#fn-cic_ext_signin_done) sets. Both then sign in with `wp_set_auth_cookie`, which doesn't run the `authenticate` filter below, so the constant changes nothing there.
 
@@ -155,7 +155,7 @@ The comment explains why a count of four wrong tries starts again after 15 quiet
 <Function file="careers-industry-core/inc/accounts/external.php" name="cic_lock_hit" hash="1fdc57397c">
 <Summary>Counts one wrong password or code against an account, and writes to the log when that locks it.</Summary>
 
-**When it runs.** In the routes `/auth/signin` after a wrong password, and `/auth/verify` after a wrong code.
+**When it runs.** In the routes `/auth/signin` after a wrong password, and `/auth/verify` after a wrong code. [`cic_current_pw_check`](#fn-cic_current_pw_check) calls it after a wrong current password on the account page.
 
 **What goes in / what comes out.** The account's ID. It hands back nothing.
 
@@ -195,7 +195,7 @@ Checking a password takes WordPress a noticeable moment, on purpose. Without thi
 <Function file="careers-industry-core/inc/accounts/external.php" name="cic_fails_lock" hash="9bf642c497">
 <Summary>Gives the name of the lock that one address's sign-in tries are counted under.</Summary>
 
-**When it runs.** In the routes `/auth/signin` and `/auth/verify`, before they read or count tries. `dev/checks.php` checks both use it.
+**When it runs.** In the routes `/auth/signin` and `/auth/verify`, and in [`cic_current_pw_check`](#fn-cic_current_pw_check), before they read or count tries. `dev/checks.php` checks the two routes use it.
 
 **What goes in / what comes out.** An email address. It hands back `fails_` and an MD5 hash of the address in lowercase.
 
@@ -210,10 +210,29 @@ The comment says why it goes by address rather than account: an address with no 
 **Related.** The name goes to `cic_lock` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/).
 </Function>
 
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_current_pw_check" hash="b9870279a0">
+<Summary>Checks the current password someone signed in typed to change their password or two-step verification, counting a wrong one toward the same lockout as signing in.</Summary>
+
+**When it runs.** In the routes `/me/password` and `/me/2fa` (the first step), on [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/#changing-a-password-from-the-account-page), before anything changes.
+
+**What goes in / what comes out.** `$u`, the signed-in account, and `$pw`, the password typed. It hands back `true` when it is right and `false` when it is wrong. While the account is locked, or when the lock can't be had, it hands back a WordPress error: 429, "Too many tries. Wait 15 minutes, or reset your password."
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_current_pw_check">
+  <Step lines="1-5">The same lock as signing in, named by [`cic_fails_lock`](#fn-cic_fails_lock) after the account's address, so tries sent at the same moment are counted one at a time. If it can't be had: the 429 error.</Step>
+  <Step lines="6-9">A locked account ([`cic_lock_active`](#fn-cic_lock_active)) gets the 429 error before its password is checked.</Step>
+  <Step lines="10-14">A wrong password is counted by [`cic_lock_hit`](#fn-cic_lock_hit) and gives `false`. A right one gives `true`.</Step>
+  <Step lines="15-18">`finally` lets go of the lock however the function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** Someone with a signed-in session could try passwords on the account page without limit. With it, five wrong tries lock the account for 15 minutes, for signing in too. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads its code and checks both routes use it.
+
+**Related.** Uses [`cic_fails_lock`](#fn-cic_fails_lock), [`cic_lock_active`](#fn-cic_lock_active), [`cic_lock_hit`](#fn-cic_lock_hit), and `cic_lock` and `cic_unlock` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/).
+</Function>
+
 <Function file="careers-industry-core/inc/accounts/external.php" name="cic_lock_active" hash="d84a526159">
 <Summary>Says whether an account is locked right now.</Summary>
 
-**When it runs.** In the routes `/auth/signin` and `/auth/verify`, before the password or code is checked.
+**When it runs.** In the routes `/auth/signin` and `/auth/verify`, and in [`cic_current_pw_check`](#fn-cic_current_pw_check), before the password or code is checked.
 
 **What goes in / what comes out.** The account's ID. It hands back `true` while it is locked.
 

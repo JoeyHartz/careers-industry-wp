@@ -309,11 +309,12 @@ cic_email_def(
 		],
 	]
 );
+/** Ask the owner of a new personal email to confirm it. Returns false when the day's cap stopped the email (no link is waiting then). */
 function cic_pemail_request( $uid, $email ) {
 	update_user_meta( $uid, 'cic_pemail_ok', '' );
 	if ( ! cic_send_cap( $email, 'pemail', 3, 300 ) ) {
 		delete_user_meta( $uid, 'cic_link_pemail' ); // a link sent to an earlier address no longer confirms anything
-		return;
+		return false;
 	}
 	// the link remembers the address it was sent to, and confirms only that one
 	$t   = cic_link_make( $uid, 'pemail', 7 * DAY_IN_SECONDS, [ 'email' => strtolower( (string) $email ) ] );
@@ -334,6 +335,7 @@ function cic_pemail_request( $uid, $email ) {
 		]
 	);
 	cic_log( 'pemail_sent', $uid, $email, $uid );
+	return true;
 }
 /** Whether the personal email link was sent to the address the profile holds now (a link sent before the address was kept with it doesn't count). */
 function cic_pemail_link_matches( $uid ) {

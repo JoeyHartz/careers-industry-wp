@@ -235,6 +235,7 @@
    }
   ],
   "calls": [
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_req_drop",
    "careers-industry-core/inc/accounts/core.php#cic_log",
    "careers-industry-core/inc/accounts/core.php#cic_ptitle"
   ],
@@ -245,14 +246,25 @@
     "note": "the organization's ID, replacing any earlier one"
    },
    {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "the old organization's, when it was theirs and they were moved, through `cic_org_list_req_drop`"
+   },
+   {
     "kind": "table",
     "name": "wp_cic_log",
     "note": "an `org_linked` line about the person, with the organization's title"
    }
   ],
   "assumes": [
-   "The caller has checked `$oid` is a `ci_org`.",
-   "A move from one organization to another leaves the person's waiting request to list the old one in place."
+   "The caller has checked `$oid` is a `ci_org`."
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "the organization before"
+   }
   ]
  },
  "cic_org_remove_member": {

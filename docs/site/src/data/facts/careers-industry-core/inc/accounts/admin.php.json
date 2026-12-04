@@ -259,7 +259,7 @@
   ],
   "assumes": [
    "Only `manage_options` gets past the first line; a bad nonce stops at `check_admin_referer`.",
-   "Every refusal except `list_approve` and `list_decline` is handed back as plain text, the same as a success.",
+   "A refused decision (approve, decline, Employer Partner, Listed, submission, suspend, invite, delete without the tick) is handed back as a `WP_Error`; any other message as text.",
    "`edit` changes the role without any email and without `cic_approved_at`; it does nothing for an Administrator or a missing account and then returns `''`.",
    "An unknown action, `sub_close` on a non-job and `reset_2fa` on a NetID account return `''`."
   ]
@@ -586,6 +586,7 @@
    "careers-industry-core/inc/accounts/alumni.php#cic_alum_is_public",
    "careers-industry-core/inc/accounts/alumni.php#cic_public_prefs",
    "careers-industry-core/inc/accounts/alumni.php#cic_alum_missing",
+   "careers-industry-core/inc/accounts/core.php#cic_log_acct_sql",
    "cic_log_table"
   ],
   "reads": [
@@ -611,7 +612,7 @@
    {
     "kind": "table",
     "name": "wp_cic_log",
-    "note": "the newest 50 with `subject_id` = the account"
+    "note": "the newest 50 with `subject_id` = the account, leaving out the organization actions (`cic_log_acct_sql`)"
    }
   ],
   "sends": [
@@ -624,7 +625,6 @@
   "assumes": [
    "For an Administrator it stops after the facts table.",
    "The Activity heading says \"last 90 days\" but the query stops at 50 rows.",
-   "Log rows whose `subject_id` is an organization's ID show on the account with the same number.",
    "Status labels use the classes `cic-st` and `cic-st--<status>`, which no stylesheet styles."
   ],
   "triggers": [
@@ -652,6 +652,7 @@
  },
  "cic_log_table": {
   "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_log_subject",
    "cic_fmt_mysql",
    "careers-industry-core/inc/accounts/core.php#cic_log_label",
    "cic_acct_url"
@@ -660,7 +661,7 @@
    {
     "kind": "other",
     "name": "the accounts in `subject_id` and `actor_id`",
-    "note": "`get_userdata`"
+    "note": "`get_userdata`; `subject_id` only through `cic_log_subject`, so not for the organization actions"
    }
   ],
   "sends": [
@@ -671,7 +672,7 @@
    }
   ],
   "assumes": [
-   "Treats `subject_id` as an account ID, though some actions log an organization's ID there."
+   "A row whose action is in `CIC_LOG_ORG_ACTIONS` holds an organization's ID in `subject_id`: its Account cell is \"—\"."
   ]
  },
  "cic_accounts_activity": {

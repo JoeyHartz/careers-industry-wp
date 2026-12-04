@@ -2407,6 +2407,20 @@ check( 'wp-login: the count isn\'t cleared on success', false === strpos( $sec1,
 // S12: forgot password keeps a live link, is capped per address and goes through the queue; the queue keeps the site's address
 $fg12 = block( $ext26, "'/auth/forgot',", '[' );
 check( 'forgot: capped, keeps a live link, queued', '' !== $fg12 && false !== strpos( $fg12, "cic_send_cap( \$u->user_email, 'forgot' )" ) && false !== strpos( $fg12, "cic_umeta_arr( \$u->ID, 'cic_link_pw' )" ) && false !== strpos( $fg12, "cic_email_queue(\n\t\t\t\t\t\t\t'signin_password_reset'" ) );
+// A1: the Join form's "you already have an account" email is capped per address, as resend and forgot are
+$jn1 = block( $ext26, "'/auth/join',", '[' );
+check( 'join: the already-have-an-account email is capped per address', '' !== $jn1 && before( $jn1, "cic_send_cap( \$d['email'], 'join' )", "cic_email( 'signin_already_have'" ) );
+// A1: a reset link is used up once: the delete that uses it up decides, so a parallel request with the same link is refused
+check( 'link use: using a link up answers whether this request deleted it', false !== strpos( fn_body( "$core/accounts/external.php", 'cic_link_use' ), "return (bool) delete_user_meta( \$uid, 'cic_link_' . \$purpose );" ) );
+$rs1 = block( $ext26, "'/auth/reset',", '[' );
+check( 'reset: the password is set only when this request used the link up', '' !== $rs1 && before( $rs1, 'if ( ! cic_link_use( $uid, $purpose, $t ) ) {', 'wp_set_password(' ) );
+// A1: the current password on signed-in forms counts toward the sign-in lockout, under the same lock; email codes there are rate-limited
+$cp1 = fn_body( "$core/accounts/external.php", 'cic_current_pw_check' );
+check( 'current password: locked accounts refused, a wrong one counted, under the address\'s lock', '' !== $cp1 && in_order( strpos( $cp1, 'cic_lock( $lock )' ), strpos( $cp1, 'cic_lock_active( $u->ID )' ), strpos( $cp1, 'wp_check_password(' ), strpos( $cp1, 'cic_lock_hit( $u->ID );' ), strpos( $cp1, 'cic_unlock( $lock );' ) ) && false !== strpos( $cp1, 'cic_fails_lock( $u->user_email )' ) );
+$mp1 = block( $ext26, "'/me/password',", '[' );
+$m2f = block( $ext26, "'/me/2fa',", '[' );
+check( 'signed-in password and 2FA forms check the current password through the lockout', false !== strpos( $mp1, 'cic_current_pw_check( $u,' ) && false === strpos( $mp1, 'wp_check_password(' ) && false !== strpos( $m2f, 'cic_current_pw_check( $u,' ) && false === strpos( $m2f, 'wp_check_password(' ) );
+check( 'switching to email codes is rate-limited per account before a code is sent', before( $m2f, "cic_rate_ok( 'ecode', 5, HOUR_IN_SECONDS, \$u->ID )", "cic_email_code_send( \$u->ID, 'switch to email codes' )" ) );
 check( 'resend: the confirmation link is queued', false !== strpos( $ext26, 'cic_send_verify_email( $u->ID, true );' ) );
 check( 'mail queue: a system email is sent from the site\'s own address', false !== strpos( fn_body( "$core/accounts/core.php", 'cic_mailq_run' ), "! empty( \$a['system'] ) && function_exists( 'cic_mail_system' ) ? cic_mail_system(" ) );
 // S13: the invite route counts first and doesn't say who has an account
@@ -2503,6 +2517,45 @@ check( 'all accounts: paged with the total', false !== strpos( $aa25, "'paged'  
 check( 'dashboard queue: reads cic_org_name, which sign-up writes', false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_queue' ), "get_user_meta( \$u->ID, 'cic_org_name', true )" ) && false === strpos( (string) file_get_contents( "$core/accounts/dashboard.php" ), "'cic_company'" ) );
 $ae26 = fn_body( "$core/accounts/admin.php", 'cic_accounts_actions' );
 check( 'edit details: "—" for Organization unlinks it', false !== strpos( $ae26, '} elseif ( ! $org && $was ) {' ) && false !== strpos( $ae26, "delete_user_meta( \$uid, 'cic_org' );" ) && before( $ae26, '} elseif ( ! $org && $was ) {', "delete_user_meta( \$uid, 'cic_org' );" ) );
+// A1: a refused decision on the Accounts screen comes back as a WP_Error, so it shows as an error, also on the hub screens
+check( 'accounts actions: a refused decision stays a WP_Error', false === strpos( $ae26, 'is_wp_error( $res ) ? $res->get_error_message() :' ) && 5 === substr_count( $ae26, 'is_wp_error( $res ) ? $res :' ) );
+check( 'settings hub: a refused form shows as an error', false !== strpos( fn_body( "$core/admin-menu.php", 'cic_hub' ), "if ( is_wp_error( \$msg ) ) {" ) );
+// A1: moving a Member to another organization drops their waiting request to list the one they left
+$ol1 = fn_body( "$core/accounts/orgs.php", 'cic_org_link' );
+check( 'org link: a move drops the request to list the organization left', before( $ol1, "\$was = (int) get_user_meta( \$uid, 'cic_org', true );", "update_user_meta( \$uid, 'cic_org'," ) && false !== strpos( $ol1, 'cic_org_list_req_drop( (int) $uid, $was );' ) && false !== strpos( $ol1, '$was !== (int) $oid' ) );
+// A1: activity the organization code logs under the organization's post ID is never read as an account's
+$core1 = (string) file_get_contents( "$core/accounts/core.php" );
+$org_log = preg_match( '/^const CIC_LOG_ORG_ACTIONS = (\[.*?\]);/m', $core1, $cm1 ) ? eval( 'return ' . $cm1[1] . ';' ) : [];
+$org_subj = [];
+foreach ( glob( "$core/accounts/org*.php" ) as $f ) {
+	preg_match_all( '/cic_log\(\s*(?:\$approve \? )?\'([a-z0-9_]+)\'(?: : \'([a-z0-9_]+)\')?,\s*(?:\(int\) )?\$(?:oid|id)\b/', (string) file_get_contents( $f ), $lm );
+	$org_subj = array_merge( $org_subj, $lm[1], array_filter( $lm[2] ) );
+}
+check( 'activity log: every action logged with an organization as subject is listed in CIC_LOG_ORG_ACTIONS', count( $org_subj ) >= 7 && ! array_diff( $org_subj, $org_log ) );
+check( 'activity log: an account\'s Activity, the log table, the dashboard and personal data leave organization rows out', false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_one' ), "WHERE subject_id = %d AND \" . cic_log_acct_sql()" ) && false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_log_table' ), 'cic_log_subject( $r )' ) && false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_activity' ), 'cic_log_subject( $r )' ) && 2 === substr_count( (string) file_get_contents( "$core/privacy.php" ), '( subject_id = %d AND " . cic_log_acct_sql()' ) );
+// A1: the daily clean-up asks only for accounts declined over 90 days ago, so 200 recent ones can't hold older ones back
+$rt1 = fn_body( "$core/accounts/core.php", 'cic_acct_retention' );
+check( 'retention: declined accounts are picked by cic_declined_at in the query', false !== strpos( $rt1, "'key'     => 'cic_declined_at'," ) && false !== strpos( $rt1, "'value'   => time() - 90 * DAY_IN_SECONDS," ) && false !== strpos( $rt1, "'type'    => 'NUMERIC'," ) && false === strpos( $rt1, "'meta_value' => 'declined'," ) );
+// A1: "outside the web root" also compares with the server's document root (WordPress in a subfolder)
+lift( "$core/accounts/files.php", 'cic_path_within' );
+check( 'private folder: the folder beside WordPress in a subfolder of the web root is inside the document root', cic_path_within( '/home/u/public_html/cic-private', '/home/u/public_html' ) && ! cic_path_within( '/home/u/public_html/cic-private', '/home/u/public_html/wp' ) );
+check( 'private folder: the root itself is within; one above it, or a sibling whose name starts the same, is not', cic_path_within( '/home/u/public_html/', '/home/u/public_html' ) && ! cic_path_within( '/home/u/cic-private', '/home/u/public_html' ) && ! cic_path_within( '/home/u/public_html-old/cic-private', '/home/u/public_html' ) && ! cic_path_within( '/home/u/x', '' ) );
+$pw1 = fn_body( "$core/accounts/files.php", 'cic_private_dir_outside_web' );
+check( 'private folder: "outside the web root" asks about both WordPress\'s folder and the document root', false !== strpos( $pw1, '$roots = [ ABSPATH ];' ) && false !== strpos( $pw1, "\$_SERVER['DOCUMENT_ROOT']" ) && false !== strpos( $pw1, 'cic_path_within( $d,' ) );
+// A1: a first save of an alum's public detail adds the row, so the Alumni page's cache is cleared on added_user_meta too
+$al1 = (string) file_get_contents( "$core/accounts/alumni.php" );
+check( 'alumni: a public detail added or updated clears the cached site data', 2 === substr_count( $al1, "foreach ( [ 'updated_user_meta', 'added_user_meta' ] as \$cic_hook ) {" ) && before( $al1, "foreach ( [ 'updated_user_meta', 'added_user_meta' ] as \$cic_hook ) {", "'cic_alum_company', 'cic_alum_program', 'cic_alum_year' ]" ) && false === strpos( $al1, "add_action(\n\t'updated_user_meta'," ) );
+// A1: the dashboard's Employer Partner request detail isn't trimmed by bytes; the test Event is left out before the 12 are taken
+$dq1 = fn_body( "$core/accounts/dashboard.php", 'cic_dash_queue' );
+check( 'dashboard queue: the request detail is built, not trimmed byte by byte', false === strpos( $dq1, "' ·' )" ) && false !== strpos( $dq1, "'detail' => ( '' !== (string) ( \$r['company'] ?? '' ) ? \$r['company'] . ' · ' : '' ) . 'alum'," ) );
+$co1 = '©Acme'; $de1 = ( '' !== (string) $co1 ? $co1 . ' · ' : '' ) . 'alum';
+check( 'dashboard queue: a company starting with © stays valid UTF-8 (trim would have cut a byte)', '©Acme · alum' === $de1 && 1 === preg_match( '//u', $de1 ) && 1 !== preg_match( '//u', trim( $co1 . ' · alum', ' ·' ) ) );
+$de2 = fn_body( "$core/accounts/dashboard.php", 'cic_dash_events' );
+check( 'dashboard events: the test Event is left out in the query, before LIMIT 12', false !== strpos( $de2, "AND ( %d = 1 OR event_key <> %s ) GROUP BY event_key, event_ts ORDER BY event_ts ASC LIMIT 12" ) && false === strpos( $de2, 'array_filter(' ) );
+// A1: when the day's cap stops the personal email link, the save says so, and saving again asks again
+check( 'personal email: the request answers whether it sent the link', false !== strpos( $pr15, "return false;\n\t}" ) && false !== strpos( $pr15, "cic_log( 'pemail_sent', \$uid, \$email, \$uid );\n\treturn true;" ) );
+$rp1 = (string) file_get_contents( "$core/accounts/rest.php" );
+check( 'profile save: a capped link is reported, and an unconfirmed address with no link asks again', false !== strpos( $rp1, "if ( ! cic_pemail_request( \$uid, \$pemail_new ) ) {" ) && false !== strpos( $rp1, "\$res['pemailUnsent'] = true;" ) && false !== strpos( $rp1, "! cic_pemail_confirmed( \$uid ) && ! cic_umeta_arr( \$uid, 'cic_link_pemail' )" ) && false !== strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/account.js" ), 'd.pemailUnsent' ) );
 // P21: the account's event list reads limits and counts only for the 30 it shows
 $oe21 = fn_body( "$core/accounts/manage.php", 'cic_me_open_events' );
 check( 'open events: stops at 30 before reading a limit or count', false !== strpos( $oe21, 'if ( count( $out ) >= 30 ) {' ) && false !== strpos( $oe21, 'cic_signup_counts(' ) && before( $oe21, 'if ( count( $out ) >= 30 ) {', 'cic_signup_counts(' ) && false === strpos( $oe21, 'array_slice(' ) );

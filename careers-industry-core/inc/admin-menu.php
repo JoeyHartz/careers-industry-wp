@@ -198,7 +198,9 @@ function cic_hub( $page, $title, $tabs, $intro = '' ) {
 	if ( $intro ) {
 		echo '<p class="description" style="max-width:820px">' . wp_kses_post( $intro ) . '</p>';
 	}
-	if ( $msg ) {
+	if ( is_wp_error( $msg ) ) { // a handler that refused shows as an error
+		echo '<div class="notice notice-error is-dismissible"><p>' . esc_html( $msg->get_error_message() ) . '</p></div>';
+	} elseif ( $msg ) {
 		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
 	}
 	if ( ! empty( $_GET['settings-updated'] ) ) {

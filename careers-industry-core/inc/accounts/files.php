@@ -81,13 +81,33 @@ function cic_private_dir() {
 	return $dir = '';
 }
 
-/** Whether the private folder is outside the public web root (shown on the settings screen). */
+/**
+ * Whether the private folder is outside the public web root (shown on the settings screen): outside WordPress's folder
+ * and outside the server's document root, which is above WordPress's folder when WordPress is installed in a subfolder.
+ */
 function cic_private_dir_outside_web() {
 	$d = cic_private_dir();
 	if ( ! $d ) {
 		return false;
 	}
-	return strpos( wp_normalize_path( $d ), wp_normalize_path( untrailingslashit( ABSPATH ) ) . '/' ) !== 0;
+	$d     = wp_normalize_path( $d );
+	$roots = [ ABSPATH ];
+	$doc   = isset( $_SERVER['DOCUMENT_ROOT'] ) ? (string) wp_unslash( $_SERVER['DOCUMENT_ROOT'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- a path the server set, only compared
+	if ( '' !== $doc ) {
+		$roots[] = $doc;
+	}
+	foreach ( $roots as $r ) {
+		$r = untrailingslashit( (string) $r );
+		if ( cic_path_within( $d, wp_normalize_path( realpath( $r ) ?: $r ) ) ) {
+			return false;
+		}
+	}
+	return true;
+}
+/** PURE. Whether the folder $dir is the folder $root or inside it ('/' paths; a sibling whose name only starts the same isn't). */
+function cic_path_within( $dir, $root ) {
+	$root = rtrim( (string) $root, '/' ) . '/';
+	return '/' !== $root && 0 === strpos( rtrim( (string) $dir, '/' ) . '/', $root );
 }
 
 function cic_files( $uid ) {

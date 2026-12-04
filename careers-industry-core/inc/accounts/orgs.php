@@ -124,7 +124,11 @@ function cic_org_members( $oid ) {
 	);
 }
 function cic_org_link( $uid, $oid ) {
+	$was = (int) get_user_meta( $uid, 'cic_org', true );
 	update_user_meta( $uid, 'cic_org', (int) $oid );
+	if ( $was && $was !== (int) $oid && function_exists( 'cic_org_list_req_drop' ) ) {
+		cic_org_list_req_drop( (int) $uid, $was ); // moved: their request to list the one they left goes with them
+	}
 	cic_log( 'org_linked', $uid, cic_ptitle( $oid ) );
 }
 /** Someone left: they lose access (role → Pending, status "removed"). The organization keeps everything it submitted. */

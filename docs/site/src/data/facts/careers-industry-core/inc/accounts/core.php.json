@@ -405,7 +405,8 @@
    },
    {
     "kind": "user-meta",
-    "name": "cic_declined_at"
+    "name": "cic_declined_at",
+    "note": "in the query (`NUMERIC`, over 90 days ago), and again for each account"
    }
   ],
   "writes": [
@@ -433,7 +434,7 @@
    }
   ],
   "assumes": [
-   "Looks at no more than 200 declined accounts a day, in WordPress's default order (by sign-in name), whatever their age.",
+   "Deletes at most 200 declined accounts a day; only accounts declined over 90 days ago are asked for, so more wait for the next day.",
    "`wp_delete_user` fires `delete_user`, whose closure in this file calls `cic_acct_delete_user_data` a second time."
   ]
  },
@@ -673,6 +674,20 @@
   ],
   "assumes": [
    "Anything but a `student` request is described as Faculty: the route only takes NetID accounts."
+  ]
+ },
+ "cic_log_acct_sql": {
+  "assumes": [
+   "The action names in `CIC_LOG_ORG_ACTIONS` are constants, so they go into the SQL without `prepare`."
+  ]
+ },
+ "cic_log_subject": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the account in `subject_id`",
+    "note": "`get_userdata`, unless the action is in `CIC_LOG_ORG_ACTIONS`"
+   }
   ]
  }
 }

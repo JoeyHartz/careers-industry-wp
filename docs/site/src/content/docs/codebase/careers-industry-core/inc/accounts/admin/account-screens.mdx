@@ -65,7 +65,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls `cic_list_q`, `cic_list_pager`, [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), `cic_user_kind`, `cic_user_status`, `cic_is_external`, `cic_user_org`, `cic_user_major_label`, `cic_ptitle` and `cic_user_netid`.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_one" hash="1cbd9e3562">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_one" hash="15dec52fe3">
 <Summary>Draws one account's page: who they are and what they chose, the decision or reactivation, Edit details, Access, their profile and files, their permissions, sign-ups and activity, and Delete account.</Summary>
 
 **When it runs.** From [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), when the address has `user=` and an account's ID.
@@ -108,7 +108,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="153-157">A student with a personal email gets Alumni conversion: their graduation year and a Convert to Alumni now button. That form goes to `cic_convert_actions`, in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_actions), with its own <Term k="nonce">nonce</Term>.</Step>
   <Step lines="158-160">An alum gets Public profile: shown, switched on but missing something, or private, from [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/). That is their [Public Alumni Profile](/domain-words/#public-alumni-profile).</Step>
   <Step lines="161-168">Their newest 50 Event sign-ups, each with the Event's title and time, its status, and whether they checked in.</Step>
-  <Step lines="169-172">The newest 50 lines of the activity log about them, drawn by [`cic_log_table`](#fn-cic_log_table), under the heading "Activity (last 90 days)".</Step>
+  <Step lines="169-172">The newest 50 lines of the activity log about them, drawn by [`cic_log_table`](#fn-cic_log_table), under the heading "Activity (last 90 days)". [`cic_log_acct_sql`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_acct_sql) leaves out the lines about a [Partner Organization](/domain-words/#partner-organization), which keep the organization's ID where an account's would be, so an organization's lines never show on the account that has the same number.</Step>
   <Step lines="173-178">Delete account: a confirm box and a Delete account button. The form sends `cic_acct_do` set to `delete`.</Step>
 </Walkthrough>
 
@@ -117,7 +117,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time), [`cic_fmt_mysql`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_mysql), [`cic_role_choices`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_role_choices), [`cic_acct_row_meta`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_acct_row_meta), [`cic_org_select`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select), [`cic_log_table`](#fn-cic_log_table), and functions from `core.php`, `external.php`, `orgs.php`, `files.php`, `perms.php`, `actas.php`, `career-interests.php`, `alumni.php` and `reviews/survey.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_log_table" hash="f1b9667251">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_log_table" hash="41d669ee10">
 <Summary>Draws a table of activity log lines: when, what, which account, the details, and who did it.</Summary>
 
 **When it runs.** On an account's page, from [`cic_accounts_one`](#fn-cic_accounts_one), and on Reports › Activity log, from [`cic_accounts_activity`](#fn-cic_accounts_activity).
@@ -127,13 +127,14 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 <Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_log_table">
   <Step lines="1-4">No rows: "Nothing yet."</Step>
   <Step lines="5">The table's headings.</Step>
-  <Step lines="6-9">For each row: the account it is about (`subject_id`) and who did it (`actor_id`), each read as an account. The cells are the time, the action in words from `cic_log_label` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label), the account's name linked to its page ("Deleted account" when it is gone, "—" when there is none), the details, and who did it: "Themselves" when it is the same person, "System" when no account did it.</Step>
-  <Step lines="10-12">The table is closed.</Step>
+  <Step lines="6-9">For each row: the account it is about, from [`cic_log_subject`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_subject), and who did it (`actor_id`), read as an account. `$org` says whether the row is about an organization: its action is one of `CIC_LOG_ORG_ACTIONS`, so `subject_id` holds the organization's ID, not an account's.</Step>
+  <Step lines="10">The cells are the time, the action in words from `cic_log_label` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label), the account's name linked to its page ("Deleted account" when it is gone, "—" when there is none or the row is about an organization), the details, and who did it: "Themselves" when it is the account the row is about, "System" when no account did it.</Step>
+  <Step lines="11-13">The table is closed.</Step>
 </Walkthrough>
 
-**If you changed this.** Both activity tables would change together. The Account column always reads `subject_id` as an account's ID. A few log lines about [Partner Organizations](/domain-words/#partner-organization), such as a decision on a request to be [Listed](/domain-words/#listed), keep the organization's ID there instead, so the column names whichever account has that number.
+**If you changed this.** Both activity tables would change together. A few log lines about [Partner Organizations](/domain-words/#partner-organization), such as a decision on a request to be [Listed](/domain-words/#listed), keep the organization's ID in `subject_id`. Their Account cell shows "—", and the organization's name is in the details. Reading `subject_id` as an account here would name whichever account has that number.
 
-**Related.** Calls [`cic_fmt_mysql`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_mysql), [`cic_log_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label) and [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url). The rows are written by `cic_log`, in `core.php`.
+**Related.** Calls [`cic_log_subject`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_subject), [`cic_fmt_mysql`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_mysql), [`cic_log_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label) and [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url). The rows are written by `cic_log`, in `core.php`.
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_activity" hash="d41ec01283">

@@ -1062,7 +1062,7 @@ function cic_priv_groups() {
 				return [];
 			}
 			$items = [];
-			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, at, action, detail FROM {$t['log']} WHERE subject_id = %d OR actor_id = %d ORDER BY id", $u->ID, $u->ID ) ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, at, action, detail FROM {$t['log']} WHERE ( subject_id = %d AND " . cic_log_acct_sql() . ' ) OR actor_id = %d ORDER BY id', $u->ID, $u->ID ) ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$items[] = [
 					'group_id'    => 'cic-log',
 					'group_label' => 'Account activity',
@@ -1084,7 +1084,7 @@ function cic_priv_groups() {
 			}
 			$n = 0;
 			if ( $u ) {
-				$n += (int) $wpdb->query( $wpdb->prepare( "UPDATE {$t['log']} SET detail = '' WHERE ( subject_id = %d OR actor_id = %d ) AND detail <> ''", $u->ID, $u->ID ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$n += (int) $wpdb->query( $wpdb->prepare( "UPDATE {$t['log']} SET detail = '' WHERE ( ( subject_id = %d AND " . cic_log_acct_sql() . " ) OR actor_id = %d ) AND detail <> ''", $u->ID, $u->ID ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			}
 			if ( $email ) {
 				$n += (int) $wpdb->query( $wpdb->prepare( "UPDATE {$t['log']} SET detail = '' WHERE detail LIKE %s", '%' . $wpdb->esc_like( $email ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared

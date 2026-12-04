@@ -197,24 +197,24 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 **Related.** Uses [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile). Called by [`cic_seniors`](#fn-cic_seniors), [`cic_convert_to_alumni`](#fn-cic_convert_to_alumni), [`cic_seniors_missing_email`](/codebase/careers-industry-core/inc/accounts/seniors/#fn-cic_seniors_missing_email) and [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/convert.php" name="cic_pemail_request" hash="b6cb3d1052">
-<Summary>Marks a newly saved personal email as not confirmed and emails it a link to confirm it, unless that address has had too many such emails today.</Summary>
+<Function file="careers-industry-core/inc/accounts/convert.php" name="cic_pemail_request" hash="44d546ae0f">
+<Summary>Marks a newly saved personal email as not confirmed and emails it a link to confirm it, unless that address has had too many such emails today. It says whether it sent the link.</Summary>
 
-**When it runs.** When someone saves their profile with a new personal email: the route `/ci/v1/me/profile` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) calls it after saving. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads its code to check two things: the link keeps the address it was sent to, and a refused send removes the old link first.
+**When it runs.** When someone saves their profile with a new personal email, or saves again an address that isn't confirmed and has no link waiting: the route `/ci/v1/me/profile` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) calls it after saving. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads its code to check two things: the link keeps the address it was sent to, and a refused send removes the old link first.
 
-**What goes in / what comes out.** The account's ID and the new email. Nothing comes back.
+**What goes in / what comes out.** The account's ID and the new email. It hands back `true` when the link was put in the mail queue, and `false` when the day's limit stopped it.
 
 <Walkthrough file="careers-industry-core/inc/accounts/convert.php" name="cic_pemail_request">
   <Step lines="1">The name, the ID and the email.</Step>
   <Step lines="2">It sets `cic_pemail_ok` to empty, so the new address isn't confirmed ([`cic_pemail_confirmed`](#fn-cic_pemail_confirmed) now says `false`).</Step>
-  <Step lines="3-6">`cic_send_cap` in `inc/helpers.php` allows 3 of these emails a day to one address and 300 a day across the site, so the form can't be used to flood someone's inbox. Over the limit, it removes any earlier link (`cic_link_pemail`), because that link no longer confirms anything, and stops without sending.</Step>
+  <Step lines="3-6">`cic_send_cap` in `inc/helpers.php` allows 3 of these emails a day to one address and 300 a day across the site, so the form can't be used to flood someone's inbox. Over the limit, it removes any earlier link (`cic_link_pemail`), because that link no longer confirms anything, and stops without sending, handing back `false`.</Step>
   <Step lines="7-8">[`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_make) makes a one-time link called `pemail` that works for 7 days, and keeps the address, in lowercase, with it.</Step>
   <Step lines="9-16">It reads the account, and builds the link: the home page with `cic_pemail` (the account's ID) and `t` (the token).</Step>
   <Step lines="17-24">`cic_email_queue` puts "Confirm personal email" in the mail queue, to the new address, with the student's name and the link.</Step>
-  <Step lines="25-26">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `pemail_sent` with the address, done by the student themself.</Step>
+  <Step lines="25-27">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `pemail_sent` with the address, done by the student themself, and it hands back `true`.</Step>
 </Walkthrough>
 
-**If you changed this.** The confirmation email and its link would change. When the limit is reached, nothing tells the student: the profile route answers as usual, the account page's message says "We emailed a link to" the address, and the hint under the field says "Not confirmed yet: use the link we emailed to it", though no email went out. The end-to-end test "a student confirms their personal email" follows the whole path.
+**If you changed this.** The confirmation email and its link would change. When the limit is reached, the profile route adds `pemailUnsent` to its answer. The account page then says "We couldn’t email a link to" the address because too many were sent today, and asks the student to save their profile again tomorrow. With no link waiting, that save asks again. The end-to-end test "a student confirms their personal email" follows the whole path.
 
 **Related.** Uses `cic_send_cap` in `inc/helpers.php`, [`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_make), `cic_email_queue` in `inc/emails.php` and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by the profile route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/). The link is checked by [`cic_pemail_link_matches`](#fn-cic_pemail_link_matches) and the `template_redirect` code in this file.
 </Function>

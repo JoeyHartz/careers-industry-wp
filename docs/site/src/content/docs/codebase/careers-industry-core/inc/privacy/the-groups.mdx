@@ -73,7 +73,7 @@ Much of the function reads the plugin's own <Term k="table">tables</Term> in the
 
 ## Functions
 
-<Function file="careers-industry-core/inc/privacy.php" name="cic_priv_groups" hash="3b9627ec1d">
+<Function file="careers-industry-core/inc/privacy.php" name="cic_priv_groups" hash="bbf3469263">
 <Summary>Builds every group of personal data the plugin keeps. Each group has a label, an export that lists the person's data, and an eraser that erases it.</Summary>
 
 **When it runs.** Each time WordPress collects the exporters or the erasers, through the anonymous functions this file adds to the filters `wp_privacy_personal_data_exporters` and `wp_privacy_personal_data_erasers`. And each time an account is deleted, through the one this file adds to the <Term k="action">action</Term> `delete_user`. [Connecting to WordPress](/codebase/careers-industry-core/inc/privacy/connecting-to-wordpress/#what-runs-at-the-hooks) explains all three. Building the groups reads and changes nothing: only running an export or an eraser does.
@@ -138,8 +138,8 @@ Much of the function reads the plugin's own <Term k="table">tables</Term> in the
   <Step lines="853-858">[`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person) removes their Program Pitches, Program roles and choices. Their Workshop Places go to the waitlists. It answers whether it removed anything and whether an Expo was busy.</Step>
   <Step lines="859-867">[`cic_expo_erase_after`](/codebase/careers-industry-core/inc/expo/survey/personal-data/#fn-cic_expo_erase_after) removes their Expo Survey rows and answers and their Return Invitations, and counts them. The opt-out stays, because it is in `CIC_PRIV_KEEP_META`. If any Expo was busy, the eraser answers with `CIC_PRIV_EXPO_BUSY` and not done.</Step>
   <Step lines="868-898">The `cic-email` group, found by address only: every row of the site's mail queue addressed to them, with its subject, when it was queued, and when it was sent, or "Not yet". The mail queue holds the emails the site sends in batches, so an email sent straight away isn't in it. The eraser deletes those rows.</Step>
-  <Step lines="899-922">The `cic-log` group, account activity: every row of the activity log about the account or done by it, with when, what happened and the detail.</Step>
-  <Step lines="923-936">The eraser keeps the rows but empties their details: the rows about or by the account, and any row whose detail contains the address. `esc_like` makes characters like `%` in the address count as themselves. It answers that it kept something, with the message "The account activity log keeps what happened and when for 90 days, without details."</Step>
+  <Step lines="899-922">The `cic-log` group, account activity: every row of the activity log about the account or done by it, with when, what happened and the detail. A row about a [Partner Organization](/domain-words/#partner-organization) keeps the organization's ID where an account's would be, so [`cic_log_acct_sql`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_acct_sql) leaves those out of the rows "about" the account.</Step>
+  <Step lines="923-936">The eraser keeps the rows but empties their details: the rows about or by the account (again leaving out an organization's rows), and any row whose detail contains the address. `esc_like` makes characters like `%` in the address count as themselves. It answers that it kept something, with the message "The account activity log keeps what happened and when for 90 days, without details."</Step>
   <Step lines="937-938">It hands back all the groups.</Step>
 </Walkthrough>
 

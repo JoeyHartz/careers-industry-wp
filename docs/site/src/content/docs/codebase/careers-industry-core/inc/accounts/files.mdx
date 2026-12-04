@@ -105,8 +105,8 @@ The end-to-end test "a resume opens only for its owner, through a signed link, a
 **Related.** Uses [`cic_private_dir_mark`](#fn-cic_private_dir_mark). Called by the functions named under "When it runs".
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/files.php" name="cic_private_dir_outside_web" hash="f2293cb509">
-<Summary>Says whether the private folder is outside WordPress's own folder, which the Settings screen reports as "outside the web root".</Summary>
+<Function file="careers-industry-core/inc/accounts/files.php" name="cic_private_dir_outside_web" hash="66143a35f4">
+<Summary>Says whether the private folder is outside the web root: outside both WordPress's own folder and the folder the web server serves the site from.</Summary>
 
 **When it runs.** Only when staff open the plugin's Settings screen: [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings) shows "Outside the web root" when this says yes, and "Inside the web root, blocked by the server" when it says no.
 
@@ -115,13 +115,33 @@ The end-to-end test "a resume opens only for its owner, through a signed link, a
 <Walkthrough file="careers-industry-core/inc/accounts/files.php" name="cic_private_dir_outside_web">
   <Step lines="1">The function's name.</Step>
   <Step lines="2-5">It asks [`cic_private_dir`](#fn-cic_private_dir) for the folder. With none, the answer is `false`.</Step>
-  <Step lines="6">PHP's `strpos` looks for WordPress's folder, with a slash after it, at the start of the private folder's path. If it isn't at the start (`!== 0`), the private folder isn't inside WordPress's folder, and the answer is `true`.</Step>
-  <Step lines="7">The end of the function.</Step>
+  <Step lines="6">`wp_normalize_path` writes the path with `/` between folders, whatever the server's system.</Step>
+  <Step lines="7-11">The folders to compare with: WordPress's own (`ABSPATH`), and the web server's document root, which PHP reads into `$_SERVER['DOCUMENT_ROOT']`. When WordPress sits in a folder inside the web root, the document root is the folder above it. A request with no document root, like a scheduled task, compares with WordPress's folder only.</Step>
+  <Step lines="12-17">For each one, `realpath` follows any links to its real place, and [`cic_path_within`](#fn-cic_path_within) says whether the private folder is inside it. Inside either: `false`.</Step>
+  <Step lines="18-19">Inside neither: `true`, and the end.</Step>
 </Walkthrough>
 
-**If you changed this.** Only the words on the Settings screen would change. Nothing else asks. The check compares with WordPress's folder, which is the web root on most hosts. On a site where WordPress sits in a folder inside the web root, a private folder beside WordPress is still inside the web root, and this says it isn't.
+**If you changed this.** Only the words on the Settings screen would change. Nothing else asks. Comparing with WordPress's folder alone would report a private folder beside WordPress as outside the web root on a site where WordPress sits in a folder inside it.
 
-**Related.** Uses [`cic_private_dir`](#fn-cic_private_dir). Called by [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings).
+**Related.** Uses [`cic_private_dir`](#fn-cic_private_dir) and [`cic_path_within`](#fn-cic_path_within). Called by [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/files.php" name="cic_path_within" hash="95d38a4940">
+<Summary>Says whether one folder is another folder, or inside it, from their paths alone.</Summary>
+
+**When it runs.** In [`cic_private_dir_outside_web`](#fn-cic_private_dir_outside_web), once for each folder it compares with. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) runs it on example paths.
+
+**What goes in / what comes out.** `$dir`, the folder to place, and `$root`, the folder that may hold it, both written with `/`. It hands back `true` when `$dir` is `$root` or inside it. It reads nothing else, so the same paths always give the same answer.
+
+<Walkthrough file="careers-industry-core/inc/accounts/files.php" name="cic_path_within">
+  <Step lines="1-2">The root gets exactly one `/` at its end.</Step>
+  <Step lines="3">So does the folder, and then the answer is whether it starts with the root. The ending `/` matters: without it, `/home/u/public_html-old` would count as inside `/home/u/public_html`. An empty root, which would be `/` alone, answers `false`.</Step>
+  <Step lines="4">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The Settings screen could call a folder inside the web root "outside" it, or the other way round.
+
+**Related.** Called by [`cic_private_dir_outside_web`](#fn-cic_private_dir_outside_web).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/files.php" name="cic_files" hash="ea51b1b6a1">
