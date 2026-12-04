@@ -22,7 +22,7 @@ Saving happens inside the [Review Event](/domain-words/#review-event)'s <Term k=
 ## Where it fits
 
 - [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) calls [`cic_rev_change_write`](#fn-cic_rev_change_write) inside the lock and [`cic_rev_change_tell`](#fn-cic_rev_change_tell) after it. `cic_rev_change_tell` calls [`cic_rev_change_mail`](#fn-cic_rev_change_mail) once for each email in the plan.
-- The words of each email are kept in `notify.php`, which also builds the calendar invites. The sending itself is done by `careers-industry-core/inc/emails.php`: at once with `cic_email`, or through a waiting list that <Term k="cron">cron</Term> sends a batch at a time, with `cic_email_queue`.
+- The words of each email are kept in `notify.php`, which also builds the calendar invites. The sending itself is done by [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/): at once with `cic_email`, or through a waiting list that <Term k="cron">cron</Term> sends a batch at a time, with `cic_email_queue`.
 - The waitlist is told by `cic_rev_slot_opened` in `sessions.php`.
 
 ## Before reading this

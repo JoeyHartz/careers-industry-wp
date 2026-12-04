@@ -55,7 +55,7 @@ Between the alert and the reminders sits one <Term k="constant">constant</Term>,
 
 **If you changed this.** Staff would see the change in the next alert. The email is queued, so it arrives a few minutes after the cancellation, when cron next sends the waiting list.
 
-**Related.** Uses `cic_email_queue` and `cic_notify_to` in `emails.php`, `cic_admin_url` in `admin-menu.php`, and [`cic_rev_event_mail`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_event_mail). Called by [`cic_rev_change_tell`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell) in `change.php`.
+**Related.** Uses `cic_email_queue` and `cic_notify_to` in [`emails.php`](/codebase/careers-industry-core/inc/emails/), `cic_admin_url` in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), and [`cic_rev_event_mail`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_event_mail). Called by [`cic_rev_change_tell`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell) in `change.php`.
 </Function>
 
 <Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_remind" hash="d7c8eaaeeb">
@@ -72,7 +72,7 @@ Between the alert and the reminders sits one <Term k="constant">constant</Term>,
 
 **If you changed this.** Without the lock, the hourly and the morning runs could overlap. The claims in [`cic_rev_remind_run`](#fn-cic_rev_remind_run) would still send each reminder and each schedule only once. The lock is the code's extra guard against the partial schedules its comment warns about. The end-to-end test `22-portfolio-reviews` starts two hourly runs at once and checks that each person gets one email.
 
-**Related.** Uses `cic_lock` and `cic_unlock` in `helpers.php`. Calls [`cic_rev_remind_run`](#fn-cic_rev_remind_run). Run at `cic_rev_hourly` and from `cic_acct_daily`.
+**Related.** Uses `cic_lock` and `cic_unlock` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/). Calls [`cic_rev_remind_run`](#fn-cic_rev_remind_run). Run at `cic_rev_hourly` and from `cic_acct_daily`.
 </Function>
 
 <Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_remind_run" hash="77e9c6b0e8">

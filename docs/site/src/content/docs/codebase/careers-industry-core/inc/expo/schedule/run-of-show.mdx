@@ -110,7 +110,7 @@ The person check comes before the nonce check. The end-to-end tests "the run of 
   <Step lines="6-9">Chicago's time zone, every entry (with or without a time), the Spaces, and each entry's presenters.</Step>
   <Step lines="10-12">Headers: no copy kept, the type `text/csv`, and `Content-Disposition: attachment` with the file's name, which holds the Expo's date.</Step>
   <Step lines="13-15">`php://output` is what PHP is sending to the browser, opened like a file. The first three <Term k="encoding">bytes</Term> are a mark that tells a spreadsheet the text is UTF-8. Then `fputcsv` writes the header row.</Step>
-  <Step lines="16-33">One row per entry: start and end as `2027-04-16 13:00` (empty when there is no time), the Space's name, the title, the kind's and audience's labels, Yes or No for fixed, and the presenters joined by semicolons. Every cell passes through `cic_csv_safe` in `careers-industry-core/inc/helpers.php`, which puts a `'` in front of a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return, so a spreadsheet won't run it as a formula. Plain numbers pass through unchanged.</Step>
+  <Step lines="16-33">One row per entry: start and end as `2027-04-16 13:00` (empty when there is no time), the Space's name, the title, the kind's and audience's labels, Yes or No for fixed, and the presenters joined by semicolons. Every cell passes through `cic_csv_safe` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), which puts a `'` in front of a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return, so a spreadsheet won't run it as a formula. Plain numbers pass through unchanged.</Step>
   <Step lines="34-35">The output is closed.</Step>
 </Walkthrough>
 

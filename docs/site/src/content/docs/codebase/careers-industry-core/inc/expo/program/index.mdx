@@ -53,7 +53,7 @@ The rest of the <Term k="plugin">plugin</Term> reaches this file in a few places
 - [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/) turns an approved [Program Pitch](/domain-words/#program-pitch) into a Program Item through `cic_expo_item_save` and `cic_expo_person_add`.
 - [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/) reads the items and entries people choose, and the Program emails' wording lives in [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/).
 - The Panel invitation <Term k="rest-api">REST API</Term> routes are in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
-- A person's export and erasure, in `inc/privacy.php`, and deleting an account, in `inc/accounts/core.php`, reach their part of the Program through [`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person).
+- A person's export and erasure, in [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/), and deleting an account, in `inc/accounts/core.php`, reach their part of the Program through [`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person).
 
 ## Before reading this
 
@@ -61,7 +61,7 @@ The rest of the <Term k="plugin">plugin</Term> reaches this file in a few places
 
 ## What runs when the file loads
 
-The plugin's main file, `careers-industry-core.php`, loads this file among the Expo's parts, after `schedule.php` and before `pitches.php`. The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets three <Term k="constant">constants</Term>, `CIC_EXPO_FORMATS`, `CIC_EXPO_ITEM_STATUSES` and `CIC_EXPO_INVITE_REMIND_DAYS`, and two pieces of code wait at WordPress's <Term k="hook">hooks</Term>:
+The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads this file among the Expo's parts, after `schedule.php` and before `pitches.php`. The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets three <Term k="constant">constants</Term>, `CIC_EXPO_FORMATS`, `CIC_EXPO_ITEM_STATUSES` and `CIC_EXPO_INVITE_REMIND_DAYS`, and two pieces of code wait at WordPress's <Term k="hook">hooks</Term>:
 
 - **At the action `cic_expo_daily`**, the Expo's daily cron task, [`cic_expo_daily`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_daily) runs.
 - **At the action `init`**, an <Term k="anonymous-function">anonymous function</Term> schedules that task if it isn't scheduled.

@@ -458,7 +458,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/), [Dates]
   <Step lines="83-106">The Program Items and their people. Each goes back to the item it was about, through [`cic_expo_item_admin_url`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_item_admin_url); a new item goes to its own new ID.</Step>
   <Step lines="107-116">The three check-in actions share one function. For `arrived` the Expo is the registration's own. Staff go back to the check-in screen with their search kept.</Step>
   <Step lines="117-119">Any other name: "Nothing was done."</Step>
-  <Step lines="120-123">`cic_flash`, in `careers-industry-core/inc/helpers.php`, keeps the message in a <Term k="transient">transient</Term> for the next screen, with its HTML copy when there is one. `wp_safe_redirect` sends the browser back, and `exit` stops here. Refreshing the next page can't send the form again.</Step>
+  <Step lines="120-123">`cic_flash`, in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), keeps the message in a <Term k="transient">transient</Term> for the next screen, with its HTML copy when there is one. `wp_safe_redirect` sends the browser back, and `exit` stops here. Refreshing the next page can't send the form again.</Step>
 </Walkthrough>
 
 **If you changed this.** Every staff button on the Expo screens passes through here. A new action needs a `case` here, a form made with [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form) using the same name, and a function that hands back `[ ok, message ]`. End-to-end tests such as `24-expo-registrations` and `28-expo-program` post these forms.

@@ -26,7 +26,7 @@ Between the counts and the roles, the file also tells <Term k="wordpress">WordPr
 ## Where it fits
 
 - The [Review queue](/codebase/careers-industry-core/inc/accounts/admin/review-queue/) shows what the first three functions find, and the Careers & Industry <Term k="dashboard">dashboard</Term>, in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), builds its own queue from them.
-- `careers-industry-core/inc/admin-menu.php` shows [`cic_pending_count`](#fn-cic_pending_count) beside Accounts in the menu.
+- [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) shows [`cic_pending_count`](#fn-cic_pending_count) beside Accounts in the menu.
 - [`cic_acct_url`](#fn-cic_acct_url), [`cic_fmt_time`](#fn-cic_fmt_time) and [`cic_fmt_mysql`](#fn-cic_fmt_mysql) are used all over the staff screens, in this file and in others in `careers-industry-core/inc/accounts/`.
 
 ## Before reading this
@@ -185,7 +185,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_fmt_time" hash="70348bfdaf">
 <Summary>Prints a moment kept as a <Term k="timestamp">timestamp</Term> the way the staff screens show dates, like "Mar 4, 2027 2:30 pm", in the site's <Term k="time-zone">time zone</Term>.</Summary>
 
-**When it runs.** Wherever a staff screen shows when something happened that was saved as a timestamp: in this file's screens, in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/) and [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), and on the Settings › Email list in `careers-industry-core/inc/emails.php`.
+**When it runs.** Wherever a staff screen shows when something happened that was saved as a timestamp: in this file's screens, in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/) and [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), and on the Settings › Email list in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/).
 
 **What goes in / what comes out.** `$ts` is a timestamp, the number of seconds since 1 January 1970. It hands back the date and time as text, or `''` when `$ts` is empty or 0.
 

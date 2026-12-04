@@ -24,7 +24,7 @@ The <Term k="file">file</Term> marks this part with the comment "Events › Sign
 
 ## Where it fits
 
-- `cic_events_hub`, in `careers-industry-core/inc/admin-menu.php`, names [`cic_signups_page`](#fn-cic_signups_page) as the Events page's `signups` tab. An old address, `page=cic-signups`, is sent there too.
+- `cic_events_hub`, in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), names [`cic_signups_page`](#fn-cic_signups_page) as the Events page's `signups` tab. An old address, `page=cic-signups`, is sent there too.
 - The numbers and the people come from [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), which also writes the check-in.
 - The list of Events comes from `cic_events_for_site`, in [`events.php`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site).
 
@@ -40,7 +40,7 @@ The Download CSV button leads to <Term k="wordpress">WordPress</Term>'s `admin-p
 2. It cleans the key to the letters `a` to `f` and digits, and reads the start time as a whole number.
 3. `cic_signup_people`, in [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_people), reads everyone confirmed or on the waitlist, confirmed first, then in the order they signed up.
 4. It sends <Term k="header">headers</Term> that stop the answer being kept by a <Term k="cache">cache</Term>, say it is a CSV, and name the file `sign-ups-` and the Event's date.
-5. It writes a heading row (Name, Email, NetID, Role, Major, Class of, Status, Signed up, Checked in), then one row per person whose account still exists. Every cell goes through `cic_csv_safe`, in `careers-industry-core/inc/helpers.php`, so a spreadsheet won't run a cell as a formula.
+5. It writes a heading row (Name, Email, NetID, Role, Major, Class of, Status, Signed up, Checked in), then one row per person whose account still exists. Every cell goes through `cic_csv_safe`, in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), so a spreadsheet won't run a cell as a formula.
 6. `exit` stops, so nothing else is added to the file.
 
 ## Functions

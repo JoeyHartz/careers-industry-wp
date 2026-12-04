@@ -117,7 +117,7 @@ Then it hooks [`cic_expo_front_bust`](#fn-cic_expo_front_bust) to the changes ma
 <Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_get" hash="9fc03ba3aa">
 <Summary>Reads one Expo by its ID, and remembers it for the rest of the request.</Summary>
 
-**When it runs.** Nearly everywhere: in almost every Expo file, in the staff screens, in the survey and Return Invitation code, and in `inc/privacy.php`. Code under the Expo's lock calls it again to read the Expo fresh.
+**When it runs.** Nearly everywhere: in almost every Expo file, in the staff screens, in the survey and Return Invitation code, and in [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/). Code under the Expo's lock calls it again to read the Expo fresh.
 
 **What goes in / what comes out.** The Expo's ID. It hands back the Expo, or `null`, PHP's word for "nothing", when there is no such Expo.
 

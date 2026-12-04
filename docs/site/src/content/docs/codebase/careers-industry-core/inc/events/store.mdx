@@ -245,7 +245,7 @@ Some of the file isn't inside a function. It runs once, when WordPress loads the
 <Function file="careers-industry-core/inc/events/store.php" name="cic_events_v2_clear" hash="3e905e57ff">
 <Summary>Once per site, removes what the [Webtools calendar](/domain-words/#webtools-calendar), which the site once read its Events from, left behind: sign-ups and Review Events that belong to no Event, and the old settings and saved copies.</Summary>
 
-**When it runs.** At the action `plugins_loaded` (priority 6) on every request, and when the plugin is turned on (`cic_activate` in `careers-industry-core/careers-industry-core.php`). It returns at once when the <Term k="option">option</Term> `cic_events_v` is 2 or more, which it sets when it finishes, so the work happens once.
+**When it runs.** At the action `plugins_loaded` (priority 6) on every request, and when the plugin is turned on (`cic_activate` in [`careers-industry-core/careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/)). It returns at once when the <Term k="option">option</Term> `cic_events_v` is 2 or more, which it sets when it finishes, so the work happens once.
 
 **What goes in / what comes out.** Nothing goes in and nothing comes back. It deletes rows and options.
 

@@ -19,8 +19,8 @@ Each part has its own small <Term k="function">function</Term>. One address hand
 ## Where it fits
 
 - The account page's script, `careers-industry/assets/js/account.js`, asks the address `GET /wp-json/ci/v1/me/admin` for the whole dashboard when the person signed in is an Administrator.
-- `cic_dashboard_page` in `careers-industry-core/inc/admin-menu.php` draws the Careers & Industry › Dashboard screen in WordPress. For an Administrator it calls [`cic_dash_queue`](#fn-cic_dash_queue), [`cic_dash_advising`](#fn-cic_dash_advising), [`cic_dash_inquiries`](#fn-cic_dash_inquiries) and [`cic_dash_events`](#fn-cic_dash_events) to fill its "Needs attention" cards.
-- The parts read what other files keep. The waiting accounts come from [`cic_pending_users`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_users) and the jobs and proposals from [`cic_pending_subs`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_subs) in `admin.php`. Requests to be [Listed](/domain-words/#listed) come from [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests) in `org-public.php`. Advising comes from `careers-industry-core/inc/advising.php`, sign-ups from [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), and the measures from [`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report) in `reports.php`.
+- `cic_dashboard_page` in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) draws the Careers & Industry › Dashboard screen in WordPress. For an Administrator it calls [`cic_dash_queue`](#fn-cic_dash_queue), [`cic_dash_advising`](#fn-cic_dash_advising), [`cic_dash_inquiries`](#fn-cic_dash_inquiries) and [`cic_dash_events`](#fn-cic_dash_events) to fill its "Needs attention" cards.
+- The parts read what other files keep. The waiting accounts come from [`cic_pending_users`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_users) and the jobs and proposals from [`cic_pending_subs`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_subs) in `admin.php`. Requests to be [Listed](/domain-words/#listed) come from [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests) in `org-public.php`. Advising comes from [`careers-industry-core/inc/advising.php`](/codebase/careers-industry-core/inc/advising/), sign-ups from [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), and the measures from [`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report) in `reports.php`.
 
 ## Before reading this
 
@@ -113,7 +113,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="23-34">`array_map` turns each of the eight IDs into an entry: the title from [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle), the time it was made, and its edit address in WordPress. The count goes in `month`.</Step>
 </Walkthrough>
 
-**If you changed this.** The dashboard's inquiries part would change. Nothing here marks an inquiry as read. The "New inquiries" number on the WordPress Dashboard comes from `cic_inq_new_count` in `inquiries-admin.php`, not from here.
+**If you changed this.** The dashboard's inquiries part would change. Nothing here marks an inquiry as read. The "New inquiries" number on the WordPress Dashboard comes from `cic_inq_new_count` in [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/), not from here.
 
 **Related.** Uses [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle). Called by `cic_dashboard_page` in `admin-menu.php` and by the `me/admin` address.
 </Function>

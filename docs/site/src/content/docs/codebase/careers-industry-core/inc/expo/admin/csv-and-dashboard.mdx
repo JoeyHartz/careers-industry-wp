@@ -30,7 +30,7 @@ Each button links to `admin-post.php` with an `action` and a <Term k="nonce">non
 
 These two hooks have no name of their own, so they have no entry below.
 
-The dashboard's cards are drawn by `admin-menu.php`, which calls [`cic_expo_dash`](#fn-cic_expo_dash) for this one.
+The dashboard's cards are drawn by [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), which calls [`cic_expo_dash`](#fn-cic_expo_dash) for this one.
 
 ## Before reading this
 
@@ -51,7 +51,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) and [Sma
   <Step lines="6-9">The time zone. `nocache_headers` tells the browser not to keep a copy, and two headers say it is a CSV file to download, with its name.</Step>
   <Step lines="10-12">`php://output` lets `fputcsv` write straight to what is sent. The first three bytes mark the file as UTF-8, so a spreadsheet shows accents and curly quotes. Then the row of column names.</Step>
   <Step lines="13-14">For every registration of any status, from [`cic_expo_regs_of`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_regs_of), the account that registered it.</Step>
-  <Step lines="15-37">One row. Every cell goes through `cic_csv_safe`, in `helpers.php`, which puts `'` before a text cell starting with `=`, `+`, `-`, `@`, a tab or a carriage return, so a spreadsheet won't run it as a formula. Plain numbers pass through. Times are in Chicago; Arrived is empty for a table that hasn't.</Step>
+  <Step lines="15-37">One row. Every cell goes through `cic_csv_safe`, in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/), which puts `'` before a text cell starting with `=`, `+`, `-`, `@`, a tab or a carriage return, so a spreadsheet won't run it as a formula. Plain numbers pass through. Times are in Chicago; Arrived is empty for a table that hasn't.</Step>
   <Step lines="38-39">The output is closed.</Step>
 </Walkthrough>
 

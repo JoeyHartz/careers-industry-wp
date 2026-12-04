@@ -38,7 +38,7 @@ Each row names the email by its ID.
 | `expo_reg_invoiced`, `expo_reg_paid` | Every approved Member, when staff mark it invoiced or paid. | `cic_expo_reg_set_pay`, through `cic_expo_mail` |
 | `expo_alert_new` | Staff: a new registration waits for them. | `cic_expo_reg_create`, through [`cic_expo_alert`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_alert) |
 | `expo_alert_withdraw` | Staff: a confirmed registration asks to withdraw. | `cic_expo_reg_act`, through `cic_expo_alert` |
-| `expo_alert_no_reps` | Staff: after a person's data was erased, a registration has no Representatives left to reach. | `cic_priv_groups` in `careers-industry-core/inc/privacy.php`, through `cic_expo_alert` |
+| `expo_alert_no_reps` | Staff: after a person's data was erased, a registration has no Representatives left to reach. | `cic_priv_groups` in [`careers-industry-core/inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/), through `cic_expo_alert` |
 
 ## What to notice
 
@@ -90,5 +90,5 @@ Each row names the email by its ID.
 
 **If you changed this.** The help and samples staff see in Settings › Email would change for every email made through it. The wording a reader receives doesn't come from here, except the subject and body passed in. A gap added to the help but not filled by [`cic_expo_mail_vars`](#fn-cic_expo_mail_vars) would show in the email in braces.
 
-**Related.** Called by the top-level code of this file. The emails go on to `cic_email_def` in `careers-industry-core/inc/emails.php`.
+**Related.** Called by the top-level code of this file. The emails go on to `cic_email_def` in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/).
 </Function>

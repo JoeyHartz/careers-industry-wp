@@ -27,7 +27,7 @@ Most actions change [Review Sessions](/domain-words/#review-session), and those 
 
 - The buttons are drawn on the [Portfolio reviews screens](/codebase/careers-industry-core/inc/reviews/admin/screens/) and the [Settings pages](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/), mostly with [`cic_rev_form`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_form).
 - The actions call into the rest of `inc/reviews/`: `reviewers.php` for a [Reviewer](/domain-words/#reviewer)'s status, `sessions.php` for moving, cancelling and booking, `lifecycle.php` for Shift and Cancel, `survey.php` for the survey, and `notify.php` for the [Event Zoom Link](/domain-words/#event-zoom-link).
-- Each action reports through `cic_flash`, in `careers-industry-core/inc/helpers.php`, which keeps a message for the next screen.
+- Each action reports through `cic_flash`, in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), which keeps a message for the next screen.
 
 ## Before reading this
 

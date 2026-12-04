@@ -28,7 +28,7 @@ Each <Term k="function">function</Term> here prints <Term k="html">HTML</Term> a
 
 ## Where it fits
 
-- `careers-industry-core/inc/admin-menu.php` adds the Accounts page with [`cic_accounts_page`](#fn-cic_accounts_page) as the function that draws it. Only people who may manage the site reach it.
+- [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) adds the Accounts page with [`cic_accounts_page`](#fn-cic_accounts_page) as the function that draws it. Only people who may manage the site reach it.
 - `cic_accounts_page` draws the tab that was chosen. The Review queue is [`cic_accounts_queue`](#fn-cic_accounts_queue), which calls one function per section.
 - The other tabs are on [All accounts, one account, activity and settings](/codebase/careers-industry-core/inc/accounts/admin/account-screens/) and [Organizations, jobs and invitations](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/). Graduating is `cic_accounts_graduating`, in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/), and Administrators is `cic_accounts_admins`, in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/).
 - The lists come from the [helpers](/codebase/careers-industry-core/inc/accounts/admin/helpers/) at the start of the <Term k="file">file</Term>.

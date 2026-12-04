@@ -76,7 +76,7 @@ The row stays in the Reviewers <Term k="table">table</Term>, so the same address
 
 **If you changed this.** Students booked with a Reviewer who withdraws depend on the Session Change to be told. Writing the status here, outside it, would leave their sessions booked with someone who won't come.
 
-**Related.** Uses [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can) and `cic_rev_change`. Called by the DELETE address in `rest.php`. Erasing a person's data in `inc/privacy.php` uses the same Session Change with the cause `reviewer_erased`.
+**Related.** Uses [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can) and `cic_rev_change`. Called by the DELETE address in `rest.php`. Erasing a person's data in [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/) uses the same Session Change with the cause `reviewer_erased`.
 </Function>
 
 <Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_set_slots" hash="26ba379747">

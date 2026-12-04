@@ -58,7 +58,7 @@ The file works with its neighbors:
 - [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions), in `admin.php`, receives the editor's two forms, and [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo) draws this file's section on the Expo's screen. When staff make a new Expo, [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new) gives it a copy of the global questions.
 - `notify.php` defines the two emails, `expo_survey` and `expo_survey_reminder`.
 - The answers are checked with [`cic_rev_survey_value`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_value), borrowed from the [Session Survey](/domain-words/#session-survey) of portfolio reviews, which works much the same way.
-- `careers-industry-core/inc/privacy.php` and [`careers-industry-core/inc/accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/) erase a person's answers through this file.
+- [`careers-industry-core/inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/) and [`careers-industry-core/inc/accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/) erase a person's answers through this file.
 
 ## Before reading this
 
@@ -72,6 +72,6 @@ Three pieces of <Term k="code">code</Term> outside the functions join WordPress 
 
 - **At `admin_post_cic_expo_survey_csv`**, an <Term k="anonymous-function">anonymous function</Term> answers the "Download answers CSV" button. Only someone who may manage the site gets past it (anyone else sees "Not allowed." with the code 403), and `check_admin_referer` checks the link's <Term k="nonce">nonce</Term>. It reads the Expo's number from the `expo` part of the address and answers "No such Expo." with 404 when there is none. Then it calls [`cic_expo_survey_csv`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_csv) and stops, so WordPress adds nothing after the file.
 - **At `cic_expo_hourly`**, the plugin's own hourly action, it runs [`cic_expo_hourly`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_hourly).
-- **At `init`**, early in every request, an anonymous function checks with `wp_next_scheduled` that `cic_expo_hourly` is on cron's list. If it isn't, `wp_schedule_event` adds it, every hour, starting 10 minutes from now. When the plugin is turned off, `cic_deactivate` in `careers-industry-core.php` takes it off the list again.
+- **At `init`**, early in every request, an anonymous function checks with `wp_next_scheduled` that `cic_expo_hourly` is on cron's list. If it isn't, `wp_schedule_event` adds it, every hour, starting 10 minutes from now. When the plugin is turned off, `cic_deactivate` in [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/) takes it off the list again.
 
 The end-to-end test `30-expo-after` follows the whole survey: the editor, sending with two runs at once, a person in several groups, the reminder, a bad link, answering, the 30 days, the results and the CSV, and that a cancelled Expo gets none of the three emails.

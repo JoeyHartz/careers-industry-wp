@@ -22,7 +22,7 @@ A calendar file is plain text. Each Event is a block of lines from `BEGIN:VEVENT
 ## Where it fits
 
 - It reads Events with [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts) and their addresses with [`cic_event_url`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_url), and the current Expo from `careers-industry-core/inc/expo/`.
-- `cic_ics_escape` and `cic_ics_fold`, which make text safe for a calendar file and cut long lines, live in `careers-industry-core/inc/advising.php`, because the advising invites use them too.
+- `cic_ics_escape` and `cic_ics_fold`, which make text safe for a calendar file and cut long lines, live in [`careers-industry-core/inc/advising.php`](/codebase/careers-industry-core/inc/advising/), because the advising invites use them too.
 - The built calendar is kept for an hour as the <Term k="transient">transient</Term> `cic_ev_cal`. [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) in `events.php` throws it away whenever an Event changes.
 - The <Term k="theme">theme</Term> puts the Site calendar's address, from [`cic_event_cal_url`](#fn-cic_event_cal_url), at the end of Fairs & Events as a Subscribe button ([`evSubscribe`](/codebase/careers-industry/assets/js/sections/events/#fn-evSubscribe)). [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) gives an Event's page its Add to calendar address.
 
@@ -198,7 +198,7 @@ Four <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="wo
 <Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_url" hash="c819b52aed">
 <Summary>Gives the Site calendar's address: the home address and `/site-calendar.ics`, or `/?ci_calendar=1` on a site without friendly addresses.</Summary>
 
-**When it runs.** In the theme's `ci_front_data` in `careers-industry/inc/setup.php`, which hands it to the page's <Term k="javascript">JavaScript</Term> as `calendar` for the Subscribe button. And in the plugin's help text, in `careers-industry-core/inc/admin-help.php`.
+**When it runs.** In the theme's `ci_front_data` in `careers-industry/inc/setup.php`, which hands it to the page's <Term k="javascript">JavaScript</Term> as `calendar` for the Subscribe button. And in the plugin's help text, in [`careers-industry-core/inc/admin-help.php`](/codebase/careers-industry-core/inc/admin-help/).
 
 **What goes in / what comes out.** Nothing goes in. It hands back the address.
 

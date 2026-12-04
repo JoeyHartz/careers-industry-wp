@@ -51,7 +51,7 @@ Each Partner Organization is a post of the <Term k="post-type">post type</Term> 
 
 The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordPress). Everything else at the top level hands work to WordPress for later.
 
-**It registers the post type `ci_org`**, in an <Term k="anonymous-function">anonymous function</Term> at the <Term k="action">action</Term> `init`. Its labels say "Partner Organizations", and the featured image is called the Logo. It is not public, has no menu entry of its own and isn't in the <Term k="rest-api">REST API</Term>. Every <Term k="capability">capability</Term> it needs comes from `cic_admin_only_caps` in `careers-industry-core/inc/helpers.php`, which maps them all to `manage_options`, so only Administrators can see or change an organization.
+**It registers the post type `ci_org`**, in an <Term k="anonymous-function">anonymous function</Term> at the <Term k="action">action</Term> `init`. Its labels say "Partner Organizations", and the featured image is called the Logo. It is not public, has no menu entry of its own and isn't in the <Term k="rest-api">REST API</Term>. Every <Term k="capability">capability</Term> it needs comes from `cic_admin_only_caps` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), which maps them all to `manage_options`, so only Administrators can see or change an organization.
 
 **It adds the Organization box** to the edit screen, a <Term k="meta-box">meta box</Term> added at `add_meta_boxes_ci_org`. The box shows a Type choice (Employer or Community organization) and an Email domains field, read with [`cic_org_get`](#fn-cic_org_get). It puts a <Term k="nonce">nonce</Term> named `cic_org_nonce` in the <Term k="form">form</Term>. When the post has an ID, [`cic_org_public_fields`](#fn-cic_org_public_fields) adds the public details. On WordPress's edit screen it always has one: Add organization saves an empty draft before the screen opens, so even a new organization shows the details. Last comes a Members table from [`cic_org_members`](#fn-cic_org_members), with each Member's name (a link to their account in Careers & Industry › Accounts), email and status, and a "Remove (left the organization)" button that asks to confirm first.
 
@@ -59,7 +59,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 
 **It keeps the menu right.** Two <Term k="filter">filters</Term>, `parent_file` and `submenu_file`, make WordPress highlight Careers & Industry › Accounts in the side menu while an organization's screen is open.
 
-**It adds four emails** to the list staff can edit under Settings › Email, with `cic_email_def` in `careers-industry-core/inc/emails.php`:
+**It adds four emails** to the list staff can edit under Settings › Email, with `cic_email_def` in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/):
 
 | Email | Sent when |
 |---|---|
@@ -103,7 +103,7 @@ Then [`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/lin
 <Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_orgs_all" hash="5f4fbdb6ff">
 <Summary>Reads every Partner Organization, A to Z by name.</Summary>
 
-**When it runs.** On the staff screens: the Organizations tab ([`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs)), the organization choices on the review queue and on one account's page ([`cic_org_select`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)). Also from [`cic_org_for_email`](#fn-cic_org_for_email), the public lists in `org-public.php`, the move in `org-move.php`, a report in `reports.php`, and `cic_pp_view` in `inc/pathway-pages.php`.
+**When it runs.** On the staff screens: the Organizations tab ([`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs)), the organization choices on the review queue and on one account's page ([`cic_org_select`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)). Also from [`cic_org_for_email`](#fn-cic_org_for_email), the public lists in `org-public.php`, the move in `org-move.php`, a report in `reports.php`, and `cic_pp_view` in [`inc/pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/).
 
 **What goes in / what comes out.** Nothing goes in. It hands back a list of organizations, each shaped as [`cic_org_get`](#fn-cic_org_get) shapes it.
 
@@ -144,7 +144,7 @@ The spaces are trimmed and the letters made lowercase only after the start is lo
 <Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_create" hash="ca4efa4b41">
 <Summary>Makes a new, published Partner Organization with a name, a type and, if given, one email domain.</Summary>
 
-**When it runs.** When staff approve a partner's account with "Create new" ([`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide)), approve an alum's Employer Partner request with "Create new" ([`cic_emp_decide`](#fn-cic_emp_decide)), and when the move makes one ([`cic_org_move_run`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_run)). `cic_seed_employers` in `inc/seed.php` makes the sample partners with it. The end-to-end <Term k="test">tests</Term> make Acme Labs, Beta Co and Gamma Studio with it in `tests/e2e/setup.sh`.
+**When it runs.** When staff approve a partner's account with "Create new" ([`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide)), approve an alum's Employer Partner request with "Create new" ([`cic_emp_decide`](#fn-cic_emp_decide)), and when the move makes one ([`cic_org_move_run`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_run)). `cic_seed_employers` in [`inc/seed.php`](/codebase/careers-industry-core/inc/seed/) makes the sample partners with it. The end-to-end <Term k="test">tests</Term> make Acme Labs, Beta Co and Gamma Studio with it in `tests/e2e/setup.sh`.
 
 **What goes in / what comes out.** The name, the type (`community`, or anything else for an employer) and a domain, empty by default. It hands back the new post's ID, or the `WP_Error` (WordPress's way of saying "something went wrong") that `wp_insert_post` gave.
 
@@ -330,7 +330,7 @@ This runs the same way for an alum who became a Member through an Employer Partn
   <Step lines="32-38">With no request waiting: the time now is saved as `cic_org_listed`, unless it was Listed already, and any request is deleted.</Step>
   <Step lines="39-43">In the Strip: `cic_org_strip` is 1, or deleted.</Step>
   <Step lines="44-49">The ticks: only the keys of `CIC_ORG_TICKS` are kept. With none, the post meta `cic_org_ticks` is deleted.</Step>
-  <Step lines="50-52">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `org_public_saved`, and `cic_bust_site_data` in `inc/site-data.php` deletes the <Term k="transient">transient</Term> `cic_site_data`, so the public pages are built again.</Step>
+  <Step lines="50-52">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `org_public_saved`, and `cic_bust_site_data` in [`inc/site-data.php`](/codebase/careers-industry-core/inc/site-data/) deletes the <Term k="transient">transient</Term> `cic_site_data`, so the public pages are built again.</Step>
 </Walkthrough>
 
 **If you changed this.** What staff change on the edit screen would reach the public Employers and Community pages differently. The end-to-end tests in `tests/e2e/specs/32-partner-orgs.spec.js` save Beta Co's details, level, Listed and In the Strip, check a `javascript:` website is refused, and check that ticking Listed approves a waiting request and emails the Member.

@@ -58,14 +58,14 @@ Everything else is a function, run when other code calls it.
 <Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_locked" hash="4466e83e10">
 <Summary>Runs a piece of code while holding the Expo's lock, so no other change to the same Expo can run at the same time. If the lock stays taken for 10 seconds, it gives up and says the Expo is busy.</Summary>
 
-**When it runs.** Before almost every change to an Expo: in this file, in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/), [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/), [`program.php`](/codebase/careers-industry-core/inc/expo/program/), [`day.php`](/codebase/careers-industry-core/inc/expo/day/) and [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/), and in `schedule.php` (the [Expo Schedule](/domain-words/#expo-schedule)), `expos.php`, `returns.php`, `pitches.php`, `review.php`, the staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) and the privacy erasure in `careers-industry-core/inc/privacy.php`.
+**When it runs.** Before almost every change to an Expo: in this file, in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/), [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/), [`program.php`](/codebase/careers-industry-core/inc/expo/program/), [`day.php`](/codebase/careers-industry-core/inc/expo/day/) and [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/), and in `schedule.php` (the [Expo Schedule](/domain-words/#expo-schedule)), `expos.php`, `returns.php`, `pitches.php`, `review.php`, the staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) and the privacy erasure in [`careers-industry-core/inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/).
 
 **What goes in / what comes out.** The Expo's ID, and `$fn`, the code to run: usually an <Term k="anonymous-function">anonymous function</Term> written right there in the call. It hands back whatever `$fn` hands back. If the lock can't be had, it hands back a WordPress error, `cic_expo_busy`, which the <Term k="rest-api">REST API</Term> answers with the <Term k="status-code">status code</Term> 503, "service unavailable": "Someone else is changing this Expo right now. Please try again in a moment."
 
 <Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_locked">
   <Step lines="1">The function's name and its two <Term k="argument">arguments</Term>. `callable` means `$fn` must be something that can be run, like a function.</Step>
   <Step lines="2">The lock's name: `expo_` and the Expo's ID, like `expo_12`. Each Expo has its own lock, so changing one Expo never waits for another.</Step>
-  <Step lines="3-5">`cic_lock`, in `careers-industry-core/inc/helpers.php`, asks the database for the lock and waits up to 10 seconds. Think of it as the key to a room: only one request may hold it. If the key doesn't come, the function stops with the busy error.</Step>
+  <Step lines="3-5">`cic_lock`, in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), asks the database for the lock and waits up to 10 seconds. Think of it as the key to a room: only one request may hold it. If the key doesn't come, the function stops with the busy error.</Step>
   <Step lines="6-8">`try` runs the code. First `cic_expo_memo_reset`, in `expos.php`, forgets every Expo this request has read and kept. Then `$fn()` runs, and its answer goes straight back.</Step>
   <Step lines="9-12">`finally` runs whatever happened inside `try`, even an error. Here it gives the key back with `cic_unlock`, so a failure can never leave the Expo locked.</Step>
 </Walkthrough>
@@ -338,7 +338,7 @@ Everything else is a function, run when other code calls it.
   <Step lines="45-57">Registering again: the withdrawn row is overwritten, and the Space and arrival staff set are cleared too. A failed write is an error, "Your registration couldn’t be saved."</Step>
   <Step lines="58-69">A first registration: a new row. Errors are kept quiet while it is written. If it fails and the organization's row is there after all, another request won the race and the unique key refused this one: "already registered". Any other failure is the same "couldn’t be saved". The new row's ID is kept.</Step>
   <Step lines="70-73">The Representatives are saved with [`cic_expo_reps_save`](#fn-cic_expo_reps_save). When registering again, every Representative is marked not yet sent, so they get their link again once staff confirm.</Step>
-  <Step lines="74-77">A website is also saved on the organization, and `cic_bust_site_data`, in `careers-industry-core/inc/site-data.php`, clears the site's kept public data, because the website shows on the Employers page.</Step>
+  <Step lines="74-77">A website is also saved on the organization, and `cic_bust_site_data`, in [`careers-industry-core/inc/site-data.php`](/codebase/careers-industry-core/inc/site-data/), clears the site's kept public data, because the website shows on the Employers page.</Step>
   <Step lines="78-80">The saved registration goes back, and the lock is let go.</Step>
   <Step lines="81-83">An error goes straight back.</Step>
   <Step lines="84-88">After the lock: `cic_expo_front_bust`, in `expos.php`, clears the Expo page's kept data, since the package has one place fewer. A log line names the organization. The Member who registered gets "Illinois Design Expo: we got your table registration" at once, and staff get "`{org}` registered for a table" (both from [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/)).</Step>
@@ -473,7 +473,7 @@ Everything else is a function, run when other code calls it.
 **What goes in / what comes out.** A list of keys. It hands back their names, in the same order, with unknown keys dropped.
 
 <Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_discipline_labels">
-  <Step lines="1-3">`CIC_MAJORS`, a constant in `careers-industry-core/inc/collections.php`, maps each key to its name. `array_map` looks each one up, `''` for an unknown key, and `array_filter` drops those.</Step>
+  <Step lines="1-3">`CIC_MAJORS`, a constant in [`careers-industry-core/inc/collections.php`](/codebase/careers-industry-core/inc/collections/), maps each key to its name. `array_map` looks each one up, `''` for an unknown key, and `array_filter` drops those.</Step>
 </Walkthrough>
 
 **If you changed this.** The disciplines shown on the Expo page's Exhibitors and in the staff screens would read differently.

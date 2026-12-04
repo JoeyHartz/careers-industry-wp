@@ -85,7 +85,7 @@ Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and 
 
 <Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_mail">
   <Step lines="1-5">It reads the item's Expo with [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get). No Expo: nothing is sent.</Step>
-  <Step lines="6-9">For each person, `cic_email_queue`, in `careers-industry-core/inc/emails.php`, writes the email and adds it to the queue.</Step>
+  <Step lines="6-9">For each person, `cic_email_queue`, in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), writes the email and adds it to the queue.</Step>
   <Step lines="10-16">The placeholders every Program email has: the reader's first name, the item's title, its format as a word from [`cic_expo_format_label`](/codebase/careers-industry-core/inc/expo/program/labels/#fn-cic_expo_format_label), the Expo's title, and the Expo page's address from `cic_expo_page_url` in `notify.php`. `+ $vars` adds the caller's own, like `when` and `was`.</Step>
   <Step lines="17-19">The end of the loop and of the function.</Step>
 </Walkthrough>

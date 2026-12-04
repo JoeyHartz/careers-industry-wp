@@ -121,7 +121,7 @@ Read [About survey.php](/codebase/careers-industry-core/inc/expo/survey/) and [T
 <Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_link">
   <Step lines="1">The name, the row and `: string`.</Step>
   <Step lines="2">The row's number.</Step>
-  <Step lines="3-10">WordPress's `add_query_arg` adds `survey=` and `sig=` to the end of the My Expo page's address (`cic_expo_my_page_url` in `notify.php`). `cic_sign` in `helpers.php` makes the <Term k="signature">signature</Term> from `expo-survey|`, the number and the email, with a secret only the site knows.</Step>
+  <Step lines="3-10">WordPress's `add_query_arg` adds `survey=` and `sig=` to the end of the My Expo page's address (`cic_expo_my_page_url` in `notify.php`). `cic_sign` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/) makes the <Term k="signature">signature</Term> from `expo-survey|`, the number and the email, with a secret only the site knows.</Step>
 </Walkthrough>
 
 **If you changed this.** Every link already emailed would stop working, because [`cic_expo_survey_find`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_survey_find) checks the signature over exactly the same text. Nobody signs in to answer: the signature is the only key, so it must cover the row's number.
@@ -160,7 +160,7 @@ Read [About survey.php](/codebase/careers-industry-core/inc/expo/survey/) and [T
   <Step lines="1">The name, the three arguments, and `: ?bool`: true, false or `null`.</Step>
   <Step lines="2-4">WordPress's `is_email` checks the address. None: `false`, which isn't a failure.</Step>
   <Step lines="5">When the survey was sent.</Step>
-  <Step lines="6-15">`cic_email_queue` in `emails.php` builds the email and queues it. It fills in the first name ([`cic_expo_survey_first`](#fn-cic_expo_survey_first)), the Expo's title, the link ([`cic_expo_survey_link`](#fn-cic_expo_survey_link)), and `closes`: 30 days after sending, written like "Saturday, May 22" in Chicago time. `cic_email_queue` gives `false` when it couldn't queue, which becomes `null`.</Step>
+  <Step lines="6-15">`cic_email_queue` in [`emails.php`](/codebase/careers-industry-core/inc/emails/) builds the email and queues it. It fills in the first name ([`cic_expo_survey_first`](#fn-cic_expo_survey_first)), the Expo's title, the link ([`cic_expo_survey_link`](#fn-cic_expo_survey_link)), and `closes`: 30 days after sending, written like "Saturday, May 22" in Chicago time. `cic_email_queue` gives `false` when it couldn't queue, which becomes `null`.</Step>
   <Step lines="16">The end of the function.</Step>
 </Walkthrough>
 

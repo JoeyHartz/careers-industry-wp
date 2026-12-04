@@ -32,7 +32,7 @@ Choose Next to follow one visit as someone else, from the button to Switch back.
 
 - [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) in `core.php` asks [`cic_acting_admin`](#fn-cic_acting_admin) whether someone is acting, so every log line says "done by … on behalf of …".
 - `cic_rev_student_sessions` in [`reviews/sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_student_sessions) asks it too: an acting Administrator doesn't see a student's [Review Notes](/domain-words/#review-notes).
-- It uses [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url) in `signin.php` for where to land, and `cic_is_post` in `inc/helpers.php` to check the request is a form.
+- It uses [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url) in `signin.php` for where to land, and `cic_is_post` in [`inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/) to check the request is a form.
 
 ## Before reading this
 

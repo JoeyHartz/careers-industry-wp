@@ -19,7 +19,7 @@ This part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) 
 
 ## Where it fits
 
-- Code in `careers-industry-core/inc/admin-menu.php`, waiting at <Term k="wordpress">WordPress</Term>'s `admin_init` <Term k="action">action</Term>, calls it whenever a form was sent to a <Term k="dashboard">dashboard</Term> page by someone who may manage the site. It keeps the answer as a one-time message with `cic_flash` and sends the <Term k="browser">browser</Term> back with `cic_flash_back`, both in `careers-industry-core/inc/helpers.php`.
+- Code in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), waiting at <Term k="wordpress">WordPress</Term>'s `admin_init` <Term k="action">action</Term>, calls it whenever a form was sent to a <Term k="dashboard">dashboard</Term> page by someone who may manage the site. It keeps the answer as a one-time message with `cic_flash` and sends the <Term k="browser">browser</Term> back with `cic_flash_back`, both in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/).
 - [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) and `cic_hub`, in `admin-menu.php`, call it again while they draw a page. By then the form has normally been handled and the browser sent back, so it finds nothing to do.
 - The forms come from the [Review queue](/codebase/careers-industry-core/inc/accounts/admin/review-queue/), [one account's page and Settings › Accounts and sign-in](/codebase/careers-industry-core/inc/accounts/admin/account-screens/), and the [Organizations, Jobs and proposals and Invitations tabs](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/).
 

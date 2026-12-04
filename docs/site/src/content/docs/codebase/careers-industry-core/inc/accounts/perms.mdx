@@ -177,7 +177,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 <Function file="careers-industry-core/inc/accounts/perms.php" name="cic_perms_actions" hash="25c8e3fc89">
 <Summary>Handles the two permissions forms: saving or resetting the group permissions, and saving one person's own permissions. It logs each change and hands back a message for staff.</Summary>
 
-**When it runs.** When an Administrator sends either form. The code at `admin_init` in `inc/admin-menu.php` runs it for any form an Administrator sends in the dashboard, then shows its message once and sends the browser back to the page, so refreshing can't send the form twice. `cic_hub` in the same file and [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) in `admin.php` call it too.
+**When it runs.** When an Administrator sends either form. The code at `admin_init` in [`inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) runs it for any form an Administrator sends in the dashboard, then shows its message once and sends the browser back to the page, so refreshing can't send the form twice. `cic_hub` in the same file and [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) in `admin.php` call it too.
 
 **What goes in / what comes out.** Nothing as arguments: it reads the form. `cic_perms_do` says which form: `reset`, `save` or `user`. It hands back the message, or an empty string when the form wasn't one of these.
 

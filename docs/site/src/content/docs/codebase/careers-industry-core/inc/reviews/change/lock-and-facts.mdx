@@ -46,7 +46,7 @@ Some <Term k="php">PHP</Term> you will meet here:
   <Step lines="1">The function's name and its three <Term k="argument">arguments</Term>. `callable` says `$fn` must be something PHP can run. `= []` means the options may be left out.</Step>
   <Step lines="2-6">`+=` fills in any option the caller left out: wait 10 seconds, don't force, and the message "Someone else is changing this event right now. Please try again in a moment."</Step>
   <Step lines="7">The lock's name: `rev_book_` and the Review Event's ID. Every lock on this Review Event has this one name.</Step>
-  <Step lines="8">`cic_lock`, in `careers-industry-core/inc/helpers.php`, asks the database for the lock and waits up to `wait` seconds. It hands back whether it got it.</Step>
+  <Step lines="8">`cic_lock`, in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), asks the database for the lock and waits up to `wait` seconds. It hands back whether it got it.</Step>
   <Step lines="9-11">No lock and no `force`: it hands back the busy error, having run nothing.</Step>
   <Step lines="12-18">It runs `$fn` and hands back its result. `try … finally` makes sure the lines under `finally` run whatever happens inside `$fn`, even if it stops with an error. There it lets go of the lock with `cic_unlock`, but only if it got it.</Step>
   <Step lines="19">The end of the function.</Step>

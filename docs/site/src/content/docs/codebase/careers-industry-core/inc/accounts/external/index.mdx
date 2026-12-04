@@ -66,7 +66,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 
 **Constants.** `CIC_EXT_ROLES` names the three kinds of account (`employer`, `community`, `alumni`). `CIC_TS_SITEKEY` is the bot check's public key. `CIC_2FA_NO_SEAL`, `CIC_PW_LINK_TTL`, `CIC_FREE_DOMAINS` and `CIC_LC_COOKIE` sit beside the functions that use them, and their pages explain them.
 
-**Emails.** Ten calls to `cic_email_def`, in `careers-industry-core/inc/emails.php`, add this file's emails to the list staff can edit under Settings › Email: the sign-in code, confirming an email, a new account to approve, the reset of two-step verification, and six more near the routes. Each has a subject, a body with places for words like `{code}`, and sample words for the preview.
+**Emails.** Ten calls to `cic_email_def`, in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), add this file's emails to the list staff can edit under Settings › Email: the sign-in code, confirming an email, a new account to approve, the reset of two-step verification, and six more near the routes. Each has a subject, a body with places for words like `{code}`, and sample words for the preview.
 
 **Hooks.** Each of these waits for WordPress:
 

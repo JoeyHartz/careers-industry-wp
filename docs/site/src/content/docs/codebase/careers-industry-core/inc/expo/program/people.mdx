@@ -26,7 +26,7 @@ Two rules run through it. Only presenters and accepted Panelists are shown. And 
 - Staff add, remove and choose the moderator on a Program Item's screen in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/): `cic_expo_do_person_add`, `cic_expo_do_person_remove` and `cic_expo_do_person_moderator` call the functions here.
 - Approving a [Program Pitch](/domain-words/#program-pitch) adds its pitcher and co-presenters as presenters, through `cic_expo_pitch_make_item` in [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/).
 - Adding a Panelist sends their invitation with [`cic_expo_invite_send`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_send), on the [Panels and their invitations](/codebase/careers-industry-core/inc/expo/program/panels/) page.
-- The privacy eraser in `inc/privacy.php` and account deletion in `inc/accounts/core.php` call [`cic_expo_erase_person`](#fn-cic_expo_erase_person).
+- The privacy eraser in [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/) and account deletion in `inc/accounts/core.php` call [`cic_expo_erase_person`](#fn-cic_expo_erase_person).
 - The Expo's public data, `cic_expo_front_build` in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/), takes its `program` from [`cic_expo_program_front`](#fn-cic_expo_program_front).
 
 ## Before reading this

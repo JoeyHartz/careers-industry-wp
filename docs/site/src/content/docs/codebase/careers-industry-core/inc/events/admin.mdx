@@ -25,7 +25,7 @@ What those buttons do to an Event lives in [`lifecycle.php`](/codebase/careers-i
 - The Details box reads an Event with [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts) and saves it with [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts). [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) in `rules.php` checks what was typed.
 - The save asks [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) whether booking may change, and keeps the Event's [Review Event](/domain-words/#review-event) in step. It hands the sign-ups and emails to [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save).
 - [`series.php`](/codebase/careers-industry-core/inc/events/series/) adds the Duplicate button and the Series row to the box and the list.
-- `careers-industry-core/inc/admin-menu.php` puts [`cic_events_admin_page`](#fn-cic_events_admin_page) on the Events page as its All events tab.
+- [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) puts [`cic_events_admin_page`](#fn-cic_events_admin_page) on the Events page as its All events tab.
 - [`cic_event_flash`](#fn-cic_event_flash) and [`cic_event_flash_show`](#fn-cic_event_flash_show) carry a short message to the next screen. `lifecycle.php` and `series.php` use them too.
 
 ## Before reading this

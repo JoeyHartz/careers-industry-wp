@@ -26,7 +26,7 @@ Which way a person uses is kept in the <Term k="user-meta">user meta</Term> `cic
 ## Where it fits
 
 - The routes on [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/) call everything here: setting up two-step verification on a first sign-in, checking the code on every sign-in, and switching method on the account page.
-- The code check runs under a <Term k="lock">lock</Term> from `cic_lock` in `careers-industry-core/inc/helpers.php`, and the email goes out through `cic_email` in `careers-industry-core/inc/emails.php`.
+- The code check runs under a <Term k="lock">lock</Term> from `cic_lock` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), and the email goes out through `cic_email` in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/).
 - The account page shows the method from [`cic_2fa_method`](#fn-cic_2fa_method), through `cic_me_data` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), and so does an account's screen in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/).
 
 ## Before reading this

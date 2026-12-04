@@ -19,7 +19,7 @@ A person can ask the site to erase what it keeps about them, and staff can delet
 
 ## Where it fits
 
-- WordPress's Tools › Erase Personal Data runs the plugin's erasers in `careers-industry-core/inc/privacy.php`. The Illinois Design Expo one calls this with its own `$must`, and `$busy` to learn whether an Expo was skipped. A skipped Expo is reported as "An Illinois Design Expo was busy, so its part is left for the next run."
+- WordPress's Tools › Erase Personal Data runs the plugin's erasers in [`careers-industry-core/inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/). The Illinois Design Expo one calls this with its own `$must`, and `$busy` to learn whether an Expo was skipped. A skipped Expo is reported as "An Illinois Design Expo was busy, so its part is left for the next run."
 - When an account is deleted, `cic_acct_delete_user_data` in [`careers-industry-core/inc/accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/) calls this with `$must` set, so nothing is left behind.
 - Each Expo is changed under its <Term k="lock">lock</Term>, through `cic_expo_locked` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), so an erase can't cross a survey send or a Return Invitation send.
 

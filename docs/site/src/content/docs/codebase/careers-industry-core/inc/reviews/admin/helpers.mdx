@@ -61,7 +61,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) first
 **What goes in / what comes out.** The Review Event's ID, or nothing for the list, and any extra parts for the address, like `[ 'print' => 1 ]`. It hands back the address as a <Term k="string">string</Term>, like `…/wp-admin/admin.php?page=cic-events&tab=reviews&ev=…`.
 
 <Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_url">
-  <Step lines="1-3">`cic_admin_url`, in `careers-industry-core/inc/admin-menu.php`, builds an address for a <Term k="dashboard">dashboard</Term> page and tab: here the Events page (`cic-events`) and its `reviews` tab. With an ID, `ev` is added. `+` joins the two arrays, and when both hold an `ev`, the one from the ID wins.</Step>
+  <Step lines="1-3">`cic_admin_url`, in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), builds an address for a <Term k="dashboard">dashboard</Term> page and tab: here the Events page (`cic-events`) and its `reviews` tab. With an ID, `ev` is added. `+` joins the two arrays, and when both hold an `ev`, the one from the ID wins.</Step>
 </Walkthrough>
 
 **If you changed this.** Every link and form on these screens, and the links from Events and the Expo, would lead somewhere new. The end-to-end test `22-portfolio-reviews` opens a Review Event from the list and checks that the address holds `ev=` and its ID.

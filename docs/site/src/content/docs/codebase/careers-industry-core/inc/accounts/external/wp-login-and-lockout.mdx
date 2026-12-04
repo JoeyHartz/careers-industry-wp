@@ -25,7 +25,7 @@ This is the fourth part of [`external.php`](/codebase/careers-industry-core/inc/
 ## Where it fits
 
 - The routes `/auth/signin` and `/auth/verify`, on [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/), use every function here. `/auth/setup` and `/auth/setup/confirm` use the challenge and finish with [`cic_ext_signin_done`](#fn-cic_ext_signin_done).
-- WordPress's other sign-in protection, for `wp-login.php` itself, is in `careers-industry-core/inc/security.php`. Its count of wrong tries is separate from the one here.
+- WordPress's other sign-in protection, for `wp-login.php` itself, is in [`careers-industry-core/inc/security.php`](/codebase/careers-industry-core/inc/security/). Its count of wrong tries is separate from the one here.
 - `actas.php`, where an Administrator acts on someone's behalf, sets the same `CIC_EXT_LOGIN` <Term k="constant">constant</Term> that [`cic_ext_signin_done`](#fn-cic_ext_signin_done) sets. Both then sign in with `wp_set_auth_cookie`, which doesn't run the `authenticate` filter below, so the constant changes nothing there.
 
 ## Before reading this
@@ -207,7 +207,7 @@ The comment says why it goes by address rather than account: an address with no 
 
 **If you changed this.** Two routes would count tries under different locks, and tries sent at the same moment could slip past the count.
 
-**Related.** The name goes to `cic_lock` in `careers-industry-core/inc/helpers.php`.
+**Related.** The name goes to `cic_lock` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/external.php" name="cic_lock_active" hash="d84a526159">

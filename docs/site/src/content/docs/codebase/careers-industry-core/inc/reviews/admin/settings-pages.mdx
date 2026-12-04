@@ -24,9 +24,9 @@ It ends with the numbers the dashboard's Portfolio reviews card shows.
 
 ## Where it fits
 
-- `cic_settings_hub`, in `careers-industry-core/inc/admin-menu.php`, names [`cic_rev_areas_page`](#fn-cic_rev_areas_page) and [`cic_rev_survey_page`](#fn-cic_rev_survey_page) as the `review-areas` and `review-survey` tabs of the Settings page.
+- `cic_settings_hub`, in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), names [`cic_rev_areas_page`](#fn-cic_rev_areas_page) and [`cic_rev_survey_page`](#fn-cic_rev_survey_page) as the `review-areas` and `review-survey` tabs of the Settings page.
 - Their <Term k="form">forms</Term> go to [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions), like every other staff form here. It saves the areas with [`cic_rev_do_areas`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_areas) and the questions with `cic_rev_do_survey`, in `reviews/survey.php`.
-- The survey editor's buttons are worked by <Term k="javascript">JavaScript</Term> in `careers-industry-core/assets/admin.js`.
+- The survey editor's buttons are worked by <Term k="javascript">JavaScript</Term> in [`careers-industry-core/assets/admin.js`](/codebase/careers-industry-core/assets/admin-js/).
 - `cic_dashboard_page`, in `admin-menu.php`, draws the dashboard card from [`cic_rev_dash`](#fn-cic_rev_dash).
 
 ## Before reading this

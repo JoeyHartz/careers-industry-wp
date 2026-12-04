@@ -18,7 +18,7 @@ Before [Partner Organizations](/domain-words/#partner-organization), staff kept 
 
 This <Term k="file">file</Term> does that move, once per site. Staff choose the organization each old Employers or Community entry belongs to. The entry fills in what the organization doesn't have yet, and the old entry is deleted. The Alumni entries are deleted too: alumni now show from their own [Public Alumni Profiles](/domain-words/#public-alumni-profile). Staff can download a <Term k="csv">CSV</Term> copy of both lists first.
 
-Its top comment says the whole file can be deleted once every site has moved, with the line that loads it in `careers-industry-core.php` and its checks.
+Its top comment says the whole file can be deleted once every site has moved, with the line that loads it in [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/) and its checks.
 
 ## Where it fits
 
@@ -33,7 +33,7 @@ Here is the move from the reminder to the last deleted entry. Choose Next to fol
   <Stage label="Done" who="plugin">The <Term k="option">option</Term> `cic_orgs_moved` records the time. The public data is built again, and the theme marks the Employers, Community and Alumni page snapshots out of date.</Stage>
 </Flow>
 
-The file uses the organization functions of [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) and the details and matching functions of [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/). The Site Content screen (`cic_content_page` in `inc/admin-menu.php`) also asks [`cic_org_move_pending`](#fn-cic_org_move_pending), to add a line saying the old entries aren't on the public pages yet.
+The file uses the organization functions of [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) and the details and matching functions of [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/). The Site Content screen (`cic_content_page` in [`inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/)) also asks [`cic_org_move_pending`](#fn-cic_org_move_pending), to add a line saying the old entries aren't on the public pages yet.
 
 ## Before reading this
 
@@ -47,7 +47,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 
 **The reminder**, at `admin_notices`, the action where screens print their notices. It shows only to someone with `manage_options`. It shows on screens whose `page` starts `cic-`, on the Dashboard and on an organization's screens, but not on the move screen itself. It shows only while [`cic_org_move_pending`](#fn-cic_org_move_pending) says yes. The notice says the Employers, Community and Alumni pages won't show the old entries until they are moved, and links to the move screen.
 
-**The alumni CSV**, at `admin_init`, which runs at the start of every admin screen. It acts only when the address has `cic_orgs_alumni_csv`. Someone without `manage_options` gets "Not allowed." with the <Term k="status-code">status code</Term> 403. Then `check_admin_referer` checks the nonce `cic_orgs_alumni_csv`. It sends <Term k="header">headers</Term> that say "don't keep a copy" and "this is a file to save" (`alumni-list-` and today's date, `.csv`). It writes one row per old Alumni entry: name, program (the majors' names), class year, title, company, ways involved, and `Published` or `Draft`. Every cell goes through `cic_csv_safe` in `careers-industry-core/inc/helpers.php`, so a cell can't run as a formula in a spreadsheet. Then it stops, so no page is drawn.
+**The alumni CSV**, at `admin_init`, which runs at the start of every admin screen. It acts only when the address has `cic_orgs_alumni_csv`. Someone without `manage_options` gets "Not allowed." with the <Term k="status-code">status code</Term> 403. Then `check_admin_referer` checks the nonce `cic_orgs_alumni_csv`. It sends <Term k="header">headers</Term> that say "don't keep a copy" and "this is a file to save" (`alumni-list-` and today's date, `.csv`). It writes one row per old Alumni entry: name, program (the majors' names), class year, title, company, ways involved, and `Published` or `Draft`. Every cell goes through `cic_csv_safe` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), so a cell can't run as a formula in a spreadsheet. Then it stops, so no page is drawn.
 
 **The entries CSV**, the same way, for `cic_orgs_entries_csv`, with its own nonce. The file is `partner-entries-` and the date. It writes every old Employers and Community entry from [`cic_org_legacy_entries`](#fn-cic_org_legacy_entries), with every field: name, list, status, website, location, summary, focus area, semesters active, [Partnership level](/domain-words/#partnership-level), whether it was in the old strip, ways engaged, the [Industries](/domain-words/#industry)' names, the majors' names and the logo's address.
 
@@ -185,7 +185,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="9-14">The ID, kind, name, status, and whether it is published.</Step>
   <Step lines="15-20">The website (twice: `url` for [`cic_org_match`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_match), `site` for the move), location, summary, focus and semesters.</Step>
   <Step lines="21-24">The level. `strip` is true only for an employer whose `ci_marquee` is 1. The ways engaged as strings and the Industries as whole numbers, each an empty list when missing.</Step>
-  <Step lines="25-26">An employer's majors from `cic_majors_of` in `inc/site-data.php`; a community entry has none. `thumb` is the picture's ID.</Step>
+  <Step lines="25-26">An employer's majors from `cic_majors_of` in [`inc/site-data.php`](/codebase/careers-industry-core/inc/site-data/); a community entry has none. `thumb` is the picture's ID.</Step>
   <Step lines="27-29">The end of the entry and of both loops.</Step>
   <Step lines="30-31">It hands back the list.</Step>
 </Walkthrough>
