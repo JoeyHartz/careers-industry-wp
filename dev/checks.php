@@ -1474,6 +1474,14 @@ check( 'sign-up copy: the title, the when a sign-up stores, and the place', $cp 
 
 // the email: defined next to the other four, every placeholder described and sampled
 foreach ( [ 'cic_email_def', 'cic_email_defs', 'cic_email_block' ] as $fn ) lift( "$core/emails.php", $fn );
+// Edited wording keeps a percent-encoded character in a link (WordPress's cleaners remove "%" and two hex digits)
+lift( "$core/emails.php", 'cic_email_clean' );
+check( 'email edit: a link\'s %20 and %40 survive the cleaning, tags do not, and a stray \x01 is not turned into %', 'See [it](https://x.test/a%20b?to=a%40b.test) now' === cic_email_clean( "See [it](https://x.test/a%20b?to=a%40b.test) <b>now" ) && "a%2F\nb" === cic_email_clean( "a%2F\nb", true ) && 'ab' === cic_email_clean( "a\x01b" ) );
+$em7 = (string) file_get_contents( "$core/emails.php" );
+check( 'email edit: the form and cic_email_save clean with cic_email_clean, not WordPress\'s cleaners directly', 2 === substr_count( $em7, 'cic_email_clean( wp_unslash( $_POST[' ) && false !== strpos( fn_body( "$core/emails.php", 'cic_email_save' ), 'cic_email_clean( $body, true )' ) && 2 === substr_count( $em7, 'sanitize_text_field( $s )' ) + substr_count( $em7, 'sanitize_textarea_field( $s )' ) && false === strpos( $em7, "sanitize_textarea_field( wp_unslash( \$_POST['cic_email_body']" ) );
+$ep7b = fn_body( "$core/emails.php", 'cic_email_edit_page' );
+check( 'email edit: "not saved yet" shows only when the form holds this email\'s draft; a draft that is gone says so', false !== strpos( $ep7b, "if ( \$drafted && in_array( \$msg, [ 'draft', 'sent' ], true ) && ! \$err ) {" ) && before( $ep7b, '[ , $sub, $body, $err ] = $draft;', '$drafted                = true;' ) && false !== strpos( $ep7b, "} elseif ( ! \$drafted && 'draft' === \$msg ) {" ) );
+check( 'email edit: a placeholder goes where the cursor is, the very start included (only a box never used falls back to the end)', false !== strpos( $ep7b, 's=used?ta.selectionStart:ta.value.length' ) && false === strpos( $ep7b, 'ta.selectionStart||' ) );
 foreach ( fn_calls( "$core/accounts/signups.php", 'cic_email_def' ) as [ , $call ] ) eval( 'cic_email_def' . $call . ';' );
 $ed = cic_email_defs()['event_changed'] ?? [];
 $ev_vars = [ 'first', 'event', 'event_title', 'event_when', 'event_loc', 'old_when', 'old_loc', 'signups_url' ];
