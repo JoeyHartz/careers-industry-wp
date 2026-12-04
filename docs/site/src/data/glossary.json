@@ -1,4 +1,13 @@
 {
+  "accessibility": {
+    "term": "accessibility",
+    "short": "How well people with disabilities can use a page.",
+    "long": "Accessibility is how well a page works for everyone, including people who use a [[screen-reader|screen reader]], a keyboard instead of a mouse, larger text, or who see colors differently. The WCAG 2 guidelines list what to check, such as enough contrast between text and its background, a label on every form field, and headings in order. The [[end-to-end-test|end-to-end tests]] run a checker called axe-core on pages and expect it to find no problems at levels A and AA.",
+    "see": [
+      "screen-reader",
+      "end-to-end-test"
+    ]
+  },
   "action": {
     "term": "action",
     "short": "A moment in WordPress, such as a page being saved, when WordPress runs code you have asked it to run.",
