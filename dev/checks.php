@@ -2368,6 +2368,20 @@ check( 'wp-login: the count isn\'t cleared on success', false === strpos( $sec1,
 // S12: forgot password keeps a live link, is capped per address and goes through the queue; the queue keeps the site's address
 $fg12 = block( $ext26, "'/auth/forgot',", '[' );
 check( 'forgot: capped, keeps a live link, queued', '' !== $fg12 && false !== strpos( $fg12, "cic_send_cap( \$u->user_email, 'forgot' )" ) && false !== strpos( $fg12, "cic_umeta_arr( \$u->ID, 'cic_link_pw' )" ) && false !== strpos( $fg12, "cic_email_queue(\n\t\t\t\t\t\t\t'signin_password_reset'" ) );
+// A1: the Join form's "you already have an account" email is capped per address, as resend and forgot are
+$jn1 = block( $ext26, "'/auth/join',", '[' );
+check( 'join: the already-have-an-account email is capped per address', '' !== $jn1 && before( $jn1, "cic_send_cap( \$d['email'], 'join' )", "cic_email( 'signin_already_have'" ) );
+// A1: a reset link is used up once: the delete that uses it up decides, so a parallel request with the same link is refused
+check( 'link use: using a link up answers whether this request deleted it', false !== strpos( fn_body( "$core/accounts/external.php", 'cic_link_use' ), "return (bool) delete_user_meta( \$uid, 'cic_link_' . \$purpose );" ) );
+$rs1 = block( $ext26, "'/auth/reset',", '[' );
+check( 'reset: the password is set only when this request used the link up', '' !== $rs1 && before( $rs1, 'if ( ! cic_link_use( $uid, $purpose, $t ) ) {', 'wp_set_password(' ) );
+// A1: the current password on signed-in forms counts toward the sign-in lockout, under the same lock; email codes there are rate-limited
+$cp1 = fn_body( "$core/accounts/external.php", 'cic_current_pw_check' );
+check( 'current password: locked accounts refused, a wrong one counted, under the address\'s lock', '' !== $cp1 && in_order( strpos( $cp1, 'cic_lock( $lock )' ), strpos( $cp1, 'cic_lock_active( $u->ID )' ), strpos( $cp1, 'wp_check_password(' ), strpos( $cp1, 'cic_lock_hit( $u->ID );' ), strpos( $cp1, 'cic_unlock( $lock );' ) ) && false !== strpos( $cp1, 'cic_fails_lock( $u->user_email )' ) );
+$mp1 = block( $ext26, "'/me/password',", '[' );
+$m2f = block( $ext26, "'/me/2fa',", '[' );
+check( 'signed-in password and 2FA forms check the current password through the lockout', false !== strpos( $mp1, 'cic_current_pw_check( $u,' ) && false === strpos( $mp1, 'wp_check_password(' ) && false !== strpos( $m2f, 'cic_current_pw_check( $u,' ) && false === strpos( $m2f, 'wp_check_password(' ) );
+check( 'switching to email codes is rate-limited per account before a code is sent', before( $m2f, "cic_rate_ok( 'ecode', 5, HOUR_IN_SECONDS, \$u->ID )", "cic_email_code_send( \$u->ID, 'switch to email codes' )" ) );
 check( 'resend: the confirmation link is queued', false !== strpos( $ext26, 'cic_send_verify_email( $u->ID, true );' ) );
 check( 'mail queue: a system email is sent from the site\'s own address', false !== strpos( fn_body( "$core/accounts/core.php", 'cic_mailq_run' ), "! empty( \$a['system'] ) && function_exists( 'cic_mail_system' ) ? cic_mail_system(" ) );
 // S13: the invite route counts first and doesn't say who has an account

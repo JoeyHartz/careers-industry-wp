@@ -328,7 +328,7 @@ function cic_link_use( $uid, $purpose, $t, $consume = true ) {
 		return false;
 	}
 	if ( $consume ) {
-		delete_user_meta( $uid, 'cic_link_' . $purpose );
+		return (bool) delete_user_meta( $uid, 'cic_link_' . $purpose ); // false when a parallel request used it up first
 	}
 	return true;
 }
@@ -727,6 +727,28 @@ function cic_dummy_hash() {
 function cic_fails_lock( $email ) {
 	return 'fails_' . md5( strtolower( trim( (string) $email ) ) );
 }
+/**
+ * The current password typed on a signed-in form (change password, change two-step verification): true when right,
+ * false when wrong, counted toward the same lockout as sign-in, or WP_Error while the account is locked.
+ */
+function cic_current_pw_check( $u, $pw ) {
+	$lock = cic_fails_lock( $u->user_email );
+	if ( ! cic_lock( $lock ) ) {
+		return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes, or reset your password.', [ 'status' => 429 ] );
+	}
+	try {
+		if ( cic_lock_active( $u->ID ) ) {
+			return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes, or reset your password.', [ 'status' => 429 ] );
+		}
+		if ( ! wp_check_password( $pw, $u->user_pass, $u->ID ) ) {
+			cic_lock_hit( $u->ID );
+			return false;
+		}
+		return true;
+	} finally {
+		cic_unlock( $lock );
+	}
+}
 function cic_lock_active( $uid ) {
 	$f = cic_umeta_arr( $uid, 'cic_fails' );
 	return $f && (int) $f['n'] >= 5 && $f['until'] > time(); }
@@ -930,8 +952,10 @@ add_action(
 					}
 					$existing = get_user_by( 'email', $d['email'] );
 					if ( $existing ) {
-						// Don't reveal whether an address has an account; tell the owner instead.
-						cic_email( 'signin_already_have', $d['email'], [ 'signin_url' => cic_signin_url() ], [ 'system' => true ] );
+						// Don't reveal whether an address has an account; tell the owner instead (at most 3 a day to one address, as resend and forgot)
+						if ( cic_send_cap( $d['email'], 'join' ) ) {
+							cic_email( 'signin_already_have', $d['email'], [ 'signin_url' => cic_signin_url() ], [ 'system' => true ] );
+						}
 						return new WP_REST_Response(
 							[
 								'ok'    => true,
@@ -1373,7 +1397,9 @@ add_action(
 					if ( ( $pp = cic_password_problem( $pw, $u->user_email ) ) !== '' ) {
 						return cic_bad( $pp, [ 'password' => $pp ] );
 					}
-					cic_link_use( $uid, $purpose, $t );
+					if ( ! cic_link_use( $uid, $purpose, $t ) ) { // used up by a parallel request since the check above
+						return cic_bad( 'This link has expired. Use “Forgot password” to get a new one.' );
+					}
 					wp_set_password( $pw, $uid );
 					cic_lock_clear( $uid );
 					if ( $purpose === 'welcome' && ! get_user_meta( $uid, 'cic_email_ok', true ) ) {
@@ -1398,7 +1424,11 @@ add_action(
 					if ( ! cic_is_external( $u ) ) {
 						return cic_bad( 'NetID passwords are changed through Illinois.' );
 					}
-					if ( ! wp_check_password( (string) $q->get_param( 'current' ), $u->user_pass, $u->ID ) ) {
+					$cur = cic_current_pw_check( $u, (string) $q->get_param( 'current' ) );
+					if ( is_wp_error( $cur ) ) {
+						return $cur;
+					}
+					if ( ! $cur ) {
 						return cic_bad( 'Your current password isn’t right.', [ 'current' => 'That isn’t your current password.' ] );
 					}
 					$pw = (string) $q->get_param( 'password' );
@@ -1443,11 +1473,18 @@ add_action(
 					}
 					$step = (string) $q->get_param( 'step' );
 					if ( $step === 'start' ) {
-						if ( ! wp_check_password( (string) $q->get_param( 'current' ), $u->user_pass, $u->ID ) ) {
+						$cur = cic_current_pw_check( $u, (string) $q->get_param( 'current' ) );
+						if ( is_wp_error( $cur ) ) {
+							return $cur;
+						}
+						if ( ! $cur ) {
 							return cic_bad( 'Your password isn’t right.', [ 'current' => 'That isn’t your password.' ] );
 						}
 						$m = (string) $q->get_param( 'method' ) === 'email' ? 'email' : 'app';
 						if ( $m === 'email' ) {
+							if ( ! cic_rate_ok( 'ecode', 5, HOUR_IN_SECONDS, $u->ID ) ) {
+								return new WP_Error( 'cic_rate', 'Too many codes sent. Try again in an hour.', [ 'status' => 429 ] );
+							}
 							update_user_meta(
 								$u->ID,
 								'cic_2fa_new',
