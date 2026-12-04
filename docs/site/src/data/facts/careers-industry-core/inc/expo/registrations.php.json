@@ -698,7 +698,7 @@
    {
     "kind": "table",
     "name": "wp_cic_expo_regs",
-    "note": "`pay` and `updated`, when it changes"
+    "note": "`pay` and `updated`, when it changes; a failed write is `cic_expo_db`"
    },
    {
     "kind": "table",
@@ -711,12 +711,15 @@
     "kind": "email",
     "name": "expo_reg_invoiced, expo_reg_paid",
     "note": "queued to the organization's approved members when `pay` becomes `invoiced` or `paid`"
+   },
+   {
+    "kind": "response",
+    "name": "true, false, or WP_Error cic_expo_busy or cic_expo_db 500"
    }
   ],
   "assumes": [
    "The caller has checked the person is staff and that the registration is confirmed (or awaiting a withdrawal).",
-   "The result of `$wpdb->update` is not checked: a failed write still logs, emails and answers true.",
-   "False means an unknown `$pay`, no registration, or any WP_Error from the lock (busy, or the row gone under it)."
+   "False means an unknown `$pay`, or no registration (before the lock or under it). A busy Expo or a failed write is a WP_Error, and then nothing is logged or emailed."
   ]
  },
  "cic_expo_reg_set_table": {

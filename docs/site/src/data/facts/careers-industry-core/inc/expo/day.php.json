@@ -267,7 +267,8 @@
  },
  "cic_expo_day_before_send": {
   "triggers": [
-   { "kind": "test", "name": "tests/e2e/specs/30-expo-after.spec.js", "note": "the day before: nothing at 8:59; two runs at 9:05 send one email each; a later tick sends nothing" }
+   { "kind": "test", "name": "tests/e2e/specs/30-expo-after.spec.js", "note": "the day before: nothing at 8:59; two runs at 9:05 send one email each; a later tick sends nothing" },
+   { "kind": "test", "name": "dev/checks.php", "note": "`Q5: the day-before emails are queued inside the claim, and one not queued claims nothing`" }
   ],
   "calls": [
    "careers-industry-core/inc/expo/survey.php#cic_expo_milestone_claim",
@@ -287,17 +288,17 @@
   ],
   "writes": [
    { "kind": "other", "name": "expo_<id>", "note": "the Expo's lock, taken by `cic_expo_milestone_claim`" },
-   { "kind": "table", "name": "wp_cic_expo_expos", "note": "`settings.day_before_sent` set to `$now`, in a transaction, by `cic_expo_milestone_claim`, before any email" },
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "`settings.day_before_sent` set to `$now`, in a transaction, by `cic_expo_milestone_claim`, after every email is queued" },
    { "kind": "transient", "name": "cic_expo_front", "note": "deleted by the claim's `cic_expo_save` and `cic_expo_front_bust`" },
-   { "kind": "table", "name": "wp_cic_mailq", "note": "one `expo_day_before` per person who gets one" },
-   { "kind": "table", "name": "wp_cic_log", "note": "`expo_day_before` and the count" }
+   { "kind": "table", "name": "wp_cic_mailq", "note": "one `expo_day_before` per person who gets one, inside the claim's transaction: rolled back if one fails" },
+   { "kind": "table", "name": "wp_cic_log", "note": "`expo_day_before` and the count, or `expo_day_before_failed` when an email couldn't be queued" }
   ],
   "sends": [
    { "kind": "email", "name": "The day before the Expo (to everyone taking part)", "note": "`expo_day_before`, queued, with that person's calendar file (`ical_method` PUBLISH)" }
   ],
   "assumes": [
-   "Returns 0 when the claim fails (another run claimed it, it is no longer due, or the Expo is not published or past).",
-   "Once claimed, nothing is retried: a run that stops halfway, or a queue insert that fails, leaves those people without the email. The return value of `cic_email_queue` is not looked at, so `$n` counts them anyway."
+   "Returns 0 when the claim fails (another run claimed it, it is no longer due, the Expo is not published or past, or an email couldn't be queued).",
+   "The mail queue's table takes part in the claim's transaction, so a rollback takes back the emails queued."
   ]
  }
 }

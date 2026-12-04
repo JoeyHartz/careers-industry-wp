@@ -362,7 +362,7 @@
    "The caller holds the Expo's lock and emails the people returned, after it.",
    "It never checks the Expo's status or date: only that the item is `published` with a capacity above 0.",
    "Someone waiting whose other place clashes is skipped and keeps their turn.",
-   "The result of `$wpdb->update` is not checked: a failed write still counts as a promotion."
+   "A failed `$wpdb->update` stops the loop: that person is not counted or returned, and keeps their turn."
   ]
  },
  "cic_expo_places_from_choices": {
@@ -413,7 +413,8 @@
   ],
   "assumes": [
    "The caller holds the Expo's lock and has saved the new capacity; it emails the people returned after the lock.",
-   "Only a Workshop with a capacity above 0 is changed; it does not check that the item is published."
+   "Only a Workshop with a capacity above 0 is changed; it does not check that the item is published.",
+   "A row whose `$wpdb->update` fails stays `chosen` and is left out of the result."
   ]
  },
  "cic_expo_choose_error": {
@@ -542,6 +543,9 @@
    "careers-industry-core/inc/expo/program.php#cic_expo_item",
    "cic_expo_choose_error",
    "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_open_for_changes",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_attend_message",
    "cic_expo_choices_of",
    "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
    "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust",
@@ -549,6 +553,11 @@
    "cic_expo_place_mail"
   ],
   "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo's `status` and `end_ts`, again under the lock"
+   },
    {
     "kind": "table",
     "name": "wp_cic_expo_items",
@@ -586,11 +595,11 @@
    {
     "kind": "response",
     "name": "{ removed }, or a WP_Error",
-    "note": "404 `cic_expo_none`; 503 `cic_expo_busy`"
+    "note": "404 `cic_expo_none`; 409 `cic_expo_over` when the Expo is not published or its day has ended; 503 `cic_expo_busy`"
    }
   ],
   "assumes": [
-   "It does not check the Expo's status or date, nor that the item is still published.",
+   "It checks the Expo's status and date under the lock, but not that the item is still published.",
    "Only a removed Workshop Place moves waitlists: then the item's own, and every waitlist the person is on."
   ]
  },
@@ -613,6 +622,8 @@
   ],
   "calls": [
    "careers-industry-core/inc/expo/attendees.php#cic_expo_attendee",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_open_for_changes",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
    "cic_expo_choices_of",
    "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
    "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust",
@@ -623,6 +634,11 @@
    "cic_expo_place_mail"
   ],
   "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo's `status` and `end_ts`, under the lock: only an open Expo promotes anyone"
+   },
    {
     "kind": "table",
     "name": "wp_cic_expo_attendees",
@@ -665,7 +681,7 @@
   ],
   "assumes": [
    "The caller does not hold the Expo's lock.",
-   "It does not check the Expo's status or date before promoting people."
+   "It promotes people only while the Expo is published and its day hasn't ended; otherwise the choices are deleted and nobody is promoted."
   ]
  },
  "cic_expo_release_stale": {

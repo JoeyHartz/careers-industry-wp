@@ -87,7 +87,7 @@ The end-to-end <Term k="test">tests</Term> in `26-expo-attendees`, under "Repres
 **Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables). Called by the route at `rest_api_init` in this file. What it finds goes to [`cic_expo_rep_front`](#fn-cic_expo_rep_front).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/reps.php" name="cic_expo_rep_link" hash="37c78ca7e0">
+<Function file="careers-industry-core/inc/expo/reps.php" name="cic_expo_rep_link" hash="a169ab1613">
 <Summary>Makes a Representative's own link: the Expo page's address with their ID and token added.</Summary>
 
 **When it runs.** When their link is emailed, in [`cic_expo_reps_mail`](#fn-cic_expo_reps_mail), and when a Representative's day-before email is built, in `cic_expo_day_before_for` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/).
@@ -96,10 +96,10 @@ The end-to-end <Term k="test">tests</Term> in `26-expo-attendees`, under "Repres
 
 <Walkthrough file="careers-industry-core/inc/expo/reps.php" name="cic_expo_rep_link">
   <Step lines="1-2">The name, the Representative it is given, and `: string`. `cic_expo_page_url`, in `notify.php`, gives the Expo page's address, or `''` when the page isn't there.</Step>
-  <Step lines="3-4">No page: `''`. Otherwise the address, then `?rep=` and the ID, then `&t=` and the token, joined with `.`.</Step>
+  <Step lines="3-10">No page: `''`. Otherwise WordPress's `add_query_arg` adds `rep` (the ID) and `t` (the token) to the address. It starts them with `?`, or with `&` when the address already has a `?`.</Step>
 </Walkthrough>
 
-**If you changed this.** Links already emailed would keep the old form, so the route would have to read both. The link adds its `?` by hand. That works with the site's usual addresses, which have no `?` of their own, but an address that already had one would get a second `?`, and the link would break. `cic_expo_invite_link` in `program.php` adds its parts with WordPress's `add_query_arg`, which handles both.
+**If you changed this.** Links already emailed would keep the old form, so the route would have to read both. `add_query_arg` works whether or not the page's address has a `?` of its own, as it does when the site uses plain addresses like `?page_id=12`. `cic_expo_invite_link` in `program.php` builds its links the same way. The end-to-end tests `26-expo-attendees` and `27-expo-site` check the link ends in `?rep=` and the ID, then `&t=` and a 32-character token.
 
 **Related.** Uses `cic_expo_page_url` in `notify.php`. Called by [`cic_expo_reps_mail`](#fn-cic_expo_reps_mail) and `cic_expo_day_before_for` in `day.php`.
 </Function>

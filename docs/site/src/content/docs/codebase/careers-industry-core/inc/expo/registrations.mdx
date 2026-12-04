@@ -423,24 +423,24 @@ Everything else is a function, run when other code calls it.
 **Related.** Uses [`cic_expo_locked`](#fn-cic_expo_locked), `cic_expo_reg_next` and `cic_expo_counts_toward_limit` in `rules.php`, `cic_expo_mail` and `cic_expo_alert` in `notify.php`, and [`cic_expo_reps_mail`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail). Called by [`cic_expo_do_act`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_act) and the withdraw route in `rest.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_set_pay" hash="43af4b876d">
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_set_pay" hash="3fc74837d1">
 <Summary>Sets a Table Registration's payment to not invoiced, invoiced or paid, and emails the organization's Members when it becomes invoiced or paid.</Summary>
 
 **When it runs.** When staff press a payment button on the Expo's screen, through [`cic_expo_do_pay`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_pay) in `admin.php`. That function has already checked that the registration is confirmed (or awaiting a withdrawal) and that the payment is new.
 
-**What goes in / what comes out.** The registration's ID and `none`, `invoiced` or `paid`. It hands back `true` when it is set (or was already), and `false` for a bad value, no registration, or a busy Expo.
+**What goes in / what comes out.** The registration's ID and `none`, `invoiced` or `paid`. It hands back `true` when it is set (or was already), `false` for a bad value or no registration, or a `WP_Error`: `cic_expo_busy` when the Expo stayed busy, `cic_expo_db` (500, "The payment couldn’t be saved. Please try again.") when the write failed.
 
 <Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_set_pay">
   <Step lines="1-5">Only a value in `CIC_EXPO_PAY` goes on, and only for a registration that exists.</Step>
   <Step lines="6-13">Under the lock, the registration is read again. If it is gone, that is an error.</Step>
   <Step lines="14-16">Already this payment: nothing to do, `false` for "not changed".</Step>
-  <Step lines="17-27">The new payment and the time are written, and the lock is let go with `true`. The write itself is not checked for failure.</Step>
-  <Step lines="28-30">Any error, busy or gone, becomes `false`.</Step>
-  <Step lines="31-37">When it changed: a log line, and for invoiced or paid, an email to the Members, "your invoice is on its way" or "thank you, we got your payment". The email's id is made from the value: `expo_reg_invoiced` or `expo_reg_paid`.</Step>
-  <Step lines="38-39">`true`.</Step>
+  <Step lines="17-26">The new payment and the time are written. If the write fails, the lock is let go with `cic_expo_db`; otherwise with `true`.</Step>
+  <Step lines="27-29">A registration gone under the lock becomes `false`. Any other error, busy or a failed write, goes back as it is, and nothing is logged or emailed.</Step>
+  <Step lines="30-36">When it changed: a log line, and for invoiced or paid, an email to the Members, "your invoice is on its way" or "thank you, we got your payment". The email's id is made from the value: `expo_reg_invoiced` or `expo_reg_paid`.</Step>
+  <Step lines="37-38">`true`.</Step>
 </Walkthrough>
 
-**If you changed this.** Members would hear about payment at other moments. Every failure here shows staff the same message in `cic_expo_do_pay`, "Someone else is changing this Expo right now.", even when the registration was gone. The end-to-end test `24-expo-registrations` marks a registration invoiced, then paid, and checks that both Members get each email. Another test there checks that the payment field stays on the screen after the Expo is over.
+**If you changed this.** Members would hear about payment at other moments. `cic_expo_do_pay` shows staff an error's own message ("Someone else is changing this Expo right now." for a busy Expo), and "Nothing was done." for `false`. The end-to-end test `24-expo-registrations` marks a registration invoiced, then paid, and checks that both Members get each email. Another test there checks that the payment field stays on the screen after the Expo is over.
 
 **Related.** Uses [`cic_expo_locked`](#fn-cic_expo_locked) and `cic_expo_mail` in `notify.php`. Called by [`cic_expo_do_pay`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_pay).
 </Function>

@@ -167,7 +167,7 @@
   "assumes": [
    "Runs its change under the Expo's lock, `cic_expo_locked` (a `GET_LOCK` named after the Expo, waiting up to 10 seconds); a busy Expo gives `cic_expo_busy` (503).",
    "`$in` is merged over the stored row, so a field left out keeps its value.",
-   "What `cic_expo_entry_put` hands back is not checked: a published item can be left without an entry and no error, until the next save.",
+   "A published item whose entry `cic_expo_entry_put` couldn't add is saved, but the answer is `cic_expo_db`; the next save tries again.",
    "The cache is cleared even when the save failed."
   ]
  },
@@ -631,7 +631,7 @@
   ],
   "assumes": [
    "\"not set yet\" when there is no start.",
-   "The start is written `g:i` with no am or pm; only the end has one."
+   "The start has no am or pm when it shares the end's; otherwise it has its own."
   ]
  },
  "cic_expo_item_mail": {
@@ -766,17 +766,17 @@
    {
     "kind": "table",
     "name": "wp_cic_expo_items",
-    "note": "status `cancelled`, updated now (result not checked)"
+    "note": "status `cancelled`, updated now; if that fails, nothing else is written"
    },
    {
     "kind": "table",
     "name": "wp_cic_expo_entries",
-    "note": "its entry deleted"
+    "note": "its entry deleted, once the status is written"
    },
    {
     "kind": "table",
     "name": "wp_cic_expo_choices",
-    "note": "every choice of it deleted"
+    "note": "every choice of it deleted, once the status is written"
    },
    {
     "kind": "transient",
@@ -799,7 +799,7 @@
   "assumes": [
    "Runs its change under the Expo's lock, `cic_expo_locked` (a `GET_LOCK` named after the Expo, waiting up to 10 seconds); a busy Expo gives `cic_expo_busy` (503).",
    "Hands back nothing; the caller reads the item again to see whether it was cancelled.",
-   "Even if the status update fails, the entry and choices are deleted and the emails go."
+   "A failed status update leaves the item, its entry and its choices as they were, and sends no email."
   ]
  },
  "cic_expo_pool_label": {
@@ -1087,7 +1087,7 @@
   ],
   "assumes": [
    "Runs its change under the Expo's lock, `cic_expo_locked` (a `GET_LOCK` named after the Expo, waiting up to 10 seconds); a busy Expo gives `cic_expo_busy` (503).",
-   "Under the lock it reads the Expo and the row again but not the item, so a Panel cancelled meanwhile still takes the answer.",
+   "Under the lock it reads the Expo, the Panel and the row again, so a Panel cancelled meanwhile takes no answer.",
    "By link, the row's `invited` must still match the link's."
   ]
  },
@@ -1148,6 +1148,13 @@
   ]
  },
  "cic_expo_invite_send": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "`Q24: a Panel reminder that couldn't be queued isn't counted sent`"
+   }
+  ],
   "calls": [
    "cic_expo_person_get",
    "cic_expo_item",
@@ -1202,7 +1209,7 @@
   ],
   "assumes": [
    "False when the invitation isn't waiting, the Panel is cancelled, there is no Expo page, or the address isn't valid.",
-   "For a reminder it hands back true whatever `cic_email_queue` answers."
+   "For a reminder it hands back what `cic_email_queue` answers: false when the email couldn't be queued."
   ]
  },
  "cic_expo_invite_resend": {
@@ -1292,7 +1299,7 @@
   ],
   "assumes": [
    "Only the run whose claim changes the row sends.",
-   "A row whose send keeps failing (an invalid address) is claimed and freed every day."
+   "A row whose send fails (no Expo page, the email couldn't be queued, or an invalid address) is freed to try again the next day; an invalid address is claimed and freed every day."
   ]
  },
  "cic_expo_daily": {

@@ -171,8 +171,8 @@ Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [T
 **Related.** Uses [`cic_expo_attendee_ids`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attendee_ids) and [`cic_expo_attend_mail`](#fn-cic_expo_attend_mail). Called by [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_page" hash="4c0061b8af">
-<Summary>Finds the Expo page: the page the theme's list of pages names for the Expo, when it is published, or else the page at its usual address.</Summary>
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_page" hash="d63309d41c">
+<Summary>Finds the Expo page: the page the theme's list of pages names for the Expo, when it is published, or else the page at its usual address, when that one is published.</Summary>
 
 **When it runs.** Through [`cic_expo_page_url`](#fn-cic_expo_page_url), very often. The code in [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/) that waits at `template_redirect` also asks it, to tell whether the page being shown is the Expo page.
 
@@ -182,10 +182,10 @@ Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [T
   <Step lines="1">The name, and `: ?WP_Post`: a page or `null`.</Step>
   <Step lines="2-3">The <Term k="option">option</Term> `ci_pages`, where the theme keeps which page is which, and the ID it gives for `expo`.</Step>
   <Step lines="4-9">If that page is published, it is the one.</Step>
-  <Step lines="10-12">Otherwise, WordPress's `get_page_by_path` looks for the page at `events/illinois-design-expo`, and the function ends. Unlike the first try, this one doesn't check that the page is published: `get_page_by_path` finds a page whatever its status.</Step>
+  <Step lines="10-12">Otherwise, WordPress's `get_page_by_path` looks for the page at `events/illinois-design-expo`. `get_page_by_path` finds a page whatever its status, so the page counts only when its `post_status` is `publish`. A draft or private page there gives `null`, and the function ends.</Step>
 </Walkthrough>
 
-**If you changed this.** Every link to the Expo page would follow: in every Expo email, the Representatives' links, the Panel invitations and the Events lists. Several places treat "no page" as a reason to send nothing: the Panel invitation won't go out, and staff are told the Expo page isn't published.
+**If you changed this.** Every link to the Expo page would follow: in every Expo email, the Representatives' links, the Panel invitations and the Events lists. Several places treat "no page" as a reason to send nothing: the Panel invitation won't go out, and staff are told the Expo page isn't published. Both tries ask for a published page, so a draft Expo page is never handed out in an email or a link.
 
 **Related.** Called by [`cic_expo_page_url`](#fn-cic_expo_page_url) and by the `template_redirect` code in `reps.php`.
 </Function>

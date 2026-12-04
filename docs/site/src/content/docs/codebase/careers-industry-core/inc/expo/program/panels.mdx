@@ -235,7 +235,7 @@ Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and 
 **Related.** Uses [`cic_expo_invite_check`](#fn-cic_expo_invite_check), [`cic_expo_invite_apply`](#fn-cic_expo_invite_apply) and [`cic_expo_invite_bad`](#fn-cic_expo_invite_bad). Called by the `POST /ci/v1/expo/panel` route.
 </Function>
 
-<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_apply" hash="2f7297bad2">
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_apply" hash="2f5da1b52f">
 <Summary>Accepts or declines an invitation under the Expo's lock. Accepting can link the invitee's account; declining takes away a moderator's role and alerts staff.</Summary>
 
 **When it runs.** From [`cic_expo_invite_answer`](#fn-cic_expo_invite_answer), for a link, and from `POST /ci/v1/expo/panel/mine` in `rest.php`, for a signed-in invitee, once [`cic_expo_invite_mine`](#fn-cic_expo_invite_mine) has found the invitation is theirs.
@@ -248,7 +248,7 @@ Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and 
 | `cic_expo_none` | 404 | No item or Expo, or, signed in, the row is no longer a Panelist. |
 | `cic_expo_cancelled` | 410 | The Expo is cancelled. |
 | `cic_expo_over` | 409 | The Expo is over. |
-| `cic_expo_item_cancelled` | 409 | The Panel is cancelled. |
+| `cic_expo_item_cancelled` | 409 | The Panel is cancelled, before the lock or under it. |
 | `cic_expo_answered` | 409 | This answer can't follow the one so far, with the answer so far in `data.answer`. |
 | `cic_expo_db` | 500 | The database didn't save it. |
 | `cic_expo_busy` | 503 | The Expo was busy. |
@@ -263,18 +263,19 @@ By link, a row that changed gets the 403 from [`cic_expo_invite_bad`](#fn-cic_ex
   <Step lines="13-15">An Expo that is over, by `cic_expo_is_over` in `admin.php`: 409.</Step>
   <Step lines="16-18">A cancelled Panel: 409.</Step>
   <Step lines="19-22">The rest runs under the Expo's lock, through [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked).</Step>
-  <Step lines="23-25">It reads the Expo again: cancelled meanwhile, 410. It doesn't read the item again, so a Panel cancelled between the check above and the lock still takes the answer.</Step>
-  <Step lines="26-29">It reads the row again. Gone, no longer a Panelist or moderator, or, by link, invited again since the link was made: the 403 by link, else 404.</Step>
-  <Step lines="30-40">`cic_expo_invite_next`, in `rules.php`, says what the new status is. Accept works only from `invited`; Decline works from `invited` or `accepted`. Anything else is the 409 `cic_expo_answered`, "You’ve already accepted this invitation." or "You’ve already declined this invitation."</Step>
-  <Step lines="41-44">The change: the new status and the time of the answer.</Step>
-  <Step lines="45-47">A moderator who declines goes back to `panelist`, so the Panel has no moderator who isn't coming.</Step>
-  <Step lines="48-53">Someone added by email who accepts, and who now has an account with that address, found by [`cic_expo_account_for`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_account_for), is linked to it.</Step>
-  <Step lines="54-56">It saves the change. If the database refuses, 500, "Your answer couldn’t be saved. Please try again."</Step>
-  <Step lines="57">It clears the cached public data with [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust): an accepted Panelist now shows on the [Program](/domain-words/#program).</Step>
-  <Step lines="58-60">The work hands back the row as it is now.</Step>
-  <Step lines="61-63">Any error, including a busy Expo's 503, goes back as it is.</Step>
-  <Step lines="64-75">After the lock, a decline sends `expo_alert_panel_declined` at once through `cic_email`, in [`emails.php`](/codebase/careers-industry-core/inc/emails/), to the Expo's staff address from `cic_notify_to( 'expo' )`, with a link to the Panel's staff screen from `cic_expo_item_admin_url` in `admin.php`.</Step>
-  <Step lines="76-77">It hands back [`cic_expo_invite_front`](#fn-cic_expo_invite_front) for the row as it is now.</Step>
+  <Step lines="23-25">It reads the Expo again: cancelled meanwhile, 410.</Step>
+  <Step lines="26-28">It reads the Panel again with [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item): cancelled meanwhile, or gone, 409, "This Panel is cancelled." [`cic_expo_item_cancel`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_cancel) runs under the same lock, so a Panel cancelled after the check above takes no answer, and staff get no decline alert.</Step>
+  <Step lines="29-32">It reads the row again. Gone, no longer a Panelist or moderator, or, by link, invited again since the link was made: the 403 by link, else 404.</Step>
+  <Step lines="33-43">`cic_expo_invite_next`, in `rules.php`, says what the new status is. Accept works only from `invited`; Decline works from `invited` or `accepted`. Anything else is the 409 `cic_expo_answered`, "You’ve already accepted this invitation." or "You’ve already declined this invitation."</Step>
+  <Step lines="44-47">The change: the new status and the time of the answer.</Step>
+  <Step lines="48-50">A moderator who declines goes back to `panelist`, so the Panel has no moderator who isn't coming.</Step>
+  <Step lines="51-56">Someone added by email who accepts, and who now has an account with that address, found by [`cic_expo_account_for`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_account_for), is linked to it.</Step>
+  <Step lines="57-59">It saves the change. If the database refuses, 500, "Your answer couldn’t be saved. Please try again."</Step>
+  <Step lines="60">It clears the cached public data with [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust): an accepted Panelist now shows on the [Program](/domain-words/#program).</Step>
+  <Step lines="61-63">The work hands back the row as it is now.</Step>
+  <Step lines="64-66">Any error, including a busy Expo's 503, goes back as it is.</Step>
+  <Step lines="67-78">After the lock, a decline sends `expo_alert_panel_declined` at once through `cic_email`, in [`emails.php`](/codebase/careers-industry-core/inc/emails/), to the Expo's staff address from `cic_notify_to( 'expo' )`, with a link to the Panel's staff screen from `cic_expo_item_admin_url` in `admin.php`.</Step>
+  <Step lines="79-80">It hands back [`cic_expo_invite_front`](#fn-cic_expo_invite_front) for the row as it is now.</Step>
 </Walkthrough>
 
 **If you changed this.** Who can answer, and when, would change, and with it who shows on the public Program. A Panelist who accepted can still decline later, and staff hear of it either way. The end-to-end tests in `28-expo-program` check a second answer (409), a signed-in decline with its staff alert, and an answer after the Expo is over (409).
@@ -317,23 +318,23 @@ By link, a row that changed gets the 403 from [`cic_expo_invite_bad`](#fn-cic_ex
 **Related.** Uses [`cic_expo_invite_link`](#fn-cic_expo_invite_link), `cic_expo_attend_vars` and `cic_expo_page_url` in `notify.php`. Called by [`cic_expo_invite_send`](#fn-cic_expo_invite_send).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_send" hash="3bb6ea810b">
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_send" hash="11a23bb234">
 <Summary>Emails a Panelist their invitation, at once, or its reminder, through the mail queue, with Accept and Decline links.</Summary>
 
 **When it runs.** When a Panelist is added, from [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add); after Send again, from [`cic_expo_invite_resend`](#fn-cic_expo_invite_resend); and for the reminder, from [`cic_expo_invite_remind`](#fn-cic_expo_invite_remind).
 
-**What goes in / what comes out.** The row's ID and `$reminder`. It hands back `true` when it sent or queued, `false` when there was nothing to send.
+**What goes in / what comes out.** The row's ID and `$reminder`. It hands back `true` when it sent or queued, `false` when there was nothing to send or the email couldn't be sent or queued.
 
 <Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_send">
   <Step lines="1-4">It reads the row, its item and its Expo.</Step>
   <Step lines="5-7">Nothing to send: no Expo, a cancelled Panel, an invitation not waiting for an answer, a row that isn't a Panelist, or no Expo page to link to.</Step>
   <Step lines="8-12">The address: the account's, or the one on the row. Not a valid address: `false`.</Step>
   <Step lines="13">The placeholders, from [`cic_expo_invite_vars`](#fn-cic_expo_invite_vars).</Step>
-  <Step lines="14-17">A reminder goes into the queue with `cic_email_queue`, in `emails.php`, as `expo_panel_reminder`, "Illinois Design Expo: a reminder about the Panel …". It hands back `true` whatever `cic_email_queue` answers: the comment says the queue says nothing back, but it hands back `false` when the email couldn't be queued.</Step>
-  <Step lines="18-19">The invitation goes at once with `cic_email`, as `expo_panel_invite`, "Illinois Design Expo: will you be a Panelist on …?", and it hands back whether that worked.</Step>
+  <Step lines="14-16">A reminder goes into the queue with `cic_email_queue`, in `emails.php`, as `expo_panel_reminder`, "Illinois Design Expo: a reminder about the Panel …". It hands back whether it was queued: `false` when it couldn't be.</Step>
+  <Step lines="17-18">The invitation goes at once with `cic_email`, as `expo_panel_invite`, "Illinois Design Expo: will you be a Panelist on …?", and it hands back whether that worked.</Step>
 </Walkthrough>
 
-**If you changed this.** The invitation goes at once, not through the queue, so it arrives while staff are still on the Panel's screen. `cic_expo_do_person_add` doesn't report what this hands back: it only warns staff when there is no Expo page to link to. A reminder that couldn't be queued still counts as sent, so it isn't tried again.
+**If you changed this.** The invitation goes at once, not through the queue, so it arrives while staff are still on the Panel's screen. `cic_expo_do_person_add` doesn't report what this hands back: it only warns staff when there is no Expo page to link to. A reminder that couldn't be queued hands back `false`, so [`cic_expo_invite_remind`](#fn-cic_expo_invite_remind) frees its row and tries again the next day. `dev/checks.php` checks that the queue's answer is handed back.
 
 **Related.** Uses [`cic_expo_person_get`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_get), [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), `cic_expo_page_url` in `notify.php`, [`cic_expo_invite_vars`](#fn-cic_expo_invite_vars), and `cic_email_queue` and `cic_email` in `emails.php`. Called by [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add), [`cic_expo_invite_resend`](#fn-cic_expo_invite_resend) and [`cic_expo_invite_remind`](#fn-cic_expo_invite_remind).
 </Function>
@@ -360,7 +361,7 @@ By link, a row that changed gets the 403 from [`cic_expo_invite_bad`](#fn-cic_ex
 **Related.** Uses [`cic_expo_person_get`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_get), [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), `cic_expo_page_url` in `notify.php`, [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables) and [`cic_expo_invite_send`](#fn-cic_expo_invite_send). Called by `cic_expo_do_person_resend` in `admin.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_remind" hash="5043268428">
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_remind" hash="3a4687d4e2">
 <Summary>Reminds, once, each invitation still waiting 5 days after it was sent, on a published Panel of a published Expo that isn't over. Each row is claimed first, so two runs at once remind it once.</Summary>
 
 **When it runs.** In the Expo's daily task, [`cic_expo_daily`](#fn-cic_expo_daily).
@@ -372,7 +373,7 @@ By link, a row that changed gets the 403 from [`cic_expo_invite_bad`](#fn-cic_ex
   <Step lines="5">One query finds the rows: a Panelist or moderator, `invited`, not reminded yet, invited on or before the cut-off, on a published item of a published Expo whose end hasn't passed.</Step>
   <Step lines="6-7">A count, and a loop over the IDs.</Step>
   <Step lines="8-11">It claims the row: it sets `reminded = 1` only where it is still 0 and the status still `invited`. If that didn't change exactly one row, another run has it, or the person answered, so it moves on.</Step>
-  <Step lines="12-16">It sends the reminder with [`cic_expo_invite_send`](#fn-cic_expo_invite_send). If that hands back `false`, it sets `reminded` back to 0, to try again tomorrow. The comment names the missing Expo page, but an invalid address does the same, so that row is claimed and freed every day.</Step>
+  <Step lines="12-16">It sends the reminder with [`cic_expo_invite_send`](#fn-cic_expo_invite_send). If that hands back `false` (no Expo page to link to, or the email couldn't be queued), it sets `reminded` back to 0, to try again tomorrow. The comment doesn't name an invalid address, but that does the same, so such a row is claimed and freed every day.</Step>
   <Step lines="17-19">It hands back the count.</Step>
 </Walkthrough>
 
