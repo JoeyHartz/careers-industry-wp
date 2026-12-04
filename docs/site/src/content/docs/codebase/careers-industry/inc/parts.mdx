@@ -12,7 +12,7 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-Every page's header and footer are **template parts**: pieces of a page that <Term k="wordpress">WordPress</Term> keeps once and puts into every <Term k="template">template</Term>. Staff edit them in the Site Editor, under Appearance › Editor › Patterns › Header and Footer. The <Term k="theme">theme</Term>'s own copies are `parts/header.html` and `parts/footer.html`.
+Every page's header and footer are **template parts**: pieces of a page that <Term k="wordpress">WordPress</Term> keeps once and puts into every <Term k="template">template</Term>. Staff edit them in the Site Editor, under Appearance › Editor › Patterns › Header and Footer. The <Term k="theme">theme</Term>'s own copies are [`parts/header.html`](/codebase/careers-industry/parts/header/) and [`parts/footer.html`](/codebase/careers-industry/parts/footer/).
 
 The header part holds one <Term k="block">block</Term>, `ci/header`. The footer part holds the school band ("Part of the School of Art & Design", with two buttons) as ordinary blocks staff edit in place, then one block, `ci/footer`. This <Term k="file">file</Term> says which wording and which on/off switches those two blocks have, and fills in the original wording where staff left a setting empty.
 
@@ -48,7 +48,7 @@ Then it joins functions to WordPress's hooks:
 - **At the filter `render_block_core/template-part`**, after a template part is drawn, it takes one off again (never below 0). Between the two, `ci_in_part` says "we are inside a template part". [`ci_part_text`](#fn-ci_part_text) and the footer block in `blocks.php` use it to tell the parts apart from a header or footer placed straight in a template staff customized before the parts existed.
 - **At the filter `render_block_core/group`**, after a Group block is drawn: when it is the school band (a `<section>` with the class `school`, holding the heading `school-h`), it adds `aria-labelledby="school-h"` to the section, unless it has one. A screen reader then names that region after its heading. It uses WordPress's `WP_HTML_Tag_Processor`, which changes one tag's <Term k="attribute">attributes</Term> without rewriting the rest.
 - **At `enqueue_block_editor_assets`, priority 11**, it prints `window.CI_PARTS` before the editor script `ci-block-options` (which [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) adds at priority 10): the address of Appearance › Menus, and for each block its wording settings (key, label, original wording) and its switches (key, label). The labels are the old keys with `Header › ` and `Footer › ` taken off, and `Quick find › ` written as `Quick find: `.
-- **At `enqueue_block_assets`, priority 21**, in the Site Editor only, it adds `assets/css/account.css`, so the header's account button and the footer's legal links look as they do on the site.
+- **At `enqueue_block_assets`, priority 21**, in the Site Editor only, it adds [`assets/css/account.css`](/codebase/careers-industry/assets/css/account/), so the header's account button and the footer's legal links look as they do on the site.
 
 The end-to-end <Term k="test">tests</Term> in `tests/e2e/specs/14-site-parts.spec.js` check that the parts are valid blocks in the editor, that edits to them show on the site, that old wording moves once, that a template customized before the parts still shows the whole footer, and that pages keep working with the header block removed.
 
@@ -201,7 +201,7 @@ The end-to-end <Term k="test">tests</Term> in `tests/e2e/specs/14-site-parts.spe
   <Step lines="37-40">It files the part under this theme and under the area with the same name, `header` or `footer`, as the Site Editor does. Then it hands back `true`.</Step>
 </Walkthrough>
 
-**If you changed this.** Without the theme's term, WordPress wouldn't count the saved part as this theme's, and the header or footer would keep showing the theme's own copy in `parts/`.
+**If you changed this.** Without the theme's term, WordPress wouldn't count the saved part as this theme's, and the header or footer would keep showing the theme's own copy in [`parts/`](/codebase/careers-industry/parts/).
 
 **Related.** Called by [`ci_parts_migrate`](#fn-ci_parts_migrate).
 </Function>

@@ -263,7 +263,7 @@ Sandbox: careers-industry/assets/css/site.css has no rule with the selector ".ch
 <Sandbox from="careers-industry/assets/css/site.css" css-rule=".chip" html={`<button class="chip">Hi</button>`} />
 ```
 
-To use the theme's own values instead of typing them, import `tokenRule` and `cssRule` from `src/lib/real-css.mjs`. `tokenRule(['--ink', '--paper'])` makes a `:root` rule holding those <Term k="design-token">design tokens</Term> with their values from `careers-industry/assets/css/tokens.css`, and `cssRule(file, selector)` gives any other real rule's text. Both are read when the site is built, and a name that isn't there stops the build. [What code is](/learn/00-foundations/04-what-is-code/) uses both.
+To use the theme's own values instead of typing them, import `tokenRule` and `cssRule` from `src/lib/real-css.mjs`. `tokenRule(['--ink', '--paper'])` makes a `:root` rule holding those <Term k="design-token">design tokens</Term> with their values from [`careers-industry/assets/css/tokens.css`](/codebase/careers-industry/assets/css/tokens/), and `cssRule(file, selector)` gives any other real rule's text. Both are read when the site is built, and a name that isn't there stops the build. [What code is](/learn/00-foundations/04-what-is-code/) uses both.
 
 Try it. Change `border-radius` or the colors, then press Reset.
 

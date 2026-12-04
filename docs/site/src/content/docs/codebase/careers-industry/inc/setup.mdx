@@ -47,14 +47,14 @@ Two words come up often. To **enqueue** a file is to add it to WordPress's list 
 
 The theme's [`functions.php`](/codebase/careers-industry/functions/) loads this file near the end of its list. Apart from its functions, the file joins ten <Term k="anonymous-function">anonymous functions</Term> to hooks:
 
-- **At `after_setup_theme`**, it tells WordPress the theme supports block styles, its own styles in the editor, embeds that resize, and modern HTML for styles, scripts and navigation widgets. The editor gets `tokens.css`, `fonts.css` and `editor.css`.
+- **At `after_setup_theme`**, it tells WordPress the theme supports block styles, its own styles in the editor, embeds that resize, and modern HTML for styles, scripts and navigation widgets. The editor gets [`tokens.css`](/codebase/careers-industry/assets/css/tokens/), [`fonts.css`](/codebase/careers-industry/assets/css/fonts/) and [`editor.css`](/codebase/careers-industry/assets/css/editor/).
 - **At `wp_enqueue_scripts`**, on every page, it enqueues the files, in this order:
   - Google's copy of the Inter Tight font, only when the theme's own font files are missing ([`ci_has_local_inter`](#fn-ci_has_local_inter)).
-  - `fonts.css`, after WordPress's global styles (made from `theme.json`) so the theme's rules win, with the theme's own Inter Tight font faces ([`ci_local_inter_css`](#fn-ci_local_inter_css)) and the <Term k="design-token">design tokens</Term> ([`ci_tokens_css`](#fn-ci_tokens_css)) added inline after it.
-  - `site.css`, then `guide.css` where a guide is shown ([`ci_needs_guides`](#fn-ci_needs_guides)), then `wp.css`.
+  - `fonts.css`, after WordPress's global styles (made from [`theme.json`](/codebase/careers-industry/theme/)) so the theme's rules win, with the theme's own Inter Tight font faces ([`ci_local_inter_css`](#fn-ci_local_inter_css)) and the <Term k="design-token">design tokens</Term> ([`ci_tokens_css`](#fn-ci_tokens_css)) added inline after it.
+  - [`site.css`](/codebase/careers-industry/assets/css/site/), then [`guide.css`](/codebase/careers-industry/assets/css/guide/) where a guide is shown ([`ci_needs_guides`](#fn-ci_needs_guides)), then [`wp.css`](/codebase/careers-industry/assets/css/wp/).
   - The scripts `site.js` needs first: the QR code script on a Portfolio page whose guide has a QR code with an address, the guides' script where a guide is shown, the page's own section files (`ci_section_files` in `inc/sections.php`), and the [Career Interests](/domain-words/#career-interests) script on pages with the Pathways sections, the account page, and a Pathway's or Industry's own page.
   - `site.js` itself, with `window.CI = …` printed right before it from [`ci_front_data`](#fn-ci_front_data).
-  - `account.css` on every page, and on the account, Sign In and Create an Account pages the QR script, [`account.js`](/codebase/careers-industry/assets/js/account/), and on the last two Cloudflare Turnstile's script (a check that the visitor is a person) once the plugin says it is set up.
+  - [`account.css`](/codebase/careers-industry/assets/css/account/) on every page, and on the account, Sign In and Create an Account pages the QR script, [`account.js`](/codebase/careers-industry/assets/js/account/), and on the last two Cloudflare Turnstile's script (a check that the visitor is a person) once the plugin says it is set up.
   
   Every script loads at the end of the page and runs after the page is read (`strategy: defer`), so it never holds up the first paint.
 - **At `wp_enqueue_scripts`, priority 100**, it removes WordPress's `classic-theme-styles`, which only older themes need.
@@ -80,7 +80,7 @@ The two `wp_head` functions at priority 1 run in the order they are written: the
 <Walkthrough file="careers-industry/inc/setup.php" name="ci_local_inter_css">
   <Step lines="1-6">It starts with empty text and goes through the two styles. The file name's ending (`''` or `-Italic`) is paired with the CSS word for the style (`normal` or `italic`).</Step>
   <Step lines="7-11">For each style it collects the files to offer, trying two kinds: `woff2`, the small web format, and `ttf`, the older one. The browser takes the first it can use.</Step>
-  <Step lines="12-15">A kind is added only when its file exists in `assets/fonts/`. Its address is built from `CI_THEME_URI`, the theme's address, and <Term k="escape">escaped</Term> with `esc_url`.</Step>
+  <Step lines="12-15">A kind is added only when its file exists in [`assets/fonts/`](/codebase/careers-industry/assets/fonts/). Its address is built from `CI_THEME_URI`, the theme's address, and <Term k="escape">escaped</Term> with `esc_url`.</Step>
   <Step lines="16-20">When at least one file was found, it writes an `@font-face` rule: the font's name, its files, the weights they hold (400 to 800, one file for all of them), the style, and `font-display:swap`, which shows text in a fallback font until the real one arrives.</Step>
   <Step lines="21-22">It hands back the rules.</Step>
 </Walkthrough>

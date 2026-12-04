@@ -18,7 +18,7 @@ It decides how they look. What they hold comes from elsewhere. The links come fr
 
 ## Where it fits
 
-- The <Term k="theme">theme</Term>'s header and footer are template parts, `parts/header.html` and `parts/footer.html`, each holding one block: `ci/header` and `ci/footer`. `inc/blocks.php` registers those blocks, and <Term k="wordpress">WordPress</Term> calls [`ci_render_header`](#fn-ci_render_header) and [`ci_render_footer`](#fn-ci_render_footer) to draw them, on the site and in the editor's preview.
+- The <Term k="theme">theme</Term>'s header and footer are template parts, [`parts/header.html`](/codebase/careers-industry/parts/header/) and [`parts/footer.html`](/codebase/careers-industry/parts/footer/), each holding one block: `ci/header` and `ci/footer`. `inc/blocks.php` registers those blocks, and <Term k="wordpress">WordPress</Term> calls [`ci_render_header`](#fn-ci_render_header) and [`ci_render_footer`](#fn-ci_render_footer) to draw them, on the site and in the editor's preview.
 - They ask `inc/menus.php` for the links (`ci_header_groups`, `ci_footer_columns`, `ci_footer_elsewhere`), which turn [`ci_nav`](#fn-ci_nav) into links when no menu is set. They ask `inc/parts.php` for the wording (`ci_part_text`) and the switches (`ci_part_on`).
 - The account button asks the <Term k="plugin">plugin</Term> who is signed in and what their account page shows.
 - [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) makes the header work in the <Term k="browser">browser</Term>: it opens the panels, the account list, the mobile menu and Quick find, and switches light and dark. The Quick find box itself, the job drawer and the toast message are printed by `inc/parts.php`, not here.
@@ -70,7 +70,7 @@ Only the usual first lines: the file stops if WordPress didn't load it. Everythi
   <Step lines="1">The name and its two arguments, each with a value it uses when none is given.</Step>
   <Step lines="2-3">`static $sent` remembers, for the rest of the <Term k="request">request</Term>, whether the shapes have been written yet. `$def` will hold them, or stay empty.</Step>
   <Step lines="4-5">Only the first call goes on. It marks the shapes as sent.</Step>
-  <Step lines="6-8">It reads the shapes from `assets/lockup-inner.svg`. Then it gives the disc and the ampersand their colors from <Term k="css">CSS</Term> variables (`--lk-disc`, `--lk-amp`), and the other shapes the text color (`currentColor`). So the same shapes work on a white header and a navy footer.</Step>
+  <Step lines="6-8">It reads the shapes from [`assets/lockup-inner.svg`](/codebase/careers-industry/assets/lockup-inner/). Then it gives the disc and the ampersand their colors from <Term k="css">CSS</Term> variables (`--lk-disc`, `--lk-amp`), and the other shapes the text color (`currentColor`). So the same shapes work on a white header and a navy footer.</Step>
   <Step lines="9-10">The shapes go into a hidden SVG as a `<symbol>` named `ci-lockup`, a drawing that isn't shown itself but can be reused.</Step>
   <Step lines="11">The width, worked out from the height so the logo keeps its shape: 247.038 wide for every 30 high.</Step>
   <Step lines="12-13">It hands back the hidden shapes (only the first time) and an SVG that draws them with `<use href="#ci-lockup"/>`. `aria-hidden` hides it from a <Term k="screen-reader">screen reader</Term>: the header's link and the footer's box carry its name instead.</Step>

@@ -87,7 +87,7 @@ The theme's [`functions.php`](/codebase/careers-industry/functions/) loads this 
 **What goes in / what comes out.** The Event's [Event Type](/domain-words/#event-type), like `workshops`. It hands back the picture's address.
 
 <Walkthrough file="careers-industry/inc/event-page.php" name="ci_event_default_img">
-  <Step lines="1-4">The five types with their own picture. Any other type, or none, gets `default.svg`. The pictures are in the theme's `assets/img/events/` <Term k="folder">folder</Term>, and `CI_THEME_URI` is the theme's address.</Step>
+  <Step lines="1-4">The five types with their own picture. Any other type, or none, gets `default.svg`. The pictures are in the theme's [`assets/img/events/`](/codebase/careers-industry/assets/img/events/) <Term k="folder">folder</Term>, and `CI_THEME_URI` is the theme's address.</Step>
 </Walkthrough>
 
 **If you changed this.** Events without a photo would show other pictures. A new Event Type gets the general picture until its name is added here and its picture is added to the folder. `dev/checks.php` checks that the plugin asks through the filter and the theme answers.
