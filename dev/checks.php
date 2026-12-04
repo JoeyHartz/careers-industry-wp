@@ -2323,6 +2323,8 @@ check( 'rate key: per-person and per-connection buckets never share a key', cic_
 check( 'client address: REMOTE_ADDR, through the cic_client_ip filter', '192.0.2.2' === cic_client_ip() && false !== strpos( fn_body( "$core/helpers.php", 'cic_client_ip' ), "apply_filters( 'cic_client_ip'" ) );
 unset( $_SERVER['REMOTE_ADDR'] );
 check( 'rate limits and the wp-login count read the client address from cic_client_ip()', false !== strpos( fn_body( "$core/helpers.php", 'cic_rate_key' ), 'cic_client_ip()' ) && false !== strpos( fn_body( "$core/security.php", 'cic_login_key' ), 'cic_client_ip()' ) && false === strpos( fn_body( "$core/security.php", 'cic_login_key' ), 'REMOTE_ADDR' ) );
+$ha7 = fn_body( "$core/security.php", 'cic_htaccess_apply' );
+check( 'htaccess: a write that fails records nothing (the Setup check doesn\'t claim compression is on)', false !== strpos( $ha7, "if ( ! insert_with_markers( \$f, 'Careers & Industry', \$on ? cic_htaccess_rules() : [] ) ) {\n\t\treturn false;" ) && before( $ha7, 'if ( ! insert_with_markers(', "'state' => \$on ? 'on' : 'off'," ) );
 // S14: an invitation with an address works only for that address
 if ( ! defined( 'CIC_INVITE_ROLE_LABELS' ) ) define( 'CIC_INVITE_ROLE_LABELS', [ 'employer' => 'Employer Partner', 'community' => 'Community Partner', 'alumni' => 'Alumni', 'student' => 'Student' ] );
 lift( "$core/accounts/external.php", 'cic_email_domain' );

@@ -188,7 +188,9 @@ function cic_htaccess_apply( $on = true ) {
 	if ( ! cic_htaccess_ok_server() || ! ( file_exists( $f ) ? is_writable( $f ) : is_writable( ABSPATH ) ) ) {
 		return false;
 	}
-	insert_with_markers( $f, 'Careers & Industry', $on ? cic_htaccess_rules() : [] );
+	if ( ! insert_with_markers( $f, 'Careers & Industry', $on ? cic_htaccess_rules() : [] ) ) {
+		return false; // not written: what is recorded stays as it was, as for a file that isn't writable
+	}
 	if ( $on ) {
 		$r = wp_remote_get(
 			home_url( '/' ),
