@@ -154,7 +154,7 @@ The survey and opt-out routes read the signature through [`cic_rev_str`](/codeba
 <Walkthrough file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_my_reg">
   <Step lines="1">The name and the ID.</Step>
   <Step lines="2-5">The current Expo ([`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current)), or 404 "There’s no Expo right now."</Step>
-  <Step lines="6-7">Their organization (`cic_user_org` in `careers-industry-core/inc/accounts/orgs.php`), and whether they may see its registration.</Step>
+  <Step lines="6-7">Their organization (`cic_user_org` in [`careers-industry-core/inc/accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/)), and whether they may see its registration.</Step>
   <Step lines="8-10">Anything but `''` or `closed` is 403, with the code made into `cic_expo_` and the code, like `cic_expo_not_partner`, and the message from [`cic_expo_can_message`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can_message). These are the same people `GET /expo/me` shows the registration to.</Step>
   <Step lines="11-13">The organization's registration ([`cic_expo_reg_for_org`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_for_org)), or 404 "Your organization hasn’t registered for this Expo."</Step>
 </Walkthrough>

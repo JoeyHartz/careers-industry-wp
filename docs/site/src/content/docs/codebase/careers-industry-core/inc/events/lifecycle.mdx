@@ -20,7 +20,7 @@ It also keeps an Event that people are signed up for from slipping off the site.
 
 - [`admin.php`](/codebase/careers-industry-core/inc/events/admin/) calls [`cic_event_after_save`](#fn-cic_event_after_save) after each save of the Details box, and calls [`cic_event_cancel`](#fn-cic_event_cancel) and [`cic_event_restore`](#fn-cic_event_restore) from its Cancel and Restore buttons. Its screens use this file's sentences, like [`cic_event_cancel_sentence`](#fn-cic_event_cancel_sentence).
 - It uses the rules in [`rules.php`](/codebase/careers-industry-core/inc/events/rules/), the facts in [`store.php`](/codebase/careers-industry-core/inc/events/store/) and the [Review Event](/domain-words/#review-event) helpers in [`booking.php`](/codebase/careers-industry-core/inc/events/booking/).
-- The sign-ups themselves are kept by `careers-industry-core/inc/accounts/signups.php`: this file asks it to move them, list them and move people up the waitlist, and builds the emails they are sent.
+- The sign-ups themselves are kept by [`careers-industry-core/inc/accounts/signups.php`](/codebase/careers-industry-core/inc/accounts/signups/): this file asks it to move them, list them and move people up the waitlist, and builds the emails they are sent.
 
 The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) shows how all of these call each other.
 

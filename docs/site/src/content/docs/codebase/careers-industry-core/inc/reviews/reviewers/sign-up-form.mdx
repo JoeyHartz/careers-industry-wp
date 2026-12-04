@@ -112,7 +112,7 @@ It hands back two things in one array. The first is the cleaned profile. The sec
 <Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_account_ok" hash="1f71bd9535">
 <Summary>Says whether an account is one that may review: an approved faculty, employer, community or alumni account.</Summary>
 
-**When it runs.** [`cic_rev_signup`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup) asks it whether a new sign-up is approved at once. `careers-industry-core/inc/accounts/rest.php` asks it before it shows a person the Portfolio reviews tab of their account page and the sign-ups listed there. `cic_rev_can_view_portfolio` in `sessions.php` asks it before a signed-in Reviewer may open a student's portfolio.
+**When it runs.** [`cic_rev_signup`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup) asks it whether a new sign-up is approved at once. [`careers-industry-core/inc/accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) asks it before it shows a person the Portfolio reviews tab of their account page and the sign-ups listed there. `cic_rev_can_view_portfolio` in `sessions.php` asks it before a signed-in Reviewer may open a student's portfolio.
 
 **What goes in / what comes out.** An account's ID. It hands back true or false, a <Term k="boolean">boolean</Term>.
 
@@ -122,5 +122,5 @@ It hands back two things in one array. The first is the cleaned profile. The sec
 
 **If you changed this.** Adding a kind would let those accounts be approved as Reviewers the moment they sign up, see the Portfolio reviews tab, and open the portfolios of students booked with them. Removing one would send its sign-ups to staff to approve, and hide the tab from it.
 
-**Related.** Uses `cic_user_kind` and `cic_user_status` from `careers-industry-core/inc/accounts/core.php`. Called by [`cic_rev_signup`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup), `cic_rev_can_view_portfolio` in `sessions.php`, and the account page's data in `inc/accounts/rest.php`.
+**Related.** Uses `cic_user_kind` and `cic_user_status` from [`careers-industry-core/inc/accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/). Called by [`cic_rev_signup`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup), `cic_rev_can_view_portfolio` in `sessions.php`, and the account page's data in `inc/accounts/rest.php`.
 </Function>

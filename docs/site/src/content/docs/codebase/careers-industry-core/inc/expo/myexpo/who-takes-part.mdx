@@ -47,7 +47,7 @@ Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first,
 
 <Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_verified_email">
   <Step lines="1-2">The account, or `null` for 0, which means "nothing" in <Term k="php">PHP</Term>.</Step>
-  <Step lines="3-4">Three things must hold: an account, a real email address (WordPress's `is_email`), and `cic_email_verified`, in `careers-industry-core/inc/accounts/manage.php`, says it is confirmed. A partner's or alum's account counts only once they used the link sent to it; any other account always counts. Then `cic_expo_person_email`, in `rules.php`, trims it, makes it lowercase and cuts it to 190 characters, as the Program's people <Term k="table">table</Term> stores it.</Step>
+  <Step lines="3-4">Three things must hold: an account, a real email address (WordPress's `is_email`), and `cic_email_verified`, in [`careers-industry-core/inc/accounts/manage.php`](/codebase/careers-industry-core/inc/accounts/manage/), says it is confirmed. A partner's or alum's account counts only once they used the link sent to it; any other account always counts. Then `cic_expo_person_email`, in `rules.php`, trims it, makes it lowercase and cuts it to 190 characters, as the Program's people <Term k="table">table</Term> stores it.</Step>
 </Walkthrough>
 
 **If you changed this.** Without the check, anyone could sign up with a presenter's email, before confirming it, and see the presenter's day. The Panel invitations on My Expo and the Expo Survey's presenter questions use the same match.
@@ -63,7 +63,7 @@ Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first,
 **What goes in / what comes out.** The account's ID and the Expo's row. It hands back the registration, or `null`.
 
 <Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_member_reg">
-  <Step lines="1-2">The person's organization, from `cic_user_org` in `careers-industry-core/inc/accounts/orgs.php`, or 0 when signed out.</Step>
+  <Step lines="1-2">The person's organization, from `cic_user_org` in [`careers-industry-core/inc/accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), or 0 when signed out.</Step>
   <Step lines="3-5">[`cic_expo_can`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can) must say `''` or `closed`: an approved partner with an organization. Anyone else gets `null`.</Step>
   <Step lines="6-8">The organization's registration, from [`cic_expo_reg_for_org`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_for_org). Its status must be in `CIC_EXPO_MEMBER_STATUSES`: `pending`, `confirmed` or `withdraw_req`.</Step>
 </Walkthrough>

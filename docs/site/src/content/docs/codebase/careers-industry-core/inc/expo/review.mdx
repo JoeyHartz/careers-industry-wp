@@ -214,7 +214,7 @@ The file stops if `ABSPATH` isn't defined, which means <Term k="wordpress">WordP
   <Step lines="42-44">A failed write: 500.</Step>
   <Step lines="45-57">If the Expo has no `review` Schedule Entry yet, `cic_expo_entry_put` in `schedule.php` adds one: the Expo's hours, meant for Reviewers, and fixed. From then on, that entry decides the Review Event's time.</Step>
   <Step lines="58-63">Hands the ID out of the locked step. A refusal goes straight back.</Step>
-  <Step lines="64">`cic_log` in `accounts/core.php` writes a line to the plugin's log.</Step>
+  <Step lines="64">`cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/) writes a line to the plugin's log.</Step>
   <Step lines="65-66">Deletes two stored copies: [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust), because the reviews page lists it, and `cic_expo_front_bust`, because the Expo pages link to it.</Step>
   <Step lines="67-68">Hands back the new row, read with [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event).</Step>
 </Walkthrough>

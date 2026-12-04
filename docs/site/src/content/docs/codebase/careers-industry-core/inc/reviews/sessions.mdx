@@ -23,7 +23,7 @@ Its top comment says how it is laid out. The first <Term k="function">functions<
 - Booking, cancelling and moving go on to `cic_rev_change` in [`change.php`](/codebase/careers-industry-core/inc/reviews/change/), whose plan asks this file's [`cic_rev_book_check`](#fn-cic_rev_book_check) and [`cic_rev_book_message`](#fn-cic_rev_book_message).
 - [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) uses [`cic_rev_slots`](#fn-cic_rev_slots) for a Review Event's Slots, [`cic_rev_rank`](#fn-cic_rev_rank) to order the Reviewers a student sees, and the two session lists at the end of this file.
 - It reads Review Events with [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event), Reviewers with [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), and the windows with [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing).
-- The files a student uploads are kept by `careers-industry-core/inc/accounts/files.php`. This file joins in at two of its <Term k="filter">filters</Term>, to let a booked Reviewer open a portfolio.
+- The files a student uploads are kept by [`careers-industry-core/inc/accounts/files.php`](/codebase/careers-industry-core/inc/accounts/files/). This file joins in at two of its <Term k="filter">filters</Term>, to let a booked Reviewer open a portfolio.
 
 The overview of this <Term k="folder">folder</Term>, [The reviews folder](/codebase/careers-industry-core/inc/reviews/), shows how all the files call each other.
 
@@ -416,7 +416,7 @@ After the usual first lines (the file stops if <Term k="wordpress">WordPress</Te
 
 **If you changed this.** Reviewers could see students' names, notes and portfolios without having agreed to the terms. `dev/checks.php` checks the email side: with no account and no agreement, or an old one, students are hidden.
 
-**Related.** Uses `cic_student_terms_ok` in `careers-industry-core/inc/accounts/directory.php`. Called by the functions named above.
+**Related.** Uses `cic_student_terms_ok` in [`careers-industry-core/inc/accounts/directory.php`](/codebase/careers-industry-core/inc/accounts/directory/). Called by the functions named above.
 </Function>
 
 <Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_token_portfolio_ok" hash="746ab086b0">
