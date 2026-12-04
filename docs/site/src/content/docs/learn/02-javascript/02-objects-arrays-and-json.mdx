@@ -68,7 +68,7 @@ An array is one value that holds a list, between square brackets: `['prog', 'lev
 
 This <Term k="function">function</Term> from `site.js` uses both. A link in a section can name a page by a short name, like `partners/levels`, and this turns it into the page's real address. Choose each step in turn.
 
-<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.routeUrl">
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.routeUrl" hash="3050d878dd">
   <Step lines="1">The name, and one <Term k="argument">argument</Term>, `r`: the short name.</Step>
   <Step lines="2">`String(r || 'home')` makes it text, `home` if empty. `.split('/')` cuts it at each `/` into an array, `p`: `'partners/levels'` becomes `['partners', 'levels']`. `ROUTES[p[0]]` looks up the first piece in `ROUTES`, an object of page names and their addresses.</Step>
   <Step lines="3">No such property: `base` is `undefined`, which counts as false, so it hands back `null`.</Step>
@@ -98,7 +98,7 @@ Much JavaScript elsewhere loops with `for (const item of list) { … }`, which r
 
 The job board's postings arrive as an array of objects. `normalize` tidies them before the board shows them. Choose each step.
 
-<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.normalize">
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.normalize" hash="5efe4c7c2a">
   <Step lines="1">The name. `list` is the array of postings.</Step>
   <Step lines="2">`map` makes one new object from each posting, `p`.</Step>
   <Step lines="3">The posting's two dates, read into date values.</Step>

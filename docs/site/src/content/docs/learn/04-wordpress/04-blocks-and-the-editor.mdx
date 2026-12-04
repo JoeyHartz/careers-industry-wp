@@ -53,7 +53,7 @@ A render callback is a callback WordPress runs each time it draws the block. Wor
 
 Here is `ci_section_mount`, the render callback of `ci/section`. Choose each step in turn, or use Next and Back.
 
-<Walkthrough file="careers-industry/inc/sections.php" name="ci_section_mount">
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_section_mount" hash="1e2ee0ec81">
   <Step lines="1-2">`$attrs` holds the block's settings, by name. `static $n` is a counter that keeps its value from one call to the next while one page is drawn. It starts at -1.</Step>
   <Step lines="3-5">It draws only while [`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area) draws a page or post built from blocks, which sets `ci_native_render`, and only if that is a page. Otherwise it hands back empty text, and nothing appears.</Step>
   <Step lines="6">It reads `s`, the section's name, and deletes everything but lowercase letters, digits, dots and dashes. Saved settings are cleaned before they go into HTML.</Step>

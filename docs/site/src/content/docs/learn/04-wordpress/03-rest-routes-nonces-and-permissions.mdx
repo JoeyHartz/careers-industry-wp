@@ -70,7 +70,7 @@ WordPress runs the permission check first, and the callback only if it says yes.
 
 The Agree route's `permission_callback` is whatever `cic_rest_user()` hands back. Choose each step in turn.
 
-<Walkthrough file="careers-industry-core/inc/accounts/rest.php" name="cic_rest_user">
+<Walkthrough file="careers-industry-core/inc/accounts/rest.php" name="cic_rest_user" hash="f74e7d2069">
   <Step lines="1">The function's name. It needs nothing.</Step>
   <Step lines="2">It doesn't check anything itself. It hands back a new anonymous function, which WordPress keeps as the route's permission check and runs with each request. It is handed the request as `$r`, and never reads it.</Step>
   <Step lines="3">That function asks WordPress's `is_user_logged_in`. If someone is signed in, it answers `true` and the request goes on to the callback. If not, it answers with a `WP_Error`: the code `rest_forbidden`, the message "Sign in first." and the <Term k="status-code">status code</Term> 401.</Step>

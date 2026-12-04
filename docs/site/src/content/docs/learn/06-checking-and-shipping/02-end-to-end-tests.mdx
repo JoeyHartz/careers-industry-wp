@@ -74,7 +74,7 @@ The test calls no plugin function by name. It acts as a visitor, and checks only
 
 The email may land a moment after the page answers, so the test can't look once and give up. Choose each step of [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail), in `helpers.js`, and watch which lines light up.
 
-<Walkthrough file="tests/e2e/helpers.js" name="waitForMail">
+<Walkthrough file="tests/e2e/helpers.js" name="waitForMail" hash="596cd839a3">
   <Step lines="1">It takes `request`, `match` (a function that answers yes or no for one email) and `timeout`: ten seconds unless the test gives another.</Step>
   <Step lines="2-3">`end` is the moment to give up. `seen` is a list of every email read so far, empty to start.</Step>
   <Step lines="4-7">Until `end`, it asks the helper route for mail with `mail`: the whole mailbox while `seen` is empty, then only the emails after the last one seen. It adds them to `seen`.</Step>

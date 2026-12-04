@@ -80,7 +80,7 @@ It wraps the message in the site's branded frame with `cic_mail_wrap`, and sends
 
 The campus mail relay, the server that passes the site's email on, accepts only so many messages at once. A [Cancelled](/domain-words/#cancelled) Event can mean an email to every person signed up. So most email waits in a queue: a table where [`cic_mailq_add`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_add) writes one row per email. Every 5 minutes, `cic_mailq_run` sends the next batch. Choose each step in turn.
 
-<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_mailq_run">
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_mailq_run" hash="12a4135482">
   <Step lines="1-5">The queue table's name, and the batch size: the `batch` setting, 20 unless staff change it, kept between 1 and 100.</Step>
   <Step lines="6">One <Term k="sql">SQL</Term> query picks rows not sent yet, with tries left, and due. `ORDER BY sys DESC, id ASC` puts sign-in emails first, then the oldest.</Step>
   <Step lines="7-8">For each row, the number this try will be.</Step>
@@ -95,7 +95,7 @@ Notice the order: claim, then send. Its entry is [`cic_mailq_run`](/codebase/car
 
 In [Where data lives](/learn/04-wordpress/02-where-data-lives/) a transient held a copy of a costly answer. It can hold anything that should be forgotten later, including a count. Anyone can type any address into the reset form, so the plugin counts, to keep the form from filling someone's inbox. Choose each step in turn.
 
-<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_send_cap">
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_send_cap" hash="da09632850">
   <Step lines="1">The address, the form's name (`$bucket`), and two limits: 3 a day to one address and 150 across the site, unless the caller says otherwise.</Step>
   <Step lines="2">Today's date in the site's time zone, like `20261204`.</Step>
   <Step lines="3-4">Two transient names. The first mixes the address and today's date into a code, so each address gets its own count each day. The second is the site's count for today.</Step>

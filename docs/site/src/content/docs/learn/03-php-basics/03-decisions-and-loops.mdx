@@ -25,7 +25,7 @@ You met `if` in JavaScript, in [Values, variables and functions](/learn/02-javas
 
 This function writes what visitors read for when an Event is. Choose each step in turn.
 
-<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_when">
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_when" hash="833eef3478">
   <Step lines="1">Five <Term k="argument">arguments</Term>: when the Event starts and ends (as <Term k="timestamp">timestamps</Term>), whether it is all day, the time now, and the <Term k="time-zone">time zone</Term>. It hands back an <Term k="array">array</Term>.</Step>
   <Step lines="2-6">Five <Term k="variable">variables</Term>. `$d` is a small function that writes a date like `Mar 16`. `$last` is the Event's last moment. `$one` is `true` when it starts and ends on the same day, and `$on` when it has started and hasn't ended. Both are <Term k="boolean">booleans</Term>.</Step>
   <Step lines="7-9">A blank line, then the first question: is it a one-day Event? If so, it writes the day and, unless it is all day, the times.</Step>
@@ -56,7 +56,7 @@ Some comparisons put the fixed value first: `'publish' !== $post_status` means t
 
 A <Term k="guard-clause">guard clause</Term> is an `if` at the top of a function that hands back an answer at once, for a case the rest doesn't need to handle. This function says which state an Event is in. Choose each step, and notice where it can stop.
 
-<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_state">
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_state" hash="05caf15504">
   <Step lines="1">It takes <Term k="wordpress">WordPress</Term>'s own status for the <Term k="post">post</Term> (like `publish`), the Event's end, the time now, and whether staff cancelled it.</Step>
   <Step lines="2-4">The first guard. Anything WordPress doesn't call `publish` is a [Draft](/domain-words/#draft), whatever else is true. `return 'draft'` ends the function here.</Step>
   <Step lines="5-7">The second guard, reached only by a Published post. If the end has gone by, the Event is [Past](/domain-words/#past), unless it was [Cancelled](/domain-words/#cancelled): `? :` picks between the two.</Step>
@@ -72,7 +72,7 @@ A <Term k="loop">loop</Term> runs the same lines once for each item in a list. P
 
 Staff can edit the site's emails, but some need a placeholder to work, such as `{cancel_url}`, which becomes the link that cancels an advising request or appointment. This function checks an edit still has each one. Choose each step in turn.
 
-<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_check">
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_check" hash="b76b536d56">
   <Step lines="1">The email's id, and the subject and wording staff typed.</Step>
   <Step lines="2-3">The email's definition, and `$miss`, an empty list of missing placeholders.</Step>
   <Step lines="4">The loop goes through the required placeholder names. Each time round, `$v` holds one, like `cancel_url`.</Step>

@@ -125,7 +125,7 @@ Each `.then` hands back a new promise. What its function returns becomes that pr
 
 `account.js` sends every request through one small function, `api`. Choose each step in turn, or use Next and Back.
 
-<Walkthrough file="careers-industry/assets/js/account.js" name="api">
+<Walkthrough file="careers-industry/assets/js/account.js" name="api" hash="a6c565bfce">
   <Step lines="1">Its name and its two <Term k="argument">arguments</Term>: the part of the address after `ci/v1/`, like `'me/profile'`, and an object of options.</Step>
   <Step lines="2">When no options are given, it uses an empty object, so the next lines can read `opts.body` without failing.</Step>
   <Step lines="3">`h` holds the headers. `Accept` tells the server "answer me in JSON". `body` will hold what is sent.</Step>
