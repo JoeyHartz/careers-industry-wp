@@ -116,22 +116,22 @@ The comment says why. Reset emails go through the mail queue, so one can take a 
 **Related.** The route `/auth/forgot` on [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/#forgot-password-and-reset) calls it, then [`cic_link_make`](#fn-cic_link_make).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/external.php" name="cic_link_use" hash="148b3a561d">
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_link_use" hash="d3066213b5">
 <Summary>Checks a one-time link's token, and uses it up unless asked only to check.</Summary>
 
 **When it runs.** In both links that open a page (above), and in the route `/auth/reset`, twice: once to check and once to use up. In other files: code at `template_redirect` in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) (a work email) and [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/) (a personal email).
 
-**What goes in / what comes out.** The account's ID, the purpose, the token from the link, and whether to use it up (`true` unless the caller says otherwise). It hands back `true` when the token is right and still working.
+**What goes in / what comes out.** The account's ID, the purpose, the token from the link, and whether to use it up (`true` unless the caller says otherwise). It hands back `true` when the token is right and still working, and, when using it up, only if this call is the one that deleted it.
 
 <Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_link_use">
   <Step lines="1">The function's name and its four arguments.</Step>
   <Step lines="2">The stored link, or `[]`, through `cic_umeta_arr` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).</Step>
   <Step lines="3-5">No link, a link past its time, or a token whose hash doesn't match: `false`. `hash_equals` compares in the same time whatever the values, so the time taken gives nothing away.</Step>
-  <Step lines="6-8">Using it up deletes the stored link.</Step>
-  <Step lines="9-10">`true`, and the end.</Step>
+  <Step lines="6-8">Using it up deletes the stored link, and the answer is whether the delete removed it. WordPress's `delete_user_meta` gives `false` when the row was already gone, so of two <Term k="request">requests</Term> sent at the same moment with one link, only the first gets `true`.</Step>
+  <Step lines="9-10">Only checking: `true`, and the end.</Step>
 </Walkthrough>
 
-**If you changed this.** Every one-time link on the site would change how it is checked. If using up stopped deleting the link, links would work more than once. The end-to-end test `04-accounts`, "a used confirmation link doesn’t work twice", opens an alum's personal email link a second time and gets 403. That link is checked here too, by code in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/).
+**If you changed this.** Every one-time link on the site would change how it is checked. If using up stopped deleting the link, or stopped answering whether it did, links would work more than once. `/auth/reset` sets the password only when this answers `true`, and [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads both to check it. The end-to-end test `04-accounts`, "a used confirmation link doesn’t work twice", opens an alum's personal email link a second time and gets 403. That link is checked here too, by code in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/).
 
 **Related.** Checks what [`cic_link_make`](#fn-cic_link_make) stored. Uses `cic_umeta_arr` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).
 </Function>

@@ -100,17 +100,23 @@
  },
  "cic_private_dir_outside_web": {
   "calls": [
-   "cic_private_dir"
+   "cic_private_dir",
+   "cic_path_within"
   ],
   "reads": [
    {
     "kind": "other",
     "name": "ABSPATH",
-    "note": "WordPress's folder, as the stand-in for the web root"
+    "note": "WordPress's folder"
+   },
+   {
+    "kind": "request",
+    "name": "$_SERVER[DOCUMENT_ROOT]",
+    "note": "the web server's document root, when set"
    }
   ],
   "assumes": [
-   "\"Outside the web root\" means \"not inside WordPress's folder\": a site whose WordPress sits in a subfolder of the web root gets `true` for a folder that is still under the web root."
+   "Inside either WordPress's folder or the document root counts as inside the web root; with no document root (a scheduled task), only WordPress's folder is compared."
   ]
  },
  "cic_files": {
@@ -305,6 +311,18 @@
   ],
   "assumes": [
    "The link is good for 10 minutes from when it is made, and the route checks the signature over `file|<owner>|<slot>|<expiry>`."
+  ]
+ },
+ "cic_path_within": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `private folder` checks"
+   }
+  ],
+  "assumes": [
+   "Both paths already use `/`; the caller normalizes them."
   ]
  }
 }

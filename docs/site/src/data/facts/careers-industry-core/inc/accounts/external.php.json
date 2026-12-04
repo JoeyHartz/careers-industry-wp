@@ -560,7 +560,7 @@
    {
     "kind": "rest",
     "name": "POST /ci/v1/auth/reset",
-    "note": "first without using it up, then using it up"
+    "note": "first without using it up, then using it up; the password is set only when that answers `true`"
    }
   ],
   "calls": [
@@ -581,7 +581,7 @@
    {
     "kind": "user-meta",
     "name": "cic_link_<purpose>",
-    "note": "deleted when `$consume`"
+    "note": "deleted when `$consume`; the answer is whether this call deleted it"
    }
   ]
  },
@@ -1157,6 +1157,53 @@
     "kind": "response",
     "name": "200 { ok, to }",
     "note": "`to` is the account page's address"
+   }
+  ]
+ },
+ "cic_current_pw_check": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/password",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/2fa",
+    "note": "`step: start`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its body and both routes"
+   }
+  ],
+  "calls": [
+   "cic_fails_lock",
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "cic_lock_active",
+   "cic_lock_hit",
+   "careers-industry-core/inc/helpers.php#cic_unlock"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_fails",
+    "note": "through `cic_lock_active`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_fails",
+    "note": "a wrong password counted, through `cic_lock_hit`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "429 `cic_locked`",
+    "note": "as a `WP_Error`, while locked or when the lock can't be had"
    }
   ]
  }

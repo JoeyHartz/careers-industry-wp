@@ -39,7 +39,7 @@
    {
     "kind": "output",
     "name": "HTML",
-    "note": "the heading, intro, notices, tabs and the chosen tab's screen"
+    "note": "the heading, intro, notices (a handler's `WP_Error` as an error notice, any other message as a success one), tabs and the chosen tab's screen"
    }
   ],
   "assumes": [

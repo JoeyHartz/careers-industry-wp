@@ -217,8 +217,8 @@ The spaces are trimmed and the letters made lowercase only after the start is lo
 **Related.** Called by [`cic_org_front`](#fn-cic_org_front), the Organization box, and the Expo functions named under "When it runs".
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_link" hash="6a59425578">
-<Summary>Makes a person a Member of a Partner Organization, and logs it.</Summary>
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_link" hash="aece5550ad">
+<Summary>Makes a person a Member of a Partner Organization, drops their waiting request to list one they left, and logs it.</Summary>
 
 **When it runs.** When staff approve a partner ([`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide)), approve an alum's Employer Partner request ([`cic_emp_decide`](#fn-cic_emp_decide)), or change someone's organization on their account page ([`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions)). `tests/e2e/setup.sh` links the test partners with it.
 
@@ -226,13 +226,15 @@ The spaces are trimmed and the letters made lowercase only after the start is lo
 
 <Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_link">
   <Step lines="1">The name and the two IDs.</Step>
-  <Step lines="2">Saves the organization's ID as the user meta `cic_org`, in place of any earlier one.</Step>
-  <Step lines="3-4">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes an `org_linked` line about the person, with the organization's title from [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle).</Step>
+  <Step lines="2">`$was` is the organization they belonged to before, from the user meta `cic_org`, or 0.</Step>
+  <Step lines="3">Saves the new organization's ID as `cic_org`, in place of the earlier one.</Step>
+  <Step lines="4-6">If they were moved from a different organization, [`cic_org_list_req_drop`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_req_drop) removes any request they made to have the old one [Listed](/domain-words/#listed), so nobody is emailed about it on their behalf.</Step>
+  <Step lines="7-8">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes an `org_linked` line about the person, with the organization's title from [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle).</Step>
 </Walkthrough>
 
-**If you changed this.** Everything that asks [`cic_user_org`](#fn-cic_user_org) would see the person in their new organization at once. It doesn't check the ID is an organization: its callers do. Moving someone to another organization leaves a request to be [Listed](/domain-words/#listed) they made for the old one in place.
+**If you changed this.** Everything that asks [`cic_user_org`](#fn-cic_user_org) would see the person in their new organization at once. It doesn't check the ID is an organization: its callers do. Without the drop, approving a request they made for the old organization would email someone who no longer belongs to it.
 
-**Related.** Uses [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle). Called by [`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide), [`cic_emp_decide`](#fn-cic_emp_decide) and [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+**Related.** Uses [`cic_org_list_req_drop`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_req_drop), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle). Called by [`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide), [`cic_emp_decide`](#fn-cic_emp_decide) and [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_remove_member" hash="e496454c58">
