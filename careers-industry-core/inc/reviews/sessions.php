@@ -579,7 +579,7 @@ function cic_rev_reviewer_sessions( array $r ) {
 		$stu  = get_userdata( (int) $s['student_id'] );
 		$open = cic_rev_portfolio_open( $s );
 		$link = '';
-		if ( $open && $uid > 0 && $terms ) {
+		if ( $open && $uid > 0 && $terms && 'approved' === $r['status'] && cic_rev_account_ok( $uid ) ) { // what the file route asks too (cic_rev_can_view_portfolio())
 			$link = cic_file_url( (int) $s['student_id'], 'portfolio' );
 		} elseif ( $open && 0 === $uid && cic_rev_token_portfolio_ok( $r, $s ) ) {
 			$link = add_query_arg( 'token', $r['token'], rest_url( 'ci/v1/reviews/session/' . (int) $s['id'] . '/portfolio' ) );

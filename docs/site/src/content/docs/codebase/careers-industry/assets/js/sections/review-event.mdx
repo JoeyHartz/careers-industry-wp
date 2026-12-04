@@ -79,7 +79,7 @@ The whole file is one <Term k="anonymous-function">anonymous function</Term>, ad
 
   A fourth listener, for the survey form, is added further down (see below).
 
-**It adds the survey's functions and its own `submit` listener.** For a form with the class `rev-sv`, and only when `SV` is set, it reads each answer, keeps it in `SS.draft`, and marks each required question left empty. If any is, it draws the form again with "Please answer the questions marked required." Otherwise it sends `POST …/reviews/survey/<sid>` with the answers. A refusal with the <Term k="status-code">status code</Term> 409 is taken to mean the answers were sent before: the form gives way to "You've already sent your answers." Any other refusal shows its message and the fields the plugin names.
+**It adds the survey's functions and its own `submit` listener.** For a form with the class `rev-sv`, and only when `SV` is set, it reads each answer, keeps it in `SS.draft`, and marks each required question left empty. If any is, it draws the form again with "Please answer the questions marked required." Otherwise it sends `POST …/reviews/survey/<sid>` with the answers. A refusal with the code `cic_rev_survey_done` means the answers were sent before: the form gives way to "You've already sent your answers." A busy save answers with the <Term k="status-code">status code</Term> 503, not 409, so it is not mistaken for that. Any other refusal shows its message and the fields the plugin names.
 
 **It registers one section, `reviews.event`, with `SECTION`.** It is `extra`, so it is in no page's own list of sections: `site.js` draws it only when asked. Its drawing function is anonymous:
 

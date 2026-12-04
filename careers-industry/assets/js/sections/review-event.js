@@ -452,7 +452,7 @@
     rest(svPath(), { method: 'POST', body: { answers: answers } }).then(function () { SS.done = true; SS.busy = false; svDraw(); })
       .catch(function (er) {
         SS.busy = false;
-        if (er.data && er.data.data && er.data.data.status === 409) { SS.data.done = true; SS.data.questions = []; }
+        if (er.data && er.data.code === 'cic_rev_survey_done') { SS.data.done = true; SS.data.questions = []; }
         else { SS.errs = (er.data && er.data.data && er.data.data.fields) || {}; SS.msg = er.message || 'Please try again.'; }
         svDraw();
       });

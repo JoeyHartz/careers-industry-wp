@@ -317,7 +317,7 @@ function cic_rev_survey_value( array $q, $v ) {
 			return in_array( $v, (array) $q['options'], true ) ? $v : null;
 		case 'short':
 			$v = sanitize_text_field( $v );
-			return '' === $v ? null : substr( $v, 0, 300 );
+			return '' === $v ? null : ( function_exists( 'mb_substr' ) ? mb_substr( $v, 0, 300 ) : substr( $v, 0, 300 ) );
 		default:
 			$v = trim( sanitize_textarea_field( $v ) );
 			return '' === $v ? null : ( function_exists( 'mb_substr' ) ? mb_substr( $v, 0, 3000 ) : substr( $v, 0, 3000 ) );
@@ -352,7 +352,8 @@ function cic_rev_survey_view( int $sid, string $who ): array {
 
 /**
  * Save one side's answers (an answers row for each question answered, with the wording and kind as they are now). Returns
- * true, or a WP_Error: 400 with the fields to fix, 409 when this side has answered already. A Review Notes answer tells the student.
+ * true, or a WP_Error: 400 with the fields to fix, 409 when this side has answered already, 503 (cic_rev_busy) when the same
+ * side's answers are being saved at that moment. A Review Notes answer tells the student.
  */
 function cic_rev_survey_save( int $sid, string $who, array $in ) {
 	global $wpdb;
@@ -361,7 +362,7 @@ function cic_rev_survey_save( int $sid, string $who, array $in ) {
 		return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => 403 ] );
 	}
 	if ( ! cic_lock( 'rev_survey_' . $sid . $who, 5 ) ) {
-		return new WP_Error( 'cic_rev_busy', 'Please try again.', [ 'status' => 409 ] );
+		return new WP_Error( 'cic_rev_busy', 'Please try again.', [ 'status' => 503 ] ); // not 409: the page reads 409 as already answered
 	}
 	try {
 		if ( cic_rev_survey_done( $sid, $who ) ) {

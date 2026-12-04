@@ -224,7 +224,7 @@ The file stops if `ABSPATH` isn't defined, which means <Term k="wordpress">WordP
 **Related.** Uses [`cic_expo_review`](#fn-cic_expo_review), [`cic_expo_review_uid`](#fn-cic_expo_review_uid), [`cic_expo_review_text`](#fn-cic_expo_review_text), [`cic_rev_id`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_id), [`cic_rev_slug`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_slug), [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event), `cic_expo_entry_of_kind` and `cic_expo_entry_put` in `schedule.php`, and `cic_expo_page_url` in `notify.php`. Called by [`cic_expo_do_review_create`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_review_create).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_follow" hash="ee9ac3fe76">
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_follow" hash="7f34cb83a1">
 <Summary>After staff save the Expo, brings its Review Event along: cancels it with a cancelled Expo, or moves it to its new time and words.</Summary>
 
 **When it runs.** After the Expo is saved, in [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) in `admin.php`, and after staff cancel the Expo, in `cic_expo_do_cancel` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_do_cancel).
@@ -234,7 +234,7 @@ The file stops if `ABSPATH` isn't defined, which means <Term k="wordpress">WordP
 <Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_follow">
   <Step lines="1">The name, the two rows and `: string`.</Step>
   <Step lines="2-5">No Review Event, or a cancelled one: nothing to do.</Step>
-  <Step lines="6-8">A cancelled Expo cancels it with [`cic_rev_cancel_event`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_cancel_event), the Session Change `event_cancelled`. If that fails, staff are told to cancel it from Portfolio reviews.</Step>
+  <Step lines="6-8">A cancelled Expo cancels it with [`cic_rev_cancel_event`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_cancel_event), the Session Change `event_cancelled`. If that hands back anything but `true` (an error), staff are told to cancel it from Portfolio reviews.</Step>
   <Step lines="9-13">If the Expo has a `review` Schedule Entry, its times win, and the Expo's hours don't count as a move.</Step>
   <Step lines="14-18">Otherwise the Expo's hours are the times, and a change in them is a move.</Step>
   <Step lines="19-20">[`cic_expo_review_move`](#fn-cic_expo_review_move) does the rest, with the start of the warning to use if it can't.</Step>

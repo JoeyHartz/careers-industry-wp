@@ -189,6 +189,16 @@ function cic_rev_change_facts( string $cause, array $what, string $event_id ): a
 	}
 	if ( 'reviewer_room_changed' === $cause ) {
 		$facts['next_room'] = cic_rev_next_room( $event_id ); // inside the lock, so two moves to Zoom at once can't take one room (Q6)
+		$facts['rooms']     = []; // the Reviewer Rooms taken, read under the lock, so a room staff name is checked where it is written
+		foreach ( cic_rev_reviewers_of( $event_id ) as $x ) {
+			if ( 'zoom' === $x['mode'] && in_array( $x['status'], [ 'pending', 'approved' ], true ) && (int) $x['room'] > 0 ) {
+				$facts['rooms'][] = [
+					'id'   => (int) $x['id'],
+					'room' => (int) $x['room'],
+					'name' => (string) $x['name'],
+				];
+			}
+		}
 	}
 	if ( 'event_moved' === $cause && $facts['event'] && (int) $facts['event']['new_start'] > 0 ) {
 		$new_id         = cic_rev_next_id( $facts['event'], (int) $facts['event']['new_start'], $facts['tz'] );
@@ -575,6 +585,12 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 			}
 			if ( 'zoom' === ( $set['mode'] ?? '' ) && ! isset( $set['room'] ) ) { // a Reviewer's own move to Zoom (Q6): their room, else the next free one, read under the lock
 				$set['room'] = 'zoom' === ( $rv['mode'] ?? '' ) && (int) ( $rv['room'] ?? 0 ) > 0 ? (int) $rv['room'] : (int) ( $facts['next_room'] ?? 1 ); // a room left on an in-person row is not theirs
+			} elseif ( (int) ( $set['room'] ?? 0 ) > 0 && 'zoom' === ( $set['mode'] ?? $rv['mode'] ?? '' ) ) { // a room the caller named (staff's): not one another Reviewer has
+				foreach ( (array) ( $facts['rooms'] ?? [] ) as $x ) {
+					if ( (int) $x['id'] !== (int) $rv['id'] && (int) $x['room'] === (int) $set['room'] ) {
+						return $fail( 'room_taken', 'Reviewer Room ' . (int) $set['room'] . ' is already ' . $x['name'] . '’s. Pick another number.' );
+					}
+				}
 			}
 			$plan['reviewers'][ (int) $rv['id'] ] = $set;
 			if ( cic_rev_where( $row, $set + $rv ) === cic_rev_where( $row, $rv ) ) {

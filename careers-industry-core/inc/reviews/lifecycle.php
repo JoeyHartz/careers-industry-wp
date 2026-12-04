@@ -94,14 +94,19 @@ function cic_rev_shift_blocked( array $row ): string {
  * Staff's Shift, for a move of the Expo's Review Event that couldn't be applied when the Expo moved (an Event's follows
  * its Event when the Event is saved: cic_event_rev_follow()): a Session Change, event_moved. Its start and end, every
  * Reviewer's offered Slots and every booked session move; everyone with a booked session still to come gets an updated
- * invite; a new date renews its ID (ADR 0001). Returns whether it moved (false: busy, or blocked; see
- * cic_rev_shift_blocked()).
+ * invite; a new date renews its ID (ADR 0001). Returns true when it moved, or the Session Change's WP_Error (busy, gone,
+ * or blocked; see cic_rev_shift_blocked()), so staff are told why.
+ *
+ * @return true|WP_Error
  */
-function cic_rev_shift( string $event_id ): bool {
+function cic_rev_shift( string $event_id ) {
 	$row = cic_rev_event( $event_id );
-	$ok  = $row ? cic_rev_change( 'event_moved', [ 'event' => $event_id ] ) : null;
-	if ( ! $row || is_wp_error( $ok ) ) {
-		return false;
+	if ( ! $row ) {
+		return new WP_Error( 'cic_rev_none', 'No such review event.', [ 'status' => 404 ] );
+	}
+	$ok = cic_rev_change( 'event_moved', [ 'event' => $event_id ] );
+	if ( is_wp_error( $ok ) ) {
+		return $ok;
 	}
 	cic_log( 'rev_shift', 0, $row['title'] . ' shifted ' . cic_rev_delta_text( (int) $row['new_start'] - (int) $row['start_ts'] ) );
 	return true;
@@ -109,8 +114,12 @@ function cic_rev_shift( string $event_id ): bool {
 
 /**
  * Staff cancel a Review Event: its page and public route go away, every session still to come is cancelled, and everyone it
- * touched is emailed once (a Session Change, event_cancelled). Returns false when the event was busy (nothing changed).
+ * touched is emailed once (a Session Change, event_cancelled). Returns true, or the Session Change's WP_Error (busy, gone,
+ * or refused), which changed nothing.
+ *
+ * @return true|WP_Error
  */
-function cic_rev_cancel_event( string $event_id ): bool {
-	return ! is_wp_error( cic_rev_change( 'event_cancelled', [ 'event' => $event_id ] ) );
+function cic_rev_cancel_event( string $event_id ) {
+	$ok = cic_rev_change( 'event_cancelled', [ 'event' => $event_id ] );
+	return is_wp_error( $ok ) ? $ok : true;
 }

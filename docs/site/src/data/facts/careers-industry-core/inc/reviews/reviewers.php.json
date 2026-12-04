@@ -452,6 +452,7 @@
   ],
   "calls": [
    "cic_rev_signups_of",
+   "careers-industry-core/inc/accounts/manage.php#cic_email_verified",
    "cic_rev_claim",
    "cic_rev_manage_view"
   ],
@@ -459,7 +460,12 @@
    {
     "kind": "table",
     "name": "wp_cic_rev_reviewers",
-    "note": "the account's first sign-up at the event, by account or by the account's email"
+    "note": "the account's first sign-up at the event, by account, or by the account's email when it is verified"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_email_ok",
+    "note": "through `cic_email_verified`, for an external account"
    }
   ],
   "writes": [
@@ -470,7 +476,7 @@
    }
   ],
   "assumes": [
-   "A sign-up found by email but not claimed (the email is not verified) is still returned, without the times to manage (`cic_rev_manage_view( $r, false )`)."
+   "The email is searched only when `cic_email_verified` says it is proven (S17). A sign-up found by email but not claimed (it belongs to another account) is returned without the times to manage (`cic_rev_manage_view( $r, false )`)."
   ]
  },
  "cic_rev_claim": {
@@ -818,6 +824,11 @@
    {
     "kind": "table",
     "name": "wp_cic_rev_events"
+   },
+   {
+    "kind": "option",
+    "name": "cic_rev_areas",
+    "note": "today's Expertise Areas, through `cic_rev_areas`"
    }
   ],
   "writes": [
@@ -834,7 +845,7 @@
   ],
   "assumes": [
    "The caller has checked who is asking; the email is never changed.",
-   "Fields not sent keep their saved values, but the whole profile is cleaned again against today's Expertise Areas and the event's format."
+   "Fields not sent keep their saved values, and the whole profile is cleaned again against today's Expertise Areas and the event's format. When `areas` isn't sent, the saved areas are allowed too, even ones no longer on the list."
   ],
   "sends": [
    {
@@ -969,6 +980,7 @@
  "cic_rev_reviewing": {
   "calls": [
    "cic_rev_signups_of",
+   "careers-industry-core/inc/accounts/manage.php#cic_email_verified",
    "careers-industry-core/inc/reviews/events.php#cic_rev_event",
    "cic_rev_reviewer",
    "cic_rev_claim",
@@ -982,12 +994,17 @@
    {
     "kind": "table",
     "name": "wp_cic_rev_reviewers",
-    "note": "the account's sign-ups, by account or by its email"
+    "note": "the account's sign-ups, by account, or by its email when it is verified"
    },
    {
     "kind": "table",
     "name": "wp_cic_rev_events",
     "note": "each sign-up's Review Event, read twice"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_email_ok",
+    "note": "through `cic_email_verified`, for an external account"
    }
   ],
   "writes": [
@@ -998,7 +1015,7 @@
    }
   ],
   "assumes": [
-   "A sign-up found only by email (not claimed) is still listed with its event, status and number of times; only its `sessions` are left empty."
+   "The email is searched only when `cic_email_verified` says it is proven (S17). A sign-up found by email but not claimed (it belongs to another account) is still listed with its event, status and number of times; only its `sessions` are left empty."
   ]
  },
  "cic_rev_viewer_data": {
