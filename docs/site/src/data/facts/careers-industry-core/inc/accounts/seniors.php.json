@@ -31,6 +31,11 @@
     "kind": "test",
     "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
     "note": "runs the cron event `cic_acct_daily` through the test-only routes"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its body: the month is marked only when the email was queued"
    }
   ],
   "calls": [
@@ -55,7 +60,7 @@
    {
     "kind": "user-meta",
     "name": "cic_senior_mailed",
-    "note": "this year and month, like `2027-03`, after queueing"
+    "note": "this year and month, like `2027-03`, only when the email was queued"
    }
   ],
   "sends": [
@@ -66,7 +71,7 @@
    }
   ],
   "assumes": [
-   "The month is in WordPress's time zone setting (`wp_date`). The queue write's result is not checked: `cic_senior_mailed` is set even if the email couldn't be queued."
+   "The month is in WordPress's time zone setting (`wp_date`). When `cic_email_queue` hands back false (the queue couldn't take it), `cic_senior_mailed` is not set, so the next morning tries again."
   ]
  }
 }

@@ -299,6 +299,11 @@
     "kind": "rest",
     "name": "POST /ci/v1/signups",
     "note": "the route callback in rest.php answers with it after a sign-up or cancel"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads the query: the waitlist ordered by `created`, then `id`"
    }
   ],
   "calls": [
@@ -312,7 +317,7 @@
    }
   ],
   "assumes": [
-   "A waitlist place is 1 + waitlisted rows of the same key and start with a smaller `id`; `past` is a start more than six hours ago."
+   "A waitlist place is 1 + waitlisted rows of the same key and start that joined earlier (an earlier `created`, or the same and a smaller `id`); `past` is a start more than six hours ago."
   ]
  },
  "cic_signup_when": {
@@ -566,6 +571,13 @@
   ]
  },
  "cic_signup_promote": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads the query: the waitlist ordered by `created`, then `id`"
+   }
+  ],
   "calls": [
    "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
    "cic_signup_cap",
@@ -577,7 +589,7 @@
    {
     "kind": "table",
     "name": "wp_cic_signups",
-    "note": "the counts, then the waitlisted row with the smallest `id`, one at a time"
+    "note": "the counts, then the waitlisted row that joined first (earliest `created`, then smallest `id`), one at a time"
    }
   ],
   "writes": [
@@ -742,6 +754,11 @@
     "kind": "admin",
     "name": "admin_post_cic_signups_csv",
     "note": "the sign-ups CSV download, through a closure in admin.php"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads the query: the waitlist ordered by `created`, then `id`"
    }
   ],
   "calls": [
@@ -751,7 +768,7 @@
    {
     "kind": "table",
     "name": "wp_cic_signups",
-    "note": "`confirmed` then `waitlist` rows of the key and start, by `id`"
+    "note": "`confirmed` then `waitlist` rows of the key and start, by `created`, then `id`"
    }
   ]
  },

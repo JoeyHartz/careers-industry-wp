@@ -171,7 +171,7 @@
    {
     "kind": "user-meta",
     "name": "cic_perm_over",
-    "note": "`user`: the new overrides, saved even when empty"
+    "note": "`user`: the new overrides, or the key deleted when there are none"
    },
    {
     "kind": "table",
@@ -219,7 +219,7 @@
    {
     "kind": "user-meta",
     "name": "cic_perm_over",
-    "note": "up to 200 accounts that have the key, then only those with at least one override"
+    "note": "up to 200 accounts whose value isn't empty (`''` or an empty list, `a:0:{}`), then only those with at least one override"
    }
   ],
   "sends": [
