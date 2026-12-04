@@ -327,7 +327,7 @@ function cic_list_pager( $total, $per, $anchor = '' ) {
 	$a   = $anchor ? '#' . $anchor : '';
 	$out = '<p class="cic-pager"><span class="description">' . (int) $total . ' items · page ' . min( $paged, $pages ) . ' of ' . $pages . '</span> ';
 	if ( $paged > 1 ) {
-		$out .= '<a class="button" href="' . esc_url( add_query_arg( 'paged', $paged - 1 ) . $a ) . '">‹ Previous</a> ';
+		$out .= '<a class="button" href="' . esc_url( add_query_arg( 'paged', min( $paged - 1, $pages ) ) . $a ) . '">‹ Previous</a> '; // past the end: to the last page with rows
 	}
 	if ( $paged < $pages ) {
 		$out .= '<a class="button" href="' . esc_url( add_query_arg( 'paged', $paged + 1 ) . $a ) . '">Next ›</a>';

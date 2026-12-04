@@ -2461,6 +2461,7 @@ check( 'reports: date_query gets the site\'s time, not UTC', 3 === substr_count(
 // Q25: All accounts is paged and counts every account, not the first 500
 $aa25 = fn_body( "$core/accounts/admin.php", 'cic_accounts_all' );
 check( 'all accounts: paged with the total', false !== strpos( $aa25, "'paged'    => \$paged," ) && false !== strpos( $aa25, "'count_total' => true" ) && 2 === substr_count( $aa25, 'cic_list_pager( $total, $per )' ) && false === strpos( $aa25, "'number'   => 500" ) && false === strpos( $aa25, 'count( $users )' ) );
+check( 'list pager: Previous from a page past the end goes to the last page with rows', false !== strpos( fn_body( "$core/helpers.php", 'cic_list_pager' ), "add_query_arg( 'paged', min( \$paged - 1, \$pages ) )" ) && false === strpos( fn_body( "$core/helpers.php", 'cic_list_pager' ), "add_query_arg( 'paged', \$paged - 1 )" ) );
 // Q26: the dashboard's queue shows the organization typed at sign-up; "—" for Organization takes the account out of it
 check( 'dashboard queue: reads cic_org_name, which sign-up writes', false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_queue' ), "get_user_meta( \$u->ID, 'cic_org_name', true )" ) && false === strpos( (string) file_get_contents( "$core/accounts/dashboard.php" ), "'cic_company'" ) );
 $ae26 = fn_body( "$core/accounts/admin.php", 'cic_accounts_actions' );
