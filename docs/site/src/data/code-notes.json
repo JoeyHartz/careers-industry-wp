@@ -4248,5 +4248,305 @@
   "summary": "`parts/footer.html` and `parts/header.html` are hand-kept copies of what `ci_part_footer_markup()` and `ci_part_header_markup()` return with no arguments, and no check compares them, so the two can drift apart.",
   "detail": "The comment above these functions says \"parts/*.html is this, with the original wording\". Today they match exactly (checked by loading parts.php under php with stand-ins for the WordPress escaping functions and comparing the output with both files). But `ci_parts_migrate` saves a part from the functions, and the `ci/footer` render callback in blocks.php draws the band from `ci_part_footer_markup( [], [], true )` for a footer placed straight in an older template, while a fresh site reads the files. Nothing in `dev/`, `tests/` or `.github/` mentions the part files or `ci_part_footer_markup`, so a change to one alone would give those sites a different header or school band.\n\nEvidence: careers-industry/inc/parts.php:93-138; careers-industry/parts/footer.html:1-25; careers-industry/parts/header.html:1; careers-industry/inc/blocks.php:64.",
   "found": "batch 7 (theme styles, data, templates and patterns)"
+ },
+ {
+  "id": "checks-lift-repeats",
+  "unit": "dev/checks.php#lift",
+  "hash": "59975cef23",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "Nine functions are lifted twice from the same file. The second lift returns at once and does nothing.",
+  "detail": "Harmless. Each later group re-lists what it needs, which may be meant to keep the groups readable on their own. But each repeat reads like the first time the function appears, and a reader may think a fresh copy is loaded. A short comment, or dropping the repeats, would make that clear.\n\nEvidence: dev/checks.php:203 and 1457 (cic_ev_tz); 357 and 2159 (cic_ics_fold); 412 and 600 (cic_rev_timing, cic_rev_session_end, cic_rev_same_day); 627 and 2685 (cic_expo_pick_current); 1134 and 2028 (cic_event_form_values); 1200 and 1458 (cic_event_row); 1936 and 1945 (cic_query_key_name). lift() returns when realpath($from) === realpath($file) (dev/checks.php:25).",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "checks-lift-braces-in-strings",
+  "unit": "dev/checks.php#lift",
+  "hash": "59975cef23",
+  "kind": "question",
+  "status": "open",
+  "summary": "lift's brace walk counts `{` and `}` inside strings and comments, so a lone brace in a string of a lifted function would cut it short or run past its end.",
+  "detail": "Today an unbalanced brace would give eval a ParseError. Where the lift is inside one of the file's `try { lift( … ); } catch ( Throwable $e )` blocks (e.g. :409, :411, :1945) that becomes a misleading \"<name> exists\" failure; elsewhere it stops the run before its summary. Either way CI fails rather than passes. Balanced braces in a string are harmless. Walking tokens, as fn_calls does, would remove the limit.\n\nEvidence: dev/checks.php:31-34 counts every { and } character in the raw text. fn_calls (dev/checks.php:81-94) uses token_get_all and so skips strings. js_fn_src's comment (dev/checks.php:3144) admits the same limit: \"no braces in its strings\".",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "checks-js-fn-src-not-top-level",
+  "unit": "dev/checks.php#js_fn_src",
+  "hash": "21287d0584",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The comment says the helper finds a top-level `function name(`, but its pattern allows leading spaces, so it finds nested functions too. The site.js functions it is used on are nested.",
+  "detail": "The code works as the checks need it to. Only the comment is wrong. Because the pattern allows nested functions, two functions with the same name at different depths in one script would both match, and the first in the file would be taken.\n\nEvidence: dev/checks.php:3144-3145: the comment says \"a top-level `function name(`\", and the pattern is `'/^\\s*function ' . preg_quote( $name, '/' ) . '\\s*\\(/m'`. Targets are indented inside other code: careers-industry/assets/js/site.js:28 (safeUrl), :239 (savedLoad), :256 (signinBack), :1631 (trapTab).",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "checks-fail-on-deprecations",
+  "unit": "dev/checks.php#check",
+  "hash": "eb6f7ebf0b",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The file's comments and developing.md say a PHP warning or notice fails the run. The handler counts every message `error_reporting()` includes (E_ALL), so deprecation messages fail it too.",
+  "detail": "This matters on a newer PHP. A function deprecated in a later version would fail CI on that version, with a `FAIL  PHP:` line. That may be wanted, but the comments should say so. Unit chosen because the handler is top-level code, and `check` is the other thing that adds to `$fails`.\n\nEvidence: dev/checks.php:3 and :11 say \"any PHP warning or notice\". dev/checks.php:12 sets error_reporting( E_ALL ), and :13's handler adds to $fails for any $no that error_reporting() includes. docs/developing.md:12 and :241 repeat \"warning or notice\".",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "checks-js-run-drops-stderr",
+  "unit": "dev/checks.php#js_run",
+  "hash": "1d9be32a17",
+  "kind": "question",
+  "status": "open",
+  "summary": "js_run never reads Node.js's error output, so a script that throws shows up only as a `null` answer and a bare \"node ran …\" failure.",
+  "detail": "When a check fails, the reason (a syntax error in the cut-out function, say) is lost. Printing the error output when decoding fails would make the failure clear. Reading stdout to the end before stderr could also stall if Node.js ever wrote more to stderr than the pipe holds, though the current scripts print little.\n\nEvidence: dev/checks.php:3154 opens three pipes. :3158 reads only $pipes[1]. :3159 closes $pipes[2] unread. The inline copy at :843-850 for ciShowMatch() does the same.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "shim-site-data-fixture-unused",
+  "unit": "dev/wp_shim.php#cic_site_data_fixture",
+  "hash": "92169e42f7",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "`cic_site_data_fixture` returns null and nothing in the repository defines or calls a function of that name, so the stand-in is never used.",
+  "detail": "It looks left over from a check that has since gone; it can be removed.\n\nEvidence: dev/wp_shim.php:114; `grep -rn site_data_fixture` over the repository (outside docs/site's generated and content files) finds only that line.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "shim-view-stand-ins-unused",
+  "unit": "dev/wp_shim.php#is_front_page",
+  "hash": "199efd7a41",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "Five stand-ins (`is_front_page`, `get_queried_object`, `get_the_title`, `has_excerpt`, `get_the_excerpt`) read `$GLOBALS['__view']`, which nothing in the repository sets, and a full run of the checks calls none of them.",
+  "detail": "If a check did call one without setting `__view`, PHP would warn about the undefined key, and dev/checks.php's error handler counts any warning as a failure. Either remove them or set `__view` where they are meant to be used.\n\nEvidence: dev/wp_shim.php:106-111 read `$GLOBALS['__view']`; grep finds `__view` nowhere else outside the docs. An instrumented copy of the shim run under `php dev/checks.php` (all 1703 checks passed) recorded no call to any of the five.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "shim-current-time-ignores-type",
+  "unit": "dev/wp_shim.php#current_time",
+  "hash": "c9cffe346c",
+  "kind": "question",
+  "status": "open",
+  "summary": "The `current_time` stand-in always returns `time()` (an int), but the plugin calls `current_time( 'mysql', true )`, which in WordPress returns a date string like `2026-12-04 15:30:00`.",
+  "detail": "A check that stores or compares the `updated`/`created` value sees a number where the live site writes a DATETIME string, so it cannot catch a format mistake.\n\nEvidence: dev/wp_shim.php:76; callers such as careers-industry-core/inc/reviews/sessions.php:256, reviewers.php:193, change.php:685, survey.php:386, admin.php:185 all pass 'mysql', true. A full checks run calls the stand-in (10 calls).",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "shim-sanitize-text-field-looser",
+  "unit": "dev/wp_shim.php#sanitize_text_field",
+  "hash": "e8cf399d2e",
+  "kind": "question",
+  "status": "open",
+  "summary": "The `sanitize_text_field` and `sanitize_textarea_field` stand-ins only strip tags and trim, so `%xx` codes survive in both, and in `sanitize_text_field` line breaks, tabs and runs of spaces survive too, where WordPress removes or collapses them.",
+  "detail": "A check could pass with input the live site would clean differently (for example a value with a newline in a one-line field, or a `%2F`).\n\nEvidence: dev/wp_shim.php:46-47 (`trim( strip_tags( (string) $s ) )` for both). WordPress's `_sanitize_text_fields` strips `%[a-f0-9]{2}` octets in both cases and, only when not keeping newlines (sanitize_text_field), turns `[\\r\\n\\t ]+` into one space. A full checks run calls both stand-ins.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "shim-esc-html-double-encodes",
+  "unit": "dev/wp_shim.php#esc_html",
+  "hash": "f284a94099",
+  "kind": "question",
+  "status": "open",
+  "summary": "The `esc_html`/`esc_attr` stand-ins use `htmlspecialchars` with double-encoding on, so an existing entity like `&amp;` becomes `&amp;amp;`, where WordPress's leaves it as `&amp;`.",
+  "detail": "Checks that compare HTML holding an entity would expect a different string from the live site. `esc_attr` shares the behavior.\n\nEvidence: dev/wp_shim.php:23-24 (`htmlspecialchars( (string) $s, ENT_QUOTES )`, double_encode defaults to true; `php -r` confirms `&amp;` -> `&amp;amp;`); WordPress's `esc_html` calls `_wp_specialchars( $text, ENT_QUOTES )` with double_encode false.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "shim-esc-textarea-quotes",
+  "unit": "dev/wp_shim.php#esc_textarea",
+  "hash": "fb52004ad0",
+  "kind": "question",
+  "status": "open",
+  "summary": "The `esc_textarea` stand-in calls `htmlspecialchars` with no flags, so its handling of `'` depends on the PHP version: on PHP 8.1+ it becomes `&#039;` as in WordPress, but on PHP 8.0, which the Checks workflow also runs `dev/checks.php` on, `'` is left as is.",
+  "detail": "Not called by a full checks run today; passing ENT_QUOTES would make it the same on both versions.\n\nEvidence: dev/wp_shim.php:45; PHP 8.1 changed htmlspecialchars' default flags from ENT_COMPAT to ENT_QUOTES|ENT_SUBSTITUTE; .github/workflows/ci.yml `php` job matrix `['8.0', '8.3']` runs `php dev/checks.php`. WordPress's `esc_textarea` passes ENT_QUOTES explicitly.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "shim-apply-filters-ignores-callbacks",
+  "unit": "dev/wp_shim.php#apply_filters",
+  "hash": "f9a2691e57",
+  "kind": "question",
+  "status": "open",
+  "summary": "`apply_filters` returns the value unchanged and never runs callbacks that `add_filter` stores in `$GLOBALS['__hooks']`; meanwhile `do_action` with a filter's name would run them.",
+  "detail": "No check can test the effect of a filter; probably intended as a minimal stand-in, but worth confirming.\n\nEvidence: dev/wp_shim.php:11 (add_filter appends to __hooks), :12 (do_action runs __hooks), :13 (`function apply_filters( $h, $v ) { return $v; }`). A full checks run calls apply_filters (6 calls, for example through `cic_client_ip` in careers-industry-core/inc/helpers.php:82).",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "shim-update-post-meta-stores-nothing",
+  "unit": "dev/wp_shim.php#update_post_meta",
+  "hash": "8e86374ef5",
+  "kind": "question",
+  "status": "open",
+  "summary": "The `update_post_meta` stand-in returns true but writes nothing, while `get_post_meta` reads `$GLOBALS['__meta']`, so a value saved through the stand-in can never be read back.",
+  "detail": "Not called by a full checks run today.\n\nEvidence: dev/wp_shim.php:117 (`function update_post_meta() { return true; }`), :90 (get_post_meta reads `$GLOBALS['__meta']`); dev/checks.php:3051 declares its own `delete_post_meta` that does touch `__meta`.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "shim-sanitize-title-keeps-accents",
+  "unit": "dev/wp_shim.php#sanitize_title",
+  "hash": "f4a91a3b59",
+  "kind": "question",
+  "status": "open",
+  "summary": "The `sanitize_title` stand-in does not remove accents, so an accented title gives a different Event slug in the checks than on the site: `cic_event_slug( 'Café Night', … )` starts `caf-night` here, `cafe-night` on WordPress.",
+  "detail": "Related to event-slug-check-expects-stand-in-output (punctuation); this is the accent case, which no check exercises today.\n\nEvidence: dev/wp_shim.php:97 %-encodes every byte above 127 (`php -r` with the shim: sanitize_title('Café Night') = `caf%c3%a9-night`, and cic_event_slug's `%xx` strip then leaves `caf-night`). WordPress's `sanitize_title` calls `remove_accents` first (é -> e). careers-industry-core/inc/events/rules.php:93.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "shim-wp-kses-keeps-everything",
+  "unit": "dev/wp_shim.php#wp_kses",
+  "hash": "444f4ca746",
+  "kind": "question",
+  "status": "open",
+  "summary": "The `wp_kses` stand-in returns the HTML unchanged, so a check of code that relies on `wp_kses` to remove unsafe markup would pass whatever that code did.",
+  "detail": "Not called by a full checks run today; worth a guard (or a comment) before any security check relies on it.\n\nEvidence: dev/wp_shim.php:122 (`function wp_kses( $s ) { return (string) $s; }`).",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "shim-http-mail-routes-unused",
+  "unit": "dev/wp_shim.php#wp_remote_get",
+  "hash": "3a43d44295",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "`wp_remote_get` reads saved answers from `$GLOBALS['__http']`, `wp_mail` writes to `$GLOBALS['__mail']` and `register_rest_route` writes `$GLOBALS['__routes']`, but no check fills `__http` or reads `__mail`/`__routes`, and a full checks run calls none of the three.",
+  "detail": "They may be meant for checks not yet written; as they stand they can be removed or left with a comment saying so.\n\nEvidence: dev/wp_shim.php:5 (initialises __http, __mail), :83, :87, :112; grep of dev/checks.php finds no `__http`, `__mail` or `__routes`; an instrumented full run recorded no call to the three.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "shim-caps-without-user",
+  "unit": "dev/wp_shim.php#current_user_can",
+  "hash": "8881f0ba6a",
+  "kind": "question",
+  "status": "open",
+  "summary": "The shim says every capability is granted (`current_user_can` is always true) while also saying nobody is signed in (`is_user_logged_in` false, `get_current_user_id` 0), a combination WordPress never produces.",
+  "detail": "Neither is called by a full checks run today; a future check of a permission path would get an impossible state.\n\nEvidence: dev/wp_shim.php:113 and :120.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "brotli-stand-in-always-used",
+  "unit": "tools/fonts/brotli.py#compress",
+  "hash": "202c699ce6",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "`tools/fonts/build.py` says `brotli.py` stands in for the real brotli module only if brotli isn't installed. In fact the stand-in is used even when `brotli` is installed (only an installed `brotlicffi` takes its place), so Node.js is usually needed.",
+  "detail": "When you run `python3 tools/fonts/build.py`, Python puts the script's own folder (`tools/fonts/`) first on `sys.path`. So when fontTools runs `import brotli` (in `fontTools/ttLib/woff2.py`), it finds `tools/fonts/brotli.py` before any installed `brotli` package. The `sys.path.append(os.path.dirname(__file__))` line adds that same folder again, at the end of the list, so it does nothing. Its comment, \"the brotli stand-in, only when the real module is missing\", describes what the code seems meant to do, not what it does. Recent fontTools tries `import brotlicffi as brotli` before `import brotli`, so an installed `brotlicffi` is the only thing that bypasses the stand-in. Otherwise every WOFF2 file is compressed by `node -e` through `_run`. `compress` also ignores the `mode` fontTools passes (`MODE_FONT` for the font data, `MODE_TEXT` for WOFF2 metadata) and always uses font mode at quality 11. Separately, recent fontTools decompresses WOFF2 with `brotli.Decompressor()`, which the stand-in doesn't define, so `decompress` is never called and reading a WOFF2 through the stand-in would fail; `build.py` only reads `.ttf`, so it is unaffected today.\n\nEvidence: tools/fonts/build.py:9 (docstring: \"brotli.py here stands in for the brotli module using Node, if brotli isn't installed\"), :11 (`sys.path.append(...)  # the brotli stand-in, only when the real module is missing`); tools/fonts/brotli.py:5-7 (`_run` runs `node`; `compress` ignores its keyword arguments); fontTools 4.69.1 `ttLib/woff2.py` (imports `brotlicffi` first, `brotli.compress(..., mode=brotli.MODE_FONT)`, `brotli.Decompressor()`).",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "prune-touches-let-and-const",
+  "unit": "tools/prune-sections.js#prune",
+  "hash": "4b07315fca",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The top comment says only `var` declarations directly in a renderer's body are touched. `prune` actually considers every `VariableDeclaration` there, including `let` and `const`.",
+  "detail": "`prune` skips a statement only when `st.type !== 'VariableDeclaration'`, which is true for `var`, `let` and `const` alike. When it rewrites a partly kept declaration, it keeps the original keyword (`st.kind`). Nothing in it checks `st.kind === 'var'`. Today the renderers use `var`, so the outcome is the same. But a renderer that uses `let`/`const` would be pruned even though the comment says it would not be.\n\nEvidence: tools/prune-sections.js:11 (comment: \"Only `var` declarations directly in a renderer's body are touched\"), :113 (`if (st.type !== 'VariableDeclaration') continue;`), :120 (`st.kind + ' ' + kept…`).",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "prune-reads-property-checks-never-run",
+  "unit": "tools/prune-sections.js#reads",
+  "hash": "59b1b8ee52",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "`reads` checks for a property name after a dot and for an object key, but acorn-walk never visits either, so those two checks never skip anything.",
+  "detail": "acorn-walk 8.3.5's base visitor walks a `MemberExpression`'s `property` only when it is computed (`x[k]`), and a `Property`/`MethodDefinition`'s `key` only when it is computed. So in `walk.fullAncestor`, the `Identifier` in `a.x` or in `{ x: 1 }` is never handed to the callback, and the two `return`s meant for them never fire. For a shorthand `{ x }`, acorn stores a copy of the key as the value; the walker visits that copy, `p.key === x` is false, and it counts as a read, which is correct. The outcome matches the top comment (\"a property named x is not x\"), but it comes from acorn-walk, not from these lines. For the same reason `mentions` doesn't count property names either. Verified by running acorn 8.18.0 and acorn-walk 8.3.5 on `a.x; o={x:1}; q={x}; class C{x(){}}`: only `a`, `o`, `q`, the shorthand value `x` and `C` were visited.\n\nEvidence: tools/prune-sections.js:62-63; acorn-walk `base.MemberExpression` and `base.Property` (computed-only key/property visits).",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "release-runs-from-any-branch",
+  "unit": ".github/workflows/release.yml#jobs.release",
+  "hash": "704685a98d",
+  "kind": "question",
+  "status": "open",
+  "summary": "Release can be started by hand on any branch, and then publishes that branch's code as the release.",
+  "detail": "The `push` trigger is limited to `main`, but **Run workflow** can pick any branch. If that branch's `VERSION` isn't released yet, `plan` says publish, the checks and end-to-end tests run on that branch, and `jobs.release` tags and publishes it. `gh release create` marks a new release Latest by default (GitHub decides by date and version), so live sites would offer code that never reached `main`. It needs write access to start, and the checks still gate it. A guard such as `if: github.ref == 'refs/heads/main'` on `plan` would close it, if that is the intent.\n\nEvidence: .github/workflows/release.yml:8 `workflow_dispatch:` with no branch check anywhere in the file; :158 `gh release create \"v$V\" ... --target \"$GITHUB_SHA\"` (the tip of whichever branch was run); careers-industry/inc/updater.php:64 sites install from `/releases/latest`.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "e2e-suite-oldest-never-runs",
+  "unit": ".github/workflows/e2e-suite.yml#jobs.shards",
+  "hash": "0a57617465",
+  "kind": "dead-code",
+  "status": "intended",
+  "summary": "The `wp: oldest` branch (Requires at least image, pinned PHP 8.1 WP-CLI) never runs: the only caller passes `wp: newest`.",
+  "detail": "Kept on purpose according to both files' comments. Because it never runs, a break in it (for example the pinned `wordpress:cli-php8.1@sha256:…` digest disappearing, or `wordpress:<min>-php8.1-apache` not existing) would go unnoticed until someone calls it.\n\nEvidence: .github/workflows/e2e-suite.yml:55-59 (the `oldest` branch); :2-3 comment \"it can run the oldest too, which nothing asks for now\"; .github/workflows/e2e.yml:28-31 is the only `uses: ./.github/workflows/e2e-suite.yml`, with `wp: newest`; e2e.yml:10-11 says the same.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "docs-deploy-pending-main-cancelled",
+  "unit": ".github/workflows/docs.yml#jobs.deploy",
+  "hash": "4f3b3212f5",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The concurrency comment says a deploy of main is never cancelled, but a main deploy that is waiting behind a running one is cancelled when a newer push queues.",
+  "detail": "With `cancel-in-progress: false`, GitHub doesn't stop the running deploy, but it keeps only one pending run per concurrency group and cancels the older pending one when another is queued. So with three quick pushes to `main`, the middle one's deploy is cancelled. The newest push still deploys, so the live site ends up right; only the comment overstates. The docs.yml page says this.\n\nEvidence: .github/workflows/docs.yml:14 comment \"a deploy of main is never cancelled\"; :15 group `docs-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref_name }}` is `docs-push-main` for every push; :16 `cancel-in-progress` false for pushes.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "docs-preview-alias-length",
+  "unit": ".github/workflows/docs.yml#jobs.deploy",
+  "hash": "4f3b3212f5",
+  "kind": "question",
+  "status": "open",
+  "summary": "The preview alias is worked out from the branch name without any length limit; if Cloudflare Pages shortens long branch aliases, the Access check and the preview link in the summary name a different address from the one deployed.",
+  "detail": "To confirm against Cloudflare's documentation: Pages has been documented to truncate branch aliases (to 28 characters). If so, a long branch name gives a wrong preview link, and the Access check tests an address no deploy uses (it would still pass if the Access application covers every `*.pages.dev` subdomain, so the gate isn't weakened, but the link is wrong).\n\nEvidence: .github/workflows/docs.yml:69 `ALIAS=\"$(printf '%s' \"$HEAD_REF\" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')\"`, added to HOSTS at :71 and checked by `node scripts/access-gate.mjs` at :74, and used at :91 for the `Preview: https://${ALIAS}.${PAGES_HOST}` summary line.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "e2e-suite-tree-same-only-if-main-unchanged",
+  "unit": ".github/workflows/e2e-suite.yml#jobs.shards",
+  "hash": "0a57617465",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The comment says the tested tree is the same for the pull request and its squash-merge on main; that holds only when main has not changed between the test and the merge.",
+  "detail": "On `pull_request`, `actions/checkout` checks out GitHub's merge of the pull request into `main` as `main` was then. If `main` gets another commit before this one is merged, the squash-merge's tree differs and `plan` finds no matching `wp-tested-<tree>-newest`, so Release runs the tests again. The fallback is safe; the comments describe only the usual case. The e2e.yml page already says \"when main had not changed in the meantime\".\n\nEvidence: .github/workflows/e2e-suite.yml:41 \"its git tree, the same for the pull request and its squash-merge on main\"; .github/workflows/release.yml:13-15 \"a pull request's run tests the code its squash-merge puts on main\".",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "release-plan-no-version-format-check",
+  "unit": ".github/workflows/release.yml#jobs.plan",
+  "hash": "d5ccd7b881",
+  "kind": "performance",
+  "status": "open",
+  "summary": "plan does not check VERSION's shape, so a malformed VERSION runs the checks and the whole end-to-end suite before jobs.release rejects it.",
+  "detail": "A VERSION such as `1.6` is never released, so `plan` says publish and about half an hour of end-to-end runner time (tests/e2e/shard.sh: about 1,840 seconds across the four shards) is spent before the release job stops with \"VERSION must look like 1.2.3\". Moving the same check into `plan` would fail in seconds.\n\nEvidence: .github/workflows/release.yml:33 `V=\"$(tr -d ' \\n\\r' < VERSION)\"` then :36 `gh release view \"v$V\"` with no format check; the check `^[0-9]+\\.[0-9]+\\.[0-9]+$` is only at :83, in `jobs.release`, after `checks` and `e2e`.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "e2e-teardown-log-filter-by-path",
+  "unit": "tests/e2e/global-teardown.js#module.exports",
+  "hash": "765da063b2",
+  "kind": "question",
+  "status": "open",
+  "summary": "The teardown counts a debug-log line as the theme's or plugin's only if the text contains `careers-industry` or `ci-e2e`. So a notice WordPress logs from its own files about this code (a `_doing_it_wrong` or a deprecation) passes unless its message happens to name those folders.",
+  "detail": "The filter also catches every line from the test helpers themselves (`ci-e2e`) and any `PHP Fatal`/`PHP Parse` from anywhere, which neither the README nor the file's comment mentions. Whether WordPress-core notices caused by the plugin should fail the run is a question for the owner. The page describes the filter as it is.\n\nEvidence: tests/e2e/global-teardown.js:12 `log.split('\\n').filter((l) => /careers-industry|ci-e2e|PHP (Fatal|Parse)/.test(l))`; the same pattern in tests/e2e/helpers.js:174 (`ourPhpErrors`). README.md:48 and global-teardown.js:1 say any PHP notice, warning or error from the theme or plugin fails the run.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "ci-e2e-routes-open-behind-home-guard",
+  "unit": "tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_mail_list",
+  "hash": "e3687d54af",
+  "kind": "security",
+  "status": "open",
+  "summary": "Every /ci-e2e/v1 route's permission is __return_true. The only protection is the guard at the top of the file, and its third check reads the site's home option, not the host a request arrived on.",
+  "detail": "A local or development site whose home is localhost but which can be reached from outside (a tunnel, a reverse proxy, or a port bound beyond 127.0.0.1) would open all 102 routes to anyone. They could read every email, including reset and confirmation links (GET /mail), and read the debug log. They could change any account's role and set or return a password (ci-person, expo-kind, pending-account), delete accounts by email (privacy/run) and clear rate limits (/limits). They could also save unfiltered HTML (/event), get signed links (event-rev-seed, expo-surveys, expo-invite) and wipe the Expo tables (expo-seed). Mitigations today: tests/e2e/docker-compose.yml binds the port to 127.0.0.1 only and defines CI_E2E and WP_ENVIRONMENT_TYPE local, and release.yml (its Build zips step) and docs/site/scripts/build-zips.sh zip only careers-industry/ and careers-industry-core/. Nothing checks that the file stays out of a release, and the guard checks neither REMOTE_ADDR nor the request's Host.\n\nEvidence: tests/e2e/mu-plugins/ci-e2e.php: the guard reads get_option('home') and wp_get_environment_type(); `$open = '__return_true'` at the start of the rest_api_init closure; /debug-log; /limits; /privacy/run (what=delete runs wp_delete_user on any email); /event calls kses_remove_filters(); event-rev-seed returns cic_rev_manage_link; expo-surveys returns cic_sign('expo-survey|…'); /ci-person (as=alumni calls wp_set_password and returns the password); /expo-kind; expo-invite returns cic_sign(cic_expo_invite_data(…)); /pending-account; /expo-seed deletes from every cic_expo_tables() table.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "ci-e2e-mail-capture-ignores-lock",
+  "unit": "tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_mail_clear",
+  "hash": "48e4625a22",
+  "kind": "bug",
+  "status": "open",
+  "summary": "The pre_wp_mail capture ignores the results of GET_LOCK and add_option, so a lock timeout can lose an email while wp_mail still reports success.",
+  "detail": "If the 10-second wait times out, the request goes on without the lock, and two requests can read the same ci_e2e_mail_next. WordPress's add_option then either returns false, because the option already exists, or overwrites it through its ON DUPLICATE KEY UPDATE when both pass the existence check. Either way one email is never stored, and a test waiting for it times out rather than failing with a clear cause. The risk is low: the capture holds the lock only for a few quick queries, and playwright.config.js runs one worker. The note is anchored here because the pre_wp_mail closure has no named unit.\n\nEvidence: tests/e2e/mu-plugins/ci-e2e.php, the pre_wp_mail closure: `$wpdb->get_var( \"SELECT GET_LOCK( 'ci_e2e_mail', 10 )\" )`, result unused; `add_option( 'ci_e2e_m_' . $i, … )`, return unchecked; then RELEASE_LOCK and `return true`.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+ },
+ {
+  "id": "ci-e2e-stale-comments",
+  "unit": "tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ics_time",
+  "hash": "05276a6cad",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "Stale comments. The header says wp-env and lists only mail and background tasks. The expo-act and rev-zoom comments describe staff screens as not yet existing or not yet calling the function. The ci-person comment says the password comes back only for a throwaway account.",
+  "detail": "The test site is tests/e2e/docker-compose.yml (its only wp-env trace is the x-wp-env YAML anchor). The file now registers 102 routes, not only reading and clearing mail and running background tasks. The Expo admin screens exist and already call cic_expo_reg_act, and the Staff screen already calls cic_rev_zoom_set. POST /ci-person with as=alumni also answers with a new password, not only who=new. The note is anchored to ci_e2e_ics_time because the header and the route closures have no named unit of their own.\n\nEvidence: tests/e2e/mu-plugins/ci-e2e.php header (\"Loaded only in the wp-env test site\"); the expo-act comment (\"until the Expo admin screens exist\"); the rev-zoom comment (\"the Staff screen will call the same function\"); the ci-person comment (\"the password only for a throwaway\") while its `case 'alumni'` also sets $pass with wp_set_password and returns it. careers-industry-core/inc/expo/admin.php calls cic_expo_reg_act; careers-industry-core/inc/reviews/admin.php calls cic_rev_zoom_set.",
+  "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
  }
 ]
