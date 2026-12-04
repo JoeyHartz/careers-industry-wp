@@ -664,14 +664,15 @@ function cic_expo_item_recipients( int $item_id, bool $choosers = true ): array 
 	return array_values( $out );
 }
 
-/** When and where an entry is, as an email says it: "Thursday, April 22, 1:00 – 2:00 pm, Room 101". */
+/** When and where an entry is, as an email says it: "Thursday, April 22, 1:00 – 2:00 pm, Room 101" (the start has its own am or pm when it differs from the end's). */
 function cic_expo_entry_when( array $en ): string {
 	if ( (int) $en['start_ts'] <= 0 ) {
 		return 'not set yet';
 	}
 	$tz    = cic_ev_tz();
 	$space = (int) $en['space_id'] ? cic_expo_space_get( (int) $en['space_id'] ) : null;
-	return wp_date( 'l, F j', (int) $en['start_ts'], $tz ) . ', ' . wp_date( 'g:i', (int) $en['start_ts'], $tz ) . ' – ' . wp_date( 'g:i a', (int) $en['end_ts'], $tz ) . ( $space ? ', ' . $space['name'] : '' );
+	$half  = wp_date( 'a', (int) $en['start_ts'], $tz ) === wp_date( 'a', (int) $en['end_ts'], $tz ) ? 'g:i' : 'g:i a'; // "11:00 am – 12:00 pm"
+	return wp_date( 'l, F j', (int) $en['start_ts'], $tz ) . ', ' . wp_date( $half, (int) $en['start_ts'], $tz ) . ' – ' . wp_date( 'g:i a', (int) $en['end_ts'], $tz ) . ( $space ? ', ' . $space['name'] : '' );
 }
 
 /** Queue one Program email to each recipient. */
