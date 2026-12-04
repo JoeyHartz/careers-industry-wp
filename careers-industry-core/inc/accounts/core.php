@@ -330,6 +330,17 @@ function cic_profile( $uid ) {
 }
 
 /* ---------- Audit log ---------- */
+/** Activity the Partner Organization code logs with the organization's post ID as subject_id, not an account's ID. */
+const CIC_LOG_ORG_ACTIONS = [ 'org_list_asked', 'org_unlisted', 'org_list_approved', 'org_list_declined', 'org_details_saved', 'org_public_saved', 'org_move_cut' ];
+/** SQL that keeps only the activity log rows whose subject_id is an account (the names are constants, so they're safe inline). */
+function cic_log_acct_sql() {
+	return "action NOT IN ('" . implode( "','", CIC_LOG_ORG_ACTIONS ) . "')";
+}
+/** The account an activity log row is about: null when it has none, the account was deleted, or the row is about an organization. */
+function cic_log_subject( $r ) {
+	return $r->subject_id && ! in_array( $r->action, CIC_LOG_ORG_ACTIONS, true ) ? get_userdata( $r->subject_id ) : null;
+}
+
 function cic_log( $action, $subject_id = 0, $detail = '', $actor_id = null ) {
 	global $wpdb;
 	// Acting on someone's behalf: record the Administrator as the one who did it, and say so.

@@ -2478,6 +2478,22 @@ check( 'all accounts: paged with the total', false !== strpos( $aa25, "'paged'  
 check( 'dashboard queue: reads cic_org_name, which sign-up writes', false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_queue' ), "get_user_meta( \$u->ID, 'cic_org_name', true )" ) && false === strpos( (string) file_get_contents( "$core/accounts/dashboard.php" ), "'cic_company'" ) );
 $ae26 = fn_body( "$core/accounts/admin.php", 'cic_accounts_actions' );
 check( 'edit details: "—" for Organization unlinks it', false !== strpos( $ae26, '} elseif ( ! $org && $was ) {' ) && false !== strpos( $ae26, "delete_user_meta( \$uid, 'cic_org' );" ) && before( $ae26, '} elseif ( ! $org && $was ) {', "delete_user_meta( \$uid, 'cic_org' );" ) );
+// A1: a refused decision on the Accounts screen comes back as a WP_Error, so it shows as an error, also on the hub screens
+check( 'accounts actions: a refused decision stays a WP_Error', false === strpos( $ae26, 'is_wp_error( $res ) ? $res->get_error_message() :' ) && 5 === substr_count( $ae26, 'is_wp_error( $res ) ? $res :' ) );
+check( 'settings hub: a refused form shows as an error', false !== strpos( fn_body( "$core/admin-menu.php", 'cic_hub' ), "if ( is_wp_error( \$msg ) ) {" ) );
+// A1: moving a Member to another organization drops their waiting request to list the one they left
+$ol1 = fn_body( "$core/accounts/orgs.php", 'cic_org_link' );
+check( 'org link: a move drops the request to list the organization left', before( $ol1, "\$was = (int) get_user_meta( \$uid, 'cic_org', true );", "update_user_meta( \$uid, 'cic_org'," ) && false !== strpos( $ol1, 'cic_org_list_req_drop( (int) $uid, $was );' ) && false !== strpos( $ol1, '$was !== (int) $oid' ) );
+// A1: activity the organization code logs under the organization's post ID is never read as an account's
+$core1 = (string) file_get_contents( "$core/accounts/core.php" );
+$org_log = preg_match( '/^const CIC_LOG_ORG_ACTIONS = (\[.*?\]);/m', $core1, $cm1 ) ? eval( 'return ' . $cm1[1] . ';' ) : [];
+$org_subj = [];
+foreach ( glob( "$core/accounts/org*.php" ) as $f ) {
+	preg_match_all( '/cic_log\(\s*(?:\$approve \? )?\'([a-z0-9_]+)\'(?: : \'([a-z0-9_]+)\')?,\s*(?:\(int\) )?\$(?:oid|id)\b/', (string) file_get_contents( $f ), $lm );
+	$org_subj = array_merge( $org_subj, $lm[1], array_filter( $lm[2] ) );
+}
+check( 'activity log: every action logged with an organization as subject is listed in CIC_LOG_ORG_ACTIONS', count( $org_subj ) >= 7 && ! array_diff( $org_subj, $org_log ) );
+check( 'activity log: an account\'s Activity, the log table, the dashboard and personal data leave organization rows out', false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_one' ), "WHERE subject_id = %d AND \" . cic_log_acct_sql()" ) && false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_log_table' ), 'cic_log_subject( $r )' ) && false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_activity' ), 'cic_log_subject( $r )' ) && 2 === substr_count( (string) file_get_contents( "$core/privacy.php" ), '( subject_id = %d AND " . cic_log_acct_sql()' ) );
 // P21: the account's event list reads limits and counts only for the 30 it shows
 $oe21 = fn_body( "$core/accounts/manage.php", 'cic_me_open_events' );
 check( 'open events: stops at 30 before reading a limit or count', false !== strpos( $oe21, 'if ( count( $out ) >= 30 ) {' ) && false !== strpos( $oe21, 'cic_signup_counts(' ) && before( $oe21, 'if ( count( $out ) >= 30 ) {', 'cic_signup_counts(' ) && false === strpos( $oe21, 'array_slice(' ) );

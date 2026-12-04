@@ -232,7 +232,7 @@ function cic_dash_activity() {
 	$rows = $wpdb->get_results( "SELECT * FROM $t WHERE action NOT IN ('signed_in','file_viewed','profile_viewed') ORDER BY id DESC LIMIT 10" );
 	return array_map(
 		function ( $r ) {
-			$s = $r->subject_id ? get_userdata( $r->subject_id ) : null;
+			$s = cic_log_subject( $r );
 			$a = $r->actor_id ? get_userdata( $r->actor_id ) : null;
 			return [
 				'what'   => cic_log_label( $r->action ),

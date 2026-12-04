@@ -155,7 +155,7 @@ function cic_accounts_actions() {
 		$role = sanitize_key( $_POST['role'] ?? '' );
 		$org  = sanitize_key( wp_unslash( $_POST['org'] ?? '' ) ) === 'new' ? 'new' : absint( $_POST['org'] ?? 0 );
 		$res  = cic_acct_decide( $uid, $do === 'approve', $role, $note, $org );
-		$msg  = is_wp_error( $res ) ? $res->get_error_message() : ( $do === 'approve' ? 'Approved. They’ve been emailed.' : 'Declined. They’ve been emailed.' );
+		$msg  = is_wp_error( $res ) ? $res : ( $do === 'approve' ? 'Approved. They’ve been emailed.' : 'Declined. They’ve been emailed.' );
 	} elseif ( $do === 'bulk' ) {
 		$n    = 0;
 		$skip = 0;
@@ -259,7 +259,7 @@ function cic_accounts_actions() {
 			);
 			exit;
 		}
-		$msg = 'Tick the box to confirm deleting the account.';
+		$msg = new WP_Error( 'cic_acct', 'Tick the box to confirm deleting the account.' );
 	} elseif ( $do === 'reagree' ) {
 		update_option( 'cic_policy_version', wp_date( 'Y-m-d-His' ) );
 		cic_log( 'settings', 0, 'Asked everyone to agree to the privacy notice and terms again' );
@@ -270,7 +270,7 @@ function cic_accounts_actions() {
 	} elseif ( $do === 'emp_approve' || $do === 'emp_decline' ) {
 		$org = sanitize_key( wp_unslash( $_POST['org'] ?? '' ) ) === 'new' ? 'new' : absint( $_POST['org'] ?? 0 );
 		$res = cic_emp_decide( absint( $_POST['user'] ?? 0 ), $do === 'emp_approve', $org, $note );
-		$msg = is_wp_error( $res ) ? $res->get_error_message() : ( $do === 'emp_approve' ? 'Approved as an Employer Partner. They’ve been emailed.' : 'Declined. They’ve been emailed.' );
+		$msg = is_wp_error( $res ) ? $res : ( $do === 'emp_approve' ? 'Approved as an Employer Partner. They’ve been emailed.' : 'Declined. They’ve been emailed.' );
 	} elseif ( $do === 'orgs_move' ) {
 		[ $ok, $text ] = cic_org_move_run( array_map( 'sanitize_key', (array) wp_unslash( $_POST['to'] ?? [] ) ), ! empty( $_POST['alumni_ok'] ) );
 		cic_flash( $ok, $text );
@@ -291,7 +291,7 @@ function cic_accounts_actions() {
 			}
 		}
 		$res = cic_sub_decide( absint( $_POST['sub'] ?? 0 ), $do === 'sub_approve', $note, $edits );
-		$msg = is_wp_error( $res ) ? $res->get_error_message() : ( $do === 'sub_approve' ? 'Approved. The person who submitted it has been emailed.' : 'Done. The person who submitted it has been emailed.' );
+		$msg = is_wp_error( $res ) ? $res : ( $do === 'sub_approve' ? 'Approved. The person who submitted it has been emailed.' : 'Done. The person who submitted it has been emailed.' );
 	} elseif ( $do === 'sub_close' ) {
 		$pid = absint( $_POST['sub'] ?? 0 );
 		if ( get_post_type( $pid ) === 'ci_job_sub' ) {
@@ -300,7 +300,7 @@ function cic_accounts_actions() {
 			$msg = 'Job closed. It’s off the job board.'; }
 	} elseif ( $do === 'suspend' || $do === 'reactivate' ) {
 		$res = cic_acct_suspend( absint( $_POST['user'] ?? 0 ), $do === 'suspend', $note );
-		$msg = is_wp_error( $res ) ? $res->get_error_message() : ( $do === 'suspend' ? 'Suspended. They’re signed out and can’t use the account until you reactivate it.' : 'Reactivated.' );
+		$msg = is_wp_error( $res ) ? $res : ( $do === 'suspend' ? 'Suspended. They’re signed out and can’t use the account until you reactivate it.' : 'Reactivated.' );
 	} elseif ( $do === 'org_remove' ) {
 		cic_org_remove_member( absint( $_POST['user'] ?? 0 ) );
 		$msg = 'Removed from the organization. They no longer have access; what the organization submitted stays.';
@@ -314,7 +314,7 @@ function cic_accounts_actions() {
 			$msg = 'Two-step verification reset. They’ll set it up again at their next sign-in.'; }
 	} elseif ( $do === 'invite' ) {
 		$res = cic_invite_send( get_current_user_id(), sanitize_email( wp_unslash( $_POST['email'] ?? '' ) ), sanitize_key( wp_unslash( $_POST['role'] ?? '' ) ), sanitize_textarea_field( wp_unslash( $_POST['note'] ?? '' ) ) );
-		$msg = is_wp_error( $res ) ? implode( ' ', array_filter( array_merge( [ $res->get_error_message() ], array_values( (array) ( $res->get_error_data()['fields'] ?? [] ) ) ) ) ) : 'Invitation sent.';
+		$msg = is_wp_error( $res ) ? new WP_Error( 'cic_invite', implode( ' ', array_filter( array_merge( [ $res->get_error_message() ], array_values( (array) ( $res->get_error_data()['fields'] ?? [] ) ) ) ) ) ) : 'Invitation sent.';
 	}
 	return $msg;
 }
@@ -822,7 +822,7 @@ function cic_accounts_one( $uid ) {
 		}
 		echo '</tbody></table>';
 	}
-	$log = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t['log']} WHERE subject_id = %d ORDER BY id DESC LIMIT 50", $uid ) );
+	$log = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t['log']} WHERE subject_id = %d AND " . cic_log_acct_sql() . ' ORDER BY id DESC LIMIT 50', $uid ) ); // an organization's rows carry its post ID, which can equal this account's ID
 	echo '<h2 class="title">Activity (last 90 days)</h2>';
 	cic_log_table( $log );
 
@@ -839,9 +839,10 @@ function cic_log_table( $rows ) {
 		return; }
 	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th style="width:170px">When</th><th>What</th><th>Account</th><th>Details</th><th>By</th></tr></thead><tbody>';
 	foreach ( $rows as $r ) {
-		$s = $r->subject_id ? get_userdata( $r->subject_id ) : null;
-		$a = $r->actor_id ? get_userdata( $r->actor_id ) : null;
-		echo '<tr><td>' . esc_html( cic_fmt_mysql( $r->at ) ) . '</td><td>' . esc_html( cic_log_label( $r->action ) ) . '</td><td>' . ( $s ? '<a href="' . esc_url( cic_acct_url( [ 'user' => $s->ID ] ) ) . '">' . esc_html( $s->display_name ) . '</a>' : ( $r->subject_id ? 'Deleted account' : '—' ) ) . '</td><td>' . esc_html( $r->detail ) . '</td><td>' . esc_html( $a ? ( $a->ID === (int) $r->subject_id ? 'Themselves' : $a->display_name ) : 'System' ) . '</td></tr>';
+		$s   = cic_log_subject( $r );
+		$a   = $r->actor_id ? get_userdata( $r->actor_id ) : null;
+		$org = in_array( $r->action, CIC_LOG_ORG_ACTIONS, true ); // subject_id is the organization's, not an account's
+		echo '<tr><td>' . esc_html( cic_fmt_mysql( $r->at ) ) . '</td><td>' . esc_html( cic_log_label( $r->action ) ) . '</td><td>' . ( $s ? '<a href="' . esc_url( cic_acct_url( [ 'user' => $s->ID ] ) ) . '">' . esc_html( $s->display_name ) . '</a>' : ( $r->subject_id && ! $org ? 'Deleted account' : '—' ) ) . '</td><td>' . esc_html( $r->detail ) . '</td><td>' . esc_html( $a ? ( $s && $a->ID === $s->ID ? 'Themselves' : $a->display_name ) : 'System' ) . '</td></tr>';
 	}
 	echo '</tbody></table>';
 }
