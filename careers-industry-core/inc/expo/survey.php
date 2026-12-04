@@ -998,7 +998,7 @@ add_action(
 
 /**
  * Erase one person's Expo Survey rows (answers first, then the rows) and Return Invitation rows, by account and by
- * lowercased email. Each Expo is changed under its own lock, one at a time. $must (account deletion) goes ahead past a
+ * $email, lowercased (never by the account's own address, which the caller leaves out when it was never proved). Each Expo is changed under its own lock, one at a time. $must (account deletion) goes ahead past a
  * busy Expo; otherwise a busy Expo is left as it was and $busy is set. The opt-out meta is not touched.
  *
  * @return int Rows removed (surveys and returns).
@@ -1007,8 +1007,7 @@ function cic_expo_erase_after( string $email, int $uid, bool $must = false, ?boo
 	global $wpdb;
 	$t     = cic_expo_tables();
 	$busy  = false;
-	$u     = $uid ? get_userdata( $uid ) : false;
-	$mails = array_values( array_filter( array_unique( [ cic_expo_person_email( $email ), $u ? cic_expo_person_email( (string) $u->user_email ) : '' ] ) ) );
+	$mails = array_values( array_filter( [ cic_expo_person_email( $email ) ] ) ); // only the address given: '' when the account never proved it owns its own
 	$in    = implode( ',', array_fill( 0, max( 1, count( $mails ) ), '%s' ) );
 	$args  = array_merge( [ $uid, $uid ], $mails ? $mails : [ '' ] );
 	$where = "( %d > 0 AND user_id = %d ) OR ( email <> '' AND email IN ( $in ) )";

@@ -574,13 +574,15 @@ function cic_acct_delete_user_data( $uid ) {
 	}
 	if ( function_exists( 'cic_expo_tables' ) ) { // Expo Attendee rows (the privacy eraser takes them under each Expo's lock first)
 		$wpdb->delete( cic_expo_tables()['attendees'], [ 'user_id' => $uid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		// matched by email only if this account proved it owns the address, as the privacy delete_user step does: an
+		// unconfirmed or declined sign-up with someone else's address must not take that person's Expo records with it
+		$u    = get_userdata( $uid );
+		$mail = $u && function_exists( 'cic_email_verified' ) && cic_email_verified( $u ) && ! in_array( (string) get_user_meta( $u->ID, 'cic_status', true ), [ 'unverified', 'declined' ], true ) ? (string) $u->user_email : '';
 		if ( function_exists( 'cic_expo_erase_person' ) ) { // Program Pitches, Program roles and choices; Workshop Places go to the waitlists
-			$u = get_userdata( $uid );
-			cic_expo_erase_person( $u ? (string) $u->user_email : '', (int) $uid, true );
+			cic_expo_erase_person( $mail, (int) $uid, true );
 		}
 		if ( function_exists( 'cic_expo_erase_after' ) ) { // Expo Survey answers and Return Invitations
-			$u = get_userdata( $uid );
-			cic_expo_erase_after( $u ? (string) $u->user_email : '', (int) $uid, true );
+			cic_expo_erase_after( $mail, (int) $uid, true );
 		}
 	}
 }
