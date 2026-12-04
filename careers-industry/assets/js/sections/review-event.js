@@ -14,7 +14,7 @@
      so no one's name is ever in HTML that could be cached. Everything that came from a person is drawn as text. */
   /* What this page holds for one Review Event: what came from the API, the form, the ticked times, the pick. It belongs to
      that Review Event (id): drawing another one starts afresh, so nothing carries from one Event's page to another's. */
-  function fresh(id) { return { id: id, data: null, form: false, done: null, loading: false, failed: false, err: '', saved: '', bad: false, areas: [], pick: null, draft: { note: '', url: '', pdf: null }, bookErr: '', bookFields: {}, booking: false, ticks: null }; }
+  function fresh(id) { return { id: id, data: null, form: false, done: null, loading: false, failed: false, err: '', saved: '', bad: false, areas: [], pick: null, draft: { note: '', url: '', pdf: null }, bookErr: '', bookFields: {}, booking: false, ticks: null, seq: 0 }; }
   var RS = fresh('');
   /* A Reviewer without an account manages their sign-up with the link in their email (?r=<id>&t=<token>). The token stays in the
      address and in each call: it is never in the page's HTML. */
@@ -269,14 +269,21 @@
     if (!r || RS.loading || A.CI.editor) return;
     if (!A.ME && !TOK) return;
     var st = RS; // an answer for another Review Event's page is dropped (scope())
+    var n = ++st.seq; // only the latest load's answers count (a filter click while one is still out)
     st.loading = true;
-    var jobs = [];
-    if (A.ME) jobs.push(rest('reviews/' + encodeURIComponent(r.slug) + (st.areas.length ? '?' + st.areas.map(function (a) { return 'areas[]=' + encodeURIComponent(a); }).join('&') : '')).then(function (d) { st.data = d; st.failed = false; }).catch(function () { st.failed = true; }));
+    var box = document.getElementById('rev-box'); if (box) box.setAttribute('aria-busy', 'true'); // most callers draw before load
+    var jobs = [], got = null, tmine = null;
+    if (A.ME) jobs.push(rest('reviews/' + encodeURIComponent(r.slug) + (st.areas.length ? '?' + st.areas.map(function (a) { return 'areas[]=' + encodeURIComponent(a); }).join('&') : '')).then(function (d) { got = d; }).catch(function () { if (n === st.seq) st.failed = true; }));
     if (TOK) jobs.push(rest('reviews/reviewer/' + TOK.r + '?t=' + encodeURIComponent(TOK.t)).then(function (d) {
       if (!d.mine || d.mine.event !== r.id) throw new Error('wrong event'); // a link for another date
-      st.data = st.data || {}; st.data.mine = d.mine;
-    }).catch(function () { st.bad = true; }));
-    Promise.all(jobs).then(function () { st.loading = false; if (st === RS) draw(); });
+      tmine = d.mine;
+    }).catch(function () { if (n === st.seq) st.bad = true; }));
+    Promise.all(jobs).then(function () {
+      if (n !== st.seq) return;
+      if (got) { st.data = got; st.failed = false; }
+      if (tmine) { st.data = st.data || {}; st.data.mine = tmine; } // the link's sign-up, whichever answer came last
+      st.loading = false; if (st === RS) draw();
+    });
   }
   /* Save the ticked times (and, with copy, offer the same times on the series' other dates). */
   function saveTimes(copy, btn) {
