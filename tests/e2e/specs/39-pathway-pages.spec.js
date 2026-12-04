@@ -350,9 +350,12 @@ test('signed out, the page offers the sign-in only once accounts are live; nobod
   await expect(page.locator('h1')).toBeVisible();
   await expect(page.locator('[data-ci-tick]')).toHaveCount(0); // the test site's accounts are in preview: nothing is offered
   await request.post(R + 'ci-live?on=1');
-  await page.goto(url);
-  await expect(page.getByRole('link', { name: 'Sign in to save your interests' })).toHaveAttribute('href', /to=.*brand-identity/);
-  await request.post(R + 'ci-live?on=0');
+  try {
+    await page.goto(url);
+    await expect(page.getByRole('link', { name: 'Sign in to save your interests' })).toHaveAttribute('href', /to=.*brand-identity/);
+  } finally {
+    await request.post(R + 'ci-live?on=0'); // back in preview, even when the check fails
+  }
   for (const who of ['faculty2', 'employer2', 'alum2', 'admin']) {
     await login(page, who);
     await page.goto(url);
