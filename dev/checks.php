@@ -3419,6 +3419,53 @@ check( 'industry page: its parts, in order', in_order( strpos( $ih, '<h1>Toys</h
 check( 'industry page: with no organizations, that part is left out', ! str_contains( ci_pathway_page_html( [ 'orgs' => [] ] + $iv ), 'Who works in it' ) );
 check( 'a one-time notice is taken by one screen only: shown by the request whose delete removed it', (bool) preg_match( "/if \\( is_array\\( \\\$f \\) && delete_transient\\( 'cic_flash_' \\. get_current_user_id\\(\\) \\) \\) \\{\\s+echo '<div class=\"notice/", (string) file_get_contents( "$core/helpers.php" ) ) );
 
+// Group G fixes (theme): wording, menus, the guide, converting
+lift( "$theme/site-text.php", 'ci_text_clean' );
+check( 'site text: a list cleaned against a default with names reads no [0] (no warning), and keeps its items', [ 1, 2 ] === ci_text_clean( [ 1, 2 ], false, [ 'a' => 1 ] ) );
+if ( ! defined( 'CI_THEME_DIR' ) ) {
+	define( 'CI_THEME_DIR', "$ROOT/careers-industry/" );
+}
+if ( ! defined( 'CI_TEXT_OPT' ) ) {
+	define( 'CI_TEXT_OPT', 'ci_site_text' );
+	define( 'CI_TEXT_HIST', 'ci_site_text_hist' );
+}
+lift( "$theme/sections.php", 'ci_sections_json' );
+foreach ( [ 'ci_text_fields', 'ci_text_is_html', 'ci_text_plain', 'ci_text_saved', 'ci_text_save' ] as $fnG ) {
+	lift( "$theme/site-text.php", $fnG );
+}
+$kG = '';
+foreach ( ci_text_fields() as $k => $f ) {
+	if ( 0 === strpos( $k, 'Messages|' ) && is_string( $f['d'] ) && ! $f['html'] && ! preg_match( '#^(https?://|mailto:)#', $f['d'] ) ) {
+		$kG = $k;
+		break;
+	}
+}
+$GLOBALS['__opt']['ci_site_text'] = [ 'Header & footer|Header › Menu button' => 'Browse', 'Gone|Old key' => 'x' ];
+$nG = ci_text_save( [ $kG => 'A new message' ] );
+check( 'site text: a save keeps the old Header & footer wording (pre-1.24 templates read it) and drops other unknown keys', '' !== $kG && 1 === $nG && [ $kG => 'A new message', 'Header & footer|Header › Menu button' => 'Browse' ] === $GLOBALS['__opt']['ci_site_text'] );
+ci_text_save( [ $kG => null ] );
+check( 'site text: going back to the original still keeps the Header & footer wording', [ 'Header & footer|Header › Menu button' => 'Browse' ] === $GLOBALS['__opt']['ci_site_text'] );
+unset( $GLOBALS['__opt']['ci_site_text'], $GLOBALS['__opt']['ci_site_text_hist'] );
+$fpG = fn_body( "$theme/site-text.php", 'ci_footer_page' );
+check( 'site messages: a Save button comes first in the form, so Enter saves rather than pressing "Back to the original"', before( $fpG, '<form method="post">', 'class="ci-sw-default"' ) && before( $fpG, 'class="ci-sw-default"', 'name="ci_reset"' ) );
+lift( "$theme/guide-layout.php", 'ci_gl_clean_master' );
+$mG = ci_gl_clean_master( [ 'name' => str_repeat( 'é', 100 ) ] );
+check( 'guide master: the name is cut to 80 letters, never through a letter', 80 === mb_strlen( $mG['name'] ) && mb_check_encoding( $mG['name'], 'UTF-8' ) );
+$ghG = fn_body( "$theme/guide-layout.php", 'ci_gl_history' );
+check( 'guide history: reads the newest 200 revisions (DESC), oldest first after that', false !== strpos( $ghG, "'order'          => 'DESC'," ) && false === strpos( $ghG, "'order'          => 'ASC'," ) && before( $ghG, 'array_reverse(', 'wp_get_post_revisions(' ) );
+if ( ! function_exists( 'ci_menu_tree' ) ) {
+	function ci_menu_tree( $loc ) { return $GLOBALS['__menu_tree'] ?? []; }
+}
+lift( "$theme/menus.php", 'ci_header_groups' );
+$GLOBALS['__menu_tree'] = array_map( fn( $l ) => [ 'label' => $l, 'sub' => '', 'kids' => [] ], [ 'Students', 'Students!', 'Students?', 'Partners' ] );
+check( 'header groups: two labels with the same slug get keys of their own', [ 'students', 'students-2', 'students-3', 'partners' ] === array_column( ci_header_groups(), 0 ) );
+unset( $GLOBALS['__menu_tree'] );
+check( 'shared text: a borrowing section inside a group or columns is seen', false !== strpos( fn_body( "$theme/shared-text.php", 'ci_shared_borrowed_check' ), 'ci_section_blocks( ci_parsed_blocks( $post ) )' ) );
+$cpG = fn_body( "$theme/convert.php", 'ci_conv_page' );
+check( 'converting: a section kept with a number keeps it, and the ones after it count on from it', false !== strpos( $cpG, "\$had = (string) ( \$b['attrs']['num'] ?? '' );" ) && false !== strpos( $cpG, '$sec_n = max( $sec_n, (int) $m[1] );' ) && false !== strpos( $cpG, '$home_n = max( $home_n, (int) $had );' ) );
+$ebG = (string) file_get_contents( "$theme/sections.php" );
+check( 'editor canvas: gets Inter Tight\'s own @font-face rules when its files are there', (bool) preg_match( "/'enqueue_block_assets',.*?if \( ci_has_local_inter\(\) \) \{\s*wp_add_inline_style\( 'ci-fonts', ci_local_inter_css\(\) \);/s", $ebG ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
