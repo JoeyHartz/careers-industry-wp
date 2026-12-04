@@ -178,6 +178,17 @@
       "theme"
     ]
   },
+  "css-class": {
+    "term": "CSS class",
+    "short": "A name written on a part of a web page so that style rules or code can find that part by its name.",
+    "long": "A class is a name added to an [[element]] of a web page with the `class` [[attribute]], like `class=\"is-style-card\"`. One element can have several classes, and many elements can share one. [[css|CSS]] rules pick elements by their classes to style them, and [[javascript|JavaScript]] finds elements by them too. In this repository the block editor writes a class for each block style staff choose, such as `is-style-split`, and `blocks.css` draws that style.",
+    "see": [
+      "css",
+      "selector",
+      "element",
+      "attribute"
+    ]
+  },
   "dashboard": {
     "term": "dashboard",
     "short": "The private area of a WordPress site where signed-in staff write content and change settings.",
@@ -385,6 +396,14 @@
       "yaml"
     ]
   },
+  "keyframes": {
+    "term": "keyframes",
+    "short": "A named list of steps for an animation in a style sheet, saying how something should look at each point while it moves.",
+    "long": "In [[css]], an `@keyframes` rule gives an animation a name and says what changes along the way, for example `@keyframes ci-nudge { to { transform: translateX(6px); } }` slides something 6 pixels to the right. Another rule then plays it with the `animation` property, saying how long it takes and whether it repeats. `wp.css` uses `ci-nudge` to make a busy button's arrow move while a form is sent.",
+    "see": [
+      "css"
+    ]
+  },
   "loop": {
     "term": "loop",
     "short": "Code that repeats the same steps, usually once for each item in a list.",
@@ -525,6 +544,16 @@
     "see": [
       "css",
       "selector"
+    ]
+  },
+  "pseudo-element": {
+    "term": "pseudo-element",
+    "short": "A box that a style rule adds inside a part of a page, with no matching text in the page itself, such as a decorative line.",
+    "long": "In [[css|CSS]], `::before` and `::after` after a [[selector]] add a pseudo-element as the first or last child of each [[element]] it picks. It shows only when the rule gives it `content`, even an empty one (`content: \"\"`). `site.css` draws the menu's orange underline with `.nav a::after`, and the arrow between the steps of a career ladder with `content: \"→\"`.",
+    "see": [
+      "css",
+      "selector",
+      "element"
     ]
   },
   "pull-request": {
@@ -714,6 +743,16 @@
       "mdx"
     ]
   },
+  "template-part": {
+    "term": "template part",
+    "short": "A piece shared by many pages of a website, like the bar across the top, kept in one place so a change to it shows on every page.",
+    "long": "A [[theme]]'s template parts are [[block]] markup in `.html` [[file|files]] under its `parts/` [[folder]]. A [[template]] places one with a Template Part block, like `<!-- wp:template-part {\"slug\":\"header\"} /-->`, so every template that asks for the part shows the same thing. This theme has two, `careers-industry/parts/header.html` and `footer.html`. Staff can edit a part in the Site Editor; [[wordpress|WordPress]] then keeps their copy in the [[database]] and uses it instead of the file until they reset it.",
+    "see": [
+      "template",
+      "theme",
+      "block"
+    ]
+  },
   "test": {
     "term": "test",
     "short": "A check that some code does what it should, by trying it and comparing the result with what you expect.",
@@ -764,6 +803,25 @@
     "see": [
       "string",
       "number"
+    ]
+  },
+  "variable-font": {
+    "term": "variable font",
+    "short": "One font file that holds a whole range of weights (from thin to bold), instead of one file per weight.",
+    "long": "An ordinary font file holds one weight and style, so a page with light, regular and bold text needs a file for each. A variable font holds a range, such as every weight from 100 to 900, in one file, and the [[browser]] draws whichever weight a rule asks for. Some also hold other ranges, like optical size, which draws large text with finer detail than small text. The theme's Fraunces and Inter Tight files in `careers-industry/assets/fonts/` are variable fonts.",
+    "see": [
+      "web-font",
+      "css"
+    ]
+  },
+  "web-font": {
+    "term": "web font",
+    "short": "A font file a web page sends to your browser, so text shows in that font even if your computer doesn't have it.",
+    "long": "A computer comes with only a few fonts. A web font is a font file that a page tells the [[browser]] to download, with a CSS `@font-face` rule, so the page can show its text in that font on any device. Until the file arrives, the browser can show the text in a fallback font and swap the web font in later. This theme sends its two fonts, Fraunces and Inter Tight, itself, from `careers-industry/assets/fonts/`, as compressed WOFF2 files.",
+    "see": [
+      "css",
+      "browser",
+      "variable-font"
     ]
   },
   "web-page": {
