@@ -347,12 +347,12 @@ Besides the functions, the file sets these up as it loads:
   <Step lines="5-6">Any other line's detail as it was written.</Step>
 </Walkthrough>
 
-**If you changed this.** A staff member without Manage relationships could read an Organization's Relationship (`prospect → engaged`) in the activity log. `dev/checks.php` runs this function both ways. The privacy export doesn't use it: it leaves a Relationship change's detail out for everyone (`cic_priv_groups` in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/)).
+**If you changed this.** A staff member without Manage relationships could read an Organization's Relationship (`prospect → engaged`) in the activity log. `dev/checks.php` runs this function both ways. The privacy export doesn't use it: it leaves Relationship changes out altogether, for everyone (`cic_priv_groups` in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/)).
 
 **Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can). Called by [`cic_log_table`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_log_table) and [`cic_dash_activity`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_activity).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/core.php" name="cic_log" hash="1e80f65ff1">
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_log" hash="f8ddb44739">
 <Summary>Writes one line in the activity log: what happened, to whom, by whom and the details. While an Administrator is acting for someone, it records the Administrator and says so.</Summary>
 
 **When it runs.** Whenever something worth recording happens, all over the plugin: account decisions, sign-ins, sign-ups, files opened, organizations, invitations, submissions, Events, Portfolio reviews, the Expo and email wording. This file calls it from [`cic_acct_decide`](#fn-cic_acct_decide), [`cic_acct_suspend`](#fn-cic_acct_suspend), and the `delete_user` function, which logs `deleted`.
@@ -361,7 +361,7 @@ Besides the functions, the file sets these up as it loads:
 
 <Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_log">
   <Step lines="1-4">The name and its four <Term k="argument">arguments</Term>. Detail that isn't text is written as JSON.</Step>
-  <Step lines="5">The condition for acting on someone's behalf: [`cic_acting_admin`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_acting_admin) in `actas.php` names an Administrator acting right now, the action isn't the start or end of acting, and no other person was named as the actor.</Step>
+  <Step lines="5">The condition for acting on someone's behalf: the actor isn't `0` (a line logged as the System, such as the Relationship upgrade's, never is, and so never asks who is signed in), [`cic_acting_admin`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_acting_admin) in `actas.php` names an Administrator acting right now, the action isn't the start or end of acting, and no other person was named as the actor.</Step>
   <Step lines="6-8">Then "(done by Administrator on behalf of person)" is added to the detail, and the Administrator becomes the actor.</Step>
   <Step lines="9-18">One new row in the log table: the time in UTC (the clock the world's computers share), the actor, the subject, the action cut to the column's 40 characters, and the detail. The detail is already text by now, so the second check on it changes nothing.</Step>
   <Step lines="19">The end. Whether the row was written isn't checked.</Step>

@@ -3729,7 +3729,10 @@ check( 'relationships: the activity log has labels for org_relationship and rel_
 $relAct = fn_body( "$ROOT/careers-industry-core/careers-industry-core.php", 'cic_activate' );
 check( 'relationships: activation runs the upgrade after the seed', before( $relAct, 'cic_seed_all();', 'cic_rel_upgrade();' ) );
 check( 'relationships: the log table and the dashboard print the detail through cic_log_detail', false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_log_table' ), 'esc_html( cic_log_detail( $r ) )' ) && false === strpos( fn_body( "$core/accounts/admin.php", 'cic_log_table' ), 'esc_html( $r->detail )' ) && false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_activity' ), "'detail' => cic_log_detail( \$r )," ) );
-check( 'relationships: the privacy export leaves a Relationship change\'s detail out', false !== strpos( (string) file_get_contents( "$core/privacy.php" ), "'Detail' => 'org_relationship' === \$r->action ? '' : \$r->detail," ) );
+check( 'relationships: a line logged as the System (actor 0) doesn\'t ask who is acting for whom', 0 === strpos( trim( block( fn_body( "$core/accounts/core.php", 'cic_log' ), 'if ( 0 !== $actor_id', '(' ) ), 'if ( 0 !== $actor_id && function_exists( \'cic_acting_admin\' )' ) && false !== strpos( fn_body( $relFile, 'cic_rel_upgrade' ), ' organizations\' ), 0 );' ) );
+check( 'relationships: the Relationship rules never ask the switch (they run with the module off)', '' !== $relSrc && false === strpos( $relSrc, 'cic_rel_on(' ) && false === strpos( $relSrc, 'cic_rel_can(' ) );
+$relPriv = block( (string) file_get_contents( "$core/privacy.php" ), "'Account activity',", '{' );
+check( 'relationships: the privacy export leaves Relationship changes out entirely', in_order( strpos( $relPriv, 'SELECT id, at, action, detail' ), strpos( $relPriv, "if ( 'org_relationship' === \$r->action ) {\n\t\t\t\t\tcontinue;" ), strpos( $relPriv, "'group_id'    => 'cic-log'," ) ) && false === strpos( $relPriv, "'Detail' => 'org_relationship'" ) );
 $relNoLeak = [];
 foreach ( [ 'site-data.php', 'accounts/rest.php', 'accounts/org-public.php', 'accounts/orgs.php', 'privacy.php', 'emails.php' ] as $rf ) {
 	if ( false !== strpos( (string) file_get_contents( "$core/$rf" ), 'cic_relationship' ) ) $relNoLeak[] = $rf;

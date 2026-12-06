@@ -56,12 +56,12 @@ test('the switch and the permission', async ({ page, request }) => {
   await expect(page.locator('body')).toContainText('Relationships module switched');
 });
 
-// The Relationship on Organizations: the helper routes write the meta the way the site does, so the hooks run. The rules
-// run with the module off too (the test above leaves it off).
+// The Relationship on Organizations: the helper routes write the meta the way the site does, so the hooks run.
 const relOrg = async (request, data) => (await (await request.post(R + 'rel-org', { data })).json()).id;
 const relOf = async (request, id) => (await request.get(R + 'rel-org?id=' + id)).json();
 
 test('Partner follows the Partnership level', async ({ page, request }) => {
+  await request.post(R + 'rel-reset'); // module on, nobody given Manage relationships
   // a new Organization is Engaged; a level makes it Partner, and removing it makes it Engaged again
   const a = await relOrg(request, { name: 'E2E Rel Level' });
   expect(await relOf(request, a)).toEqual({ stored: 'engaged', relationship: 'engaged', level: '' });
@@ -74,7 +74,7 @@ test('Partner follows the Partnership level', async ({ page, request }) => {
   const b = await relOrg(request, { name: 'E2E Rel Dormant Level', relationship: 'dormant', level: 'Program Partner' });
   expect(await relOf(request, b)).toEqual({ stored: 'partner', relationship: 'partner', level: 'Program Partner' });
 
-  // the change is logged; without Manage relationships (the module is off) the log shows the row, not its detail
+  // the change is logged; without Manage relationships the log shows the row, not its detail
   await login(page, 'admin');
   await page.goto(ACTIVITY + '&act=org_relationship');
   await expect(page.locator('body')).toContainText('Relationship changed');

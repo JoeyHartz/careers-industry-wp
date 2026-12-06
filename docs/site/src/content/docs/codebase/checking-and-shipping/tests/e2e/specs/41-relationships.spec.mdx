@@ -12,7 +12,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of Relationships. The first checks the switch on Settings › Relationships and the Manage relationships section of Settings › Permissions; its first comment says so in three lines. The other three check the rules for each Organization's Relationship, which run whether the module is on or off. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of Relationships. The first checks the switch on Settings › Relationships and the Manage relationships section of Settings › Permissions; its first comment says so in three lines. The other three check the rules for each Organization's Relationship. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
@@ -38,10 +38,10 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login
    - Settings › Permissions shows a "Manage relationships" heading. The Administrator whose email is `admin@example.com` is listed and not ticked, and `rel-state` lists no managers.
    - After ticking it and pressing Save, a green "Saved." shows, `rel-state` says the module is on and lists `admin` as a manager, and the Activity log shows "Manage relationships changed".
    - After unticking "Turn on relationships" on Settings › Relationships and saving, "Saved." shows and `rel-state` says the module is off. Settings › Permissions has no "Manage relationships" heading any more, and the Activity log shows "Relationships module switched".
-2. **Partner follows the Partnership level.** The module is still off from the first test, which shows the rules run either way.
+2. **Partner follows the Partnership level.** It starts with `rel-reset`, so the module is on and nobody has Manage relationships.
    - A new Organization is stored and read as `engaged`. Given the level Supporter it becomes `partner`; with the level deleted it is `engaged` again.
    - One made with `dormant` stored and the level Program Partner ends up `partner`.
-   - Reports › Activity log, filtered to `org_relationship`, shows "Relationship changed" but no `→ partner`: `admin` has the permission, but the module is off, so the detail is hidden.
+   - Reports › Activity log, filtered to `org_relationship`, shows "Relationship changed" but no `→ partner`: `admin` is an Administrator without Manage relationships, so the detail is hidden.
 3. **A Member joining a Prospect makes it Engaged.** A Prospect gets a Member through `rel-link` and is `engaged`. A Dormant one gets a Member and stays `dormant`.
 4. **The upgrade gives every Organization a Relationship once.** Three Organizations, one with the level Studio Partner, one without, and one in the trash, have their Relationship taken away and the upgrade run: they become `partner`, `engaged` and `engaged`, and the option `cic_rel_v` is 1. Run again with `cic_rel_v` left at 1, an Organization whose Relationship was taken away stays empty and the activity log has no more `rel_upgrade` rows.
 
@@ -49,7 +49,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login
 
 - **The words.** The test finds the checkbox by "Turn on relationships", the heading by "Manage relationships", and the log lines by their labels, so renaming any of them in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/) or [`cic_log_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label) fails here.
 - **The permission.** If an Administrator had the permission without being ticked, the first `rel-state` check would see a manager.
-- **The switch.** If the Permissions section still showed with the module off, the last heading check would fail. If the Relationship rules asked the switch, the second and third tests would fail.
+- **The switch.** If the Permissions section still showed with the module off, the last heading check would fail. The Relationship rules must not ask the switch; a check in `dev/checks.php`, not this file, makes sure of it.
 - **The rules.** The tests read what is stored and what [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship) reads, so a change to a hook or to the read rule shows in both.
 
 ## Functions

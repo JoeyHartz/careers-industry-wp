@@ -350,9 +350,9 @@ function cic_log_detail( $r, $uid = 0 ) {
 
 function cic_log( $action, $subject_id = 0, $detail = '', $actor_id = null ) {
 	global $wpdb;
-	// Acting on someone's behalf: record the Administrator as the one who did it, and say so.
+	// Acting on someone's behalf: record the Administrator as the one who did it, and say so. A line logged as the System (actor 0) never is, and doesn't ask who is signed in.
 	$detail = is_string( $detail ) ? $detail : wp_json_encode( $detail );
-	if ( function_exists( 'cic_acting_admin' ) && ! in_array( $action, [ 'acting_start', 'acting_end' ], true ) && ( $a = cic_acting_admin() ) && ( $actor_id === null || (int) $actor_id === get_current_user_id() ) ) {
+	if ( 0 !== $actor_id && function_exists( 'cic_acting_admin' ) && ! in_array( $action, [ 'acting_start', 'acting_end' ], true ) && ( $a = cic_acting_admin() ) && ( $actor_id === null || (int) $actor_id === get_current_user_id() ) ) {
 		$detail   = trim( $detail . ' (done by ' . get_userdata( $a )->display_name . ' on behalf of ' . wp_get_current_user()->display_name . ')' );
 		$actor_id = $a;
 	}
