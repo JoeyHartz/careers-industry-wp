@@ -3563,6 +3563,19 @@ add_action(
 				},
 			]
 		);
+		// rel-mark POST { id }: marks an Organization made on the screen (cic_e2e_rel), so rel-reset deletes it.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-mark',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					update_post_meta( (int) $r['id'], 'cic_e2e_rel', 1 );
+					return new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
 		register_rest_route(
 			'ci-e2e/v1',
 			'/rel-link',

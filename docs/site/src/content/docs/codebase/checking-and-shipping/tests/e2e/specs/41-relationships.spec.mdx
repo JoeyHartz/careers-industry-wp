@@ -1,6 +1,6 @@
 ---
 title: 41-relationships.spec.js
-description: The end-to-end tests of Relationships. The switch and the Manage relationships permission; Partner following the Partnership level; a Member joining a Prospect making it Engaged; and the one-time upgrade giving every Organization a Relationship.
+description: The end-to-end tests of Relationships. The switch and the Manage relationships permission; Partner following the Partnership level; a Member joining a Prospect making it Engaged; the one-time upgrade giving every Organization a Relationship; and the Relationship box and column on the staff screens, with forged saves.
 source: tests/e2e/specs/41-relationships.spec.js
 ---
 
@@ -12,14 +12,14 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of Relationships. The first checks the switch on Settings › Relationships and the Manage relationships section of Settings › Permissions; its first comment says so in three lines. The other three check the rules for each Organization's Relationship. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of Relationships. The first checks the switch on Settings › Relationships and the Manage relationships section of Settings › Permissions; its first comment says so in three lines. The next three check the rules for each Organization's Relationship. The last three check the staff screens: the Relationship box on the Organization edit screen, the Relationship column in Accounts › Organizations, and forged saves. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
-- The screens and their forms are in [`relationships/admin.php`](/codebase/careers-industry-core/inc/relationships/admin/): [`cic_rel_settings_page`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page), [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section) and the two save functions. The permission itself is in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
+- The screens and their forms are in [`relationships/admin.php`](/codebase/careers-industry-core/inc/relationships/admin/): [`cic_rel_settings_page`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page), [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section), the box [`cic_rel_box`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box) with [`cic_rel_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box_save), and the two settings save functions. The list column is in [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs). The permission itself is in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
 - The Relationship rules, hooks and upgrade are in [`relationship.php`](/codebase/careers-industry-core/inc/relationships/relationship/).
-- It uses the test site's helper routes `rel-reset`, `rel-state`, `rel-org`, `rel-level`, `rel-link` and `rel-upgrade`, defined in `ci-e2e.php` (see [Routes: Partner Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#relationships)).
-- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- It uses the test site's helper routes `rel-reset`, `rel-state`, `rel-org`, `rel-level`, `rel-link`, `rel-mark` and `rel-upgrade`, defined in `ci-e2e.php` (see [Routes: Partner Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#relationships)).
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 
 ## Before reading this
 
@@ -27,7 +27,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login`, sets the file to run in order, and keeps four addresses: `R` (the helper routes), `SETTINGS` (Settings › Relationships), `PERMS` (Settings › Permissions) and `ACTIVITY` (Reports › Activity log). It also defines two small functions, [`relOrg`](#fn-relOrg) and [`relOf`](#fn-relOf).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login`, sets the file to run in order, and keeps four addresses: `R` (the helper routes), `SETTINGS` (Settings › Relationships), `PERMS` (Settings › Permissions) and `ACTIVITY` (Reports › Activity log). It also defines four small functions, [`relOrg`](#fn-relOrg), [`relOf`](#fn-relOf), [`givePermission`](#fn-givePermission) and [`postOrgForm`](#fn-postOrgForm), and the addresses `ORGS` (Accounts › Organizations) and `ADD` (Add organization).
 
 - **Before and after the tests**, `rel-reset` deletes the option `cic_rel_on` (so the switch is back to its default, on) and the user meta `cic_rel_manage` from everyone, and deletes every Organization and account the helper routes made.
 
@@ -44,12 +44,21 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login
    - Reports › Activity log, filtered to `org_relationship`, shows "Relationship changed" but no `→ partner`: `admin` is an Administrator without Manage relationships, so the detail is hidden.
 3. **A Member joining a Prospect makes it Engaged.** A Prospect gets a Member through `rel-link` and is `engaged`. A Dormant one gets a Member and stays `dormant`.
 4. **The upgrade gives every Organization a Relationship once.** Three Organizations, one with the level Studio Partner, one without, and one in the trash, have their Relationship taken away and the upgrade run: they become `partner`, `engaged` and `engaged`, and the option `cic_rel_v` is 1. Run again with `cic_rel_v` left at 1, an Organization whose Relationship was taken away stays empty and the activity log has no more `rel_upgrade` rows.
+5. **Staff with the permission set Relationship.** The admin is given Manage relationships on Settings › Permissions.
+   - On Add organization the Relationship box is there, the select starts at Engaged and offers Prospect, Engaged and Dormant, with the help "Prospects are never shown on the site, even when Listed or In the Strip." Choosing Prospect and publishing stores `prospect` (the default at priority 20 leaves it). Moving it to Dormant on the edit screen stores `dormant`.
+   - Accounts › Organizations has a "Relationship" column, and the row says Dormant.
+   - An Organization with a Partnership level shows "Partner, because it has a Partnership level." and no select, and its row says Partner.
+   - One with a Member has only Engaged and Dormant, and the box says "It has Members, so it can't be a Prospect."
+   - The Activity log, filtered to `org_relationship`, shows the detail `→ dormant`.
+6. **Without the permission there is no Relationship.** An Administrator nobody ticked, and then a ticked one with the module off, open an Organization: no box and no select. Accounts › Organizations has the row but no Relationship column, and the Activity log's "Relationship changed" row has no detail.
+7. **Forged saves change nothing.** With the permission, the Organization edit form is posted with a valid form nonce (made by the `nonce` helper route) and: `partner`, an unknown value, no Relationship nonce, and a wrong one; none changes the stored value. `prospect` for an Organization with a Member changes nothing. A valid post of `dormant` does save, so the refusals above are the ones that count. After `rel-reset`, with a valid Relationship nonce but no permission, `prospect` changes nothing.
 
 ## If you changed this
 
 - **The words.** The test finds the checkbox by "Turn on relationships", the heading by "Manage relationships", and the log lines by their labels, so renaming any of them in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/) or [`cic_log_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label) fails here.
 - **The permission.** If an Administrator had the permission without being ticked, the first `rel-state` check would see a manager.
 - **The switch.** If the Permissions section still showed with the module off, the last heading check would fail. The Relationship rules must not ask the switch; a check in `dev/checks.php`, not this file, makes sure of it.
+- **The screens.** The tests find the box by its id `cic-rel`, the select by its name `cic_relationship`, and the column by its heading "Relationship", so renaming them in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/) or [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) fails here.
 - **The rules.** The tests read what is stored and what [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship) reads, so a change to a hook or to the read rule shows in both.
 
 ## Functions
@@ -84,4 +93,63 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login
 **If you changed this.** The tests compare its answer whole with `toEqual`, so a new field in the route's answer needs adding to them.
 
 **Related.** [`relOrg`](#fn-relOrg) makes the Organizations it reads.
+</Function>
+
+<Function file="tests/e2e/specs/41-relationships.spec.js" name="givePermission" hash="87ad7da1e3">
+<Summary>Gives the signed-in Administrator Manage relationships through Settings › Permissions.</Summary>
+
+**When it runs.** In the fifth, sixth and seventh tests, once the admin is signed in.
+
+**What goes in / what comes out.** `page`, signed in as the admin. It hands back nothing; it ends with "Saved." showing.
+
+<Walkthrough file="tests/e2e/specs/41-relationships.spec.js" name="givePermission">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="3">Ticks the first Manage relationships box, the admin's.</Step>
+  <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
+  <Step lines="5">Expects the green "Saved." notice.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests that need the permission would fail at the start. It uses the screen on purpose, so the permission is given the way staff give it.
+
+**Related.** The screen is drawn by [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section) and saved by [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save).
+</Function>
+
+<Function file="tests/e2e/specs/41-relationships.spec.js" name="postOrgForm" hash="95c1840b0b">
+<Summary>Posts the Organization edit form as the screen would, with a Relationship choice, a valid form nonce and a Relationship nonce that is valid, missing or wrong.</Summary>
+
+**When it runs.** In the seventh test, for each forged save.
+
+**What goes in / what comes out.** `page`, signed in; `id`, the Organization; `relationship`, the choice to post; `relNonce`: `true` (the default) sends a valid Relationship nonce, `false` sends none, a string sends that string. It hands back nothing and expects WordPress to answer normally.
+
+<Walkthrough file="tests/e2e/specs/41-relationships.spec.js" name="postOrgForm">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The REST nonce of the signed-in person, which the `nonce` helper route needs to know who the nonce is for.</Step>
+  <Step lines="3">[`postOrgForm.nonce`](#fn-postOrgForm.nonce) asks that route for a nonce for an action.</Step>
+  <Step lines="4">The form WordPress's edit screen would send: `editpost`, the post, its type and title, and its own nonce for updating that post, plus the choice.</Step>
+  <Step lines="5-6">Adds the Relationship nonce: a real one for `cic_rel_save`, the given string, or none.</Step>
+  <Step lines="7">Posts it to `post.php` and expects the answer to be a normal page, not an error. The tests then read what is stored.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The forged-save test would stop forging what it says. It leaves out the Organization box's nonce on purpose, so only the Relationship save runs.
+
+**Related.** The save it posts to is [`cic_rel_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box_save). Reads back with [`relOf`](#fn-relOf).
+</Function>
+
+<Function file="tests/e2e/specs/41-relationships.spec.js" name="postOrgForm.nonce" hash="14014efcb5">
+<Summary>Asks the `nonce` helper route for a nonce for one action, as the signed-in person.</Summary>
+
+**When it runs.** Inside [`postOrgForm`](#fn-postOrgForm), once for the post's own update nonce and, when asked, once for `cic_rel_save`.
+
+**What goes in / what comes out.** `action`, the nonce's action name. It hands back the nonce text.
+
+<Walkthrough file="tests/e2e/specs/41-relationships.spec.js" name="postOrgForm.nonce">
+  <Step lines="1">Calls `nonce?action=` with the REST nonce header, reads the <Term k="json">JSON</Term> answer and hands back its `nonce`.</Step>
+</Walkthrough>
+
+**If you changed this.** A nonce for the wrong person would make WordPress refuse the whole post.
+
+**Related.** Used by [`postOrgForm`](#fn-postOrgForm).
 </Function>

@@ -78,3 +78,62 @@ function cic_rel_perm_section() {
 	}
 	echo '</ul><p><button class="button button-primary">Save</button></p></form>';
 }
+
+/** The Relationship box on the Organization edit screen, for people with Manage relationships only. */
+function cic_rel_box_add() {
+	if ( ! cic_rel_can() ) {
+		return;
+	}
+	add_meta_box( 'cic-rel', 'Relationship', 'cic_rel_box', 'ci_org', 'side', 'default' );
+}
+add_action( 'add_meta_boxes_ci_org', 'cic_rel_box_add' );
+
+/** What the box shows: a select of Prospect, Engaged and Dormant, or the Partner line when there is a Partnership level. */
+function cic_rel_box( $post ) {
+	$oid     = (int) $post->ID;
+	$level   = (string) get_post_meta( $oid, 'cic_org_level', true );
+	$members = $oid ? count( cic_org_members( $oid ) ) : 0;
+	wp_nonce_field( 'cic_rel_save', 'cic_rel_nonce' );
+	if ( '' !== $level ) {
+		echo '<p>Partner, because it has a Partnership level.</p>';
+		return;
+	}
+	$now = cic_org_relationship( $oid );
+	echo '<p><label class="screen-reader-text" for="cic-relationship">Relationship</label><select name="cic_relationship" id="cic-relationship">';
+	foreach ( CIC_REL_VALUES as $k => $label ) {
+		if ( 'partner' === $k || ( 'prospect' === $k && $members > 0 ) ) {
+			continue;
+		}
+		echo '<option value="' . esc_attr( $k ) . '"' . selected( $now, $k, false ) . '>' . esc_html( $label ) . '</option>';
+	}
+	echo '</select></p><p class="description">Prospects are never shown on the site, even when Listed or In the Strip.';
+	if ( $members > 0 ) {
+		echo ' ' . esc_html( 'It has Members, so it can’t be a Prospect.' );
+	}
+	echo '</p>';
+}
+
+/**
+ * Save the box. At priority 5, before the Organization box's own save (10), so the level it judges against is the one
+ * about to be saved. Forged or unfit choices change nothing.
+ */
+function cic_rel_box_save( $post_id ) {
+	$post_id = (int) $post_id;
+	if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) ) {
+		return;
+	}
+	if ( ! isset( $_POST['cic_rel_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['cic_rel_nonce'] ) ), 'cic_rel_save' ) || ! cic_rel_can() ) {
+		return;
+	}
+	$level = (string) get_post_meta( $post_id, 'cic_org_level', true );
+	if ( isset( $_POST['cic_org_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['cic_org_nonce'] ) ), 'cic_org_save' ) ) {
+		$posted = sanitize_text_field( wp_unslash( $_POST['cic_org_level'] ?? '' ) );
+		$type   = sanitize_key( wp_unslash( $_POST['cic_type'] ?? '' ) );
+		$level  = 'community' !== $type && in_array( $posted, CIC_ORG_LEVELS, true ) ? $posted : '';
+	}
+	$choice = cic_rel_clean_choice( sanitize_key( wp_unslash( $_POST['cic_relationship'] ?? '' ) ), $level, count( cic_org_members( $post_id ) ) );
+	if ( '' !== $choice ) {
+		cic_rel_set( $post_id, $choice );
+	}
+}
+add_action( 'save_post_ci_org', 'cic_rel_box_save', 5 );

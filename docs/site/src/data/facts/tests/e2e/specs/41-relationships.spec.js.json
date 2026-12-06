@@ -28,5 +28,45 @@
     "name": "GET /wp-json/ci-e2e/v1/rel-org"
    }
   ]
+ },
+ "givePermission": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/41-relationships.spec.js",
+    "note": "the fifth, sixth and seventh tests"
+   }
+  ]
+ },
+ "postOrgForm": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/41-relationships.spec.js",
+    "note": "the seventh test, for each forged save"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/post.php",
+    "note": "the Organization edit form, with the Relationship choice"
+   }
+  ]
+ },
+ "postOrgForm.nonce": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/41-relationships.spec.js",
+    "note": "inside `postOrgForm`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/nonce"
+   }
+  ]
  }
 }

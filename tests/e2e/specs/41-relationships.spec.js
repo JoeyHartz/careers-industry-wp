@@ -2,7 +2,7 @@
 // Being an Administrator isn't enough to have it; someone has to tick it. With the switch off the Permissions section
 // isn't shown. Serial; the helper route rel-reset puts the switch and the permission back.
 const { test, expect } = require('@playwright/test');
-const { login } = require('../helpers');
+const { login, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -110,4 +110,138 @@ test('the upgrade gives every Organization a Relationship once', async ({ reques
   expect(again.logged).toBe(first.logged);
   expect((await relOf(request, none)).stored).toBe('');
   expect((await relOf(request, lvl)).stored).toBe('partner');
+});
+
+// The Relationship on the staff screens: the box on the Organization screen and the column in Accounts › Organizations.
+const ORGS = '/wp-admin/admin.php?page=cic-accounts&tab=orgs';
+const ADD = '/wp-admin/post-new.php?post_type=ci_org';
+
+/** Tick Manage relationships for the signed-in admin on Settings › Permissions. */
+async function givePermission(page) {
+  await page.goto(PERMS);
+  await page.locator('input[name="cic_rel_manage[]"]').first().check();
+  await Promise.all([page.waitForNavigation(), page.locator('form:has(input[name="cic_rel_perm_do"]) button').click()]);
+  await expect(page.locator('.notice-success')).toContainText('Saved.');
+}
+
+/**
+ * Post the Organization edit form as the screen would, with a valid form nonce (made by the helper route nonce) and the
+ * Relationship field. relNonce: true sends a valid Relationship nonce, false sends none, a string sends that.
+ */
+async function postOrgForm(page, id, relationship, relNonce = true) {
+  const h = { 'X-WP-Nonce': await restNonce(page) };
+  const nonce = async (action) => (await (await page.request.get(R + 'nonce?action=' + action, { headers: h })).json()).nonce;
+  const form = { action: 'editpost', post_ID: String(id), post_type: 'ci_org', post_title: 'E2E Rel Forged ' + id, _wpnonce: await nonce('update-post_' + id), cic_relationship: relationship };
+  if (relNonce === true) form.cic_rel_nonce = await nonce('cic_rel_save');
+  else if (relNonce) form.cic_rel_nonce = relNonce;
+  expect((await page.request.post('/wp-admin/post.php', { form })).ok()).toBeTruthy();
+}
+
+test('staff with the permission set Relationship', async ({ page, request }) => {
+  await request.post(R + 'rel-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+
+  // Add organization: the select starts at Engaged, and Prospect is stored (the default at priority 20 leaves it)
+  await page.goto(ADD);
+  await expect(page.locator('#cic-rel')).toBeVisible();
+  await expect(page.locator('#cic-rel h2')).toContainText('Relationship');
+  const sel = page.locator('select[name="cic_relationship"]');
+  await expect(sel).toHaveValue('engaged');
+  await expect(sel.locator('option')).toHaveText(['Prospect', 'Engaged', 'Dormant']);
+  await expect(page.locator('#cic-rel')).toContainText('Prospects are never shown on the site, even when Listed or In the Strip.');
+  await page.fill('#title', 'E2E Rel Added Prospect');
+  await sel.selectOption('prospect');
+  await Promise.all([page.waitForNavigation(), page.locator('#publish').click()]);
+  const id = new URL(page.url()).searchParams.get('post');
+  expect(id).toBeTruthy();
+  await request.post(R + 'rel-mark', { data: { id: Number(id) } });
+  expect(await relOf(request, id)).toEqual({ stored: 'prospect', relationship: 'prospect', level: '' });
+  await expect(page.locator('select[name="cic_relationship"]')).toHaveValue('prospect');
+
+  // and moving it on from the edit screen
+  await page.locator('select[name="cic_relationship"]').selectOption('dormant');
+  await Promise.all([page.waitForNavigation(), page.locator('#publish').click()]);
+  expect((await relOf(request, id)).stored).toBe('dormant');
+
+  // the list shows the column and each Organization's Relationship
+  await page.goto(ORGS);
+  await expect(page.locator('th', { hasText: 'Relationship' })).toHaveCount(1);
+  await expect(page.locator('tr', { hasText: 'E2E Rel Added Prospect' })).toContainText('Dormant');
+
+  // one with a Partnership level shows the Partner line and no select
+  const lv = await relOrg(request, { name: 'E2E Rel Box Level', level: 'Supporter' });
+  await page.goto('/wp-admin/post.php?post=' + lv + '&action=edit');
+  await expect(page.locator('#cic-rel')).toContainText('Partner, because it has a Partnership level.');
+  await expect(page.locator('select[name="cic_relationship"]')).toHaveCount(0);
+  await page.goto(ORGS);
+  await expect(page.locator('tr', { hasText: 'E2E Rel Box Level' })).toContainText('Partner');
+
+  // one with a Member has no Prospect option, and says why
+  const mem = await relOrg(request, { name: 'E2E Rel Box Member' });
+  await request.post(R + 'rel-link', { data: { id: mem } });
+  await page.goto('/wp-admin/post.php?post=' + mem + '&action=edit');
+  await expect(page.locator('select[name="cic_relationship"] option')).toHaveText(['Engaged', 'Dormant']);
+  await expect(page.locator('#cic-rel')).toContainText('It has Members, so it can’t be a Prospect.');
+
+  // someone with the permission sees the detail of the change in the activity log
+  await page.goto(ACTIVITY + '&act=org_relationship');
+  await expect(page.locator('body')).toContainText('→ dormant');
+});
+
+test('without the permission there is no Relationship', async ({ page, request }) => {
+  await request.post(R + 'rel-reset');
+  const o = await relOrg(request, { name: 'E2E Rel Hidden', relationship: 'prospect' });
+  await login(page, 'admin');
+
+  // an Administrator nobody ticked, then a ticked one with the module off: no box, no column, and the log row has no detail
+  for (const moduleOff of [false, true]) {
+    if (moduleOff) {
+      await givePermission(page);
+      await page.goto(SETTINGS);
+      await page.getByLabel('Turn on relationships').uncheck();
+      await Promise.all([page.waitForNavigation(), page.getByRole('button', { name: 'Save' }).click()]);
+    }
+    await page.goto('/wp-admin/post.php?post=' + o + '&action=edit');
+    await expect(page.locator('#cic-org')).toBeVisible();
+    await expect(page.locator('#cic-rel')).toHaveCount(0);
+    await expect(page.locator('select[name="cic_relationship"]')).toHaveCount(0);
+    await page.goto(ORGS);
+    await expect(page.locator('tr', { hasText: 'E2E Rel Hidden' })).toHaveCount(1);
+    await expect(page.locator('th', { hasText: 'Relationship' })).toHaveCount(0);
+    await page.goto(ACTIVITY + '&act=org_relationship');
+    await expect(page.locator('body')).toContainText('Relationship changed');
+    await expect(page.locator('body')).not.toContainText('→ ');
+  }
+  await request.post(R + 'rel-reset');
+});
+
+test('forged saves change nothing', async ({ page, request }) => {
+  await request.post(R + 'rel-reset');
+  const o = await relOrg(request, { name: 'E2E Rel Forged', relationship: 'engaged' });
+  const withMember = await relOrg(request, { name: 'E2E Rel Forged Member', relationship: 'engaged' });
+  await request.post(R + 'rel-link', { data: { id: withMember } });
+  await login(page, 'admin');
+  await givePermission(page);
+  // Partner can't be chosen; an unknown value and a missing or wrong nonce are ignored
+  await postOrgForm(page, o, 'partner');
+  expect((await relOf(request, o)).stored).toBe('engaged');
+  await postOrgForm(page, o, 'nonsense');
+  expect((await relOf(request, o)).stored).toBe('engaged');
+  await postOrgForm(page, o, 'dormant', false);
+  expect((await relOf(request, o)).stored).toBe('engaged');
+  await postOrgForm(page, o, 'dormant', 'abc1234567');
+  expect((await relOf(request, o)).stored).toBe('engaged');
+  // Prospect can't be chosen for an Organization with a Member
+  await postOrgForm(page, withMember, 'prospect');
+  expect((await relOf(request, withMember)).stored).toBe('engaged');
+  // a valid choice does save (so the posts above are the ones that were refused)
+  await postOrgForm(page, o, 'dormant');
+  expect((await relOf(request, o)).stored).toBe('dormant');
+
+  // without the permission, a valid nonce and any value change nothing
+  await request.post(R + 'rel-reset');
+  const p = await relOrg(request, { name: 'E2E Rel Forged Plain', relationship: 'engaged' });
+  await postOrgForm(page, p, 'prospect');
+  expect((await relOf(request, p)).stored).toBe('engaged');
 });

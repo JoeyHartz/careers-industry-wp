@@ -3775,6 +3775,19 @@ $relRow = (object) [ 'action' => 'org_relationship', 'detail' => 'prospect → e
 $GLOBALS['__opt']['cic_rel_on'] = '1'; $GLOBALS['__um'][5]['cic_rel_manage'] = '1'; $GLOBALS['__um'][9] = []; $GLOBALS['__admins'] = [ 5, 9 ];
 check( 'relationships: a Relationship change\'s detail is hidden without the permission', '' === cic_log_detail( $relRow, 9 ) && 'x' === cic_log_detail( (object) [ 'action' => 'org_created', 'detail' => 'x' ], 9 ) );
 check( 'relationships: a Relationship change\'s detail shows with the permission', 'prospect → engaged' === cic_log_detail( $relRow, 5 ) );
+// Relationships: the box and the column on the staff screens
+$relAdm = "$core/relationships/admin.php";
+$relAdmSrc = (string) file_get_contents( $relAdm );
+$relBox = fn_body( $relAdm, 'cic_rel_box' );
+$relBoxSave = fn_body( $relAdm, 'cic_rel_box_save' );
+check( 'relationships: the box is added to ci_org, in the side, only behind cic_rel_can()', false !== strpos( $relAdmSrc, "add_action( 'add_meta_boxes_ci_org', 'cic_rel_box_add' )" ) && before( fn_body( $relAdm, 'cic_rel_box_add' ), 'cic_rel_can()', "add_meta_box(" ) && false !== strpos( fn_body( $relAdm, 'cic_rel_box_add' ), "'cic-rel'" ) && false !== strpos( fn_body( $relAdm, 'cic_rel_box_add' ), "'side'" ) );
+check( 'relationships: the box prints its nonce, escapes its output and marks the choice with selected()', false !== strpos( $relBox, "wp_nonce_field( 'cic_rel_save', 'cic_rel_nonce' )" ) && false !== strpos( $relBox, 'selected(' ) && false !== strpos( $relBox, 'esc_html(' ) && false !== strpos( $relBox, 'name="cic_relationship"' ) );
+check( 'relationships: the box shows the Partner line instead of the select, and leaves Prospect out with Members', false !== strpos( $relBox, 'Partner, because it has a Partnership level.' ) && false !== strpos( $relBox, 'Prospects are never shown on the site, even when Listed or In the Strip.' ) && false !== strpos( $relBox, 'It has Members, so it can’t be a Prospect.' ) );
+check( 'relationships: the save runs at priority 5 for ci_org', false !== strpos( $relAdmSrc, "add_action( 'save_post_ci_org', 'cic_rel_box_save', 5 );" ) );
+check( 'relationships: the save checks the nonce, cic_rel_can(), autosave and revision before it stores through cic_rel_set()', in_order( strpos( $relBoxSave, 'DOING_AUTOSAVE' ), strpos( $relBoxSave, 'wp_is_post_revision' ), strpos( $relBoxSave, "'cic_rel_save'" ), strpos( $relBoxSave, 'cic_rel_can()' ), strpos( $relBoxSave, 'cic_rel_clean_choice(' ), strpos( $relBoxSave, 'cic_rel_set(' ) ) && false !== strpos( $relBoxSave, 'cic_rel_nonce' ) );
+check( 'relationships: the save judges the level the main box is about to save, else the stored one', false !== strpos( $relBoxSave, 'cic_org_nonce' ) && false !== strpos( $relBoxSave, 'CIC_ORG_LEVELS' ) && false !== strpos( $relBoxSave, "'cic_org_level'" ) && false !== strpos( $relBoxSave, 'count( cic_org_members(' ) );
+$relCol = fn_body( "$core/accounts/admin.php", 'cic_accounts_orgs' );
+check( 'relationships: the Organizations list prints the Relationship column only behind cic_rel_can()', false !== strpos( $relCol, '<th>Relationship</th>' ) && false !== strpos( $relCol, 'cic_rel_can()' ) && before( $relCol, 'cic_rel_can()', '<th>Relationship</th>' ) && false !== strpos( $relCol, 'cic_org_relationship(' ) && false !== strpos( $relCol, 'esc_html( CIC_REL_VALUES[' ) );
 $GLOBALS['__admins'] = [];
 
 $summary = true;

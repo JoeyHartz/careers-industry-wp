@@ -35,8 +35,8 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 
 ## Functions
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_orgs" hash="e82d4bd355">
-<Summary>Draws the Organizations tab: a <Term k="table">table</Term> of every Partner Organization with its type, domains, Members, jobs, proposals, whether it is Listed and whether it is In the Strip.</Summary>
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_orgs" hash="d00df23c66">
+<Summary>Draws the Organizations tab: a <Term k="table">table</Term> of every Partner Organization with its type, its Relationship (only for people with Manage relationships), domains, Members, jobs, proposals, whether it is Listed and whether it is In the Strip.</Summary>
 
 **When it runs.** From [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), when the Organizations tab is chosen.
 
@@ -46,17 +46,18 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="1-5">With `move` on the address, it draws the screen that moves the old partner lists into Partner Organizations, `cic_org_move_page` in [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_page), and stops. The comment tells the code checker that this only chooses a screen, so it needs no <Term k="nonce">nonce</Term>.</Step>
   <Step lines="6">A line on how organizations work, and an Add organization button that opens a new one in <Term k="wordpress">WordPress</Term>'s editor.</Step>
   <Step lines="7-10">Every organization, from `cic_orgs_all` in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all). None yet: a line saying they are made when a partner's account is approved.</Step>
-  <Step lines="11">The table's headings.</Step>
-  <Step lines="12-14">Three <Term k="query">queries</Term> for the whole table: jobs per organization, proposals per organization, and the Members of each.</Step>
-  <Step lines="15-18">For each organization, its Members and its two counts, 0 when it has none.</Step>
-  <Step lines="19">Its name linked to its edit screen, Community or Employer, and its domains, or a nudge to add one so colleagues can join.</Step>
-  <Step lines="20-21">Its Members, each linked to their page and joined with commas, then the counts. Listed shows "Listed" when the <Term k="post-meta">post meta</Term> `cic_org_listed` is set, "Asked" when a request is waiting, and "—" otherwise. In the Strip shows ✓ when `cic_org_strip` is set. The comment tells the code checker each name and link is <Term k="escape">escaped</Term> inside.</Step>
-  <Step lines="22-24">The table is closed.</Step>
+  <Step lines="11">Asks [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) whether the person has Manage relationships. Only then does the table get a Relationship column.</Step>
+  <Step lines="12">The table's headings, with "Relationship" after Type for those who have the permission.</Step>
+  <Step lines="13-15">Three <Term k="query">queries</Term> for the whole table: jobs per organization, proposals per organization, and the Members of each.</Step>
+  <Step lines="16-19">For each organization, its Members and its two counts, 0 when it has none.</Step>
+  <Step lines="20">Its name linked to its edit screen, Community or Employer, then, for those with the permission, its Relationship in words (`cic_org_relationship` in [`relationship.php`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship), looked up in `CIC_REL_VALUES`), and its domains, or a nudge to add one so colleagues can join.</Step>
+  <Step lines="21-22">Its Members, each linked to their page and joined with commas, then the counts. Listed shows "Listed" when the <Term k="post-meta">post meta</Term> `cic_org_listed` is set, "Asked" when a request is waiting, and "—" otherwise. In the Strip shows ✓ when `cic_org_strip` is set. The comment tells the code checker each name and link is <Term k="escape">escaped</Term> inside.</Step>
+  <Step lines="23-25">The table is closed.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff would see the organizations differently. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this function's code and checks that it reads Members with one query. The end-to-end <Term k="test">test</Term> `32-partner-orgs` finds an organization's row here and checks it says Listed and ✓.
 
-**Related.** Calls `cic_org_move_page`, [`cic_orgs_all`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all), [`cic_count_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_count_by_org), [`cic_members_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_members_by_org) and [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url).
+**Related.** Calls `cic_org_move_page`, [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can), `cic_org_relationship`, [`cic_orgs_all`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all), [`cic_count_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_count_by_org), [`cic_members_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_members_by_org) and [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_subs" hash="6d5e208499">

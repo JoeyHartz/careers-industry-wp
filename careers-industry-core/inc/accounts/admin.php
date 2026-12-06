@@ -941,7 +941,8 @@ function cic_accounts_orgs() {
 	if ( ! $orgs ) {
 		echo '<div class="cic-empty"><p>No organizations yet. They’re created when you approve a partner’s account.</p></div>';
 		return; }
-	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th>Organization</th><th>Type</th><th>Domains</th><th>Members</th><th>Jobs</th><th>Proposals</th><th>Listed</th><th>In the Strip</th></tr></thead><tbody>';
+	$rel = cic_rel_can(); // the Relationship column is for people with Manage relationships only
+	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th>Organization</th><th>Type</th>' . ( $rel ? '<th>Relationship</th>' : '' ) . '<th>Domains</th><th>Members</th><th>Jobs</th><th>Proposals</th><th>Listed</th><th>In the Strip</th></tr></thead><tbody>';
 	$jobs_by  = cic_count_by_org( 'ci_job_sub' );
 	$props_by = cic_count_by_org( 'ci_proposal' ); // two queries for the whole table
 	$mem_by   = cic_members_by_org(); // and one for the members
@@ -949,7 +950,7 @@ function cic_accounts_orgs() {
 		$m     = $mem_by[ $o['id'] ] ?? [];
 		$jobs  = $jobs_by[ $o['id'] ] ?? 0;
 		$props = $props_by[ $o['id'] ] ?? 0;
-		echo '<tr><td><strong><a href="' . esc_url( get_edit_post_link( $o['id'] ) ) . '">' . esc_html( $o['name'] ) . '</a></strong></td><td>' . ( $o['type'] === 'community' ? 'Community' : 'Employer' ) . '</td><td>' . esc_html( $o['domains'] ? implode( ', ', $o['domains'] ) : '— (add one so colleagues can join)' ) . '</td>';
+		echo '<tr><td><strong><a href="' . esc_url( get_edit_post_link( $o['id'] ) ) . '">' . esc_html( $o['name'] ) . '</a></strong></td><td>' . ( $o['type'] === 'community' ? 'Community' : 'Employer' ) . '</td>' . ( $rel ? '<td>' . esc_html( CIC_REL_VALUES[ cic_org_relationship( (int) $o['id'] ) ] ) . '</td>' : '' ) . '<td>' . esc_html( $o['domains'] ? implode( ', ', $o['domains'] ) : '— (add one so colleagues can join)' ) . '</td>';
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every link and name is escaped inside the map
 		echo '<td>' . implode( ', ', array_map( fn( $u ) => '<a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a>', $m ) ) . '</td><td>' . (int) $jobs . '</td><td>' . (int) $props . '</td><td>' . esc_html( (int) get_post_meta( $o['id'], 'cic_org_listed', true ) ? 'Listed' : ( get_post_meta( $o['id'], 'cic_org_list_req', true ) ? 'Asked' : '—' ) ) . '</td><td>' . ( get_post_meta( $o['id'], 'cic_org_strip', true ) ? '✓' : '—' ) . '</td></tr>';
 	}
