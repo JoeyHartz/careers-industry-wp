@@ -2540,7 +2540,7 @@ $pay_part = cic_pay_fields( [ 'benefits' => 'Health' ], false )[1];
 check( 'pay: not required but part filled is checked in full', array_keys( $pay_part ) === [ 'payMin', 'payPeriod' ] );
 check( 'pay line: the shapes', cic_pay_text( '24', '28', 'hour' ) === '$24–28/hr' && cic_pay_text( '25', '', 'hour' ) === '$25/hr' && cic_pay_text( '60000', '75000', 'year' ) === '$60,000–75,000/yr' && cic_pay_text( '24.5', '', 'hour' ) === '$24.50/hr' && cic_pay_text( '24', '24', 'hour' ) === '$24/hr' );
 check( 'pay line: nothing without a figure or a period', cic_pay_text( '', '', 'hour' ) === '' && cic_pay_text( '24', '', '' ) === '' && cic_pay_text( '24', '', 'week' ) === '' );
-check( 'pay: the job form requires it, through cic_pay_fields, and no longer reads the old pay', false !== strpos( $jf10, 'cic_pay_fields(' ) && false !== strpos( $jf10, ', true )' ) && false === strpos( $jf10, "'pay' ] as \$k" ) );
+check( 'pay: the job form requires it, through cic_pay_fields, and no longer reads the old pay', false !== strpos( $jf10, 'cic_pay_fields(' ) && preg_match( '/cic_pay_fields\(.*?\],\s*true\s*\)/s', $jf10 ) && false === strpos( $jf10, "'pay' ] as \$k" ) );
 $jd_pay = fn_body( "$core/accounts/submissions.php", 'cic_job_data' );
 check( 'pay: a job\'s pay line is built from its figures, the old pay only when there are none', false !== strpos( $jd_pay, 'cic_pay_text(' ) && before( $jd_pay, "'' !== \$min", "\$g( 'pay' )" ) );
 $jp_pay = fn_body( "$core/accounts/submissions.php", 'cic_jobsub_public' );
