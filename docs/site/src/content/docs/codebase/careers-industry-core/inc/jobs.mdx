@@ -54,7 +54,7 @@ It then adds four <Term k="anonymous-function">anonymous functions</Term> to hoo
 
 1. It asks [`cic_jobs_fetch`](#fn-cic_jobs_fetch) for the feed, and [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public) for the approved submitted jobs (if that function exists).
 2. If the feed failed and there are no submitted jobs, it answers with <Term k="status-code">status code</Term> 502 and the error message, like `{"error": "The feed returned HTTP 404."}`.
-3. Otherwise it puts the submitted jobs first and the feed's postings after them. A failed feed adds nothing. It sends the list with the <Term k="header">header</Term> `Cache-Control: public, max-age=300`, which lets browsers keep it for 5 minutes.
+3. Otherwise it puts the submitted jobs first and the feed's postings after them. A failed feed adds nothing. The two kinds of job have different fields. A submitted job has `source` set to `partner` and four pay fields beside its `pay` line: `pay_min` and `pay_max` (numbers, or `null` when there is none: `pay_max` for a job with one figure, and both for a job sent before pay was required), `pay_period` (`hour`, `year` or `""`) and `benefits` (text). The feed's postings keep exactly the fields the feed gives them, with no pay fields added. It sends the list with the <Term k="header">header</Term> `Cache-Control: public, max-age=300`, which lets browsers keep it for 5 minutes.
 
 **The background fetch** (the hook `cic_jobs_refresh`). This is a cron task that [`cic_jobs_fetch`](#fn-cic_jobs_fetch) schedules for "now" when it hands out an old copy. It calls `cic_jobs_fetch( true )`, which skips the saved copy and fetches again.
 

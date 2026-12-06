@@ -1301,7 +1301,7 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_actions",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions",
-   "pageHash": "4aa95da496",
+   "pageHash": "3c0aa410fa",
    "summary": "Receives a form sent from the Accounts screens, does the action it names, and hands back the message to show.",
    "hasFacts": true,
    "triggers": [
@@ -1357,7 +1357,7 @@
     },
     {
      "kind": "request",
-     "name": "user, users[], role, org, note, ext[], bulk_decision, major, major_other, grad_year, title, confirm, to, alumni_ok, sub, e_title, e_company, e_location, e_term, e_pay, e_note, email",
+     "name": "user, users[], role, org, note, ext[], bulk_decision, major, major_other, grad_year, title, confirm, to, alumni_ok, sub, e_title, e_company, e_location, e_term, e_pay, e_pay_min, e_pay_max, e_pay_period, e_benefits, e_note, email",
      "note": "the action's fields"
     },
     {
@@ -2330,9 +2330,21 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_queue_jobs",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_jobs",
-   "pageHash": "7d75f3ec81",
-   "summary": "Draws the Review queue's \"Jobs\" section: a card for each waiting job, with its wording in boxes staff can tidy, and Approve and post or Decline.",
+   "pageHash": "0b71d2d0a8",
+   "summary": "Draws the Review queue's \"Jobs\" section: a card for each waiting job, with its wording and its pay in boxes staff can tidy, and Approve and post or Decline.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "reads its body for the pay boxes"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/40-job-pay.spec.js",
+     "note": "reads and fills the pay boxes"
+    }
+   ],
    "calls": [
     "careers-industry-core/inc/accounts/submissions.php#cic_job_data",
     "careers-industry-core/inc/accounts/admin.php#cic_fmt_time"
@@ -2341,7 +2353,7 @@
     {
      "kind": "output",
      "name": "the Jobs section",
-     "note": "a card form per job with editable `e_` fields, `sub_approve` and `sub_decline`"
+     "note": "a card form per job with editable `e_` fields (the pay as `e_pay_min`, `e_pay_max`, `e_pay_period`, `e_benefits`; `e_pay` only for a job from before with an old pay line), `sub_approve` and `sub_decline`"
     }
    ],
    "calledBy": [
@@ -13473,11 +13485,12 @@
    "file": "careers-industry-core/inc/accounts/submissions.php",
    "name": "cic_job_data",
    "page": "/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data",
-   "pageHash": "6892639f93",
-   "summary": "Gathers everything about one job into a single list: what was typed, its status, staff's reply, when it was sent, who sent it and their organization.",
+   "pageHash": "d7262c5379",
+   "summary": "Gathers everything about one job into a single list: what was typed, its pay, its status, staff's reply, when it was sent, who sent it and their organization.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/submissions.php#cic_job_status",
+    "careers-industry-core/inc/accounts/submissions.php#cic_pay_text",
     "careers-industry-core/inc/accounts/core.php#cic_ptitle"
    ],
    "reads": [
@@ -13489,7 +13502,7 @@
     {
      "kind": "post-meta",
      "name": "cic_company",
-     "note": "and `cic_location`, `cic_region`, `cic_program`, `cic_type`, `cic_term`, `cic_pay`, `cic_link`, `cic_apply_by`, `cic_note`, `cic_reply`, `cic_by`, `cic_org`"
+     "note": "and `cic_location`, `cic_region`, `cic_program`, `cic_type`, `cic_term`, `cic_pay_min`, `cic_pay_max`, `cic_pay_period`, `cic_benefits`, `cic_link`, `cic_apply_by`, `cic_note`, `cic_reply`, `cic_by`, `cic_org`; `cic_pay` (the old pay line) only when `cic_pay_min` is empty"
     },
     {
      "kind": "other",
@@ -13507,6 +13520,7 @@
     "careers-industry-core/inc/accounts/admin.php#cic_queue_jobs",
     "careers-industry-core/inc/accounts/reports.php#cic_report",
     "careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public",
+    "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
     "careers-industry-core/inc/accounts/submissions.php#cic_subs_for"
    ]
   },
@@ -13514,8 +13528,8 @@
    "file": "careers-industry-core/inc/accounts/submissions.php",
    "name": "cic_job_fields",
    "page": "/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_fields",
-   "pageHash": "7c046dcb66",
-   "summary": "Cleans every field of the job form and lists what needs fixing, with a message for each field.",
+   "pageHash": "89d5933d6c",
+   "summary": "Cleans every field of the job form, the pay included, and lists what needs fixing, with a message for each field.",
    "hasFacts": true,
    "triggers": [
     {
@@ -13526,17 +13540,18 @@
     {
      "kind": "test",
      "name": "dev/checks.php",
-     "note": "its source is read by an \"apply by\" check"
+     "note": "its source is read by the \"apply by\" and \"pay\" checks"
     }
    ],
    "calls": [
-    "careers-industry-core/inc/accounts/submissions.php#cic_day_end"
+    "careers-industry-core/inc/accounts/submissions.php#cic_day_end",
+    "careers-industry-core/inc/accounts/submissions.php#cic_pay_fields"
    ],
    "reads": [
     {
      "kind": "request",
      "name": "title",
-     "note": "and `company`, `location`, `term`, `pay` (200 characters each), `note` (400), `program`, `type`, `region`, `link`, `applyBy`"
+     "note": "and `company`, `location`, `term` (200 characters each), `note` (400), `program`, `type`, `region`, `link`, `applyBy`, `payMin`, `payMax`, `payPeriod`, `benefits` (the last four through `cic_pay_fields`, with pay required)"
     },
     {
      "kind": "option",
@@ -13545,7 +13560,8 @@
     }
    ],
    "assumes": [
-    "Returns `[ fields, errors ]`; the caller refuses the job when `errors` isn't empty. Error keys match the form's field names (`applyBy`, not `apply_by`)."
+    "Returns `[ fields, errors ]`; the caller refuses the job when `errors` isn't empty. Error keys match the form's field names (`applyBy`, not `apply_by`).",
+    "The pay's fields are keyed `payMin`, `payMax`, `payPeriod`, `benefits`; the caller maps them to the meta keys `cic_pay_min`, `cic_pay_max`, `cic_pay_period`, `cic_benefits`."
    ]
   },
   "careers-industry-core/inc/accounts/submissions.php#cic_job_status": {
@@ -13598,7 +13614,7 @@
    "file": "careers-industry-core/inc/accounts/submissions.php",
    "name": "cic_jobsub_public",
    "page": "/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public",
-   "pageHash": "2fedc2e002",
+   "pageHash": "bc0c56d412",
    "summary": "Builds the list of live jobs in the same shape as the automated job feed, so the job board can show both together, and keeps it for an hour.",
    "hasFacts": true,
    "triggers": [
@@ -13638,6 +13654,13 @@
      "kind": "transient",
      "name": "cic_jobsub_public",
      "note": "for an hour; this file's hooks delete it whenever a job's post meta changes, a job is saved or one is deleted"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "the partner jobs for GET /ci/v1/jobs",
+     "note": "each with `pay`, and `pay_min` and `pay_max` as numbers or `null`, `pay_period` and `benefits`"
     }
    ],
    "assumes": [
@@ -13687,6 +13710,49 @@
     }
    ]
   },
+  "careers-industry-core/inc/accounts/submissions.php#cic_pay_fields": {
+   "file": "careers-industry-core/inc/accounts/submissions.php",
+   "name": "cic_pay_fields",
+   "page": "/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_pay_fields",
+   "pageHash": "89ff399321",
+   "summary": "Cleans and checks the pay a partner gives for a job: the lowest pay, an optional highest pay, whether it is hourly or yearly, and the benefits.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"pay\" checks"
+    }
+   ],
+   "assumes": [
+    "PURE. Uses only `sanitize_text_field`, `mb_substr` and PHP built-ins."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/submissions.php#cic_job_fields",
+    "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide"
+   ]
+  },
+  "careers-industry-core/inc/accounts/submissions.php#cic_pay_text": {
+   "file": "careers-industry-core/inc/accounts/submissions.php",
+   "name": "cic_pay_text",
+   "page": "/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_pay_text",
+   "pageHash": "561679aec7",
+   "summary": "Writes a job's pay as one line, like `$24–28/hr` or `$60,000–75,000/yr`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"pay line\" checks"
+    }
+   ],
+   "assumes": [
+    "PURE. The caller passes numbers as `cic_pay_fields` cleans them."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/submissions.php#cic_job_data"
+   ]
+  },
   "careers-industry-core/inc/accounts/submissions.php#cic_prop_data": {
    "file": "careers-industry-core/inc/accounts/submissions.php",
    "name": "cic_prop_data",
@@ -13730,17 +13796,24 @@
    "file": "careers-industry-core/inc/accounts/submissions.php",
    "name": "cic_sub_decide",
    "page": "/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide",
-   "pageHash": "d4050eb5a7",
+   "pageHash": "f0630fe670",
    "summary": "Staff's decision on a job or proposal: approve it (a job goes live, a proposal is accepted) or decline it, save an optional note, and email the person who sent it.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "test",
      "name": "dev/checks.php",
-     "note": "reads its body: pending only, and the note through `sanitize_textarea_field`"
+     "note": "reads its body: pending only, the note through `sanitize_textarea_field`, and the pay checked through `cic_pay_fields` before the status is written"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/40-job-pay.spec.js",
+     "note": "approves jobs through the review queue, and through the `job-pay-approve` helper in `tests/e2e/mu-plugins/ci-e2e.php`"
     }
    ],
    "calls": [
+    "careers-industry-core/inc/accounts/submissions.php#cic_pay_fields",
+    "careers-industry-core/inc/accounts/submissions.php#cic_job_data",
     "careers-industry-core/inc/accounts/core.php#cic_log",
     "careers-industry-core/inc/accounts/core.php#cic_ptitle",
     "careers-industry-core/inc/accounts/signin.php#cic_account_url",
@@ -13757,6 +13830,11 @@
     {
      "kind": "post-meta",
      "name": "cic_status"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_pay_min",
+     "note": "through `cic_job_data`, when approving a job with pay edits: pay is required once a job has figures"
     },
     {
      "kind": "post-meta",
@@ -13787,7 +13865,12 @@
     {
      "kind": "post-meta",
      "name": "cic_company",
-     "note": "and `cic_location`, `cic_term`, `cic_pay`, `cic_note`: staff's edits to a job, through `sanitize_text_field` (the note through `sanitize_textarea_field`, keeping its line breaks)"
+     "note": "and `cic_location`, `cic_term`, `cic_pay` (only when the old pay line is sent), `cic_note`: staff's edits to a job, through `sanitize_text_field` (the note through `sanitize_textarea_field`, keeping its line breaks)"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_pay_min",
+     "note": "and `cic_pay_max`, `cic_pay_period`, `cic_benefits`: staff's pay edits as `cic_pay_fields` cleaned them, only when a job is approved and they aren't all blank"
     },
     {
      "kind": "post-meta",
@@ -13821,6 +13904,11 @@
    ],
    "sends": [
     {
+     "kind": "response",
+     "name": "WP_Error cic_invalid",
+     "note": "the first pay field's message, when approving a job whose pay edits break a rule; nothing is written"
+    },
+    {
      "kind": "email",
      "name": "Job approved (live)",
      "note": "`job_live`"
@@ -13842,7 +13930,7 @@
     }
    ],
    "assumes": [
-    "The caller checked the Administrator's capability and nonce, and cleaned `$note` and `$edits`.",
+    "The caller checked the Administrator's capability and nonce, and cleaned `$note` and `$edits` (all but the four pay edits, which `cic_pay_fields` cleans here).",
     "Only `pending` may be decided; a job or proposal withdrawn, decided or live since the queue was opened gets \"This has already been reviewed.\" and is left as it is."
    ],
    "calledBy": [
@@ -50804,8 +50892,8 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "jobsTab",
    "page": "/codebase/careers-industry/assets/js/account/partner-tabs/#fn-jobsTab",
-   "pageHash": "b1044dc82e",
-   "summary": "Draws the Jobs tab: the form to post a job (or a button to open it), and the jobs their organization posted, with their status.",
+   "pageHash": "d406dbd34b",
+   "summary": "Draws the Jobs tab: the form to post a job, with its pay, how it is paid and its benefits (or a button to open it), and the jobs their organization posted, with their status.",
    "hasFacts": true,
    "calls": [
     "careers-industry/assets/js/account.js#field",
@@ -70994,7 +71082,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "7631a32ed5",
+   "pageHash": "b84c2acd3e",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -74583,7 +74671,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.normalize",
    "page": "/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-normalize",
-   "pageHash": "5efe4c7c2a",
+   "pageHash": "dbed2a372c",
    "summary": "Turns the job feed's list into the board's list: every field filled, the address checked, roles past their apply-by date dropped, newest first.",
    "hasFacts": true,
    "calls": [
@@ -74719,7 +74807,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.openDrawer",
    "page": "/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openDrawer",
-   "pageHash": "5b139498aa",
+   "pageHash": "8f429e20a2",
    "summary": "Opens the job details drawer for a role: its details, a note, the internship credit note, and its buttons.",
    "hasFacts": true,
    "triggers": [
@@ -86506,7 +86594,8 @@
     "tests/e2e/specs/36-series-and-site-calendar.spec.js#rest",
     "tests/e2e/specs/38-career-interests.spec.js#cards",
     "tests/e2e/specs/38-career-interests.spec.js#me",
-    "tests/e2e/specs/38-career-interests.spec.js#save"
+    "tests/e2e/specs/38-career-interests.spec.js#save",
+    "tests/e2e/specs/40-job-pay.spec.js#submit"
    ]
   },
   "tests/e2e/helpers.js#runCron": {
@@ -97678,6 +97767,160 @@
     }
    ]
   },
+  "tests/e2e/specs/40-job-pay.spec.js#feed": {
+   "file": "tests/e2e/specs/40-job-pay.spec.js",
+   "name": "feed",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-job-payspec/#fn-feed",
+   "pageHash": "91f1de2115",
+   "summary": "Reads the public job feed, `GET /wp-json/ci/v1/jobs`, both as a list and as the text the site sent.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/40-job-pay.spec.js",
+     "note": "tests 2 to 6"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "{ jobs, text }",
+     "note": "the list, and the raw text to see how numbers are written"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/jobs",
+     "note": "signed out"
+    }
+   ]
+  },
+  "tests/e2e/specs/40-job-pay.spec.js#fillJob": {
+   "file": "tests/e2e/specs/40-job-pay.spec.js",
+   "name": "fillJob",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-job-payspec/#fn-fillJob",
+   "pageHash": "01a4d5c989",
+   "summary": "Fills the job form's fields other than the pay.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/40-job-pay.spec.js",
+     "note": "the two tests that use the form"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "the form's Role, Best for, Kind of job, Location, Region and Where students apply fields",
+     "note": "filled by label; the pay fields are left to the test"
+    }
+   ]
+  },
+  "tests/e2e/specs/40-job-pay.spec.js#job": {
+   "file": "tests/e2e/specs/40-job-pay.spec.js",
+   "name": "job",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-job-payspec/#fn-job",
+   "pageHash": "ae5b6e09c3",
+   "summary": "Makes a job with every field but the pay filled in, under the title it is given.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/40-job-pay.spec.js",
+     "note": "tests 1, 2, 4 and 5, which add the pay fields they want"
+    }
+   ]
+  },
+  "tests/e2e/specs/40-job-pay.spec.js#openForm": {
+   "file": "tests/e2e/specs/40-job-pay.spec.js",
+   "name": "openForm",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-job-payspec/#fn-openForm",
+   "pageHash": "0075e27cc8",
+   "summary": "Opens the account page's Jobs tab with the job form showing.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/40-job-pay.spec.js",
+     "note": "the two tests that use the form"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#ax-job",
+     "note": "the form, opened with the Post a job action when the tab shows the list"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /account/#jobs"
+    }
+   ]
+  },
+  "tests/e2e/specs/40-job-pay.spec.js#queued": {
+   "file": "tests/e2e/specs/40-job-pay.spec.js",
+   "name": "queued",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-job-payspec/#fn-queued",
+   "pageHash": "44e28197b9",
+   "summary": "Finds the review queue's form for one waiting job, by the job's title.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/40-job-pay.spec.js",
+     "note": "tests 4 to 6, on the review queue"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "form.cic-sub",
+     "note": "the waiting job's form, found by its `e_title` value"
+    }
+   ],
+   "assumes": [
+    "The title is unique among the jobs waiting in the queue."
+   ]
+  },
+  "tests/e2e/specs/40-job-pay.spec.js#submit": {
+   "file": "tests/e2e/specs/40-job-pay.spec.js",
+   "name": "submit",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-job-payspec/#fn-submit",
+   "pageHash": "252e7edea3",
+   "summary": "Sends a job to the route `POST /wp-json/ci/v1/me/jobs` as the person signed in on the page, the way the account page's script does.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/40-job-pay.spec.js",
+     "note": "tests 1, 2, 4 and 5"
+    }
+   ],
+   "calls": [
+    "tests/e2e/helpers.js#restNonce"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "{ status, body }",
+     "note": "the answer; `body` is `null` when it isn't JSON"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/me/jobs",
+     "note": "with the page's sign-in and `X-WP-Nonce`"
+    }
+   ],
+   "assumes": [
+    "The page is signed in as someone who may submit jobs."
+   ]
+  },
   "tools/fonts/brotli.py#_run": {
    "file": "tools/fonts/brotli.py",
    "name": "_run",
@@ -99015,7 +99258,7 @@
   {
    "id": "account-opts-sub-labels-unguarded",
    "unit": "careers-industry/assets/js/account.js#jobsTab",
-   "hash": "b1044dc82e",
+   "hash": "d406dbd34b",
    "kind": "question",
    "status": "open",
    "summary": "jobsTab and propsTab read `D.opts.subLabels` without checking D.opts, which cic_me_data sends as null when CIC_JOB_PROGRAMS isn't defined. The form lines guard with `D.opts || {}`.",
@@ -99095,7 +99338,7 @@
   {
    "id": "accounts-refusals-shown-as-success",
    "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
-   "hash": "4aa95da496",
+   "hash": "3c0aa410fa",
    "kind": "bug",
    "status": "fixed",
    "summary": "Most refused decisions come back as plain text, so the admin_init code in admin-menu.php shows them in a green success notice. Only a refused decision on a request to be Listed comes back as a WP_Error and shows in red.",
@@ -99845,7 +100088,7 @@
   {
    "id": "edit-role-skips-approval-facts",
    "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
-   "hash": "4aa95da496",
+   "hash": "3c0aa410fa",
    "kind": "question",
    "status": "open",
    "summary": "Edit details can move an account from Pending (waiting, declined, suspended or removed) to an approved role, with status 'approved', without setting cic_approved_at and without an organization for Employer or Community Partner, unlike cic_acct_decide.",
@@ -101405,7 +101648,7 @@
   {
    "id": "job-decline-ignores-status",
    "unit": "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
-   "hash": "d4050eb5a7",
+   "hash": "f0630fe670",
    "kind": "bug",
    "status": "fixed",
    "summary": "Any job that isn't pending can still be declined: a withdrawn, declined or closed job becomes `declined` and its sender is emailed \"We weren't able to post\" again, and declining a live job closes it with no email while staff's screen still says the person was emailed.",
@@ -101415,7 +101658,7 @@
   {
    "id": "job-note-loses-line-breaks-on-decision",
    "unit": "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
-   "hash": "d4050eb5a7",
+   "hash": "f0630fe670",
    "kind": "bug",
    "status": "fixed",
    "summary": "A job's note loses its line breaks when staff decide it from the Review queue. The queue always sends the note's textarea as e_note, and cic_sub_decide saves every edited field with sanitize_text_field, which removes the line breaks that sanitize_textarea_field kept.",
@@ -101625,7 +101868,7 @@
   {
    "id": "move-member-keeps-list-request",
    "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
-   "hash": "4aa95da496",
+   "hash": "3c0aa410fa",
    "kind": "bug",
    "status": "fixed",
    "summary": "When staff move a Member straight to a different organization, the Member's waiting request to list the old organization is kept, so approving it later emails someone who no longer belongs to it.",
@@ -103255,7 +103498,7 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "7631a32ed5",
+   "hash": "b84c2acd3e",
    "kind": "dead-code",
    "status": "open",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -103345,7 +103588,7 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "7631a32ed5",
+   "hash": "b84c2acd3e",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",

@@ -187,8 +187,8 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls [`cic_org_list_blocked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked) and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle). Its form goes to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), which passes it to `cic_org_list_decide`.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_jobs" hash="7d75f3ec81">
-<Summary>Draws the Review queue's "Jobs" section: a card for each waiting job, with its wording in boxes staff can tidy, and Approve and post or Decline.</Summary>
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_jobs" hash="0b71d2d0a8">
+<Summary>Draws the Review queue's "Jobs" section: a card for each waiting job, with its wording and its pay in boxes staff can tidy, and Approve and post or Decline.</Summary>
 
 **When it runs.** From [`cic_accounts_queue`](#fn-cic_accounts_queue), when a job is waiting.
 
@@ -198,12 +198,15 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="1-2">The heading, and a line saying approved jobs go on the job board at once and stay until their apply-by date or until someone closes them.</Step>
   <Step lines="3-5">For each job, its details from `cic_job_data`, in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data), and a form shaped like a card.</Step>
   <Step lines="6-7">The nonce, the job's ID, and a first line: the program, type and region, who sent it from which organization, and when, through [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time).</Step>
-  <Step lines="8-11">Boxes holding the role, company, location, term, pay and note, named `e_title` and so on. Staff can change them before approving. The apply link is shown, not editable, with its deadline or "no deadline".</Step>
-  <Step lines="12">A note to the person, Approve and post (`sub_approve`) and Decline (`sub_decline`), which asks staff to confirm first.</Step>
-  <Step lines="13-14">The loop and the function end.</Step>
+  <Step lines="8-9">Boxes holding the role, company, location and term, named `e_title` and so on. Staff can change them before approving. Every value goes through `esc_attr`, so a quote in it can't break the page.</Step>
+  <Step lines="10-12">A job sent before pay was required has no figures (`payMin` is `""`), so its `pay` is the old pay line. When there is one, it gets its own box, `e_pay`, labelled "Pay (as submitted)", like `$18/hr`. A job with figures has no such box.</Step>
+  <Step lines="13-21">The pay, on a line of its own: "Pay from" (`e_pay_min`), "Pay to" (`e_pay_max`), a menu "Paid" (`e_pay_period`) with "Paid…", "Hourly" and "Yearly", the job's own period chosen by WordPress's `selected`, and "Benefits" (`e_benefits`, at most 200 characters, so it is not cut silently). Each box holds the job's value from `cic_job_data`, or is empty for a job from before.</Step>
+  <Step lines="22-23">The note, in a box of its own (`e_note`). The apply link is shown, not editable, with its deadline or "no deadline".</Step>
+  <Step lines="24">A note to the person, Approve and post (`sub_approve`) and Decline (`sub_decline`), which asks staff to confirm first.</Step>
+  <Step lines="25-26">The loop and the function end.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would review jobs differently. While the job is waiting, `cic_sub_decide` saves the tidied wording whichever button is pressed.
+**If you changed this.** Staff would review jobs differently. While the job is waiting, `cic_sub_decide` saves the tidied wording whichever button is pressed. The pay boxes count only for Approve and post: `cic_sub_decide` checks them with the same rules as the partner's form, and a pay that breaks one is refused with its message, leaving the job waiting. A job from before may be approved with all four left empty. `dev/checks.php` reads this function for the four pay boxes, `esc_attr`, and the "Pay (as submitted)" box; `tests/e2e/specs/40-job-pay.spec.js` fills them in a real queue.
 
 **Related.** Calls [`cic_job_data`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data) and [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time). Its forms go to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
 </Function>

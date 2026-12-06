@@ -54,7 +54,7 @@ Read [Partner and alumni sign-in](/codebase/careers-industry/assets/js/account/p
 - `ax-join`: checks the form (a role; names and email; company and title for partners, program and year for an alum; every password rule; the agreement), then sends `POST /auth/join` with the invitation's token, and shows Check your email.
 - `ax-resend`: sends `POST /auth/resend` for the email the account was made with.
 - `ax-terms`: needs the box ticked, then `POST /directory/terms`.
-- `ax-job`: needs the starred fields, then `POST /me/jobs`, and closes the form.
+- `ax-job`: needs the starred fields (a missing Pay from, Paid or Benefits gets the server's message, not "Required."), then `POST /me/jobs` with `payMin`, `payMax`, `payPeriod` and `benefits` beside the other fields, and closes the form. The server's `fields` land on `jb-payMin` and the rest.
 - `ax-prop`: needs a title, details of 20 characters or more, and a date for an Event, then `POST /me/proposals`.
 - `ax-invite`: needs an email, then `POST /me/invite`.
 - `ax-prof`: `POST /me/profile` with Job title and Phone, and an alum's other fields.

@@ -1,0 +1,172 @@
+---
+title: 40-job-pay.spec.js
+description: The end-to-end tests of pay on partners' jobs. A job sent without pay, its period or its benefits is refused, field by field; one sent with them is stored and, once approved, is on the job feed with its figures; a job sent before pay was required keeps its old pay line; the automated feed's jobs gain no fields; staff edit the pay in the review queue, under the same rules.
+source: tests/e2e/specs/40-job-pay.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+A partner who sends a job must say what it pays: the lowest pay (or the only figure), whether it is hourly or yearly, and the benefits, with an optional highest pay. This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of that, from the <Term k="route">route</Term> that takes a job, through staff's review queue, to the job feed that shows it. Its first comment says the same in five lines.
+
+Tests 1 to 6 send jobs straight to the route, the way the account page's script does; tests 4 to 6 open the review queue as an Administrator and press its buttons. Tests 7 and 8 use the account page's job form and the job board.
+
+## Where it fits
+
+- Jobs are sent to `POST /wp-json/ci/v1/me/jobs` in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/). [`cic_job_fields`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_fields) checks the fields, the pay through [`cic_pay_fields`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_pay_fields); the route saves the pay as `cic_pay_min`, `cic_pay_max`, `cic_pay_period` and `cic_benefits`.
+- The route answers with the person's account data, whose `jobs` list comes from [`cic_job_data`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data). The job feed, `GET /wp-json/ci/v1/jobs` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/), puts [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public)'s partner jobs before the automated feed's, which on the test site comes from the <Term k="fixture">fixture</Term> [`postings.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/postings/).
+- Staff approve jobs on the Accounts screen's Review queue, `/wp-admin/admin.php?page=cic-accounts`. [`cic_queue_jobs`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_jobs) draws each waiting job's form, [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) reads it, and [`cic_sub_decide`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide) checks the pay and approves.
+- It uses the test site's helper routes `limits` ([Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)), and `job-pay-old`, `job-pay-approve` and `job-pay-reset` ([Pay on partners' jobs](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#pay-on-partners-jobs)).
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) and `uniq` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) doesn't name it, so it runs in shard 4, with every spec the first three shards don't list.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built: `test`, `expect`, `page` and `request`. [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/) explains how a job is sent, approved and shown.
+
+The file starts with `test.describe.configure({ mode: 'serial' })`, so one failure skips the tests after it.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the three helpers, and keeps two addresses: `R`, the start of the test site's helper routes (`/wp-json/ci-e2e/v1/`), and `REST`, the start of the site's own (`/wp-json/ci/v1/`). `FIXTURE` is the list in `postings.json`, read from the repository. It sets up three small <Term k="function">functions</Term>: [`job`](#fn-job), [`submit`](#fn-submit) and [`feed`](#fn-feed). Below the first three tests it keeps `QUEUE`, the review queue's address, and one more function, [`queued`](#fn-queued).
+
+- **Before all the tests**, `limits` clears the rate limits, so the 30-jobs-a-day limit can't refuse a job, and `job-pay-reset` deletes the jobs an earlier run left.
+- **After all the tests**, `job-pay-reset` deletes the jobs this run made, and forgets the job board's kept list.
+
+Every job's title starts `E2E job pay ` and ends with a word from `uniq`, new each run.
+
+## The tests
+
+1. **A job without pay is refused, each missing field named.** Signed in as `employer2`, it sends a job with every other field filled and no pay. The answer is 400 with the code `cic_invalid`, and its `data.fields` holds exactly three messages: `payMin` "Add the pay (one figure, or the lowest of a range).", `payPeriod` "Choose hourly or yearly." and `benefits` "Describe the benefits, or write “None”." `payMax` is optional, so it has none. It then sends `payMin` `24`, `payPeriod` `week` and `benefits` `Health`: the answer is 400 with only `payPeriod`, because the period must be `hour` or `year`.
+2. **A job with pay is stored, and once approved is in the feed with its figures.** It sends `payMin` `$24`, `payMax` `28`, `payPeriod` `hour` and `benefits` `<b>Health</b> & dental`. The answer is 200, and the job in its `jobs` list has `payMin` `24` (the `$` dropped), `payMax` `28`, `payPeriod` `hour`, `benefits` `Health & dental` (the tags removed) and the pay line `$24–28/hr`. `job-pay-approve` approves it. On the job feed, the job whose `id` is `sub-` and its ID has `source` `partner`, the same title and pay line, `pay_min` `24`, `pay_max` `28`, `pay_period` `hour` and `benefits` `Health & dental`. The feed's raw text must hold `"pay_min":24,"pay_max":28,`: whole numbers, not `24.0`.
+3. **A job from before pay was required keeps its old pay line, and the external feed is unchanged.** `job-pay-old` makes a live job with only the old pay line `$18/hr`. On the feed it has `pay` `$18/hr`, `pay_min` and `pay_max` `null`, and `pay_period` and `benefits` `""`. Then every job in `FIXTURE` must be on the feed with exactly its own fields, no more and no fewer, so no pay field was added to the automated feed's jobs.
+4. **Staff see a pending job's pay in the review queue, and a pay they break is refused.** `employer2` sends a job with `payMin` `24`, `payMax` `28`, `payPeriod` `hour` and `benefits` `Health`, and it waits for review. Signed in as `admin`, on the review queue, its form's "Pay from" holds `24`, "Pay to" `28`, "Paid" `hour` and "Benefits" `Health`, and it has no "Pay (as submitted)" box. Staff empty "Pay from" and press Approve and post: the red notice says "Pay from: Add the pay (one figure, or the lowest of a range)." (the message names its box) Opened again, the queue still has the job with "Pay from" `24`, so nothing was written, and the job is not on the feed.
+5. **Staff change the pay and approve it, and the feed has the new pay line.** A job sent the same way gets "Pay to" `30` in the queue, and Approve and post. The green notice says "Approved.", and on the feed the job has `pay` `$24–30/hr`, `pay_min` `24`, `pay_max` `30`, `pay_period` `hour` and `benefits` `Health`.
+6. **A pending job from before shows its pay as submitted and approves with the pay left blank.** `job-pay-old` with `status` `pending` makes a waiting job with only the old pay line. In the queue its "Pay (as submitted)" box holds `$18/hr`, and "Pay from" and "Benefits" are empty. Approve and post with them left empty succeeds, and on the feed the job keeps `pay` `$18/hr` with `pay_min` and `pay_max` `null`, and `pay_period` and `benefits` `""`.
+
+7. **The job form asks for the pay, and says what is missing before sending anything.** As `employer2`, on the account page's Jobs tab ([`openForm`](#fn-openForm)), with every other field filled ([`fillJob`](#fn-fillJob)), Send for review shows three messages under their fields, the server's own words for Pay from, Paid and Benefits, and sends nothing. With Pay from `abc`, Paid Hourly and Benefits `Health` it sends once, and Pay from shows "Write the pay as a number, like 24 or 60000."
+8. **A job sent from the form is sent for review, and once approved its card shows the pay and its drawer the benefits as text.** The form is filled with 24, 28, Hourly and `<b>Health</b> & dental`, and "Sent for review." shows. `job-pay-approve` approves the job, found in the answer of `GET /me`. On `/jobs/`, searching its title, the card says `$24–28/hr`, and Details opens a drawer with a `BENEFITS` row of `Health & dental` (the server stripped the tags) and no `<b>` element in it.
+
+## If you changed this
+
+- **The pay rules or their messages.** Test 1 compares the messages word for word, and test 2 the cleaned values and the pay line, so a change to [`cic_pay_fields`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_pay_fields) or [`cic_pay_text`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_pay_text) fails here as well as in `dev/checks.php`.
+- **The feed's fields.** Renaming a pay field in `cic_jobsub_public`, or writing its figures as text, fails test 2. Adding a field to every job on the feed fails test 3.
+- **The old pay line.** If [`cic_job_data`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data) stopped falling back to `cic_pay`, tests 3 and 6 would see an empty `pay`.
+- **The review queue.** Renaming a pay box's label ("Pay from", "Pay to", "Paid", "Benefits", "Pay (as submitted)") fails tests 4 to 6, which find them by label. If `cic_sub_decide` wrote anything before checking the pay, test 4 would see the emptied "Pay from". If it required pay of a job from before, test 6 would see an error.
+
+## Functions
+
+<Function file="tests/e2e/specs/40-job-pay.spec.js" name="openForm" hash="0075e27cc8">
+<Summary>Opens the account page's Jobs tab with the job form showing.</Summary>
+
+**When it runs.** In tests 7 and 8.
+
+**What goes in / what comes out.** The `page`, signed in. It hands back the locator of the `#ax-job` form.
+
+<Walkthrough file="tests/e2e/specs/40-job-pay.spec.js" name="openForm">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">It loads the Jobs tab afresh.</Step>
+  <Step lines="3">The form.</Step>
+  <Step lines="4">When the form is not showing (the Organization already has jobs), it presses Post a job (`data-ax="job-new"`).</Step>
+  <Step lines="5">The form must now show.</Step>
+  <Step lines="6">It hands the form back.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** If `jobsTab` lost the `ax-job` id or the `job-new` button, tests 7 and 8 would wait until they time out.
+
+**Related.** Draws the form from [`jobsTab`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-jobsTab).
+</Function>
+
+<Function file="tests/e2e/specs/40-job-pay.spec.js" name="fillJob" hash="01a4d5c989">
+<Summary>Fills the job form's fields other than the pay.</Summary>
+
+**When it runs.** In tests 7 and 8.
+
+**What goes in / what comes out.** The form's locator and a title. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/40-job-pay.spec.js" name="fillJob">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-7">Role, Best for, Kind of job, Location, Region and Where students apply, each found by its label. The company is already filled in with theirs.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Renaming one of those labels makes tests 7 and 8 fail to find the box.
+
+**Related.** Used with [`openForm`](#fn-openForm).
+</Function>
+
+<Function file="tests/e2e/specs/40-job-pay.spec.js" name="job" hash="ae5b6e09c3">
+<Summary>Makes a job with every field but the pay filled in, under the title it is given.</Summary>
+
+**When it runs.** In each test that sends a job (tests 1, 2, 4 and 5), which adds the pay fields it wants to the result.
+
+**What goes in / what comes out.** A title. It hands back an <Term k="object">object</Term> with `title`, `company` (Acme Labs, `employer2`'s organization), `location`, `program`, `type`, `region`, `term` and `link`, each a value the route accepts.
+
+<Walkthrough file="tests/e2e/specs/40-job-pay.spec.js" name="job">
+  <Step lines="1">The function takes the title. `({ … })` hands back the object written inside.</Step>
+  <Step lines="2-9">The title, then the other fields. The program, type and region are choices the route allows, and the link starts `https://`.</Step>
+  <Step lines="10">The end of the object.</Step>
+</Walkthrough>
+
+**If you changed this.** A field the route needs left out here would make every send fail with that field's message too, and test 1, which compares the whole list of messages, would fail.
+
+**Related.** Used with [`submit`](#fn-submit).
+</Function>
+
+<Function file="tests/e2e/specs/40-job-pay.spec.js" name="submit" hash="252e7edea3">
+<Summary>Sends a job to the route `POST /wp-json/ci/v1/me/jobs` as the person signed in on the page, the way the account page's script does.</Summary>
+
+**When it runs.** In tests 1, 2, 4 and 5.
+
+**What goes in / what comes out.** The `page`, signed in, and the job's fields. It hands back `{ status, body }`: the answer's <Term k="status-code">status code</Term>, and its body read as <Term k="json">JSON</Term> (or `null` when it isn't JSON).
+
+<Walkthrough file="tests/e2e/specs/40-job-pay.spec.js" name="submit">
+  <Step lines="1">The function's name, the page and the data.</Step>
+  <Step lines="2">It sends the data with the page's sign-in. [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) gives the <Term k="nonce">nonce</Term> to send as `X-WP-Nonce`, without which the site treats the request as signed out.</Step>
+  <Step lines="3-4">It hands back the status and the body.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the nonce every send would answer 401, and every test that sends a job would fail.
+
+**Related.** Uses [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).
+</Function>
+
+<Function file="tests/e2e/specs/40-job-pay.spec.js" name="feed" hash="91f1de2115">
+<Summary>Reads the public job feed, `GET /wp-json/ci/v1/jobs`, both as a list and as the text the site sent.</Summary>
+
+**When it runs.** In tests 2 to 6.
+
+**What goes in / what comes out.** `request`, which carries no sign-in, like a visitor. It hands back `{ jobs, text }`: the list of jobs, and the answer's raw text, which test 2 reads to see how the numbers are written.
+
+<Walkthrough file="tests/e2e/specs/40-job-pay.spec.js" name="feed">
+  <Step lines="1-3">It asks for the feed, and the answer must be a success.</Step>
+  <Step lines="4-5">It keeps the text, and reads the list from it with `JSON.parse`.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The site keeps its list of partner jobs for up to an hour, but forgets it whenever a job's post meta changes, so a job made or approved a moment before is already on the feed. Reading the feed through `request`, signed out, sees what a visitor would. Asked through `page.request` it would carry the sign-in, which the route ignores.
+
+**Related.** Reads what [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public) and [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) give the route.
+</Function>
+
+<Function file="tests/e2e/specs/40-job-pay.spec.js" name="queued" hash="44e28197b9">
+<Summary>Finds the review queue's form for one waiting job, by the job's title.</Summary>
+
+**When it runs.** In tests 4 to 6, once the page shows the review queue.
+
+**What goes in / what comes out.** The `page` and the job's title. It hands back a Playwright locator, a pointer to part of the page: here the <Term k="form">form</Term> (`form.cic-sub`) whose `e_title` box holds exactly that title, so a test reads and fills that job's boxes and presses that job's buttons, whatever else is waiting.
+
+<Walkthrough file="tests/e2e/specs/40-job-pay.spec.js" name="queued">
+  <Step lines="1">`filter({ has: … })` keeps the forms that hold an `e_title` box whose `value` is the title. Every title ends with a word from `uniq`, so only one form matches.</Step>
+</Walkthrough>
+
+**If you changed this.** If the queue's forms lost the `cic-sub` class, or the role box its name `e_title`, tests 4 to 6 would find no form and wait until they time out.
+
+**Related.** Finds the forms [`cic_queue_jobs`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_jobs) draws.
+</Function>

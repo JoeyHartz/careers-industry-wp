@@ -2518,6 +2518,42 @@ check( 'apply by: a leap day is a real date', null !== cic_day_end( '2028-02-29'
 $js10 = fn_body( "$core/accounts/submissions.php", 'cic_job_status' );
 $jf10 = fn_body( "$core/accounts/submissions.php", 'cic_job_fields' );
 check( 'apply by: the job board and the form use it in the site\'s zone', false !== strpos( $js10, 'cic_day_end( (string) $by, wp_timezone() )' ) && false === strpos( $js10, 'strtotime(' ) && false !== strpos( $jf10, 'cic_day_end( $by, wp_timezone() )' ) );
+// Pay for submitted jobs: one pure set of rules for the form, the review queue and the pay line
+lift( "$core/accounts/submissions.php", 'cic_pay_fields' );
+lift( "$core/accounts/submissions.php", 'cic_pay_text' );
+$pay_in = fn( array $o ) => array_merge( [ 'payMin' => '24', 'payMax' => '', 'payPeriod' => 'hour', 'benefits' => 'Health' ], $o );
+check( 'pay: a good range is kept, the $ dropped', cic_pay_fields( [ 'payMin' => '$24', 'payMax' => '28', 'payPeriod' => 'hour', 'benefits' => 'Health' ], true ) === [ [ 'payMin' => '24', 'payMax' => '28', 'payPeriod' => 'hour', 'benefits' => 'Health' ], [] ] );
+check( 'pay: commas and spaces go', cic_pay_fields( $pay_in( [ 'payMin' => ' 60,000 ', 'payPeriod' => 'year' ] ), true )[0]['payMin'] === '60000' );
+check( 'pay: trailing zeros go', cic_pay_fields( $pay_in( [ 'payMin' => '24.50' ] ), true )[0]['payMin'] === '24.5' && cic_pay_fields( $pay_in( [ 'payMin' => '24.00' ] ), true )[0]['payMin'] === '24' );
+check( 'pay: a leading zero goes, a bare trailing point is refused', cic_pay_fields( $pay_in( [ 'payMin' => '024' ] ), true )[0]['payMin'] === '24' && cic_pay_fields( $pay_in( [ 'payMin' => '24.' ] ), true )[1]['payMin'] === 'Write the pay as a number, like 24 or 60000.' );
+check( 'pay: more than two decimals is refused', isset( cic_pay_fields( $pay_in( [ 'payMin' => '24.555' ] ), true )[1]['payMin'] ) );
+foreach ( [ '0', '-5', 'abc', '24-28', '10000001' ] as $bad_pay ) check( 'pay: payMin ' . json_encode( $bad_pay ) . ' is not a number to pay', cic_pay_fields( $pay_in( [ 'payMin' => $bad_pay ] ), true )[1]['payMin'] === 'Write the pay as a number, like 24 or 60000.' );
+check( 'pay: 10,000,000 is the most', ! isset( cic_pay_fields( $pay_in( [ 'payMin' => '10000000' ] ), true )[1]['payMin'] ) );
+check( 'pay: payMax is checked as a number too', cic_pay_fields( $pay_in( [ 'payMax' => 'lots' ] ), true )[1]['payMax'] === 'Write the pay as a number, like 24 or 60000.' );
+$pay_blank = cic_pay_fields( [], true )[1];
+check( 'pay: required and blank asks for pay, period and benefits only', $pay_blank === [ 'payMin' => 'Add the pay (one figure, or the lowest of a range).', 'payPeriod' => 'Choose hourly or yearly.', 'benefits' => 'Describe the benefits, or write “None”.' ] );
+check( 'pay: a maximum below the minimum is refused', cic_pay_fields( $pay_in( [ 'payMax' => '20' ] ), true )[1]['payMax'] === 'Make this at least the lowest pay, or leave it blank.' );
+check( 'pay: a maximum equal to the minimum is one figure', cic_pay_fields( $pay_in( [ 'payMax' => '24.00' ] ), true )[0]['payMax'] === '' );
+check( 'pay: the period must be hour or year', cic_pay_fields( $pay_in( [ 'payPeriod' => 'week' ] ), true )[1]['payPeriod'] === 'Choose hourly or yearly.' && cic_pay_fields( $pay_in( [ 'payPeriod' => 'week' ] ), true )[0]['payPeriod'] === '' );
+check( 'pay: benefits lose tags and stop at 200 characters', cic_pay_fields( $pay_in( [ 'benefits' => '<b>Health</b> & dental' ] ), true )[0]['benefits'] === 'Health & dental' && mb_strlen( cic_pay_fields( $pay_in( [ 'benefits' => str_repeat( 'é', 250 ) ] ), true )[0]['benefits'] ) === 200 );
+check( 'pay: not required and all blank is fine', cic_pay_fields( [], false ) === [ [ 'payMin' => '', 'payMax' => '', 'payPeriod' => '', 'benefits' => '' ], [] ] );
+$pay_part = cic_pay_fields( [ 'benefits' => 'Health' ], false )[1];
+check( 'pay: not required but part filled is checked in full', array_keys( $pay_part ) === [ 'payMin', 'payPeriod' ] );
+check( 'pay line: the shapes', cic_pay_text( '24', '28', 'hour' ) === '$24–28/hr' && cic_pay_text( '25', '', 'hour' ) === '$25/hr' && cic_pay_text( '60000', '75000', 'year' ) === '$60,000–75,000/yr' && cic_pay_text( '24.5', '', 'hour' ) === '$24.50/hr' && cic_pay_text( '24', '24', 'hour' ) === '$24/hr' );
+check( 'pay line: nothing without a figure or a period', cic_pay_text( '', '', 'hour' ) === '' && cic_pay_text( '24', '', '' ) === '' && cic_pay_text( '24', '', 'week' ) === '' );
+check( 'pay: the job form requires it, through cic_pay_fields, and no longer reads the old pay', false !== strpos( $jf10, 'cic_pay_fields(' ) && preg_match( '/cic_pay_fields\(.*?\],\s*true\s*\)/s', $jf10 ) && false === strpos( $jf10, "'pay' ] as \$k" ) );
+$jd_pay = fn_body( "$core/accounts/submissions.php", 'cic_job_data' );
+check( 'pay: a job\'s pay line is built from its figures, the old pay only when there are none', false !== strpos( $jd_pay, 'cic_pay_text(' ) && before( $jd_pay, "'' !== \$min", "\$g( 'pay' )" ) );
+$jp_pay = fn_body( "$core/accounts/submissions.php", 'cic_jobsub_public' );
+check( 'pay: the job feed gives partner jobs pay_min, pay_max, pay_period and benefits, the figures as numbers', false !== strpos( $jp_pay, "'pay_min'" ) && false !== strpos( $jp_pay, "'pay_max'" ) && false !== strpos( $jp_pay, "'pay_period'" ) && false !== strpos( $jp_pay, "'benefits'" ) && false !== strpos( $jp_pay, '0 + ' ) );
+$jr_pay = block( (string) file_get_contents( "$core/accounts/submissions.php" ), "'/me/jobs'," ); // the route that saves a new job
+check( 'pay: a new job stores cic_pay_min, cic_pay_max, cic_pay_period and cic_benefits, never cic_pay', false !== strpos( $jr_pay, "'cic_' . ( CIC_JOB_PAY_META[ \$k ] ?? \$k )" ) && false !== strpos( $sub_src = (string) file_get_contents( "$core/accounts/submissions.php" ), "'payMin'    => 'pay_min'," ) && false !== strpos( $sub_src, "'benefits'  => 'benefits'," ) );
+$sd_pay = fn_body( "$core/accounts/submissions.php", 'cic_sub_decide' );
+check( 'pay: approving a job checks staff\'s pay edits through cic_pay_fields and refuses them before anything is written', false !== strpos( $sd_pay, 'cic_pay_fields(' ) && false !== strpos( $sd_pay, "new WP_Error( 'cic_invalid'," ) && before( $sd_pay, "new WP_Error( 'cic_invalid',", "update_post_meta( \$pid, 'cic_status'" ) && before( $sd_pay, "new WP_Error( 'cic_invalid',", 'wp_update_post(' ) && false !== strpos( $sd_pay, "'payMin'    => 'Pay from'" ) && false !== strpos( $sd_pay, "'benefits'  => 'Benefits'" ) && false !== strpos( $sd_pay, 'implode( \' \', $said )' ) );
+$qj_pay = fn_body( "$core/accounts/admin.php", 'cic_queue_jobs' );
+check( 'pay: the review queue edits the pay from, pay to, period and benefits, escaped', false !== strpos( $qj_pay, 'e_pay_min' ) && false !== strpos( $qj_pay, 'e_pay_max' ) && false !== strpos( $qj_pay, 'e_pay_period' ) && false !== strpos( $qj_pay, 'e_benefits' ) && false !== strpos( $qj_pay, "esc_attr( \$j['payMin'] )" ) && false !== strpos( $qj_pay, "esc_attr( \$j['benefits'] )" ) );
+check( 'pay: the review queue shows the old pay only for a job from before', false !== strpos( $qj_pay, "'' === \$j['payMin'] && '' !== \$j['pay']" ) && false !== strpos( $qj_pay, 'Pay (as submitted)' ) );
+check( 'pay: the Accounts screen passes the pay edits to cic_sub_decide', false !== strpos( $ae26_pay = fn_body( "$core/accounts/admin.php", 'cic_accounts_actions' ), "'e_pay_min'" ) && false !== strpos( $ae26_pay, "'payMin'" ) && false !== strpos( $ae26_pay, "'benefits'" ) );
 // Q11: report ranges are days in the site's time, compared with post_date in the site's time; a bad date falls back
 $rp11 = (string) file_get_contents( "$core/accounts/reports.php" );
 $rr11 = fn_body( "$core/accounts/reports.php", 'cic_report_range' );

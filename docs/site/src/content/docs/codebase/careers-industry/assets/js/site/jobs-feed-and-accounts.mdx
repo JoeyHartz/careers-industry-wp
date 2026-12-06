@@ -82,16 +82,17 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 **Related.** Called by [`dlText`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-dlText), [`renderJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs), [`updateHomeJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-updateHomeJobs) and [`openDrawer`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openDrawer).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.normalize" hash="5efe4c7c2a">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.normalize" hash="dbed2a372c">
 <Summary>Turns the job feed's list into the board's list: every field filled, the address checked, roles past their apply-by date dropped, newest first.</Summary>
 
 **When it runs.** Once, when the feed arrives, from [`finish`](#fn-window-CI_SITE-loadFeed-finish).
 
-**What goes in / what comes out.** The feed's list of postings, each with `title`, `company`, `location`, `program`, `type`, `region`, `term`, `pay`, `note`, `link`, `found` and `apply_by`. It hands back a new list of roles, each with:
+**What goes in / what comes out.** The feed's list of postings, each with `title`, `company`, `location`, `program`, `type`, `region`, `term`, `pay`, `benefits`, `note`, `link`, `found` and `apply_by`. It hands back a new list of roles, each with:
 
 - `key`, the link, title, company and place joined by `|`. Saved roles and tracked applications are remembered by this key.
 - `disc`, the program as `ID`, `GD`, `UX` or `Both` (anything unknown counts as both programs).
 - `found` and `applyBy` as dates; `isNew` when it was posted in the last seven days; `daysLeft` until its apply-by date.
+- `benefits`, the feed's line (`''` for a role from the automated feed, which has none).
 - `id`, its place in the list.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.normalize">

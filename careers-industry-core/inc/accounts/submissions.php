@@ -88,8 +88,9 @@ function cic_job_status( $pid ) {
 	return $s;
 }
 function cic_job_data( $pid ) {
-	$g  = fn( $k ) => (string) get_post_meta( $pid, 'cic_' . $k, true );
-	$by = get_userdata( (int) $g( 'by' ) );
+	$g   = fn( $k ) => (string) get_post_meta( $pid, 'cic_' . $k, true );
+	$by  = get_userdata( (int) $g( 'by' ) );
+	$min = $g( 'pay_min' );
 	return [
 		'id'        => (int) $pid,
 		'title'     => cic_ptitle( $pid ),
@@ -99,7 +100,11 @@ function cic_job_data( $pid ) {
 		'program'   => $g( 'program' ),
 		'type'      => $g( 'type' ),
 		'term'      => $g( 'term' ),
-		'pay'       => $g( 'pay' ),
+		'pay'       => '' !== $min ? cic_pay_text( $min, $g( 'pay_max' ), $g( 'pay_period' ) ) : $g( 'pay' ), // a job sent before pay was required keeps its old pay line
+		'payMin'    => $min,
+		'payMax'    => $g( 'pay_max' ),
+		'payPeriod' => $g( 'pay_period' ),
+		'benefits'  => $g( 'benefits' ),
 		'link'      => $g( 'link' ),
 		'applyBy'   => $g( 'apply_by' ),
 		'note'      => $g( 'note' ),
@@ -188,26 +193,31 @@ function cic_jobsub_public() {
 	if ( $posts ) {
 		cache_users( array_filter( array_map( fn( $p ) => (int) get_post_meta( $p->ID, 'cic_by', true ), $posts ) ) );
 	}
+	$num = fn( string $s ) => is_numeric( $s ) ? 0 + $s : null; // 0 + "24" is 24 and 0 + "24.5" is 24.5, so a whole figure stays whole in the JSON; none is null
 	foreach ( wp_list_pluck( $posts, 'ID' ) as $pid ) {
 		if ( cic_job_status( $pid ) !== 'live' ) {
 			continue;
 		}
 		$j     = cic_job_data( $pid );
 		$out[] = [
-			'id'       => 'sub-' . $pid,
-			'program'  => $j['program'],
-			'title'    => $j['title'],
-			'company'  => $j['company'],
-			'type'     => $j['type'],
-			'term'     => $j['term'],
-			'location' => $j['location'],
-			'region'   => $j['region'],
-			'pay'      => $j['pay'],
-			'apply_by' => $j['applyBy'],
-			'found'    => wp_date( 'Y-m-d', (int) get_post_meta( $pid, 'cic_live_at', true ) ?: time() ),
-			'note'     => $j['note'],
-			'link'     => $j['link'],
-			'source'   => 'partner',
+			'id'         => 'sub-' . $pid,
+			'program'    => $j['program'],
+			'title'      => $j['title'],
+			'company'    => $j['company'],
+			'type'       => $j['type'],
+			'term'       => $j['term'],
+			'location'   => $j['location'],
+			'region'     => $j['region'],
+			'pay'        => $j['pay'],
+			'pay_min'    => $num( $j['payMin'] ),
+			'pay_max'    => $num( $j['payMax'] ),
+			'pay_period' => $j['payPeriod'],
+			'benefits'   => $j['benefits'],
+			'apply_by'   => $j['applyBy'],
+			'found'      => wp_date( 'Y-m-d', (int) get_post_meta( $pid, 'cic_live_at', true ) ?: time() ),
+			'note'       => $j['note'],
+			'link'       => $j['link'],
+			'source'     => 'partner',
 		];
 	}
 	set_transient( 'cic_jobsub_public', $out, HOUR_IN_SECONDS ); // an hour also catches "apply by" dates passing
@@ -241,9 +251,79 @@ add_action(
 );
 
 /* ---------- Writing ---------- */
+/** A job's pay fields, by their REST names (as cic_pay_fields() and cic_job_data() key them), to their meta keys after cic_. */
+const CIC_JOB_PAY_META = [
+	'payMin'    => 'pay_min',
+	'payMax'    => 'pay_max',
+	'payPeriod' => 'pay_period',
+	'benefits'  => 'benefits',
+];
+/**
+ * PURE. Cleans and checks a job's pay: $in has payMin, payMax, payPeriod and benefits (raw text, any may be missing).
+ * Returns [ $f, $e ]: the cleaned values and the message for each wrong one, keyed by the same names. With $required false
+ * and all four blank, nothing is asked; once any is filled, all are checked.
+ */
+function cic_pay_fields( array $in, bool $required ): array {
+	$f = [];
+	foreach ( [ 'payMin', 'payMax', 'payPeriod', 'benefits' ] as $k ) {
+		$f[ $k ] = sanitize_text_field( (string) ( $in[ $k ] ?? '' ) );
+	}
+	$f['benefits'] = mb_substr( $f['benefits'], 0, 200 );
+	if ( ! $required && '' === implode( '', $f ) ) {
+		return [ $f, [] ];
+	}
+	$num = static function ( string $v ) {
+		$v = str_replace( [ '$', ',', ' ' ], '', $v );
+		if ( ! preg_match( '/^\d+(\.\d{1,2})?$/', $v ) || (float) $v <= 0 || (float) $v > 10000000 ) {
+			return null;
+		}
+		$v = preg_replace( '/^0+(?=\d)/', '', $v );
+		return false === strpos( $v, '.' ) ? $v : rtrim( rtrim( $v, '0' ), '.' );
+	};
+	$bad = 'Write the pay as a number, like 24 or 60000.';
+	$e   = [];
+	$min = $num( $f['payMin'] );
+	if ( '' === $f['payMin'] ) {
+		$e['payMin'] = 'Add the pay (one figure, or the lowest of a range).';
+	} elseif ( null === $min ) {
+		$e['payMin'] = $bad;
+	}
+	$max = '' === $f['payMax'] ? '' : $num( $f['payMax'] );
+	if ( null === $max ) {
+		$e['payMax'] = $bad;
+	} elseif ( '' !== $max && null !== $min && (float) $max < (float) $min ) {
+		$e['payMax'] = 'Make this at least the lowest pay, or leave it blank.';
+	}
+	if ( ! in_array( $f['payPeriod'], [ 'hour', 'year' ], true ) ) {
+		$e['payPeriod'] = 'Choose hourly or yearly.';
+		$f['payPeriod'] = '';
+	}
+	if ( '' === $f['benefits'] ) {
+		$e['benefits'] = 'Describe the benefits, or write “None”.';
+	}
+	$f['payMin'] = (string) $min;
+	$f['payMax'] = ( null === $max || $max === $min ) ? '' : $max;
+	return [ $f, $e ];
+}
+
+/**
+ * PURE. The pay as one line: $24–28/hr, $25/hr, $60,000–75,000/yr, $24.50/hr. Empty without a minimum or a period.
+ */
+function cic_pay_text( string $min, string $max, string $period ): string {
+	if ( '' === $min || ! in_array( $period, [ 'hour', 'year' ], true ) ) {
+		return '';
+	}
+	$fmt  = static fn( string $n ): string => number_format( (float) $n, floor( (float) $n ) === (float) $n ? 0 : 2 );
+	$text = '$' . $fmt( $min );
+	if ( '' !== $max && (float) $max !== (float) $min ) {
+		$text .= '–' . $fmt( $max );
+	}
+	return $text . ( 'hour' === $period ? '/hr' : '/yr' );
+}
+
 function cic_job_fields( WP_REST_Request $q ) {
 	$f = [];
-	foreach ( [ 'title', 'company', 'location', 'term', 'pay' ] as $k ) {
+	foreach ( [ 'title', 'company', 'location', 'term' ] as $k ) {
 		$f[ $k ] = mb_substr( sanitize_text_field( (string) $q->get_param( $k ) ), 0, 200 );
 	}
 	$f['note'] = mb_substr( sanitize_textarea_field( (string) $q->get_param( 'note' ) ), 0, 400 );
@@ -288,7 +368,16 @@ function cic_job_fields( WP_REST_Request $q ) {
 	} elseif ( $f['apply_by'] && $f['apply_by'] < wp_date( 'Y-m-d' ) ) {
 		$e['applyBy'] = 'Pick a date in the future, or leave it blank.';
 	}
-	return [ $f, $e ];
+	[ $pay, $pay_e ] = cic_pay_fields(
+		[
+			'payMin'    => (string) $q->get_param( 'payMin' ),
+			'payMax'    => (string) $q->get_param( 'payMax' ),
+			'payPeriod' => (string) $q->get_param( 'payPeriod' ),
+			'benefits'  => (string) $q->get_param( 'benefits' ),
+		],
+		true
+	);
+	return [ $f + $pay, $e + $pay_e ];
 }
 cic_email_def(
 	'job_to_review',
@@ -381,7 +470,7 @@ add_action(
 					}
 					foreach ( $f as $k => $v ) {
 						if ( $k !== 'title' ) {
-									update_post_meta( $pid, 'cic_' . $k, $v );
+							update_post_meta( $pid, 'cic_' . ( CIC_JOB_PAY_META[ $k ] ?? $k ), $v ); // the pay under its meta keys
 						}
 					}
 					update_post_meta( $pid, 'cic_by', $uid );
@@ -621,6 +710,27 @@ function cic_sub_decide( $pid, $approve, $note = '', $edits = [] ) {
 	if ( ( get_post_meta( $pid, 'cic_status', true ) ?: 'pending' ) !== 'pending' ) {
 		return new WP_Error( 'cic_state', 'This has already been reviewed.' );
 	}
+	// staff's pay edits count only when a job is approved, and are checked before anything is written; a job from before
+	// pay was required may stay without figures (all four left blank)
+	$pay  = [];
+	$sent = $job && $approve ? array_intersect_key( (array) $edits, CIC_JOB_PAY_META ) : [];
+	if ( $sent ) {
+		[ $pay, $e ] = cic_pay_fields( $sent, '' !== cic_job_data( $pid )['payMin'] );
+		if ( $e ) {
+			// every problem in one round, each named by its box in the review queue
+			$boxes = [
+				'payMin'    => 'Pay from',
+				'payMax'    => 'Pay to',
+				'payPeriod' => 'Paid',
+				'benefits'  => 'Benefits',
+			];
+			$said  = [];
+			foreach ( $e as $k => $msg ) {
+				$said[] = ( $boxes[ $k ] ?? $k ) . ': ' . $msg;
+			}
+			return new WP_Error( 'cic_invalid', implode( ' ', $said ) );
+		}
+	}
 	if ( $job && $edits ) {
 		if ( ! empty( $edits['title'] ) ) {
 			wp_update_post(
@@ -633,6 +743,11 @@ function cic_sub_decide( $pid, $approve, $note = '', $edits = [] ) {
 		foreach ( [ 'company', 'location', 'term', 'pay', 'note' ] as $k ) {
 			if ( isset( $edits[ $k ] ) ) {
 				update_post_meta( $pid, 'cic_' . $k, 'note' === $k ? sanitize_textarea_field( $edits[ $k ] ) : sanitize_text_field( $edits[ $k ] ) ); // the note keeps its line breaks
+			}
+		}
+		if ( '' !== implode( '', $pay ) ) {
+			foreach ( $pay as $k => $v ) {
+				update_post_meta( $pid, 'cic_' . CIC_JOB_PAY_META[ $k ], $v );
 			}
 		}
 	}

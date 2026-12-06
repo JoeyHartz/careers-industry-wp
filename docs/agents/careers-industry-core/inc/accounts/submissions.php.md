@@ -6,7 +6,7 @@ Faculty, partners and alumni can send things in from their account page. There a
 
 Page: `/codebase/careers-industry-core/inc/accounts/submissions/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/submissions.mdx`)
 
-Documented: 10. With facts: 10.
+Documented: 12. With facts: 12.
 
 ## `cic_sub_owner_ok`
 
@@ -82,20 +82,22 @@ Known quirks:
 - Id: `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
 - Page: `/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/submissions.mdx`)
 
-Gathers everything about one job into a single list: what was typed, its status, staff's reply, when it was sent, who sent it and their organization.
+Gathers everything about one job into a single list: what was typed, its pay, its status, staff's reply, when it was sent, who sent it and their organization.
 
 - Calls:
   - `careers-industry-core/inc/accounts/submissions.php#cic_job_status`
+  - `careers-industry-core/inc/accounts/submissions.php#cic_pay_text`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_subs`
   - `careers-industry-core/inc/accounts/admin.php#cic_queue_jobs`
   - `careers-industry-core/inc/accounts/reports.php#cic_report`
   - `careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public`
+  - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
   - `careers-industry-core/inc/accounts/submissions.php#cic_subs_for`
 - Reads:
   - post `ci_job_sub`: its title and date
-  - post-meta `cic_company`: and `cic_location`, `cic_region`, `cic_program`, `cic_type`, `cic_term`, `cic_pay`, `cic_link`, `cic_apply_by`, `cic_note`, `cic_reply`, `cic_by`, `cic_org`
+  - post-meta `cic_company`: and `cic_location`, `cic_region`, `cic_program`, `cic_type`, `cic_term`, `cic_pay_min`, `cic_pay_max`, `cic_pay_period`, `cic_benefits`, `cic_link`, `cic_apply_by`, `cic_note`, `cic_reply`, `cic_by`, `cic_org`; `cic_pay` (the old pay line) only when `cic_pay_min` is empty
   - other `the sending account`: its display name, through `get_userdata`
   - post `ci_org`: the organization's title
 
@@ -163,27 +165,60 @@ Builds the list of live jobs in the same shape as the automated job feed, so the
   - post-meta `cic_live_at`: for `found`
 - Writes:
   - transient `cic_jobsub_public`: for an hour; this file's hooks delete it whenever a job's post meta changes, a job is saved or one is deleted
+- Sends:
+  - response `the partner jobs for GET /ci/v1/jobs`: each with `pay`, and `pay_min` and `pay_max` as numbers or `null`, `pay_period` and `benefits`
 - Assumes:
   - A job whose apply-by day ends can stay in the kept list for up to an hour.
+
+## `cic_pay_fields`
+
+- Id: `careers-industry-core/inc/accounts/submissions.php#cic_pay_fields`
+- Page: `/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_pay_fields` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/submissions.mdx`)
+
+Cleans and checks the pay a partner gives for a job: the lowest pay, an optional highest pay, whether it is hourly or yearly, and the benefits.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the "pay" checks
+- Called by:
+  - `careers-industry-core/inc/accounts/submissions.php#cic_job_fields`
+  - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+- Assumes:
+  - PURE. Uses only `sanitize_text_field`, `mb_substr` and PHP built-ins.
+
+## `cic_pay_text`
+
+- Id: `careers-industry-core/inc/accounts/submissions.php#cic_pay_text`
+- Page: `/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_pay_text` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/submissions.mdx`)
+
+Writes a job's pay as one line, like `$24–28/hr` or `$60,000–75,000/yr`.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the "pay line" checks
+- Called by:
+  - `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
+- Assumes:
+  - PURE. The caller passes numbers as `cic_pay_fields` cleans them.
 
 ## `cic_job_fields`
 
 - Id: `careers-industry-core/inc/accounts/submissions.php#cic_job_fields`
 - Page: `/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_fields` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/submissions.mdx`)
 
-Cleans every field of the job form and lists what needs fixing, with a message for each field.
+Cleans every field of the job form, the pay included, and lists what needs fixing, with a message for each field.
 
 - Runs when:
   - rest `POST /ci/v1/me/jobs`: from the route callback in this file
-  - test `dev/checks.php`: its source is read by an "apply by" check
+  - test `dev/checks.php`: its source is read by the "apply by" and "pay" checks
 - Calls:
   - `careers-industry-core/inc/accounts/submissions.php#cic_day_end`
+  - `careers-industry-core/inc/accounts/submissions.php#cic_pay_fields`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
-  - request `title`: and `company`, `location`, `term`, `pay` (200 characters each), `note` (400), `program`, `type`, `region`, `link`, `applyBy`
+  - request `title`: and `company`, `location`, `term` (200 characters each), `note` (400), `program`, `type`, `region`, `link`, `applyBy`, `payMin`, `payMax`, `payPeriod`, `benefits` (the last four through `cic_pay_fields`, with pay required)
   - option `timezone_string`: the site's time zone (or `gmt_offset` when none is set), through `wp_timezone` and `wp_date`
 - Assumes:
   - Returns `[ fields, errors ]`; the caller refuses the job when `errors` isn't empty. Error keys match the form's field names (`applyBy`, not `apply_by`).
+  - The pay's fields are keyed `payMin`, `payMax`, `payPeriod`, `benefits`; the caller maps them to the meta keys `cic_pay_min`, `cic_pay_max`, `cic_pay_period`, `cic_benefits`.
 
 ## `cic_notify_ir`
 
@@ -213,8 +248,11 @@ Emails Industry Relations about a new job or proposal, with a link to the review
 Staff's decision on a job or proposal: approve it (a job goes live, a proposal is accepted) or decline it, save an optional note, and email the person who sent it.
 
 - Runs when:
-  - test `dev/checks.php`: reads its body: pending only, and the note through `sanitize_textarea_field`
+  - test `dev/checks.php`: reads its body: pending only, the note through `sanitize_textarea_field`, and the pay checked through `cic_pay_fields` before the status is written
+  - test `tests/e2e/specs/40-job-pay.spec.js`: approves jobs through the review queue, and through the `job-pay-approve` helper in `tests/e2e/mu-plugins/ci-e2e.php`
 - Calls:
+  - `careers-industry-core/inc/accounts/submissions.php#cic_pay_fields`
+  - `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
   - `careers-industry-core/inc/accounts/signin.php#cic_account_url`
@@ -226,13 +264,15 @@ Staff's decision on a job or proposal: approve it (a job goes live, a proposal i
 - Reads:
   - post `ci_job_sub`: or `ci_proposal`
   - post-meta `cic_status`
+  - post-meta `cic_pay_min`: through `cic_job_data`, when approving a job with pay edits: pay is required once a job has figures
   - post-meta `cic_by`
   - post-meta `cic_apply_by`: for a job's email
   - post-meta `cic_kind`: for a proposal's email
   - other `the sending account`: its email address
 - Writes:
   - post `ci_job_sub`: the title, when staff edited it
-  - post-meta `cic_company`: and `cic_location`, `cic_term`, `cic_pay`, `cic_note`: staff's edits to a job, through `sanitize_text_field` (the note through `sanitize_textarea_field`, keeping its line breaks)
+  - post-meta `cic_company`: and `cic_location`, `cic_term`, `cic_pay` (only when the old pay line is sent), `cic_note`: staff's edits to a job, through `sanitize_text_field` (the note through `sanitize_textarea_field`, keeping its line breaks)
+  - post-meta `cic_pay_min`: and `cic_pay_max`, `cic_pay_period`, `cic_benefits`: staff's pay edits as `cic_pay_fields` cleaned them, only when a job is approved and they aren't all blank
   - post-meta `cic_status`: `live`, `accepted` or `declined`
   - post-meta `cic_reply`: staff's note, as given
   - post-meta `cic_decided`
@@ -240,10 +280,11 @@ Staff's decision on a job or proposal: approve it (a job goes live, a proposal i
   - transient `cic_jobsub_public`: deleted by this file's post meta hooks, for a job
   - table `wp_cic_log`: `job_decided` or `proposal_decided`, through `cic_log`
 - Sends:
+  - response `WP_Error cic_invalid`: the first pay field's message, when approving a job whose pay edits break a rule; nothing is written
   - email `Job approved (live)`: `job_live`
   - email `Job declined`: `job_declined`
   - email `Proposal accepted`: `job_proposal_accepted`
   - email `Proposal declined`: `job_proposal_declined`
 - Assumes:
-  - The caller checked the Administrator's capability and nonce, and cleaned `$note` and `$edits`.
+  - The caller checked the Administrator's capability and nonce, and cleaned `$note` and `$edits` (all but the four pay edits, which `cic_pay_fields` cleans here).
   - Only `pending` may be decided; a job or proposal withdrawn, decided or live since the queue was opened gets "This has already been reviewed." and is left as it is.

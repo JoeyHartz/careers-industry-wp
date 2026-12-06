@@ -290,6 +290,16 @@ function cic_accounts_actions() {
 				$edits[ $k ] = 'note' === $k ? sanitize_textarea_field( wp_unslash( $_POST[ 'e_' . $k ] ) ) : sanitize_text_field( wp_unslash( $_POST[ 'e_' . $k ] ) );
 			}
 		}
+		foreach ( [
+			'e_pay_min'    => 'payMin',
+			'e_pay_max'    => 'payMax',
+			'e_pay_period' => 'payPeriod',
+			'e_benefits'   => 'benefits',
+		] as $in => $k ) {
+			if ( isset( $_POST[ $in ] ) && is_string( $_POST[ $in ] ) ) {
+				$edits[ $k ] = wp_unslash( $_POST[ $in ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- raw: cic_sub_decide() cleans and checks it with cic_pay_fields()
+			}
+		}
 		$res = cic_sub_decide( absint( $_POST['sub'] ?? 0 ), $do === 'sub_approve', $note, $edits );
 		$msg = is_wp_error( $res ) ? $res : ( $do === 'sub_approve' ? 'Approved. The person who submitted it has been emailed.' : 'Done. The person who submitted it has been emailed.' );
 	} elseif ( $do === 'sub_close' ) {
@@ -507,7 +517,19 @@ function cic_queue_jobs( $ids ) {
 		wp_nonce_field( 'cic_acct_do' );
 		echo '<input type="hidden" name="sub" value="' . (int) $pid . '"><p style="margin:0 0 8px"><b>' . esc_html( $j['program'] . ' · ' . $j['type'] . ' · ' . $j['region'] ) . '</b> <span class="description">from ' . esc_html( $j['by'] . ( $j['org'] ? ' (' . $j['org'] . ')' : '' ) ) . ', ' . esc_html( cic_fmt_time( $j['submitted'] ) ) . '</span></p>';
 		echo '<p><input class="large-text" name="e_title" value="' . esc_attr( $j['title'] ) . '" aria-label="Role"></p><p><input class="regular-text" name="e_company" value="' . esc_attr( $j['company'] ) . '" aria-label="Company"> <input class="regular-text" name="e_location" value="' . esc_attr( $j['location'] ) . '" aria-label="Location"></p>';
-		echo '<p><input class="regular-text" name="e_term" value="' . esc_attr( $j['term'] ) . '" placeholder="Term" aria-label="Term"> <input class="regular-text" name="e_pay" value="' . esc_attr( $j['pay'] ) . '" placeholder="Pay" aria-label="Pay"></p>';
+		echo '<p><input class="regular-text" name="e_term" value="' . esc_attr( $j['term'] ) . '" placeholder="Term" aria-label="Term">';
+		if ( '' === $j['payMin'] && '' !== $j['pay'] ) { // a job from before pay was required: its pay line as it was sent
+			echo ' <input class="regular-text" name="e_pay" value="' . esc_attr( $j['pay'] ) . '" placeholder="Pay (as submitted)" aria-label="Pay (as submitted)">';
+		}
+		echo '</p><p><input style="width:8em" name="e_pay_min" value="' . esc_attr( $j['payMin'] ) . '" placeholder="Pay from" aria-label="Pay from"> <input style="width:8em" name="e_pay_max" value="' . esc_attr( $j['payMax'] ) . '" placeholder="Pay to" aria-label="Pay to"> <select name="e_pay_period" aria-label="Paid">';
+		foreach ( [
+			''     => 'Paid…',
+			'hour' => 'Hourly',
+			'year' => 'Yearly',
+		] as $v => $label ) {
+			echo '<option value="' . esc_attr( $v ) . '"' . selected( $j['payPeriod'], $v, false ) . '>' . esc_html( $label ) . '</option>';
+		}
+		echo '</select> <input class="regular-text" name="e_benefits" maxlength="200" value="' . esc_attr( $j['benefits'] ) . '" placeholder="Benefits" aria-label="Benefits"></p>';
 		echo '<p><textarea class="large-text" rows="2" name="e_note" aria-label="Note">' . esc_textarea( $j['note'] ) . '</textarea></p>';
 		echo '<p>Apply: <a href="' . esc_url( $j['link'] ) . '" target="_blank" rel="noopener">' . esc_html( $j['link'] ) . '</a>' . ( $j['applyBy'] ? ' · by ' . esc_html( $j['applyBy'] ) : ' · no deadline' ) . '</p>';
 		echo '<p><input type="text" name="note" class="regular-text" placeholder="Optional note to them"> <button class="button button-primary" name="cic_acct_do" value="sub_approve">Approve and post</button> <button class="button" name="cic_acct_do" value="sub_decline" onclick="return confirm(\'Decline this job? They will be emailed.\')">Decline</button></p></form>';

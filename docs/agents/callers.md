@@ -1565,12 +1565,22 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/admin.php#cic_queue_jobs`
 - `careers-industry-core/inc/accounts/reports.php#cic_report`
 - `careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public`
+- `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
 - `careers-industry-core/inc/accounts/submissions.php#cic_subs_for`
 
 ## `careers-industry-core/inc/accounts/submissions.php#cic_job_status`
 
 - `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
 - `careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public`
+
+## `careers-industry-core/inc/accounts/submissions.php#cic_pay_fields`
+
+- `careers-industry-core/inc/accounts/submissions.php#cic_job_fields`
+- `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+
+## `careers-industry-core/inc/accounts/submissions.php#cic_pay_text`
+
+- `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
 
 ## `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`
 
@@ -12111,6 +12121,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `tests/e2e/specs/38-career-interests.spec.js#cards`
 - `tests/e2e/specs/38-career-interests.spec.js#me`
 - `tests/e2e/specs/38-career-interests.spec.js#save`
+- `tests/e2e/specs/40-job-pay.spec.js#submit`
 
 ## `tests/e2e/helpers.js#runCron`
 
