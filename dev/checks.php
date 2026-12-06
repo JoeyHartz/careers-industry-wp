@@ -2546,7 +2546,13 @@ check( 'pay: a job\'s pay line is built from its figures, the old pay only when 
 $jp_pay = fn_body( "$core/accounts/submissions.php", 'cic_jobsub_public' );
 check( 'pay: the job feed gives partner jobs pay_min, pay_max, pay_period and benefits, the figures as numbers', false !== strpos( $jp_pay, "'pay_min'" ) && false !== strpos( $jp_pay, "'pay_max'" ) && false !== strpos( $jp_pay, "'pay_period'" ) && false !== strpos( $jp_pay, "'benefits'" ) && false !== strpos( $jp_pay, '0 + ' ) );
 $jr_pay = block( (string) file_get_contents( "$core/accounts/submissions.php" ), "'/me/jobs'," ); // the route that saves a new job
-check( 'pay: a new job stores cic_pay_min, cic_pay_max, cic_pay_period and cic_benefits, never cic_pay', false !== strpos( $jr_pay, "'payMin'    => 'pay_min'," ) && false !== strpos( $jr_pay, "'benefits'  => 'benefits'," ) && false !== strpos( $jr_pay, "'cic_' . ( \$pay_meta[ \$k ] ?? \$k )" ) );
+check( 'pay: a new job stores cic_pay_min, cic_pay_max, cic_pay_period and cic_benefits, never cic_pay', false !== strpos( $jr_pay, "'cic_' . ( CIC_JOB_PAY_META[ \$k ] ?? \$k )" ) && false !== strpos( $sub_src = (string) file_get_contents( "$core/accounts/submissions.php" ), "'payMin'    => 'pay_min'," ) && false !== strpos( $sub_src, "'benefits'  => 'benefits'," ) );
+$sd_pay = fn_body( "$core/accounts/submissions.php", 'cic_sub_decide' );
+check( 'pay: approving a job checks staff\'s pay edits through cic_pay_fields and refuses them before anything is written', false !== strpos( $sd_pay, 'cic_pay_fields(' ) && false !== strpos( $sd_pay, "new WP_Error( 'cic_invalid'," ) && before( $sd_pay, "new WP_Error( 'cic_invalid',", "update_post_meta( \$pid, 'cic_status'" ) && before( $sd_pay, "new WP_Error( 'cic_invalid',", 'wp_update_post(' ) );
+$qj_pay = fn_body( "$core/accounts/admin.php", 'cic_queue_jobs' );
+check( 'pay: the review queue edits the pay from, pay to, period and benefits, escaped', false !== strpos( $qj_pay, 'e_pay_min' ) && false !== strpos( $qj_pay, 'e_pay_max' ) && false !== strpos( $qj_pay, 'e_pay_period' ) && false !== strpos( $qj_pay, 'e_benefits' ) && false !== strpos( $qj_pay, "esc_attr( \$j['payMin'] )" ) && false !== strpos( $qj_pay, "esc_attr( \$j['benefits'] )" ) );
+check( 'pay: the review queue shows the old pay only for a job from before', false !== strpos( $qj_pay, "'' === \$j['payMin'] && '' !== \$j['pay']" ) && false !== strpos( $qj_pay, 'Pay (as submitted)' ) );
+check( 'pay: the Accounts screen passes the pay edits to cic_sub_decide', false !== strpos( $ae26_pay = fn_body( "$core/accounts/admin.php", 'cic_accounts_actions' ), "'e_pay_min'" ) && false !== strpos( $ae26_pay, "'payMin'" ) && false !== strpos( $ae26_pay, "'benefits'" ) );
 // Q11: report ranges are days in the site's time, compared with post_date in the site's time; a bad date falls back
 $rp11 = (string) file_get_contents( "$core/accounts/reports.php" );
 $rr11 = fn_body( "$core/accounts/reports.php", 'cic_report_range' );

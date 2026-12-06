@@ -59,7 +59,7 @@ Spec `40-job-pay` sends jobs as `employer2` of Acme Labs through the site's own 
 
 | Path | Methods | What it does |
 |---|---|---|
-| `/job-pay-old` | POST | Makes a live job for `employer2`'s organization, titled `?title=`, the way jobs were before pay was required: the old pay line `cic_pay` (`$18/hr`) and none of `cic_pay_min`, `cic_pay_max`, `cic_pay_period` or `cic_benefits`. Answers its ID. |
+| `/job-pay-old` | POST | Makes a job for `employer2`'s organization, titled `?title=`, the way jobs were before pay was required: the old pay line `cic_pay` (`$18/hr`) and none of `cic_pay_min`, `cic_pay_max`, `cic_pay_period` or `cic_benefits`. It is live, or, with `?status=pending`, waiting in the review queue with no `cic_live_at`. Answers its ID. |
 | `/job-pay-approve` | POST | Approves the waiting job `?id=` with `cic_sub_decide`, as the review queue does, with no note and no edits, after marking it for `job-pay-reset`. Answers its ID, 404 for no such job, or the error `cic_sub_decide` gives (one already reviewed). |
 | `/job-pay-reset` | POST | Deletes every job with the mark `cic_e2e_job_pay`, and every job whose title starts `E2E job pay ` (one a failed run sent but never approved), then forgets the job board's kept list, the transient `cic_jobsub_public`. Answers how many it deleted. |
 

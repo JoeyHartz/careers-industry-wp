@@ -4,7 +4,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/40-job-pay.spec.js",
-    "note": "the first two tests, which add the pay fields they want"
+    "note": "tests 1, 2, 4 and 5, which add the pay fields they want"
    }
   ]
  },
@@ -13,7 +13,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/40-job-pay.spec.js",
-    "note": "the first two tests"
+    "note": "tests 1, 2, 4 and 5"
    }
   ],
   "calls": [
@@ -42,7 +42,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/40-job-pay.spec.js",
-    "note": "the last two tests"
+    "note": "tests 2 to 6"
    }
   ],
   "sends": [
@@ -58,6 +58,25 @@
     "name": "{ jobs, text }",
     "note": "the list, and the raw text to see how numbers are written"
    }
+  ]
+ },
+ "queued": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/40-job-pay.spec.js",
+    "note": "tests 4 to 6, on the review queue"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "form.cic-sub",
+    "note": "the waiting job's form, found by its `e_title` value"
+   }
+  ],
+  "assumes": [
+   "The title is unique among the jobs waiting in the queue."
   ]
  }
 }

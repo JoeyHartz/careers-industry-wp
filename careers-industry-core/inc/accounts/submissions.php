@@ -251,6 +251,13 @@ add_action(
 );
 
 /* ---------- Writing ---------- */
+/** A job's pay fields, by their REST names (as cic_pay_fields() and cic_job_data() key them), to their meta keys after cic_. */
+const CIC_JOB_PAY_META = [
+	'payMin'    => 'pay_min',
+	'payMax'    => 'pay_max',
+	'payPeriod' => 'pay_period',
+	'benefits'  => 'benefits',
+];
 /**
  * PURE. Cleans and checks a job's pay: $in has payMin, payMax, payPeriod and benefits (raw text, any may be missing).
  * Returns [ $f, $e ]: the cleaned values and the message for each wrong one, keyed by the same names. With $required false
@@ -461,15 +468,9 @@ add_action(
 					if ( is_wp_error( $pid ) ) {
 						return $pid;
 					}
-					$pay_meta = [ // the pay's REST names, as cic_job_fields() keys them, to its meta keys
-						'payMin'    => 'pay_min',
-						'payMax'    => 'pay_max',
-						'payPeriod' => 'pay_period',
-						'benefits'  => 'benefits',
-					];
 					foreach ( $f as $k => $v ) {
 						if ( $k !== 'title' ) {
-							update_post_meta( $pid, 'cic_' . ( $pay_meta[ $k ] ?? $k ), $v );
+							update_post_meta( $pid, 'cic_' . ( CIC_JOB_PAY_META[ $k ] ?? $k ), $v ); // the pay under its meta keys
 						}
 					}
 					update_post_meta( $pid, 'cic_by', $uid );
@@ -709,6 +710,16 @@ function cic_sub_decide( $pid, $approve, $note = '', $edits = [] ) {
 	if ( ( get_post_meta( $pid, 'cic_status', true ) ?: 'pending' ) !== 'pending' ) {
 		return new WP_Error( 'cic_state', 'This has already been reviewed.' );
 	}
+	// staff's pay edits count only when a job is approved, and are checked before anything is written; a job from before
+	// pay was required may stay without figures (all four left blank)
+	$pay  = [];
+	$sent = $job && $approve ? array_intersect_key( (array) $edits, CIC_JOB_PAY_META ) : [];
+	if ( $sent ) {
+		[ $pay, $e ] = cic_pay_fields( $sent, '' !== cic_job_data( $pid )['payMin'] );
+		if ( $e ) {
+			return new WP_Error( 'cic_invalid', reset( $e ) );
+		}
+	}
 	if ( $job && $edits ) {
 		if ( ! empty( $edits['title'] ) ) {
 			wp_update_post(
@@ -721,6 +732,11 @@ function cic_sub_decide( $pid, $approve, $note = '', $edits = [] ) {
 		foreach ( [ 'company', 'location', 'term', 'pay', 'note' ] as $k ) {
 			if ( isset( $edits[ $k ] ) ) {
 				update_post_meta( $pid, 'cic_' . $k, 'note' === $k ? sanitize_textarea_field( $edits[ $k ] ) : sanitize_text_field( $edits[ $k ] ) ); // the note keeps its line breaks
+			}
+		}
+		if ( '' !== implode( '', $pay ) ) {
+			foreach ( $pay as $k => $v ) {
+				update_post_meta( $pid, 'cic_' . CIC_JOB_PAY_META[ $k ], $v );
 			}
 		}
 	}

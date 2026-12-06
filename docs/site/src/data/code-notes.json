@@ -1312,7 +1312,7 @@
  {
   "id": "accounts-refusals-shown-as-success",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
-  "hash": "4aa95da496",
+  "hash": "3c0aa410fa",
   "kind": "bug",
   "status": "fixed",
   "summary": "Most refused decisions come back as plain text, so the admin_init code in admin-menu.php shows them in a green success notice. Only a refused decision on a request to be Listed comes back as a WP_Error and shows in red.",
@@ -1332,7 +1332,7 @@
  {
   "id": "edit-role-skips-approval-facts",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
-  "hash": "4aa95da496",
+  "hash": "3c0aa410fa",
   "kind": "question",
   "status": "open",
   "summary": "Edit details can move an account from Pending (waiting, declined, suspended or removed) to an approved role, with status 'approved', without setting cic_approved_at and without an organization for Employer or Community Partner, unlike cic_acct_decide.",
@@ -1362,7 +1362,7 @@
  {
   "id": "job-note-loses-line-breaks-on-decision",
   "unit": "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
-  "hash": "d4050eb5a7",
+  "hash": "8856ce7aa7",
   "kind": "bug",
   "status": "fixed",
   "summary": "A job's note loses its line breaks when staff decide it from the Review queue. The queue always sends the note's textarea as e_note, and cic_sub_decide saves every edited field with sanitize_text_field, which removes the line breaks that sanitize_textarea_field kept.",
@@ -1532,7 +1532,7 @@
  {
   "id": "move-member-keeps-list-request",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
-  "hash": "4aa95da496",
+  "hash": "3c0aa410fa",
   "kind": "bug",
   "status": "fixed",
   "summary": "When staff move a Member straight to a different organization, the Member's waiting request to list the old organization is kept, so approving it later emails someone who no longer belongs to it.",
@@ -1682,7 +1682,7 @@
  {
   "id": "job-decline-ignores-status",
   "unit": "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
-  "hash": "d4050eb5a7",
+  "hash": "8856ce7aa7",
   "kind": "bug",
   "status": "fixed",
   "summary": "Any job that isn't pending can still be declined: a withdrawn, declined or closed job becomes `declined` and its sender is emailed \"We weren't able to post\" again, and declining a live job closes it with no email while staff's screen still says the person was emailed.",

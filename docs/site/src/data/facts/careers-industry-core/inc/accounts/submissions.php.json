@@ -350,10 +350,17 @@
    {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "reads its body: pending only, and the note through `sanitize_textarea_field`"
+    "note": "reads its body: pending only, the note through `sanitize_textarea_field`, and the pay checked through `cic_pay_fields` before the status is written"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/40-job-pay.spec.js",
+    "note": "approves jobs through the review queue, and through the `job-pay-approve` helper in `tests/e2e/mu-plugins/ci-e2e.php`"
    }
   ],
   "calls": [
+   "cic_pay_fields",
+   "cic_job_data",
    "careers-industry-core/inc/accounts/core.php#cic_log",
    "careers-industry-core/inc/accounts/core.php#cic_ptitle",
    "careers-industry-core/inc/accounts/signin.php#cic_account_url",
@@ -370,6 +377,11 @@
    {
     "kind": "post-meta",
     "name": "cic_status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_pay_min",
+    "note": "through `cic_job_data`, when approving a job with pay edits: pay is required once a job has figures"
    },
    {
     "kind": "post-meta",
@@ -400,7 +412,12 @@
    {
     "kind": "post-meta",
     "name": "cic_company",
-    "note": "and `cic_location`, `cic_term`, `cic_pay`, `cic_note`: staff's edits to a job, through `sanitize_text_field` (the note through `sanitize_textarea_field`, keeping its line breaks)"
+    "note": "and `cic_location`, `cic_term`, `cic_pay` (only when the old pay line is sent), `cic_note`: staff's edits to a job, through `sanitize_text_field` (the note through `sanitize_textarea_field`, keeping its line breaks)"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_pay_min",
+    "note": "and `cic_pay_max`, `cic_pay_period`, `cic_benefits`: staff's pay edits as `cic_pay_fields` cleaned them, only when a job is approved and they aren't all blank"
    },
    {
     "kind": "post-meta",
@@ -434,6 +451,11 @@
   ],
   "sends": [
    {
+    "kind": "response",
+    "name": "WP_Error cic_invalid",
+    "note": "the first pay field's message, when approving a job whose pay edits break a rule; nothing is written"
+   },
+   {
     "kind": "email",
     "name": "Job approved (live)",
     "note": "`job_live`"
@@ -455,7 +477,7 @@
    }
   ],
   "assumes": [
-   "The caller checked the Administrator's capability and nonce, and cleaned `$note` and `$edits`.",
+   "The caller checked the Administrator's capability and nonce, and cleaned `$note` and `$edits` (all but the four pay edits, which `cic_pay_fields` cleans here).",
    "Only `pending` may be decided; a job or proposal withdrawn, decided or live since the queue was opened gets \"This has already been reviewed.\" and is left as it is."
   ]
  }

@@ -179,7 +179,7 @@
    },
    {
     "kind": "request",
-    "name": "user, users[], role, org, note, ext[], bulk_decision, major, major_other, grad_year, title, confirm, to, alumni_ok, sub, e_title, e_company, e_location, e_term, e_pay, e_note, email",
+    "name": "user, users[], role, org, note, ext[], bulk_decision, major, major_other, grad_year, title, confirm, to, alumni_ok, sub, e_title, e_company, e_location, e_term, e_pay, e_pay_min, e_pay_max, e_pay_period, e_benefits, e_note, email",
     "note": "the action's fields"
    },
    {
@@ -448,6 +448,18 @@
   ]
  },
  "cic_queue_jobs": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its body for the pay boxes"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/40-job-pay.spec.js",
+    "note": "reads and fills the pay boxes"
+   }
+  ],
   "calls": [
    "careers-industry-core/inc/accounts/submissions.php#cic_job_data",
    "cic_fmt_time"
@@ -456,7 +468,7 @@
    {
     "kind": "output",
     "name": "the Jobs section",
-    "note": "a card form per job with editable `e_` fields, `sub_approve` and `sub_decline`"
+    "note": "a card form per job with editable `e_` fields (the pay as `e_pay_min`, `e_pay_max`, `e_pay_period`, `e_benefits`; `e_pay` only for a job from before with an old pay line), `sub_approve` and `sub_decline`"
    }
   ]
  },

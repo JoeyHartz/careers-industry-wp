@@ -3335,8 +3335,9 @@ add_action(
 				},
 			]
 		);
-		// Spec 40 (pay on submitted jobs). job-pay-old: a live job for employer2's Organization, titled ?title=, made the way
-		// jobs were before pay was required (the old pay line only, no figures). job-pay-approve: approve the pending job
+		// Spec 40 (pay on submitted jobs). job-pay-old: a job for employer2's Organization, titled ?title=, made the way jobs
+		// were before pay was required (the old pay line only, no figures), live or, with ?status=pending, waiting in the review
+		// queue. job-pay-approve: approve the pending job
 		// ?id= as the review queue does. job-pay-reset: delete the jobs these made or approved.
 		register_rest_route(
 			'ci-e2e/v1',
@@ -3349,7 +3350,8 @@ add_action(
 					if ( ! $u ) {
 						return new WP_Error( 'e2e_no_user', 'No employer2.', [ 'status' => 404 ] );
 					}
-					$jid = wp_insert_post(
+					$pending = 'pending' === (string) $r['status'];
+					$jid     = wp_insert_post(
 						[
 							'post_type'   => 'ci_job_sub',
 							'post_status' => 'private',
@@ -3367,8 +3369,8 @@ add_action(
 								'cic_apply_by'    => '',
 								'cic_by'          => (int) $u->ID,
 								'cic_org'         => cic_user_org( $u->ID ),
-								'cic_status'      => 'live',
-								'cic_live_at'     => time(),
+								'cic_status'      => $pending ? 'pending' : 'live',
+								'cic_live_at'     => $pending ? '' : time(),
 								'cic_e2e_job_pay' => 1,
 							],
 						],

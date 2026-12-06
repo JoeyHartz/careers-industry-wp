@@ -1,6 +1,8 @@
 // Pay on partner-submitted jobs: POST me/jobs requires the pay, its period and the benefits, stores them, and the job
 // feed (GET /jobs) gives an approved job's figures beside its pay line. A job made before pay was required keeps its old
-// pay line; the external feed's jobs are as they were. Serial; afterAll deletes the jobs this file made.
+// pay line; the external feed's jobs are as they were. In the review queue (Accounts › Review queue) staff edit a pending
+// job's pay, period and benefits, checked by the same rules when they approve it. Serial; afterAll deletes the jobs this
+// file made.
 const { test, expect } = require('@playwright/test');
 const { login, restNonce, uniq } = require('../helpers');
 
@@ -86,4 +88,64 @@ test('a job from before pay was required keeps its old pay line, and the externa
     expect(got, 'the external job ' + f.id).toBeTruthy();
     expect(Object.keys(got).sort(), 'the external job ' + f.id + ' keeps its own keys').toEqual(Object.keys(f).sort());
   }
+});
+
+const QUEUE = '/wp-admin/admin.php?page=cic-accounts';
+/** The review queue's form for the pending job titled title. */
+const queued = (page, title) => page.locator('form.cic-sub').filter({ has: page.locator(`input[name=e_title][value="${title}"]`) });
+
+test('staff see a pending job\'s pay in the review queue, and a pay they break is refused', async ({ page, request }) => {
+  await login(page, 'employer2');
+  const title = 'E2E job pay queue ' + uniq();
+  const sent = await submit(page, { ...job(title), payMin: '24', payMax: '28', payPeriod: 'hour', benefits: 'Health' });
+  expect(sent.status).toBe(200);
+
+  await login(page, 'admin');
+  await page.goto(QUEUE);
+  const form = queued(page, title);
+  await expect(form.getByLabel('Pay from')).toHaveValue('24');
+  await expect(form.getByLabel('Pay to')).toHaveValue('28');
+  await expect(form.getByLabel('Paid', { exact: true })).toHaveValue('hour');
+  await expect(form.getByLabel('Benefits')).toHaveValue('Health');
+  await expect(form.getByLabel('Pay (as submitted)')).toHaveCount(0); // only for a job from before
+
+  await form.getByLabel('Pay from').fill('');
+  await form.getByRole('button', { name: 'Approve and post' }).click();
+  await expect(page.locator('.notice-error.is-dismissible')).toContainText('Add the pay (one figure, or the lowest of a range).');
+  await page.goto(QUEUE);
+  await expect(queued(page, title).getByLabel('Pay from')).toHaveValue('24'); // still pending, nothing written
+  const { jobs } = await feed(request);
+  expect(jobs.find((j) => j.title === title)).toBeFalsy();
+});
+
+test('staff change the pay and approve it, and the feed has the new pay line', async ({ page, request }) => {
+  await login(page, 'employer2');
+  const title = 'E2E job pay edit ' + uniq();
+  expect((await submit(page, { ...job(title), payMin: '24', payMax: '28', payPeriod: 'hour', benefits: 'Health' })).status).toBe(200);
+
+  await login(page, 'admin');
+  await page.goto(QUEUE);
+  const form = queued(page, title);
+  await form.getByLabel('Pay to').fill('30');
+  await form.getByRole('button', { name: 'Approve and post' }).click();
+  await expect(page.locator('.notice-success.is-dismissible')).toContainText('Approved.');
+  const { jobs } = await feed(request);
+  expect(jobs.find((j) => j.title === title)).toMatchObject({ pay: '$24–30/hr', pay_min: 24, pay_max: 30, pay_period: 'hour', benefits: 'Health' });
+});
+
+test('a pending job from before shows its pay as submitted and approves with the pay left blank', async ({ page, request }) => {
+  const title = 'E2E job pay old pending ' + uniq();
+  const made = await request.post(R + 'job-pay-old', { params: { title, status: 'pending' } });
+  expect(made.ok()).toBeTruthy();
+
+  await login(page, 'admin');
+  await page.goto(QUEUE);
+  const form = queued(page, title);
+  await expect(form.getByLabel('Pay (as submitted)')).toHaveValue('$18/hr');
+  await expect(form.getByLabel('Pay from')).toHaveValue('');
+  await expect(form.getByLabel('Benefits')).toHaveValue('');
+  await form.getByRole('button', { name: 'Approve and post' }).click();
+  await expect(page.locator('.notice-success.is-dismissible')).toContainText('Approved.');
+  const { jobs } = await feed(request);
+  expect(jobs.find((j) => j.title === title)).toMatchObject({ pay: '$18/hr', pay_min: null, pay_max: null, pay_period: '', benefits: '' });
 });
