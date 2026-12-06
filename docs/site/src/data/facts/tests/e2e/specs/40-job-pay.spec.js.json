@@ -78,5 +78,43 @@
   "assumes": [
    "The title is unique among the jobs waiting in the queue."
   ]
+ },
+ "openForm": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/40-job-pay.spec.js",
+    "note": "the two tests that use the form"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /account/#jobs"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ax-job",
+    "note": "the form, opened with the Post a job action when the tab shows the list"
+   }
+  ]
+ },
+ "fillJob": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/40-job-pay.spec.js",
+    "note": "the two tests that use the form"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the form's Role, Best for, Kind of job, Location, Region and Where students apply fields",
+    "note": "filled by label; the pay fields are left to the test"
+   }
+  ]
  }
 }
