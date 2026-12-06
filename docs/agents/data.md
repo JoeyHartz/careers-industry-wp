@@ -60,6 +60,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/38-career-interests.spec.js#item`
 
+### `#ax-job`
+
+- Read by: `tests/e2e/specs/40-job-pay.spec.js#openForm`
+
 ### `#ax-m-body`
 
 - Written by: `careers-industry/assets/js/account.js#modalBody`
@@ -965,6 +969,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#focusBack`
 
+### `form.cic-sub`
+
+- Read by: `tests/e2e/specs/40-job-pay.spec.js#queued`
+
 ### `getComputedStyle`
 
 - Read by: `tools/guide-capture.js#measure.plainBox`
@@ -1258,6 +1266,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the first box or choice in the card`
 
 - Written by: `careers-industry/assets/js/account.js#siRender`
+
+### `the form's Role, Best for, Kind of job, Location, Region and Where students apply fields`
+
+- Read by: `tests/e2e/specs/40-job-pay.spec.js#fillJob`
 
 ### `the form's fields`
 
@@ -6020,6 +6032,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry-core/inc/accounts/org-public.php#cic_org_details`
 - Written by: `careers-industry-core/inc/accounts/org-move.php#cic_org_move_apply`, `careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields`
 
+### `cic_pay_min`
+
+- Read by: `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+- Written by: `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+
 ### `cic_reply`
 
 - Written by: `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`, `careers-industry-core/inc/privacy.php#cic_priv_groups`
@@ -6577,7 +6594,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/perms.php#cic_perms_actions`
 
-### `user, users[], role, org, note, ext[], bulk_decision, major, major_other, grad_year, title, confirm, to, alumni_ok, sub, e_title, e_company, e_location, e_term, e_pay, e_note, email`
+### `user, users[], role, org, note, ext[], bulk_decision, major, major_other, grad_year, title, confirm, to, alumni_ok, sub, e_title, e_company, e_location, e_term, e_pay, e_pay_min, e_pay_max, e_pay_period, e_benefits, e_note, email`
 
 - Read by: `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
 
@@ -6641,6 +6658,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/38-career-interests.spec.js#setPerson`
 
+### `{ jobs, text }`
+
+- Read by: `tests/e2e/specs/40-job-pay.spec.js#feed`
+
 ### `{ key, row, counts, reviewers, sessions, live, dates }`
 
 - Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#rev`
@@ -6664,6 +6685,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `{ series }`
 
 - Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#seriesOf`
+
+### `{ status, body }`
+
+- Read by: `tests/e2e/specs/40-job-pay.spec.js#submit`
 
 ### `{ v, similar, pathways, roles }`
 

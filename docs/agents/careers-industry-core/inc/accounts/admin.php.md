@@ -228,7 +228,7 @@ Receives a form sent from the Accounts screens, does the action it names, and ha
 - Reads:
   - request `cic_acct_do`: which action
   - request `_wpnonce`: checked against `cic_acct_do`
-  - request `user, users[], role, org, note, ext[], bulk_decision, major, major_other, grad_year, title, confirm, to, alumni_ok, sub, e_title, e_company, e_location, e_term, e_pay, e_note, email`: the action's fields
+  - request `user, users[], role, org, note, ext[], bulk_decision, major, major_other, grad_year, title, confirm, to, alumni_ok, sub, e_title, e_company, e_location, e_term, e_pay, e_pay_min, e_pay_max, e_pay_period, e_benefits, e_note, email`: the action's fields
   - user-meta `cic_req_role, cic_status`: for the bulk approvals
 - Writes:
   - user-meta `cic_status`: `edit`: `pending` or `approved` with the role
@@ -673,15 +673,18 @@ Draws the Review queue's "Asking to be listed" section: each Partner Organizatio
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_queue_jobs`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_jobs` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/review-queue.mdx`)
 
-Draws the Review queue's "Jobs" section: a card for each waiting job, with its wording in boxes staff can tidy, and Approve and post or Decline.
+Draws the Review queue's "Jobs" section: a card for each waiting job, with its wording and its pay in boxes staff can tidy, and Approve and post or Decline.
 
+- Runs when:
+  - test `dev/checks.php`: reads its body for the pay boxes
+  - test `tests/e2e/specs/40-job-pay.spec.js`: reads and fills the pay boxes
 - Calls:
   - `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
   - `careers-industry-core/inc/accounts/admin.php#cic_fmt_time`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_queue`
 - Sends:
-  - output `the Jobs section`: a card form per job with editable `e_` fields, `sub_approve` and `sub_decline`
+  - output `the Jobs section`: a card form per job with editable `e_` fields (the pay as `e_pay_min`, `e_pay_max`, `e_pay_period`, `e_benefits`; `e_pay` only for a job from before with an old pay line), `sub_approve` and `sub_decline`
 
 ## `cic_queue_props`
 

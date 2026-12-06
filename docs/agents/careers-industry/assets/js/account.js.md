@@ -1106,7 +1106,7 @@ Shows an error from the server on a partner form: start over, mark the fields, o
 - Id: `careers-industry/assets/js/account.js#jobsTab`
 - Page: `/codebase/careers-industry/assets/js/account/partner-tabs/#fn-jobsTab` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/partner-tabs.mdx`)
 
-Draws the Jobs tab: the form to post a job (or a button to open it), and the jobs their organization posted, with their status.
+Draws the Jobs tab: the form to post a job, with its pay, how it is paid and its benefits (or a button to open it), and the jobs their organization posted, with their status.
 
 - Calls:
   - `careers-industry/assets/js/account.js#field`

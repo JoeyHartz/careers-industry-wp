@@ -331,6 +331,7 @@ Asks the site for the REST API nonce of whoever is signed in, the code the site'
   - `tests/e2e/specs/38-career-interests.spec.js#cards`
   - `tests/e2e/specs/38-career-interests.spec.js#me`
   - `tests/e2e/specs/38-career-interests.spec.js#save`
+  - `tests/e2e/specs/40-job-pay.spec.js#submit`
 - Sends:
   - http `GET /wp-admin/admin-ajax.php?action=rest-nonce`
 - Assumes:
