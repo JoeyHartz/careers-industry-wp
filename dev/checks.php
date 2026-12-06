@@ -3725,6 +3725,10 @@ check( 'relationships: nobody signed in can\'t', false === cic_rel_can() );
 unset( $GLOBALS['__opt'], $GLOBALS['__admins'], $GLOBALS['__um'] );
 $relSet = fn_body( "$core/relationships/core.php", 'cic_rel_set_permission' );
 check( 'relationships: giving it refuses anyone without manage_options and logs rel_permission only on a change', before( $relSet, "user_can( \$uid, 'manage_options' )", 'update_user_meta' ) && before( $relSet, 'delete_user_meta', "cic_log( 'rel_permission'" ) && before( $relSet, '=== $has', "cic_log( 'rel_permission'" ) );
+$relRole = fn_body( "$core/relationships/core.php", 'cic_rel_role_changed' );
+$relCoreSrc = (string) file_get_contents( "$core/relationships/core.php" );
+check( 'relationships: losing manage_options takes Manage relationships away (set_user_role and remove_user_role) and logs it', before( $relRole, "user_can( \$uid, 'manage_options' )", 'delete_user_meta' ) && before( $relRole, 'delete_user_meta', "cic_log( 'rel_permission', \$uid, 'taken away' )" ) && false !== strpos( $relCoreSrc, "add_action( 'set_user_role', 'cic_rel_role_changed' )" ) && false !== strpos( $relCoreSrc, "add_action( 'remove_user_role', 'cic_rel_role_changed' )" ) );
+check( 'relationships: the activity log\'s Filter list has the four Relationships actions', 4 === count( array_filter( [ 'rel_switch', 'rel_permission', 'rel_upgrade', 'org_relationship' ], fn( $a ) => false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_activity' ), "'$a'" ) ) ) );
 check( 'relationships: cic_rel_can doesn\'t ask cic_can() (every Administrator passes that)', false === strpos( fn_body( "$core/relationships/core.php", 'cic_rel_can' ), 'cic_can(' ) );
 $relSave = fn_body( "$core/relationships/admin.php", 'cic_rel_settings_save' );
 check( 'relationships: the switch handler checks manage_options and its nonce before it writes', in_order( strpos( $relSave, "current_user_can( 'manage_options' )" ), strpos( $relSave, "check_admin_referer( 'cic_rel_settings' )" ), strpos( $relSave, 'update_option(' ) ) );
@@ -3776,6 +3780,7 @@ foreach ( [
 $relSetW = fn_body( $relFile, 'cic_rel_set' );
 check( 'relationships: cic_rel_set refuses what isn\'t an Organization or a Relationship, and an unchanged value, before it writes', before( $relSetW, "'ci_org'", 'update_post_meta(' ) && before( $relSetW, 'CIC_REL_VALUES', 'update_post_meta(' ) && before( $relSetW, '=== $value', 'update_post_meta(' ) );
 check( 'relationships: cic_rel_set logs org_relationship with the Organization as subject, the empty old value as none', false !== strpos( $relSetW, "cic_log( 'org_relationship', \$oid," ) && false !== strpos( $relSetW, "'none'" ) && false !== strpos( $relSetW, ' → ' ) );
+check( 'relationships: the logged detail starts with the Organization\'s name, like the other Organization actions', false !== strpos( $relSetW, "cic_log( 'org_relationship', \$oid, cic_ptitle( \$oid ) . ': ' ." ) );
 check( 'relationships: entering or leaving Prospect clears the site data and the snapshots', false !== strpos( $relSetW, "'prospect' === \$old || 'prospect' === \$value" ) && before( $relSetW, "'prospect' === \$old", 'cic_bust_site_data();' ) && false !== strpos( $relSetW, "do_action( 'cic_snapshots_stale', [ 'employers', 'community', 'home', 'pathways' ] )" ) );
 $relLv = fn_body( $relFile, 'cic_rel_level_changed' );
 $relLd = fn_body( $relFile, 'cic_rel_level_deleted' );

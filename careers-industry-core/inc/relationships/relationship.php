@@ -67,7 +67,7 @@ function cic_rel_set( int $oid, string $value ): bool {
 		return false;
 	}
 	update_post_meta( $oid, 'cic_relationship', $value );
-	cic_log( 'org_relationship', $oid, ( '' === $old ? 'none' : $old ) . ' → ' . $value );
+	cic_log( 'org_relationship', $oid, cic_ptitle( $oid ) . ': ' . ( '' === $old ? 'none' : $old ) . ' → ' . $value );
 	if ( 'prospect' === $old || 'prospect' === $value ) {
 		cic_bust_site_data();
 		do_action( 'cic_snapshots_stale', [ 'employers', 'community', 'home', 'pathways' ] );

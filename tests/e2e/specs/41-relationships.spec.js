@@ -128,12 +128,13 @@ async function givePermission(page) {
  * Post the Organization edit form as the screen would, with a valid form nonce (made by the helper route nonce) and the
  * Relationship field. relNonce: true sends a valid Relationship nonce, false sends none, a string sends that.
  */
-async function postOrgForm(page, id, relationship, relNonce = true) {
+async function postOrgForm(page, id, relationship, relNonce = true, extra = null) {
   const h = { 'X-WP-Nonce': await restNonce(page) };
   const nonce = async (action) => (await (await page.request.get(R + 'nonce?action=' + action, { headers: h })).json()).nonce;
   const form = { action: 'editpost', post_ID: String(id), post_type: 'ci_org', post_title: 'E2E Rel Forged ' + id, _wpnonce: await nonce('update-post_' + id), cic_relationship: relationship };
   if (relNonce === true) form.cic_rel_nonce = await nonce('cic_rel_save');
   else if (relNonce) form.cic_rel_nonce = relNonce;
+  if (extra) Object.assign(form, { cic_org_nonce: await nonce('cic_org_save') }, extra); // the main box's nonce and its fields (cic_type, cic_org_level)
   expect((await page.request.post('/wp-admin/post.php', { form })).ok()).toBeTruthy();
 }
 
@@ -186,7 +187,7 @@ test('staff with the permission set Relationship', async ({ page, request }) => 
 
   // someone with the permission sees the detail of the change in the activity log
   await page.goto(ACTIVITY + '&act=org_relationship');
-  await expect(page.locator('body')).toContainText('→ dormant');
+  await expect(page.locator('body')).toContainText('E2E Rel Added Prospect: prospect → dormant'); // the Organization's name is in the detail
 });
 
 test('without the permission there is no Relationship', async ({ page, request }) => {
@@ -244,6 +245,47 @@ test('forged saves change nothing', async ({ page, request }) => {
   const p = await relOrg(request, { name: 'E2E Rel Forged Plain', relationship: 'engaged' });
   await postOrgForm(page, p, 'prospect');
   expect((await relOf(request, p)).stored).toBe('engaged');
+});
+
+// The Relationship posted together with the main box (nonce, type, Partnership level), as the screen does. The Relationship
+// box saves first (priority 5) against the level about to be saved; the level hooks then run as the main box writes it.
+test('the Relationship and the Partnership level posted together', async ({ page, request }) => {
+  await request.post(R + 'rel-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+
+  // an employer given a level with Prospect posted: Partner (the level wins)
+  const e = await relOrg(request, { name: 'E2E Rel Together Employer', relationship: 'engaged' });
+  await postOrgForm(page, e, 'prospect', true, { cic_type: 'employer', cic_org_level: 'Supporter' });
+  expect(await relOf(request, e)).toEqual({ stored: 'partner', relationship: 'partner', level: 'Supporter' });
+
+  // the level removed with Dormant posted: the posted choice is judged against the level about to be saved (none), so
+  // Dormant is stored first; the level hook then finds no stored Partner to move on, so it ends Dormant, not Engaged
+  await postOrgForm(page, e, 'dormant', true, { cic_type: 'employer', cic_org_level: '' });
+  expect(await relOf(request, e)).toEqual({ stored: 'dormant', relationship: 'dormant', level: '' });
+
+  // the level removed with nothing chosen (no choice posted): the hook moves Partner to Engaged
+  const f = await relOrg(request, { name: 'E2E Rel Together Removed', level: 'Supporter' });
+  await postOrgForm(page, f, '', true, { cic_type: 'employer', cic_org_level: '' });
+  expect(await relOf(request, f)).toEqual({ stored: 'engaged', relationship: 'engaged', level: '' });
+
+  // a community Organization can't have a level: the posted level is ignored and the choice is stored
+  const c = await relOrg(request, { name: 'E2E Rel Together Community', type: 'community', relationship: 'engaged' });
+  await postOrgForm(page, c, 'dormant', true, { cic_type: 'community', cic_org_level: 'Supporter' });
+  expect(await relOf(request, c)).toEqual({ stored: 'dormant', relationship: 'dormant', level: '' });
+});
+
+// Manage relationships goes when someone stops being an Administrator, so becoming one again doesn't restore it.
+test('demoting an Administrator takes Manage relationships away', async ({ page, request }) => {
+  await request.post(R + 'rel-reset');
+  const { id } = await (await request.post(R + 'rel-role', { data: {} })).json();
+  expect((await (await request.post(R + 'rel-role', { data: { id, role: 'administrator' } })).json())).toEqual({ manage: '1', can: true }); // still an Administrator: kept
+  expect((await (await request.post(R + 'rel-role', { data: { id, role: 'subscriber' } })).json())).toEqual({ manage: '', can: false });
+  expect((await (await request.post(R + 'rel-role', { data: { id, role: 'administrator' } })).json())).toEqual({ manage: '', can: false }); // promoted again: not restored
+  await login(page, 'admin');
+  await page.goto(ACTIVITY + '&act=rel_permission');
+  await expect(page.locator('body')).toContainText('taken away');
+  await request.post(R + 'rel-reset');
 });
 
 // A Prospect is on no public page, whatever Listed and In the Strip say, and shows again once it is Engaged.

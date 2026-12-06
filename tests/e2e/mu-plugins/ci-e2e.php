@@ -3567,6 +3567,43 @@ add_action(
 				},
 			]
 		);
+		// rel-role POST { role }: a throwaway Administrator (marked cic_e2e_rel, rel-reset deletes it) given Manage relationships; { id }.
+		// rel-role POST { id, role }: sets that account's role with set_role(); { manage: its cic_rel_manage, can: cic_rel_can() for it }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-role',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$role = in_array( $r['role'], [ 'administrator', 'subscriber' ], true ) ? $r['role'] : 'subscriber';
+					$id   = (int) $r['id'];
+					if ( ! $id ) {
+						$id = wp_insert_user(
+							[
+								'user_login' => 'e2e-rel-admin-' . wp_generate_password( 6, false ),
+								'user_pass'  => wp_generate_password( 20 ),
+								'user_email' => 'e2e-rel-admin-' . wp_generate_password( 6, false ) . '@example.com',
+								'role'       => 'administrator',
+							]
+						);
+						if ( is_wp_error( $id ) ) {
+							return $id;
+						}
+						update_user_meta( $id, 'cic_e2e_rel', 1 );
+						cic_rel_set_permission( $id, true );
+						return new WP_REST_Response( [ 'id' => $id ] );
+					}
+					( new WP_User( $id ) )->set_role( $role );
+					return new WP_REST_Response(
+						[
+							'manage' => (string) get_user_meta( $id, 'cic_rel_manage', true ),
+							'can'    => cic_rel_can( $id ),
+						]
+					);
+				},
+			]
+		);
 		register_rest_route(
 			'ci-e2e/v1',
 			'/rel-reg',

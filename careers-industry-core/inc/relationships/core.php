@@ -42,3 +42,19 @@ function cic_rel_set_permission( $uid, $give ) {
 	cic_log( 'rel_permission', $uid, $give ? 'given' : 'taken away' );
 	return true;
 }
+
+/**
+ * Someone stopped being an Administrator (their role was set to another or removed): Manage relationships goes too, so
+ * making them an Administrator again doesn't hand it back. Logged as taken away; nothing happens for anyone who still
+ * has manage_options or never had it.
+ */
+function cic_rel_role_changed( $uid ) {
+	$uid = (int) $uid;
+	if ( $uid < 1 || get_user_meta( $uid, 'cic_rel_manage', true ) !== '1' || user_can( $uid, 'manage_options' ) ) {
+		return;
+	}
+	delete_user_meta( $uid, 'cic_rel_manage' );
+	cic_log( 'rel_permission', $uid, 'taken away' );
+}
+add_action( 'set_user_role', 'cic_rel_role_changed' );
+add_action( 'remove_user_role', 'cic_rel_role_changed' );
