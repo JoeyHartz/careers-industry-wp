@@ -864,7 +864,7 @@ function cic_log_table( $rows ) {
 		$s   = cic_log_subject( $r );
 		$a   = $r->actor_id ? get_userdata( $r->actor_id ) : null;
 		$org = in_array( $r->action, CIC_LOG_ORG_ACTIONS, true ); // subject_id is the organization's, not an account's
-		echo '<tr><td>' . esc_html( cic_fmt_mysql( $r->at ) ) . '</td><td>' . esc_html( cic_log_label( $r->action ) ) . '</td><td>' . ( $s ? '<a href="' . esc_url( cic_acct_url( [ 'user' => $s->ID ] ) ) . '">' . esc_html( $s->display_name ) . '</a>' : ( $r->subject_id && ! $org ? 'Deleted account' : '—' ) ) . '</td><td>' . esc_html( $r->detail ) . '</td><td>' . esc_html( $a ? ( $s && $a->ID === $s->ID ? 'Themselves' : $a->display_name ) : 'System' ) . '</td></tr>';
+		echo '<tr><td>' . esc_html( cic_fmt_mysql( $r->at ) ) . '</td><td>' . esc_html( cic_log_label( $r->action ) ) . '</td><td>' . ( $s ? '<a href="' . esc_url( cic_acct_url( [ 'user' => $s->ID ] ) ) . '">' . esc_html( $s->display_name ) . '</a>' : ( $r->subject_id && ! $org ? 'Deleted account' : '—' ) ) . '</td><td>' . esc_html( cic_log_detail( $r ) ) . '</td><td>' . esc_html( $a ? ( $s && $a->ID === $s->ID ? 'Themselves' : $a->display_name ) : 'System' ) . '</td></tr>';
 	}
 	echo '</tbody></table>';
 }

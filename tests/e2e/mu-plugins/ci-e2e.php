@@ -3425,7 +3425,8 @@ add_action(
 			]
 		);
 		// Spec 41 (relationships). rel-reset: the module switch back to its default (option deleted) and Manage relationships
-		// taken from everyone. rel-state: { on, managers: [logins of everyone with the meta] }.
+		// taken from everyone; also every Organization and account rel-org and rel-link made (meta cic_e2e_rel).
+		// rel-state: { on, managers: [logins of everyone with the meta] }.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/rel-reset',
@@ -3435,6 +3436,28 @@ add_action(
 				'callback'            => function () {
 					delete_option( 'cic_rel_on' );
 					delete_metadata( 'user', 0, 'cic_rel_manage', '', true );
+					$made = get_posts(
+						[
+							'post_type'   => 'ci_org',
+							'post_status' => array_keys( get_post_stati() ),
+							'numberposts' => -1,
+							'fields'      => 'ids',
+							'meta_key'    => 'cic_e2e_rel', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+						]
+					);
+					foreach ( $made as $id ) {
+						wp_delete_post( $id, true );
+					}
+					require_once ABSPATH . 'wp-admin/includes/user.php';
+					$accts = get_users(
+						[
+							'meta_key' => 'cic_e2e_rel', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+							'fields'   => 'ID',
+						]
+					);
+					foreach ( $accts as $uid ) {
+						wp_delete_user( (int) $uid );
+					}
 					return new WP_REST_Response( [ 'ok' => true ] );
 				},
 			]
@@ -3459,6 +3482,137 @@ add_action(
 						[
 							'on'       => cic_rel_on(),
 							'managers' => $l,
+						]
+					);
+				},
+			]
+		);
+		// rel-org POST { name, level?, relationship?, listed?, strip?, industry?, status? }: a ci_org marked cic_e2e_rel (rel-reset
+		// deletes it), fields written with update_post_meta so the Relationship hooks run; { id }. rel-org GET ?id=:
+		// { stored, relationship, level }. rel-link POST { id, user? (login) }: cic_org_link(), with a throwaway
+		// account (rel-reset deletes it) when no login is given; { user }. rel-upgrade POST { ids }:
+		// takes those Organizations' Relationship away and cic_rel_v too (left at 1 with again), runs cic_rel_upgrade();
+		// { v, logged: how many rel_upgrade rows the activity log has }. rel-level POST { id, level }: writes or deletes the level.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-org',
+			[
+				[
+					'methods'             => 'POST',
+					'permission_callback' => $open,
+					'callback'            => function ( WP_REST_Request $r ) {
+						$id = wp_insert_post(
+							[
+								'post_type'   => 'ci_org',
+								'post_status' => in_array( $r['status'], [ 'draft', 'trash' ], true ) ? $r['status'] : 'publish',
+								'post_title'  => sanitize_text_field( (string) $r['name'] ),
+							]
+						);
+						update_post_meta( $id, 'cic_e2e_rel', 1 );
+						update_post_meta( $id, 'cic_type', 'employer' );
+						if ( null !== $r['relationship'] ) {
+							update_post_meta( $id, 'cic_relationship', sanitize_key( (string) $r['relationship'] ) );
+						}
+						if ( $r['level'] ) {
+							update_post_meta( $id, 'cic_org_level', sanitize_text_field( (string) $r['level'] ) );
+						}
+						if ( $r['listed'] ) {
+							update_post_meta( $id, 'cic_org_listed', 1 );
+						}
+						if ( $r['strip'] ) {
+							update_post_meta( $id, 'cic_org_strip', 1 );
+						}
+						if ( $r['industry'] ) {
+							update_post_meta( $id, 'cic_org_industries', [ (int) $r['industry'] ] );
+						}
+						cic_bust_site_data();
+						return new WP_REST_Response( [ 'id' => $id ] );
+					},
+				],
+				[
+					'methods'             => 'GET',
+					'permission_callback' => $open,
+					'callback'            => function ( WP_REST_Request $r ) {
+						$id = (int) $r['id'];
+						clean_post_cache( $id );
+						return new WP_REST_Response(
+							[
+								'stored'       => (string) get_post_meta( $id, 'cic_relationship', true ),
+								'relationship' => cic_org_relationship( $id ),
+								'level'        => (string) get_post_meta( $id, 'cic_org_level', true ),
+							]
+						);
+					},
+				],
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-level',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					if ( $r['level'] ) {
+						update_post_meta( $id, 'cic_org_level', sanitize_text_field( (string) $r['level'] ) );
+					} else {
+						delete_post_meta( $id, 'cic_org_level' );
+					}
+					return new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-link',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					if ( $r['user'] ) {
+						$u = get_user_by( 'login', (string) $r['user'] );
+					} else { // a throwaway account, so no fixture leaves its own organization; rel-reset deletes it
+						$uid = wp_insert_user(
+							[
+								'user_login' => 'e2erel' . wp_rand( 100000, 999999 ),
+								'user_email' => 'e2erel' . wp_rand( 100000, 999999 ) . '@example.com',
+								'user_pass'  => wp_generate_password(),
+								'role'       => 'ci_employer',
+							]
+						);
+						update_user_meta( $uid, 'cic_e2e_rel', 1 );
+						$u = get_userdata( $uid );
+					}
+					if ( ! $u ) {
+						return new WP_REST_Response( [ 'ok' => false ], 404 );
+					}
+					cic_org_link( $u->ID, (int) $r['id'] );
+					return new WP_REST_Response( [ 'user' => $u->user_login ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-upgrade',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					foreach ( (array) $r['ids'] as $id ) {
+						delete_post_meta( (int) $id, 'cic_relationship' );
+					}
+					if ( $r['again'] ) {
+						update_option( 'cic_rel_v', 1 );
+					} else {
+						delete_option( 'cic_rel_v' );
+					}
+					cic_rel_upgrade();
+					global $wpdb;
+					return new WP_REST_Response(
+						[
+							'v'      => (int) get_option( 'cic_rel_v', 0 ),
+							'logged' => (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . cic_acct_tables()['log'] . " WHERE action = 'rel_upgrade'" ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						]
 					);
 				},

@@ -1089,7 +1089,7 @@ check( 'site-data builds the lists from organizations, not the old post types', 
 /* Every activity the Partner Organization code logs has a label in the activity log. */
 lift( "$core/accounts/core.php", 'cic_log_label' );
 $org_acts = [];
-foreach ( glob( "$core/accounts/org*.php" ) as $f ) {
+foreach ( array_merge( glob( "$core/accounts/org*.php" ), glob( "$core/relationships/*.php" ) ) as $f ) {
 	preg_match_all( '/cic_log\(\s*(?:\$approve \? )?\'([a-z0-9_]+)\'(?: : \'([a-z0-9_]+)\')?/', (string) file_get_contents( $f ), $lm );
 	$org_acts = array_merge( $org_acts, $lm[1], array_filter( $lm[2] ) );
 }
@@ -2577,7 +2577,7 @@ check( 'org link: a move drops the request to list the organization left', befor
 $core1 = (string) file_get_contents( "$core/accounts/core.php" );
 $org_log = preg_match( '/^const CIC_LOG_ORG_ACTIONS = (\[.*?\]);/m', $core1, $cm1 ) ? eval( 'return ' . $cm1[1] . ';' ) : [];
 $org_subj = [];
-foreach ( glob( "$core/accounts/org*.php" ) as $f ) {
+foreach ( array_merge( glob( "$core/accounts/org*.php" ), glob( "$core/relationships/*.php" ) ) as $f ) {
 	preg_match_all( '/cic_log\(\s*(?:\$approve \? )?\'([a-z0-9_]+)\'(?: : \'([a-z0-9_]+)\')?,\s*(?:\(int\) )?\$(?:oid|id)\b/', (string) file_get_contents( $f ), $lm );
 	$org_subj = array_merge( $org_subj, $lm[1], array_filter( $lm[2] ) );
 }
@@ -3679,7 +3679,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: this task loads core then admin (Task 2 adds relationship between them)', (bool) preg_match( "/foreach \( \[ 'core', 'admin' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, then admin', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'admin' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -3715,6 +3715,64 @@ check( 'relationships: Settings › Permissions ends with the Manage relationshi
 $relLab = fn_body( "$core/accounts/core.php", 'cic_log_label' );
 check( 'relationships: the activity log has labels for the switch and the permission', false !== strpos( $relLab, "'rel_switch'" ) && false !== strpos( $relLab, 'Relationships module switched' ) && false !== strpos( $relLab, "'rel_permission'" ) && false !== strpos( $relLab, 'Manage relationships changed' ) );
 check( 'relationships: an erased account keeps cic_rel_manage', false !== strpos( block( (string) file_get_contents( "$core/privacy.php" ), 'const CIC_PRIV_KEEP_META', '[' ), "'cic_rel_manage'" ) );
+
+// ---------- Relationships: the rules ----------
+$relFile = "$core/relationships/relationship.php";
+$relSrc  = (string) @file_get_contents( $relFile );
+if ( ! defined( 'CIC_REL_VALUES' ) && preg_match( '/^const CIC_REL_VALUES = (\[.*?\]);/ms', $relSrc, $rvm ) ) {
+	define( 'CIC_REL_VALUES', eval( 'return ' . $rvm[1] . ';' ) );
+}
+check( 'relationships: CIC_REL_VALUES is Prospect, Engaged, Partner, Dormant in that order', defined( 'CIC_REL_VALUES' ) && [ 'prospect' => 'Prospect', 'engaged' => 'Engaged', 'partner' => 'Partner', 'dormant' => 'Dormant' ] === CIC_REL_VALUES );
+$relLab = fn_body( "$core/accounts/core.php", 'cic_log_label' );
+check( 'relationships: CIC_LOG_ORG_ACTIONS lists org_relationship, not rel_upgrade', in_array( 'org_relationship', $org_log, true ) && ! in_array( 'rel_upgrade', $org_log, true ) );
+check( 'relationships: the activity log has labels for org_relationship and rel_upgrade', false !== strpos( $relLab, "'org_relationship'    => 'Relationship changed'" ) && false !== strpos( $relLab, "'rel_upgrade'         => 'Relationships added to Organizations'" ) );
+$relAct = fn_body( "$ROOT/careers-industry-core/careers-industry-core.php", 'cic_activate' );
+check( 'relationships: activation runs the upgrade after the seed', before( $relAct, 'cic_seed_all();', 'cic_rel_upgrade();' ) );
+check( 'relationships: the log table and the dashboard print the detail through cic_log_detail', false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_log_table' ), 'esc_html( cic_log_detail( $r ) )' ) && false === strpos( fn_body( "$core/accounts/admin.php", 'cic_log_table' ), 'esc_html( $r->detail )' ) && false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_activity' ), "'detail' => cic_log_detail( \$r )," ) );
+check( 'relationships: the privacy export leaves a Relationship change\'s detail out', false !== strpos( (string) file_get_contents( "$core/privacy.php" ), "'Detail' => 'org_relationship' === \$r->action ? '' : \$r->detail," ) );
+$relNoLeak = [];
+foreach ( [ 'site-data.php', 'accounts/rest.php', 'accounts/org-public.php', 'accounts/orgs.php', 'privacy.php', 'emails.php' ] as $rf ) {
+	if ( false !== strpos( (string) file_get_contents( "$core/$rf" ), 'cic_relationship' ) ) $relNoLeak[] = $rf;
+}
+check( 'relationships: cic_relationship is in none of the public, REST, privacy or email files (' . implode( ', ', $relNoLeak ) . ')', ! $relNoLeak );
+lift( $relFile, 'cic_rel_resolve' );
+lift( $relFile, 'cic_rel_clean_choice' );
+foreach ( [
+	[ '', '', 'engaged' ], [ 'prospect', '', 'prospect' ], [ 'dormant', '', 'dormant' ], [ 'partner', '', 'engaged' ], [ 'nonsense', '', 'engaged' ],
+	[ 'prospect', 'Supporter', 'partner' ], [ 'dormant', 'Program Partner', 'partner' ], [ '', 'Studio Partner', 'partner' ],
+] as [ $rs, $rl, $rw ] ) {
+	check( "relationships: stored \"$rs\" with level \"$rl\" reads $rw", $rw === cic_rel_resolve( $rs, $rl ) );
+}
+foreach ( [
+	[ 'dormant', '', 0, 'dormant' ], [ 'prospect', '', 0, 'prospect' ], [ 'prospect', '', 2, '' ], [ 'partner', '', 0, '' ], [ 'PROSPECT ', '', 0, '' ], [ 'engaged', 'Supporter', 0, 'partner' ],
+] as [ $rc, $rl, $rm, $rw ] ) {
+	check( "relationships: staff choosing \"$rc\" with level \"$rl\" and $rm Members stores \"$rw\"", $rw === cic_rel_clean_choice( $rc, $rl, $rm ) );
+}
+$relSetW = fn_body( $relFile, 'cic_rel_set' );
+check( 'relationships: cic_rel_set refuses what isn\'t an Organization or a Relationship, and an unchanged value, before it writes', before( $relSetW, "'ci_org'", 'update_post_meta(' ) && before( $relSetW, 'CIC_REL_VALUES', 'update_post_meta(' ) && before( $relSetW, '=== $value', 'update_post_meta(' ) );
+check( 'relationships: cic_rel_set logs org_relationship with the Organization as subject, the empty old value as none', false !== strpos( $relSetW, "cic_log( 'org_relationship', \$oid," ) && false !== strpos( $relSetW, "'none'" ) && false !== strpos( $relSetW, ' → ' ) );
+check( 'relationships: entering or leaving Prospect clears the site data and the snapshots', false !== strpos( $relSetW, "'prospect' === \$old || 'prospect' === \$value" ) && before( $relSetW, "'prospect' === \$old", 'cic_bust_site_data();' ) && false !== strpos( $relSetW, "do_action( 'cic_snapshots_stale', [ 'employers', 'community', 'home', 'pathways' ] )" ) );
+$relLv = fn_body( $relFile, 'cic_rel_level_changed' );
+$relLd = fn_body( $relFile, 'cic_rel_level_deleted' );
+$relMj = fn_body( $relFile, 'cic_rel_member_joined' );
+check( 'relationships: the level hooks act only on cic_org_level of an Organization', false !== strpos( $relLv, "'cic_org_level' !== \$key" ) && false !== strpos( $relLd, "'cic_org_level' !== \$key" ) && false !== strpos( $relLv, "'ci_org' !== get_post_type( \$oid )" ) && false !== strpos( $relLd, "'ci_org' !== get_post_type( \$oid )" ) );
+check( 'relationships: a level makes it Partner; none left turns a stored Partner Engaged', false !== strpos( $relLv, "cic_rel_set( \$oid, 'partner' )" ) && false !== strpos( $relLv, "cic_rel_set( \$oid, 'engaged' )" ) && false !== strpos( $relLd, "cic_rel_set( \$oid, 'engaged' )" ) && 2 === substr_count( $relLv . $relLd, "'partner' === get_post_meta( \$oid, 'cic_relationship', true )" ) );
+foreach ( [ 'added_post_meta' => 'cic_rel_level_changed', 'updated_post_meta' => 'cic_rel_level_changed', 'deleted_post_meta' => 'cic_rel_level_deleted', 'added_user_meta' => 'cic_rel_member_joined', 'updated_user_meta' => 'cic_rel_member_joined' ] as $rh => $rf ) {
+	check( "relationships: $rf is hooked on $rh with all four arguments", false !== strpos( $relSrc, "add_action( '$rh', '$rf', 10, 4 );" ) );
+}
+check( 'relationships: a Member joining a Prospect makes it Engaged (only cic_org)', false !== strpos( $relMj, "'cic_org' !== \$key" ) && before( $relMj, "'prospect' === cic_org_relationship(", "cic_rel_set( \$oid, 'engaged' )" ) );
+check( 'relationships: an Organization saved with nothing stored becomes Engaged, after the screen\'s own saves', false !== strpos( $relSrc, "add_action( 'save_post_ci_org', 'cic_rel_default', 20 );" ) && before( fn_body( $relFile, 'cic_rel_default' ), "'' === get_post_meta( \$oid, 'cic_relationship', true )", "cic_rel_set( \$oid, 'engaged' )" ) );
+check( 'relationships: cic_org_relationship reads both metas through the rule', false !== strpos( fn_body( $relFile, 'cic_org_relationship' ), "cic_rel_resolve( (string) get_post_meta( \$oid, 'cic_relationship', true ), (string) get_post_meta( \$oid, 'cic_org_level', true ) )" ) && false !== strpos( fn_body( $relFile, 'cic_org_is_prospect' ), "'prospect' === cic_org_relationship( \$oid )" ) );
+$relUp = fn_body( $relFile, 'cic_rel_upgrade' );
+check( 'relationships: the upgrade runs once (version guard first, version written last)', before( $relUp, "get_option( 'cic_rel_v', 0 ) >= 1", 'update_post_meta(' ) && before( $relUp, 'update_post_meta(', "update_option( 'cic_rel_v', 1 )" ) && false !== strpos( $relSrc, "add_action( 'plugins_loaded', 'cic_rel_upgrade', 8 );" ) );
+check( 'relationships: the upgrade gives Partner with a level, else Engaged, and logs one rel_upgrade', false !== strpos( $relUp, "? 'partner' : 'engaged'" ) && 1 === substr_count( $relUp, 'cic_log(' ) && false !== strpos( $relUp, "cic_log( 'rel_upgrade', 0," ) && false === strpos( $relUp, 'cic_rel_set(' ) );
+check( 'relationships: the upgrade takes Organizations of every status', false === strpos( $relUp, 'post_status' ) && false !== strpos( $relUp, "post_type = 'ci_org'" ) );
+lift( "$core/accounts/core.php", 'cic_log_detail' );
+$relRow = (object) [ 'action' => 'org_relationship', 'detail' => 'prospect → engaged' ];
+$GLOBALS['__opt']['cic_rel_on'] = '1'; $GLOBALS['__um'][5]['cic_rel_manage'] = '1'; $GLOBALS['__um'][9] = []; $GLOBALS['__admins'] = [ 5, 9 ];
+check( 'relationships: a Relationship change\'s detail is hidden without the permission', '' === cic_log_detail( $relRow, 9 ) && 'x' === cic_log_detail( (object) [ 'action' => 'org_created', 'detail' => 'x' ], 9 ) );
+check( 'relationships: a Relationship change\'s detail shows with the permission', 'prospect → engaged' === cic_log_detail( $relRow, 5 ) );
+$GLOBALS['__admins'] = [];
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

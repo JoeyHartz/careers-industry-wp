@@ -7,6 +7,7 @@
    "careers-industry-core/inc/collections.php#cic_register_collections",
    "careers-industry-core/inc/accounts/core.php#cic_acct_install_tables",
    "careers-industry-core/inc/seed.php#cic_seed_all",
+   "careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade",
    "cic_schedule_cron",
    "careers-industry-core/inc/reviews/schema.php#cic_rev_install_tables",
    "careers-industry-core/inc/accounts/core.php#cic_acct_install_roles",

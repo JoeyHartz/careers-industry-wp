@@ -1,0 +1,32 @@
+{
+ "relOrg": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/41-relationships.spec.js",
+    "note": "the second, third and fourth tests, once for each Organization they make"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/rel-org"
+   }
+  ]
+ },
+ "relOf": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/41-relationships.spec.js",
+    "note": "the second, third and fourth tests, after each change"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/rel-org"
+   }
+  ]
+ }
+}

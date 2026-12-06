@@ -1,6 +1,6 @@
 ---
 title: "Routes: Partner Organizations, Pathways and Career Interests"
-description: The sixth part of ci-e2e.php. The test routes that reset and inspect Partner Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests, and put the Relationships switch and permission back.
+description: The sixth part of ci-e2e.php. The test routes that reset and inspect Partner Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests, and put the Relationships switch and permission back and stage Organizations to test the Relationship rules.
 source: tests/e2e/mu-plugins/ci-e2e.php
 sidebar:
   label: "Routes: organizations, Pathways"
@@ -18,7 +18,7 @@ This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e
 - [Career Interests](/domain-words/#career-interests): make or change a person, including throwaway accounts, and say what the site holds for them.
 - Pathway and [Industry](/domain-words/#industry) pages, and the <Term k="theme">theme</Term>'s page snapshots.
 - Pay on the jobs partners send: an old-style job, approving a job, and clearing the jobs away.
-- Relationships: putting the switch and Manage relationships back as a fresh site has them, and reading what a save stored.
+- Relationships: putting the switch and Manage relationships back as a fresh site has them, reading what a save stored, and making Organizations, Partnership levels, Members and the upgrade happen the way the site does, so the Relationship rules run.
 
 Many of these routes save a copy of what they change first, so a matching "clean" or "reset" route can put it back. How a route is added, and why every one is open to anyone, is on [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/#how-a-route-is-added).
 
@@ -66,12 +66,17 @@ Spec `40-job-pay` sends jobs as `employer2` of Acme Labs through the site's own 
 
 ### Relationships
 
-Spec `41-relationships` needs the Relationships switch and Manage relationships put back as a fresh site has them, and a way to see what a save stored.
+Spec `41-relationships` needs the Relationships switch and Manage relationships put back as a fresh site has them, a way to see what a save stored, and Organizations to test the Relationship rules on ([`relationship.php`](/codebase/careers-industry-core/inc/relationships/relationship/)). The routes write meta with `update_post_meta`, `delete_post_meta` and `cic_org_link`, as the site does, so the Relationship hooks run. Every Organization and account they make carries the mark `cic_e2e_rel`.
 
 | Path | Methods | What it does |
 |---|---|---|
-| `/rel-reset` | POST | Deletes the option `cic_rel_on` (the switch goes back to its default, on) and the user meta `cic_rel_manage` from every account. Answers `{ ok: true }`. |
+| `/rel-reset` | POST | Deletes the option `cic_rel_on` (the switch goes back to its default, on) and the user meta `cic_rel_manage` from every account. Then deletes for good every Organization of any status, and every account, marked `cic_e2e_rel`. Answers `{ ok: true }`. |
 | `/rel-state` | GET | Answers `{ on, managers }`: `on` is [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on), and `managers` the sorted logins of every account whose `cic_rel_manage` is `'1'`. |
+| `/rel-org` | POST | Makes an employer Organization named `name`, published, or `draft` or `trash` with `status`, and marks it. Then, with `update_post_meta`, writes any of `relationship` (stored as given), `level` (the Partnership level), `listed`, `strip` and `industry` (one Industry's ID), and clears the cached site data. Answers `{ id }`. |
+| `/rel-org` | GET | For `?id=`, answers `{ stored, relationship, level }`: the stored `cic_relationship`, what [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship) reads, and `cic_org_level`. |
+| `/rel-level` | POST | Writes `level` as the Partnership level of Organization `id`, or deletes the level when `level` is empty. Answers `{ ok: true }`. |
+| `/rel-link` | POST | Makes the account with the login `user` a Member of Organization `id` through `cic_org_link`. With no `user` it makes a new employer account (marked, so `rel-reset` deletes it), so no fixture account leaves its own Organization. Answers `{ user }`, the login, or 404 for no such account. |
+| `/rel-upgrade` | POST | Deletes the stored Relationship of each Organization in `ids`, deletes the option `cic_rel_v` (or, with `again`, sets it to 1), and runs [`cic_rel_upgrade`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_upgrade). Answers `{ v, logged }`: `cic_rel_v` afterwards, and how many `rel_upgrade` rows the activity log has. |
 
 ### The old entries organizations replaced
 

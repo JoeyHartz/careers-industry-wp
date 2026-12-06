@@ -1072,7 +1072,7 @@ function cic_priv_groups() {
 						[
 							'When'   => $r->at,
 							'What'   => $r->action,
-							'Detail' => $r->detail,
+							'Detail' => 'org_relationship' === $r->action ? '' : $r->detail, // a Relationship is staff-only, so its change's detail isn't exported
 						]
 					),
 				];

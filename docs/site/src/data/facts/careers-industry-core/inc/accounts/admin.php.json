@@ -665,6 +665,7 @@
  "cic_log_table": {
   "calls": [
    "careers-industry-core/inc/accounts/core.php#cic_log_subject",
+   "careers-industry-core/inc/accounts/core.php#cic_log_detail",
    "cic_fmt_mysql",
    "careers-industry-core/inc/accounts/core.php#cic_log_label",
    "cic_acct_url"

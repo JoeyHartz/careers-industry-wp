@@ -40,7 +40,7 @@ Besides the functions, the file sets these up as it loads:
 - **An <Term k="anonymous-function">anonymous function</Term> on the `plugins_loaded` hook**, at priority 5, so it runs early on every page. It compares each number with the one saved in the <Term k="option">options</Term> `cic_acct_db` and `cic_acct_roles`, and runs [`cic_acct_install_tables`](#fn-cic_acct_install_tables) or [`cic_acct_install_roles`](#fn-cic_acct_install_roles) when the saved one is lower. That is how a plugin update brings the tables and roles up to date: WordPress runs a plugin's activation code only when someone switches the plugin on, not when it is updated.
 - **`CIC_ACCT_DEFAULTS`**, the account settings and their starting values. Staff change them in Settings › Accounts and sign-in, which saves them in the option `cic_acct`. Each one has a comment in the code saying what it does: `live` (whether visitors see sign-in at all), `reminders`, `seniors`, `batch` (how many queued emails go per run), the test Event's three settings, the June Alumni conversion's two, and `external` (whether partners and alumni can join without an invitation).
 - **`CIC_ACCT_MAJORS`**, the three majors a student can choose: Graphic Design, Industrial Design and Other.
-- **`CIC_LOG_ORG_ACTIONS`**, the seven activity log actions about a [Partner Organization](/domain-words/#partner-organization) (`org_list_asked`, `org_unlisted`, `org_list_approved`, `org_list_declined`, `org_details_saved`, `org_public_saved` and `org_move_cut`). Their lines keep the organization's ID where other lines keep an account's, so [`cic_log_acct_sql`](#fn-cic_log_acct_sql) and [`cic_log_subject`](#fn-cic_log_subject) leave them out when they look for an account's lines.
+- **`CIC_LOG_ORG_ACTIONS`**, the eight activity log actions about a [Partner Organization](/domain-words/#partner-organization) (`org_list_asked`, `org_unlisted`, `org_list_approved`, `org_list_declined`, `org_details_saved`, `org_public_saved`, `org_move_cut`, and `org_relationship`, which [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set) logs when an Organization's Relationship changes). Their lines keep the organization's ID where other lines keep an account's, so [`cic_log_acct_sql`](#fn-cic_log_acct_sql) and [`cic_log_subject`](#fn-cic_log_subject) leave them out when they look for an account's lines.
 - **`CIC_MAILQ_TRIES`** (5), how many times the mail queue tries an email before it gives up.
 - **Two <Term k="cron">cron</Term> tasks**, scheduled on WordPress's `init` hook when they aren't scheduled yet. `cic_acct_mailq` runs every 5 minutes and calls [`cic_mailq_run`](#fn-cic_mailq_run). `cic_acct_daily` is first set for 7:00 in the morning, Chicago time, and then repeats every 24 hours. 24 hours is not always a day on Chicago's clock, so after the clocks change in spring or fall it runs at 6:00 or 8:00 instead, depending on when it was first scheduled.
 - **The daily task** itself, an anonymous function on `cic_acct_daily`. It calls, in order: [`cic_signup_queue_reminders`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_queue_reminders) in `signups.php` (tomorrow's Event reminders), [`cic_seniors_daily`](/codebase/careers-industry-core/inc/accounts/seniors/#fn-cic_seniors_daily) in `seniors.php`, [`cic_rev_remind`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind) in the reviews folder, and [`cic_acct_retention`](#fn-cic_acct_retention). The first three are each asked for only if their file is loaded (`function_exists`).
@@ -334,6 +334,24 @@ Besides the functions, the file sets these up as it loads:
 **Related.** Uses `CIC_LOG_ORG_ACTIONS`. [`cic_log_acct_sql`](#fn-cic_log_acct_sql) makes the same choice inside a query.
 </Function>
 
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_log_detail" hash="7a36c35c14">
+<Summary>Gives an activity log line's detail as a staff screen shows it. A Relationship change's detail shows only to people with Manage relationships; everyone else sees it empty.</Summary>
+
+**When it runs.** When a table of log lines is drawn: [`cic_log_table`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_log_table), on an account's page and Reports › Activity log, and [`cic_dash_activity`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_activity), for the dashboard.
+
+**What goes in / what comes out.** `$r`, one row read from the log table, and `$uid`, the account looking (0, the default, for whoever is signed in). It hands back the detail as text, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_log_detail">
+  <Step lines="1">The name and the two inputs.</Step>
+  <Step lines="2-4">For an `org_relationship` line, hands back `''` unless [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) says the person has Manage relationships. `function_exists` checks first, because the relationships folder loads after this file. The row itself, with its label "Relationship changed", still shows.</Step>
+  <Step lines="5-6">Any other line's detail as it was written.</Step>
+</Walkthrough>
+
+**If you changed this.** A staff member without Manage relationships could read an Organization's Relationship (`prospect → engaged`) in the activity log. `dev/checks.php` runs this function both ways. The privacy export doesn't use it: it leaves a Relationship change's detail out for everyone (`cic_priv_groups` in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/)).
+
+**Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can). Called by [`cic_log_table`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_log_table) and [`cic_dash_activity`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_activity).
+</Function>
+
 <Function file="careers-industry-core/inc/accounts/core.php" name="cic_log" hash="1e80f65ff1">
 <Summary>Writes one line in the activity log: what happened, to whom, by whom and the details. While an Administrator is acting for someone, it records the Administrator and says so.</Summary>
 
@@ -354,7 +372,7 @@ Besides the functions, the file sets these up as it loads:
 **Related.** Uses [`cic_acct_tables`](#fn-cic_acct_tables) and [`cic_acting_admin`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_acting_admin). Called by [`cic_acct_decide`](#fn-cic_acct_decide), [`cic_acct_suspend`](#fn-cic_acct_suspend) and functions across the plugin.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/core.php" name="cic_log_label" hash="cea7d6df05">
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_log_label" hash="b21034106c">
 <Summary>Turns an activity log key, like `approved`, into the words staff see, like "Approved".</Summary>
 
 **When it runs.** When the log is shown: the Activity log screen and its filter, through [`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity) and [`cic_log_table`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_log_table) in `admin.php`, and the recent activity on the Administrator's dashboard ([`cic_dash_activity`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_activity) in `dashboard.php`).
@@ -363,11 +381,11 @@ Besides the functions, the file sets these up as it loads:
 
 <Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_log_label">
   <Step lines="1-2">The name, and the start of a list of every labeled key.</Step>
-  <Step lines="3-84">Each key with its label, roughly grouped: accounts, Events, organizations, sign-in, invitations, submissions, permissions (including `rel_switch`, "Relationships module switched", and `rel_permission`, "Manage relationships changed"), acting for someone, the June conversion, Public Alumni Profiles, Administrators, reports and Portfolio reviews.</Step>
-  <Step lines="85-86">`[ $action ]` picks the label for this key from the list it built. `?? $action` gives the key itself when it isn't there.</Step>
+  <Step lines="3-86">Each key with its label, roughly grouped: accounts, Events, organizations, sign-in, invitations, submissions, permissions and relationships (`rel_switch`, "Relationships module switched"; `rel_permission`, "Manage relationships changed"; `org_relationship`, "Relationship changed"; and `rel_upgrade`, "Relationships added to Organizations"), acting for someone, the June conversion, Public Alumni Profiles, Administrators, reports and Portfolio reviews.</Step>
+  <Step lines="87-88">`[ $action ]` picks the label for this key from the list it built. `?? $action` gives the key itself when it isn't there.</Step>
 </Walkthrough>
 
-**If you changed this.** Only the words staff read change: the log keeps the key, so a new label shows on old lines too. `dev/checks.php` runs this function. It checks that every action the Partner Organization files log has a label, and that `event_cancelled` and `event_restored` read "Event cancelled" and "Event restored". Several keys that other files log have no label here, like `rev_shift` and the Expo's `expo_` keys, so staff see those raw.
+**If you changed this.** Only the words staff read change: the log keeps the key, so a new label shows on old lines too. `dev/checks.php` runs this function. It checks that every action the Partner Organization files log has a label, that `org_relationship` and `rel_upgrade` have theirs, and that `event_cancelled` and `event_restored` read "Event cancelled" and "Event restored". Several keys that other files log have no label here, like `rev_shift` and the Expo's `expo_` keys, so staff see those raw.
 
 **Related.** Called by [`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity), [`cic_log_table`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_log_table) and [`cic_dash_activity`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_activity).
 </Function>

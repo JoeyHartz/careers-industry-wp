@@ -694,5 +694,20 @@
     "note": "`get_userdata`, unless the action is in `CIC_LOG_ORG_ACTIONS`"
    }
   ]
+ },
+ "cic_log_detail": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: the rules\" checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+  ],
+  "assumes": [
+   "The row's label is still shown; only an `org_relationship` row's detail is emptied, for anyone without Manage relationships."
+  ]
  }
 }
