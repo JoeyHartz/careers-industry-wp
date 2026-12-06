@@ -134,7 +134,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login
 <Walkthrough file="tests/e2e/specs/41-relationships.spec.js" name="postOrgForm">
   <Step lines="1">The name.</Step>
   <Step lines="2">The REST nonce of the signed-in person, which the `nonce` helper route needs to know who the nonce is for.</Step>
-  <Step lines="3">[`postOrgForm.nonce`](#fn-postOrgForm.nonce) asks that route for a nonce for an action.</Step>
+  <Step lines="3">[`postOrgForm.nonce`](#fn-postOrgForm-nonce) asks that route for a nonce for an action.</Step>
   <Step lines="4">The form WordPress's edit screen would send: `editpost`, the post, its type and title, and its own nonce for updating that post, plus the choice.</Step>
   <Step lines="5-6">Adds the Relationship nonce: a real one for `cic_rel_save`, the given string, or none.</Step>
   <Step lines="7">Posts it to `post.php` and expects the answer to be a normal page, not an error. The tests then read what is stored.</Step>
