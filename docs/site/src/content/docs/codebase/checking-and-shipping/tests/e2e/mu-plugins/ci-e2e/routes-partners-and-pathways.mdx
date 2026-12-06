@@ -1,6 +1,6 @@
 ---
 title: "Routes: Partner Organizations, Pathways and Career Interests"
-description: The sixth part of ci-e2e.php. The test routes that reset and inspect Partner Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, and fake page snapshots.
+description: The sixth part of ci-e2e.php. The test routes that reset and inspect Partner Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests.
 source: tests/e2e/mu-plugins/ci-e2e.php
 sidebar:
   label: "Routes: organizations, Pathways"
@@ -11,18 +11,19 @@ import Term from '../../../../../../../../components/Term.astro';
 
 ## What this part is for
 
-This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve four groups of <Term k="end-to-end-test">end-to-end tests</Term>:
+This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve five groups of <Term k="end-to-end-test">end-to-end tests</Term>:
 
 - [Partner Organizations](/domain-words/#partner-organization): reset an organization's public details, change its status, add dated activity, and stage the old Employers, Community Partners and Alumni entries the organizations replaced.
 - [Pathways](/domain-words/#pathway): put the site back as it was before a Pathway was a record of its own, so a test can watch the <Term k="plugin">plugin</Term>'s one-time move run.
 - [Career Interests](/domain-words/#career-interests): make or change a person, including throwaway accounts, and say what the site holds for them.
 - Pathway and [Industry](/domain-words/#industry) pages, and the <Term k="theme">theme</Term>'s page snapshots.
+- Pay on the jobs partners send: an old-style job, approving a job, and clearing the jobs away.
 
 Many of these routes save a copy of what they change first, so a matching "clean" or "reset" route can put it back. How a route is added, and why every one is open to anyone, is on [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/#how-a-route-is-added).
 
 ## Where it fits
 
-Spec `32-partner-orgs` calls the organization routes, `37-pathways` the Pathways routes, `38-career-interests` the Career Interests routes and `39-pathway-pages` the `pp-` routes. The code they reach is mostly in `careers-industry-core/inc/`: [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) (the public data, and `cic_bust_site_data`, which forgets its cached copy), [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`accounts/org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) and [`accounts/career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/).
+Spec `32-partner-orgs` calls the organization routes, `40-job-pay` the job pay routes, `37-pathways` the Pathways routes, `38-career-interests` the Career Interests routes and `39-pathway-pages` the `pp-` routes. The code they reach is mostly in `careers-industry-core/inc/`: [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) (the public data, and `cic_bust_site_data`, which forgets its cached copy), [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`accounts/org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/), [`accounts/career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) and [`accounts/submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
 
 ## Before reading this
 
@@ -51,6 +52,16 @@ The address of each is `/wp-json/ci-e2e/v1` and the path shown. Organizations ar
 - `reviewer`: a Review Event row and an approved Reviewer row for one of the organization's approved [Members](/domain-words/#member), written straight into the reviews tables. It answers 400 when there is no approved Member.
 
 The Expo and Review Event rows carry a name that starts `e2e-org-` and the organization's ID, and the job post the mark `cic_e2e_org_activity`, which is how `org-reset` finds what to delete. Any other `what` answers 400.
+
+### Pay on partners' jobs
+
+Spec `40-job-pay` sends jobs as `employer2` of Acme Labs through the site's own route, then needs them approved and cleared away, and needs a job of the kind sent before pay was required.
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/job-pay-old` | POST | Makes a live job for `employer2`'s organization, titled `?title=`, the way jobs were before pay was required: the old pay line `cic_pay` (`$18/hr`) and none of `cic_pay_min`, `cic_pay_max`, `cic_pay_period` or `cic_benefits`. Answers its ID. |
+| `/job-pay-approve` | POST | Approves the waiting job `?id=` with `cic_sub_decide`, as the review queue does, with no note and no edits, after marking it for `job-pay-reset`. Answers its ID, 404 for no such job, or the error `cic_sub_decide` gives (one already reviewed). |
+| `/job-pay-reset` | POST | Deletes every job with the mark `cic_e2e_job_pay`, and every job whose title starts `E2E job pay ` (one a failed run sent but never approved), then forgets the job board's kept list, the transient `cic_jobsub_public`. Answers how many it deleted. |
 
 ### The old entries organizations replaced
 

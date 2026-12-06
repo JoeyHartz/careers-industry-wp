@@ -88,8 +88,9 @@ function cic_job_status( $pid ) {
 	return $s;
 }
 function cic_job_data( $pid ) {
-	$g  = fn( $k ) => (string) get_post_meta( $pid, 'cic_' . $k, true );
-	$by = get_userdata( (int) $g( 'by' ) );
+	$g   = fn( $k ) => (string) get_post_meta( $pid, 'cic_' . $k, true );
+	$by  = get_userdata( (int) $g( 'by' ) );
+	$min = $g( 'pay_min' );
 	return [
 		'id'        => (int) $pid,
 		'title'     => cic_ptitle( $pid ),
@@ -99,7 +100,11 @@ function cic_job_data( $pid ) {
 		'program'   => $g( 'program' ),
 		'type'      => $g( 'type' ),
 		'term'      => $g( 'term' ),
-		'pay'       => $g( 'pay' ),
+		'pay'       => '' !== $min ? cic_pay_text( $min, $g( 'pay_max' ), $g( 'pay_period' ) ) : $g( 'pay' ), // a job sent before pay was required keeps its old pay line
+		'payMin'    => $min,
+		'payMax'    => $g( 'pay_max' ),
+		'payPeriod' => $g( 'pay_period' ),
+		'benefits'  => $g( 'benefits' ),
 		'link'      => $g( 'link' ),
 		'applyBy'   => $g( 'apply_by' ),
 		'note'      => $g( 'note' ),
@@ -188,26 +193,31 @@ function cic_jobsub_public() {
 	if ( $posts ) {
 		cache_users( array_filter( array_map( fn( $p ) => (int) get_post_meta( $p->ID, 'cic_by', true ), $posts ) ) );
 	}
+	$num = fn( string $s ) => is_numeric( $s ) ? 0 + $s : null; // 0 + "24" is 24 and 0 + "24.5" is 24.5, so a whole figure stays whole in the JSON; none is null
 	foreach ( wp_list_pluck( $posts, 'ID' ) as $pid ) {
 		if ( cic_job_status( $pid ) !== 'live' ) {
 			continue;
 		}
 		$j     = cic_job_data( $pid );
 		$out[] = [
-			'id'       => 'sub-' . $pid,
-			'program'  => $j['program'],
-			'title'    => $j['title'],
-			'company'  => $j['company'],
-			'type'     => $j['type'],
-			'term'     => $j['term'],
-			'location' => $j['location'],
-			'region'   => $j['region'],
-			'pay'      => $j['pay'],
-			'apply_by' => $j['applyBy'],
-			'found'    => wp_date( 'Y-m-d', (int) get_post_meta( $pid, 'cic_live_at', true ) ?: time() ),
-			'note'     => $j['note'],
-			'link'     => $j['link'],
-			'source'   => 'partner',
+			'id'         => 'sub-' . $pid,
+			'program'    => $j['program'],
+			'title'      => $j['title'],
+			'company'    => $j['company'],
+			'type'       => $j['type'],
+			'term'       => $j['term'],
+			'location'   => $j['location'],
+			'region'     => $j['region'],
+			'pay'        => $j['pay'],
+			'pay_min'    => $num( $j['payMin'] ),
+			'pay_max'    => $num( $j['payMax'] ),
+			'pay_period' => $j['payPeriod'],
+			'benefits'   => $j['benefits'],
+			'apply_by'   => $j['applyBy'],
+			'found'      => wp_date( 'Y-m-d', (int) get_post_meta( $pid, 'cic_live_at', true ) ?: time() ),
+			'note'       => $j['note'],
+			'link'       => $j['link'],
+			'source'     => 'partner',
 		];
 	}
 	set_transient( 'cic_jobsub_public', $out, HOUR_IN_SECONDS ); // an hour also catches "apply by" dates passing
@@ -306,7 +316,7 @@ function cic_pay_text( string $min, string $max, string $period ): string {
 
 function cic_job_fields( WP_REST_Request $q ) {
 	$f = [];
-	foreach ( [ 'title', 'company', 'location', 'term', 'pay' ] as $k ) {
+	foreach ( [ 'title', 'company', 'location', 'term' ] as $k ) {
 		$f[ $k ] = mb_substr( sanitize_text_field( (string) $q->get_param( $k ) ), 0, 200 );
 	}
 	$f['note'] = mb_substr( sanitize_textarea_field( (string) $q->get_param( 'note' ) ), 0, 400 );
@@ -351,7 +361,16 @@ function cic_job_fields( WP_REST_Request $q ) {
 	} elseif ( $f['apply_by'] && $f['apply_by'] < wp_date( 'Y-m-d' ) ) {
 		$e['applyBy'] = 'Pick a date in the future, or leave it blank.';
 	}
-	return [ $f, $e ];
+	[ $pay, $pay_e ] = cic_pay_fields(
+		[
+			'payMin'    => (string) $q->get_param( 'payMin' ),
+			'payMax'    => (string) $q->get_param( 'payMax' ),
+			'payPeriod' => (string) $q->get_param( 'payPeriod' ),
+			'benefits'  => (string) $q->get_param( 'benefits' ),
+		],
+		true
+	);
+	return [ $f + $pay, $e + $pay_e ];
 }
 cic_email_def(
 	'job_to_review',
@@ -442,9 +461,15 @@ add_action(
 					if ( is_wp_error( $pid ) ) {
 						return $pid;
 					}
+					$pay_meta = [ // the pay's REST names, as cic_job_fields() keys them, to its meta keys
+						'payMin'    => 'pay_min',
+						'payMax'    => 'pay_max',
+						'payPeriod' => 'pay_period',
+						'benefits'  => 'benefits',
+					];
 					foreach ( $f as $k => $v ) {
 						if ( $k !== 'title' ) {
-									update_post_meta( $pid, 'cic_' . $k, $v );
+							update_post_meta( $pid, 'cic_' . ( $pay_meta[ $k ] ?? $k ), $v );
 						}
 					}
 					update_post_meta( $pid, 'cic_by', $uid );

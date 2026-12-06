@@ -3335,6 +3335,93 @@ add_action(
 				},
 			]
 		);
+		// Spec 40 (pay on submitted jobs). job-pay-old: a live job for employer2's Organization, titled ?title=, made the way
+		// jobs were before pay was required (the old pay line only, no figures). job-pay-approve: approve the pending job
+		// ?id= as the review queue does. job-pay-reset: delete the jobs these made or approved.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/job-pay-old',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$u = get_user_by( 'login', 'employer2' );
+					if ( ! $u ) {
+						return new WP_Error( 'e2e_no_user', 'No employer2.', [ 'status' => 404 ] );
+					}
+					$jid = wp_insert_post(
+						[
+							'post_type'   => 'ci_job_sub',
+							'post_status' => 'private',
+							'post_title'  => sanitize_text_field( (string) $r['title'] ),
+							'meta_input'  => [
+								'cic_company'     => 'Acme Labs',
+								'cic_location'    => 'Chicago, IL',
+								'cic_region'      => 'Chicago area',
+								'cic_program'     => 'Industrial Design',
+								'cic_type'        => 'Internship',
+								'cic_term'        => 'Summer 2027',
+								'cic_pay'         => '$18/hr',
+								'cic_link'        => 'https://example.com/old-job',
+								'cic_note'        => '',
+								'cic_apply_by'    => '',
+								'cic_by'          => (int) $u->ID,
+								'cic_org'         => cic_user_org( $u->ID ),
+								'cic_status'      => 'live',
+								'cic_live_at'     => time(),
+								'cic_e2e_job_pay' => 1,
+							],
+						],
+						true
+					);
+					return is_wp_error( $jid ) ? $jid : new WP_REST_Response( [ 'id' => (int) $jid ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/job-pay-approve',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$jid = absint( $r['id'] );
+					if ( get_post_type( $jid ) !== 'ci_job_sub' ) {
+						return new WP_Error( 'e2e_no_job', 'No such job.', [ 'status' => 404 ] );
+					}
+					update_post_meta( $jid, 'cic_e2e_job_pay', 1 ); // job-pay-reset deletes it
+					$done = cic_sub_decide( $jid, true, '', [] );
+					return is_wp_error( $done ) ? $done : new WP_REST_Response( [ 'id' => $jid ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/job-pay-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					$ids = get_posts(
+						[
+							'post_type'   => 'ci_job_sub',
+							'post_status' => 'any',
+							'numberposts' => -1,
+							'fields'      => 'ids',
+							'meta_key'    => 'cic_e2e_job_pay',
+						]
+					);
+					// and one the spec submitted but a failed run left unapproved (its titles start so)
+					$ids = array_unique( array_merge( $ids, array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'ci_job_sub' AND post_title LIKE %s", $wpdb->esc_like( 'E2E job pay ' ) . '%' ) ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					foreach ( $ids as $jid ) {
+						wp_delete_post( $jid, true );
+					}
+					delete_transient( 'cic_jobsub_public' );
+					return new WP_REST_Response( [ 'deleted' => count( $ids ) ] );
+				},
+			]
+		);
 		// Remove a partner from their organization, the way staff or a colleague does: ?login=<login>
 		register_rest_route(
 			'ci-e2e/v1',

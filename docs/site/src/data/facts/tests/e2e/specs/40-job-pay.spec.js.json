@@ -1,0 +1,63 @@
+{
+ "job": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/40-job-pay.spec.js",
+    "note": "the first two tests, which add the pay fields they want"
+   }
+  ]
+ },
+ "submit": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/40-job-pay.spec.js",
+    "note": "the first two tests"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/me/jobs",
+    "note": "with the page's sign-in and `X-WP-Nonce`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ status, body }",
+    "note": "the answer; `body` is `null` when it isn't JSON"
+   }
+  ],
+  "assumes": [
+   "The page is signed in as someone who may submit jobs."
+  ]
+ },
+ "feed": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/40-job-pay.spec.js",
+    "note": "the last two tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/jobs",
+    "note": "signed out"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ jobs, text }",
+    "note": "the list, and the raw text to see how numbers are written"
+   }
+  ]
+ }
+}
