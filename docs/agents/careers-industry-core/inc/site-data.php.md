@@ -2,7 +2,7 @@
 
 Everything the theme's pages need from the plugin's collections and settings, gathered in one place, shaped for the browser, and kept as a saved copy for 12 hours.
 
-The public pages show things staff keep in the plugin: the two majors, the Pathways with their Role Titles, the Industries, the Listed Partner Organizations, the Public Alumni Profiles, the student portfolios, and the contact form's topics. This file gathers all of that into one array, the site data, in the shape the theme's JavaScript reads.
+The public pages show things staff keep in the plugin: the two majors, the Pathways with their Role Titles, the Industries, the Listed Organizations, the Public Alumni Profiles, the student portfolios, and the contact form's topics. This file gathers all of that into one array, the site data, in the shape the theme's JavaScript reads.
 
 Page: `/codebase/careers-industry-core/inc/site-data/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/site-data.mdx`)
 
@@ -32,6 +32,7 @@ Throws away the saved copy of the site data, so the next page visit builds it ag
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
   - `careers-industry-core/inc/pathways.php#cic_pathways_convert`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+  - `careers-industry-core/inc/relationships/relationship.php#cic_rel_set`
   - `careers-industry-core/inc/seed.php#cic_seed_all`
 - Writes:
   - transient `cic_site_data`: deleted

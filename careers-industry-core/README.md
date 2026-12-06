@@ -99,7 +99,7 @@ Each collection uses a simple form, not the block editor.
 
 - Pathways, Role Titles and Industries come pre-filled with those from the site.
 - A Pathway that still has Role Titles can't be moved to the trash or deleted: move its Role Titles to another Pathway first.
-- **Pathway and Industry pages:** each can have a public page under the Pathways page, shown once "Show its page" is on. It adds the Role Titles, the linked Industries or Pathways (from each Role Title's Related industries) and, for an Industry, the Listed organizations in it. Names link to the page wherever they appear, and students can tick "I'm interested" on it.
+- **Pathway and Industry pages:** each can have a public page under the Pathways page, shown once "Show its page" is on. It adds the Role Titles, the linked Industries or Pathways (from each Role Title's Related industries) and, for an Industry, the Listed organizations in it (a Prospect is skipped). Names link to the page wherever they appear, and students can tick "I'm interested" on it.
 - The five current partners are added as Organizations that are Listed and In the Strip, with no Members.
 - A sample draft is added for Student Portfolios. Drafts never appear on the site: replace its details, then publish once you have the person's consent by email.
 
@@ -180,6 +180,8 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 **Settings › Permissions** sets what each group (Faculty, Employer Partners, Community Partners, Alumni, Students) can do: sign up for events, save and track jobs, post jobs, submit events, propose event ideas and sponsored projects, see the student directory, and whom they can invite. Each account page has a Permissions section to allow or block a feature for one person. Every change is logged. Fixed in code and not switchable: only Administrators reach the dashboard; student information needs the student's opt-in and the viewer's agreement to the terms, and views are logged; students can't be given the directory; partners and alumni use 2FA; every account and submission needs approval.
 
 **Manage relationships** is a permission of its own at the end of Settings › Permissions: one checkbox for each Administrator. Being an Administrator is not enough to have it; only the people ticked there will see the Relationship on Organizations, and every change is logged (the activity log shows a Relationship change's detail only to them). Settings › Relationships turns the module on or off (on unless switched off; the section above is hidden while it is off). The switch hides screens, not rules: an Organization with a Partnership level is always Partner, and a Prospect that gets a Member becomes Engaged, either way.
+
+**Relationships module** (`inc/relationships/`: `core.php` the switch and permission, `relationship.php` the rules and the upgrade, `admin.php` the Settings tab, the Permissions section, the edit-screen box and the list column). See [Relationship and Prospects](../docs/editing.md#relationship-and-prospects).
 
 ## Alumni, conversion and reporting (stage 3)
 

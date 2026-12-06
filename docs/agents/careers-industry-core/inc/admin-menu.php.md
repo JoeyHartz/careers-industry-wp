@@ -166,6 +166,7 @@ Draws Careers & Industry › Settings, with a tab for each part of the site staf
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
   - `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page`
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
   - `careers-industry-core/inc/contact.php#cic_inquiry_settings_form`
   - `careers-industry-core/inc/emails.php#cic_email_settings_page`

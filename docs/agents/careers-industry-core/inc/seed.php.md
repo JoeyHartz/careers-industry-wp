@@ -1,6 +1,6 @@
 # careers-industry-core/inc/seed.php
 
-The starter content the plugin adds the first time it is turned on. The majors' descriptions, the Pathways with their Role Titles, the Industries, five Partner Organizations and sample Student Portfolio Drafts.
+The starter content the plugin adds the first time it is turned on. The majors' descriptions, the Pathways with their Role Titles, the Industries, five Organizations and sample Student Portfolio Drafts.
 
 A brand-new site would open with empty pages: no Pathways, no Role Titles, no partners. This file fills in a starting set the first time staff turn the plugin on, so the site has something to show and staff have examples to edit.
 
@@ -127,14 +127,14 @@ Makes the starter Industries, Pathways and Role Titles from `data/pathways.json`
 - Id: `careers-industry-core/inc/seed.php#cic_seed_employers`
 - Page: `/codebase/careers-industry-core/inc/seed/#fn-cic_seed_employers` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/seed.mdx`)
 
-Adds the five partners the program started with as employer Partner Organizations, each Listed and In the Strip.
+Adds the five partners the program started with as employer Organizations, each Listed and In the Strip.
 
 - Calls:
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_create`
 - Called by:
   - `careers-industry-core/inc/seed.php#cic_seed_all`
 - Writes:
-  - post `ci_org`: five employer Partner Organizations, through `cic_org_create` (which also writes the activity log); never checks for one of the same name
+  - post `ci_org`: five employer Organizations, through `cic_org_create` (which also writes the activity log); never checks for one of the same name
   - post-meta `cic_org_loc`: the city
   - post-meta `cic_org_majors`: `id`, `gd` or both
   - post-meta `cic_org_listed`: the time: Listed

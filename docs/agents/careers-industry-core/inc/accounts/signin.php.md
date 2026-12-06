@@ -136,7 +136,7 @@ Gathers the facts about the signed-in person that the site's scripts need on eve
   - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - other `the signed-in user`: `wp_get_current_user()`: ID, display name, first name, email, roles
-  - user-meta `cic_org_name`: for `org` when no Partner Organization is linked
+  - user-meta `cic_org_name`: for `org` when no Organization is linked
   - user-meta `cic_alum_company`: for `org`, after `cic_org_name`
   - user-meta `cic_major`: added to `careerInterests`
   - user-meta `cic_saved`

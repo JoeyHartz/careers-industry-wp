@@ -260,13 +260,14 @@ Gathers everything a Pathway's or Industry's page shows, for the theme to draw.
   - `careers-industry-core/inc/accounts/orgs.php#cic_orgs_all`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_details`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_page_url`
+  - `careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect`
 - Called by:
   - `careers-industry/inc/pathway-page.php#ci_render_pathway_page`
   - `careers-industry/inc/setup.php#ci_meta_description`
 - Reads:
   - post `ci_pathway, ci_industry`: the entry itself, and the published ones of the other type for its links
   - post `ci_role`: every published Role Title, through `cic_q`
-  - post `ci_org`: an Industry's page: every Partner Organization, through `cic_orgs_all`; only published, Listed ones in the Industry are kept
+  - post `ci_org`: an Industry's page: every Organization, through `cic_orgs_all`; only published, Listed ones in the Industry are kept
   - post-meta `ci_summary, ci_work, ci_skills`: a Pathway's text
   - post-meta `ci_blurb, ci_about`: an Industry's text
   - post-meta `ci_pathway_<major key>`: each Role Title's Pathway per major
@@ -279,6 +280,7 @@ Gathers everything a Pathway's or Industry's page shows, for the theme to draw.
 - Assumes:
   - `$id` is a Pathway or an Industry: it does not check, and its callers ask only once `cic_pp_requested` found one.
   - It does not check who is asking: whether to show it at all was decided by `cic_pp_requested`.
+  - An Industry page never lists a Prospect.
 
 ## `cic_pp_staff_link`
 

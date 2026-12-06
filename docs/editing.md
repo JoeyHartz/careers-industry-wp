@@ -162,7 +162,7 @@ The site neither reads from nor sends to the university's Webtools calendar (sin
 
 The Employers page, the Community page and the partner strip come from Organizations (Accounts › Organizations). Each organization has a few public details and three staff choices.
 
-- **Listed.** Tick it to show the organization on its page. An organization that isn't Listed, and any draft or private one, never shows. Nor does a Prospect, even when Listed or In the Strip.
+- **Listed.** Tick it to show the organization on its page. An organization that isn't Listed, and any draft or private one, never shows. Nor does a Prospect, even when Listed or In the Strip (see [Relationship and Prospects](#relationship-and-prospects)).
 - **In the Strip.** Tick it to add the organization's name to the strip on the home and Pathways pages (the strip shows names, not logos). It doesn't need Listed.
 - **Partnership level.** Program Partner, Studio Partner, Supporter or none. Pages show the levels in that order, then each by name.
 - **Details.** Website, location, summary, logo, focus area (community), industries and majors (employers). A Member can edit these on the account page's **Organization** tab; staff can edit them on the organization's screen. An alum who is a Member shows the organization's name as their company, and can't change it.
@@ -182,6 +182,17 @@ The Employers page, the Community page and the partner strip come from Organizat
 3. Press **Move**. The old entries are deleted, and the move runs once. Then rebuild the Employers, Community and Alumni page snapshots in **Appearance › Page snapshots**: the move marks them out of date, so they aren't shown until rebuilt.
 
 **Upgrading to 1.47.0.** On a site that already had content, updating doesn't create any Organizations, and the organizations you have aren't Listed yet. Until you run the move, the Employers and Community pages are empty, the strip on the home and Pathways pages is gone, and the Alumni page shows only Public Alumni Profiles: the old entries stay in the database but don't show. A warning on the Dashboard and the Careers & Industry screens links to the move screen until it's done. Run the move soon after updating.
+
+### Relationship and Prospects
+
+Each organization has a **Relationship**: Prospect, Engaged, Partner or Dormant. It is for staff only: it is never on the site, in an email or in a person's export, and only people given **Manage relationships** see it.
+
+- **The switch.** Settings › Relationships has *Turn on relationships* (on to start with). Turning it off hides the Relationship screens; it doesn't change any rule below.
+- **Giving Manage relationships.** Settings › Permissions ends with a *Manage relationships* section, one checkbox for each Administrator. Being an Administrator isn't enough: tick the people who should see it, then press **Save**. Every change is in the activity log; the log shows what changed in a Relationship only to people with the permission.
+- **Choosing one.** The *Relationship* box on the organization's screen (and a *Relationship* column on Accounts › Organizations) has Prospect, Engaged and Dormant. You can't choose Partner: an organization is Partner while it has a Partnership level, and goes to Engaged when the level is removed (then you can choose Dormant). You can't choose Prospect for an organization that has Members. A new organization starts at Engaged, and so does one made by an approval or a request.
+- **What Prospect hides.** A Prospect is an organization we hope to work with but haven't yet. It is never shown on the site, even when Listed or In the Strip: not on the Employers or Community page, in the strip, on an Industry page or among the Expo's Exhibitors. Its Listed and In the Strip ticks stay as you set them, so moving it to Engaged shows it as you left it.
+- **A Member joining.** When someone becomes a Member of a Prospect, it becomes Engaged. A Dormant organization stays Dormant.
+- **Upgrading.** The first time the site runs this version, every organization (drafts and trashed ones too) gets a Relationship: Partner if it has a level, Engaged if not. Nothing on the site changes.
 
 ## Pathways, Role Titles and Industries
 
@@ -213,7 +224,7 @@ Every Pathway and every Industry can have a page of its own, so students get a r
 
 **The Industries on a Pathway page, and the Pathways on an Industry page, come from each Role Title's "Related industries".** That box starts empty on every Role Title, so those two parts do not appear until you fill it in. Open a Role Title, pick the Industries it works in, and save.
 
-**Which organizations appear on an Industry page:** Organizations that are Listed and have that Industry chosen (Accounts, Organizations, then the organization; its Members can choose Industries too). Each name links to the Employers or Community page.
+**Which organizations appear on an Industry page:** Organizations that are Listed, aren't a Prospect and have that Industry chosen (Accounts, Organizations, then the organization; its Members can choose Industries too). A Prospect is skipped, even when Listed. Each name links to the Employers or Community page.
 
 **Showing a page**
 

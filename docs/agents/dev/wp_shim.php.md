@@ -617,7 +617,7 @@ Stands in for WordPress's `get_post_meta`: it reads a post's post meta from a li
 - Id: `dev/wp_shim.php#get_post_status`
 - Page: `/codebase/checking-and-shipping/dev/wp_shim/#fn-get_post_status` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/wp_shim.mdx`)
 
-Stands in for WordPress's `get_post_status`. It always says there is no such post.
+Stands in for WordPress's `get_post_status`. It says there is no such post, unless a check has set a status for that ID in `$GLOBALS['__post_status']`.
 
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Facts: checked, nothing to record.

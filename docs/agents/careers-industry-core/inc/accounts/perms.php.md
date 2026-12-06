@@ -206,6 +206,7 @@ Draws Settings › Permissions: a table of every feature against every group wit
   - `careers-industry-core/inc/accounts/perms.php#cic_perm_locked`
   - `careers-industry-core/inc/accounts/perms.php#cic_perm_overrides`
   - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 - Reads:

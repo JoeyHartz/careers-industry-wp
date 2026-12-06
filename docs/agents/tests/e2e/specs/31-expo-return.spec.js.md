@@ -2,7 +2,7 @@
 
 End-to-end tests of Return Invitations and the early window. Who staff see to invite, sending once even from three tabs, a failed send that leaves nothing behind, the opt-out link, the account checkbox and the opt-out on My Expo, and only invited organizations registering early.
 
-This file's end-to-end tests check Return Invitations: the emails staff send, once a year, to the people who took part in last year's Expo, asking them back. Then they check the early window, a few days in which only the Partner Organizations that were invited can register a table. The file's comment names the rules, R11 to R13.
+This file's end-to-end tests check Return Invitations: the emails staff send, once a year, to the people who took part in last year's Expo, asking them back. Then they check the early window, a few days in which only the Organizations that were invited can register a table. The file's comment names the rules, R11 to R13.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/31-expo-returnspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/31-expo-return.spec.mdx`)
 

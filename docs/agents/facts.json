@@ -1035,7 +1035,7 @@
    "file": "careers-industry-core/careers-industry-core.php",
    "name": "cic_activate",
    "page": "/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate",
-   "pageHash": "b64b0a73a6",
+   "pageHash": "6f8df50ce5",
    "summary": "Gets a site ready the moment staff turn the plugin on: makes the plugin's tables and roles, adds the starter content once, schedules the background tasks, makes the policy pages, and reads the feeds once.",
    "hasFacts": true,
    "triggers": [
@@ -1049,6 +1049,7 @@
     "careers-industry-core/inc/collections.php#cic_register_collections",
     "careers-industry-core/inc/accounts/core.php#cic_acct_install_tables",
     "careers-industry-core/inc/seed.php#cic_seed_all",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade",
     "careers-industry-core/careers-industry-core.php#cic_schedule_cron",
     "careers-industry-core/inc/reviews/schema.php#cic_rev_install_tables",
     "careers-industry-core/inc/accounts/core.php#cic_acct_install_roles",
@@ -1090,7 +1091,7 @@
     }
    ],
    "assumes": [
-    "The accounts tables exist before seeding: `cic_seed_all` makes Partner Organizations through `cic_org_create`, which writes to the activity log.",
+    "The accounts tables exist before seeding: `cic_seed_all` makes Organizations through `cic_org_create`, which writes to the activity log.",
     "Expo tables are not made here: `inc/expo/schema.php` makes them on the first request after the plugin loads."
    ]
   },
@@ -1680,8 +1681,8 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_orgs",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs",
-   "pageHash": "e82d4bd355",
-   "summary": "Draws the Organizations tab: a table of every Partner Organization with its type, domains, Members, jobs, proposals, whether it is Listed and whether it is In the Strip.",
+   "pageHash": "d00df23c66",
+   "summary": "Draws the Organizations tab: a table of every Organization with its type, its Relationship (only for people with Manage relationships), domains, Members, jobs, proposals, whether it is Listed and whether it is In the Strip.",
    "hasFacts": true,
    "triggers": [
     {
@@ -1967,7 +1968,7 @@
    "name": "cic_count_by_org",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_count_by_org",
    "pageHash": "fc3d7c481c",
-   "summary": "Counts how many posts of one type each Partner Organization has, with one query.",
+   "summary": "Counts how many posts of one type each Organization has, with one query.",
    "hasFacts": true,
    "reads": [
     {
@@ -2058,11 +2059,12 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_log_table",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_log_table",
-   "pageHash": "41d669ee10",
+   "pageHash": "51bb926dfc",
    "summary": "Draws a table of activity log lines: when, what, which account, the details, and who did it.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/core.php#cic_log_subject",
+    "careers-industry-core/inc/accounts/core.php#cic_log_detail",
     "careers-industry-core/inc/accounts/admin.php#cic_fmt_mysql",
     "careers-industry-core/inc/accounts/core.php#cic_log_label",
     "careers-industry-core/inc/accounts/admin.php#cic_acct_url"
@@ -2094,7 +2096,7 @@
    "name": "cic_members_by_org",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_members_by_org",
    "pageHash": "28a2dfd881",
-   "summary": "Lists every account linked to a Partner Organization, grouped by organization, with one query.",
+   "summary": "Lists every account linked to an Organization, grouped by organization, with one query.",
    "hasFacts": true,
    "reads": [
     {
@@ -2117,7 +2119,7 @@
    "name": "cic_org_select",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select",
    "pageHash": "5b158ed7a9",
-   "summary": "Builds a drop-down list of every Partner Organization, with an extra first choice to create a new one from the name the person typed.",
+   "summary": "Builds a drop-down list of every Organization, with an extra first choice to create a new one from the name the person typed.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all"
@@ -2365,7 +2367,7 @@
    "name": "cic_queue_listing",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_listing",
    "pageHash": "b16318a21d",
-   "summary": "Draws the Review queue's \"Asking to be listed\" section: each Partner Organization a Member asked to have Listed, who asked and when, and Approve and Decline.",
+   "summary": "Draws the Review queue's \"Asking to be listed\" section: each Organization a Member asked to have Listed, who asked and when, and Approve and Decline.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked",
@@ -3777,7 +3779,7 @@
    "name": "cic_acct_decide",
    "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide",
    "pageHash": "56c446327f",
-   "summary": "Staff approve or decline an account. Approving gives it its role (linking a partner to their Partner Organization first); declining moves it to Pending. Either way it is logged, the person is emailed, and whoever invited them is told.",
+   "summary": "Staff approve or decline an account. Approving gives it its role (linking a partner to their Organization first); declining moves it to Pending. Either way it is logged, the person is emailed, and whoever invited them is told.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/core.php#cic_is_admin_user",
@@ -4398,7 +4400,7 @@
    "file": "careers-industry-core/inc/accounts/core.php",
    "name": "cic_log",
    "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log",
-   "pageHash": "1e80f65ff1",
+   "pageHash": "f8ddb44739",
    "summary": "Writes one line in the activity log: what happened, to whom, by whom and the details. While an Administrator is acting for someone, it records the Administrator and says so.",
    "hasFacts": true,
    "triggers": [
@@ -4483,6 +4485,10 @@
     "careers-industry-core/inc/expo/review.php#cic_expo_review_move",
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind",
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_send",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save",
+    "careers-industry-core/inc/relationships/core.php#cic_rel_set_permission",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_set",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade",
     "careers-industry-core/inc/reviews/change.php#cic_rev_change_tell",
     "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_agree_terms",
@@ -4494,7 +4500,7 @@
    "name": "cic_log_acct_sql",
    "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_acct_sql",
    "pageHash": "498a224e14",
-   "summary": "Gives the piece of a database query that keeps only the activity log lines about an account, leaving out the lines about a Partner Organization.",
+   "summary": "Gives the piece of a database query that keeps only the activity log lines about an account, leaving out the lines about an Organization.",
    "hasFacts": true,
    "assumes": [
     "The action names in `CIC_LOG_ORG_ACTIONS` are constants, so they go into the SQL without `prepare`."
@@ -4503,11 +4509,36 @@
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_one"
    ]
   },
+  "careers-industry-core/inc/accounts/core.php#cic_log_detail": {
+   "file": "careers-industry-core/inc/accounts/core.php",
+   "name": "cic_log_detail",
+   "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail",
+   "pageHash": "7a36c35c14",
+   "summary": "Gives an activity log line's detail as a staff screen shows it. A Relationship change's detail shows only to people with Manage relationships; everyone else sees it empty.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: the rules\" checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+   ],
+   "assumes": [
+    "The row's label is still shown; only an `org_relationship` row's detail is emptied, for anyone without Manage relationships."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/admin.php#cic_log_table",
+    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_activity"
+   ]
+  },
   "careers-industry-core/inc/accounts/core.php#cic_log_label": {
    "file": "careers-industry-core/inc/accounts/core.php",
    "name": "cic_log_label",
    "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label",
-   "pageHash": "eb121f4dec",
+   "pageHash": "b21034106c",
    "summary": "Turns an activity log key, like `approved`, into the words staff see, like \"Approved\".",
    "hasFacts": true,
    "triggers": [
@@ -4531,7 +4562,7 @@
    "name": "cic_log_subject",
    "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_subject",
    "pageHash": "a13dec7563",
-   "summary": "Gives the account one activity log line is about, or nothing when it is about no account, a deleted one, or a Partner Organization.",
+   "summary": "Gives the account one activity log line is about, or nothing when it is about no account, a deleted one, or an Organization.",
    "hasFacts": true,
    "reads": [
     {
@@ -4968,7 +4999,7 @@
    "file": "careers-industry-core/inc/accounts/dashboard.php",
    "name": "cic_dash_activity",
    "page": "/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_activity",
-   "pageHash": "15a8d11d8a",
+   "pageHash": "a5812cd58e",
    "summary": "Reads the ten newest lines of the activity log, leaving out sign-ins and views, and writes each in words.",
    "hasFacts": true,
    "triggers": [
@@ -4982,6 +5013,7 @@
     "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
     "careers-industry-core/inc/accounts/core.php#cic_log_subject",
     "careers-industry-core/inc/accounts/core.php#cic_log_label",
+    "careers-industry-core/inc/accounts/core.php#cic_log_detail",
     "careers-industry-core/inc/accounts/admin.php#cic_acct_url"
    ],
    "reads": [
@@ -8378,7 +8410,7 @@
    "file": "careers-industry-core/inc/accounts/org-move.php",
    "name": "cic_org_move_page",
    "page": "/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_page",
-   "pageHash": "deef665500",
+   "pageHash": "7adbb455ac",
    "summary": "Draws Accounts › Organizations › Move: each old entry with the organization it goes to, what it loses, the alumni list, and the Move button. After the move, it says when it happened.",
    "hasFacts": true,
    "calls": [
@@ -8641,7 +8673,7 @@
     {
      "kind": "test",
      "name": "dev/checks.php",
-     "note": "lifted and run by the checks (Partner Organizations: public details, and T6)"
+     "note": "lifted and run by the checks (Organizations: public details, and T6)"
     }
    ],
    "reads": [
@@ -9091,7 +9123,7 @@
    "name": "cic_org_logo",
    "page": "/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_logo",
    "pageHash": "f66744fbe9",
-   "summary": "Gives the address of a Partner Organization's logo at WordPress's medium size, or an empty string when it has none.",
+   "summary": "Gives the address of an Organization's logo at WordPress's medium size, or an empty string when it has none.",
    "hasFacts": true,
    "triggers": [
     {
@@ -9285,7 +9317,7 @@
    "name": "cic_org_match",
    "page": "/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_match",
    "pageHash": "5e6d645e80",
-   "summary": "Finds the Partner Organization an old Employers or Community entry belongs to, or hands back 0 when a new organization should be made for it.",
+   "summary": "Finds the Organization an old Employers or Community entry belongs to, or hands back 0 when a new organization should be made for it.",
    "hasFacts": true,
    "triggers": [
     {
@@ -9332,14 +9364,15 @@
    "file": "careers-industry-core/inc/accounts/org-public.php",
    "name": "cic_org_public_lists",
    "page": "/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists",
-   "pageHash": "d67f8a27fa",
-   "summary": "Builds what the public pages show: the Listed employers and the Listed community organizations, each strongest Partnership level first and then by name, and the names In the Strip.",
+   "pageHash": "303e42274c",
+   "summary": "Builds what the public pages show: the Listed employers and the Listed community organizations (never a Prospect), each strongest Partnership level first and then by name, and the names In the Strip.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/org-public.php#cic_org_ways_all",
     "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
     "careers-industry-core/inc/accounts/org-public.php#cic_org_details",
-    "careers-industry-core/inc/accounts/org-public.php#cic_org_compare"
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_compare",
+    "careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect"
    ],
    "reads": [
     {
@@ -9355,7 +9388,8 @@
    ],
    "assumes": [
     "In the Strip is independent of Listed; neither shows an organization that is not published.",
-    "Employer entries carry `majors` and `engaged`; community entries carry `focus` and `summary` instead."
+    "Employer entries carry `majors` and `engaged`; community entries carry `focus` and `summary` instead.",
+    "A Prospect is in neither the strip nor either list, whatever Listed and In the Strip say, whether or not the Relationships module is on."
    ],
    "calledBy": [
     "careers-industry-core/inc/site-data.php#cic_site_data"
@@ -9863,7 +9897,7 @@
    "name": "cic_org_create",
    "page": "/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create",
    "pageHash": "ca4efa4b41",
-   "summary": "Makes a new, published Partner Organization with a name, a type and, if given, one email domain.",
+   "summary": "Makes a new, published Organization with a name, a type and, if given, one email domain.",
    "hasFacts": true,
    "triggers": [
     {
@@ -9903,6 +9937,13 @@
      "note": "an `org_created` line, subject 0, with the name"
     }
    ],
+   "sends": [
+    {
+     "kind": "event",
+     "name": "save_post_ci_org",
+     "note": "through `wp_insert_post`: `cic_rel_default` stores `engaged` and logs `org_relationship` (`none → engaged`)"
+    }
+   ],
    "assumes": [
     "The caller has checked the person is staff (or is a test).",
     "It does not look for an organization that already has the name or the domain."
@@ -9919,7 +9960,7 @@
    "name": "cic_org_for_email",
    "page": "/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_for_email",
    "pageHash": "6a86621286",
-   "summary": "Finds the Partner Organization an email belongs to: the first one whose domains include the email's domain.",
+   "summary": "Finds the Organization an email belongs to: the first one whose domains include the email's domain.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/external.php#cic_email_domain",
@@ -10013,7 +10054,7 @@
    "name": "cic_org_get",
    "page": "/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_get",
    "pageHash": "9d03c0d651",
-   "summary": "Reads one Partner Organization: its ID, name, type and email domains. Anything that isn't an organization gives nothing.",
+   "summary": "Reads one Organization: its ID, name, type and email domains. Anything that isn't an organization gives nothing.",
    "hasFacts": true,
    "triggers": [
     {
@@ -10063,7 +10104,7 @@
    "name": "cic_org_link",
    "page": "/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link",
    "pageHash": "aece5550ad",
-   "summary": "Makes a person a Member of a Partner Organization, drops their waiting request to list one they left, and logs it.",
+   "summary": "Makes a person a Member of an Organization, drops their waiting request to list one they left, and logs it.",
    "hasFacts": true,
    "triggers": [
     {
@@ -10106,6 +10147,13 @@
      "note": "an `org_linked` line about the person, with the organization's title"
     }
    ],
+   "sends": [
+    {
+     "kind": "event",
+     "name": "added_user_meta / updated_user_meta",
+     "note": "for `cic_org`: `cic_rel_member_joined` makes a Prospect Engaged"
+    }
+   ],
    "assumes": [
     "The caller has checked `$oid` is a `ci_org`."
    ],
@@ -10120,7 +10168,7 @@
    "name": "cic_org_members",
    "page": "/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_members",
    "pageHash": "508b70b45c",
-   "summary": "Lists the accounts that belong to a Partner Organization, by name.",
+   "summary": "Lists the accounts that belong to an Organization, by name.",
    "hasFacts": true,
    "triggers": [
     {
@@ -10148,7 +10196,9 @@
     "careers-industry-core/inc/accounts/orgs.php#cic_org_front",
     "careers-industry-core/inc/expo/day.php#cic_expo_people",
     "careers-industry-core/inc/expo/notify.php#cic_expo_mail",
-    "careers-industry-core/inc/expo/returns.php#cic_expo_return_list"
+    "careers-industry-core/inc/expo/returns.php#cic_expo_return_list",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_box",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save"
    ]
   },
   "careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields": {
@@ -10433,7 +10483,7 @@
    "name": "cic_orgs_all",
    "page": "/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all",
    "pageHash": "5f4fbdb6ff",
-   "summary": "Reads every Partner Organization, A to Z by name.",
+   "summary": "Reads every Organization, A to Z by name.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/orgs.php#cic_org_get"
@@ -10469,7 +10519,7 @@
    "name": "cic_user_org",
    "page": "/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org",
    "pageHash": "f2830cb93d",
-   "summary": "Says which Partner Organization a person belongs to, or 0.",
+   "summary": "Says which Organization a person belongs to, or 0.",
    "hasFacts": true,
    "triggers": [
     {
@@ -10606,7 +10656,7 @@
    "file": "careers-industry-core/inc/accounts/perms.php",
    "name": "cic_accounts_perms",
    "page": "/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms",
-   "pageHash": "57d5f1ef53",
+   "pageHash": "7c170b94ad",
    "summary": "Draws Settings › Permissions: a table of every feature against every group with a box to tick, the safeguards that can't change, and the people who have permissions of their own.",
    "hasFacts": true,
    "triggers": [
@@ -10626,7 +10676,8 @@
     "careers-industry-core/inc/accounts/perms.php#cic_perm_features",
     "careers-industry-core/inc/accounts/perms.php#cic_perm_locked",
     "careers-industry-core/inc/accounts/perms.php#cic_perm_overrides",
-    "careers-industry-core/inc/accounts/admin.php#cic_acct_url"
+    "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section"
    ],
    "reads": [
     {
@@ -11076,7 +11127,7 @@
    "name": "cic_policy_terms_html",
    "page": "/codebase/careers-industry-core/inc/accounts/policies/#fn-cic_policy_terms_html",
    "pageHash": "bbef35b8ac",
-   "summary": "Writes the terms of use's first wording, as WordPress blocks: who accounts are for, what people may not do, what happens to what they submit, how Partner Organizations share their accounts, and how access ends.",
+   "summary": "Writes the terms of use's first wording, as WordPress blocks: who accounts are for, what people may not do, what happens to what they submit, how Organizations share their accounts, and how access ends.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/policies.php#cic_policy_p",
@@ -11454,7 +11505,7 @@
    "file": "careers-industry-core/inc/accounts/reports.php",
    "name": "cic_report",
    "page": "/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report",
-   "pageHash": "842a3efae0",
+   "pageHash": "36f8e88232",
    "summary": "Builds one report for a range of dates: its title, a sentence saying what it counts, the column headings and the rows. There are ten.",
    "hasFacts": true,
    "triggers": [
@@ -11838,7 +11889,7 @@
     {
      "kind": "user-meta",
      "name": "cic_alum_company",
-     "note": "only when the person belongs to no Partner Organization"
+     "note": "only when the person belongs to no Organization"
     },
     {
      "kind": "user-meta",
@@ -12270,7 +12321,7 @@
     {
      "kind": "user-meta",
      "name": "cic_org_name",
-     "note": "for `org` when no Partner Organization is linked"
+     "note": "for `org` when no Organization is linked"
     },
     {
      "kind": "user-meta",
@@ -14153,7 +14204,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_content_page",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_page",
-   "pageHash": "66c0fe1dec",
+   "pageHash": "a130724187",
    "summary": "Draws Site Content › Overview: links to the Pages, Menus and header and footer screens, and a table of the collections with how many of each are published and how many are Drafts.",
    "hasFacts": true,
    "triggers": [
@@ -14479,7 +14530,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_settings_hub",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub",
-   "pageHash": "1cf119ce47",
+   "pageHash": "81ddf79973",
    "summary": "Draws Careers & Industry › Settings, with a tab for each part of the site staff can change, and a Guides tab when the theme offers one.",
    "hasFacts": true,
    "triggers": [
@@ -14493,6 +14544,7 @@
     "careers-industry-core/inc/admin-menu.php#cic_admin_url",
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_settings",
     "careers-industry-core/inc/accounts/perms.php#cic_accounts_perms",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page",
     "careers-industry-core/inc/advising.php#cic_adv_admin_page",
     "careers-industry-core/inc/contact.php#cic_inquiry_settings_form",
     "careers-industry-core/inc/emails.php#cic_email_settings_page",
@@ -16419,7 +16471,7 @@
    "name": "cic_is_collection_post",
    "page": "/codebase/careers-industry-core/inc/collections/#fn-cic_is_collection_post",
    "pageHash": "44090e8b6b",
-   "summary": "Says whether a post is one the site data is made from: a collection entry or a Partner Organization.",
+   "summary": "Says whether a post is one the site data is made from: a collection entry or an Organization.",
    "hasFacts": true,
    "triggers": [
     {
@@ -23253,7 +23305,7 @@
    "name": "cic_expo_do_act",
    "page": "/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_act",
    "pageHash": "19b8b11567",
-   "summary": "Moves a Table Registration on: confirm, decline, approve or refuse a withdrawal, or reopen. After a confirm, it reminds staff if the Partner Organization isn't Listed yet, with a link to list it.",
+   "summary": "Moves a Table Registration on: confirm, decline, approve or refuse a withdrawal, or reopen. After a confirm, it reminds staff if the Organization isn't Listed yet, with a link to list it.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/expo/registrations.php#cic_expo_reg_get",
@@ -23272,7 +23324,7 @@
     {
      "kind": "post-meta",
      "name": "cic_org_listed",
-     "note": "after a confirm, whether the Partner Organization is Listed"
+     "note": "after a confirm, whether the Organization is Listed"
     }
    ],
    "writes": [
@@ -31465,7 +31517,7 @@
    "file": "careers-industry-core/inc/expo/program.php",
    "name": "cic_expo_program_front",
    "page": "/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_program_front",
-   "pageHash": "3c0e5f16bc",
+   "pageHash": "7c428d9fef",
    "summary": "Builds the public Program of an Expo: its published Program Items, with their shown people and a Workshop's places left. Never a time, a Space or an email address.",
    "hasFacts": true,
    "calls": [
@@ -31475,7 +31527,8 @@
     "careers-industry-core/inc/expo/program.php#cic_expo_person_shown",
     "careers-industry-core/inc/expo/rules.php#cic_expo_person_email",
     "careers-industry-core/inc/expo/registrations.php#cic_expo_org_name",
-    "careers-industry-core/inc/expo/program.php#cic_expo_person_org"
+    "careers-industry-core/inc/expo/program.php#cic_expo_person_org",
+    "careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect"
    ],
    "reads": [
     {
@@ -31511,7 +31564,8 @@
    ],
    "assumes": [
     "Never a time, a Space or an email address.",
-    "`left` is null except for a Workshop with a capacity."
+    "`left` is null except for a Workshop with a capacity.",
+    "A Representative of a Prospect's registration is shown with no organization name."
    ],
    "calledBy": [
     "careers-industry-core/inc/expo/expos.php#cic_expo_front_build"
@@ -31600,7 +31654,7 @@
    "file": "careers-industry-core/inc/expo/registrations.php",
    "name": "cic_expo_can_message",
    "page": "/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can_message",
-   "pageHash": "1f2cb14d59",
+   "pageHash": "0372ef8907",
    "summary": "Turns a refusal code into the sentence a person sees.",
    "hasFacts": true,
    "triggers": [
@@ -31641,8 +31695,8 @@
    "file": "careers-industry-core/inc/expo/registrations.php",
    "name": "cic_expo_exhibitors",
    "page": "/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_exhibitors",
-   "pageHash": "9c3c9c1c47",
-   "summary": "Lists an Expo's Exhibitors: its confirmed Table Registrations, by organization name, with logo, website, what they are looking for and disciplines. Table labels only when asked for.",
+   "pageHash": "51f7bb814f",
+   "summary": "Lists an Expo's Exhibitors: its confirmed Table Registrations (not a Prospect's), by organization name, with logo, website, what they are looking for and disciplines. Table labels only when asked for.",
    "hasFacts": true,
    "triggers": [
     {
@@ -31655,7 +31709,8 @@
     "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
     "careers-industry-core/inc/expo/registrations.php#cic_expo_org_name",
     "careers-industry-core/inc/accounts/org-public.php#cic_org_logo",
-    "careers-industry-core/inc/expo/registrations.php#cic_expo_discipline_labels"
+    "careers-industry-core/inc/expo/registrations.php#cic_expo_discipline_labels",
+    "careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect"
    ],
    "reads": [
     {
@@ -31675,7 +31730,8 @@
     }
    ],
    "assumes": [
-    "Sorted by organization name, ignoring case. Table labels only with `$with_tables`."
+    "Sorted by organization name, ignoring case. Table labels only with `$with_tables`.",
+    "A Prospect's confirmed registration is not listed."
    ],
    "calledBy": [
     "careers-industry-core/inc/expo/expos.php#cic_expo_front_build"
@@ -31898,7 +31954,7 @@
    "name": "cic_expo_org_name",
    "page": "/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_org_name",
    "pageHash": "3ec300ae61",
-   "summary": "Reads a Partner Organization's name, or `''`.",
+   "summary": "Reads an Organization's name, or `''`.",
    "hasFacts": true,
    "triggers": [
     {
@@ -31914,7 +31970,7 @@
     {
      "kind": "post",
      "name": "ci_org",
-     "note": "the title, through `cic_org_get`; `''` for anything that isn't a Partner Organization"
+     "note": "the title, through `cic_org_get`; `''` for anything that isn't an Organization"
     }
    ],
    "calledBy": [
@@ -32825,7 +32881,7 @@
     },
     {
      "kind": "other",
-     "name": "Partner Organization",
+     "name": "Organization",
      "note": "its name, through `cic_expo_org_name`"
     },
     {
@@ -35302,7 +35358,7 @@
    ],
    "assumes": [
     "PURE. `$f` has `kind`, `status`, `opted_out`, `member`, `attendee_kind` and `already`. Never for an account not approved, opted out, already taking part, or staff (`admin`).",
-    "A member of a Partner Organization is `exhibitor`; someone who attended is invited by their account's kind now, if that is student, faculty or alumni."
+    "A member of an Organization is `exhibitor`; someone who attended is invited by their account's kind now, if that is student, faculty or alumni."
    ],
    "calledBy": [
     "careers-industry-core/inc/expo/returns.php#cic_expo_return_list"
@@ -38473,6 +38529,8 @@
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
     "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions"
    ]
   },
@@ -38496,6 +38554,10 @@
      "name": "the referring staff screen, or the staff home",
      "note": "`wp_safe_redirect`, then exit"
     }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save"
    ]
   },
   "careers-industry-core/inc/helpers.php#cic_http_get": {
@@ -40298,7 +40360,7 @@
    "file": "careers-industry-core/inc/pathway-pages.php",
    "name": "cic_pp_view",
    "page": "/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_view",
-   "pageHash": "97fc41920e",
+   "pageHash": "59a16b61ce",
    "summary": "Gathers everything a Pathway's or Industry's page shows, for the theme to draw.",
    "hasFacts": true,
    "calls": [
@@ -40314,7 +40376,8 @@
     "careers-industry-core/inc/pathway-pages.php#cic_pp_links",
     "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
     "careers-industry-core/inc/accounts/org-public.php#cic_org_details",
-    "careers-industry-core/inc/accounts/org-public.php#cic_org_page_url"
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_page_url",
+    "careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect"
    ],
    "reads": [
     {
@@ -40330,7 +40393,7 @@
     {
      "kind": "post",
      "name": "ci_org",
-     "note": "an Industry's page: every Partner Organization, through `cic_orgs_all`; only published, Listed ones in the Industry are kept"
+     "note": "an Industry's page: every Organization, through `cic_orgs_all`; only published, Listed ones in the Industry are kept"
     },
     {
      "kind": "post-meta",
@@ -40380,7 +40443,8 @@
    ],
    "assumes": [
     "`$id` is a Pathway or an Industry: it does not check, and its callers ask only once `cic_pp_requested` found one.",
-    "It does not check who is asking: whether to show it at all was decided by `cic_pp_requested`."
+    "It does not check who is asking: whether to show it at all was decided by `cic_pp_requested`.",
+    "An Industry page never lists a Prospect."
    ],
    "calledBy": [
     "careers-industry/inc/pathway-page.php#ci_render_pathway_page",
@@ -40700,7 +40764,7 @@
    "file": "careers-industry-core/inc/privacy.php",
    "name": "cic_priv_groups",
    "page": "/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups",
-   "pageHash": "bbf3469263",
+   "pageHash": "6a9920684f",
    "summary": "Builds every group of personal data the plugin keeps. Each group has a label, an export that lists the person's data, and an eraser that erases it.",
    "hasFacts": true,
    "triggers": [
@@ -40840,7 +40904,7 @@
     {
      "kind": "table",
      "name": "wp_cic_log",
-     "note": "`subject_id` or `actor_id`"
+     "note": "`subject_id` or `actor_id`; `org_relationship` rows are left out of the export (a Relationship is staff-only)"
     },
     {
      "kind": "table",
@@ -41262,6 +41326,772 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/admin-menu.php#cic_settings_hub"
+   ]
+  },
+  "careers-industry-core/inc/relationships/admin.php#cic_rel_admins": {
+   "file": "careers-industry-core/inc/relationships/admin.php",
+   "name": "cic_rel_admins",
+   "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_admins",
+   "pageHash": "439ddd7e81",
+   "summary": "Lists every Administrator, by display name.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "wp_capabilities",
+     "note": "through `get_users` with the capability `manage_options`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section"
+   ]
+  },
+  "careers-industry-core/inc/relationships/admin.php#cic_rel_box": {
+   "file": "careers-industry-core/inc/relationships/admin.php",
+   "name": "cic_rel_box",
+   "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box",
+   "pageHash": "d55c252905",
+   "summary": "Draws the Relationship box: a select of Prospect, Engaged and Dormant, or the Partner line when the Organization has a Partnership level.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "add_meta_boxes_ci_org",
+     "note": "as the callback of the `cic-rel` box"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/41-relationships.spec.js",
+     "note": "Add organization, a level, a Member"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_members",
+    "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_org_level"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the Relationship box",
+     "note": "a select of Prospect, Engaged and Dormant (no Prospect with Members) or the Partner line, the `cic_rel_save` nonce and the help text"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/admin.php#cic_rel_box_add": {
+   "file": "careers-industry-core/inc/relationships/admin.php",
+   "name": "cic_rel_box_add",
+   "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box_add",
+   "pageHash": "edf0480b03",
+   "summary": "Adds the Relationship box to the Organization edit screen, for people with Manage relationships only.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "add_meta_boxes_ci_org"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/41-relationships.spec.js",
+     "note": "with and without the permission"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the Relationship box",
+     "note": "side column of the Organization screen; only for people with Manage relationships"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save": {
+   "file": "careers-industry-core/inc/relationships/admin.php",
+   "name": "cic_rel_box_save",
+   "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box_save",
+   "pageHash": "770c3530f3",
+   "summary": "Saves the Relationship box when the Organization is saved: only with the box's nonce and the permission, and only a choice the rules allow.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "save_post_ci_org",
+     "note": "priority 5, before the Organization box's save at 10"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/41-relationships.spec.js",
+     "note": "saves and forged saves"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_members",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_set"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "cic_relationship",
+     "note": "the choice"
+    },
+    {
+     "kind": "request",
+     "name": "cic_rel_nonce"
+    },
+    {
+     "kind": "request",
+     "name": "cic_org_level",
+     "note": "only with the Organization box's own nonce, to judge against the level about to be saved"
+    },
+    {
+     "kind": "request",
+     "name": "cic_type"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_level"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_relationship",
+     "note": "through `cic_rel_set`, only a choice the rules allow"
+    }
+   ],
+   "assumes": [
+    "Checks the `cic_rel_save` nonce, `cic_rel_can()`, autosave and revision before it stores."
+   ]
+  },
+  "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save": {
+   "file": "careers-industry-core/inc/relationships/admin.php",
+   "name": "cic_rel_perm_save",
+   "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save",
+   "pageHash": "9aa4108915",
+   "summary": "Saves the Manage relationships boxes on Settings › Permissions: gives it to every Administrator who is ticked and takes it from every one who isn't.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "admin_init"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/41-relationships.spec.js",
+     "note": "ticks the admin and saves"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_on",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_admins",
+    "careers-industry-core/inc/relationships/core.php#cic_rel_set_permission",
+    "careers-industry-core/inc/helpers.php#cic_flash",
+    "careers-industry-core/inc/helpers.php#cic_flash_back"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "cic_rel_perm_do",
+     "note": "the marker field; without it nothing happens"
+    },
+    {
+     "kind": "request",
+     "name": "cic_rel_manage",
+     "note": "the IDs of the ticked Administrators"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "user-meta",
+     "name": "cic_rel_manage",
+     "note": "through `cic_rel_set_permission`, for every Administrator: ticked given, unticked taken away"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "redirect",
+     "name": "back to the referring page",
+     "note": "with a one-time \"Saved.\" notice"
+    }
+   ],
+   "assumes": [
+    "Checks `manage_options` and the `cic_rel_perm` nonce before it writes.",
+    "With the module off it writes nothing and doesn't redirect, since the section isn't shown."
+   ]
+  },
+  "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section": {
+   "file": "careers-industry-core/inc/relationships/admin.php",
+   "name": "cic_rel_perm_section",
+   "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section",
+   "pageHash": "b65b65263f",
+   "summary": "Draws the Manage relationships section at the end of Settings › Permissions: a box for each Administrator, ticked for those who have it. Draws nothing while the module is off.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/accounts/perms.php",
+     "note": "the end of `cic_accounts_perms`"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/41-relationships.spec.js"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_on",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_admins"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_rel_manage"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the Manage relationships section",
+     "note": "one checkbox per Administrator (display name and email), the `cic_rel_perm` nonce and a Save button; nothing at all while the module is off"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/perms.php#cic_accounts_perms"
+   ]
+  },
+  "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page": {
+   "file": "careers-industry-core/inc/relationships/admin.php",
+   "name": "cic_rel_settings_page",
+   "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page",
+   "pageHash": "0746c8c1cc",
+   "summary": "Draws Settings › Relationships: the \"Turn on relationships\" checkbox, its hint and a Save button.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "Careers & Industry › Settings, Relationships tab",
+     "note": "the `relationships` tab of `cic_settings_hub` in admin-menu.php"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/41-relationships.spec.js"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_on"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_rel_on"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the Relationships tab",
+     "note": "one checkbox, \"Turn on relationships\", its hint, the `cic_rel_settings` nonce and a Save button"
+    }
+   ],
+   "assumes": [
+    "Its caller, `cic_hub`, has checked `manage_options`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_settings_hub"
+   ]
+  },
+  "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save": {
+   "file": "careers-industry-core/inc/relationships/admin.php",
+   "name": "cic_rel_settings_save",
+   "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_save",
+   "pageHash": "bf18ffb25e",
+   "summary": "Saves the switch on Settings › Relationships, logs a change, and sends staff back with \"Saved.\"",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "admin_init"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/41-relationships.spec.js",
+     "note": "turns the switch off"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_on",
+    "careers-industry-core/inc/accounts/core.php#cic_log",
+    "careers-industry-core/inc/helpers.php#cic_flash",
+    "careers-industry-core/inc/helpers.php#cic_flash_back"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "cic_rel_settings_do",
+     "note": "the marker field; without it nothing happens"
+    },
+    {
+     "kind": "request",
+     "name": "cic_rel_on",
+     "note": "the checkbox; unticked sends nothing, which means off"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "option",
+     "name": "cic_rel_on",
+     "note": "`'1'` or `'0'`, only when it changed"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "log",
+     "name": "rel_switch",
+     "note": "subject 0, detail `on` or `off`, only when it changed"
+    },
+    {
+     "kind": "redirect",
+     "name": "back to the referring page",
+     "note": "with a one-time \"Saved.\" notice"
+    }
+   ],
+   "assumes": [
+    "Checks `manage_options` and the `cic_rel_settings` nonce before it writes."
+   ]
+  },
+  "careers-industry-core/inc/relationships/core.php#cic_rel_can": {
+   "file": "careers-industry-core/inc/relationships/core.php",
+   "name": "cic_rel_can",
+   "page": "/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can",
+   "pageHash": "a4b0b1f3c6",
+   "summary": "Says whether a person has Manage relationships: the module is on, they are an Administrator, and someone gave it to them.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the Relationships checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_on"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_rel_manage",
+     "note": "`'1'` when the person was given Manage relationships"
+    }
+   ],
+   "assumes": [
+    "It never asks `cic_can()`, which says yes to every Administrator; being an Administrator isn't enough, so the person must also hold the meta.",
+    "A person who isn't signed in (0), and a person who has the meta but is no longer an Administrator, both get `false`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/core.php#cic_log_detail",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_box_add",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/core.php#cic_rel_on": {
+   "file": "careers-industry-core/inc/relationships/core.php",
+   "name": "cic_rel_on",
+   "page": "/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on",
+   "pageHash": "a5cd0d336e",
+   "summary": "Says whether the Relationships module's screens are on.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the Relationships checks"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_rel_on",
+     "note": "`'1'` or `'0'`; a site that never saved the switch has no value, which reads as on"
+    }
+   ],
+   "assumes": [
+    "Turning the module off hides its screens, not its data rules, so code that applies a data rule must not ask this."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page",
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save",
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+   ]
+  },
+  "careers-industry-core/inc/relationships/core.php#cic_rel_set_permission": {
+   "file": "careers-industry-core/inc/relationships/core.php",
+   "name": "cic_rel_set_permission",
+   "page": "/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_set_permission",
+   "pageHash": "b967a53730",
+   "summary": "Gives or takes away Manage relationships for one Administrator, and records it in the activity log when it changed something.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/admin.php",
+     "note": "`cic_rel_perm_save` calls it once for each Administrator"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/accounts/core.php#cic_log"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_rel_manage"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "user-meta",
+     "name": "cic_rel_manage",
+     "note": "set to `'1'` when given, deleted when taken away"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "log",
+     "name": "rel_permission",
+     "note": "subject the person, detail `given` or `taken away`, only when the answer changed"
+    }
+   ],
+   "assumes": [
+    "The caller has checked the nonce and `manage_options`.",
+    "A person who isn't an Administrator is refused both ways, so a meta left on someone who stopped being one can't be removed here."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect": {
+   "file": "careers-industry-core/inc/relationships/relationship.php",
+   "name": "cic_org_is_prospect",
+   "page": "/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_is_prospect",
+   "pageHash": "121b48fa53",
+   "summary": "Says whether an Organization is a Prospect, which keeps it off every public page.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship"
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_public_lists",
+    "careers-industry-core/inc/expo/program.php#cic_expo_program_front",
+    "careers-industry-core/inc/expo/registrations.php#cic_expo_exhibitors",
+    "careers-industry-core/inc/pathway-pages.php#cic_pp_view"
+   ]
+  },
+  "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship": {
+   "file": "careers-industry-core/inc/relationships/relationship.php",
+   "name": "cic_org_relationship",
+   "page": "/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship",
+   "pageHash": "5f95bfdc9b",
+   "summary": "Hands back an Organization's Relationship, as staff see it.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_resolve"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_relationship"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_level"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_box",
+    "careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined"
+   ]
+  },
+  "careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice": {
+   "file": "careers-industry-core/inc/relationships/relationship.php",
+   "name": "cic_rel_clean_choice",
+   "page": "/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_clean_choice",
+   "pageHash": "c10535005e",
+   "summary": "The rule for a staff choice: works out what to store when staff pick a Relationship, or refuses the choice.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: the rules\" checks"
+    }
+   ],
+   "assumes": [
+    "Only the exact keys of `CIC_REL_VALUES` count; the caller passes the posted value unchanged.",
+    "`''` means refused: the caller keeps what is stored."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/relationship.php#cic_rel_default": {
+   "file": "careers-industry-core/inc/relationships/relationship.php",
+   "name": "cic_rel_default",
+   "page": "/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_default",
+   "pageHash": "c5cd59731a",
+   "summary": "Makes an Organization saved with no Relationship stored Engaged.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "save_post_ci_org",
+     "note": "priority 20, after the edit screen's own save at 10"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_set"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_relationship"
+    }
+   ],
+   "assumes": [
+    "An `auto-draft` is skipped; it gets its Relationship at its first real save."
+   ]
+  },
+  "careers-industry-core/inc/relationships/relationship.php#cic_rel_deleting": {
+   "file": "careers-industry-core/inc/relationships/relationship.php",
+   "name": "cic_rel_deleting",
+   "page": "/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_deleting",
+   "pageHash": "50ec66d938",
+   "summary": "Remembers which Organizations are being deleted for good in this request, so deleting their Partnership level then doesn't write a Relationship back.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "before_delete_post",
+     "note": "an anonymous function marks a `ci_org` being deleted for good"
+    }
+   ],
+   "assumes": [
+    "The list lasts only for the request."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_level_deleted"
+   ]
+  },
+  "careers-industry-core/inc/relationships/relationship.php#cic_rel_level_changed": {
+   "file": "careers-industry-core/inc/relationships/relationship.php",
+   "name": "cic_rel_level_changed",
+   "page": "/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_level_changed",
+   "pageHash": "25266c24d1",
+   "summary": "When an Organization's Partnership level is added or changed, makes it Partner; when the level is emptied, turns a stored Partner into Engaged.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "added_post_meta"
+    },
+    {
+     "kind": "hook",
+     "name": "updated_post_meta"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_set"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_relationship"
+    }
+   ],
+   "assumes": [
+    "It acts only on `cic_org_level` on a `ci_org`; WordPress fires these hooks for every post meta."
+   ]
+  },
+  "careers-industry-core/inc/relationships/relationship.php#cic_rel_level_deleted": {
+   "file": "careers-industry-core/inc/relationships/relationship.php",
+   "name": "cic_rel_level_deleted",
+   "page": "/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_level_deleted",
+   "pageHash": "51f6a95770",
+   "summary": "When an Organization's Partnership level is deleted, turns a stored Partner into Engaged.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "deleted_post_meta"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_deleting",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_set"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_relationship"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined": {
+   "file": "careers-industry-core/inc/relationships/relationship.php",
+   "name": "cic_rel_member_joined",
+   "page": "/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_member_joined",
+   "pageHash": "da61074bc0",
+   "summary": "When someone becomes a Member of a Prospect, makes the Organization Engaged.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "added_user_meta"
+    },
+    {
+     "kind": "hook",
+     "name": "updated_user_meta"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_set"
+   ],
+   "assumes": [
+    "It acts only on `cic_org`, whose value is the Organization's post ID. A Dormant Organization stays Dormant."
+   ]
+  },
+  "careers-industry-core/inc/relationships/relationship.php#cic_rel_resolve": {
+   "file": "careers-industry-core/inc/relationships/relationship.php",
+   "name": "cic_rel_resolve",
+   "page": "/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_resolve",
+   "pageHash": "6cd78696ec",
+   "summary": "The rule for reading a Relationship: works out what an Organization's Relationship is from what is stored and its Partnership level.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: the rules\" checks"
+    }
+   ],
+   "assumes": [
+    "With a Partnership level the answer is `partner`, whatever is stored; without one, a stored `partner` or an unknown value reads as `engaged`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship"
+   ]
+  },
+  "careers-industry-core/inc/relationships/relationship.php#cic_rel_set": {
+   "file": "careers-industry-core/inc/relationships/relationship.php",
+   "name": "cic_rel_set",
+   "page": "/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set",
+   "pageHash": "4ced6b9650",
+   "summary": "Stores an Organization's Relationship, records the change in the activity log, and, when it enters or leaves Prospect, clears the copies of the site's pages that list Organizations.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/accounts/core.php#cic_log",
+    "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_relationship"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_relationship",
+     "note": "only on a `ci_org`, only one of the four values, only when it changes"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "log",
+     "name": "org_relationship",
+     "note": "subject the Organization's post ID, detail `old → new` with an empty old as `none`"
+    },
+    {
+     "kind": "event",
+     "name": "cic_snapshots_stale",
+     "note": "with `employers`, `community`, `home` and `pathways`, when Prospect is entered or left"
+    }
+   ],
+   "assumes": [
+    "It stores `partner` when asked: refusing staff's choice of Partner is `cic_rel_clean_choice`'s job."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_default",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_level_changed",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_level_deleted",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined"
+   ]
+  },
+  "careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade": {
+   "file": "careers-industry-core/inc/relationships/relationship.php",
+   "name": "cic_rel_upgrade",
+   "page": "/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_upgrade",
+   "pageHash": "fdc6cb6927",
+   "summary": "Once per site: gives every Organization that has no Relationship stored one, Partner if it has a Partnership level and Engaged if not.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "plugins_loaded",
+     "note": "priority 8"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/accounts/core.php#cic_log"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_rel_v"
+    },
+    {
+     "kind": "table",
+     "name": "wp_posts",
+     "note": "every `ci_org` of any status with no `cic_relationship` row"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_level"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_relationship",
+     "note": "`partner` with a level, else `engaged`; not logged one by one"
+    },
+    {
+     "kind": "option",
+     "name": "cic_rel_v",
+     "note": "set to 1 at the end"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "log",
+     "name": "rel_upgrade",
+     "note": "one row, subject 0 and actor 0, detail `N organizations`, only when it gave any a Relationship"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/careers-industry-core.php#cic_activate"
    ]
   },
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions": {
@@ -48347,7 +49177,7 @@
    "name": "cic_seed_employers",
    "page": "/codebase/careers-industry-core/inc/seed/#fn-cic_seed_employers",
    "pageHash": "d1fd5154cc",
-   "summary": "Adds the five partners the program started with as employer Partner Organizations, each Listed and In the Strip.",
+   "summary": "Adds the five partners the program started with as employer Organizations, each Listed and In the Strip.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/orgs.php#cic_org_create"
@@ -48356,7 +49186,7 @@
     {
      "kind": "post",
      "name": "ci_org",
-     "note": "five employer Partner Organizations, through `cic_org_create` (which also writes the activity log); never checks for one of the same name"
+     "note": "five employer Organizations, through `cic_org_create` (which also writes the activity log); never checks for one of the same name"
     },
     {
      "kind": "post-meta",
@@ -48575,6 +49405,7 @@
     "careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update",
     "careers-industry-core/inc/pathways.php#cic_pathways_convert",
     "careers-industry-core/inc/privacy.php#cic_priv_groups",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_set",
     "careers-industry-core/inc/seed.php#cic_seed_all"
    ]
   },
@@ -48638,7 +49469,7 @@
    "file": "careers-industry-core/inc/site-data.php",
    "name": "cic_site_data",
    "page": "/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data",
-   "pageHash": "99c536200f",
+   "pageHash": "698832e3b5",
    "summary": "Hands the theme everything it shows from the plugin's collections and settings, from the saved copy when there is a good one, and builds and saves it again when there isn't.",
    "hasFacts": true,
    "calls": [
@@ -84533,6 +85364,38 @@
     "Always `p@x.test`."
    ]
   },
+  "dev/checks.php#cic_org_details": {
+   "file": "dev/checks.php",
+   "name": "cic_org_details",
+   "page": "/codebase/checking-and-shipping/dev/checks/expo-and-partners/#fn-cic_org_details",
+   "pageHash": "259db90e73",
+   "summary": "A stand-in for an Organization's public details: Listed unless it is 4, In the Strip for 1, 3 and 4.",
+   "hasFacts": false
+  },
+  "dev/checks.php#cic_org_is_prospect": {
+   "file": "dev/checks.php",
+   "name": "cic_org_is_prospect",
+   "page": "/codebase/checking-and-shipping/dev/checks/expo-and-partners/#fn-cic_org_is_prospect",
+   "pageHash": "2ba207dd1a",
+   "summary": "A stand-in for the Relationship rule: an Organization is a Prospect when its ID is in `$GLOBALS['__prospects']`.",
+   "hasFacts": false
+  },
+  "dev/checks.php#cic_org_ways_all": {
+   "file": "dev/checks.php",
+   "name": "cic_org_ways_all",
+   "page": "/codebase/checking-and-shipping/dev/checks/expo-and-partners/#fn-cic_org_ways_all",
+   "pageHash": "3fd772697e",
+   "summary": "A stand-in for the Ways engaged tags of every Organization. It hands back none.",
+   "hasFacts": false
+  },
+  "dev/checks.php#cic_orgs_all": {
+   "file": "dev/checks.php",
+   "name": "cic_orgs_all",
+   "page": "/codebase/checking-and-shipping/dev/checks/expo-and-partners/#fn-cic_orgs_all",
+   "pageHash": "6a6dd35288",
+   "summary": "A stand-in for the list of every Organization: five, with IDs 1 to 5 (an employer, a community one, a Prospect, an unlisted one and a draft).",
+   "hasFacts": false
+  },
   "dev/checks.php#clean_post_cache": {
    "file": "dev/checks.php",
    "name": "clean_post_cache",
@@ -84783,8 +85646,8 @@
    "file": "dev/checks.php",
    "name": "user_can",
    "page": "/codebase/checking-and-shipping/dev/checks/audit/#fn-user_can",
-   "pageHash": "8b78b1555b",
-   "summary": "A stand-in for WordPress's `user_can`. It always answers that the account can't.",
+   "pageHash": "8b83564512",
+   "summary": "A stand-in for WordPress's `user_can`. It says an account can only when a check listed it in `$GLOBALS['__admins']`; otherwise it says it can't.",
    "hasFacts": true,
    "triggers": [
     {
@@ -85285,8 +86148,8 @@
    "file": "dev/wp_shim.php",
    "name": "get_post_status",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-get_post_status",
-   "pageHash": "a03213c4b1",
-   "summary": "Stands in for WordPress's `get_post_status`. It always says there is no such post.",
+   "pageHash": "7f92e71cb1",
+   "summary": "Stands in for WordPress's `get_post_status`. It says there is no such post, unless a check has set a status for that ID in `$GLOBALS['__post_status']`.",
    "hasFacts": true
   },
   "dev/wp_shim.php#get_post_type": {
@@ -93779,7 +94642,7 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/32-partner-orgs.spec.js",
-     "note": "every test of the move to Partner Organizations"
+     "note": "every test of the move to Organizations"
     }
    ],
    "reads": [
@@ -97921,6 +98784,106 @@
     "The page is signed in as someone who may submit jobs."
    ]
   },
+  "tests/e2e/specs/41-relationships.spec.js#givePermission": {
+   "file": "tests/e2e/specs/41-relationships.spec.js",
+   "name": "givePermission",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/#fn-givePermission",
+   "pageHash": "87ad7da1e3",
+   "summary": "Gives the signed-in Administrator Manage relationships through Settings › Permissions.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/41-relationships.spec.js",
+     "note": "the fifth, sixth and seventh tests"
+    }
+   ]
+  },
+  "tests/e2e/specs/41-relationships.spec.js#postOrgForm": {
+   "file": "tests/e2e/specs/41-relationships.spec.js",
+   "name": "postOrgForm",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/#fn-postOrgForm",
+   "pageHash": "95c1840b0b",
+   "summary": "Posts the Organization edit form as the screen would, with a Relationship choice, a valid form nonce and a Relationship nonce that is valid, missing or wrong.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/41-relationships.spec.js",
+     "note": "the seventh test, for each forged save"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-admin/post.php",
+     "note": "the Organization edit form, with the Relationship choice"
+    }
+   ]
+  },
+  "tests/e2e/specs/41-relationships.spec.js#postOrgForm.nonce": {
+   "file": "tests/e2e/specs/41-relationships.spec.js",
+   "name": "postOrgForm.nonce",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/#fn-postOrgForm-nonce",
+   "pageHash": "14014efcb5",
+   "summary": "Asks the `nonce` helper route for a nonce for one action, as the signed-in person.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/41-relationships.spec.js",
+     "note": "inside `postOrgForm`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci-e2e/v1/nonce"
+    }
+   ]
+  },
+  "tests/e2e/specs/41-relationships.spec.js#relOf": {
+   "file": "tests/e2e/specs/41-relationships.spec.js",
+   "name": "relOf",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/#fn-relOf",
+   "pageHash": "b806f3e299",
+   "summary": "Reads a test Organization's Relationship through the helper route `rel-org`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/41-relationships.spec.js",
+     "note": "the second, third and fourth tests, after each change"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci-e2e/v1/rel-org"
+    }
+   ]
+  },
+  "tests/e2e/specs/41-relationships.spec.js#relOrg": {
+   "file": "tests/e2e/specs/41-relationships.spec.js",
+   "name": "relOrg",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/#fn-relOrg",
+   "pageHash": "0b2431daf4",
+   "summary": "Makes a test Organization through the helper route `rel-org` and hands back its ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/41-relationships.spec.js",
+     "note": "the second, third and fourth tests, once for each Organization they make"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/rel-org"
+    }
+   ]
+  },
   "tools/fonts/brotli.py#_run": {
    "file": "tools/fonts/brotli.py",
    "name": "_run",
@@ -99181,7 +100144,7 @@
    "hash": "15dec52fe3",
    "kind": "bug",
    "status": "fixed",
-   "summary": "An account's Activity section picks log rows by subject_id, but several actions log a Partner Organization's post ID as subject_id. So an account whose user ID equals an organization's post ID shows that organization's log lines, and cic_log_table labels them with that account.",
+   "summary": "An account's Activity section picks log rows by subject_id, but several actions log an Organization's post ID as subject_id. So an account whose user ID equals an organization's post ID shows that organization's log lines, and cic_log_table labels them with that account.",
    "detail": "User IDs and post IDs are separate sequences, so small numbers collide routinely. On Reports › Activity log the same rows show the colliding account's name, or \"Deleted account\", in the Account column.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:825 (WHERE subject_id = %d), :842-844 (cic_log_table reads subject_id as a user); careers-industry-core/inc/accounts/org-public.php:582, :631, :670, :726; careers-industry-core/inc/accounts/orgs.php:354; careers-industry-core/inc/accounts/org-move.php:270 (cic_log with $oid or $id as subject_id).",
    "found": "batch 3 (Accounts)"
   },
@@ -99388,7 +100351,7 @@
   {
    "id": "activate-flush-drops-plugin-rewrites",
    "unit": "careers-industry-core/careers-industry-core.php#cic_activate",
-   "hash": "b64b0a73a6",
+   "hash": "6f8df50ce5",
    "kind": "question",
    "status": "open",
    "summary": "`flush_rewrite_rules()` in `cic_activate` saves WordPress's address rules without the plugin's own (Event pages, Pathway and Industry pages, Review Event pages, `/site-calendar.ics`), and on a re-activation nothing in the plugin saves them again, so those addresses appear to stop working until a permalink save or a base change.",
@@ -99398,7 +100361,7 @@
   {
    "id": "activated-at-option-unread",
    "unit": "careers-industry-core/careers-industry-core.php#cic_activate",
-   "hash": "b64b0a73a6",
+   "hash": "6f8df50ce5",
    "kind": "dead-code",
    "status": "open",
    "summary": "`cic_activate` writes the option `cic_activated_at` on every activation, but nothing in the repository reads it.",
@@ -99418,7 +100381,7 @@
   {
    "id": "admin-menu-header-misses-tabs",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_settings_hub",
-   "hash": "1cf119ce47",
+   "hash": "81ddf79973",
    "kind": "comment-mismatch",
    "status": "open",
    "summary": "The file's header comment lists the Settings tabs without Expertise Areas, Session Survey and Guides.",
@@ -99598,7 +100561,7 @@
   {
    "id": "approval-time-negative-waits",
    "unit": "careers-industry-core/inc/accounts/reports.php#cic_report",
-   "hash": "842a3efae0",
+   "hash": "36f8e88232",
    "kind": "question",
    "status": "open",
    "summary": "The two approval-time figures differ: `accounts` floors each wait at 0 days, `measures` does not, so the measure can average in negative waits.",
@@ -101788,7 +102751,7 @@
   {
    "id": "log-actions-without-labels",
    "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-   "hash": "eb121f4dec",
+   "hash": "b21034106c",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
@@ -101798,7 +102761,7 @@
   {
    "id": "log-detail-encoded-twice",
    "unit": "careers-industry-core/inc/accounts/core.php#cic_log",
-   "hash": "1e80f65ff1",
+   "hash": "f8ddb44739",
    "kind": "dead-code",
    "status": "open",
    "summary": "The first line of the function already turns `$detail` into a string, so the second `is_string( $detail ) ? $detail : wp_json_encode( $detail )` in the insert always takes its first branch.",
@@ -102108,7 +103071,7 @@
   {
    "id": "perm-overrides-list-capped-200",
    "unit": "careers-industry-core/inc/accounts/perms.php#cic_accounts_perms",
-   "hash": "57d5f1ef53",
+   "hash": "7c170b94ad",
    "kind": "bug",
    "status": "fixed",
    "summary": "\"People with their own permissions\" can leave people out: it reads only 200 accounts that have the key cic_perm_over, and the key is saved even when a person has no overrides.",
@@ -102218,7 +103181,7 @@
   {
    "id": "priv-expo-erasers-ignore-ownership-guard",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "bbf3469263",
+   "hash": "6a9920684f",
    "kind": "bug",
    "status": "fixed",
    "summary": "When an account that never proved it owns its address is deleted, the delete_user closure passes an empty address to the erasers on purpose. But the Expo's Program and Expo Survey erasers look up the account's own email anyway, so data matched by that address (Program roles, co-presenter entries, Expo Survey rows) is erased even though it may belong to the real owner of the address.",
@@ -102228,7 +103191,7 @@
   {
    "id": "priv-export-mixes-utc-and-local-times",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "bbf3469263",
+   "hash": "6a9920684f",
    "kind": "question",
    "status": "open",
    "summary": "Several export groups print stored UTC datetimes as they are, with no zone named (consent When, Event sign-up Signed up, invitation Sent, Reviewer sign-up Signed up, Review Session Booked, waitlist Joined, email Queued and Sent, activity When). The Expo group converts its UTC times to Chicago or the site's zone, so one export mixes clocks.",
@@ -102238,7 +103201,7 @@
   {
    "id": "priv-log-eraser-matches-substring",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "bbf3469263",
+   "hash": "6a9920684f",
    "kind": "question",
    "status": "open",
    "summary": "The cic-log eraser blanks the detail of every activity log row whose detail contains the address anywhere, so erasing one address also empties rows about longer addresses that contain it (erasing `ann@…` also matches `joann@…`).",
@@ -102248,7 +103211,7 @@
   {
    "id": "priv-rev-erasers-count-failures-as-busy",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "bbf3469263",
+   "hash": "6a9920684f",
    "kind": "question",
    "status": "open",
    "summary": "The rev_reviewers and rev_sessions erasers count any cic_rev_change error other than cic_rev_none as busy. So a failed write (cic_rev_save) or a data-rule error is reported to staff as CIC_PRIV_REV_BUSY. During account deletion ($must), rev_sessions then returns early and leaves the student's sessions in place, pointing at an account that is about to be deleted.",
@@ -102258,7 +103221,7 @@
   {
    "id": "priv-secret-meta-constant-unused",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "bbf3469263",
+   "hash": "6a9920684f",
    "kind": "dead-code",
    "status": "open",
    "summary": "Nothing reads CIC_PRIV_SECRET_META. Its comment (\"erased, never exported\") is only half true: cic_2fa, cic_2fa_secret, cic_2fa_step and cic_fails are also in CIC_PRIV_KEEP_META, so the account eraser keeps them.",
@@ -102308,7 +103271,7 @@
   {
    "id": "profile-views-report-capped-5000",
    "unit": "careers-industry-core/inc/accounts/reports.php#cic_report",
-   "hash": "842a3efae0",
+   "hash": "36f8e88232",
    "kind": "question",
    "status": "open",
    "summary": "The \"Who viewed student profiles\" report and its CSV stop at the newest 5000 views without saying so.",
@@ -102458,7 +103421,7 @@
   {
    "id": "report-jobs-approved-by-submission-date",
    "unit": "careers-industry-core/inc/accounts/reports.php#cic_report",
-   "hash": "842a3efae0",
+   "hash": "36f8e88232",
    "kind": "question",
    "status": "open",
    "summary": "\"Partner and faculty jobs approved\" counts jobs submitted in the range that later went live, not jobs approved in the range, and includes jobs from any submitter.",
@@ -102468,10 +103431,10 @@
   {
    "id": "report-org-member-not-approved",
    "unit": "careers-industry-core/inc/accounts/reports.php#cic_report",
-   "hash": "842a3efae0",
+   "hash": "36f8e88232",
    "kind": "text-mismatch",
    "status": "open",
-   "summary": "The measure \"Partner organizations with an approved member\" counts organizations with any linked account, approved or not.",
+   "summary": "The measure \"Organizations with an approved member\" counts organizations with any linked account, approved or not.",
    "detail": "An organization whose only linked account is suspended or still Pending is counted. The label promises an approved member.\n\nEvidence: careers-industry-core/inc/accounts/reports.php:394 counts `cic_members_by_org()` keys that are organizations; admin.php:65-73 `cic_members_by_org` reads every `cic_org` user meta with no status or role check; core.php:758-759 suspending sets the role to `ci_pending` and status `suspended` but keeps `cic_org`; admin.php:230-233 staff can link any account, a Pending one too, to an organization; reports.php:459 (the label).",
    "found": "batch 3 (Accounts)"
   },
@@ -103358,7 +104321,7 @@
   {
    "id": "site-content-card-says-header-footer",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_content_page",
-   "hash": "66c0fe1dec",
+   "hash": "a130724187",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "Site Content's card that links to the theme's `ci-footer` screen is titled \"Header & footer\" and says \"Header buttons, the footer, the page-not-found page and the site’s messages\", but that screen is \"Site messages\" and edits only the page-not-found page and the messages; the header and footer are edited in the Site Editor.",

@@ -114,6 +114,7 @@ Draws a table of activity log lines: when, what, which account, the details, and
 
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_log_subject`
+  - `careers-industry-core/inc/accounts/core.php#cic_log_detail`
   - `careers-industry-core/inc/accounts/admin.php#cic_fmt_mysql`
   - `careers-industry-core/inc/accounts/core.php#cic_log_label`
   - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`
@@ -335,7 +336,7 @@ Counts everything waiting for a decision: accounts, Employer Partner requests, j
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_members_by_org`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_members_by_org` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/helpers.mdx`)
 
-Lists every account linked to a Partner Organization, grouped by organization, with one query.
+Lists every account linked to an Organization, grouped by organization, with one query.
 
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs`
@@ -351,7 +352,7 @@ Lists every account linked to a Partner Organization, grouped by organization, w
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_count_by_org`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_count_by_org` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/helpers.mdx`)
 
-Counts how many posts of one type each Partner Organization has, with one query.
+Counts how many posts of one type each Organization has, with one query.
 
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs`
@@ -449,7 +450,7 @@ Prints a time kept in the database as UTC text the same way as cic_fmt_time, in 
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites.mdx`)
 
-Draws the Organizations tab: a table of every Partner Organization with its type, domains, Members, jobs, proposals, whether it is Listed and whether it is In the Strip.
+Draws the Organizations tab: a table of every Organization with its type, its Relationship (only for people with Manage relationships), domains, Members, jobs, proposals, whether it is Listed and whether it is In the Strip.
 
 - Runs when:
   - test `tests/e2e/specs/32-partner-orgs.spec.js`: an organization's row says Listed and ✓
@@ -593,7 +594,7 @@ Draws the Review queue: each section that has something waiting, in a set order,
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_org_select`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/review-queue.mdx`)
 
-Builds a drop-down list of every Partner Organization, with an extra first choice to create a new one from the name the person typed.
+Builds a drop-down list of every Organization, with an extra first choice to create a new one from the name the person typed.
 
 - Calls:
   - `careers-industry-core/inc/accounts/orgs.php#cic_orgs_all`
@@ -656,7 +657,7 @@ Draws the Review queue's "Alumni asking to be Employer Partners" section: who th
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_queue_listing`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_listing` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/review-queue.mdx`)
 
-Draws the Review queue's "Asking to be listed" section: each Partner Organization a Member asked to have Listed, who asked and when, and Approve and Decline.
+Draws the Review queue's "Asking to be listed" section: each Organization a Member asked to have Listed, who asked and when, and Approve and Decline.
 
 - Calls:
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked`

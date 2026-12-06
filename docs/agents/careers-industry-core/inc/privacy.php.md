@@ -205,7 +205,7 @@ Builds every group of personal data the plugin keeps. Each group has a label, an
   - table `wp_cic_signups`
   - table `wp_cic_invites`
   - table `wp_cic_mailq`: by `to_addr` only
-  - table `wp_cic_log`: `subject_id` or `actor_id`
+  - table `wp_cic_log`: `subject_id` or `actor_id`; `org_relationship` rows are left out of the export (a Relationship is staff-only)
   - table `wp_cic_rev_events`
   - table `wp_cic_rev_reviewers`
   - table `wp_cic_rev_sessions`

@@ -227,7 +227,7 @@ Deletes a Sponsorship Package that no one has registered with. One that is in us
 - Id: `careers-industry-core/inc/expo/admin.php#cic_expo_do_act`
 - Page: `/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_act` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/expo/admin/actions.mdx`)
 
-Moves a Table Registration on: confirm, decline, approve or refuse a withdrawal, or reopen. After a confirm, it reminds staff if the Partner Organization isn't Listed yet, with a link to list it.
+Moves a Table Registration on: confirm, decline, approve or refuse a withdrawal, or reopen. After a confirm, it reminds staff if the Organization isn't Listed yet, with a link to list it.
 
 - Calls:
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_get`
@@ -240,7 +240,7 @@ Moves a Table Registration on: confirm, decline, approve or refuse a withdrawal,
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
 - Reads:
   - post `ci_org`: after a confirm, whether the organization is a `ci_org` post, and its edit link
-  - post-meta `cic_org_listed`: after a confirm, whether the Partner Organization is Listed
+  - post-meta `cic_org_listed`: after a confirm, whether the Organization is Listed
 - Writes:
   - table `wp_cic_expo_regs`: the new status, through `cic_expo_reg_act`
   - transient `cic_expo_front`: deleted through `cic_expo_reg_act`: places left, and the Exhibitors

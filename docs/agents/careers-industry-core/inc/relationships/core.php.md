@@ -1,0 +1,73 @@
+# careers-industry-core/inc/relationships/core.php
+
+The Relationships module's switch and the Manage relationships permission, meaning whether the module is on, whether a person has the permission, and giving or taking it away.
+
+Relationships is staff's own record of how the School stands with each Organization. This file holds the two questions every part of it asks first: is the module on, and may this person use it? It also holds the one function that gives or takes away the permission, Manage relationships.
+
+Page: `/codebase/careers-industry-core/inc/relationships/core/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/core.mdx`)
+
+Documented: 3. With facts: 3.
+
+## `cic_rel_on`
+
+- Id: `careers-industry-core/inc/relationships/core.php#cic_rel_on`
+- Page: `/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/core.mdx`)
+
+Says whether the Relationships module's screens are on.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the Relationships checks
+- Called by:
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page`
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+- Reads:
+  - option `cic_rel_on`: `'1'` or `'0'`; a site that never saved the switch has no value, which reads as on
+- Assumes:
+  - Turning the module off hides its screens, not its data rules, so code that applies a data rule must not ask this.
+
+## `cic_rel_can`
+
+- Id: `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+- Page: `/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/core.mdx`)
+
+Says whether a person has Manage relationships: the module is on, they are an Administrator, and someone gave it to them.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the Relationships checks
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_on`
+- Called by:
+  - `careers-industry-core/inc/accounts/core.php#cic_log_detail`
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_add`
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
+- Reads:
+  - user-meta `cic_rel_manage`: `'1'` when the person was given Manage relationships
+- Assumes:
+  - It never asks `cic_can()`, which says yes to every Administrator; being an Administrator isn't enough, so the person must also hold the meta.
+  - A person who isn't signed in (0), and a person who has the meta but is no longer an Administrator, both get `false`.
+
+## `cic_rel_set_permission`
+
+- Id: `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
+- Page: `/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_set_permission` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/core.mdx`)
+
+Gives or takes away Manage relationships for one Administrator, and records it in the activity log when it changed something.
+
+- Runs when:
+  - call `careers-industry-core/inc/relationships/admin.php`: `cic_rel_perm_save` calls it once for each Administrator
+- Calls:
+  - `careers-industry-core/inc/accounts/core.php#cic_log`
+- Called by:
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
+- Reads:
+  - user-meta `cic_rel_manage`
+- Writes:
+  - user-meta `cic_rel_manage`: set to `'1'` when given, deleted when taken away
+- Sends:
+  - log `rel_permission`: subject the person, detail `given` or `taken away`, only when the answer changed
+- Assumes:
+  - The caller has checked the nonce and `manage_options`.
+  - A person who isn't an Administrator is refused both ways, so a meta left on someone who stopped being one can't be removed here.

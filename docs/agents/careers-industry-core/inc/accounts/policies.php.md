@@ -215,7 +215,7 @@ Writes the privacy notice's first wording, as WordPress blocks: what the site co
 - Id: `careers-industry-core/inc/accounts/policies.php#cic_policy_terms_html`
 - Page: `/codebase/careers-industry-core/inc/accounts/policies/#fn-cic_policy_terms_html` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/policies.mdx`)
 
-Writes the terms of use's first wording, as WordPress blocks: who accounts are for, what people may not do, what happens to what they submit, how Partner Organizations share their accounts, and how access ends.
+Writes the terms of use's first wording, as WordPress blocks: who accounts are for, what people may not do, what happens to what they submit, how Organizations share their accounts, and how access ends.
 
 - Calls:
   - `careers-industry-core/inc/accounts/policies.php#cic_policy_p`

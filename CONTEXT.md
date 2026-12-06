@@ -9,7 +9,7 @@ A company (employer) or nonprofit or public body (community) the program has any
 _Avoid_: company, employer (on its own), org, partner logo, Employers entry, partner (for every Organization)
 
 **Relationship**:
-Where things stand with an Organization: Prospect, Engaged, Partner or Dormant. Staff choose it, except Partner, which an Organization is exactly while it has a Partnership level. Seen only by staff given Manage relationships.
+Where things stand with an Organization: Prospect, Engaged, Partner or Dormant. Staff choose it, except Partner, which an Organization is exactly while it has a Partnership level. It also changes on its own: Partner while a Partnership level is set and Engaged when the level is removed, and a Prospect becomes Engaged when a Member joins. Seen only by staff given Manage relationships.
 _Avoid_: status, stage, tier
 
 **Prospect**:
@@ -312,7 +312,7 @@ _Avoid_: expiry (that is Expired), archiving, clean-up (on its own)
 
 - The **Expo** is not the **spring fair** (the FAA Spring Career & Internship Fair at the Illini Union, with its own countdown on the events page). The Expo is in Chicago and is run on the site.
 
-- **Listed** means "we work with them"; **In the Strip** means "our graduates work there". An Exhibitor is shown on the Expo page whether or not it is Listed.
+- **Listed** means "we work with them"; **In the Strip** means "our graduates work there". An Exhibitor is shown on the Expo page whether or not it is Listed, unless it is a Prospect.
 
 - A **Sponsorship Package** belongs to one Expo. A **Partnership level** (Supporter, Studio Partner, Program Partner) describes an Organization's year-round partnership and is unrelated.
 

@@ -21,6 +21,7 @@ Gets a site ready the moment staff turn the plugin on: makes the plugin's tables
   - `careers-industry-core/inc/collections.php#cic_register_collections`
   - `careers-industry-core/inc/accounts/core.php#cic_acct_install_tables`
   - `careers-industry-core/inc/seed.php#cic_seed_all`
+  - `careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade`
   - `careers-industry-core/careers-industry-core.php#cic_schedule_cron`
   - `careers-industry-core/inc/reviews/schema.php#cic_rev_install_tables`
   - `careers-industry-core/inc/accounts/core.php#cic_acct_install_roles`
@@ -39,7 +40,7 @@ Gets a site ready the moment staff turn the plugin on: makes the plugin's tables
 - Sends:
   - http `the job board feed and the advising calendar`: through `cic_jobs_fetch( true )` and `cic_adv_fetch( true )`, which skip the cached copy (the calendar only when a calendar link is set)
 - Assumes:
-  - The accounts tables exist before seeding: `cic_seed_all` makes Partner Organizations through `cic_org_create`, which writes to the activity log.
+  - The accounts tables exist before seeding: `cic_seed_all` makes Organizations through `cic_org_create`, which writes to the activity log.
   - Expo tables are not made here: `inc/expo/schema.php` makes them on the first request after the plugin loads.
 
 Known quirks:

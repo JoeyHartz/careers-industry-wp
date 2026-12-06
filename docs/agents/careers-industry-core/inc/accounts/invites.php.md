@@ -2,7 +2,7 @@
 
 Who may invite whom, sending an invitation, using its link to join, and emailing the person who invited when the account is accepted and approved.
 
-People with an account can invite others to make one: faculty can invite partners, alumni and students, a Member of a Partner Organization can invite colleagues, alumni can invite other alumni, and Administrators can invite anyone. Those are the starting choices: staff can change who may invite which kind in Settings › Permissions.
+People with an account can invite others to make one: faculty can invite partners, alumni and students, a Member of an Organization can invite colleagues, alumni can invite other alumni, and Administrators can invite anyone. Those are the starting choices: staff can change who may invite which kind in Settings › Permissions.
 
 Page: `/codebase/careers-industry-core/inc/accounts/invites/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/invites.mdx`)
 
