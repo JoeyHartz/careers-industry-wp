@@ -16,14 +16,14 @@ Every piece of wording here is a default. Staff can change each one, and the sec
 
 - The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks them from the list `CI_SECTION_FILES`, where `community` is this file and the Community page. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before `site.js`.
 - The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
-- The community partners come from the plugin. [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists) gathers every [Listed](/domain-words/#listed) community [Partner Organization](/domain-words/#partner-organization), and `sections.php` lets this page's `CI.site` hold only `community`. `site.js` gives the list to this file as `A.COMMUNITY`.
+- The community partners come from the plugin. [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists) gathers every [Listed](/domain-words/#listed) community [Organization](/domain-words/#organization), and `sections.php` lets this page's `CI.site` hold only `community`. `site.js` gives the list to this file as `A.COMMUNITY`.
 - The example project is one of the Partner with us page's example projects (`A.PROJECTS`, in `site.js`). That list is shared wording: staff edit it once, in the Sponsored studios section of Partner with us, and [`inc/shared-text.php`](/codebase/careers-industry/inc/shared-text/) gives their version to this page too. [`partners.js`](/codebase/careers-industry/assets/js/sections/partners/) shows the whole list.
 - The Employers page, [`employers.js`](/codebase/careers-industry/assets/js/sections/employers/), has the same shape for employers.
 - Staff can turn the page into ordinary <Term k="block">blocks</Term> on Appearance › Convert pages. The theme's [`inc/convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) then writes blocks for Good for both sides and Work together, and [`inc/convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/) writes one for the example project, from the same wording.
 
 ## Before reading this
 
-[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it is a section file with a function of its own to walk through. The tour [Partners](/learn/05-features/07-partners/) explains Partner Organizations and how one becomes Listed.
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it is a section file with a function of its own to walk through. The tour [Partners](/learn/05-features/07-partners/) explains Organizations and how one becomes Listed.
 
 ## What runs when the file loads
 

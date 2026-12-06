@@ -19,7 +19,7 @@ The part names no helpers of its own, so this page has no function entries.
 
 - [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data) stamps its copy with the plugin's version, `CIC_VERSION`, and treats a copy with any other stamp as no copy at all. Its comment says why: an update changes the data's shape, and nothing else clears the copy then.
 - The theme reads what it may be missing with a fallback: [`site.js`](/codebase/careers-industry/assets/js/site/) takes the strip as `SITE.strip || []`, and [`partnerCards`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-partnerCards) takes the Ways engaged tags as `p.engaged || []`.
-- The helper <Term k="route">route</Term> `site-data-old` writes the old-shaped copy. It is on [the Partner Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/).
+- The helper <Term k="route">route</Term> `site-data-old` writes the old-shaped copy. It is on [the Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/).
 
 ## Before reading this
 

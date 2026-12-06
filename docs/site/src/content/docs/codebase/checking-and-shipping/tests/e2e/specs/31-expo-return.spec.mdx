@@ -14,7 +14,7 @@ import Stage from '../../../../../../../components/Stage.astro';
 
 ## What this file is for
 
-This file's <Term k="end-to-end-test">end-to-end tests</Term> check [Return Invitations](/domain-words/#return-invitation): the <Term k="email">emails</Term> staff send, once a year, to the people who took part in last year's [Expo](/domain-words/#expo), asking them back. Then they check the early window, a few days in which only the [Partner Organizations](/domain-words/#partner-organization) that were invited can register a table. The file's comment names the rules, R11 to R13.
+This file's <Term k="end-to-end-test">end-to-end tests</Term> check [Return Invitations](/domain-words/#return-invitation): the <Term k="email">emails</Term> staff send, once a year, to the people who took part in last year's [Expo](/domain-words/#expo), asking them back. Then they check the early window, a few days in which only the [Organizations](/domain-words/#organization) that were invited can register a table. The file's comment names the rules, R11 to R13.
 
 The tests build a past year first. Last year's Expo had [Exhibitors](/domain-words/#exhibitor) and [Expo Attendees](/domain-words/#expo-attendee), and a year on some of them have changed: one student is an alum now, one partner is suspended, one student has opted out, and one organization has no members left. Then the helper route `expo-next` makes the next Expo, [Published](/domain-words/#published) 200 days out. Staff see who would be invited, untick someone and send. The tests check that a Send goes out once, from any number of tabs.
 

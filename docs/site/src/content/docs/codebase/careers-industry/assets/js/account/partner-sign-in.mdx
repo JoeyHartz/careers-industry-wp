@@ -15,7 +15,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this part is for
 
-Students and faculty sign in with their NetID. [Employer Partners, Community Partners](/domain-words/#partner-organization) and Alumni sign in with an email and a password, then a 6-digit code (two-step verification). This part of [`account.js`](/codebase/careers-industry/assets/js/account/) draws that card, one step at a time, and the small pieces its forms share:
+Students and faculty sign in with their NetID. [Employer Partners, Community Partners](/domain-words/#member) and Alumni sign in with an email and a password, then a 6-digit code (two-step verification). This part of [`account.js`](/codebase/careers-industry/assets/js/account/) draws that card, one step at a time, and the small pieces its forms share:
 
 - **The page's query** (`QS`), with a stand-in [`get`](#fn-get) for browsers that can't read it.
 - **The bot check** ([`tsBox`](#fn-tsBox), [`tsMount`](#fn-tsMount), [`tsToken`](#fn-tsToken), [`tsReset`](#fn-tsReset)): Cloudflare Turnstile, a box that checks the visitor is a person, on the forms anyone can send.

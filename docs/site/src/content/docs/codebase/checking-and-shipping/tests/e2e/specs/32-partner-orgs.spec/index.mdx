@@ -1,6 +1,6 @@
 ---
 title: 32-partner-orgs.spec.js
-description: The Partner Organizations spec. What its tests prove about the organization's edit screen, Members editing their own organization, asking to be Listed, the public Employers page and the strip, old cached site data, and the one-time move of the old partner lists, with a map of the file's parts.
+description: The Organizations spec. What its tests prove about the organization's edit screen, Members editing their own organization, asking to be Listed, the public Employers page and the strip, old cached site data, and the one-time move of the old partner lists, with a map of the file's parts.
 source: tests/e2e/specs/32-partner-orgs.spec.js
 sidebar:
   label: About 32-partner-orgs.spec.js
@@ -13,9 +13,9 @@ import Stage from '../../../../../../../../components/Stage.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> for [Partner Organizations](/domain-words/#partner-organization). Staff set an organization's details, its [Partnership level](/domain-words/#partnership-level), whether it is [Listed](/domain-words/#listed) and whether it is [In the Strip](/domain-words/#in-the-strip). Its [Members](/domain-words/#member) edit some of those details themselves and ask to be Listed or taken off. The public Employers page and the strip of names on the home page then show the result.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> for [Organizations](/domain-words/#organization). Staff set an organization's details, its [Partnership level](/domain-words/#partnership-level), whether it is [Listed](/domain-words/#listed) and whether it is [In the Strip](/domain-words/#in-the-strip). Its [Members](/domain-words/#member) edit some of those details themselves and ask to be Listed or taken off. The public Employers page and the strip of names on the home page then show the result.
 
-The file's first comment sums it up: what staff set on the edit screen, and the Ways engaged line, as the public pages show them. The last part tests something that happens once on a real site: moving the old Employers, Community Partners and Alumni lists into Partner Organizations.
+The file's first comment sums it up: what staff set on the edit screen, and the Ways engaged line, as the public pages show them. The last part tests something that happens once on a real site: moving the old Employers, Community Partners and Alumni lists into Organizations.
 
 ## The parts of this file
 
@@ -24,7 +24,7 @@ The file runs past 800 lines, so its explanation is split into one page per part
 | Page | What it covers |
 |---|---|
 | [Details, Members and asking to be Listed](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/) | The file's first helpers, then staff saving the edit screen, a refused website, Ways engaged, a Member's own edits and logo, what a Member may not change, a removed Member, and asking to be Listed or removed. |
-| [The public pages read Partner Organizations](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/public-pages/) | Who shows on the Employers page and in what order, the strip, a `javascript:` website, an alum's company, the Expo's "List it" hint, draft organizations, and an Expo logo. |
+| [The public pages read Organizations](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/public-pages/) | Who shows on the Employers page and in what order, the strip, a `javascript:` website, an alum's company, the Expo's "List it" hint, draft organizations, and an Expo logo. |
 | [Site data cached before 1.47.0](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/old-site-data/) | The pages still draw when the cached site data was made by an older plugin. |
 | [Deciding requests to be listed](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/deciding-requests/) | Enter in a note never approves, a Member who leaves takes their request, and an organization that isn't published can't be approved. |
 | [Moving the old partner lists](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/moving-old-lists/) | The move screen, its matches and its lock, the clean-up route, the alumni box, the two <Term k="csv">CSV</Term> downloads, the staff notices, the page snapshots, and the Site Content screen. |
@@ -44,14 +44,14 @@ A typical test here acts as a Member through the plugin's <Term k="rest-api">RES
 What it borrows:
 
 - From [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/): `login`, `clearMail`, `waitForMail`, `watchErrors` and `restNonce`.
-- From the test site's helper routes in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/): `org-reset`, `org-activity`, `org-status`, `org-request`, `org-meta`, `org-find`, `legacy-seed`, `legacy-clean`, `site-data-old` and `snap-fake` (on [the Partner Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/)); `expo-unlink`, `expo-relink` and `expo-alum-employer` (on [the accounts and Program routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)); `expo-seed` (on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/)); and `latest` and the mailbox (on [the mail and privacy routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)).
+- From the test site's helper routes in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/): `org-reset`, `org-activity`, `org-status`, `org-request`, `org-meta`, `org-find`, `legacy-seed`, `legacy-clean`, `site-data-old` and `snap-fake` (on [the Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/)); `expo-unlink`, `expo-relink` and `expo-alum-employer` (on [the accounts and Program routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)); `expo-seed` (on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/)); and `latest` and the mailbox (on [the mail and privacy routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)).
 - The test people: `admin`; Bea Four (`employer4`), Beta Co's Member; Gus Five (`employer5`), Gamma Studio's; `alum2`; and `editor`. [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes Acme Labs, Beta Co and Gamma Studio and links them.
 - The product code it reaches is mostly in `careers-industry-core/inc/accounts/`: the edit screen in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), the details, listing rules and the Member's routes in [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/), the move in [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), and the staff screens in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/). The public data is built by [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data), and the theme draws it with [`partnerCards`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-partnerCards) and [`marquee`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-marquee).
 - [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists it in shard 1. Its comment counts this file among the slow specs.
 
 ## Before reading this
 
-The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built from `test`, `expect`, `page` and `request`. The tour [Partners, inquiries and the job board](/learn/05-features/07-partners/) explains the feature, under "Partner Organizations on the public pages".
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built from `test`, `expect`, `page` and `request`. The tour [Partners, inquiries and the job board](/learn/05-features/07-partners/) explains the feature, under "Organizations on the public pages".
 
 ## How the tests depend on each other
 

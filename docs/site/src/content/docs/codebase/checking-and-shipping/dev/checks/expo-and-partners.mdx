@@ -1,6 +1,6 @@
 ---
-title: The Expo and Partner Organizations
-description: The fourth part of checks.php. The checks for the Expo's rules, "Show to" (run in PHP and in JavaScript), its dates, emails and after-the-day rules, then Partner Organizations' public details and the move from the old collections.
+title: The Expo and Organizations
+description: The fourth part of checks.php. The checks for the Expo's rules, "Show to" (run in PHP and in JavaScript), its dates, emails and after-the-day rules, then Organizations' public details and the move from the old collections.
 source: dev/checks.php
 sidebar:
   label: Expo and partners
@@ -15,7 +15,7 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this part is for
 
-This part of [`checks.php`](/codebase/checking-and-shipping/dev/checks/) checks the Illinois Design [Expo](/domain-words/#expo), in `careers-industry-core/inc/expo/`, and then [Partner Organizations](/domain-words/#partner-organization), in `careers-industry-core/inc/accounts/`. Most of the Expo's rules live in `expo/rules.php` as <Term k="pure-function">pure functions</Term>, written so they could be checked here. This part declares no <Term k="function">functions</Term> of its own.
+This part of [`checks.php`](/codebase/checking-and-shipping/dev/checks/) checks the Illinois Design [Expo](/domain-words/#expo), in `careers-industry-core/inc/expo/`, and then [Organizations](/domain-words/#organization), in `careers-industry-core/inc/accounts/`. Most of the Expo's rules live in `expo/rules.php` as <Term k="pure-function">pure functions</Term>, written so they could be checked here. This part declares no <Term k="function">functions</Term> of its own.
 
 ## What the checks guard against
 
@@ -54,19 +54,19 @@ So the checks first run the PHP version on a table of cases: each "Show to" valu
 - **[Return Invitations](/domain-words/#return-invitation).** Who gets which one depends on who they are now: still a student, now alumni, or now an employer with no Organization. An [Exhibitor](/domain-words/#exhibitor) comes first. The early window, when on, blocks anyone not invited. The previous Expo is the latest earlier one, skipping drafts and cancelled ones.
 - **Unsubscribe headers.** An `https` address gives both unsubscribe headers. Anything else gives none.
 
-### Partner Organizations
+### Organizations
 
 - **Public details.** An Organization's details form strips <Term k="html">HTML</Term> and ignores a [Partnership level](/domain-words/#partnership-level) sent with it. A `javascript:` website is refused, a bare host gets `https://`, and unknown industries and majors are dropped.
 - **"Ways engaged".** The window starts on 1 August of the previous academic year, and the tags come in a fixed order. Organizations are ordered by level, then name.
 - **Moving the old entries onto Organizations.** The old Employers and Community entries were matched to Organizations by their old Expo link, website host, or name. The move fills only empty fields and never lowers a level, and the strongest level wins. It reports what it had to cut.
 - **The old collections are gone.** Employers, Community Partners and Alumni are no longer registered as post types, but the uninstall wipe still lists them. The seed data makes the five partners as Organizations.
 - **The public pages.** `site.js` reads the strip from the [In the Strip](/domain-words/#in-the-strip) list, and the site data builds its lists from Organizations.
-- **The activity log.** Every action the Partner Organization code logs has a label in the activity log.
+- **The activity log.** Every action the Organization code logs has a label in the activity log.
 - **A Prospect is never public.** `cic_org_public_lists` is lifted and run with stand-ins for four Organizations: a Listed, In the Strip Prospect is in neither the strip nor the lists, the others are unchanged, and the same Organization shows when it is not a Prospect. The Industry pages, the Exhibitors and the Program's label for a Representative are checked as text: each skips a Prospect with an `if ( cic_org_is_prospect( … ) ) { continue; }` before it builds anything. The stand-ins are [`cic_org_is_prospect`](#fn-cic_org_is_prospect), [`cic_org_ways_all`](#fn-cic_org_ways_all), [`cic_orgs_all`](#fn-cic_orgs_all) and [`cic_org_details`](#fn-cic_org_details); `get_post_status` in `wp_shim.php` answers from `$GLOBALS['__post_status']`.
 
 ## Where it fits
 
-The Expo's code is explained under [the expo folder](/codebase/careers-industry-core/inc/expo/), most of these rules on [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/). Partner Organizations are on [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/) and [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/). The audit adds more Expo checks later in the file (see [The 2026-11-22 audit](/codebase/checking-and-shipping/dev/checks/audit/)).
+The Expo's code is explained under [the expo folder](/codebase/careers-industry-core/inc/expo/), most of these rules on [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/). Organizations are on [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/) and [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/). The audit adds more Expo checks later in the file (see [The 2026-11-22 audit](/codebase/checking-and-shipping/dev/checks/audit/)).
 
 ## Before reading this
 

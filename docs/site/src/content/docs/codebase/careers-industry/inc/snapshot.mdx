@@ -437,7 +437,7 @@ The route `POST /ci/v1/snapshot` is where `site.js` sends a capture. Its permiss
 <Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_mark_stale" hash="301e4f3bb0">
 <Summary>Marks the snapshots of some of the site's own pages stale, so they aren't printed until rebuilt. It is for when what a page's lists show has changed for good though the page itself hasn't.</Summary>
 
-**When it runs.** At the action `cic_snapshots_stale`, which the plugin fires: `inc/pathway-pages.php` names the Pathways page when the addresses of [Pathways](/domain-words/#pathway) change, and `inc/accounts/org-move.php` names the Employers, Community and Alumni pages after moving the old partner lists into [Partner Organizations](/domain-words/#partner-organization).
+**When it runs.** At the action `cic_snapshots_stale`, which the plugin fires: `inc/pathway-pages.php` names the Pathways page when the addresses of [Pathways](/domain-words/#pathway) change, and `inc/accounts/org-move.php` names the Employers, Community and Alumni pages after moving the old partner lists into [Organizations](/domain-words/#organization).
 
 **What goes in / what comes out.** A list of views (keys of `ci_pages`, like `employers`). It hands back how many snapshots it marked.
 

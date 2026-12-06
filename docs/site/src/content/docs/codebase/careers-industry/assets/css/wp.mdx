@@ -58,10 +58,10 @@ The comments in the file split it into parts. Each part's rules start with a <Te
 
 - **`a.sp-card`** is a past student's portfolio card that is a link: it keeps the text's color and no underline, and underlines its heading when the pointer is over it. `site.js` draws these.
 - **`.pt-grid`** lays cards out in as many columns of at least 200 pixels as fit.
-- **`.pt-card`** is one card: a [Partner Organization](/domain-words/#partner-organization) on the Employers or Community page (drawn by `site.js`), a [Public Alumni Profile](/domain-words/#public-alumni-profile) (`alumni.js`), or an [Exhibitor](/domain-words/#exhibitor) or [Expo Attendee](/domain-words/#expo-attendee) on the [Expo](/domain-words/#expo)'s pages (`expo-live.js`). A card that is a link (`a.pt-card`) lifts 3 pixels when the pointer is over it.
+- **`.pt-card`** is one card: an [Organization](/domain-words/#organization) on the Employers or Community page (drawn by `site.js`), a [Public Alumni Profile](/domain-words/#public-alumni-profile) (`alumni.js`), or an [Exhibitor](/domain-words/#exhibitor) or [Expo Attendee](/domain-words/#expo-attendee) on the [Expo](/domain-words/#expo)'s pages (`expo-live.js`). A card that is a link (`a.pt-card`) lifts 3 pixels when the pointer is over it.
 - **`.pt-logo`** holds a logo at most 56 pixels tall and 160 wide. In dark mode, both dark mode rules turn every logo white (`filter: brightness(0) invert(1)`), so a dark logo stays visible on the dark card.
 - **`.pt-mono`** is the navy circle with initials shown when there is no logo, and **`.al-photo`** the round photo on a Public Alumni Profile, 72 pixels across.
-- **`.pt-ways`** shows small orange-tint pills: on an employer's card, the ways the Partner Organization has taken part, and on a Public Alumni Profile, the ways that alumnus offers to help.
+- **`.pt-ways`** shows small orange-tint pills: on an employer's card, the ways the Organization has taken part, and on a Public Alumni Profile, the ways that alumnus offers to help.
 
 Try it. This is a real `.pt-card` with the two rules after it. Point at a card to see it lift. Change `minmax(200px, 1fr)` to `minmax(120px, 1fr)` and watch more cards fit on a row.
 

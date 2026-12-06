@@ -1,6 +1,6 @@
 ---
-title: "Routes: Partner Organizations, Pathways and Career Interests"
-description: The sixth part of ci-e2e.php. The test routes that reset and inspect Partner Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests, and put the Relationships switch and permission back and stage Organizations to test the Relationship rules.
+title: "Routes: Organizations, Pathways and Career Interests"
+description: The sixth part of ci-e2e.php. The test routes that reset and inspect Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests, and put the Relationships switch and permission back and stage Organizations to test the Relationship rules.
 source: tests/e2e/mu-plugins/ci-e2e.php
 sidebar:
   label: "Routes: organizations, Pathways"
@@ -13,7 +13,7 @@ import Term from '../../../../../../../../components/Term.astro';
 
 This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve six groups of <Term k="end-to-end-test">end-to-end tests</Term>:
 
-- [Partner Organizations](/domain-words/#partner-organization): reset an organization's public details, change its status, add dated activity, and stage the old Employers, Community Partners and Alumni entries the organizations replaced.
+- [Organizations](/domain-words/#organization): reset an organization's public details, change its status, add dated activity, and stage the old Employers, Community Partners and Alumni entries the organizations replaced.
 - [Pathways](/domain-words/#pathway): put the site back as it was before a Pathway was a record of its own, so a test can watch the <Term k="plugin">plugin</Term>'s one-time move run.
 - [Career Interests](/domain-words/#career-interests): make or change a person, including throwaway accounts, and say what the site holds for them.
 - Pathway and [Industry](/domain-words/#industry) pages, and the <Term k="theme">theme</Term>'s page snapshots.
@@ -34,7 +34,7 @@ Read [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-
 
 The address of each is `/wp-json/ci-e2e/v1` and the path shown. Organizations are found by their exact name, `?name=`.
 
-### Partner Organizations
+### Organizations
 
 | Path | Methods | What it does |
 |---|---|---|
@@ -83,7 +83,7 @@ Spec `41-relationships` needs the Relationships switch and Manage relationships 
 
 ### The old entries organizations replaced
 
-Before Partner Organizations, the site had three separate post types: Employers (`ci_employer`), Community Partners (`ci_community`) and Alumni (`ci_alumni`). The plugin moves them into organizations once, in `accounts/org-move.php`. Those post types aren't registered any more, so a test can't make old entries through the screens. Two routes stage them, with three small inner functions:
+Before Organizations, the site had three separate post types: Employers (`ci_employer`), Community Partners (`ci_community`) and Alumni (`ci_alumni`). The plugin moves them into organizations once, in `accounts/org-move.php`. Those post types aren't registered any more, so a test can't make old entries through the screens. Two routes stage them, with three small inner functions:
 
 - `$org_meta` reads every `cic_org_` detail and the logo of one organization.
 - `$legacy_clean` puts everything back. It restores the details of the organizations a move can reach from a saved copy, deletes every old entry, deletes the organizations a move made from them (those with one of the old entries' names and a higher ID than the mark saved at the start), puts back Acme Labs' <Term k="email">email</Term> domains, deletes its own bookkeeping options and `cic_orgs_moved`, forgets the cached public data, and asks `cic_org_legacy_forget` to check again whether a move is waiting.
@@ -132,7 +132,7 @@ Three inner values help: `$pp_type` maps `pathways` and `industries` to their po
 | `/pp-state` | GET | `$pp_row` for every Pathway and Industry. |
 | `/pp-set` | POST | Saves one Pathway or Industry the way its edit screen does, making it when the name is new: each field through `cic_clean_field`, then a new title or status, then the plugin's address step (`cic_pp_settle`) and its "links changed" step. A new one is marked `ci_e2e_pp`. |
 | `/pp-link` | POST | Gives every Role Title with the name `role` its Related industries (by name) and level, which the shipped data leaves empty. |
-| `/pp-orgs` | POST | Makes five Partner Organizations around the Industry `industry`: two that belong on its page, and three that must not appear there (not Listed, a draft, and one in another Industry). With `clear`, it only deletes them. |
+| `/pp-orgs` | POST | Makes five Organizations around the Industry `industry`: two that belong on its page, and three that must not appear there (not Listed, a draft, and one in another Industry). With `clear`, it only deletes them. |
 | `/pp-reset` | POST | Deletes the `pp-orgs` organizations and every record `pp-set` made, turns every other page off and clears what the tests wrote, Publishes any that were drafted or trashed, and clears every Role Title's Related industries and level. |
 
 ### Page snapshots

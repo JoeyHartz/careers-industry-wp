@@ -94,7 +94,7 @@
    },
    {
     "kind": "other",
-    "name": "Partner Organization",
+    "name": "Organization",
     "note": "its name, through `cic_expo_org_name`"
    },
    {

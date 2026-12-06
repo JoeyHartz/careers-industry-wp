@@ -31,7 +31,7 @@ For its own stores, WordPress gives the plugin functions to save, read and delet
 
 You met posts in [What WordPress is](/learn/00-foundations/06-what-is-wordpress/). Each Event is one row of the posts table, with its <Term k="post-type">post type</Term> set to `ci_event`. That row holds what every post has: the title, the text, the address and the <Term k="post-status">post status</Term>, `publish` for a [Published](/domain-words/#published) Event.
 
-Each [Partner Organization](/domain-words/#partner-organization) is a post too, of type `ci_org`. How the plugin tells WordPress about a post type, at a <Term k="hook">hook</Term>, is in [Hooks: actions and filters](/learn/04-wordpress/01-hooks-actions-and-filters/).
+Each [Organization](/domain-words/#organization) is a post too, of type `ci_org`. How the plugin tells WordPress about a post type, at a <Term k="hook">hook</Term>, is in [Hooks: actions and filters](/learn/04-wordpress/01-hooks-actions-and-filters/).
 
 ## Post meta: facts kept beside a post
 
@@ -51,7 +51,7 @@ Reading uses `get_post_meta( $id, 'cic_ev_start', true )`, where `true` asks for
 
 ## User meta: facts about one account
 
-User meta is the same idea for accounts: rows holding a user's ID, a name and a value. A [Member](/domain-words/#member)'s account has their Partner Organization's post ID saved under `cic_org`. [`cic_org_link`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link) saves it with `update_user_meta`, and [`cic_user_org`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org) reads it:
+User meta is the same idea for accounts: rows holding a user's ID, a name and a value. A [Member](/domain-words/#member)'s account has their Organization's post ID saved under `cic_org`. [`cic_org_link`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link) saves it with `update_user_meta`, and [`cic_user_org`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org) reads it:
 
 <Code file="careers-industry-core/inc/accounts/orgs.php" name="cic_user_org" />
 
@@ -115,7 +115,7 @@ Use Next and Back to follow one save through the stores.
   <Choice>The old title forever<span slot="why">This transient has an end time. Once its ten minutes run out, reading it gives false, and the list is rebuilt with the new title.</span></Choice>
 </Quiz>
 
-<Quiz question="A Member's Partner Organization is deleted for good, but their cic_org user meta still holds its old ID. What does cic_user_org hand back for them?">
+<Quiz question="A Member's Organization is deleted for good, but their cic_org user meta still holds its old ID. What does cic_user_org hand back for them?">
   <Choice>The old ID<span slot="why">That is the value it reads first. The last line then checks that a ci_org post with that ID still exists, and it doesn't.</span></Choice>
   <Choice correct>0<span slot="why">Yes. get_post_type finds no post with that ID, so the check fails and the function hands back 0, "no organization".</span></Choice>
   <Choice>The code stops with an error<span slot="why">Asking about a missing post is allowed: get_post_type gives back false, and the code carries on.</span></Choice>

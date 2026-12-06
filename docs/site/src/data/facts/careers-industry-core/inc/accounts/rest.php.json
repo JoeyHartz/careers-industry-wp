@@ -119,7 +119,7 @@
    {
     "kind": "user-meta",
     "name": "cic_alum_company",
-    "note": "only when the person belongs to no Partner Organization"
+    "note": "only when the person belongs to no Organization"
    },
    {
     "kind": "user-meta",

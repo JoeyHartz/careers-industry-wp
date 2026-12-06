@@ -134,7 +134,7 @@
    {
     "kind": "user-meta",
     "name": "cic_org_name",
-    "note": "for `org` when no Partner Organization is linked"
+    "note": "for `org` when no Organization is linked"
    },
    {
     "kind": "user-meta",

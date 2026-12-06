@@ -84,7 +84,7 @@
    "careers-industry-core/inc/accounts/orgs.php#cic_org_create"
   ],
   "writes": [
-   { "kind": "post", "name": "ci_org", "note": "five employer Partner Organizations, through `cic_org_create` (which also writes the activity log); never checks for one of the same name" },
+   { "kind": "post", "name": "ci_org", "note": "five employer Organizations, through `cic_org_create` (which also writes the activity log); never checks for one of the same name" },
    { "kind": "post-meta", "name": "cic_org_loc", "note": "the city" },
    { "kind": "post-meta", "name": "cic_org_majors", "note": "`id`, `gd` or both" },
    { "kind": "post-meta", "name": "cic_org_listed", "note": "the time: Listed" },
