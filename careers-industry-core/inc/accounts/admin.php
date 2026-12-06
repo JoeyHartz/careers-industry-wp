@@ -529,7 +529,7 @@ function cic_queue_jobs( $ids ) {
 		] as $v => $label ) {
 			echo '<option value="' . esc_attr( $v ) . '"' . selected( $j['payPeriod'], $v, false ) . '>' . esc_html( $label ) . '</option>';
 		}
-		echo '</select> <input class="regular-text" name="e_benefits" value="' . esc_attr( $j['benefits'] ) . '" placeholder="Benefits" aria-label="Benefits"></p>';
+		echo '</select> <input class="regular-text" name="e_benefits" maxlength="200" value="' . esc_attr( $j['benefits'] ) . '" placeholder="Benefits" aria-label="Benefits"></p>';
 		echo '<p><textarea class="large-text" rows="2" name="e_note" aria-label="Note">' . esc_textarea( $j['note'] ) . '</textarea></p>';
 		echo '<p>Apply: <a href="' . esc_url( $j['link'] ) . '" target="_blank" rel="noopener">' . esc_html( $j['link'] ) . '</a>' . ( $j['applyBy'] ? ' · by ' . esc_html( $j['applyBy'] ) : ' · no deadline' ) . '</p>';
 		echo '<p><input type="text" name="note" class="regular-text" placeholder="Optional note to them"> <button class="button button-primary" name="cic_acct_do" value="sub_approve">Approve and post</button> <button class="button" name="cic_acct_do" value="sub_decline" onclick="return confirm(\'Decline this job? They will be emailed.\')">Decline</button></p></form>';

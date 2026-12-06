@@ -40,7 +40,7 @@ Read [Partner, alumni and faculty Overview](/codebase/careers-industry/assets/js
 
 ## Functions
 
-<Function file="careers-industry/assets/js/account.js" name="jobsTab" hash="9d9c7e8559">
+<Function file="careers-industry/assets/js/account.js" name="jobsTab" hash="d406dbd34b">
 <Summary>Draws the Jobs tab: the form to post a job, with its pay, how it is paid and its benefits (or a button to open it), and the jobs their organization posted, with their status.</Summary>
 
 **When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Jobs tab.
@@ -56,7 +56,7 @@ Read [Partner, alumni and faculty Overview](/codebase/careers-industry/assets/js
   <Step lines="6">Location and Region.</Step>
   <Step lines="7">When (optional).</Step>
   <Step lines="8">Pay from (needed; a number, `inputmode="decimal"`) and Pay to (optional; blank for one figure).</Step>
-  <Step lines="9">Paid (needed; a choice of Hourly or Yearly, built like Best for) and Benefits (needed; a short line, or “None”).</Step>
+  <Step lines="9">Paid (needed; a choice of Hourly or Yearly, built like Best for) and Benefits (needed; a short line, or “None”; the box stops at 200 characters with `maxlength`, so nothing is cut silently).</Step>
   <Step lines="10">Where students apply (a link or an email address), and Apply by.</Step>
   <Step lines="11">Anything students should know.</Step>
   <Step lines="12">Send for review, and Cancel when they have jobs.</Step>

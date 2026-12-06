@@ -717,7 +717,18 @@ function cic_sub_decide( $pid, $approve, $note = '', $edits = [] ) {
 	if ( $sent ) {
 		[ $pay, $e ] = cic_pay_fields( $sent, '' !== cic_job_data( $pid )['payMin'] );
 		if ( $e ) {
-			return new WP_Error( 'cic_invalid', reset( $e ) );
+			// every problem in one round, each named by its box in the review queue
+			$boxes = [
+				'payMin'    => 'Pay from',
+				'payMax'    => 'Pay to',
+				'payPeriod' => 'Paid',
+				'benefits'  => 'Benefits',
+			];
+			$said  = [];
+			foreach ( $e as $k => $msg ) {
+				$said[] = ( $boxes[ $k ] ?? $k ) . ': ' . $msg;
+			}
+			return new WP_Error( 'cic_invalid', implode( ' ', $said ) );
 		}
 	}
 	if ( $job && $edits ) {

@@ -1362,7 +1362,7 @@
  {
   "id": "job-note-loses-line-breaks-on-decision",
   "unit": "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
-  "hash": "8856ce7aa7",
+  "hash": "f0630fe670",
   "kind": "bug",
   "status": "fixed",
   "summary": "A job's note loses its line breaks when staff decide it from the Review queue. The queue always sends the note's textarea as e_note, and cic_sub_decide saves every edited field with sanitize_text_field, which removes the line breaks that sanitize_textarea_field kept.",
@@ -1682,7 +1682,7 @@
  {
   "id": "job-decline-ignores-status",
   "unit": "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
-  "hash": "8856ce7aa7",
+  "hash": "f0630fe670",
   "kind": "bug",
   "status": "fixed",
   "summary": "Any job that isn't pending can still be declined: a withdrawn, declined or closed job becomes `declined` and its sender is emailed \"We weren't able to post\" again, and declining a live job closes it with no email while staff's screen still says the person was emailed.",
@@ -3502,7 +3502,7 @@
  {
   "id": "account-opts-sub-labels-unguarded",
   "unit": "careers-industry/assets/js/account.js#jobsTab",
-  "hash": "9d9c7e8559",
+  "hash": "d406dbd34b",
   "kind": "question",
   "status": "open",
   "summary": "jobsTab and propsTab read `D.opts.subLabels` without checking D.opts, which cic_me_data sends as null when CIC_JOB_PROGRAMS isn't defined. The form lines guard with `D.opts || {}`.",

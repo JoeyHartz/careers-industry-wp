@@ -111,7 +111,7 @@ test('staff see a pending job\'s pay in the review queue, and a pay they break i
 
   await form.getByLabel('Pay from').fill('');
   await form.getByRole('button', { name: 'Approve and post' }).click();
-  await expect(page.locator('.notice-error.is-dismissible')).toContainText('Add the pay (one figure, or the lowest of a range).');
+  await expect(page.locator('.notice-error.is-dismissible')).toContainText('Pay from: Add the pay (one figure, or the lowest of a range).');
   await page.goto(QUEUE);
   await expect(queued(page, title).getByLabel('Pay from')).toHaveValue('24'); // still pending, nothing written
   const { jobs } = await feed(request);
