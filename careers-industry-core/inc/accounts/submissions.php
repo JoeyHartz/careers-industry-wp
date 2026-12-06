@@ -241,6 +241,69 @@ add_action(
 );
 
 /* ---------- Writing ---------- */
+/**
+ * PURE. Cleans and checks a job's pay: $in has payMin, payMax, payPeriod and benefits (raw text, any may be missing).
+ * Returns [ $f, $e ]: the cleaned values and the message for each wrong one, keyed by the same names. With $required false
+ * and all four blank, nothing is asked; once any is filled, all are checked.
+ */
+function cic_pay_fields( array $in, bool $required ): array {
+	$f = [];
+	foreach ( [ 'payMin', 'payMax', 'payPeriod', 'benefits' ] as $k ) {
+		$f[ $k ] = sanitize_text_field( (string) ( $in[ $k ] ?? '' ) );
+	}
+	$f['benefits'] = mb_substr( $f['benefits'], 0, 200 );
+	if ( ! $required && '' === implode( '', $f ) ) {
+		return [ $f, [] ];
+	}
+	$num = static function ( string $v ) {
+		$v = str_replace( [ '$', ',', ' ' ], '', $v );
+		if ( ! preg_match( '/^\d+(\.\d{1,2})?$/', $v ) || (float) $v <= 0 || (float) $v > 10000000 ) {
+			return null;
+		}
+		$v = preg_replace( '/^0+(?=\d)/', '', $v );
+		return false === strpos( $v, '.' ) ? $v : rtrim( rtrim( $v, '0' ), '.' );
+	};
+	$bad = 'Write the pay as a number, like 24 or 60000.';
+	$e   = [];
+	$min = $num( $f['payMin'] );
+	if ( '' === $f['payMin'] ) {
+		$e['payMin'] = 'Add the pay (one figure, or the lowest of a range).';
+	} elseif ( null === $min ) {
+		$e['payMin'] = $bad;
+	}
+	$max = '' === $f['payMax'] ? '' : $num( $f['payMax'] );
+	if ( null === $max ) {
+		$e['payMax'] = $bad;
+	} elseif ( '' !== $max && null !== $min && (float) $max < (float) $min ) {
+		$e['payMax'] = 'Make this at least the lowest pay, or leave it blank.';
+	}
+	if ( ! in_array( $f['payPeriod'], [ 'hour', 'year' ], true ) ) {
+		$e['payPeriod'] = 'Choose hourly or yearly.';
+		$f['payPeriod'] = '';
+	}
+	if ( '' === $f['benefits'] ) {
+		$e['benefits'] = 'Describe the benefits, or write “None”.';
+	}
+	$f['payMin'] = (string) $min;
+	$f['payMax'] = ( null === $max || $max === $min ) ? '' : $max;
+	return [ $f, $e ];
+}
+
+/**
+ * PURE. The pay as one line: $24–28/hr, $25/hr, $60,000–75,000/yr, $24.50/hr. Empty without a minimum or a period.
+ */
+function cic_pay_text( string $min, string $max, string $period ): string {
+	if ( '' === $min || ! in_array( $period, [ 'hour', 'year' ], true ) ) {
+		return '';
+	}
+	$fmt  = static fn( string $n ): string => number_format( (float) $n, floor( (float) $n ) === (float) $n ? 0 : 2 );
+	$text = '$' . $fmt( $min );
+	if ( '' !== $max && (float) $max !== (float) $min ) {
+		$text .= '–' . $fmt( $max );
+	}
+	return $text . ( 'hour' === $period ? '/hr' : '/yr' );
+}
+
 function cic_job_fields( WP_REST_Request $q ) {
 	$f = [];
 	foreach ( [ 'title', 'company', 'location', 'term', 'pay' ] as $k ) {

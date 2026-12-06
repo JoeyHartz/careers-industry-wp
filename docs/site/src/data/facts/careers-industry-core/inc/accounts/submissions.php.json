@@ -242,6 +242,32 @@
    "A job whose apply-by day ends can stay in the kept list for up to an hour."
   ]
  },
+ "cic_pay_fields": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"pay\" checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Uses only `sanitize_text_field`, `mb_substr` and PHP built-ins.",
+   "Nothing in the plugin calls it yet."
+  ]
+ },
+ "cic_pay_text": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"pay line\" checks"
+   }
+  ],
+  "assumes": [
+   "PURE. The caller passes numbers as `cic_pay_fields` cleans them.",
+   "Nothing in the plugin calls it yet."
+  ]
+ },
  "cic_job_fields": {
   "triggers": [
    {

@@ -216,6 +216,51 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 **Related.** Uses [`cic_job_status`](#fn-cic_job_status) and [`cic_job_data`](#fn-cic_job_data). Called by the job board's route in `jobs.php`.
 </Function>
 
+<Function file="careers-industry-core/inc/accounts/submissions.php" name="cic_pay_fields" hash="89ff399321">
+<Summary>Cleans and checks the pay a partner gives for a job: the lowest pay, an optional highest pay, whether it is hourly or yearly, and the benefits.</Summary>
+
+**When it runs.** Nothing calls it yet. The job form's route and the review queue are to use it, so that both clean pay the same way. `dev/checks.php` runs it.
+
+**What goes in / what comes out.** An <Term k="array">array</Term> that may hold `payMin`, `payMax`, `payPeriod` and `benefits` as typed (any may be missing), and `true` or `false` for whether pay is required. It hands back two arrays: the cleaned values under the same four names, and a message for each one that is wrong, keyed by the same names. Pay is cleaned to a plain number as text (`$24` gives `24`, ` 60,000 ` gives `60000`, `24.50` gives `24.5`), `payMax` is `""` when it is blank or equals `payMin`, and `payPeriod` is `hour`, `year` or `""`. The benefits are cut to 200 characters. A number must be above 0 and at most 10,000,000, with no more than two decimals.
+
+<Walkthrough file="careers-industry-core/inc/accounts/submissions.php" name="cic_pay_fields">
+  <Step lines="1">The function's name, the array of what was typed and whether pay is required. The `: array` after the brackets says it answers with an array.</Step>
+  <Step lines="2-6">Each of the four values is read from the array, or taken as empty when it is missing, and cleaned with `sanitize_text_field`, which strips tags and trims spaces. The benefits are then cut to 200 characters with `mb_substr`.</Step>
+  <Step lines="7-9">When pay is not required and all four are blank, nothing is asked: it answers with the blank values and no problems. If even one is filled in, the rest of the function checks all four as if pay were required.</Step>
+  <Step lines="10-17">A small <Term k="anonymous-function">anonymous function</Term>, `$num`, turns typed text into a clean number as text, or `null`. It drops `$`, commas and spaces, then needs digits with at most two decimals, above 0 and at most 10,000,000. It drops leading zeros and trailing zeros after a decimal point, and a trailing point.</Step>
+  <Step lines="18-25">The lowest pay: blank gives "Add the pay (one figure, or the lowest of a range).", and something that is not a number gives "Write the pay as a number, like 24 or 60000."</Step>
+  <Step lines="26-31">The highest pay is optional. When typed, the same number rule applies. If it is lower than the lowest pay, it gets "Make this at least the lowest pay, or leave it blank." That is only checked when the lowest pay is a good number.</Step>
+  <Step lines="32-35">The period must be exactly `hour` or `year`. Anything else, including blank, gets "Choose hourly or yearly." and is emptied.</Step>
+  <Step lines="36-38">Blank benefits get "Describe the benefits, or write “None”."</Step>
+  <Step lines="39-40">The cleaned numbers go back in. A bad lowest pay becomes `""`, and so does a highest pay that is bad or equal to the lowest.</Step>
+  <Step lines="41-42">It answers with the cleaned values and the problems. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** What a partner may write for pay would change in every place that uses it, and so would the messages they see. `dev/checks.php` checks it under "pay": the examples above, the numbers it refuses (`0`, `-5`, `abc`, `24-28`, `10000001`, three decimals), each message, a maximum below or equal to the minimum, the period, the benefits' tags and length, and the not-required cases.
+
+**Related.** Pairs with [`cic_pay_text`](#fn-cic_pay_text), which writes the cleaned values as one line.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/submissions.php" name="cic_pay_text" hash="561679aec7">
+<Summary>Writes a job's pay as one line, like `$24–28/hr` or `$60,000–75,000/yr`.</Summary>
+
+**When it runs.** Nothing calls it yet. It is to be used wherever a job's pay is shown. `dev/checks.php` runs it.
+
+**What goes in / what comes out.** The lowest pay, the highest pay (or `""`) and the period, all as text. It hands back the line, or `""` when there is no lowest pay or the period is not `hour` or `year`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/submissions.php" name="cic_pay_text">
+  <Step lines="1">The function's name and its three <Term k="argument">arguments</Term>, all text.</Step>
+  <Step lines="2-4">With no lowest pay, or a period that is not `hour` or `year`, it answers with an empty line.</Step>
+  <Step lines="5">`$fmt` is a short anonymous function that writes a number with commas, and with two decimals only when it is not a whole number (`24.50`, but `24`).</Step>
+  <Step lines="6-9">The line starts with `$` and the lowest pay. A highest pay that is typed and differs from the lowest is added after an en dash (`–`).</Step>
+  <Step lines="10-11">It ends with `/hr` or `/yr`. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every pay line would read differently. `dev/checks.php` checks `$24–28/hr`, `$25/hr`, `$60,000–75,000/yr`, `$24.50/hr`, one figure when the two are equal, and an empty line without a figure or a period.
+
+**Related.** Pairs with [`cic_pay_fields`](#fn-cic_pay_fields), which cleans the values it is given.
+</Function>
+
 <Function file="careers-industry-core/inc/accounts/submissions.php" name="cic_job_fields" hash="7c046dcb66">
 <Summary>Cleans every field of the job form and lists what needs fixing, with a message for each field.</Summary>
 
