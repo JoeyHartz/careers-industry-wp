@@ -546,6 +546,9 @@ function cic_expo_exhibitors( int $expo_id, bool $with_tables = false ): array {
 	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT org_id, website, looking, disciplines, tbl FROM $t WHERE expo_id = %d AND status = 'confirmed'", $expo_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
 	$out  = [];
 	foreach ( $rows as $r ) {
+		if ( cic_org_is_prospect( (int) $r['org_id'] ) ) { // a Prospect is never public, even with a confirmed registration
+			continue;
+		}
 		$e = [
 			'org'         => cic_expo_org_name( (int) $r['org_id'] ),
 			'logo'        => cic_org_logo( (int) $r['org_id'] ),

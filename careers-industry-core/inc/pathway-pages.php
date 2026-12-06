@@ -472,6 +472,9 @@ function cic_pp_view( int $id ): array {
 		if ( ! $o || 'publish' !== get_post_status( (int) $o['id'] ) ) {
 			continue;
 		}
+		if ( cic_org_is_prospect( (int) $o['id'] ) ) { // a Prospect is never public
+			continue;
+		}
 		$d = cic_org_details( (int) $o['id'] );
 		if ( $d['listed'] && in_array( $id, $d['industries'], true ) ) {
 			$v['orgs'][] = [ (string) $o['name'], cic_org_page_url( (int) $o['id'] ) ];

@@ -1086,6 +1086,14 @@ $sd_php = (string) file_get_contents( "$core/site-data.php" );
 check( 'site.js reads the strip from SITE.strip', strpos( $site_js, 'SITE.strip' ) !== false && strpos( $site_js, 'filter(function (p) { return p.marquee; })' ) === false );
 check( 'site-data builds the lists from organizations, not the old post types', strpos( $sd_php, 'cic_org_public_lists()' ) !== false && strpos( $sd_php, "cic_q( 'ci_employer' )" ) === false && strpos( $sd_php, "cic_q( 'ci_community' )" ) === false );
 
+/* A Prospect is on no public page: the lists, the strip, the Industry pages and the Expo's Exhibitors skip it first. */
+$pl_body = fn_body( "$core/accounts/org-public.php", 'cic_org_public_lists' );
+check( 'prospects: the public lists skip a Prospect before the strip and the lists', in_order( strpos( $pl_body, 'cic_org_is_prospect(' ), strpos( $pl_body, "\$d['strip']" ), strpos( $pl_body, "! \$d['listed']" ) ) );
+$pv_body = fn_body( "$core/pathway-pages.php", 'cic_pp_view' );
+check( 'prospects: the Industry pages skip a Prospect before the Listed test', in_order( strpos( $pv_body, 'cic_org_is_prospect(' ), strpos( $pv_body, "\$d['listed'] && in_array" ) ) );
+$ex_body = fn_body( "$core/expo/registrations.php", 'cic_expo_exhibitors' );
+check( 'prospects: the Expo Exhibitors skip a Prospect before building an entry', in_order( strpos( $ex_body, 'cic_org_is_prospect(' ), strpos( $ex_body, "'org'" ) ) );
+
 /* Every activity the Partner Organization code logs has a label in the activity log. */
 lift( "$core/accounts/core.php", 'cic_log_label' );
 $org_acts = [];

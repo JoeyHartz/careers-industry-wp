@@ -340,6 +340,9 @@ function cic_org_public_lists(): array {
 		if ( ! $o || 'publish' !== get_post_status( (int) $o['id'] ) ) { // drafts, pending and private organizations never go public
 			continue;
 		}
+		if ( cic_org_is_prospect( (int) $o['id'] ) ) { // a Prospect is never public, whatever Listed and In the Strip say
+			continue;
+		}
 		$d = cic_org_details( (int) $o['id'] );
 		if ( $d['strip'] ) {
 			$strip[] = (string) $o['name'];

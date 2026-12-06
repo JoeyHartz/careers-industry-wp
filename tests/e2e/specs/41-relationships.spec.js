@@ -245,3 +245,61 @@ test('forged saves change nothing', async ({ page, request }) => {
   await postOrgForm(page, p, 'prospect');
   expect((await relOf(request, p)).stored).toBe('engaged');
 });
+
+// A Prospect is on no public page, whatever Listed and In the Strip say, and shows again once it is Engaged.
+test('a Prospect is on no public page', async ({ browser, request }) => {
+  await request.post(R + 'rel-reset');
+  expect((await request.post(R + 'expo-seed')).ok()).toBeTruthy();
+  const expoLink = (await (await request.post(R + 'expo-page')).json()).link;
+  const ind = (await (await request.get(R + 'pp-state')).json()).find((x) => x.kind === 'industries');
+  const on = await (await request.post(R + 'pp-set', { data: { kind: 'industries', name: ind.name, fields: { page: 1 } } })).json();
+  const emp = await relOrg(request, { name: 'E2E Rel Shown Employer', relationship: 'prospect', listed: true, strip: true, industry: ind.id });
+  const com = await relOrg(request, { name: 'E2E Rel Shown Community', type: 'community', relationship: 'prospect', listed: true, strip: true });
+  await request.post(R + 'rel-reg', { data: { id: emp } });
+  const ctx = await browser.newContext();
+  try {
+    const out = await ctx.newPage();
+    // Prospect, then Engaged (shown as staff left it), then Prospect again (gone at once)
+    for (const value of ['prospect', 'engaged', 'prospect']) {
+      if ('prospect' !== value || 'engaged' === (await relOf(request, emp)).stored) {
+        for (const id of [emp, com]) expect((await (await request.post(R + 'rel-set', { data: { id, value } })).json()).changed).toBe(true);
+      }
+      const shown = 'engaged' === value;
+      for (const path of ['/employers/', '/community/', '/', on.url, expoLink]) {
+        const body = await (await out.request.get(path)).text();
+        expect(body, path).not.toContain('cic_relationship');
+        expect(body, path).not.toContain('"relationship"');
+        if (!shown) expect(body, path).not.toContain('E2E Rel Shown');
+      }
+      // the Expo's own data and the site data the pages draw from, and what the pages show
+      const expo = JSON.stringify(await (await out.request.get('/wp-json/ci/v1/expo')).json());
+      expect(expo).not.toContain('relationship');
+      expect(expo.includes('E2E Rel Shown Employer')).toBe(shown);
+      for (const path of ['/employers/', '/']) {
+        await out.goto(path);
+        const site = JSON.stringify(await out.evaluate(() => (window.CI || {}).site || {}));
+        expect(site).not.toContain('relationship');
+        expect(site.includes('E2E Rel Shown Employer')).toBe(shown);
+        if ('/' === path) expect(site.includes('E2E Rel Shown Community')).toBe(shown); // the home page is sent the strip
+      }
+      for (const [path, name] of [['/employers/', 'E2E Rel Shown Employer'], ['/community/', 'E2E Rel Shown Community'], [on.url, 'E2E Rel Shown Employer']]) {
+        await out.goto(path);
+        if (shown) await expect(out.locator('main'), path).toContainText(name);
+        else await expect(out.locator('main'), path).not.toContainText('E2E Rel Shown');
+      }
+    }
+
+    // a Member of another Organization sees no Relationship in their own data
+    const m = await ctx.newPage();
+    await login(m, 'employer2');
+    for (const p of ['me', 'me/org']) {
+      const nonce = await restNonce(m);
+      expect(await (await m.request.fetch('/wp-json/ci/v1/' + p, { headers: { 'X-WP-Nonce': nonce } })).text(), p).not.toContain('relationship');
+    }
+  } finally {
+    await ctx.close();
+    await request.delete(R + 'expo-page');
+    await request.post(R + 'pp-reset');
+    await request.post(R + 'rel-reset');
+  }
+});
