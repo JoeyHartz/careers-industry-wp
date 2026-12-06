@@ -481,8 +481,8 @@ Everything else is a function, run when other code calls it.
 **Related.** Called by [`cic_expo_exhibitors`](#fn-cic_expo_exhibitors) and [`cic_expo_admin_regs`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_regs).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_exhibitors" hash="9c3c9c1c47">
-<Summary>Lists an Expo's Exhibitors: its confirmed Table Registrations, by organization name, with logo, website, what they are looking for and disciplines. Table labels only when asked for.</Summary>
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_exhibitors" hash="51f7bb814f">
+<Summary>Lists an Expo's Exhibitors: its confirmed Table Registrations (not a Prospect's), by organization name, with logo, website, what they are looking for and disciplines. Table labels only when asked for.</Summary>
 
 **When it runs.** When the Expo page's public data is built, in `cic_expo_front_build` in `expos.php`, without labels. And in `GET /ci/v1/expo/me` with labels, only for staff and Exhibitors.
 
@@ -490,14 +490,15 @@ Everything else is a function, run when other code calls it.
 
 <Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_exhibitors">
   <Step lines="1-4">One query for the Expo's `confirmed` registrations. A pending one is never listed.</Step>
-  <Step lines="5-13">For each: the organization's name ([`cic_expo_org_name`](#fn-cic_expo_org_name)), its logo (`cic_org_logo` in `org-public.php`), and the registration's website, "looking" and disciplines as names.</Step>
-  <Step lines="14-18">The table label only when asked.</Step>
-  <Step lines="19-21">`usort` sorts by name, and `strcasecmp` compares ignoring capital letters.</Step>
+  <Step lines="5-9">For each registration, a Prospect's organization is skipped ([`cic_org_is_prospect`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_is_prospect)): a Prospect is never public, even with a confirmed registration. It can happen only if staff made a Prospect of an Organization that registered; staff can't choose Prospect for one with Members.</Step>
+  <Step lines="10-16">For the others: the organization's name ([`cic_expo_org_name`](#fn-cic_expo_org_name)), its logo (`cic_org_logo` in `org-public.php`), and the registration's website, "looking" and disciplines as names.</Step>
+  <Step lines="17-20">The table label only when asked.</Step>
+  <Step lines="21-24">`usort` sorts by name, and `strcasecmp` compares ignoring capital letters.</Step>
 </Walkthrough>
 
-**If you changed this.** The Exhibitors on the public Expo page would change, but only once its kept data is rebuilt: every function here that changes a registration clears it. Table labels are kept for staff and Exhibitors, so adding them to the public call would show them to everyone.
+**If you changed this.** The end-to-end test "a Prospect is on no public page" in `41-relationships.spec.js` checks a Prospect with a confirmed registration is not an Exhibitor. The Exhibitors on the public Expo page would change, but only once its kept data is rebuilt: every function here that changes a registration clears it. Table labels are kept for staff and Exhibitors, so adding them to the public call would show them to everyone.
 
-**Related.** Uses [`cic_expo_org_name`](#fn-cic_expo_org_name) and [`cic_expo_discipline_labels`](#fn-cic_expo_discipline_labels).
+**Related.** Uses [`cic_org_is_prospect`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_is_prospect), [`cic_expo_org_name`](#fn-cic_expo_org_name) and [`cic_expo_discipline_labels`](#fn-cic_expo_discipline_labels).
 </Function>
 
 <Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_is_exhibitor" hash="9d4d72a175">

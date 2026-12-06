@@ -351,8 +351,8 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **Related.** Uses [`cic_org_ways_hits`](#fn-cic_org_ways_hits), [`cic_org_ways_labels`](#fn-cic_org_ways_labels) and [`cic_org_details`](#fn-cic_org_details). Called by [`cic_org_public_lists`](#fn-cic_org_public_lists).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_public_lists" hash="d67f8a27fa">
-<Summary>Builds what the public pages show: the Listed employers and the Listed community organizations, each strongest Partnership level first and then by name, and the names In the Strip.</Summary>
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_public_lists" hash="303e42274c">
+<Summary>Builds what the public pages show: the Listed employers and the Listed community organizations (never a Prospect), each strongest Partnership level first and then by name, and the names In the Strip.</Summary>
 
 **When it runs.** When the site's public data is built, by `cic_site_data` in `site-data.php`. That happens when the stored copy, the transient `cic_site_data`, is missing, more than 12 hours old, or from an older version of the plugin.
 
@@ -363,19 +363,20 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="2-5">Every organization's Ways engaged tags from [`cic_org_ways_all`](#fn-cic_org_ways_all), and three empty lists.</Step>
   <Step lines="6">For each organization, from `cic_orgs_all` in `accounts/orgs.php`.</Step>
   <Step lines="7-9">An organization that isn't published (a draft, pending or private) never goes public, whatever staff ticked.</Step>
-  <Step lines="10">Its details, from [`cic_org_details`](#fn-cic_org_details).</Step>
-  <Step lines="11-13">In the Strip: its name goes on the strip, whether or not it is Listed.</Step>
-  <Step lines="14-16">Not Listed: nothing more.</Step>
-  <Step lines="17-26">A community organization's entry: name, website, logo, Partnership level, focus, location and summary.</Step>
-  <Step lines="27-36">Any other organization's, an employer's: name, website, logo, Partnership level, location, majors and its Ways engaged tags.</Step>
-  <Step lines="37-38">The end of the choice and of the loop.</Step>
-  <Step lines="39-41">Both lists are sorted with [`cic_org_compare`](#fn-cic_org_compare), and the strip by name with `strnatcasecmp`.</Step>
-  <Step lines="42-47">It hands back the three lists.</Step>
+  <Step lines="10-12">A Prospect is skipped before anything else, so neither the strip nor either list can show it, whatever staff ticked ([`cic_org_is_prospect`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_is_prospect)). It is skipped whether or not the Relationships module is on.</Step>
+  <Step lines="13">Its details, from [`cic_org_details`](#fn-cic_org_details).</Step>
+  <Step lines="14-16">In the Strip: its name goes on the strip, whether or not it is Listed.</Step>
+  <Step lines="17-19">Not Listed: nothing more.</Step>
+  <Step lines="20-29">A community organization's entry: name, website, logo, Partnership level, focus, location and summary.</Step>
+  <Step lines="30-39">Any other organization's, an employer's: name, website, logo, Partnership level, location, majors and its Ways engaged tags.</Step>
+  <Step lines="40-41">The end of the choice and of the loop.</Step>
+  <Step lines="42-44">Both lists are sorted with [`cic_org_compare`](#fn-cic_org_compare), and the strip by name with `strnatcasecmp`.</Step>
+  <Step lines="45-50">It hands back the three lists.</Step>
 </Walkthrough>
 
-**If you changed this.** The Employers and Community pages and the strip would change after the next rebuild. The saves in this file clear the stored copy, so their changes show at once. A Ways engaged tag that comes from elsewhere, such as a job posting going live, shows once the stored copy is next rebuilt. The end-to-end tests "only Listed organizations show, strongest level first", "the strip lists In the Strip organizations, Listed or not" and "a draft organization that is Listed and In the Strip does not go public" check the pages. `dev/checks.php` checks that `site-data.php` asks this function rather than the old post types.
+**If you changed this.** The Employers and Community pages and the strip would change after the next rebuild. The saves in this file clear the stored copy, so their changes show at once. A Ways engaged tag that comes from elsewhere, such as a job posting going live, shows once the stored copy is next rebuilt. The end-to-end tests "only Listed organizations show, strongest level first", "the strip lists In the Strip organizations, Listed or not" and "a draft organization that is Listed and In the Strip does not go public" check the pages, and the end-to-end test "a Prospect is on no public page" in [`41-relationships.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/41-relationships.spec/) checks that a Prospect that is Listed and In the Strip is on neither, and shows again once Engaged. `dev/checks.php` checks that `site-data.php` asks this function rather than the old post types.
 
-**Related.** Uses [`cic_org_ways_all`](#fn-cic_org_ways_all), `cic_orgs_all` in `accounts/orgs.php`, [`cic_org_details`](#fn-cic_org_details) and [`cic_org_compare`](#fn-cic_org_compare). Called by `cic_site_data` in `site-data.php`.
+**Related.** Uses [`cic_org_is_prospect`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_is_prospect), [`cic_org_ways_all`](#fn-cic_org_ways_all), `cic_orgs_all` in `accounts/orgs.php`, [`cic_org_details`](#fn-cic_org_details) and [`cic_org_compare`](#fn-cic_org_compare). Called by `cic_site_data` in `site-data.php`.
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_can_edit" hash="553f8eb244">

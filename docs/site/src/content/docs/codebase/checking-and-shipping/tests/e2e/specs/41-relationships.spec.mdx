@@ -12,13 +12,13 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of Relationships. The first checks the switch on Settings › Relationships and the Manage relationships section of Settings › Permissions; its first comment says so in three lines. The next three check the rules for each Organization's Relationship. The last three check the staff screens: the Relationship box on the Organization edit screen, the Relationship column in Accounts › Organizations, and forged saves. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of Relationships. The first checks the switch on Settings › Relationships and the Manage relationships section of Settings › Permissions; its first comment says so in three lines. The next three check the rules for each Organization's Relationship. The last three check the staff screens: the Relationship box on the Organization edit screen, the Relationship column in Accounts › Organizations, and forged saves; and a Prospect being on no public page. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
 - The screens and their forms are in [`relationships/admin.php`](/codebase/careers-industry-core/inc/relationships/admin/): [`cic_rel_settings_page`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page), [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section), the box [`cic_rel_box`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box) with [`cic_rel_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box_save), and the two settings save functions. The list column is in [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs). The permission itself is in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
 - The Relationship rules, hooks and upgrade are in [`relationship.php`](/codebase/careers-industry-core/inc/relationships/relationship/).
-- It uses the test site's helper routes `rel-reset`, `rel-state`, `rel-org`, `rel-level`, `rel-link`, `rel-mark` and `rel-upgrade`, defined in `ci-e2e.php` (see [Routes: Partner Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#relationships)).
+- It uses the test site's helper routes `rel-reset`, `rel-state`, `rel-org`, `rel-set`, `rel-reg`, `rel-level`, `rel-link`, `rel-mark` and `rel-upgrade`, and `expo-seed`, `expo-page`, `pp-state`, `pp-set` and `pp-reset` from the Expo and Industry specs, defined in `ci-e2e.php` (see [Routes: Partner Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#relationships)).
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 
 ## Before reading this
@@ -52,6 +52,12 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login
    - The Activity log, filtered to `org_relationship`, shows the detail `→ dormant`.
 6. **Without the permission there is no Relationship.** An Administrator nobody ticked, and then a ticked one with the module off, open an Organization: no box and no select. Accounts › Organizations has the row but no Relationship column, and the Activity log's "Relationship changed" row has no detail.
 7. **Forged saves change nothing.** With the permission, the Organization edit form is posted with a valid form nonce (made by the `nonce` helper route) and: `partner`, an unknown value, no Relationship nonce, and a wrong one; none changes the stored value. `prospect` for an Organization with a Member changes nothing. A valid post of `dormant` does save, so the refusals above are the ones that count. After `rel-reset`, with a valid Relationship nonce but no permission, `prospect` changes nothing.
+8. **A Prospect is on no public page.** It seeds an Expo (`expo-seed`) and its page (`expo-page`), turns on the page of the first Industry, and makes two Prospects, both Listed and In the Strip: an employer in that Industry with a confirmed Table Registration (`rel-reg`), and a community Organization. Three times, as Prospect, then Engaged (through `rel-set`), then Prospect again, signed out:
+   - The HTML of the Employers, Community and home pages, the Industry's page and the Expo page has no `cic_relationship` and no `"relationship"`. While Prospect, it has neither name.
+   - `GET /ci/v1/expo` and the site data on the Employers and home pages (`window.CI.site`) have no `relationship`, and name the Organizations only while Engaged; the home page's strip too.
+   - The Employers page, the Community page and the Industry's page show the names only while Engaged.
+   - A Member of another Organization (`employer2`) gets no `relationship` from `/me` or `/me/org`.
+   It cleans up with `rel-reset`, `pp-reset` and by deleting the Expo page.
 
 ## If you changed this
 
@@ -59,6 +65,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login
 - **The permission.** If an Administrator had the permission without being ticked, the first `rel-state` check would see a manager.
 - **The switch.** If the Permissions section still showed with the module off, the last heading check would fail. The Relationship rules must not ask the switch; a check in `dev/checks.php`, not this file, makes sure of it.
 - **The screens.** The tests find the box by its id `cic-rel`, the select by its name `cic_relationship`, and the column by its heading "Relationship", so renaming them in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/) or [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) fails here.
+- **The public pages.** If a Prospect showed on the Employers or Community page, the strip, an Industry's page, the Expo's Exhibitors or the site data, the last test would fail; the skips are in [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists), [`cic_pp_view`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_view) and [`cic_expo_exhibitors`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_exhibitors).
 - **The rules.** The tests read what is stored and what [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship) reads, so a change to a hook or to the read rule shows in both.
 
 ## Functions

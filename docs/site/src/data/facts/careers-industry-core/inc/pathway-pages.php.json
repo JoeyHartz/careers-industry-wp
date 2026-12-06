@@ -376,7 +376,8 @@
    "cic_pp_links",
    "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
    "careers-industry-core/inc/accounts/org-public.php#cic_org_details",
-   "careers-industry-core/inc/accounts/org-public.php#cic_org_page_url"
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_page_url",
+   "careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect"
   ],
   "reads": [
    {
@@ -442,7 +443,8 @@
   ],
   "assumes": [
    "`$id` is a Pathway or an Industry: it does not check, and its callers ask only once `cic_pp_requested` found one.",
-   "It does not check who is asking: whether to show it at all was decided by `cic_pp_requested`."
+   "It does not check who is asking: whether to show it at all was decided by `cic_pp_requested`.",
+   "An Industry page never lists a Prospect."
   ]
  },
  "cic_pp_staff_link": {
