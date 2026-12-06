@@ -14,7 +14,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 A partner who sends a job must say what it pays: the lowest pay (or the only figure), whether it is hourly or yearly, and the benefits, with an optional highest pay. This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of that, from the <Term k="route">route</Term> that takes a job, through staff's review queue, to the job feed that shows it. Its first comment says the same in five lines.
 
-The tests send jobs straight to the route, the way the account page's script does, rather than through the form. The last three open the review queue as an Administrator and press its buttons.
+Tests 1 to 6 send jobs straight to the route, the way the account page's script does; tests 4 to 6 open the review queue as an Administrator and press its buttons. Tests 7 and 8 use the account page's job form and the job board.
 
 ## Where it fits
 
@@ -49,6 +49,9 @@ Every job's title starts `E2E job pay ` and ends with a word from `uniq`, new ea
 5. **Staff change the pay and approve it, and the feed has the new pay line.** A job sent the same way gets "Pay to" `30` in the queue, and Approve and post. The green notice says "Approved.", and on the feed the job has `pay` `$24–30/hr`, `pay_min` `24`, `pay_max` `30`, `pay_period` `hour` and `benefits` `Health`.
 6. **A pending job from before shows its pay as submitted and approves with the pay left blank.** `job-pay-old` with `status` `pending` makes a waiting job with only the old pay line. In the queue its "Pay (as submitted)" box holds `$18/hr`, and "Pay from" and "Benefits" are empty. Approve and post with them left empty succeeds, and on the feed the job keeps `pay` `$18/hr` with `pay_min` and `pay_max` `null`, and `pay_period` and `benefits` `""`.
 
+7. **The job form asks for the pay, and says what is missing before sending anything.** As `employer2`, on the account page's Jobs tab ([`openForm`](#fn-openForm)), with every other field filled ([`fillJob`](#fn-fillJob)), Send for review shows three messages under their fields, the server's own words for Pay from, Paid and Benefits, and sends nothing. With Pay from `abc`, Paid Hourly and Benefits `Health` it sends once, and Pay from shows "Write the pay as a number, like 24 or 60000."
+8. **A job sent from the form is sent for review, and once approved its card shows the pay and its drawer the benefits as text.** The form is filled with 24, 28, Hourly and `<b>Health</b> & dental`, and "Sent for review." shows. `job-pay-approve` approves the job, found in the answer of `GET /me`. On `/jobs/`, searching its title, the card says `$24–28/hr`, and Details opens a drawer with a `BENEFITS` row of `Health & dental` (the server stripped the tags) and no `<b>` element in it.
+
 ## If you changed this
 
 - **The pay rules or their messages.** Test 1 compares the messages word for word, and test 2 the cleaned values and the pay line, so a change to [`cic_pay_fields`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_pay_fields) or [`cic_pay_text`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_pay_text) fails here as well as in `dev/checks.php`.
@@ -57,6 +60,46 @@ Every job's title starts `E2E job pay ` and ends with a word from `uniq`, new ea
 - **The review queue.** Renaming a pay box's label ("Pay from", "Pay to", "Paid", "Benefits", "Pay (as submitted)") fails tests 4 to 6, which find them by label. If `cic_sub_decide` wrote anything before checking the pay, test 4 would see the emptied "Pay from". If it required pay of a job from before, test 6 would see an error.
 
 ## Functions
+
+<Function file="tests/e2e/specs/40-job-pay.spec.js" name="openForm" hash="0075e27cc8">
+<Summary>Opens the account page's Jobs tab with the job form showing.</Summary>
+
+**When it runs.** In tests 7 and 8.
+
+**What goes in / what comes out.** The `page`, signed in. It hands back the locator of the `#ax-job` form.
+
+<Walkthrough file="tests/e2e/specs/40-job-pay.spec.js" name="openForm">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">It loads the Jobs tab afresh.</Step>
+  <Step lines="3">The form.</Step>
+  <Step lines="4">When the form is not showing (the Organization already has jobs), it presses Post a job (`data-ax="job-new"`).</Step>
+  <Step lines="5">The form must now show.</Step>
+  <Step lines="6">It hands the form back.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** If `jobsTab` lost the `ax-job` id or the `job-new` button, tests 7 and 8 would wait until they time out.
+
+**Related.** Draws the form from [`jobsTab`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-jobsTab).
+</Function>
+
+<Function file="tests/e2e/specs/40-job-pay.spec.js" name="fillJob" hash="01a4d5c989">
+<Summary>Fills the job form's fields other than the pay.</Summary>
+
+**When it runs.** In tests 7 and 8.
+
+**What goes in / what comes out.** The form's locator and a title. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/40-job-pay.spec.js" name="fillJob">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-7">Role, Best for, Kind of job, Location, Region and Where students apply, each found by its label. The company is already filled in with theirs.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Renaming one of those labels makes tests 7 and 8 fail to find the box.
+
+**Related.** Used with [`openForm`](#fn-openForm).
+</Function>
 
 <Function file="tests/e2e/specs/40-job-pay.spec.js" name="job" hash="ae5b6e09c3">
 <Summary>Makes a job with every field but the pay filled in, under the title it is given.</Summary>

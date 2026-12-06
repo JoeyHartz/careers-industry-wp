@@ -40,8 +40,8 @@ Read [Partner, alumni and faculty Overview](/codebase/careers-industry/assets/js
 
 ## Functions
 
-<Function file="careers-industry/assets/js/account.js" name="jobsTab" hash="b1044dc82e">
-<Summary>Draws the Jobs tab: the form to post a job (or a button to open it), and the jobs their organization posted, with their status.</Summary>
+<Function file="careers-industry/assets/js/account.js" name="jobsTab" hash="9d9c7e8559">
+<Summary>Draws the Jobs tab: the form to post a job, with its pay, how it is paid and its benefits (or a button to open it), and the jobs their organization posted, with their status.</Summary>
 
 **When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Jobs tab.
 
@@ -54,24 +54,26 @@ Read [Partner, alumni and faculty Overview](/codebase/careers-industry/assets/js
   <Step lines="4">Role, and Company or organization (filled in with theirs).</Step>
   <Step lines="5">Best for (ID + GD reads Industrial and Graphic Design) and Kind of job.</Step>
   <Step lines="6">Location and Region.</Step>
-  <Step lines="7">When and Pay, both optional.</Step>
-  <Step lines="8">Where students apply (a link or an email address), and Apply by.</Step>
-  <Step lines="9">Anything students should know.</Step>
-  <Step lines="10">Send for review, and Cancel when they have jobs.</Step>
-  <Step lines="11">A line: Industry Relations reviews every job, usually within two business days, under the terms of use.</Step>
-  <Step lines="12">Otherwise, a Post a job button (`data-ax="job-new"`).</Step>
-  <Step lines="13">Their jobs, each:</Step>
-  <Step lines="14">its status in words, from `D.opts.subLabels`.</Step>
-  <Step lines="15">The status pill, kind and program, title, company, place and apply-by date.</Step>
-  <Step lines="16">Industry Relations' reply, and when it was submitted, with who submitted it when that wasn't them.</Step>
-  <Step lines="17">On the board ↗ when live, and Close (live) or Withdraw (waiting) (`data-ax="job-close"`).</Step>
-  <Step lines="18">The end of the list.</Step>
-  <Step lines="19">Post a job, with the form or the button.</Step>
-  <Step lines="20">Acme's jobs (or Your jobs), saying everyone in the organization can see and close them.</Step>
-  <Step lines="21">The end of the function.</Step>
+  <Step lines="7">When (optional).</Step>
+  <Step lines="8">Pay from (needed; a number, `inputmode="decimal"`) and Pay to (optional; blank for one figure).</Step>
+  <Step lines="9">Paid (needed; a choice of Hourly or Yearly, built like Best for) and Benefits (needed; a short line, or “None”).</Step>
+  <Step lines="10">Where students apply (a link or an email address), and Apply by.</Step>
+  <Step lines="11">Anything students should know.</Step>
+  <Step lines="12">Send for review, and Cancel when they have jobs.</Step>
+  <Step lines="13">A line: Industry Relations reviews every job, usually within two business days, under the terms of use.</Step>
+  <Step lines="14">Otherwise, a Post a job button (`data-ax="job-new"`).</Step>
+  <Step lines="15">Their jobs, each:</Step>
+  <Step lines="16">its status in words, from `D.opts.subLabels`.</Step>
+  <Step lines="17">The status pill, kind and program, title, company, place and apply-by date.</Step>
+  <Step lines="18">Industry Relations' reply, and when it was submitted, with who submitted it when that wasn't them.</Step>
+  <Step lines="19">On the board ↗ when live, and Close (live) or Withdraw (waiting) (`data-ax="job-close"`).</Step>
+  <Step lines="20">The end of the list.</Step>
+  <Step lines="21">Post a job, with the form or the button.</Step>
+  <Step lines="22">Acme's jobs (or Your jobs), saying everyone in the organization can see and close them.</Step>
+  <Step lines="23">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** It reads `D.opts.subLabels` without checking that `D.opts` is there, while the form's lines do check; see the Known quirk below. The form's required fields are checked again by the `ax-job` `submit` listener before sending.
+**If you changed this.** It reads `D.opts.subLabels` without checking that `D.opts` is there, while the form's lines do check; see the Known quirk below. The form's required fields are checked again by the `ax-job` `submit` listener before sending, and a missing Pay from, Paid or Benefits gets the server's own message, so it reads the same before and after sending.
 
 **Related.** Uses [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>

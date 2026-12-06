@@ -149,3 +149,68 @@ test('a pending job from before shows its pay as submitted and approves with the
   const { jobs } = await feed(request);
   expect(jobs.find((j) => j.title === title)).toMatchObject({ pay: '$18/hr', pay_min: null, pay_max: null, pay_period: '', benefits: '' });
 });
+
+/** The account page's Jobs tab, freshly loaded, with the form open (the "Post a job" action, when jobs already exist). */
+async function openForm(page) {
+  await page.goto('/account/#jobs');
+  const form = page.locator('#ax-job');
+  if (!(await form.isVisible().catch(() => false))) await page.locator('[data-ax="job-new"]').click();
+  await expect(form).toBeVisible();
+  return form;
+}
+/** Fills the job's fields other than the pay, in the form. */
+async function fillJob(form, title) {
+  await form.getByLabel('Role').fill(title);
+  await form.getByLabel('Best for').selectOption('Industrial Design');
+  await form.getByLabel('Kind of job').selectOption('Internship');
+  await form.getByLabel('Location').fill('Chicago, IL');
+  await form.getByLabel('Region').selectOption('Chicago area');
+  await form.getByLabel('Where students apply').fill('https://example.com/apply');
+}
+
+test('the job form asks for the pay, and says what is missing before sending anything', async ({ page }) => {
+  await login(page, 'employer2');
+  const form = await openForm(page);
+  await fillJob(form, 'E2E job pay form ' + uniq());
+  let posted = 0;
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('me/jobs')) posted++; });
+  await form.getByRole('button', { name: /Send for review/ }).click();
+  await expect(page.locator('#ff-jb-payMin .err')).toHaveText('Add the pay (one figure, or the lowest of a range).');
+  await expect(page.locator('#ff-jb-payPeriod .err')).toHaveText('Choose hourly or yearly.');
+  await expect(page.locator('#ff-jb-benefits .err')).toHaveText('Describe the benefits, or write “None”.');
+  expect(posted).toBe(0);
+
+  await form.getByLabel('Pay from').fill('abc'); // the server's word on a bad number
+  await form.locator('#f-jb-payPeriod').selectOption('hour');
+  await form.getByLabel('Benefits').fill('Health');
+  await form.getByRole('button', { name: /Send for review/ }).click();
+  await expect(page.locator('#ff-jb-payMin .err')).toHaveText('Write the pay as a number, like 24 or 60000.');
+  expect(posted).toBe(1);
+});
+
+test('a job sent from the form is sent for review, and once approved its card shows the pay and its drawer the benefits as text', async ({ page, request }) => {
+  await login(page, 'employer2');
+  const title = 'E2E job pay form ok ' + uniq();
+  const form = await openForm(page);
+  await fillJob(form, title);
+  await form.getByLabel('Pay from').fill('24');
+  await form.getByLabel('Pay to').fill('28');
+  await form.locator('#f-jb-payPeriod').selectOption('hour');
+  await form.getByLabel('Benefits').fill('<b>Health</b> & dental');
+  await form.getByRole('button', { name: /Send for review/ }).click();
+  await expect(page.getByText('Sent for review.')).toBeVisible();
+
+  const me = await (await page.request.get(REST + 'me', { headers: { 'X-WP-Nonce': await restNonce(page) } })).json();
+  const id = me.jobs.find((j) => j.title === title).id;
+  expect((await request.post(R + 'job-pay-approve', { params: { id } })).ok()).toBeTruthy();
+
+  await page.goto('/jobs/');
+  await page.locator('#job-q').fill(title);
+  const card = page.locator('article.job').filter({ hasText: title });
+  await expect(card).toContainText('$24–28/hr');
+  await card.getByRole('button', { name: 'Details' }).click();
+  const drawer = page.locator('#drawer-panel');
+  await expect(drawer.locator('dt', { hasText: 'BENEFITS' })).toBeVisible();
+  await expect(drawer.locator('dd', { hasText: 'dental' })).toHaveText('Health & dental'); // the server stripped the tags; shown as text
+  await expect(drawer.locator('dd b')).toHaveCount(0);
+});

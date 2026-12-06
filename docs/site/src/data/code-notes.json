@@ -3302,7 +3302,7 @@
  {
   "id": "site-sec-api-signin-href-twice",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "7631a32ed5",
+  "hash": "b84c2acd3e",
   "kind": "dead-code",
   "status": "open",
   "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -3312,7 +3312,7 @@
  {
   "id": "site-xyz-and-remind-never-written",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "7631a32ed5",
+  "hash": "b84c2acd3e",
   "kind": "dead-code",
   "status": "open",
   "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",
@@ -3502,7 +3502,7 @@
  {
   "id": "account-opts-sub-labels-unguarded",
   "unit": "careers-industry/assets/js/account.js#jobsTab",
-  "hash": "b1044dc82e",
+  "hash": "9d9c7e8559",
   "kind": "question",
   "status": "open",
   "summary": "jobsTab and propsTab read `D.opts.subLabels` without checking D.opts, which cic_me_data sends as null when CIC_JOB_PROGRAMS isn't defined. The form lines guard with `D.opts || {}`.",

@@ -1228,7 +1228,9 @@
       '<div class="form-grid">' + field('jb-title', 'Role', { req: 1, ph: 'e.g. Industrial Design Intern, Summer 2027' }) + field('jb-company', 'Company or organization', { req: 1, value: org ? org.name : '' }) + '</div>' +
       '<div class="form-grid">' + field('jb-program', 'Best for', { req: 1, options: (o.programs || []).map(function (p) { return [p, p === 'ID + GD' ? 'Industrial and Graphic Design' : p]; }), blank: 'Choose' }) + field('jb-type', 'Kind of job', { req: 1, options: o.types || [], blank: 'Choose' }) + '</div>' +
       '<div class="form-grid">' + field('jb-location', 'Location', { req: 1, ph: 'City, ST, or Remote' }) + field('jb-region', 'Region', { req: 1, options: o.regions || [], blank: 'Choose' }) + '</div>' +
-      '<div class="form-grid">' + field('jb-term', 'When', { ph: 'e.g. Summer 2027 · 12 weeks', hint: 'Optional' }) + field('jb-pay', 'Pay', { ph: 'e.g. $24–28/hr', hint: 'Optional, but students look for it' }) + '</div>' +
+      '<div class="form-grid">' + field('jb-term', 'When', { ph: 'e.g. Summer 2027 · 12 weeks', hint: 'Optional' }) + '</div>' +
+      '<div class="form-grid">' + field('jb-payMin', 'Pay from', { req: 1, hint: 'A number: $24 or $60,000', extra: ' inputmode="decimal"' }) + field('jb-payMax', 'Pay to', { hint: 'Leave blank for one figure', extra: ' inputmode="decimal"' }) + '</div>' +
+      '<div class="form-grid">' + field('jb-payPeriod', 'Paid', { req: 1, options: [['hour', 'Hourly'], ['year', 'Yearly']], blank: 'Choose…' }) + field('jb-benefits', 'Benefits', { req: 1, hint: 'A short line, e.g. Health insurance, paid time off. Write “None” if there are none.' }) + '</div>' +
       '<div class="form-grid">' + field('jb-link', 'Where students apply', { req: 1, ph: 'https://… or an email address' }) + field('jb-applyBy', 'Apply by', { type: 'date', hint: 'Optional' }) + '</div>' +
       field('jb-note', 'Anything students should know', { rows: 2, ph: 'Portfolio required? Work authorization? Keep it short.', hint: 'Optional' }) +
       '<div class="ax-row"><button class="btn hot" type="submit">Send for review ' + ARR + '</button>' + (mine.length ? '<button class="link small" type="button" data-ax="job-cancel">Cancel</button>' : '') + '</div>' +
@@ -1464,8 +1466,11 @@
       busy(btn, true); api('directory/terms', { body: { agree: true } }).then(done('<b>Thanks.</b> Here are the students sharing their profiles.')).catch(fail); return;
     }
     if (f.id === 'ax-job') {
-      var jb = {}; ['title', 'company', 'program', 'type', 'location', 'region', 'term', 'pay', 'link', 'applyBy', 'note'].forEach(function (k) { jb[k] = val('jb-' + k); });
+      var jb = {}; ['title', 'company', 'program', 'type', 'location', 'region', 'term', 'payMin', 'payMax', 'payPeriod', 'benefits', 'link', 'applyBy', 'note'].forEach(function (k) { jb[k] = val('jb-' + k); });
       var je = {}; ['title', 'company', 'program', 'type', 'location', 'region', 'link'].forEach(function (k) { if (!jb[k]) je['jb-' + k] = 'Required.'; });
+      if (!jb.payMin) je['jb-payMin'] = 'Add the pay (one figure, or the lowest of a range).';
+      if (!jb.payPeriod) je['jb-payPeriod'] = 'Choose hourly or yearly.';
+      if (!jb.benefits) je['jb-benefits'] = 'Describe the benefits, or write “None”.';
       if (Object.keys(je).length) { showBad(f, je); return; }
       busy(btn, true, 'Sending…');
       api('me/jobs', { body: jb }).then(function (d) { JOB_OPEN = false; done('<b>Sent for review.</b> We’ll email you when it’s live.')(d); }).catch(function (er) { busy(btn, false); var fx = {}; Object.keys((er.data && er.data.fields) || {}).forEach(function (k) { fx['jb-' + k] = er.data.fields[k]; }); if (Object.keys(fx).length) showBad(f, fx); else siErr(er, f); });

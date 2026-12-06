@@ -122,7 +122,7 @@ window.CI_SITE = function (CI_IN) {
       var f = parseD(p.found), d = parseD(p.apply_by);
       return { key: [p.link || '', p.title || '', p.company || '', p.location || ''].join('|'), title: p.title || '', company: p.company || '', location: p.location || '',
         program: p.program || 'ID + GD', disc: PROG_KEY[p.program] || 'Both', type: p.type || 'Position', region: p.region || '',
-        term: p.term || '', pay: p.pay || '', note: p.note || '', link: safeUrl(p.link), found: f, applyBy: d,
+        term: p.term || '', pay: p.pay || '', benefits: p.benefits || '', note: p.note || '', link: safeUrl(p.link), found: f, applyBy: d,
         isNew: !!(f && (today - f) <= 7 * DAY), daysLeft: d ? Math.round((d - today) / DAY) : null };
     }).filter(function (j) { return !(j.applyBy && j.applyBy < today); })
       .sort(function (a, b) { return ((b.found || 0) - (a.found || 0)) || a.company.localeCompare(b.company); })
@@ -1589,7 +1589,7 @@ window.CI_SITE = function (CI_IN) {
   function openDrawer(id, from) {
     var j = JOBS[id]; if (!j) return; lastFocus = from;
     var saved = S.saved.indexOf(j.key) > -1, intern = j.type === 'Internship' || j.type === 'Co-op';
-    var rows = [['PROGRAM', j.program], ['TYPE', j.type], ['WHERE', [j.location, j.region].filter(Boolean).join(' · ')], ['TERM', j.term], ['PAY', j.pay], ['APPLY BY', j.applyBy ? fmtD(j.applyBy) + (j.daysLeft != null ? ' (' + (j.daysLeft === 0 ? 'today' : j.daysLeft + ' days left') + ')' : '') : 'Rolling'], ['POSTED HERE', j.found ? fmtD(j.found) : '']].filter(function (r) { return r[1]; });
+    var rows = [['PROGRAM', j.program], ['TYPE', j.type], ['WHERE', [j.location, j.region].filter(Boolean).join(' · ')], ['TERM', j.term], ['PAY', j.pay], ['BENEFITS', j.benefits], ['APPLY BY', j.applyBy ? fmtD(j.applyBy) + (j.daysLeft != null ? ' (' + (j.daysLeft === 0 ? 'today' : j.daysLeft + ' days left') + ')' : '') : 'Rolling'], ['POSTED HERE', j.found ? fmtD(j.found) : '']].filter(function (r) { return r[1]; });
     $('#drawer-panel').innerHTML = '<button class="x" type="button" data-action="close-drawer" aria-label="Close">×</button>' +
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + tag(j.disc) + (j.isNew ? '<span class="newb">NEW</span>' : '') + '<span class="small muted">' + (FEED_STATE === 'live' ? 'From the live job feed' : 'Sample listing') + '</span></div>' +
       '<h2 id="dr-title">' + esc(j.title) + '</h2><p style="margin:0;font-size:19px">' + esc([j.company, j.location].filter(Boolean).join(' · ')) + '</p>' +
