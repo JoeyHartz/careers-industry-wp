@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const { login } = require('../helpers');
 
-test('Editors can’t read inquiries or partner organizations; Administrators can', async ({ page }) => {
+test('Editors can’t read inquiries or Organizations; Administrators can', async ({ page }) => {
   await login(page, 'editor');
   for (const pt of ['ci_inquiry', 'ci_org']) {
     await page.goto('/wp-admin/edit.php?post_type=' + pt);

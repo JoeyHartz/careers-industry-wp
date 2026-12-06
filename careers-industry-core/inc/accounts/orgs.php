@@ -17,8 +17,8 @@ add_action(
 			'ci_org',
 			[
 				'labels'           => [
-					'name'                  => 'Partner Organizations',
-					'singular_name'         => 'Partner Organization',
+					'name'                  => 'Organizations',
+					'singular_name'         => 'Organization',
 					'add_new_item'          => 'Add organization',
 					'edit_item'             => 'Edit organization',
 					'search_items'          => 'Search organizations',

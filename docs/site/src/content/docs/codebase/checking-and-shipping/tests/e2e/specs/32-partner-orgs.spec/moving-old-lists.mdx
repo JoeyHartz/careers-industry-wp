@@ -1,6 +1,6 @@
 ---
 title: Moving the old partner lists
-description: The last part of 32-partner-orgs.spec.js. Its helpers, and the tests of the one-time move of the old Employers, Community Partners and Alumni lists into Partner Organizations, its lock, its clean-up route, the alumni box, the two CSV downloads, the staff notices, the page snapshots and the Site Content screen.
+description: The last part of 32-partner-orgs.spec.js. Its helpers, and the tests of the one-time move of the old Employers, Community Partners and Alumni lists into Organizations, its lock, its clean-up route, the alumni box, the two CSV downloads, the staff notices, the page snapshots and the Site Content screen.
 source: tests/e2e/specs/32-partner-orgs.spec.js
 sidebar:
   label: Moving the old lists
@@ -15,7 +15,7 @@ import Step from '../../../../../../../../components/Step.astro';
 
 ## What this part is for
 
-This is the last part of [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/). Before [Partner Organizations](/domain-words/#partner-organization), the site kept three separate lists of entries: Employers, Community Partners and Alumni. On a real site, staff move them once, from Accounts › Organizations › Move. The <Term k="end-to-end-test">end-to-end tests</Term> here stage old entries and check that move: what it proposes, what it changes, that it runs only once, what staff can download first, and the notices that tell staff a move is waiting.
+This is the last part of [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/). Before [Organizations](/domain-words/#organization), the site kept three separate lists of entries: Employers, Community Partners and Alumni. On a real site, staff move them once, from Accounts › Organizations › Move. The <Term k="end-to-end-test">end-to-end tests</Term> here stage old entries and check that move: what it proposes, what it changes, that it runs only once, what staff can download first, and the notices that tell staff a move is waiting.
 
 ## Where it fits
 
@@ -23,7 +23,7 @@ This is the last part of [`32-partner-orgs.spec.js`](/codebase/checking-and-ship
 - The same file adds the two <Term k="csv">CSV</Term> downloads, and the notice `#cic-move-notice`, at the <Term k="action">action</Term> `admin_notices`, while [`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending) says a move is waiting.
 - After the move, `cic_org_move_run` fires `cic_snapshots_stale`, which the theme's [`ci_snapshot_mark_stale`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_mark_stale) answers.
 - The Site Content screen is [`cic_content_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_page).
-- The old post types aren't registered any more, so a test can't make old entries through any screen. The helper <Term k="route">routes</Term> `legacy-seed` and `legacy-clean` write and remove them, and are on [the Partner Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/).
+- The old post types aren't registered any more, so a test can't make old entries through any screen. The helper <Term k="route">routes</Term> `legacy-seed` and `legacy-clean` write and remove them, and are on [the Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/).
 
 ## Before reading this
 
@@ -84,7 +84,7 @@ The theme keeps a snapshot of each page's drawn <Term k="html">HTML</Term> for t
 
 ### Site Content no longer lists Employers, Community Partners or Alumni
 
-After `legacy-clean`, so no move is waiting, Site Content's table must list Student Portfolios but none of the three old lists. Its "Partner organizations" row must link to Accounts › Organizations and say "Logos and details are managed in Organizations". The admin menu must have no link to the three old post types, and the screen's description must not mention partner logos or alumni cards.
+After `legacy-clean`, so no move is waiting, Site Content's table must list Student Portfolios but none of the three old lists. Its "Organizations" row must link to Accounts › Organizations and say "Logos and details are managed in Organizations". The admin menu must have no link to the three old post types, and the screen's description must not mention partner logos or alumni cards.
 
 ## Functions
 
@@ -105,7 +105,7 @@ After `legacy-clean`, so no move is waiting, Site Content's table must list Stud
 
 **If you changed this.** The route runs the same clean-up as `legacy-clean` first, so each test starts with exactly these five entries and no move done. The tests find the rows of the move screen by these IDs, in `select[name="to[<id>]"]`.
 
-**Related.** The route is on [the Partner Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/).
+**Related.** The route is on [the Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/).
 </Function>
 
 <Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="orgIds" hash="658d9c1318">
@@ -123,7 +123,7 @@ After `legacy-clean`, so no move is waiting, Site Content's table must list Stud
 
 **If you changed this.** A list, not one ID, is the point: the tests check its length, so a second Food Bank made by a move run twice shows as two IDs.
 
-**Related.** The route is on [the Partner Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/).
+**Related.** The route is on [the Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/).
 </Function>
 
 <Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="latest" hash="a61464b187">

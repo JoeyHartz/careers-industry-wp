@@ -393,7 +393,7 @@
    {
     "kind": "post",
     "name": "ci_org",
-    "note": "an Industry's page: every Partner Organization, through `cic_orgs_all`; only published, Listed ones in the Industry are kept"
+    "note": "an Industry's page: every Organization, through `cic_orgs_all`; only published, Listed ones in the Industry are kept"
    },
    {
     "kind": "post-meta",

@@ -1,6 +1,6 @@
 ---
 title: "05-permissions.spec.js"
-description: "The permissions spec. Editors can't open inquiries or Partner Organizations, a Contributor can't store a javascript: link through the REST API, and only people who may post raw HTML can store a page snapshot."
+description: "The permissions spec. Editors can't open inquiries or Organizations, a Contributor can't store a javascript: link through the REST API, and only people who may post raw HTML can store a page snapshot."
 source: tests/e2e/specs/05-permissions.spec.js
 ---
 
@@ -18,7 +18,7 @@ All its code is inside the tests, which are <Term k="function">functions</Term> 
 ## Where it fits
 
 - It loads `login` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).
-- It exercises [`cic_admin_only_caps`](/codebase/careers-industry-core/inc/helpers/#fn-cic_admin_only_caps), which the inquiry and Partner Organization <Term k="post-type">post types</Term> use; [`cic_clean_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_clean_field), which cleans a collection entry's fields; and [`ci_snapshot_can`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_can), which guards the snapshot route.
+- It exercises [`cic_admin_only_caps`](/codebase/careers-industry-core/inc/helpers/#fn-cic_admin_only_caps), which the inquiry and Organization <Term k="post-type">post types</Term> use; [`cic_clean_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_clean_field), which cleans a collection entry's fields; and [`ci_snapshot_can`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_can), which guards the snapshot route.
 - [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 2.
 
 ## Before reading this
@@ -27,11 +27,11 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## The tests
 
-### Editors can't read inquiries or partner organizations; Administrators can
+### Editors can't read inquiries or Organizations; Administrators can
 
-Signed in as the Editor, the test opens the dashboard's list of inquiries (`edit.php?post_type=ci_inquiry`) and of [Partner Organizations](/domain-words/#partner-organization) (`post_type=ci_org`). Each page must say the Editor is "not allowed". Then it clears the browser's <Term k="cookie">cookies</Term>, signs in as the Administrator, and opens the inquiries again: no "not allowed", and the heading says "Inquiries".
+Signed in as the Editor, the test opens the dashboard's list of inquiries (`edit.php?post_type=ci_inquiry`) and of [Organizations](/domain-words/#organization) (`post_type=ci_org`). Each page must say the Editor is "not allowed". Then it clears the browser's <Term k="cookie">cookies</Term>, signs in as the Administrator, and opens the inquiries again: no "not allowed", and the heading says "Inquiries".
 
-Both post types are registered (in [`contact.php`](/codebase/careers-industry-core/inc/contact/) and [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/)) with the capabilities [`cic_admin_only_caps`](/codebase/careers-industry-core/inc/helpers/#fn-cic_admin_only_caps) gives: editing, reading private ones, publishing and deleting all need `manage_options`, which only Administrators have. Adding a new one by hand needs `manage_options` too for Partner Organizations, and isn't allowed to anyone for inquiries (`do_not_allow`): those only come from the Contact form. An inquiry holds someone's contact details, so Editors must not see it.
+Both post types are registered (in [`contact.php`](/codebase/careers-industry-core/inc/contact/) and [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/)) with the capabilities [`cic_admin_only_caps`](/codebase/careers-industry-core/inc/helpers/#fn-cic_admin_only_caps) gives: editing, reading private ones, publishing and deleting all need `manage_options`, which only Administrators have. Adding a new one by hand needs `manage_options` too for Organizations, and isn't allowed to anyone for inquiries (`do_not_allow`): those only come from the Contact form. An inquiry holds someone's contact details, so Editors must not see it.
 
 ### A Contributor can't store a javascript: link through the API
 

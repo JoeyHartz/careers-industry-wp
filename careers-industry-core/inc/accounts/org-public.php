@@ -1,6 +1,6 @@
 <?php
 /**
- * Partner Organizations, public side: the details a Member keeps on the organization (website, location, summary,
+ * Organizations, public side: the details a Member keeps on the organization (website, location, summary,
  * focus, industries, majors, logo), and the pure rules the public Employers and Community pages use (the Ways
  * engaged window and tags, the listing order, matching old entries to organizations). The rules take facts and
  * return answers, and are checked in dev/checks.php.
@@ -115,7 +115,7 @@ function cic_org_compare( array $a, array $b ): int {
 }
 
 /**
- * Which Partner Organization an old Employers or Community entry belongs to: the one the entry was linked to from
+ * Which Organization an old Employers or Community entry belongs to: the one the entry was linked to from
  * an Expo, else one whose domains hold the entry's website host, else the same name once reduced to letters and
  * digits. The type must agree. Returns the organization id, or 0 for "create new".
  *
@@ -150,14 +150,14 @@ function cic_org_match( array $entry, array $orgs ): int {
 	return 0;
 }
 
-/** A Partner Organization's logo at the medium size, or ''. */
+/** An Organization's logo at the medium size, or ''. */
 function cic_org_logo( int $org_id ): string {
 	$att = $org_id ? (int) get_post_meta( $org_id, '_thumbnail_id', true ) : 0;
 	return $att ? (string) wp_get_attachment_image_url( $att, 'medium' ) : '';
 }
 
 /**
- * Keep an uploaded logo (a $_FILES entry) as the Partner Organization's thumbnail: PNG, JPEG or WebP, at most 2 MB, a
+ * Keep an uploaded logo (a $_FILES entry) as the Organization's thumbnail: PNG, JPEG or WebP, at most 2 MB, a
  * real image of at most 4000 pixels a side. The old logo is deleted if nothing else uses it.
  *
  * @return string|WP_Error The logo's URL (medium size).

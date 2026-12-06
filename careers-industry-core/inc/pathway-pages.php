@@ -405,7 +405,7 @@ function cic_pp_paras( string $text ): array {
  * home (the Pathways page), photo ([ url, alt ] or null), crumbs [ [ label, url ], … ], preview and edit (the staff
  * bar). A Pathway: summary, work (paragraphs), skills (lines), roles [ [ major, [ [ title, level ], … ] ], … ] and
  * industries [ [ name, url ], … ]. An Industry: blurb, about (paragraphs), pathways [ [ name, url ], … ] and orgs
- * [ [ name, url ], … ]: the Partner Organizations that are published, Listed and in it. A url is '' for one with no page.
+ * [ [ name, url ], … ]: the Organizations that are published, Listed and in it. A url is '' for one with no page.
  */
 function cic_pp_view( int $id ): array {
 	$p     = get_post( $id );

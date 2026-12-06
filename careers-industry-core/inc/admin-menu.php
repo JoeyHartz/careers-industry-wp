@@ -430,7 +430,7 @@ function cic_content_page() {
 		$c = wp_count_posts( $pt );
 		return [ (int) ( $c->publish ?? 0 ), (int) ( $c->draft ?? 0 ) ];
 	};
-	echo '<div class="wrap cic-admin"><h1>Site Content</h1><p class="description" style="max-width:820px">What the public pages show. Page wording is edited on each page, section by section; the lists below fill in the student portfolios and pathways. Partner organizations’ logos and details are managed in Accounts › Organizations.</p>';
+	echo '<div class="wrap cic-admin"><h1>Site Content</h1><p class="description" style="max-width:820px">What the public pages show. Page wording is edited on each page, section by section; the lists below fill in the student portfolios and pathways. Organizations’ logos and details are managed in Accounts › Organizations.</p>';
 	echo '<div class="cic-map">';
 	echo '<a href="' . esc_url( admin_url( 'edit.php?post_type=page' ) ) . '"><b>Pages</b><span>Each page’s sections and wording, in the block editor.</span></a>';
 	echo '<a href="' . esc_url( admin_url( 'nav-menus.php?ci=1' ) ) . '"><b>Menus</b><span>Header navigation and footer links.</span></a>';
@@ -450,8 +450,8 @@ function cic_content_page() {
 		} [ $pub, $dr ] = $cnt( $pt );
 		echo '<tr><td><a href="' . esc_url( admin_url( 'edit.php?post_type=' . $pt ) ) . '"><b>' . esc_html( $o->labels->name ) . '</b></a></td><td>' . (int) $pub . '</td><td>' . (int) $dr . '</td><td>' . esc_html( $where ) . '</td></tr>';
 	}
-	$pending = function_exists( 'cic_org_move_pending' ) && cic_org_move_pending() ? ' <strong class="cic-move-pending">The old Employers, Community Partners and Alumni entries aren’t on the public pages until they’re moved to Partner Organizations' . ( current_user_can( 'manage_options' ) ? ': <a href="' . esc_url( admin_url( 'admin.php?page=cic-accounts&tab=orgs&move=1' ) ) . '">move them</a>' : ' (an Administrator moves them)' ) . '.</strong>' : '';
-	echo '<tr><td>' . ( current_user_can( 'manage_options' ) ? '<a href="' . esc_url( cic_acct_url( [ 'tab' => 'orgs' ] ) ) . '"><b>Partner organizations</b></a>' : '<b>Partner organizations</b>' ) . '</td><td colspan="3">Logos and details are managed in Organizations.' . $pending . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $pending is built from escaped parts
+	$pending = function_exists( 'cic_org_move_pending' ) && cic_org_move_pending() ? ' <strong class="cic-move-pending">The old Employers, Community Partners and Alumni entries aren’t on the public pages until they’re moved to Organizations' . ( current_user_can( 'manage_options' ) ? ': <a href="' . esc_url( admin_url( 'admin.php?page=cic-accounts&tab=orgs&move=1' ) ) . '">move them</a>' : ' (an Administrator moves them)' ) . '.</strong>' : '';
+	echo '<tr><td>' . ( current_user_can( 'manage_options' ) ? '<a href="' . esc_url( cic_acct_url( [ 'tab' => 'orgs' ] ) ) . '"><b>Organizations</b></a>' : '<b>Organizations</b>' ) . '</td><td colspan="3">Logos and details are managed in Organizations.' . $pending . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $pending is built from escaped parts
 	echo '<tr><td><a href="' . esc_url( admin_url( 'edit-tags.php?taxonomy=ci_major' ) ) . '"><b>Majors</b></a></td><td colspan="2">' . (int) wp_count_terms(
 		[
 			'taxonomy'   => 'ci_major',

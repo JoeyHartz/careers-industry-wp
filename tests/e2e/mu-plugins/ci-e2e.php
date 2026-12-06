@@ -2163,7 +2163,7 @@ add_action(
 				},
 			]
 		);
-		// Partner Organization public details: clear every cic_org_* meta and the logo from the organization named
+		// Organization public details: clear every cic_org_* meta and the logo from the organization named
 		// ?name=, and delete the activity rows org-activity made for it. Returns its id.
 		register_rest_route(
 			'ci-e2e/v1',
@@ -2980,7 +2980,7 @@ add_action(
 			]
 		);
 		// pp-link (JSON { role, industries: [names], level? }): a Role Title's Related industries (and level), which the
-		// shipped data leaves empty. pp-orgs (JSON { industry, clear? }): five Partner Organizations around one Industry,
+		// shipped data leaves empty. pp-orgs (JSON { industry, clear? }): five Organizations around one Industry,
 		// two that belong on its page and three that must not appear; clear deletes them.
 		register_rest_route(
 			'ci-e2e/v1',

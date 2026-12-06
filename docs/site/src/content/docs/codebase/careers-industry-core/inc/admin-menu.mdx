@@ -284,7 +284,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 **Related.** Uses [`cic_admin_url`](#fn-cic_admin_url), `cic_fields` in [`collections.php`](/codebase/careers-industry-core/inc/collections/), and `cic_email_saved` and `cic_email_defs` in [`emails.php`](/codebase/careers-industry-core/inc/emails/). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_content_page" hash="66c0fe1dec">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_content_page" hash="a130724187">
 <Summary>Draws Site Content › Overview: links to the Pages, Menus and header and footer screens, and a table of the collections with how many of each are published and how many are Drafts.</Summary>
 
 **When it runs.** When anyone with `edit_posts` opens the Site Content menu or its Overview item. The `admin_menu` code names it as the screen of both.
@@ -293,17 +293,17 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_content_page">
   <Step lines="1-5">`$cnt` is a small function kept in a <Term k="variable">variable</Term>. Given a post type, it asks WordPress's `wp_count_posts` for the counts, and hands back two numbers: published, and Draft.</Step>
-  <Step lines="6">The outer box, the title "Site Content", and a sentence on what is edited where. It says that [Partner Organizations](/domain-words/#partner-organization)' logos and details are managed in Accounts › Organizations.</Step>
+  <Step lines="6">The outer box, the title "Site Content", and a sentence on what is edited where. It says that [Organizations](/domain-words/#organization)' logos and details are managed in Accounts › Organizations.</Step>
   <Step lines="7-12">Cards like the Dashboard's map, in a `cic-map` box: Pages, Menus (opened with `?ci=1`, so the `parent_file` filter keeps Site Content open), and "Header & footer", only when the theme's `ci_footer_page` exists.</Step>
   <Step lines="13">The heading "Collections" and the start of the table: Collection, Published, Drafts, Shows on.</Step>
   <Step lines="14-25">One row for each of four collections: Student portfolios, Pathways, Role Titles and Industries, with the public page each shows on. A collection that isn't registered is skipped. Each row links to its list, and prints its two counts.</Step>
-  <Step lines="26-27">A row for Partner organizations. Administrators get a link to Accounts › Organizations. When old Employers, Community Partners or Alumni entries still wait to be moved into Partner Organizations ([`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending)), it adds a warning in bold, with a "move them" link for Administrators.</Step>
+  <Step lines="26-27">A row for Organizations. Administrators get a link to Accounts › Organizations. When old Employers, Community Partners or Alumni entries still wait to be moved into Organizations ([`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending)), it adds a warning in bold, with a "move them" link for Administrators.</Step>
   <Step lines="28-33">A row for Majors: a link to their list and how many there are, empty ones included.</Step>
   <Step lines="34">The end of the table, a note that sample Drafts never show on the site, and the end of the box.</Step>
   <Step lines="35">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see it on Site Content › Overview. The end-to-end tests open this screen: [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/) and [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) check what it shows about Pathways and Partner Organizations, so run them after a change.
+**If you changed this.** Staff would see it on Site Content › Overview. The end-to-end tests open this screen: [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/) and [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) check what it shows about Pathways and Organizations, so run them after a change.
 
 **Related.** Uses [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url) and [`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending).
 </Function>

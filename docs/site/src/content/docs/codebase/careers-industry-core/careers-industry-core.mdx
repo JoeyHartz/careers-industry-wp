@@ -85,7 +85,7 @@ Each of those folders is loaded with a loop over a list of names: each name gets
 
 ## Functions
 
-<Function file="careers-industry-core/careers-industry-core.php" name="cic_activate" hash="975787e98a">
+<Function file="careers-industry-core/careers-industry-core.php" name="cic_activate" hash="6f8df50ce5">
 <Summary>Gets a site ready the moment staff turn the plugin on: makes the plugin's <Term k="table">tables</Term> and <Term k="role">roles</Term>, adds the starter content once, schedules the background tasks, makes the policy pages, and reads the feeds once.</Summary>
 
 **When it runs.** When staff press Activate for the plugin on the Plugins screen, or someone runs `wp plugin activate careers-industry-core` on the <Term k="shell">command line</Term>, as [`tests/e2e/setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) does. The line `register_activation_hook( __FILE__, 'cic_activate' )` arranges it. It does **not** run when the plugin is updated with one click, because WordPress doesn't activate a plugin again after an update.
@@ -95,7 +95,7 @@ Each of those folders is loaded with a loop over a list of names: each name gets
 <Walkthrough file="careers-industry-core/careers-industry-core.php" name="cic_activate">
   <Step lines="1-2">`$fresh` is `true` when the <Term k="option">option</Term> `cic_seeded` has no value: the plugin has never been activated on this site. It is read now, because seeding is about to set it.</Step>
   <Step lines="3">Registers the content collections' <Term k="post-type">post types</Term> and the majors (`cic_register_collections` in `inc/collections.php`). The same function runs at the `init` hook on every request, but by the time a plugin is activated that hook has already passed.</Step>
-  <Step lines="4">Makes the accounts tables ([`cic_acct_install_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_install_tables)). This comes before seeding because the starter [Partner Organizations](/domain-words/#partner-organization) are written to the activity log, which is one of those tables.</Step>
+  <Step lines="4">Makes the accounts tables ([`cic_acct_install_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_install_tables)). This comes before seeding because the starter [Organizations](/domain-words/#organization) are written to the activity log, which is one of those tables.</Step>
   <Step lines="5">Adds the starter content: [`cic_seed_all`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_all).</Step>
   <Step lines="6">Gives every Organization that has no Relationship one, once per site ([`cic_rel_upgrade`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_upgrade)). It comes after the seed: the seed's Organizations are already Engaged, so on a new site it finds none and only records that it has run.</Step>
   <Step lines="7-9">On a brand-new site only, sets `cic_adv_v` to `'2'`. `inc/advising.php` has one-time code, at `init`, that copies the first adviser's calendar link, Bookings page and name into the advising settings of any site set up before those settings were blank. Setting this option tells that code a new site doesn't need it.</Step>

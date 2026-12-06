@@ -35,7 +35,7 @@ Choose Next to follow staff saving a Role Title.
 - [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) reads the collections for the public pages, and this file uses its [`cic_bust_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_bust_site_data) and [`cic_majors_of`](/codebase/careers-industry-core/inc/site-data/#fn-cic_majors_of).
 - `admin-menu.php` puts the four lists under the dashboard's Site Content menu (`cic-content`), and its recent-changes list asks [`cic_fields`](#fn-cic_fields) which post types are collections.
 
-[Partner Organizations](/domain-words/#partner-organization) were once collections too. They have their own code now, in [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/).
+[Organizations](/domain-words/#organization) were once collections too. They have their own code now, in [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/).
 
 ## Before reading this
 
@@ -55,7 +55,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 - **At the filter `enter_title_here`**, another one swaps the grey hint in the title box ("Add title") for the collection's own, like "Student name" or "Pathway name". It reads `cic_title_placeholder`, a setting [`cic_register_collections`](#fn-cic_register_collections) adds to each post type.
 - **At the action `add_meta_boxes`**, one adds the Details <Term k="meta-box">meta box</Term> to a collection's edit screen. The box prints a hidden nonce field (`cic_fields_nonce`), then one row per field with [`cic_render_field`](#fn-cic_render_field).
 - **At the action `save_post`** (priority 10), one stores the Details fields. It does nothing unless the post type has fields and the form's nonce is right, nothing during an autosave, and nothing unless the person may edit this post. Then it cleans each field from the form with [`cic_clean_field`](#fn-cic_clean_field) and stores it as `ci_<key>`. For a Role Title it calls [`cic_role_sync_majors`](#fn-cic_role_sync_majors). Last, it calls `cic_bust_site_data`.
-- **At the actions `transition_post_status`, `trashed_post`, `untrashed_post` and `deleted_post`**, small functions ask [`cic_is_collection_post`](#fn-cic_is_collection_post) whether the post is a collection entry or a Partner Organization, and if so clear the site data. `transition_post_status` does it only when the old or the new <Term k="post-status">status</Term> is `publish`, so a draft moving to pending, for example, clears nothing here. (Saving any entry from its edit screen still clears the site data, through the `save_post` code above.)
+- **At the actions `transition_post_status`, `trashed_post`, `untrashed_post` and `deleted_post`**, small functions ask [`cic_is_collection_post`](#fn-cic_is_collection_post) whether the post is a collection entry or an Organization, and if so clear the site data. `transition_post_status` does it only when the old or the new <Term k="post-status">status</Term> is `publish`, so a draft moving to pending, for example, clears nothing here. (Saving any entry from its edit screen still clears the site data, through the `save_post` code above.)
 - **At the action `edited_ci_major`**, `cic_bust_site_data` runs when staff edit a major, because the site data holds each major's degree and summary.
 - **At the action `delete_ci_major`**, a function deletes the <Term k="option">option</Term> `cic_majors_v`. On the next request [`cic_ensure_majors`](#fn-cic_ensure_majors) then makes the deleted major again.
 - **For each of the four post types**, two functions add columns to the dashboard's list. The filter `manage_<type>_posts_columns` adds them after the title: Year and Format for portfolios, Role Titles and Page for Pathways, ID Pathway and GD Pathway for Role Titles, Description and Page for Industries. The action `manage_<type>_posts_custom_column` fills each cell: "On", linked to the page, when [`cic_pp_url`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_url) gives an address; the count from [`cic_pathway_role_count`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_role_count); a Pathway's name; or the stored value.
@@ -197,7 +197,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 </Function>
 
 <Function file="careers-industry-core/inc/collections.php" name="cic_is_collection_post" hash="44090e8b6b">
-<Summary>Says whether a post is one the site data is made from: a collection entry or a Partner Organization.</Summary>
+<Summary>Says whether a post is one the site data is made from: a collection entry or an Organization.</Summary>
 
 **When it runs.** When a post is published or unpublished, trashed, restored from the trash, or deleted. This file's code at `transition_post_status`, `trashed_post`, `untrashed_post` and `deleted_post` asks it, and clears the site data when it says yes.
 
@@ -205,7 +205,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 
 <Walkthrough file="careers-industry-core/inc/collections.php" name="cic_is_collection_post">
   <Step lines="1-2">The name. WordPress's `get_post` turns an ID into the post, and leaves a post as it is.</Step>
-  <Step lines="3-4">True when there is a post and its type is one of [`cic_fields`](#fn-cic_fields)'s keys, or `ci_industry`, `ci_role` or `ci_org`. The first two are already among the keys; `ci_org`, a Partner Organization, is the one this list adds.</Step>
+  <Step lines="3-4">True when there is a post and its type is one of [`cic_fields`](#fn-cic_fields)'s keys, or `ci_industry`, `ci_role` or `ci_org`. The first two are already among the keys; `ci_org`, an Organization, is the one this list adds.</Step>
 </Walkthrough>
 
 **If you changed this.** Leaving a type out would mean trashing, restoring or deleting one, or publishing it from Quick Edit, leaves the public pages showing the old content for up to 12 hours, until the saved site data runs out. Adding one would clear the saved copy more often, which costs a rebuild on the next visit. The comment above it says pages, revisions, advising requests, inquiries and job submissions are left out on purpose, because the site data holds none of them.

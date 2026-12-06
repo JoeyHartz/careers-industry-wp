@@ -100,7 +100,7 @@ function cic_site_data() {
 		$pathways[] = [ $name, $majors[ $slug ]['degree'], $majors[ $slug ]['summary'], cic_pathway_groups( $pw, $rl, $slug ), $ind, $slug ];
 	}
 
-	/* Partners: Partner Organizations that are Listed; the strip is the ones In the Strip; Alumni are public profiles */
+	/* Partners: Organizations that are Listed; the strip is the ones In the Strip; Alumni are public profiles */
 	$orgs       = cic_org_public_lists();
 	$portfolios = array_map(
 		function ( $p ) {

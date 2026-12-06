@@ -9,7 +9,7 @@
    {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "lifted and run by the checks (Partner Organizations: public details, and T6)"
+    "note": "lifted and run by the checks (Organizations: public details, and T6)"
    }
   ],
   "reads": [

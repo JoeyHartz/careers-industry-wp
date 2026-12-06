@@ -1,6 +1,6 @@
 ---
 title: org-public.php
-description: The public side of Partner Organizations. The details a Member keeps (website, location, summary, focus, Industries, majors, logo), the Ways engaged tags, the lists the Employers and Community pages show, and asking to be Listed or removed.
+description: The public side of Organizations. The details a Member keeps (website, location, summary, focus, Industries, majors, logo), the Ways engaged tags, the lists the Employers and Community pages show, and asking to be Listed or removed.
 source: careers-industry-core/inc/accounts/org-public.php
 ---
 
@@ -14,7 +14,7 @@ import Stage from '../../../../../../components/Stage.astro';
 
 ## What this file is for
 
-The site's Employers and Community pages show the [Partner Organizations](/domain-words/#partner-organization) the program works with. This <Term k="file">file</Term> decides what those pages show, and lets an organization's [Members](/domain-words/#member) look after their own entry. It does four jobs:
+The site's Employers and Community pages show the [Organizations](/domain-words/#organization) the program works with. This <Term k="file">file</Term> decides what those pages show, and lets an organization's [Members](/domain-words/#member) look after their own entry. It does four jobs:
 
 - **The details.** It checks and saves what a Member may change: the website, location, summary, a community organization's focus, an employer's [Industries](/domain-words/#industry) and majors, and the logo.
 - **Ways engaged.** On the Employers page, each organization shows tags for how it has worked with the program lately: Hiring, Illinois Design Expo, Portfolio reviews, and two that staff tick by hand, Sponsored studio and Field trip.
@@ -47,7 +47,7 @@ The rest of the file is used from several places:
 
 [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, <Term k="post">posts</Term> and <Term k="post-meta">post meta</Term>. Part 3, PHP basics, covers the <Term k="php">PHP</Term> in more depth, starting with [PHP files and functions](/learn/03-php-basics/01-php-files-and-functions/).
 
-Each Partner Organization is a post of the <Term k="post-type">post type</Term> `ci_org`. Its public details are post meta whose names start `cic_org_`: `cic_org_site`, `cic_org_loc`, `cic_org_summary`, `cic_org_focus`, `cic_org_industries`, `cic_org_majors`, `cic_org_level`, `cic_org_listed`, `cic_org_strip`, `cic_org_ticks` and `cic_org_list_req`. Its logo is its featured image: the post meta `_thumbnail_id`, the ID of a picture in <Term k="wordpress">WordPress</Term>'s media library.
+Each Organization is a post of the <Term k="post-type">post type</Term> `ci_org`. Its public details are post meta whose names start `cic_org_`: `cic_org_site`, `cic_org_loc`, `cic_org_summary`, `cic_org_focus`, `cic_org_industries`, `cic_org_majors`, `cic_org_level`, `cic_org_listed`, `cic_org_strip`, `cic_org_ticks` and `cic_org_list_req`. Its logo is its featured image: the post meta `_thumbnail_id`, the ID of a picture in <Term k="wordpress">WordPress</Term>'s media library.
 
 ## What runs when the file loads
 
@@ -162,7 +162,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_match" hash="5e6d645e80">
-<Summary>Finds the Partner Organization an old Employers or Community entry belongs to, or hands back 0 when a new organization should be made for it.</Summary>
+<Summary>Finds the Organization an old Employers or Community entry belongs to, or hands back 0 when a new organization should be made for it.</Summary>
 
 **When it runs.** When staff move the old entries onto organizations, in `accounts/org-move.php`: `cic_org_move_page` shows its guess for each entry, and `cic_org_move_run` uses it for any entry staff didn't choose for. `dev/checks.php` tests it.
 
@@ -185,7 +185,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_logo" hash="f66744fbe9">
-<Summary>Gives the address of a Partner Organization's logo at WordPress's medium size, or an empty string when it has none.</Summary>
+<Summary>Gives the address of an Organization's logo at WordPress's medium size, or an empty string when it has none.</Summary>
 
 **When it runs.** [`cic_org_details`](#fn-cic_org_details) asks it for every organization, and [`cic_org_logo_store`](#fn-cic_org_logo_store) for the logo it saved. The Expo asks it too: the GET `expo/me` address in [`expo/rest.php`](/codebase/careers-industry-core/inc/expo/rest/), [`cic_expo_exhibitors`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_exhibitors), [`cic_expo_reg_front`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_front) and the staff list of registrations, [`cic_expo_admin_regs`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_regs).
 

@@ -1852,17 +1852,17 @@
  {
   "id": "report-org-member-not-approved",
   "unit": "careers-industry-core/inc/accounts/reports.php#cic_report",
-  "hash": "842a3efae0",
+  "hash": "36f8e88232",
   "kind": "text-mismatch",
   "status": "open",
-  "summary": "The measure \"Partner organizations with an approved member\" counts organizations with any linked account, approved or not.",
+  "summary": "The measure \"Organizations with an approved member\" counts organizations with any linked account, approved or not.",
   "detail": "An organization whose only linked account is suspended or still Pending is counted. The label promises an approved member.\n\nEvidence: careers-industry-core/inc/accounts/reports.php:394 counts `cic_members_by_org()` keys that are organizations; admin.php:65-73 `cic_members_by_org` reads every `cic_org` user meta with no status or role check; core.php:758-759 suspending sets the role to `ci_pending` and status `suspended` but keeps `cic_org`; admin.php:230-233 staff can link any account, a Pending one too, to an organization; reports.php:459 (the label).",
   "found": "batch 3 (Accounts)"
  },
  {
   "id": "report-jobs-approved-by-submission-date",
   "unit": "careers-industry-core/inc/accounts/reports.php#cic_report",
-  "hash": "842a3efae0",
+  "hash": "36f8e88232",
   "kind": "question",
   "status": "open",
   "summary": "\"Partner and faculty jobs approved\" counts jobs submitted in the range that later went live, not jobs approved in the range, and includes jobs from any submitter.",
@@ -1872,7 +1872,7 @@
  {
   "id": "profile-views-report-capped-5000",
   "unit": "careers-industry-core/inc/accounts/reports.php#cic_report",
-  "hash": "842a3efae0",
+  "hash": "36f8e88232",
   "kind": "question",
   "status": "open",
   "summary": "The \"Who viewed student profiles\" report and its CSV stop at the newest 5000 views without saying so.",
@@ -1882,7 +1882,7 @@
  {
   "id": "approval-time-negative-waits",
   "unit": "careers-industry-core/inc/accounts/reports.php#cic_report",
-  "hash": "842a3efae0",
+  "hash": "36f8e88232",
   "kind": "question",
   "status": "open",
   "summary": "The two approval-time figures differ: `accounts` floors each wait at 0 days, `measures` does not, so the measure can average in negative waits.",
@@ -2382,7 +2382,7 @@
  {
   "id": "activated-at-option-unread",
   "unit": "careers-industry-core/careers-industry-core.php#cic_activate",
-  "hash": "975787e98a",
+  "hash": "6f8df50ce5",
   "kind": "dead-code",
   "status": "open",
   "summary": "`cic_activate` writes the option `cic_activated_at` on every activation, but nothing in the repository reads it.",
@@ -2392,7 +2392,7 @@
  {
   "id": "activate-flush-drops-plugin-rewrites",
   "unit": "careers-industry-core/careers-industry-core.php#cic_activate",
-  "hash": "975787e98a",
+  "hash": "6f8df50ce5",
   "kind": "question",
   "status": "open",
   "summary": "`flush_rewrite_rules()` in `cic_activate` saves WordPress's address rules without the plugin's own (Event pages, Pathway and Industry pages, Review Event pages, `/site-calendar.ics`), and on a re-activation nothing in the plugin saves them again, so those addresses appear to stop working until a permalink save or a base change.",
@@ -3182,7 +3182,7 @@
  {
   "id": "site-content-card-says-header-footer",
   "unit": "careers-industry-core/inc/admin-menu.php#cic_content_page",
-  "hash": "66c0fe1dec",
+  "hash": "a130724187",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Site Content's card that links to the theme's `ci-footer` screen is titled \"Header & footer\" and says \"Header buttons, the footer, the page-not-found page and the site’s messages\", but that screen is \"Site messages\" and edits only the page-not-found page and the messages; the header and footer are edited in the Site Editor.",

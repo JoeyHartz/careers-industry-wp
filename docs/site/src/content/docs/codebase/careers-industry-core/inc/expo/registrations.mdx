@@ -14,7 +14,7 @@ import Stage from '../../../../../../components/Stage.astro';
 
 ## What this file is for
 
-A [Partner Organization](/domain-words/#partner-organization) takes part in the [Expo](/domain-words/#expo) by making a [Table Registration](/domain-words/#table-registration): it chooses a [Sponsorship Package](/domain-words/#sponsorship-package) and names the [Representatives](/domain-words/#representative) who will staff its table. Any [Member](/domain-words/#member) of the organization may make it and change it. Staff then confirm or decline it, mark it invoiced or paid, and give it a table.
+A [Organization](/domain-words/#organization) takes part in the [Expo](/domain-words/#expo) by making a [Table Registration](/domain-words/#table-registration): it chooses a [Sponsorship Package](/domain-words/#sponsorship-package) and names the [Representatives](/domain-words/#representative) who will staff its table. Any [Member](/domain-words/#member) of the organization may make it and change it. Staff then confirm or decline it, mark it invoiced or paid, and give it a table.
 
 This <Term k="file">file</Term> holds all of that: who may register, registering, changing, the moves between statuses, payment, tables, and the list of [Exhibitors](/domain-words/#exhibitor). It also holds `cic_expo_locked`, the Expo's <Term k="lock">lock</Term>, which almost every file in `careers-industry-core/inc/expo/` uses before it changes anything.
 
@@ -105,7 +105,7 @@ Everything else is a function, run when other code calls it.
   <Step lines="1-3">Both must be true: the account is an alum (as [`cic_expo_kind`](#fn-cic_expo_kind) sees it), and their request to be an Employer Partner, read by `cic_emp_req` in [`careers-industry-core/inc/accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), has the status `approved`. The site's own `cic_is_alum_employer` asks this only of approved alumni, which is why the Expo has its own.</Step>
 </Walkthrough>
 
-**If you changed this.** An alum with employer status whose account is suspended would be told "Table registration is for partner organizations." instead of "Your account isn’t active.". The end-to-end test `24-expo-registrations` checks that an alum whose employer status is taken away loses the registration.
+**If you changed this.** An alum with employer status whose account is suspended would be told "Table registration is for employers and community organizations." instead of "Your account isn’t active.". The end-to-end test `24-expo-registrations` checks that an alum whose employer status is taken away loses the registration.
 
 **Related.** Uses [`cic_expo_kind`](#fn-cic_expo_kind) and `cic_emp_req`. Called by [`cic_expo_can`](#fn-cic_expo_can).
 </Function>
@@ -249,7 +249,7 @@ Everything else is a function, run when other code calls it.
 </Function>
 
 <Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_org_name" hash="3ec300ae61">
-<Summary>Reads a Partner Organization's name, or `''`.</Summary>
+<Summary>Reads an Organization's name, or `''`.</Summary>
 
 **When it runs.** Wherever an organization is named: the log lines and staff messages here, the Exhibitors list ([`cic_expo_exhibitors`](#fn-cic_expo_exhibitors)), the staff screens and CSV in `admin.php`, [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_front), [`day.php`](/codebase/careers-industry-core/inc/expo/day/), [`program.php`](/codebase/careers-industry-core/inc/expo/program/), [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/), `returns.php`, `privacy.php`, `org-public.php` and `GET /ci/v1/expo/me`.
 
@@ -350,7 +350,7 @@ Everything else is a function, run when other code calls it.
 **Related.** Uses [`cic_expo_locked`](#fn-cic_expo_locked), [`cic_expo_can`](#fn-cic_expo_can), [`cic_expo_reg_for_org`](#fn-cic_expo_reg_for_org), [`cic_expo_reps_save`](#fn-cic_expo_reps_save), [`cic_expo_reg_get`](#fn-cic_expo_reg_get), and `cic_expo_mail` and `cic_expo_alert` in [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_mail).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_can_message" hash="1f2cb14d59">
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_can_message" hash="0372ef8907">
 <Summary>Turns a refusal code into the sentence a person sees.</Summary>
 
 **When it runs.** In [`cic_expo_reg_create`](#fn-cic_expo_reg_create) when registering is refused, in `cic_expo_rest_my_reg` in `rest.php` before the partner changes or withdraws, and in the logo upload route `POST /ci/v1/expo/registration/logo`.

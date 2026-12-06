@@ -24,7 +24,7 @@ The file's top comment calls this "stage 1" of accounts: people at the universit
 - Almost every other accounts file asks [`cic_user_kind`](#fn-cic_user_kind), [`cic_user_status`](#fn-cic_user_status), [`cic_acct_opts`](#fn-cic_acct_opts) or [`cic_acct_tables`](#fn-cic_acct_tables), and writes to the log with [`cic_log`](#fn-cic_log). So do the files for [Events](/domain-words/#event), Portfolio reviews and the [Expo](/domain-words/#expo).
 - The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) call [`cic_acct_decide`](#fn-cic_acct_decide) and [`cic_acct_suspend`](#fn-cic_acct_suspend), show the log with [`cic_log_label`](#fn-cic_log_label), and can run the mail queue at once.
 - [`inc/emails.php`](/codebase/careers-industry-core/inc/emails/) puts emails in the queue with [`cic_mailq_add`](#fn-cic_mailq_add). This file sends them, and its own emails, through `emails.php` and [`inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/).
-- To approve a partner, it asks [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) for their [Partner Organization](/domain-words/#partner-organization). To tell whoever invited them, it asks [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/).
+- To approve a partner, it asks [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) for their [Organization](/domain-words/#organization). To tell whoever invited them, it asks [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/).
 
 ## Before reading this
 
@@ -40,7 +40,7 @@ Besides the functions, the file sets these up as it loads:
 - **An <Term k="anonymous-function">anonymous function</Term> on the `plugins_loaded` hook**, at priority 5, so it runs early on every page. It compares each number with the one saved in the <Term k="option">options</Term> `cic_acct_db` and `cic_acct_roles`, and runs [`cic_acct_install_tables`](#fn-cic_acct_install_tables) or [`cic_acct_install_roles`](#fn-cic_acct_install_roles) when the saved one is lower. That is how a plugin update brings the tables and roles up to date: WordPress runs a plugin's activation code only when someone switches the plugin on, not when it is updated.
 - **`CIC_ACCT_DEFAULTS`**, the account settings and their starting values. Staff change them in Settings › Accounts and sign-in, which saves them in the option `cic_acct`. Each one has a comment in the code saying what it does: `live` (whether visitors see sign-in at all), `reminders`, `seniors`, `batch` (how many queued emails go per run), the test Event's three settings, the June Alumni conversion's two, and `external` (whether partners and alumni can join without an invitation).
 - **`CIC_ACCT_MAJORS`**, the three majors a student can choose: Graphic Design, Industrial Design and Other.
-- **`CIC_LOG_ORG_ACTIONS`**, the eight activity log actions about a [Partner Organization](/domain-words/#partner-organization) (`org_list_asked`, `org_unlisted`, `org_list_approved`, `org_list_declined`, `org_details_saved`, `org_public_saved`, `org_move_cut`, and `org_relationship`, which [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set) logs when an Organization's Relationship changes). Their lines keep the organization's ID where other lines keep an account's, so [`cic_log_acct_sql`](#fn-cic_log_acct_sql) and [`cic_log_subject`](#fn-cic_log_subject) leave them out when they look for an account's lines.
+- **`CIC_LOG_ORG_ACTIONS`**, the eight activity log actions about an [Organization](/domain-words/#partner-organization) (`org_list_asked`, `org_unlisted`, `org_list_approved`, `org_list_declined`, `org_details_saved`, `org_public_saved`, `org_move_cut`, and `org_relationship`, which [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set) logs when an Organization's Relationship changes). Their lines keep the organization's ID where other lines keep an account's, so [`cic_log_acct_sql`](#fn-cic_log_acct_sql) and [`cic_log_subject`](#fn-cic_log_subject) leave them out when they look for an account's lines.
 - **`CIC_MAILQ_TRIES`** (5), how many times the mail queue tries an email before it gives up.
 - **Two <Term k="cron">cron</Term> tasks**, scheduled on WordPress's `init` hook when they aren't scheduled yet. `cic_acct_mailq` runs every 5 minutes and calls [`cic_mailq_run`](#fn-cic_mailq_run). `cic_acct_daily` is first set for 7:00 in the morning, Chicago time, and then repeats every 24 hours. 24 hours is not always a day on Chicago's clock, so after the clocks change in spring or fall it runs at 6:00 or 8:00 instead, depending on when it was first scheduled.
 - **The daily task** itself, an anonymous function on `cic_acct_daily`. It calls, in order: [`cic_signup_queue_reminders`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_queue_reminders) in `signups.php` (tomorrow's Event reminders), [`cic_seniors_daily`](/codebase/careers-industry-core/inc/accounts/seniors/#fn-cic_seniors_daily) in `seniors.php`, [`cic_rev_remind`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind) in the reviews folder, and [`cic_acct_retention`](#fn-cic_acct_retention). The first three are each asked for only if their file is loaded (`function_exists`).
@@ -134,7 +134,7 @@ Besides the functions, the file sets these up as it loads:
 <Function file="careers-industry-core/inc/accounts/core.php" name="cic_ptitle" hash="35c45ba0be">
 <Summary>Reads a <Term k="post">post</Term>'s title as it is saved, without the "Private:" WordPress puts in front of a private post's title.</Summary>
 
-**When it runs.** Wherever the accounts files show the name of a Partner Organization, a job or a proposal. Those records are private posts, so WordPress's usual `get_the_title` would show "Private: Acme".
+**When it runs.** Wherever the accounts files show the name of an Organization, a job or a proposal. Those records are private posts, so WordPress's usual `get_the_title` would show "Private: Acme".
 
 **What goes in / what comes out.** A post's ID. It hands back its title as a string, or `''` when there is no such post.
 
@@ -303,7 +303,7 @@ Besides the functions, the file sets these up as it loads:
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/core.php" name="cic_log_acct_sql" hash="498a224e14">
-<Summary>Gives the piece of a database query that keeps only the activity log lines about an account, leaving out the lines about a Partner Organization.</Summary>
+<Summary>Gives the piece of a database query that keeps only the activity log lines about an account, leaving out the lines about an Organization.</Summary>
 
 **When it runs.** Wherever the code reads an account's lines of the log: their Activity on their page in Careers & Industry › Accounts ([`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)), and the export and erasure of their personal data in [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/).
 
@@ -319,7 +319,7 @@ Besides the functions, the file sets these up as it loads:
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/core.php" name="cic_log_subject" hash="a13dec7563">
-<Summary>Gives the account one activity log line is about, or nothing when it is about no account, a deleted one, or a Partner Organization.</Summary>
+<Summary>Gives the account one activity log line is about, or nothing when it is about no account, a deleted one, or an Organization.</Summary>
 
 **When it runs.** When a table of log lines is drawn: [`cic_log_table`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_log_table), on an account's page and Reports › Activity log, and [`cic_dash_activity`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_activity), for the dashboard.
 
@@ -385,7 +385,7 @@ Besides the functions, the file sets these up as it loads:
   <Step lines="87-88">`[ $action ]` picks the label for this key from the list it built. `?? $action` gives the key itself when it isn't there.</Step>
 </Walkthrough>
 
-**If you changed this.** Only the words staff read change: the log keeps the key, so a new label shows on old lines too. `dev/checks.php` runs this function. It checks that every action the Partner Organization files log has a label, that `org_relationship` and `rel_upgrade` have theirs, and that `event_cancelled` and `event_restored` read "Event cancelled" and "Event restored". Several keys that other files log have no label here, like `rev_shift` and the Expo's `expo_` keys, so staff see those raw.
+**If you changed this.** Only the words staff read change: the log keeps the key, so a new label shows on old lines too. `dev/checks.php` runs this function. It checks that every action the Organization files log has a label, that `org_relationship` and `rel_upgrade` have theirs, and that `event_cancelled` and `event_restored` read "Event cancelled" and "Event restored". Several keys that other files log have no label here, like `rev_shift` and the Expo's `expo_` keys, so staff see those raw.
 
 **Related.** Called by [`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity), [`cic_log_table`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_log_table) and [`cic_dash_activity`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_activity).
 </Function>
@@ -479,7 +479,7 @@ Besides the functions, the file sets these up as it loads:
   <Step lines="7-9">It notes their confirmed places at Events still to come, then deletes all their sign-up rows.</Step>
   <Step lines="10-14">For each freed place, [`cic_signup_promote_now`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_promote_now) in `signups.php` moves the next person off that waitlist, under the sign-up <Term k="lock">lock</Term>, and emails them. If it can't get the lock, that place isn't filled now.</Step>
   <Step lines="15">Their consent records go.</Step>
-  <Step lines="16-18">A request they made to have a Partner Organization [Listed](/domain-words/#listed) goes, through [`cic_org_list_req_drop`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_req_drop) in `org-public.php`.</Step>
+  <Step lines="16-18">A request they made to have an Organization [Listed](/domain-words/#listed) goes, through [`cic_org_list_req_drop`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_req_drop) in `org-public.php`.</Step>
   <Step lines="19-20">If the Expo code is loaded, their [Expo Attendee](/domain-words/#expo-attendee) rows go, in the table [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables) names. The comment says the privacy eraser takes these under each Expo's lock first; this line doesn't take it.</Step>
   <Step lines="21-24">The account's email is passed on only if the account proved it owns the address: [`cic_email_verified`](/codebase/careers-industry-core/inc/accounts/manage/#fn-cic_email_verified) says so, and its status is not `unverified` or `declined`. Otherwise `$mail` is `''`, so an unconfirmed sign-up that used someone else's address can't take that person's Expo records with it. The privacy code's function on `delete_user` makes the same check.</Step>
   <Step lines="25-27">[`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person) removes their [Program Pitches](/domain-words/#program-pitch), Program roles and choices, and gives their [Workshop Places](/domain-words/#workshop-place) to the waitlists. The last `true` tells it to go ahead even when an Expo is busy.</Step>
@@ -513,7 +513,7 @@ Besides the functions, the file sets these up as it loads:
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_decide" hash="56c446327f">
-<Summary>Staff approve or decline an account. Approving gives it its role (linking a partner to their Partner Organization first); declining moves it to Pending. Either way it is logged, the person is emailed, and whoever invited them is told.</Summary>
+<Summary>Staff approve or decline an account. Approving gives it its role (linking a partner to their Organization first); declining moves it to Pending. Either way it is logged, the person is emailed, and whoever invited them is told.</Summary>
 
 **When it runs.** When staff press Approve or Decline in the Review queue or on an account's page, and when they approve or decline several at once, all through [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) in `admin.php`.
 
@@ -524,7 +524,7 @@ Besides the functions, the file sets these up as it loads:
   <Step lines="6">`$ext` is whether it is a partner or alumni account, from [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external) in `external.php`.</Step>
   <Step lines="7-12">Approving. With no role chosen, it takes the one the person asked for (`cic_req_role`), or `student`. The role must fit the kind of account, or staff are told which to choose.</Step>
   <Step lines="13-15">A partner or alumni account must have confirmed its email and set up two-step verification first, which its status `unverified` says it hasn't.</Step>
-  <Step lines="16-17">For an Employer or Community Partner: `new` makes a Partner Organization with [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create) in `orgs.php`, named as the person typed when they joined (or after them), with their email's domain from [`cic_email_domain`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_email_domain). When their address is a free webmail one (`cic_personal_email` is set), the organization gets no domain. Otherwise `$org` is the ID staff chose.</Step>
+  <Step lines="16-17">For an Employer or Community Partner: `new` makes an Organization with [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create) in `orgs.php`, named as the person typed when they joined (or after them), with their email's domain from [`cic_email_domain`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_email_domain). When their address is a free webmail one (`cic_personal_email` is set), the organization gets no domain. Otherwise `$org` is the ID staff chose.</Step>
   <Step lines="18-25">A failed create, or no organization, refuses the approval. Otherwise [`cic_org_link`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link) makes them a [Member](/domain-words/#member) of it.</Step>
   <Step lines="26-30">The role is set (`ci_` and the kind), the status becomes `approved`, the time is saved, an old decline time is removed, and the log says "As Employer Partner" (or Student, Faculty…) with the note.</Step>
   <Step lines="31-36">Declining: the role becomes Pending, the status `declined`, and the time is saved, which starts the 90 days before [`cic_acct_retention`](#fn-cic_acct_retention) deletes the account.</Step>
@@ -555,7 +555,7 @@ Besides the functions, the file sets these up as it loads:
   <Step lines="27-29">The note is kept on the account. Then `true`.</Step>
 </Walkthrough>
 
-**If you changed this.** A suspended person would keep or lose different things. No email is sent either way, and nothing they made is deleted: their sign-ups, files and submissions stay. A Partner Organization's Member removed from it is put in the same Pending role by [`cic_org_remove_member`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_remove_member) in `orgs.php`, with the status `removed`.
+**If you changed this.** A suspended person would keep or lose different things. No email is sent either way, and nothing they made is deleted: their sign-ups, files and submissions stay. An Organization's Member removed from it is put in the same Pending role by [`cic_org_remove_member`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_remove_member) in `orgs.php`, with the status `removed`.
 
 **Related.** Uses [`cic_is_admin_user`](#fn-cic_is_admin_user) and [`cic_log`](#fn-cic_log). Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
 </Function>

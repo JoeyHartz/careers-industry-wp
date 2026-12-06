@@ -302,7 +302,7 @@ function cic_expo_can_message( string $code, int $until = 0 ): string {
 	$m = [
 		'signin'      => 'Sign in to register a table.',
 		'inactive'    => 'Your account isn’t active.',
-		'not_partner' => 'Table registration is for partner organizations.',
+		'not_partner' => 'Table registration is for employers and community organizations.',
 		'no_org'      => 'Your account isn’t linked to an organization yet. Contact us and we’ll set it up.',
 		'closed'      => 'Table registration is closed.',
 	];

@@ -121,7 +121,7 @@ $tz = new DateTimeZone( 'America/Chicago' );
 $occ = cic_ics_expand( cic_ics_parse( $ics ), ( new DateTime( '2026-11-01', $tz ) )->getTimestamp(), ( new DateTime( '2026-12-31', $tz ) )->getTimestamp() );
 check( 'weekly event expands to 4 occurrences', count( $occ ) === 4 );
 
-/* Inquiries and partner organizations: every capability is an Administrator's. */
+/* Inquiries and organizations: every capability is an Administrator's. */
 lift( "$core/helpers.php", 'cic_admin_only_caps' );
 $caps = cic_admin_only_caps( 'do_not_allow' );
 check( 'admin-only caps: reading private posts needs manage_options', $caps['read_private_posts'] === 'manage_options' );
@@ -1010,7 +1010,7 @@ lift( "$core/helpers.php", 'cic_mail_unsub_headers' );
 check( 'unsubscribe headers: https gives both', cic_mail_unsub_headers( 'https://x.test/u' ) === [ 'List-Unsubscribe: <https://x.test/u>', 'List-Unsubscribe-Post: List-Unsubscribe=One-Click' ] );
 check( 'unsubscribe headers: http and junk give none', [] === cic_mail_unsub_headers( 'http://x' ) && [] === cic_mail_unsub_headers( '' ) && [] === cic_mail_unsub_headers( "https://x.test/\r\nBcc: a@b.c" ) );
 
-/* Partner Organizations: public details */
+/* Organizations: public details */
 if ( ! defined( 'CIC_ORG_LEVELS' ) && preg_match( '/^const CIC_ORG_LEVELS = (\[.*?\]);/ms', file_get_contents( "$core/accounts/org-public.php" ), $cm ) ) define( 'CIC_ORG_LEVELS', eval( 'return ' . $cm[1] . ';' ) );
 if ( ! defined( 'CIC_ORG_TICKS' ) && preg_match( '/^const CIC_ORG_TICKS = (\[.*?\n\]);/ms', file_get_contents( "$core/accounts/org-public.php" ), $cm ) ) define( 'CIC_ORG_TICKS', eval( 'return ' . $cm[1] . ';' ) );
 foreach ( [ 'cic_org_clean_details', 'cic_org_ways_since', 'cic_org_ways_labels', 'cic_org_compare', 'cic_org_match' ] as $f ) lift( "$core/accounts/org-public.php", $f );
@@ -1081,7 +1081,7 @@ check( 'uninstall wipe: the old post types stay listed', ! array_diff( [ 'ci_emp
 $seed_php = (string) file_get_contents( "$core/seed.php" );
 check( 'seed: the five partners are organizations, no alumni or community drafts', strpos( $seed_php, "cic_org_create(" ) !== false && ! preg_match( "/'ci_(employer|community|alumni)'/", $seed_php ) );
 
-/* The public pages read Partner Organizations: the strip is the In the Strip list, not a flag on each entry. */
+/* The public pages read Organizations: the strip is the In the Strip list, not a flag on each entry. */
 $sd_php = (string) file_get_contents( "$core/site-data.php" );
 check( 'site.js reads the strip from SITE.strip', strpos( $site_js, 'SITE.strip' ) !== false && strpos( $site_js, 'filter(function (p) { return p.marquee; })' ) === false );
 check( 'site-data builds the lists from organizations, not the old post types', strpos( $sd_php, 'cic_org_public_lists()' ) !== false && strpos( $sd_php, "cic_q( 'ci_employer' )" ) === false && strpos( $sd_php, "cic_q( 'ci_community' )" ) === false );
@@ -1108,7 +1108,7 @@ check( 'prospects: the Expo Exhibitors skip a Prospect before building an entry'
 $pg_body = fn_body( "$core/expo/program.php", 'cic_expo_program_front' );
 check( 'prospects: the Program names no Prospect for a Representative', $skip( $pg_body ) && in_order( strpos( $pg_body, 'cic_org_is_prospect(' ), strpos( $pg_body, 'cic_expo_org_name(' ) ) );
 
-/* Every activity the Partner Organization code logs has a label in the activity log. */
+/* Every activity the Organization code logs has a label in the activity log. */
 lift( "$core/accounts/core.php", 'cic_log_label' );
 $org_acts = [];
 foreach ( array_merge( glob( "$core/accounts/org*.php" ), glob( "$core/relationships/*.php" ) ) as $f ) {
