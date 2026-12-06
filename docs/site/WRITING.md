@@ -6,7 +6,7 @@ Read these first:
 
 - [`src/content/docs/contributing/components.mdx`](src/content/docs/contributing/components.mdx): how every component works (`<Code>`, `<Walkthrough>`/`<Step>`, `<Function>`, `<Summary>`, `<Term>`, `<Sandbox>`, `<Flow>`/`<Stage>`, `<Quiz>`/`<Choice>`, `<Playground>`, `<RepoTree>`). Use them exactly as it shows.
 - [`src/content/docs/contributing/coverage.mdx`](src/content/docs/contributing/coverage.mdx): what the coverage check counts.
-- [`../../CONTEXT.md`](../../CONTEXT.md): the careers office's own words (Event, Partner Organization, Published, and so on). The site shows them on its [Domain words](src/content/docs/domain-words/index.mdx) page, made from this file at build time.
+- [`../../CONTEXT.md`](../../CONTEXT.md): the careers office's own words (Event, Organization, Published, and so on). The site shows them on its [Domain words](src/content/docs/domain-words/index.mdx) page, made from this file at build time.
 - The lessons in `src/content/docs/learn/00-foundations/`: worked examples of everything below.
 
 ## 1. Who you are writing for
@@ -29,7 +29,7 @@ So:
 | Short sentences. One clause, or two joined by "and" or "but". | The browser asks for the page. The server sends it back. | The browser, having been given the address, which it reads from the bar, sends a request that the server, once it has built the page, answers. |
 | Everyday analogies, once, then the real thing. | A function is like a recipe card: it has a name, it needs ingredients, and it hands you a dish. In code, the ingredients are called arguments. | Long, stretched analogies that the code later contradicts. |
 | Say what happens, not what "is used". | `cic_event_upkeep_slug` asks `cic_event_slug` for the address. | The slug function is used for addressing. |
-| Name things the way the code and CONTEXT.md do. | a Published Event, a Partner Organization | a live event, a company |
+| Name things the way the code and CONTEXT.md do. | a Published Event, an Organization | a live event, a company |
 | Present tense, active voice. | WordPress saves the post. | The post will be saved by WordPress. |
 | Headings are plain statements or questions, sentence case. | ## What a function is made of | ## Function Anatomy 101 |
 | No emojis, no exclamation marks in prose. | | |
@@ -55,7 +55,7 @@ The <Term k="browser">browser</Term> sends a <Term k="request">request</Term>.
 - `k` is the key in `src/data/glossary.json`. The text inside can be any form of the word (`<Term k="function">functions</Term>`).
 - An unknown key stops the build and names the key and the page.
 - If the word has no entry, add one (components.mdx, "Add a glossary entry", says how). Its `short` must make sense to someone who knows no other entry: a unit test fails if a short uses another entry's word, except a few everyday ones. Then run `npm run test`.
-- The careers office's own words (Event, Member, Partner Organization, Expo, Published, Draft, Cancelled, Past, Series…) are **not** glossary words, and pages don't define them again. Link the first use on a page to the word's heading on the Domain words page (`/domain-words/`), which is made from `CONTEXT.md` at build time:
+- The careers office's own words (Event, Member, Organization, Expo, Published, Draft, Cancelled, Past, Series…) are **not** glossary words, and pages don't define them again. Link the first use on a page to the word's heading on the Domain words page (`/domain-words/`), which is made from `CONTEXT.md` at build time:
 
 ```mdx
 an [Event](/domain-words/#event), two [Review Sessions](/domain-words/#review-session)

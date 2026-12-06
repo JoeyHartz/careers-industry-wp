@@ -1,4 +1,4 @@
-// The careers office's own words (Event, Partner Organization, Published…), read from the repository's CONTEXT.md.
+// The careers office's own words (Event, Organization, Published…), read from the repository's CONTEXT.md.
 // Runs at build time only: the Domain words page is made from CONTEXT.md each time the site is built, never pasted.
 //
 // CONTEXT.md is read as:
@@ -207,7 +207,7 @@ export function findDomainWord(text, parsed = domainWords()) {
   return null;
 }
 
-/** The anchor of a word on the Domain words page ("Partner Organization" -> "partner-organization"). Throws for an unknown word. */
+/** The anchor of a word on the Domain words page ("Partnership level" -> "partnership-level"). Throws for an unknown word. */
 export function domainWordAnchor(term, parsed = domainWords()) {
   const hit = findDomainWord(term, parsed);
   if (!hit) throw new Error(`Unknown domain word "${term}" (not a word in CONTEXT.md)`);

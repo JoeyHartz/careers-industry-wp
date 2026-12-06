@@ -100,10 +100,10 @@ Each collection uses a simple form, not the block editor.
 - Pathways, Role Titles and Industries come pre-filled with those from the site.
 - A Pathway that still has Role Titles can't be moved to the trash or deleted: move its Role Titles to another Pathway first.
 - **Pathway and Industry pages:** each can have a public page under the Pathways page, shown once "Show its page" is on. It adds the Role Titles, the linked Industries or Pathways (from each Role Title's Related industries) and, for an Industry, the Listed organizations in it. Names link to the page wherever they appear, and students can tick "I'm interested" on it.
-- The five current partners are added as Partner Organizations that are Listed and In the Strip, with no Members.
+- The five current partners are added as Organizations that are Listed and In the Strip, with no Members.
 - A sample draft is added for Student Portfolios. Drafts never appear on the site: replace its details, then publish once you have the person's consent by email.
 
-Employers, Community Partners and Alumni are no longer collections. Those pages are built from **Partner Organizations** (Accounts › Organizations) and Public Alumni Profiles. See "Partner Organizations on the public pages" below.
+Employers, Community Partners and Alumni are no longer collections. Those pages are built from **Organizations** (Accounts › Organizations) and Public Alumni Profiles. See "Organizations on the public pages" below.
 
 ## Other
 
@@ -201,11 +201,11 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 - **All events** (Events) shows 50 Events a page: Upcoming, Past, Drafts or All, narrowed to one Event Type.
 - **Activity log** (Reports) shows 100 entries a page.
 
-## Partner Organizations on the public pages
+## Organizations on the public pages
 
-The Employers page, the Community page and the partner strip come from Partner Organizations (Accounts › Organizations). There is no separate collection to keep in step.
+The Employers page, the Community page and the partner strip come from Organizations (Accounts › Organizations). There is no separate collection to keep in step.
 
-- **Listed:** a Partner Organization appears on its page only when staff tick **Listed**. A draft or private organization never shows.
+- **Listed:** an Organization appears on its page only when staff tick **Listed**. A draft or private organization never shows, and neither does a Prospect, even when Listed or In the Strip.
 - **In the Strip:** tick it to add the organization's name to the strip on the home and Pathways pages (names, not logos).
 - **Partnership level:** Program Partner, Studio Partner, Supporter or none. Pages show Program Partners first, then Studio Partners, Supporters and the rest, each group by name.
 - **Details:** website, location, summary, logo, focus area (community), industries and majors (employers). Staff and Members can edit them.
@@ -220,7 +220,7 @@ The Employers page, the Community page and the partner strip come from Partner O
   - **Remove us** takes the organization off the pages at once. Staff get the email `org_unlisted` for information.
 - **Table Registrations:** confirming one for an organization that isn't Listed suggests listing it. Nothing else changes.
 
-**One-time move (Accounts › Organizations › move screen, `admin.php?page=cic-accounts&tab=orgs&move=1`):** moves the old Employers, Community Partners and Alumni entries to Partner Organizations, then deletes them.
+**One-time move (Accounts › Organizations › move screen, `admin.php?page=cic-accounts&tab=orgs&move=1`):** moves the old Employers, Community Partners and Alumni entries to Organizations, then deletes them.
 
 - Download the alumni list (CSV) first. The Move button waits for you to tick that you have.
 - Staff confirm each match (or choose Create new). The move never takes anything away from an organization: a published entry makes it Listed (a draft never unlists it), the level is only raised, In the Strip is only added, and empty fields are filled but nothing is overwritten.

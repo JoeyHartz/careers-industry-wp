@@ -158,11 +158,11 @@ The site neither reads from nor sends to the university's Webtools calendar (sin
 - **Subscribe and Add to calendar (1.51.0).** The **Site calendar** is a calendar of the site's Events that anyone can subscribe to, at `<the site's address>/site-calendar.ics`. Fairs & Events ends with **Subscribe**, which opens it in the visitor's calendar app (Apple Calendar, Outlook), and **Copy the address**, which copies the plain `https://` address so the visitor can paste it into an app that asks for one (Google Calendar: *Other calendars › From URL*; Outlook on the web: *Add calendar › Subscribe from web*); the page says *Address copied.* (In a browser that can't copy, it opens the address instead.) It holds every Published Event until 30 days after it ends, a Cancelled one marked cancelled for 30 days after it was cancelled, and the Illinois Design Expo from when it is public until 30 days after it, as an all-day entry on its day linking to the Expo page, with its portfolio review at its own times. Each entry has the title, the time, the place, the start of the description and the page's address; never the free area, who signed up or anyone's name. Drafts, scheduled and trashed Events are never in it. A change to an Event changes its entry in every subscriber's calendar, and Cancel marks it cancelled, the next time their app checks (apps check about every hour; some take longer). An Event's page also has **Add to calendar** while it is Published, not Cancelled and not Past: it downloads a calendar file with that one Event, for someone who wants just that date.
 - **Upgrading to 1.48.0.** The calendar settings screen is gone, and once, on updating, the site clears what the Webtools calendar left: every event sign-up (each was for a calendar event), every Review Event made from the calendar with its Reviewers, sessions, waitlist and survey answers, and the calendar's settings and cached copies. The Expo's Review Event and everything booked on it stay. Make the coming Events again in **All events**.
 
-## Partner organizations on the site
+## Organizations on the site
 
-The Employers page, the Community page and the partner strip come from Partner Organizations (Accounts › Organizations). Each organization has a few public details and three staff choices.
+The Employers page, the Community page and the partner strip come from Organizations (Accounts › Organizations). Each organization has a few public details and three staff choices.
 
-- **Listed.** Tick it to show the organization on its page. An organization that isn't Listed, and any draft or private one, never shows.
+- **Listed.** Tick it to show the organization on its page. An organization that isn't Listed, and any draft or private one, never shows. Nor does a Prospect, even when Listed or In the Strip.
 - **In the Strip.** Tick it to add the organization's name to the strip on the home and Pathways pages (the strip shows names, not logos). It doesn't need Listed.
 - **Partnership level.** Program Partner, Studio Partner, Supporter or none. Pages show the levels in that order, then each by name.
 - **Details.** Website, location, summary, logo, focus area (community), industries and majors (employers). A Member can edit these on the account page's **Organization** tab; staff can edit them on the organization's screen. An alum who is a Member shows the organization's name as their company, and can't change it.
@@ -175,13 +175,13 @@ The Employers page, the Community page and the partner strip come from Partner O
 - **Members' requests.** A Member can **Ask to be listed**. It waits in the Review queue until you approve or decline it, and they are emailed either way. Ticking **Listed** yourself while a request waits counts as approving it. **Remove us** takes the organization off the pages at once, and you get an email for information.
 - **Table Registrations.** Confirming one for an organization that isn't Listed suggests listing it.
 
-**The one-time move.** Accounts › Organizations has a move screen (`admin.php?page=cic-accounts&tab=orgs&move=1`) that turns the old Employers, Community Partners and Alumni entries into Partner Organizations.
+**The one-time move.** Accounts › Organizations has a move screen (`admin.php?page=cic-accounts&tab=orgs&move=1`) that turns the old Employers, Community Partners and Alumni entries into Organizations.
 
 1. Download the alumni list (CSV). The Move button won't work until you tick that you have. Download the Employers and Community entries (CSV) too: it has every field of every entry.
 2. Check each match, or choose **Create new**. The move never takes anything away from an organization: a published entry makes it Listed (a draft never unlists it), the level is only raised, In the Strip is only added, and empty fields are filled while nothing is overwritten. A note under an entry's name says what the move cuts or leaves behind (a summary over 300 characters, a location over 100, a website that isn't one, the semesters active); the CSV keeps the full text, and the activity log records what was cut.
 3. Press **Move**. The old entries are deleted, and the move runs once. Then rebuild the Employers, Community and Alumni page snapshots in **Appearance › Page snapshots**: the move marks them out of date, so they aren't shown until rebuilt.
 
-**Upgrading to 1.47.0.** On a site that already had content, updating doesn't create any Partner Organizations, and the organizations you have aren't Listed yet. Until you run the move, the Employers and Community pages are empty, the strip on the home and Pathways pages is gone, and the Alumni page shows only Public Alumni Profiles: the old entries stay in the database but don't show. A warning on the Dashboard and the Careers & Industry screens links to the move screen until it's done. Run the move soon after updating.
+**Upgrading to 1.47.0.** On a site that already had content, updating doesn't create any Organizations, and the organizations you have aren't Listed yet. Until you run the move, the Employers and Community pages are empty, the strip on the home and Pathways pages is gone, and the Alumni page shows only Public Alumni Profiles: the old entries stay in the database but don't show. A warning on the Dashboard and the Careers & Industry screens links to the move screen until it's done. Run the move soon after updating.
 
 ## Pathways, Role Titles and Industries
 
@@ -208,12 +208,12 @@ Every Pathway and every Industry can have a page of its own, so students get a r
 **What the page adds by itself**
 
 - **A Pathway's page:** its Role Titles, with their level where one is set, and the Industries those Role Titles work in.
-- **An Industry's page:** the Pathways that lead into it, and the Partner Organizations in it.
+- **An Industry's page:** the Pathways that lead into it, and the Organizations in it.
 - A part with nothing in it is left out, heading and all, so a page never shows an empty section.
 
 **The Industries on a Pathway page, and the Pathways on an Industry page, come from each Role Title's "Related industries".** That box starts empty on every Role Title, so those two parts do not appear until you fill it in. Open a Role Title, pick the Industries it works in, and save.
 
-**Which organizations appear on an Industry page:** Partner Organizations that are Listed and have that Industry chosen (Accounts, Organizations, then the organization; its Members can choose Industries too). Each name links to the Employers or Community page.
+**Which organizations appear on an Industry page:** Organizations that are Listed and have that Industry chosen (Accounts, Organizations, then the organization; its Members can choose Industries too). Each name links to the Employers or Community page.
 
 **Showing a page**
 
@@ -293,7 +293,7 @@ A Portfolio review is a short one-to-one session where a Reviewer (faculty, a pa
 
 ## Illinois Design Expo
 
-The Illinois Design Expo is the yearly show where Partner Organizations take a table and meet students. Each year is an Expo with its own sponsorship packages and registrations. Staff run it from **Careers & Industry › Events › Illinois Design Expo**. Registration is per Partner Organization: any member of the organization can register it, edit the registration or withdraw it until the Expo ends, and an organization has one registration per Expo. One that was withdrawn can be registered again while registration is open; a declined one is yours to reopen. Once a registration is Confirmed, its package can only be changed by staff (the partner is asked to contact you). After the Expo ends, partners can't change or withdraw anything, and the page no longer lists the Exhibitors.
+The Illinois Design Expo is the yearly show where Organizations take a table and meet students. Each year is an Expo with its own sponsorship packages and registrations. Staff run it from **Careers & Industry › Events › Illinois Design Expo**. Registration is per Organization: any member of the organization can register it, edit the registration or withdraw it until the Expo ends, and an organization has one registration per Expo. One that was withdrawn can be registered again while registration is open; a declined one is yours to reopen. Once a registration is Confirmed, its package can only be changed by staff (the partner is asked to contact you). After the Expo ends, partners can't change or withdraw anything, and the page no longer lists the Exhibitors.
 
 - **Make an Expo.** **New Expo** takes a title, the start and end, the venue and address, and the intro. Table registration closes 21 days before the start, at the end of that day, Chicago time; the **Table registration closes** date is left empty to use that default, and follows the Expo's date if you move it (type a date to choose another day). The box **Copy Sponsorship Packages from** the latest Expo is ticked; untick it to start empty. A start in the past is refused, and so is a deadline on or after the Expo's day.
 - **Where an Expo is.** The list shows each Expo with its counts. An Expo that has ended is read-only, except payment, table labels and the logo link; if it was marked past early, **Set back to published** reopens it.
