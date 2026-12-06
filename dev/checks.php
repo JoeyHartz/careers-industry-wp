@@ -1086,13 +1086,27 @@ $sd_php = (string) file_get_contents( "$core/site-data.php" );
 check( 'site.js reads the strip from SITE.strip', strpos( $site_js, 'SITE.strip' ) !== false && strpos( $site_js, 'filter(function (p) { return p.marquee; })' ) === false );
 check( 'site-data builds the lists from organizations, not the old post types', strpos( $sd_php, 'cic_org_public_lists()' ) !== false && strpos( $sd_php, "cic_q( 'ci_employer' )" ) === false && strpos( $sd_php, "cic_q( 'ci_community' )" ) === false );
 
-/* A Prospect is on no public page: the lists, the strip, the Industry pages and the Expo's Exhibitors skip it first. */
-$pl_body = fn_body( "$core/accounts/org-public.php", 'cic_org_public_lists' );
-check( 'prospects: the public lists skip a Prospect before the strip and the lists', in_order( strpos( $pl_body, 'cic_org_is_prospect(' ), strpos( $pl_body, "\$d['strip']" ), strpos( $pl_body, "! \$d['listed']" ) ) );
+/* A Prospect is on no public page: the lists, the strip, the Industry pages, the Expo's Exhibitors and the Program's labels skip it. */
+$GLOBALS['__prospects'] = [ 3 ];
+if ( ! function_exists( 'cic_org_is_prospect' ) ) { function cic_org_is_prospect( int $oid ): bool { return in_array( $oid, $GLOBALS['__prospects'], true ); } }
+if ( ! function_exists( 'cic_org_ways_all' ) ) { function cic_org_ways_all(): array { return []; } }
+if ( ! function_exists( 'cic_orgs_all' ) ) { function cic_orgs_all(): array { return [ [ 'id' => 1, 'name' => 'Alpha', 'type' => 'employer' ], [ 'id' => 2, 'name' => 'Beta Community', 'type' => 'community' ], [ 'id' => 3, 'name' => 'Prospect Co', 'type' => 'employer' ], [ 'id' => 4, 'name' => 'Unlisted', 'type' => 'employer' ], [ 'id' => 5, 'name' => 'Draft Co', 'type' => 'employer' ] ]; } }
+$GLOBALS['__post_status'] = [ 1 => 'publish', 2 => 'publish', 3 => 'publish', 4 => 'publish', 5 => 'draft' ];
+if ( ! function_exists( 'cic_org_details' ) ) { function cic_org_details( int $id ): array { return [ 'listed' => 4 !== $id, 'strip' => in_array( $id, [ 1, 3, 4 ], true ), 'site' => '', 'logo' => '', 'level' => '', 'focus' => '', 'loc' => '', 'summary' => '', 'majors' => [] ]; } }
+lift( "$core/accounts/org-public.php", 'cic_org_public_lists' );
+$pl = cic_org_public_lists();
+check( 'prospects: a Listed, In the Strip Prospect is in neither the strip nor the lists', ! in_array( 'Prospect Co', $pl['strip'], true ) && [ 'Alpha' ] === array_column( $pl['employers'], 'name' ) && [ 'Beta Community' ] === array_column( $pl['community'], 'name' ) );
+check( 'prospects: the others are unchanged (strip has In the Strip ones, a draft stays out)', [ 'Alpha', 'Unlisted' ] === $pl['strip'] );
+$GLOBALS['__prospects'] = [];
+$pl = cic_org_public_lists();
+check( 'prospects: with no Prospect the same Organization is Listed and In the Strip', [ 'Alpha', 'Prospect Co' ] === array_column( $pl['employers'], 'name' ) && in_array( 'Prospect Co', $pl['strip'], true ) );
+$skip = fn( $body ) => (bool) preg_match( '/if \( cic_org_is_prospect\( \(int\) \$[a-z]+\[\'(?:id|org_id)\'\] \) \) \{[^}]*\bcontinue;\s*\}/', $body );
 $pv_body = fn_body( "$core/pathway-pages.php", 'cic_pp_view' );
-check( 'prospects: the Industry pages skip a Prospect before the Listed test', in_order( strpos( $pv_body, 'cic_org_is_prospect(' ), strpos( $pv_body, "\$d['listed'] && in_array" ) ) );
+check( 'prospects: the Industry pages skip a Prospect before the Listed test', $skip( $pv_body ) && in_order( strpos( $pv_body, 'cic_org_is_prospect(' ), strpos( $pv_body, "\$d['listed'] && in_array" ) ) );
 $ex_body = fn_body( "$core/expo/registrations.php", 'cic_expo_exhibitors' );
-check( 'prospects: the Expo Exhibitors skip a Prospect before building an entry', in_order( strpos( $ex_body, 'cic_org_is_prospect(' ), strpos( $ex_body, "'org'" ) ) );
+check( 'prospects: the Expo Exhibitors skip a Prospect before building an entry', $skip( $ex_body ) && in_order( strpos( $ex_body, 'cic_org_is_prospect(' ), strpos( $ex_body, "'org'" ) ) );
+$pg_body = fn_body( "$core/expo/program.php", 'cic_expo_program_front' );
+check( 'prospects: the Program names no Prospect for a Representative', $skip( $pg_body ) && in_order( strpos( $pg_body, 'cic_org_is_prospect(' ), strpos( $pg_body, 'cic_expo_org_name(' ) ) );
 
 /* Every activity the Partner Organization code logs has a label in the activity log. */
 lift( "$core/accounts/core.php", 'cic_log_label' );

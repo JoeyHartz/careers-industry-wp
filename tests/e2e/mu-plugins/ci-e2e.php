@@ -3448,7 +3448,12 @@ add_action(
 					);
 					foreach ( $made as $id ) {
 						$wpdb->delete( cic_expo_tables()['regs'], [ 'org_id' => $id ] ); // a Table Registration rel-reg made
+						$wpdb->delete( cic_expo_tables()['reps'], [ 'email' => 'rel-rep@example.com' ] ); // and its Representative
 						wp_delete_post( $id, true );
+					}
+					foreach ( (array) $wpdb->get_col( 'SELECT id FROM ' . cic_expo_tables()['items'] . " WHERE title = 'E2E Rel Talk'" ) as $item ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						$wpdb->delete( cic_expo_tables()['people'], [ 'item_id' => (int) $item ] );
+						$wpdb->delete( cic_expo_tables()['items'], [ 'id' => (int) $item ] );
 					}
 					require_once ABSPATH . 'wp-admin/includes/user.php';
 					$accts = get_users(
@@ -3550,7 +3555,7 @@ add_action(
 		);
 		// rel-set POST { id, value }: the Relationship through cic_rel_set(), as staff's save does (logs, and clears the
 		// site data and the Expo's front cache when Prospect is entered or left); { changed }.
-		// rel-reg POST { id }: a confirmed Table Registration for that Organization at the current Expo (rel-reset deletes it); { reg }.
+		// rel-reg POST { id, rep? }: a confirmed Table Registration (with rep, a Representative without an account, presenting in a published Talk, 'E2E Rel Talk') for that Organization at the current Expo (rel-reset deletes it); { reg }.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/rel-set',
@@ -3588,8 +3593,40 @@ add_action(
 							'updated'     => $now,
 						]
 					);
+					$reg = (int) $wpdb->insert_id;
+					if ( $r['rep'] ) { // ?rep=1: a Representative with no account, shown in a published Talk of the Program
+						$wpdb->insert(
+							cic_expo_tables()['reps'],
+							[
+								'reg_id' => $reg,
+								'name'   => 'Rel Rep',
+								'email'  => 'rel-rep@example.com',
+							]
+						);
+						$item = cic_expo_item_save(
+							$expo['id'],
+							[
+								'format' => 'talk',
+								'title'  => 'E2E Rel Talk',
+								'status' => 'published',
+							]
+						);
+						if ( ! is_wp_error( $item ) ) {
+							$wpdb->insert(
+								cic_expo_tables()['people'],
+								[
+									'item_id' => $item,
+									'name'    => 'Rel Rep',
+									'email'   => 'rel-rep@example.com',
+									'role'    => 'presenter',
+									'status'  => 'accepted',
+									'pool'    => 'rep',
+								]
+							);
+						}
+					}
 					cic_expo_front_bust();
-					return new WP_REST_Response( [ 'reg' => (int) $wpdb->insert_id ] );
+					return new WP_REST_Response( [ 'reg' => $reg ] );
 				},
 			]
 		);

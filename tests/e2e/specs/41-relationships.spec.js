@@ -255,12 +255,13 @@ test('a Prospect is on no public page', async ({ browser, request }) => {
   const on = await (await request.post(R + 'pp-set', { data: { kind: 'industries', name: ind.name, fields: { page: 1 } } })).json();
   const emp = await relOrg(request, { name: 'E2E Rel Shown Employer', relationship: 'prospect', listed: true, strip: true, industry: ind.id });
   const com = await relOrg(request, { name: 'E2E Rel Shown Community', type: 'community', relationship: 'prospect', listed: true, strip: true });
-  await request.post(R + 'rel-reg', { data: { id: emp } });
+  await request.post(R + 'rel-reg', { data: { id: emp, rep: 1 } }); // with a Representative presenting in a published Talk
   const ctx = await browser.newContext();
   try {
     const out = await ctx.newPage();
     // Prospect, then Engaged (shown as staff left it), then Prospect again (gone at once)
     for (const value of ['prospect', 'engaged', 'prospect']) {
+      // the Organizations start as Prospects, so the first round sets nothing; the Engaged round and the last Prospect round do
       if ('prospect' !== value || 'engaged' === (await relOf(request, emp)).stored) {
         for (const id of [emp, com]) expect((await (await request.post(R + 'rel-set', { data: { id, value } })).json()).changed).toBe(true);
       }
@@ -275,6 +276,9 @@ test('a Prospect is on no public page', async ({ browser, request }) => {
       const expo = JSON.stringify(await (await out.request.get('/wp-json/ci/v1/expo')).json());
       expect(expo).not.toContain('relationship');
       expect(expo.includes('E2E Rel Shown Employer')).toBe(shown);
+      // the Program names the Representative's Exhibitor only while it is not a Prospect
+      const talk = (JSON.parse(expo).program || []).find((x) => x.title === 'E2E Rel Talk');
+      expect(talk.people).toEqual([{ name: 'Rel Rep', org: shown ? 'E2E Rel Shown Employer' : '', role: 'presenter' }]);
       for (const path of ['/employers/', '/']) {
         await out.goto(path);
         const site = JSON.stringify(await out.evaluate(() => (window.CI || {}).site || {}));
