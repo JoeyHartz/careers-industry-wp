@@ -630,6 +630,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `plugins_loaded`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade` (priority 8)
 - `plugins_loaded`: `careers-industry-core/inc/reviews/schema.php#cic_rev_install_tables` (priority 5, through a closure in this file, only while the option `cic_rev_db` is below `CIC_REV_DB` (7))
 - `profile_update`: `careers-industry-core/inc/accounts/external.php#cic_is_external` (in `careers-industry-core/inc/accounts/manage.php`)
+- `remove_user_role`: `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed` (a role was removed from an account)
 - `rest_api_init`: `careers-industry-core/inc/accounts/rest.php#cic_rest_user` (called while the routes are registered, once for each of this file's eleven routes and once for `/me/career-interests` in `career-interests.php`; the closure it hands back is each route's `permission_callback`)
 - `save_post`: `careers-industry-core/inc/collections.php#cic_clean_field` (this file's anonymous function (priority 10), once per field, after the nonce and permission checks)
 - `save_post`: `careers-industry-core/inc/collections.php#cic_fields` (this file's anonymous function (priority 10), to know which fields to clean and store)
@@ -648,6 +649,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `save_post_ci_org`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_default` (priority 20, after the edit screen's own save at 10)
 - `send_headers`: `careers-industry-core/inc/security.php#cic_security_headers`
 - `set_user_role`: `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust` (an account changed kind)
+- `set_user_role`: `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed` (an account's role was set)
 - `template_redirect`: `careers-industry-core/inc/accounts/alumni.php#cic_alum_is_public` (the photo server in this file: whether anyone may see the photo, and its `Cache-Control`)
 - `template_redirect`: `careers-industry-core/inc/accounts/alumni.php#cic_photo` (the photo server in this file, for `?cic_photo=`)
 - `template_redirect`: `careers-industry-core/inc/accounts/convert.php#cic_pemail_link_matches` (through a closure in this file, when the address has `cic_pemail`: on opening and on Confirm)

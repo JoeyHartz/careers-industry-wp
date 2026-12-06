@@ -723,7 +723,7 @@
    }
   ],
   "assumes": [
-   "The filter offers 40 actions written out by hand; other logged actions show only under All activity."
+   "The filter offers 44 actions written out by hand (the last four are the Relationships ones); other logged actions show only under All activity."
   ]
  },
  "cic_accounts_settings": {

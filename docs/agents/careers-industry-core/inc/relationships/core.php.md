@@ -2,11 +2,11 @@
 
 The Relationships module's switch and the Manage relationships permission, meaning whether the module is on, whether a person has the permission, and giving or taking it away.
 
-Relationships is staff's own record of how the School stands with each Organization. This file holds the two questions every part of it asks first: is the module on, and may this person use it? It also holds the one function that gives or takes away the permission, Manage relationships.
+Relationships is staff's own record of how the School stands with each Organization. This file holds the two questions every part of it asks first: is the module on, and may this person use it? It also holds the function that gives or takes away the permission, Manage relationships, and the one that takes it away when someone stops being an Administrator.
 
 Page: `/codebase/careers-industry-core/inc/relationships/core/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/core.mdx`)
 
-Documented: 3. With facts: 3.
+Documented: 4. With facts: 4.
 
 ## `cic_rel_on`
 
@@ -70,4 +70,26 @@ Gives or takes away Manage relationships for one Administrator, and records it i
   - log `rel_permission`: subject the person, detail `given` or `taken away`, only when the answer changed
 - Assumes:
   - The caller has checked the nonce and `manage_options`.
-  - A person who isn't an Administrator is refused both ways, so a meta left on someone who stopped being one can't be removed here.
+  - A person who isn't an Administrator is refused both ways; a meta left on someone who stopped being one is taken away by `cic_rel_role_changed`, not here.
+
+## `cic_rel_role_changed`
+
+- Id: `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`
+- Page: `/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_role_changed` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/core.mdx`)
+
+Takes Manage relationships away from someone who has stopped being an Administrator, so making them one again doesn't hand it back.
+
+- Runs when:
+  - hook `set_user_role`: an account's role was set
+  - hook `remove_user_role`: a role was removed from an account
+- Calls:
+  - `careers-industry-core/inc/accounts/core.php#cic_log`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - user-meta `cic_rel_manage`
+- Writes:
+  - user-meta `cic_rel_manage`: deleted when the person can no longer `manage_options`
+- Sends:
+  - log `rel_permission`: subject the person, detail `taken away`, only when the meta was there
+- Assumes:
+  - It reads `user_can()` after WordPress has changed the role, so a demotion is seen; it deletes the meta itself because `cic_rel_set_permission` refuses anyone who isn't an Administrator.

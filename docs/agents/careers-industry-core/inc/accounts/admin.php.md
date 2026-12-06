@@ -151,11 +151,11 @@ Draws Reports › Activity log: a filter by kind of action and the log, newest f
 - Sends:
   - output `the Activity log tab`: a filter form to `page=cic-reports&tab=activity` and the table
 - Assumes:
-  - The filter offers 40 actions written out by hand; other logged actions show only under All activity.
+  - The filter offers 44 actions written out by hand (the last four are the Relationships ones); other logged actions show only under All activity.
 
 Known quirks:
 
-- **question, open** (`activity-filter-misses-actions`, found batch 3 (Accounts)): The Activity log's filter lists 40 actions by hand. It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.
+- **question, open** (`activity-filter-misses-actions`, found batch 3 (Accounts)): The Activity log's filter lists 44 actions by hand (the four Relationships ones were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.
 
   Building the list from `cic_log_label`'s keys would keep it complete.
 

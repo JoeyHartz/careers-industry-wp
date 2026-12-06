@@ -1451,7 +1451,7 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_activity",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity",
-   "pageHash": "d41ec01283",
+   "pageHash": "ae38093a68",
    "summary": "Draws Reports › Activity log: a filter by kind of action and the log, newest first, 100 lines to a page.",
    "hasFacts": true,
    "triggers": [
@@ -1488,7 +1488,7 @@
     }
    ],
    "assumes": [
-    "The filter offers 40 actions written out by hand; other logged actions show only under All activity."
+    "The filter offers 44 actions written out by hand (the last four are the Relationships ones); other logged actions show only under All activity."
    ],
    "calledBy": [
     "careers-industry-core/inc/admin-menu.php#cic_reports_hub"
@@ -4486,6 +4486,7 @@
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind",
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_send",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save",
+    "careers-industry-core/inc/relationships/core.php#cic_rel_role_changed",
     "careers-industry-core/inc/relationships/core.php#cic_rel_set_permission",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_set",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade",
@@ -9941,7 +9942,7 @@
     {
      "kind": "event",
      "name": "save_post_ci_org",
-     "note": "through `wp_insert_post`: `cic_rel_default` stores `engaged` and logs `org_relationship` (`none → engaged`)"
+     "note": "through `wp_insert_post`: `cic_rel_default` stores `engaged` and logs `org_relationship` (`Name: none → engaged`)"
     }
    ],
    "assumes": [
@@ -41734,6 +41735,52 @@
     "careers-industry-core/inc/relationships/core.php#cic_rel_can"
    ]
   },
+  "careers-industry-core/inc/relationships/core.php#cic_rel_role_changed": {
+   "file": "careers-industry-core/inc/relationships/core.php",
+   "name": "cic_rel_role_changed",
+   "page": "/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_role_changed",
+   "pageHash": "31ab82d676",
+   "summary": "Takes Manage relationships away from someone who has stopped being an Administrator, so making them one again doesn't hand it back.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "set_user_role",
+     "note": "an account's role was set"
+    },
+    {
+     "kind": "hook",
+     "name": "remove_user_role",
+     "note": "a role was removed from an account"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/accounts/core.php#cic_log"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_rel_manage"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "user-meta",
+     "name": "cic_rel_manage",
+     "note": "deleted when the person can no longer `manage_options`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "log",
+     "name": "rel_permission",
+     "note": "subject the person, detail `taken away`, only when the meta was there"
+    }
+   ],
+   "assumes": [
+    "It reads `user_can()` after WordPress has changed the role, so a demotion is seen; it deletes the meta itself because `cic_rel_set_permission` refuses anyone who isn't an Administrator."
+   ]
+  },
   "careers-industry-core/inc/relationships/core.php#cic_rel_set_permission": {
    "file": "careers-industry-core/inc/relationships/core.php",
    "name": "cic_rel_set_permission",
@@ -41773,7 +41820,7 @@
    ],
    "assumes": [
     "The caller has checked the nonce and `manage_options`.",
-    "A person who isn't an Administrator is refused both ways, so a meta left on someone who stopped being one can't be removed here."
+    "A person who isn't an Administrator is refused both ways; a meta left on someone who stopped being one is taken away by `cic_rel_role_changed`, not here."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save"
@@ -41996,7 +42043,7 @@
    "file": "careers-industry-core/inc/relationships/relationship.php",
    "name": "cic_rel_set",
    "page": "/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set",
-   "pageHash": "4ced6b9650",
+   "pageHash": "988fc45330",
    "summary": "Stores an Organization's Relationship, records the change in the activity log, and, when it enters or leaves Prospect, clears the copies of the site's pages that list Organizations.",
    "hasFacts": true,
    "calls": [
@@ -42020,7 +42067,7 @@
     {
      "kind": "log",
      "name": "org_relationship",
-     "note": "subject the Organization's post ID, detail `old → new` with an empty old as `none`"
+     "note": "subject the Organization's post ID, detail `Name: old → new` (the Organization's name first, an empty old as `none`)"
     },
     {
      "kind": "event",
@@ -98803,8 +98850,8 @@
    "file": "tests/e2e/specs/41-relationships.spec.js",
    "name": "postOrgForm",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/#fn-postOrgForm",
-   "pageHash": "95c1840b0b",
-   "summary": "Posts the Organization edit form as the screen would, with a Relationship choice, a valid form nonce and a Relationship nonce that is valid, missing or wrong.",
+   "pageHash": "fdf1882759",
+   "summary": "Posts the Organization edit form as the screen would, with a Relationship choice, a valid form nonce, a Relationship nonce that is valid, missing or wrong, and, when asked, the Organization box's nonce and fields.",
    "hasFacts": true,
    "triggers": [
     {
@@ -100371,10 +100418,10 @@
   {
    "id": "activity-filter-misses-actions",
    "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
-   "hash": "d41ec01283",
+   "hash": "ae38093a68",
    "kind": "question",
    "status": "open",
-   "summary": "The Activity log's filter lists 40 actions by hand. It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
+   "summary": "The Activity log's filter lists 44 actions by hand (the four Relationships ones were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
    "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:860 (the list); :218, :237, :243, :299 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:772 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
    "found": "batch 3 (Accounts)"
   },

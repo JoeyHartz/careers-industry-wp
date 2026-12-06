@@ -1342,10 +1342,10 @@
  {
   "id": "activity-filter-misses-actions",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
-  "hash": "d41ec01283",
+  "hash": "ae38093a68",
   "kind": "question",
   "status": "open",
-  "summary": "The Activity log's filter lists 40 actions by hand. It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
+  "summary": "The Activity log's filter lists 44 actions by hand (the four Relationships ones were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
   "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:860 (the list); :218, :237, :243, :299 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:772 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
   "found": "batch 3 (Accounts)"
  },

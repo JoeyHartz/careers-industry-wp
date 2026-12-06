@@ -101,7 +101,7 @@ Makes a new, published Organization with a name, a type and, if given, one email
   - post-meta `cic_domains`: the one domain, cleaned; an empty list when there is none or it isn't allowed
   - table `wp_cic_log`: an `org_created` line, subject 0, with the name
 - Sends:
-  - event `save_post_ci_org`: through `wp_insert_post`: `cic_rel_default` stores `engaged` and logs `org_relationship` (`none → engaged`)
+  - event `save_post_ci_org`: through `wp_insert_post`: `cic_rel_default` stores `engaged` and logs `org_relationship` (`Name: none → engaged`)
 - Assumes:
   - The caller has checked the person is staff (or is a test).
   - It does not look for an organization that already has the name or the domain.

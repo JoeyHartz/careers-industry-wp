@@ -504,6 +504,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
+- `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`
 - `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
 - `careers-industry-core/inc/relationships/relationship.php#cic_rel_set`
 - `careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade`

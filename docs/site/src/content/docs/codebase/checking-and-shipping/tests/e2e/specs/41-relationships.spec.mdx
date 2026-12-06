@@ -18,7 +18,7 @@ This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end t
 
 - The screens and their forms are in [`relationships/admin.php`](/codebase/careers-industry-core/inc/relationships/admin/): [`cic_rel_settings_page`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page), [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section), the box [`cic_rel_box`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box) with [`cic_rel_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box_save), and the two settings save functions. The list column is in [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs). The permission itself is in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
 - The Relationship rules, hooks and upgrade are in [`relationship.php`](/codebase/careers-industry-core/inc/relationships/relationship/).
-- It uses the test site's helper routes `rel-reset`, `rel-state`, `rel-org`, `rel-set`, `rel-reg`, `rel-level`, `rel-link`, `rel-mark` and `rel-upgrade`, and `expo-seed`, `expo-page`, `pp-state`, `pp-set` and `pp-reset` from the Expo and Industry specs, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#relationships)).
+- It uses the test site's helper routes `rel-reset`, `rel-state`, `rel-org`, `rel-set`, `rel-reg`, `rel-level`, `rel-link`, `rel-mark` and `rel-upgrade`, `rel-role`, and `expo-seed`, `expo-page`, `pp-state`, `pp-set` and `pp-reset` from the Expo and Industry specs, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#relationships)).
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 
 ## Before reading this
@@ -49,10 +49,16 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login
    - Accounts › Organizations has a "Relationship" column, and the row says Dormant.
    - An Organization with a Partnership level shows "Partner, because it has a Partnership level." and no select, and its row says Partner.
    - One with a Member has only Engaged and Dormant, and the box says "It has Members, so it can't be a Prospect."
-   - The Activity log, filtered to `org_relationship`, shows the detail `→ dormant`.
+   - The Activity log, filtered to `org_relationship`, shows the detail `E2E Rel Added Prospect: prospect → dormant`, the Organization's name first.
 6. **Without the permission there is no Relationship.** An Administrator nobody ticked, and then a ticked one with the module off, open an Organization: no box and no select. Accounts › Organizations has the row but no Relationship column, and the Activity log's "Relationship changed" row has no detail.
 7. **Forged saves change nothing.** With the permission, the Organization edit form is posted with a valid form nonce (made by the `nonce` helper route) and: `partner`, an unknown value, no Relationship nonce, and a wrong one; none changes the stored value. `prospect` for an Organization with a Member changes nothing. A valid post of `dormant` does save, so the refusals above are the ones that count. After `rel-reset`, with a valid Relationship nonce but no permission, `prospect` changes nothing.
-8. **A Prospect is on no public page.** It seeds an Expo (`expo-seed`) and its page (`expo-page`), turns on the page of the first Industry, and makes two Prospects, both Listed and In the Strip: an employer in that Industry with a confirmed Table Registration and a Representative presenting in a published Talk (`rel-reg` with `rep`), and a community Organization. Three times, as Prospect, then Engaged (through `rel-set`), then Prospect again, signed out:
+8. **The Relationship and the Partnership level posted together.** With the permission, the Organization edit form is posted with the Organization box's nonce, its type and level as well as the Relationship (`postOrgForm` with its last argument).
+   - An employer given the level Supporter with `prospect` posted is stored and read as `partner`: the level wins.
+   - Then the level removed with `dormant` posted ends `dormant`, not Engaged. The Relationship box saves first (priority 5), judging against the level about to be saved (none), so `dormant` is stored; the level is then deleted, and the hook only moves a stored `partner` on, which it no longer is.
+   - An employer whose level is removed with no choice posted ends `engaged`: nothing is stored first, so the level hook moves the stored `partner` to Engaged.
+   - A community Organization with the level Supporter and `dormant` posted keeps no level (the save ignores it for community) and stores `dormant`.
+9. **Demoting an Administrator takes Manage relationships away.** `rel-role` makes a throwaway Administrator with the permission. Setting its role to Administrator again keeps it (`manage` is `1`, `can` is true); setting it to Subscriber leaves no `cic_rel_manage` and `cic_rel_can()` false; setting it back to Administrator does not restore it. The Activity log, filtered to `rel_permission`, shows "taken away".
+10. **A Prospect is on no public page.** It seeds an Expo (`expo-seed`) and its page (`expo-page`), turns on the page of the first Industry, and makes two Prospects, both Listed and In the Strip: an employer in that Industry with a confirmed Table Registration and a Representative presenting in a published Talk (`rel-reg` with `rep`), and a community Organization. Three times, as Prospect, then Engaged (through `rel-set`), then Prospect again, signed out:
    - The HTML of the Employers, Community and home pages, the Industry's page and the Expo page has no `cic_relationship` and no `"relationship"`. While Prospect, it has neither name.
    - `GET /ci/v1/expo` and the site data on the Employers and home pages (`window.CI.site`) have no `relationship`, and name the Organizations only while Engaged; the home page's strip too.
    - The Program's Talk shows the Representative with no organization while Prospect, and with the Exhibitor's name once Engaged.
@@ -66,7 +72,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login
 - **The permission.** If an Administrator had the permission without being ticked, the first `rel-state` check would see a manager.
 - **The switch.** If the Permissions section still showed with the module off, the last heading check would fail. The Relationship rules must not ask the switch; a check in `dev/checks.php`, not this file, makes sure of it.
 - **The screens.** The tests find the box by its id `cic-rel`, the select by its name `cic_relationship`, and the column by its heading "Relationship", so renaming them in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/) or [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) fails here.
-- **The public pages.** If a Prospect showed on the Employers or Community page, the strip, an Industry's page, the Expo's Exhibitors or the site data, the last test would fail; the skips are in [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists), [`cic_pp_view`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_view) and [`cic_expo_exhibitors`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_exhibitors).
+- **The public pages.** If a Prospect showed on the Employers or Community page, the strip, an Industry's page, the Expo's Exhibitors or the site data, the last test (the tenth) would fail; the skips are in [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists), [`cic_pp_view`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_view) and [`cic_expo_exhibitors`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_exhibitors).
 - **The rules.** The tests read what is stored and what [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship) reads, so a change to a hook or to the read rule shows in both.
 
 ## Functions
@@ -124,12 +130,12 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login
 **Related.** The screen is drawn by [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section) and saved by [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save).
 </Function>
 
-<Function file="tests/e2e/specs/41-relationships.spec.js" name="postOrgForm" hash="95c1840b0b">
-<Summary>Posts the Organization edit form as the screen would, with a Relationship choice, a valid form nonce and a Relationship nonce that is valid, missing or wrong.</Summary>
+<Function file="tests/e2e/specs/41-relationships.spec.js" name="postOrgForm" hash="fdf1882759">
+<Summary>Posts the Organization edit form as the screen would, with a Relationship choice, a valid form nonce, a Relationship nonce that is valid, missing or wrong, and, when asked, the Organization box's nonce and fields.</Summary>
 
-**When it runs.** In the seventh test, for each forged save.
+**When it runs.** In the seventh test, for each forged save, and in the eighth, with the Organization box's fields.
 
-**What goes in / what comes out.** `page`, signed in; `id`, the Organization; `relationship`, the choice to post; `relNonce`: `true` (the default) sends a valid Relationship nonce, `false` sends none, a string sends that string. It hands back nothing and expects WordPress to answer normally.
+**What goes in / what comes out.** `page`, signed in; `id`, the Organization; `relationship`, the choice to post; `relNonce`: `true` (the default) sends a valid Relationship nonce, `false` sends none, a string sends that string; `extra`, when given, adds the Organization box's own nonce (`cic_org_save`) and these fields, such as `cic_type` and `cic_org_level`. It hands back nothing and expects WordPress to answer normally.
 
 <Walkthrough file="tests/e2e/specs/41-relationships.spec.js" name="postOrgForm">
   <Step lines="1">The name.</Step>
@@ -137,11 +143,12 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login
   <Step lines="3">[`postOrgForm.nonce`](#fn-postOrgForm-nonce) asks that route for a nonce for an action.</Step>
   <Step lines="4">The form WordPress's edit screen would send: `editpost`, the post, its type and title, and its own nonce for updating that post, plus the choice.</Step>
   <Step lines="5-6">Adds the Relationship nonce: a real one for `cic_rel_save`, the given string, or none.</Step>
-  <Step lines="7">Posts it to `post.php` and expects the answer to be a normal page, not an error. The tests then read what is stored.</Step>
-  <Step lines="8">The end of the function.</Step>
+  <Step lines="7">With `extra`, adds a real nonce for the Organization box (`cic_org_save`) and the fields given, so the main save runs after the Relationship save.</Step>
+  <Step lines="8">Posts it to `post.php` and expects the answer to be a normal page, not an error. The tests then read what is stored.</Step>
+  <Step lines="9">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The forged-save test would stop forging what it says. It leaves out the Organization box's nonce on purpose, so only the Relationship save runs.
+**If you changed this.** The forged-save test would stop forging what it says. Without the last argument it leaves out the Organization box's nonce on purpose, so only the Relationship save runs; with it, the main box saves too and the two run in the order the screen does.
 
 **Related.** The save it posts to is [`cic_rel_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box_save). Reads back with [`relOf`](#fn-relOf).
 </Function>

@@ -123,7 +123,7 @@ The meta hooks run for every piece of meta the site writes, so each function fir
 **Related.** Calls [`cic_org_relationship`](#fn-cic_org_relationship).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_set" hash="4ced6b9650">
+<Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_set" hash="988fc45330">
 <Summary>Stores an Organization's Relationship, records the change in the activity log, and, when it enters or leaves Prospect, clears the copies of the site's pages that list Organizations.</Summary>
 
 **When it runs.** Every change of the stored value goes through it: from [`cic_rel_level_changed`](#fn-cic_rel_level_changed), [`cic_rel_level_deleted`](#fn-cic_rel_level_deleted), [`cic_rel_member_joined`](#fn-cic_rel_member_joined) and [`cic_rel_default`](#fn-cic_rel_default). The one exception is the upgrade, [`cic_rel_upgrade`](#fn-cic_rel_upgrade), which writes directly.
@@ -136,7 +136,7 @@ The meta hooks run for every piece of meta the site writes, so each function fir
   <Step lines="5">`$old` is what is stored now, `''` when nothing is.</Step>
   <Step lines="6-8">The same value again does nothing, so nothing is logged twice.</Step>
   <Step lines="9">Stores the new value.</Step>
-  <Step lines="10">Writes `org_relationship` to the activity log, with the Organization's post ID as the subject and the detail `old → new`; an empty old value is written as `none` (`none → engaged`).</Step>
+  <Step lines="10">Writes `org_relationship` to the activity log, with the Organization's post ID as the subject and the detail `Name: old → new` (the Organization's name from `cic_ptitle`, so the log says which Organization changed, as the other Organization actions do); an empty old value is written as `none` (`Name: none → engaged`).</Step>
   <Step lines="11-14">When the old or the new value is `prospect`, the Organization is going onto or coming off the public pages, so it clears the cached site data (`cic_bust_site_data`, which also clears the Expo's front cache) and fires `cic_snapshots_stale` for the Employers, Community, home and Pathways page snapshots.</Step>
   <Step lines="15-16">Hands back `true`.</Step>
 </Walkthrough>
@@ -238,7 +238,7 @@ The meta hooks run for every piece of meta the site writes, so each function fir
   <Step lines="1">The name and the two inputs.</Step>
   <Step lines="2">The post ID made a whole number.</Step>
   <Step lines="3-5">Stops for an `auto-draft`: the empty post WordPress makes when someone opens Add organization. It gets its Relationship at its first real save.</Step>
-  <Step lines="6-8">When nothing is stored, stores `engaged` through [`cic_rel_set`](#fn-cic_rel_set), which logs `none → engaged`. A level saved at priority 10 has already made it Partner, so this leaves it.</Step>
+  <Step lines="6-8">When nothing is stored, stores `engaged` through [`cic_rel_set`](#fn-cic_rel_set), which logs `Name: none → engaged`. A level saved at priority 10 has already made it Partner, so this leaves it.</Step>
   <Step lines="9">The end of the function.</Step>
 </Walkthrough>
 

@@ -50,7 +50,7 @@ Gives the signed-in Administrator Manage relationships through Settings › Perm
 - Id: `tests/e2e/specs/41-relationships.spec.js#postOrgForm`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/#fn-postOrgForm` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/41-relationships.spec.mdx`)
 
-Posts the Organization edit form as the screen would, with a Relationship choice, a valid form nonce and a Relationship nonce that is valid, missing or wrong.
+Posts the Organization edit form as the screen would, with a Relationship choice, a valid form nonce, a Relationship nonce that is valid, missing or wrong, and, when asked, the Organization box's nonce and fields.
 
 - Runs when:
   - test `tests/e2e/specs/41-relationships.spec.js`: the seventh test, for each forged save

@@ -12,7 +12,7 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-Relationships is staff's own record of how the School stands with each Organization. This <Term k="file">file</Term> holds the two questions every part of it asks first: is the module on, and may this person use it? It also holds the one function that gives or takes away the permission, **Manage relationships**.
+Relationships is staff's own record of how the School stands with each Organization. This <Term k="file">file</Term> holds the two questions every part of it asks first: is the module on, and may this person use it? It also holds the function that gives or takes away the permission, **Manage relationships**, and the one that takes it away when someone stops being an Administrator.
 
 Staff are Administrators, and the plugin's usual permission check, `cic_can()`, says yes to every Administrator. So Manage relationships can't be one of those permissions: it is a <Term k="user-meta">user meta</Term> of its own, `cic_rel_manage`, and being an Administrator is not enough to have it.
 
@@ -28,7 +28,7 @@ Staff are Administrators, and the plugin's usual permission check, `cic_can()`, 
 
 ## What runs when the file loads
 
-The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>. It adds no hooks and sets no <Term k="constant">constants</Term>. Everything else is a <Term k="function">function</Term>, run when other code calls it.
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>. It sets no <Term k="constant">constants</Term>. It adds two <Term k="hook">hooks</Term>, `set_user_role` and `remove_user_role`, both run by [`cic_rel_role_changed`](#fn-cic_rel_role_changed). Everything else is a <Term k="function">function</Term>, run when other code calls it.
 
 ## Functions
 
@@ -88,5 +88,25 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 
 **If you changed this.** The Permissions screen would show different ticks, and the activity log would show or miss "Manage relationships changed". The caller has already checked the <Term k="nonce">nonce</Term> and that the person saving is an Administrator; this function checks only that the person receiving it is one.
 
-**Related.** Calls `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save).
+**Related.** Calls `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save). A permission left on someone who stopped being an Administrator is taken away by [`cic_rel_role_changed`](#fn-cic_rel_role_changed), since this function refuses them.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/core.php" name="cic_rel_role_changed" hash="31ab82d676">
+<Summary>Takes Manage relationships away from someone who has stopped being an Administrator, so making them one again doesn't hand it back.</Summary>
+
+**When it runs.** WordPress runs it when an account's role is set (`set_user_role`) or removed (`remove_user_role`), however that happens: the Users screen, a profile, the Accounts screens or code.
+
+**What goes in / what comes out.** `$uid`, the account's ID, handed in by the hook. Nothing comes out.
+
+<Walkthrough file="careers-industry-core/inc/relationships/core.php" name="cic_rel_role_changed">
+  <Step lines="1-2">The name, and the ID made a whole number.</Step>
+  <Step lines="3-5">Stops for an ID below 1, for someone whose `cic_rel_manage` is not `'1'` (nothing to take away, so a role change for anyone else writes and logs nothing), and for someone WordPress still says can `manage_options` (still an Administrator, so they keep it).</Step>
+  <Step lines="6">Deletes the user meta, so a person without the permission has no key.</Step>
+  <Step lines="7">Writes `rel_permission` to the activity log, about that person, with the detail `taken away`.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An Administrator demoted and later promoted again could come back with the permission, which staff gave to a person in a different role. It deletes the meta itself rather than calling [`cic_rel_set_permission`](#fn-cic_rel_set_permission), which refuses anyone who is not an Administrator. The end-to-end test "demoting an Administrator takes Manage relationships away" and a Relationships check cover it.
+
+**Related.** Calls `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Run by the `set_user_role` and `remove_user_role` hooks added at the end of this file.
 </Function>

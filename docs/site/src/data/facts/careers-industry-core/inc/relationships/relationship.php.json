@@ -42,7 +42,7 @@
       { "kind": "post-meta", "name": "cic_relationship", "note": "only on a `ci_org`, only one of the four values, only when it changes" }
     ],
     "sends": [
-      { "kind": "log", "name": "org_relationship", "note": "subject the Organization's post ID, detail `old → new` with an empty old as `none`" },
+      { "kind": "log", "name": "org_relationship", "note": "subject the Organization's post ID, detail `Name: old → new` (the Organization's name first, an empty old as `none`)" },
       { "kind": "event", "name": "cic_snapshots_stale", "note": "with `employers`, `community`, `home` and `pathways`, when Prospect is entered or left" }
     ],
     "assumes": [

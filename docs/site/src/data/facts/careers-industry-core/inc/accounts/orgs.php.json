@@ -120,7 +120,7 @@
    {
     "kind": "event",
     "name": "save_post_ci_org",
-    "note": "through `wp_insert_post`: `cic_rel_default` stores `engaged` and logs `org_relationship` (`none → engaged`)"
+    "note": "through `wp_insert_post`: `cic_rel_default` stores `engaged` and logs `org_relationship` (`Name: none → engaged`)"
    }
   ]
  },

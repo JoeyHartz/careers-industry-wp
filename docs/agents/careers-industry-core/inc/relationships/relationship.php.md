@@ -90,7 +90,7 @@ Stores an Organization's Relationship, records the change in the activity log, a
 - Writes:
   - post-meta `cic_relationship`: only on a `ci_org`, only one of the four values, only when it changes
 - Sends:
-  - log `org_relationship`: subject the Organization's post ID, detail `old → new` with an empty old as `none`
+  - log `org_relationship`: subject the Organization's post ID, detail `Name: old → new` (the Organization's name first, an empty old as `none`)
   - event `cic_snapshots_stale`: with `employers`, `community`, `home` and `pathways`, when Prospect is entered or left
 - Assumes:
   - It stores `partner` when asked: refusing staff's choice of Partner is `cic_rel_clean_choice`'s job.
