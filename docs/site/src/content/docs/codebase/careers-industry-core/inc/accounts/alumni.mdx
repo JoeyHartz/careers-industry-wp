@@ -40,7 +40,7 @@ The file first stops if <Term k="wordpress">WordPress</Term> didn't load it (`AB
 **It keeps the Alumni page up to date** by joining six actions, each of which throws away the saved site data with `cic_bust_site_data`:
 
 - `updated_user_meta` and `added_user_meta`, when an alum's `cic_public`, `cic_profile`, `cic_title`, `cic_alum_company`, `cic_alum_program` or `cic_alum_year` changes. WordPress runs `updated_user_meta` when a value that already existed changes, and `added_user_meta` when a value is saved for the first time, such as an alum's first company.
-- `updated_user_meta` and `added_user_meta`, when an alum's `cic_org` changes: a [Member](/domain-words/#member)'s company on the Alumni page is their [Partner Organization](/domain-words/#partner-organization)'s name.
+- `updated_user_meta` and `added_user_meta`, when an alum's `cic_org` changes: a [Member](/domain-words/#member)'s company on the Alumni page is their [Organization](/domain-words/#organization)'s name.
 - `deleted_user_meta`, when anyone's `cic_org` is deleted. It doesn't check that the account is an alum's, because by then it may not be.
 - `set_user_role`, when anyone's <Term k="role">role</Term> changes, for example when a student becomes an alum, or an alum is suspended.
 
@@ -153,7 +153,7 @@ The end-to-end test "an alum who is a Member shows the organization’s name, an
   <Step lines="1-11">WordPress's `get_users` asks for up to 1000 accounts with the role `ci_alumni` that have `cic_public` saved, sorted by display name. An alum who never saved the switches can't be public, so they aren't read at all.</Step>
   <Step lines="12-14">Anyone whose profile isn't public right now ([`cic_alum_is_public`](#fn-cic_alum_is_public)) is skipped.</Step>
   <Step lines="15-17">The choices, the profile from [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile) (where "About you" and the portfolio link are kept), and the program.</Step>
-  <Step lines="18-19">The company: for a Member, their Partner Organization's name, from [`cic_user_org`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org) and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle); otherwise what the alum typed, `cic_alum_company`.</Step>
+  <Step lines="18-19">The company: for a Member, their Organization's name, from [`cic_user_org`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org) and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle); otherwise what the alum typed, `cic_alum_company`.</Step>
   <Step lines="20-25">The card's name, photo address from [`cic_photo_url`](#fn-cic_photo_url), year, and the title and company, both only when `title` is switched on.</Step>
   <Step lines="26-27">Only the ways that are in `CIC_ALUM_WAYS`, and the program only when it is `id` or `gd`.</Step>
   <Step lines="28-34">"About you" cut to 45 words with `wp_trim_words`, and the portfolio link, each only when switched on. `account` marks the card as coming from an account. Then the list.</Step>

@@ -86,7 +86,7 @@ Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and 
   <Step lines="9-17">`$add` is an anonymous function that adds one person. It tidies the email address with `cic_expo_person_email`, in `rules.php`, and finds their account: by its ID, or by the address through [`cic_expo_account_for`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_account_for). With an account, the account's address and display name win.</Step>
   <Step lines="18-21">It skips someone with no valid address or no name, someone already listed (the first pool wins), and anyone on the Panel.</Step>
   <Step lines="22-30">Otherwise it adds them.</Step>
-  <Step lines="31-34">One query reads every Representative of a confirmed [Table Registration](/domain-words/#table-registration) for this Expo, with the [Partner Organization](/domain-words/#partner-organization) behind it, named with `cic_expo_org_name` in `registrations.php`.</Step>
+  <Step lines="31-34">One query reads every Representative of a confirmed [Table Registration](/domain-words/#table-registration) for this Expo, with the [Organization](/domain-words/#organization) behind it, named with `cic_expo_org_name` in `registrations.php`.</Step>
   <Step lines="35-45">Then the attending alumni, and then the attending faculty, from `cic_expo_attendee_ids` in `attendees.php`, each by their account.</Step>
   <Step lines="46-49">It sorts by pool, Representatives first, then by name, ignoring capitals, and hands back the list.</Step>
 </Walkthrough>

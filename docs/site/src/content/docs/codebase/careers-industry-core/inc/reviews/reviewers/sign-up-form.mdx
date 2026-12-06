@@ -117,7 +117,7 @@ It hands back two things in one array. The first is the cleaned profile. The sec
 **What goes in / what comes out.** An account's ID. It hands back true or false, a <Term k="boolean">boolean</Term>.
 
 <Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_account_ok">
-  <Step lines="1-3">All three must hold (`&&` means "and"): the ID is a real one (above 0); `cic_user_kind` says the account is faculty, employer, community or alumni (employer and community are the [Members](/domain-words/#member) of [Partner Organizations](/domain-words/#partner-organization)); and `cic_user_status` says staff have approved it. A student's account is never one, since students are the ones who book.</Step>
+  <Step lines="1-3">All three must hold (`&&` means "and"): the ID is a real one (above 0); `cic_user_kind` says the account is faculty, employer, community or alumni (employer and community are the [Members](/domain-words/#member) of [Organizations](/domain-words/#organization)); and `cic_user_status` says staff have approved it. A student's account is never one, since students are the ones who book.</Step>
 </Walkthrough>
 
 **If you changed this.** Adding a kind would let those accounts be approved as Reviewers the moment they sign up, see the Portfolio reviews tab, and open the portfolios of students booked with them. Removing one would send its sign-ups to staff to approve, and hide the tab from it.

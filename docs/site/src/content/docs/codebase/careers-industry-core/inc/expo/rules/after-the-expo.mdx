@@ -256,12 +256,12 @@ Before these functions the file sets two <Term k="constant">constants</Term>, li
 
 **When it runs.** In `cic_expo_return_list` in `returns.php`, which builds the list of people staff may invite back for the next Expo.
 
-**What goes in / what comes out.** The person's facts: their account's kind and status, whether they turned off Expo invitations, whether they are a member of a [Partner Organization](/domain-words/#partner-organization), their kind as an Expo Attendee (empty when they didn't attend), and whether they are already registered or attending the next one. It hands back the group, or an empty <Term k="string">string</Term>.
+**What goes in / what comes out.** The person's facts: their account's kind and status, whether they turned off Expo invitations, whether they are a member of an [Organization](/domain-words/#organization), their kind as an Expo Attendee (empty when they didn't attend), and whether they are already registered or attending the next one. It hands back the group, or an empty <Term k="string">string</Term>.
 
 <Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_return_group">
   <Step lines="1-2">The name, the facts, and the account's kind.</Step>
   <Step lines="3-5">Never for an account that isn't approved, has turned off invitations, is already taking part, or is staff.</Step>
-  <Step lines="6-8">A member of a Partner Organization is invited as an exhibitor, whatever else they are.</Step>
+  <Step lines="6-8">A member of an Organization is invited as an exhibitor, whatever else they are.</Step>
   <Step lines="9-11">Someone who attended is invited by their account's kind now, not the kind they attended as: a student who has since become an alum is invited as an alum. An account that is now an employer with no organization gets nothing.</Step>
   <Step lines="12-13">Anyone else: none.</Step>
 </Walkthrough>
