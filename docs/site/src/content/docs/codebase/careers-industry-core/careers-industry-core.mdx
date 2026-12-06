@@ -50,7 +50,7 @@ From the top:
 - **The header comment.** WordPress reads these lines to show the plugin on the Plugins screen: its name, description and version, the oldest WordPress and PHP it needs, its author and license. `Update URI` tells WordPress the updates come from somewhere other than wordpress.org. The version in the <Term k="repository">repository</Term> is not kept up to date by hand: when a release is made, the Release workflow ([`.github/workflows/release.yml`](/codebase/checking-and-shipping/github/workflows/release/)) writes the number from the top-level [`VERSION`](/codebase/checking-and-shipping/version/) file into this comment and into `CIC_VERSION`, and writes the newest WordPress the tests passed on into `Tested up to`.
 - **The `ABSPATH` check.** WordPress sets `ABSPATH` before it loads anything. If it isn't set, someone opened this file directly from the web, and the file stops.
 - **Four constants.** `CIC_VERSION` is the version. `updater.php` compares it with the latest release, and `site-data.php` keeps its stored copy of the site's lists only while the version is the same. `CIC_FILE` is this file's <Term k="path">path</Term>; nothing in the repository reads it today. `CIC_DIR` is the plugin's folder on the server and `CIC_URL` its web address.
-- **The files.** One `require_once` line for each file, then a <Term k="loop">loop</Term> for each of the accounts, reviews and Expo folders. The next section lists them.
+- **The files.** One `require_once` line for each file, then a <Term k="loop">loop</Term> for each of the accounts, relationships, reviews and Expo folders. The next section lists them.
 - **The updater.** `CI_GitHub_Updater::register` adds this plugin to the list of things that update from GitHub.
 - **Activation and deactivation.** `register_activation_hook` and `register_deactivation_hook` tell WordPress which function to run when staff turn the plugin on and off.
 - **Two new <Term k="cron">cron</Term> schedules**, through the <Term k="filter">filter</Term> `cron_schedules`: `cic_5min`, every 5 minutes, and `cic_10min`, every 10 minutes. WordPress only offers hourly, twice daily, daily and weekly on its own. The accounts code uses `cic_5min` for its email queue too.
@@ -77,8 +77,9 @@ The order matters in two ways. A file's top-level code can use only what earlier
 14. `inc/security.php`: security settings for the whole site.
 15. [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/): personal data, and Settings › Personal data.
 16. The [accounts folder](/codebase/careers-industry-core/inc/accounts/), in this order: `core`, `policies`, `signin`, `files`, `signups`, `seniors`, `external`, `orgs`, `org-public`, `org-move`, `perms`, `invites`, `submissions`, `directory`, `career-interests`, `alumni`, `convert`, `actas`, `reports`, `rest`, `manage`, `admin` and `dashboard`.
-17. The [reviews folder](/codebase/careers-industry-core/inc/reviews/): `schema`, `events`, `sessions`, `notify`, `reviewers`, `change`, `lifecycle`, `survey`, `rest` and `admin`.
-18. The [expo folder](/codebase/careers-industry-core/inc/expo/): `schema`, `rules`, `expos`, `registrations`, `attendees`, `review`, `reps`, `schedule`, `program`, `pitches`, `myexpo`, `day`, `survey`, `returns`, `notify`, `rest` and `admin`.
+17. The [relationships folder](/codebase/careers-industry-core/inc/relationships/): `core` and `admin`.
+18. The [reviews folder](/codebase/careers-industry-core/inc/reviews/): `schema`, `events`, `sessions`, `notify`, `reviewers`, `change`, `lifecycle`, `survey`, `rest` and `admin`.
+19. The [expo folder](/codebase/careers-industry-core/inc/expo/): `schema`, `rules`, `expos`, `registrations`, `attendees`, `review`, `reps`, `schedule`, `program`, `pitches`, `myexpo`, `day`, `survey`, `returns`, `notify`, `rest` and `admin`.
 
 Each of those folders is loaded with a loop over a list of names: each name gets the folder in front and `.php` at the end. One file in `inc/` is left out on purpose: [`inc/uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/), which only `uninstall.php` loads.
 

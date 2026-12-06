@@ -9,7 +9,7 @@
  *    Inquiries        messages from the contact form
  *    Events           all events · sign-ups and check-in · portfolio reviews · the Illinois Design Expo
  *    Reports          reports · activity log
- *    Settings         accounts & sign-in · permissions · advising hours · inquiries · email · job board feed · personal data
+ *    Settings         accounts & sign-in · permissions · relationships · advising hours · inquiries · email · job board feed · personal data
  *
  *  Site Content         (what the pages show)
  *    Overview, Pages, Student Portfolios, Pathways, Role Titles, Industries, Majors, Menus, Footer
@@ -290,6 +290,7 @@ function cic_settings_hub() {
 		[
 			'accounts'      => [ 'Accounts and sign-in', 'cic_accounts_settings' ],
 			'perms'         => [ 'Permissions', 'cic_accounts_perms' ],
+			'relationships' => [ 'Relationships', 'cic_rel_settings_page' ],
 			'advising'      => [ 'Advising', fn() => cic_adv_admin_page( 'settings' ) ],
 			'inquiries'     => [ 'Inquiries', 'cic_inquiry_settings_form' ],
 			'email'         => [ 'Email', 'cic_email_settings_page' ],

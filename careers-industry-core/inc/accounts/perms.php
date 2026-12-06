@@ -259,6 +259,7 @@ function cic_accounts_perms() {
 		}
 		echo '</ul>';
 	}
+	cic_rel_perm_section();
 }
 
 /** Section on one account's admin page. */

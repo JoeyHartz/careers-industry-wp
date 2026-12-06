@@ -1,0 +1,41 @@
+---
+title: 41-relationships.spec.js
+description: The end-to-end test of the Relationships switch and the Manage relationships permission. An Administrator isn't ticked until someone ticks them; ticking and saving gives the permission and logs it; turning the switch off hides the Permissions section.
+source: tests/e2e/specs/41-relationships.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of the first part of Relationships: the switch on Settings › Relationships and the Manage relationships section of Settings › Permissions. Its first comment says the same in three lines. It has one test, and the file is serial with a clean-up before and after.
+
+## Where it fits
+
+- The screens and their forms are in [`relationships/admin.php`](/codebase/careers-industry-core/inc/relationships/admin/): [`cic_rel_settings_page`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page), [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section) and the two save functions. The permission itself is in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
+- It uses two of the test site's helper routes, `rel-reset` and `rel-state`, defined in `ci-e2e.php` (see [Routes: Partner Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#relationships)).
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built: `test`, `expect`, `page` and `request`.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login`, sets the file to run in order, and keeps four addresses: `R` (the helper routes), `SETTINGS` (Settings › Relationships), `PERMS` (Settings › Permissions) and `ACTIVITY` (Reports › Activity log).
+
+- **Before and after the test**, `rel-reset` deletes the option `cic_rel_on` (so the switch is back to its default, on) and the user meta `cic_rel_manage` from everyone.
+
+## The test
+
+1. **The switch and the permission.** Signed in as `admin`:
+   - Settings › Relationships shows "Turn on relationships" ticked, with the hint "Only people given Manage relationships in Permissions see it."
+   - Settings › Permissions shows a "Manage relationships" heading. The Administrator whose email is `admin@example.com` is listed and not ticked, and `rel-state` lists no managers.
+   - After ticking it and pressing Save, a green "Saved." shows, `rel-state` says the module is on and lists `admin` as a manager, and the Activity log shows "Manage relationships changed".
+   - After unticking "Turn on relationships" on Settings › Relationships and saving, "Saved." shows and `rel-state` says the module is off. Settings › Permissions has no "Manage relationships" heading any more, and the Activity log shows "Relationships module switched".
+
+## If you changed this
+
+- **The words.** The test finds the checkbox by "Turn on relationships", the heading by "Manage relationships", and the two log lines by their labels, so renaming any of them in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/) or [`cic_log_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label) fails here.
+- **The permission.** If an Administrator had the permission without being ticked, the first `rel-state` check would see a manager.
+- **The switch.** If the Permissions section still showed with the module off, the last heading check would fail.

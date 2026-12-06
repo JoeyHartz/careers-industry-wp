@@ -19,6 +19,7 @@ The plugin decides what is true. The <Term k="theme">theme</Term>, in the `caree
 - **`inc/`** holds the code, one file per feature. A feature too big for one file has a folder of its own:
   - **`inc/events/`**, Events: how each Event is kept, checked, addressed, changed, cancelled and duplicated. Next to it, `inc/events.php` makes the site's lists of upcoming Events.
   - **`inc/accounts/`**, accounts: sign-in, the people who use the site, their organizations, invitations, files, permissions, reports, and sign-ups for Events.
+  - **`inc/relationships/`**, Relationships: staff's own record of how the School stands with each Organization. So far, its switch and the Manage relationships permission.
   - **`inc/reviews/`**, Portfolio reviews: [Review Events](/domain-words/#review-event), [Reviewers](/domain-words/#reviewer) and the [Review Sessions](/domain-words/#review-session) students book.
   - **`inc/expo/`**, the Illinois Design Expo: each year's Expo, what organizations can buy, their tables and representatives, the program and the schedule.
   - The files directly in `inc/` each hold one smaller feature, such as [`jobs.php`](/codebase/careers-industry-core/inc/jobs/) for the job board, [`advising.php`](/codebase/careers-industry-core/inc/advising/) for career advising and [`contact.php`](/codebase/careers-industry-core/inc/contact/) for the inquiry form, or code that many features share, such as [`helpers.php`](/codebase/careers-industry-core/inc/helpers/) and [`emails.php`](/codebase/careers-industry-core/inc/emails/).
@@ -64,6 +65,7 @@ Pages for the plugin's files are being written a feature at a time. These are re
 - [`inc/accounts/manage.php`](/codebase/careers-industry-core/inc/accounts/manage/): managing advising appointments, inquiries and the Events open for sign-up.
 - [`inc/accounts/admin.php`](/codebase/careers-industry-core/inc/accounts/admin/): the staff screens for accounts, the Activity log and Event check-in.
 - [`inc/accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/): the Administrator's own account page.
+- [The relationships folder](/codebase/careers-industry-core/inc/relationships/): what each file in `inc/relationships/` does. Start here for Relationships.
 - [The reviews folder](/codebase/careers-industry-core/inc/reviews/): what each file in `inc/reviews/` does and how they call each other. Start here for Portfolio reviews.
 - [`inc/reviews/schema.php`](/codebase/careers-industry-core/inc/reviews/schema/): the five tables of Portfolio reviews.
 - [`inc/reviews/lifecycle.php`](/codebase/careers-industry-core/inc/reviews/lifecycle/): what a Review Event's status allows, and when its windows open and close.

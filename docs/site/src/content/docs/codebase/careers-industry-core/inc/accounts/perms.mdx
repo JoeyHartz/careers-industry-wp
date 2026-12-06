@@ -203,7 +203,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 **Related.** Uses [`cic_perms`](#fn-cic_perms), [`cic_perm_diff`](#fn-cic_perm_diff), [`cic_perm_features`](#fn-cic_perm_features), [`cic_perm_locked`](#fn-cic_perm_locked), [`cic_perm_overrides`](#fn-cic_perm_overrides), [`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), `cic_hub` and the `admin_init` code in `inc/admin-menu.php`. Its forms are drawn by [`cic_accounts_perms`](#fn-cic_accounts_perms) and [`cic_account_perms_section`](#fn-cic_account_perms_section).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/perms.php" name="cic_accounts_perms" hash="57d5f1ef53">
+<Function file="careers-industry-core/inc/accounts/perms.php" name="cic_accounts_perms" hash="7c170b94ad">
 <Summary>Draws Settings › Permissions: a table of every feature against every group with a box to tick, the safeguards that can't change, and the people who have permissions of their own.</Summary>
 
 **When it runs.** When an Administrator opens the Permissions tab of Careers & Industry › Settings. `cic_settings_hub` in `inc/admin-menu.php` lists it as that tab. The end-to-end test [`tests/e2e/specs/06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) opens every Settings tab and checks none of them fails.
@@ -222,12 +222,13 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="23">The two buttons. Both are named `cic_perms_do`: Save sends `save`, and Reset to defaults sends `reset` after the <Term k="browser">browser</Term> asks staff to confirm.</Step>
   <Step lines="24-28">The safeguards that stay fixed in code, as a list.</Step>
   <Step lines="29-41">It asks WordPress for up to 200 accounts whose user meta `cic_perm_over` isn't empty: not `''` and not `a:0:{}`, the way WordPress stores an empty list, which a save with no overrides left before the key was deleted instead. Then it keeps those whose overrides aren't empty.</Step>
-  <Step lines="42-53">When there are any, a list: each person's name, linked to their page in Accounts by [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), then each feature they have of their own, "allowed" or "not allowed".</Step>
+  <Step lines="42-52">When there are any, a list: each person's name, linked to their page in Accounts by [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), then each feature they have of their own, "allowed" or "not allowed".</Step>
+  <Step lines="53-54">Last, [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section) prints the Manage relationships section, with its own form, below the rest. It prints nothing while Relationships is off.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff would see a different screen. Renaming a box's `name` would break saving, because [`cic_perms_actions`](#fn-cic_perms_actions) reads `perm[group][feature]`. The "changed" notes compare with the defaults, not with the last save, so a choice staff made long ago still shows "changed".
 
-**Related.** Uses [`cic_perms`](#fn-cic_perms), [`cic_perm_features`](#fn-cic_perm_features), [`cic_perm_locked`](#fn-cic_perm_locked), [`cic_perm_overrides`](#fn-cic_perm_overrides) and [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url). Its form goes to [`cic_perms_actions`](#fn-cic_perms_actions).
+**Related.** Uses [`cic_perms`](#fn-cic_perms), [`cic_perm_features`](#fn-cic_perm_features), [`cic_perm_locked`](#fn-cic_perm_locked), [`cic_perm_overrides`](#fn-cic_perm_overrides) [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url) and [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section). Its form goes to [`cic_perms_actions`](#fn-cic_perms_actions); the Manage relationships form goes to [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save), not to this file.
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/perms.php" name="cic_account_perms_section" hash="c650501343">

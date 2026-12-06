@@ -23,6 +23,7 @@ const CIC_PRIV_KEEP_META = [
 	'cic_ext',
 	'cic_org',
 	'cic_perm_over',
+	'cic_rel_manage', // staff's own setting; erasing keeps it like cic_perm_over
 	'cic_prev_role',
 	'cic_req_role',
 	'cic_converted',

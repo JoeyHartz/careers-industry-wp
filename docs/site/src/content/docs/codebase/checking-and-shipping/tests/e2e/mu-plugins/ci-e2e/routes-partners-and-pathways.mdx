@@ -1,6 +1,6 @@
 ---
 title: "Routes: Partner Organizations, Pathways and Career Interests"
-description: The sixth part of ci-e2e.php. The test routes that reset and inspect Partner Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests.
+description: The sixth part of ci-e2e.php. The test routes that reset and inspect Partner Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests, and put the Relationships switch and permission back.
 source: tests/e2e/mu-plugins/ci-e2e.php
 sidebar:
   label: "Routes: organizations, Pathways"
@@ -11,13 +11,14 @@ import Term from '../../../../../../../../components/Term.astro';
 
 ## What this part is for
 
-This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve five groups of <Term k="end-to-end-test">end-to-end tests</Term>:
+This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve six groups of <Term k="end-to-end-test">end-to-end tests</Term>:
 
 - [Partner Organizations](/domain-words/#partner-organization): reset an organization's public details, change its status, add dated activity, and stage the old Employers, Community Partners and Alumni entries the organizations replaced.
 - [Pathways](/domain-words/#pathway): put the site back as it was before a Pathway was a record of its own, so a test can watch the <Term k="plugin">plugin</Term>'s one-time move run.
 - [Career Interests](/domain-words/#career-interests): make or change a person, including throwaway accounts, and say what the site holds for them.
 - Pathway and [Industry](/domain-words/#industry) pages, and the <Term k="theme">theme</Term>'s page snapshots.
 - Pay on the jobs partners send: an old-style job, approving a job, and clearing the jobs away.
+- Relationships: putting the switch and Manage relationships back as a fresh site has them, and reading what a save stored.
 
 Many of these routes save a copy of what they change first, so a matching "clean" or "reset" route can put it back. How a route is added, and why every one is open to anyone, is on [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/#how-a-route-is-added).
 
@@ -62,6 +63,15 @@ Spec `40-job-pay` sends jobs as `employer2` of Acme Labs through the site's own 
 | `/job-pay-old` | POST | Makes a job for `employer2`'s organization, titled `?title=`, the way jobs were before pay was required: the old pay line `cic_pay` (`$18/hr`) and none of `cic_pay_min`, `cic_pay_max`, `cic_pay_period` or `cic_benefits`. It is live, or, with `?status=pending`, waiting in the review queue with no `cic_live_at`. Answers its ID. |
 | `/job-pay-approve` | POST | Approves the waiting job `?id=` with `cic_sub_decide`, as the review queue does, with no note and no edits, after marking it for `job-pay-reset`. Answers its ID, 404 for no such job, or the error `cic_sub_decide` gives (one already reviewed). |
 | `/job-pay-reset` | POST | Deletes every job with the mark `cic_e2e_job_pay`, and every job whose title starts `E2E job pay ` (one a failed run sent but never approved), then forgets the job board's kept list, the transient `cic_jobsub_public`. Answers how many it deleted. |
+
+### Relationships
+
+Spec `41-relationships` needs the Relationships switch and Manage relationships put back as a fresh site has them, and a way to see what a save stored.
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/rel-reset` | POST | Deletes the option `cic_rel_on` (the switch goes back to its default, on) and the user meta `cic_rel_manage` from every account. Answers `{ ok: true }`. |
+| `/rel-state` | GET | Answers `{ on, managers }`: `on` is [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on), and `managers` the sorted logins of every account whose `cic_rel_manage` is `'1'`. |
 
 ### The old entries organizations replaced
 

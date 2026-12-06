@@ -1452,7 +1452,7 @@
  {
   "id": "log-actions-without-labels",
   "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-  "hash": "eb121f4dec",
+  "hash": "cea7d6df05",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
@@ -1842,7 +1842,7 @@
  {
   "id": "perm-overrides-list-capped-200",
   "unit": "careers-industry-core/inc/accounts/perms.php#cic_accounts_perms",
-  "hash": "57d5f1ef53",
+  "hash": "7c170b94ad",
   "kind": "bug",
   "status": "fixed",
   "summary": "\"People with their own permissions\" can leave people out: it reads only 200 accounts that have the key cic_perm_over, and the key is saved even when a person has no overrides.",
@@ -2462,7 +2462,7 @@
  {
   "id": "admin-menu-header-misses-tabs",
   "unit": "careers-industry-core/inc/admin-menu.php#cic_settings_hub",
-  "hash": "1cf119ce47",
+  "hash": "81ddf79973",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The file's header comment lists the Settings tabs without Expertise Areas, Session Survey and Guides.",

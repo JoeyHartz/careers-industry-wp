@@ -1,0 +1,94 @@
+{
+  "cic_rel_settings_save": {
+    "triggers": [
+      { "kind": "hook", "name": "admin_init" },
+      { "kind": "test", "name": "tests/e2e/specs/41-relationships.spec.js", "note": "turns the switch off" }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/core.php#cic_rel_on",
+      "careers-industry-core/inc/accounts/core.php#cic_log",
+      "careers-industry-core/inc/helpers.php#cic_flash",
+      "careers-industry-core/inc/helpers.php#cic_flash_back"
+    ],
+    "reads": [
+      { "kind": "request", "name": "cic_rel_settings_do", "note": "the marker field; without it nothing happens" },
+      { "kind": "request", "name": "cic_rel_on", "note": "the checkbox; unticked sends nothing, which means off" }
+    ],
+    "writes": [
+      { "kind": "option", "name": "cic_rel_on", "note": "`'1'` or `'0'`, only when it changed" }
+    ],
+    "sends": [
+      { "kind": "log", "name": "rel_switch", "note": "subject 0, detail `on` or `off`, only when it changed" },
+      { "kind": "redirect", "name": "back to the referring page", "note": "with a one-time \"Saved.\" notice" }
+    ],
+    "assumes": [
+      "Checks `manage_options` and the `cic_rel_settings` nonce before it writes."
+    ]
+  },
+  "cic_rel_perm_save": {
+    "triggers": [
+      { "kind": "hook", "name": "admin_init" },
+      { "kind": "test", "name": "tests/e2e/specs/41-relationships.spec.js", "note": "ticks the admin and saves" }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/core.php#cic_rel_on",
+      "cic_rel_admins",
+      "careers-industry-core/inc/relationships/core.php#cic_rel_set_permission",
+      "careers-industry-core/inc/helpers.php#cic_flash",
+      "careers-industry-core/inc/helpers.php#cic_flash_back"
+    ],
+    "reads": [
+      { "kind": "request", "name": "cic_rel_perm_do", "note": "the marker field; without it nothing happens" },
+      { "kind": "request", "name": "cic_rel_manage", "note": "the IDs of the ticked Administrators" }
+    ],
+    "writes": [
+      { "kind": "user-meta", "name": "cic_rel_manage", "note": "through `cic_rel_set_permission`, for every Administrator: ticked given, unticked taken away" }
+    ],
+    "sends": [
+      { "kind": "redirect", "name": "back to the referring page", "note": "with a one-time \"Saved.\" notice" }
+    ],
+    "assumes": [
+      "Checks `manage_options` and the `cic_rel_perm` nonce before it writes.",
+      "With the module off it writes nothing and doesn't redirect, since the section isn't shown."
+    ]
+  },
+  "cic_rel_admins": {
+    "reads": [
+      { "kind": "user-meta", "name": "wp_capabilities", "note": "through `get_users` with the capability `manage_options`" }
+    ]
+  },
+  "cic_rel_settings_page": {
+    "triggers": [
+      { "kind": "admin", "name": "Careers & Industry › Settings, Relationships tab", "note": "the `relationships` tab of `cic_settings_hub` in admin-menu.php" },
+      { "kind": "test", "name": "tests/e2e/specs/41-relationships.spec.js" }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/core.php#cic_rel_on"
+    ],
+    "reads": [
+      { "kind": "option", "name": "cic_rel_on" }
+    ],
+    "sends": [
+      { "kind": "output", "name": "the Relationships tab", "note": "one checkbox, \"Turn on relationships\", its hint, the `cic_rel_settings` nonce and a Save button" }
+    ],
+    "assumes": [
+      "Its caller, `cic_hub`, has checked `manage_options`."
+    ]
+  },
+  "cic_rel_perm_section": {
+    "triggers": [
+      { "kind": "call", "name": "careers-industry-core/inc/accounts/perms.php", "note": "the end of `cic_accounts_perms`" },
+      { "kind": "test", "name": "tests/e2e/specs/41-relationships.spec.js" }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/core.php#cic_rel_on",
+      "cic_rel_admins"
+    ],
+    "reads": [
+      { "kind": "user-meta", "name": "cic_rel_manage" }
+    ],
+    "sends": [
+      { "kind": "output", "name": "the Manage relationships section", "note": "one checkbox per Administrator (display name and email), the `cic_rel_perm` nonce and a Save button; nothing at all while the module is off" }
+    ]
+  }
+}

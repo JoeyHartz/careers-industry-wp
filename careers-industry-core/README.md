@@ -14,7 +14,7 @@ Everything is under **Careers & Industry** in the WordPress admin menu.
 - **Inquiries**: messages from the contact form.
 - **Events**: All events (make and change Events: see Events below) · Sign-ups and check-in · Portfolio reviews · Illinois Design Expo (each year's Expo, its Sponsorship Packages and Table Registrations: confirm or decline, payment, table, CSV; the logo shows from the organization).
 - **Reports**: Reports (with CSV) · Activity log.
-- **Settings**: Accounts and sign-in · Permissions · Advising (hours, calendar link, booking rules) · Inquiries (recipients, topics, confirmation email) · Email · Job board feed.
+- **Settings**: Accounts and sign-in · Permissions · Relationships (the switch for the Relationships module) · Advising (hours, calendar link, booking rules) · Inquiries (recipients, topics, confirmation email) · Email · Job board feed.
 
 **Site Content** (what the pages show): Overview · Pages · Student Portfolios · Pathways · Role Titles · Industries · Majors · Menus · Footer.
 
@@ -178,6 +178,8 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 ## Permissions
 
 **Settings › Permissions** sets what each group (Faculty, Employer Partners, Community Partners, Alumni, Students) can do: sign up for events, save and track jobs, post jobs, submit events, propose event ideas and sponsored projects, see the student directory, and whom they can invite. Each account page has a Permissions section to allow or block a feature for one person. Every change is logged. Fixed in code and not switchable: only Administrators reach the dashboard; student information needs the student's opt-in and the viewer's agreement to the terms, and views are logged; students can't be given the directory; partners and alumni use 2FA; every account and submission needs approval.
+
+**Manage relationships** is a permission of its own at the end of Settings › Permissions: one checkbox for each Administrator. Being an Administrator is not enough to have it; only the people ticked there will see the Relationship on Organizations, and every change is logged. Settings › Relationships turns the module on or off (on unless switched off; the section above is hidden while it is off).
 
 ## Alumni, conversion and reporting (stage 3)
 

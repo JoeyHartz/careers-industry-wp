@@ -2944,7 +2944,7 @@ if ( ! function_exists( 'cic_expo_attendee' ) ) { function cic_expo_attendee( $e
 if ( ! function_exists( 'cic_expo_member_reg' ) ) { function cic_expo_member_reg( $uid, $e ) { return null; } }
 if ( ! function_exists( 'cic_expo_roles' ) ) { function cic_expo_roles( $e, $uid, $m ) { return []; } }
 if ( ! function_exists( 'cic_expo_is_reviewer' ) ) { function cic_expo_is_reviewer( $e, $uid, $m ) { return false; } }
-if ( ! function_exists( 'user_can' ) ) { function user_can( $u, $c ) { return false; } }
+if ( ! function_exists( 'user_can' ) ) { function user_can( $u, $c ) { return in_array( $u, $GLOBALS["__admins"] ?? [], true ); } } // false unless a check names Administrators in $GLOBALS["__admins"]
 lift( "$core/expo/myexpo.php", 'cic_expo_who' );
 cic_expo_memo_reset();
 $w13 = cic_expo_who( 7, [ 'id' => 2 ] );
@@ -3673,6 +3673,48 @@ $cpG = fn_body( "$theme/convert.php", 'ci_conv_page' );
 check( 'converting: a section kept with a number keeps it, and the ones after it count on from it', false !== strpos( $cpG, "\$had = (string) ( \$b['attrs']['num'] ?? '' );" ) && false !== strpos( $cpG, '$sec_n = max( $sec_n, (int) $m[1] );' ) && false !== strpos( $cpG, '$home_n = max( $home_n, (int) $had );' ) );
 $ebG = (string) file_get_contents( "$theme/sections.php" );
 check( 'editor canvas: gets Inter Tight\'s own @font-face rules when its files are there', (bool) preg_match( "/'enqueue_block_assets',.*?if \( ci_has_local_inter\(\) \) \{\s*wp_add_inline_style\( 'ci-fonts', ci_local_inter_css\(\) \);/s", $ebG ) );
+
+// ---------- Relationships: the module and Manage relationships ----------
+$relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" );
+$rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
+$rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
+check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
+check( 'relationships: this task loads core then admin (Task 2 adds relationship between them)', (bool) preg_match( "/foreach \( \[ 'core', 'admin' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+lift( "$core/relationships/core.php", 'cic_rel_on' );
+lift( "$core/relationships/core.php", 'cic_rel_can' );
+if ( ! function_exists( 'get_option' ) ) {
+	eval( 'function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS["__opt"] ?? [] ) ? $GLOBALS["__opt"][ $k ] : $d; }' );
+}
+if ( ! function_exists( 'get_user_meta' ) ) {
+	eval( 'function get_user_meta( $u, $k, $s = false ) { return $GLOBALS["__um"][ $u ][ $k ] ?? ""; }' );
+}
+$GLOBALS['__opt'] = []; $GLOBALS['__admins'] = [ 5, 6 ]; $GLOBALS['__um'] = [ 5 => [ 'cic_rel_manage' => '1' ], 7 => [ 'cic_rel_manage' => '1' ] ];
+check( 'relationships: no stored switch means on', true === cic_rel_on() );
+$GLOBALS['__opt']['cic_rel_on'] = '0';
+check( 'relationships: the switch stored as 0 means off', false === cic_rel_on() );
+$GLOBALS['__opt']['cic_rel_on'] = '1';
+check( 'relationships: a ticked Administrator can', true === cic_rel_can( 5 ) );
+$GLOBALS['__opt']['cic_rel_on'] = '0';
+check( 'relationships: a ticked Administrator can\'t with the module off', false === cic_rel_can( 5 ) );
+$GLOBALS['__opt']['cic_rel_on'] = '1';
+check( 'relationships: an Administrator who isn\'t ticked can\'t', false === cic_rel_can( 6 ) );
+check( 'relationships: a ticked person without manage_options can\'t', false === cic_rel_can( 7 ) );
+check( 'relationships: nobody signed in can\'t', false === cic_rel_can() );
+unset( $GLOBALS['__opt'], $GLOBALS['__admins'], $GLOBALS['__um'] );
+$relSet = fn_body( "$core/relationships/core.php", 'cic_rel_set_permission' );
+check( 'relationships: giving it refuses anyone without manage_options and logs rel_permission only on a change', before( $relSet, "user_can( \$uid, 'manage_options' )", 'update_user_meta' ) && before( $relSet, 'delete_user_meta', "cic_log( 'rel_permission'" ) && before( $relSet, '=== $has', "cic_log( 'rel_permission'" ) );
+check( 'relationships: cic_rel_can doesn\'t ask cic_can() (every Administrator passes that)', false === strpos( fn_body( "$core/relationships/core.php", 'cic_rel_can' ), 'cic_can(' ) );
+$relSave = fn_body( "$core/relationships/admin.php", 'cic_rel_settings_save' );
+check( 'relationships: the switch handler checks manage_options and its nonce before it writes', in_order( strpos( $relSave, "current_user_can( 'manage_options' )" ), strpos( $relSave, "check_admin_referer( 'cic_rel_settings' )" ), strpos( $relSave, 'update_option(' ) ) );
+$relPerm = fn_body( "$core/relationships/admin.php", 'cic_rel_perm_save' );
+check( 'relationships: the permission handler checks manage_options and its nonce before it writes', in_order( strpos( $relPerm, "current_user_can( 'manage_options' )" ), strpos( $relPerm, "check_admin_referer( 'cic_rel_perm' )" ), strpos( $relPerm, 'cic_rel_set_permission(' ) ) );
+check( 'relationships: the Permissions section prints nothing with the module off', false !== strpos( fn_body( "$core/relationships/admin.php", 'cic_rel_perm_section' ), '! cic_rel_on()' ) );
+$relHub = fn_body( "$core/admin-menu.php", 'cic_settings_hub' );
+check( 'relationships: Settings has a Relationships tab after Permissions', in_order( strpos( $relHub, "'perms'" ), strpos( $relHub, "'relationships' => [ 'Relationships', 'cic_rel_settings_page' ]" ) ) );
+check( 'relationships: Settings › Permissions ends with the Manage relationships section', false !== strpos( fn_body( "$core/accounts/perms.php", 'cic_accounts_perms' ), 'cic_rel_perm_section();' ) );
+$relLab = fn_body( "$core/accounts/core.php", 'cic_log_label' );
+check( 'relationships: the activity log has labels for the switch and the permission', false !== strpos( $relLab, "'rel_switch'" ) && false !== strpos( $relLab, 'Relationships module switched' ) && false !== strpos( $relLab, "'rel_permission'" ) && false !== strpos( $relLab, 'Manage relationships changed' ) );
+check( 'relationships: an erased account keeps cic_rel_manage', false !== strpos( block( (string) file_get_contents( "$core/privacy.php" ), 'const CIC_PRIV_KEEP_META', '[' ), "'cic_rel_manage'" ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

@@ -427,6 +427,8 @@ function cic_log_label( $action ) {
 		'reactivated'         => 'Reactivated',
 		'permissions'         => 'Group permissions changed',
 		'permissions_user'    => 'Permissions changed for this person',
+		'rel_switch'          => 'Relationships module switched',
+		'rel_permission'      => 'Manage relationships changed',
 		'acting_start'        => 'Administrator started acting for them',
 		'acting_end'          => 'Administrator stopped acting for them',
 		'converted'           => 'Became an Alumni account',

@@ -1,0 +1,49 @@
+{
+  "cic_rel_on": {
+    "triggers": [
+      { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the Relationships checks" }
+    ],
+    "reads": [
+      { "kind": "option", "name": "cic_rel_on", "note": "`'1'` or `'0'`; a site that never saved the switch has no value, which reads as on" }
+    ],
+    "assumes": [
+      "Turning the module off hides its screens, not its data rules, so code that applies a data rule must not ask this."
+    ]
+  },
+  "cic_rel_can": {
+    "triggers": [
+      { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the Relationships checks" }
+    ],
+    "calls": [
+      "cic_rel_on"
+    ],
+    "reads": [
+      { "kind": "user-meta", "name": "cic_rel_manage", "note": "`'1'` when the person was given Manage relationships" }
+    ],
+    "assumes": [
+      "It never asks `cic_can()`, which says yes to every Administrator; being an Administrator isn't enough, so the person must also hold the meta.",
+      "A person who isn't signed in (0), and a person who has the meta but is no longer an Administrator, both get `false`."
+    ]
+  },
+  "cic_rel_set_permission": {
+    "triggers": [
+      { "kind": "call", "name": "careers-industry-core/inc/relationships/admin.php", "note": "`cic_rel_perm_save` calls it once for each Administrator" }
+    ],
+    "calls": [
+      "careers-industry-core/inc/accounts/core.php#cic_log"
+    ],
+    "reads": [
+      { "kind": "user-meta", "name": "cic_rel_manage" }
+    ],
+    "writes": [
+      { "kind": "user-meta", "name": "cic_rel_manage", "note": "set to `'1'` when given, deleted when taken away" }
+    ],
+    "sends": [
+      { "kind": "log", "name": "rel_permission", "note": "subject the person, detail `given` or `taken away`, only when the answer changed" }
+    ],
+    "assumes": [
+      "The caller has checked the nonce and `manage_options`.",
+      "A person who isn't an Administrator is refused both ways, so a meta left on someone who stopped being one can't be removed here."
+    ]
+  }
+}

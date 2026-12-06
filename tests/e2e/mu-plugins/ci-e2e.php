@@ -3424,6 +3424,46 @@ add_action(
 				},
 			]
 		);
+		// Spec 41 (relationships). rel-reset: the module switch back to its default (option deleted) and Manage relationships
+		// taken from everyone. rel-state: { on, managers: [logins of everyone with the meta] }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					delete_option( 'cic_rel_on' );
+					delete_metadata( 'user', 0, 'cic_rel_manage', '', true );
+					return new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-state',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					$m = get_users(
+						[
+							'meta_key'   => 'cic_rel_manage', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+							'meta_value' => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+							'fields'     => [ 'user_login' ],
+						]
+					);
+					$l = wp_list_pluck( $m, 'user_login' );
+					sort( $l );
+					return new WP_REST_Response(
+						[
+							'on'       => cic_rel_on(),
+							'managers' => $l,
+						]
+					);
+				},
+			]
+		);
 		// Remove a partner from their organization, the way staff or a colleague does: ?login=<login>
 		register_rest_route(
 			'ci-e2e/v1',
