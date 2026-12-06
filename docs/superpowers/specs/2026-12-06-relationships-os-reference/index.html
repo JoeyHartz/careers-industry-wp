@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operating System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#week" aria-label="Operating System, this week"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h1>Operating System</h1></a>
+    <nav class="tabs" id="tabs">
+      <a href="#week" data-v="week">This week</a>
+      <a href="#work" data-v="work">Work</a>
+      <a href="#partners" data-v="partners">Partners</a>
+      <a href="#alumni" data-v="alumni">Alumni</a>
+      <a href="#ideas" data-v="ideas">Ideas <span class="ct" id="ideaCt"></span></a>
+      <a href="#templates" data-v="templates">Templates</a>
+      <a href="#insights" data-v="insights">Insights</a>
+      <a href="#impact" data-v="impact">Impact</a>
+      <a href="#prefs" data-v="prefs" class="tset">Settings</a>
+    </nav>
+    <div class="row tools"><span id="sync" class="sync" role="status" aria-live="polite"></span><button class="btn sm" id="instBtn" hidden>Install as desktop app</button><div class="search"><span class="ms" aria-hidden="true">search</span><input id="q" type="search" placeholder="Find anything  ⌘K" aria-label="Find anything"></div></div>
+  </header>
+
+  <div class="actbar">
+  <section class="cap collapsed" aria-label="Quick capture">
+    <textarea id="cap" rows="1" placeholder="Quick add a task, idea or note (press C)"></textarea>
+    <div class="row capbar">
+      <div class="row">
+        <button class="btn pri" id="sortBtn" hidden>Sort with Claude</button>
+        <button class="btn" id="micBtn" hidden aria-pressed="false">Dictate</button>
+        <span class="note" id="capNote"></span>
+      </div>
+      <div class="row">
+        <button class="btn sm" id="asTask">Save as task</button>
+        <button class="btn sm" id="asIdea">Save as idea</button>
+      </div>
+    </div>
+    <div id="preview"></div>
+  </section>
+    <div class="toolbar"><div class="newwrap"><button class="btn tonal" id="newBtn" aria-haspopup="menu"><span class="ms" aria-hidden="true">add</span><span class="noicon" aria-hidden="true">+</span>Create</button></div><button class="btn" id="selBtn" aria-pressed="false">Select</button></div>
+  </div>
+  <p class="sub" id="sub">Ideas, projects and the work that keeps the job running.</p>
+  <main id="view"><p class="status">Opening your tracker…</p></main>
+</div>
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Details"></aside>
+<div id="menu" role="menu"></div>
+<datalist id="partnerNames"></datalist><datalist id="ownerNames"></datalist><datalist id="orgNames"></datalist>
+<div id="bulk" role="toolbar" aria-label="Selected tasks"><b id="bulkN"></b><button class="btn sm" data-bulk="done">Mark done</button><select id="bulkArea" aria-label="Set area"></select><select id="bulkProj" aria-label="Set project"></select><select id="bulkOwner" aria-label="Set owner"></select><label class="note" for="bulkDate">Move to</label><input type="date" id="bulkDate"><select id="bulkSt" aria-label="Set status"><option value="">Status…</option><option value="todo">To do</option><option value="doing">Doing</option><option value="waiting">Waiting on someone</option></select><button class="btn sm dan" data-bulk="del">Delete</button><button class="btn sm" data-bulk="cancel">Cancel</button></div>
+<nav id="bnav" aria-label="Sections"><a href="#week" data-v="week"><span class="bi"><span class="ms" aria-hidden="true">calendar_view_week</span></span>Week</a><a href="#work" data-v="work"><span class="bi"><span class="ms" aria-hidden="true">view_kanban</span></span>Work</a><a href="#ideas" data-v="ideas"><span class="bi"><span class="ms" aria-hidden="true">lightbulb</span></span>Ideas</a><a href="#partners" data-v="partners"><span class="bi"><span class="ms" aria-hidden="true">folder_open</span></span>Partners</a><button id="moreBtn" data-v="more"><span class="bi"><span class="ms" aria-hidden="true">more_horiz</span></span>More</button></nav>
+<button id="fab" aria-label="New"><span class="ms" aria-hidden="true">add</span><span class="noicon" aria-hidden="true">+</span></button>
+<div id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
+
+<script src="js/core.js"></script>
+<script src="js/store.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/views.js"></script>
+<script src="js/work.js"></script>
+<script src="js/manage.js"></script>
+<script src="js/drawers.js"></script>
+<script src="js/finder.js"></script>
+<script src="js/capture.js"></script>
+<script src="js/events.js"></script>
+<script src="js/impact.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>
