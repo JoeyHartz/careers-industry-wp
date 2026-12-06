@@ -34,7 +34,7 @@ This phase's own constraints:
   - Settings tab key `relationships`, title "Relationships", callback `cic_rel_settings_page`. Form nonce action `cic_rel_settings`. Permissions section nonce action `cic_rel_perm`. Edit-screen box id `cic-rel`, title "Relationship", field `cic_relationship`, nonce `cic_rel_nonce` / action `cic_rel_save`.
 - **Wording fixed by this plan** (staff screens; follow `docs/voice.md` for anything else a person reads).
   - Settings › Relationships: checkbox "Turn on relationships" with the hint "Relationship on Organizations, and everything later phases add. Only people given Manage relationships in Permissions see it." Saved notice: "Saved."
-  - Settings › Permissions section heading "Manage relationships", intro "Who sees each Organization's Relationship. Only the Administrators ticked here have it; being an Administrator isn't enough." One checkbox per Administrator (display name and email), button "Save". With the module off the section isn't shown.
+  - Settings › Permissions section heading "Manage relationships", intro "Who sees each Organization's Relationship. Only the Administrators checked here have it; being an Administrator isn't enough." One checkbox per Administrator (display name and email), button "Save". With the module off the section isn't shown.
   - Edit-screen box "Relationship": a select of Prospect, Engaged, Dormant, and, when the Organization has a Partnership level, a line "Partner, because it has a Partnership level." instead of the select. Help under the select: "Prospects are never shown on the site, even when Listed or In the Strip." With Members, Prospect is left out of the select and the help adds "It has Members, so it can't be a Prospect."
   - Accounts › Organizations list: column "Relationship".
   - The Expo message `not_partner` (`inc/expo/registrations.php:305`) becomes: "Table registration is for employers and community organizations." (the code `not_partner` and `cic_expo_not_partner` stay).
@@ -103,7 +103,7 @@ This phase's own constraints:
 
 **Files:**
 - Create: `careers-industry-core/inc/relationships/core.php`, `careers-industry-core/inc/relationships/admin.php`
-- Modify: `careers-industry-core/careers-industry-core.php` (load after the `accounts/` loop, ~:51), `inc/admin-menu.php` (`cic_settings_hub()`, ~:285: add the `relationships` tab after `perms`), `inc/accounts/perms.php` (`cic_accounts_perms()`: print `cic_rel_perm_section()` at the end), `inc/accounts/core.php` (`cic_log_label()`: `rel_switch`, `rel_permission`), `inc/privacy.php` (`CIC_PRIV_KEEP_META`)
+- Modify: `careers-industry-core/careers-industry-core.php` (load after the `accounts/` loop, ~:51; this task's loop lists only `core` and `admin`, and Task 2 inserts `relationship` between them), `inc/admin-menu.php` (`cic_settings_hub()`, ~:285: add the `relationships` tab after `perms`), `inc/accounts/perms.php` (`cic_accounts_perms()`: print `cic_rel_perm_section()` at the end), `inc/accounts/core.php` (`cic_log_label()`: `rel_switch`, `rel_permission`), `inc/privacy.php` (`CIC_PRIV_KEEP_META`)
 - Test: `dev/checks.php`, `tests/e2e/specs/41-relationships.spec.js`, `tests/e2e/mu-plugins/ci-e2e.php`
 
 **Interfaces:**
@@ -132,7 +132,7 @@ This phase's own constraints:
 
 **Files:**
 - Create: `careers-industry-core/inc/relationships/relationship.php`
-- Modify: `careers-industry-core/careers-industry-core.php` (`cic_activate()` calls `cic_rel_upgrade()` after the seed), `inc/accounts/core.php` (`CIC_LOG_ORG_ACTIONS` gets `org_relationship`; `cic_log_label()`; the activity log screen shows an `org_relationship` row's detail only when `cic_rel_can()`)
+- Modify: `careers-industry-core/careers-industry-core.php` (add `relationship` to the module's loop between `core` and `admin`; `cic_activate()` calls `cic_rel_upgrade()` after the seed), `inc/accounts/core.php` (`CIC_LOG_ORG_ACTIONS` gets `org_relationship`; `cic_log_label()`; the activity log screen shows an `org_relationship` row's detail only when `cic_rel_can()`)
 - Test: `dev/checks.php` (also widen the `CIC_LOG_ORG_ACTIONS` source check, ~:2576, from `accounts/org*.php` to also scan `relationships/*.php`), `tests/e2e/specs/41-relationships.spec.js`, `tests/e2e/mu-plugins/ci-e2e.php`
 
 **Interfaces:**
