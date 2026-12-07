@@ -141,14 +141,16 @@ function cic_csv_parse( string $text ): array {
 
 /** Rows as the text of a CSV file: a byte-order mark, every cell through cic_csv_safe(), quoted where needed, CRLF line endings. */
 function cic_csv_write( array $rows ): string {
-	$stream = fopen( 'php://temp', 'r+' );
+	$out = "\xEF\xBB\xBF";
 	foreach ( $rows as $cells ) {
-		fputcsv( $stream, array_map( fn( $c ) => (string) cic_csv_safe( $c ), array_values( $cells ) ), ',', '"', '', "\r\n" );
+		// fputcsv()'s own line ending argument needs PHP 8.1, so each row is written alone and its final "\n" (never one inside a quoted cell) becomes CRLF.
+		$stream = fopen( 'php://temp', 'r+' );
+		fputcsv( $stream, array_map( fn( $c ) => (string) cic_csv_safe( $c ), array_values( $cells ) ), ',', '"', '' );
+		rewind( $stream );
+		$out .= substr( (string) stream_get_contents( $stream ), 0, -1 ) . "\r\n";
+		fclose( $stream );
 	}
-	rewind( $stream );
-	$out = (string) stream_get_contents( $stream );
-	fclose( $stream );
-	return "\xEF\xBB\xBF" . $out;
+	return $out;
 }
 
 /**

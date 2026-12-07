@@ -97,7 +97,7 @@ It adds no hooks.
 **Related.** [`cic_imp_header`](#fn-cic_imp_header) reads row 1 of what it hands back.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_csv_write" hash="6e8accf3c8">
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_csv_write" hash="9e9e9558db">
 <Summary>Turns rows into the text of a CSV file that Excel opens as UTF-8, with formulas made harmless.</Summary>
 
 **When it runs.** The export will call it with the header row and the records. The checks in `dev/checks.php` run it now.
@@ -105,10 +105,10 @@ It adds no hooks.
 **What goes in / what comes out.** `$rows`, a list of rows, each a list of cells. It hands back the file's text: a byte-order mark, then every row, with lines ending `\r\n`. It is a pure function.
 
 <Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_csv_write">
-  <Step lines="1-2">The name, and a temporary stream to write to.</Step>
-  <Step lines="3-5">Writes each row with `fputcsv`: every cell goes through [`cic_csv_safe`](/codebase/careers-industry-core/inc/helpers/) as a string, so one starting `=`, `+`, `-`, `@`, a tab or a return gets an apostrophe in front. A cell is quoted when it holds a comma, a quote, a space or a line break. There is no escape character, and the line ends `\r\n`.</Step>
-  <Step lines="6-9">Reads the stream back, and hands back the byte-order mark followed by the text. The mark tells Excel the file is UTF-8, so accented letters survive.</Step>
-  <Step lines="10">The end of the function.</Step>
+  <Step lines="1-2">The name, and the output, which starts with the byte-order mark. The mark tells Excel the file is UTF-8, so accented letters survive.</Step>
+  <Step lines="3-7">Takes each row alone, in a temporary stream, and writes it with `fputcsv`: every cell goes through [`cic_csv_safe`](/codebase/careers-industry-core/inc/helpers/) as a string, so one starting `=`, `+`, `-`, `@`, a tab or a return gets an apostrophe in front. A cell is quoted when it holds a comma, a quote, a space or a line break. There is no escape character. `fputcsv` has its own line-ending argument only from PHP 8.1 and the plugin runs on 8.0, so the row is written alone to know which line break is its last.</Step>
+  <Step lines="8-10">Reads the row back, drops its final `\n` and adds `\r\n` in its place, so every line ends in CRLF while a line break inside a quoted cell is kept as it was. Then closes the stream.</Step>
+  <Step lines="11-12">Hands back the text. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Excel could show accented letters wrongly, or run a Contact's cell as a formula. The checks run the formula cases and read the output back through [`cic_csv_parse`](#fn-cic_csv_parse), which must give the same rows.

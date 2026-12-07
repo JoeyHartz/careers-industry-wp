@@ -45249,7 +45249,7 @@
    "file": "careers-industry-core/inc/relationships/csv.php",
    "name": "cic_csv_write",
    "page": "/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_write",
-   "pageHash": "6e8accf3c8",
+   "pageHash": "9e9e9558db",
    "summary": "Turns rows into the text of a CSV file that Excel opens as UTF-8, with formulas made harmless.",
    "hasFacts": true,
    "triggers": [
