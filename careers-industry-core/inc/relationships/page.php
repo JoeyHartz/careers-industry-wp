@@ -17,7 +17,7 @@ function cic_rel_page_menu(): void {
 }
 add_action( 'admin_menu', 'cic_rel_page_menu' );
 
-/** What the script needs before it runs, as window.cicRel. */
+/** What the script needs before it runs, as window.cicRel: the routes, the vocabularies, and for tasks the signed-in person (me), who can be assigned (staff) and the Events a task can be about (events). */
 function cic_rel_page_config(): array {
 	return [
 		'rest'        => esc_url_raw( rest_url( 'ci/v1/' ) ),
@@ -32,6 +32,9 @@ function cic_rel_page_config(): array {
 		],
 		'editOrg'     => admin_url( 'post.php?action=edit&post=' ),
 		'editContact' => admin_url( 'post.php?action=edit&post=' ),
+		'me'          => get_current_user_id(),
+		'staff'       => cic_task_staff(),
+		'events'      => cic_task_events(),
 		'io'          => [
 			'kinds'   => CIC_IMP_KINDS,
 			'columns' => cic_imp_columns(),

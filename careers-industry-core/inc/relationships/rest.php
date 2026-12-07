@@ -515,12 +515,33 @@ function cic_rel_about( WP_REST_Request $r, bool $fill, array $errors ) {
 	return $about;
 }
 
-/** POST /rel/touchpoints: logs one as the signed-in staff member; the panel it was logged from, 201. */
+/**
+ * POST /rel/touchpoints: logs one as the signed-in staff member; the panel it was logged from, 201. With task_title or
+ * task_due it also adds a follow-up task for the signed-in person, about the touchpoint's own records, titled "Follow up
+ * with {name}" (the Contact's, else the Organization's) when task_title is empty. The task is checked first, so a refused
+ * follow-up (fields task_title, task_due) refuses both and nothing is added.
+ */
 function cic_rel_rest_tp_add( WP_REST_Request $r ) {
 	[ $fields, $errors ] = cic_tp_clean( cic_rel_body( $r, [ 'date', 'kind', 'summary' ] ), wp_date( 'Y-m-d' ) );
 	$about               = cic_rel_about( $r, true, $errors );
 	if ( is_wp_error( $about ) ) {
 		return cic_rel_private( $about );
+	}
+	$task  = null;
+	$title = trim( (string) $r['task_title'] );
+	$due   = trim( (string) $r['task_due'] );
+	if ( '' !== $title || '' !== $due ) {
+		$name = $about['contact'] ? cic_tp_name( (int) $about['contact'], 'ci_contact' ) : cic_tp_name( (int) $about['org'], 'ci_org' );
+		$task = [
+			'title' => '' !== $title ? $title : 'Follow up with ' . $name,
+			'due'   => $due,
+		];
+		[ , $task_errors ] = cic_task_clean( $task, true );
+		foreach ( [ 'title', 'due' ] as $k ) {
+			if ( isset( $task_errors[ $k ] ) ) {
+				$errors[ 'task_' . $k ] = $task_errors[ $k ];
+			}
+		}
 	}
 	if ( $errors ) {
 		return cic_rel_private( cic_bad( 'Not saved. Check the fields marked below.', $errors ) );
@@ -528,6 +549,19 @@ function cic_rel_rest_tp_add( WP_REST_Request $r ) {
 	$id = cic_tp_add( $fields, $about, get_current_user_id() );
 	if ( is_wp_error( $id ) ) {
 		return cic_rel_private( $id );
+	}
+	if ( $task ) {
+		$made = cic_task_add(
+			$task,
+			[
+				'org'     => (int) $about['org'],
+				'contact' => (int) $about['contact'],
+			],
+			get_current_user_id()
+		);
+		if ( is_wp_error( $made ) ) {
+			return cic_rel_private( $made );
+		}
 	}
 	return cic_rel_private( cic_rel_from_panel( (string) $r['from'], $about ), 201 );
 }
@@ -789,7 +823,7 @@ function cic_rel_rest_routes(): void {
 			'methods'             => 'POST',
 			'permission_callback' => 'cic_rel_rest_can',
 			'callback'            => 'cic_rel_rest_tp_add',
-			'args'                => cic_rel_args( [ 'date', 'kind', 'summary', 'from' ], [ 'org', 'contact', 'from_id' ] ),
+			'args'                => cic_rel_args( [ 'date', 'kind', 'summary', 'from', 'task_title', 'task_due' ], [ 'org', 'contact', 'from_id' ] ),
 		]
 	);
 	register_rest_route(

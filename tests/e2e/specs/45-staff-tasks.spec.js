@@ -316,3 +316,295 @@ test('a staff member who loses the permission keeps their tasks', async ({ page,
   expect(mine.open.map((x) => x.id)).not.toContain(id);
   expect((await rel(page, 'GET', 'tasks?who=nobody')).status()).toBe(400);
 });
+
+// ---------- Tasks on the side panel and the Open tasks segment ----------
+const PAGE = '/wp-admin/admin.php?page=cic-relationships';
+const MONTHS = ['Jan.', 'Feb.', 'March', 'April', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
+
+/** A Y-m-d as the panel's relDate() writes it, year included: "Dec. 9, 2026". */
+function ap(ymd) {
+  const [y, m, d] = ymd.split('-');
+  return MONTHS[m - 1] + ' ' + Number(d) + ', ' + y;
+}
+
+/** The panel, after opening a record's address and waiting for its name. */
+async function openPanel(page, hash, name) {
+  await page.goto(PAGE + hash);
+  const panel = page.locator('#cic-rel-panel');
+  await expect(panel.locator('#cic-rel-p-name')).toHaveText(name);
+  return panel;
+}
+
+/** The Tasks fold's rows. */
+function taskRows(panel) {
+  return panel.locator('[data-fold="tasks"] .cic-rel-p__task');
+}
+
+/** The Add task form of the Tasks fold. */
+function addForm(panel) {
+  return panel.locator('[data-fold="tasks"] [data-form="task"]');
+}
+
+test('add, finish and reopen a task from an Organization’s panel', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const {
+    orgs: [org],
+  } = await seed(request, { orgs: [{ name: 'E2E Task Panel Add Co' }] });
+  const panel = await openPanel(page, `#org-${org}`, 'E2E Task Panel Add Co');
+  const toggle = panel.locator('[data-fold="tasks"] .cic-rel-p__ft');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toContainText('None open');
+
+  // "Add task" opens the fold and puts the focus in Task
+  await panel.locator('.cic-rel-p__acts').getByRole('button', { name: 'Add task' }).click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const form = addForm(panel);
+  await expect(form.getByLabel('Task', { exact: true })).toBeFocused();
+  const me = await page.evaluate(() => window.cicRel.me);
+  await expect(form.getByLabel('Assigned to')).toHaveValue(String(me));
+  await expect(form.getByLabel('Every')).toBeHidden();
+  await expect(form.getByLabel('Counted from')).toBeHidden();
+
+  // a task needs a title
+  await form.getByRole('button', { name: 'Add task' }).click();
+  await expect(form.locator('[data-name="title"] .cic-rel-p__err')).toHaveText('Give the task a title.');
+
+  await form.getByLabel('Task', { exact: true }).fill('E2E Task panel call');
+  await form.getByLabel('Due').fill(day(1));
+  await form.getByRole('button', { name: 'Add task' }).click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Task added.');
+  const row = taskRows(panel).filter({ hasText: 'E2E Task panel call' });
+  await expect(row.locator('.cic-rel-p__line')).toHaveText('Due tomorrow');
+  await expect(row.getByRole('button', { name: 'Mark “E2E Task panel call” done' })).toBeVisible();
+  await expect(row).not.toContainText('Assigned to'); // it is mine
+  await expect(form.getByLabel('Task', { exact: true })).toHaveValue('');
+  await toggle.click(); // closed, the summary shows
+  await expect(toggle).toContainText(`1 open, next due ${ap(day(1))}`);
+  await toggle.click();
+
+  // a weekly one: Every and Counted from show for Weekly, and finishing it says when the next is due
+  await form.getByLabel('Task', { exact: true }).fill('E2E Task weekly packet');
+  await form.getByLabel('Due').fill(day(0));
+  await form.getByLabel('Repeats').selectOption('week');
+  await expect(form.getByLabel('Every')).toBeVisible();
+  await expect(form.getByLabel('Counted from')).toBeVisible();
+  await form.getByLabel('Repeats').selectOption('month');
+  await expect(form.locator('[data-unit]')).toHaveText('months');
+  await form.getByLabel('Repeats').selectOption('week');
+  await expect(form.locator('[data-unit]')).toHaveText('weeks');
+  await form.getByRole('button', { name: 'Add task' }).click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Task added.');
+  const weekly = taskRows(panel).filter({ hasText: 'E2E Task weekly packet' });
+  await expect(weekly.locator('.cic-rel-p__line')).toHaveText('Due today Every week');
+  await weekly.getByRole('button', { name: /^Mark .* done$/ }).click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText(`Done. The next one is due ${ap(day(7))}.`);
+  await expect(weekly).toHaveCount(2); // the finished one and the next
+  await expect(panel.locator('[data-fold="tasks"] h4', { hasText: 'Done in the last 30 days' })).toBeVisible();
+  const finished = weekly.filter({ has: page.getByRole('button', { name: 'Reopen' }) });
+  await expect(finished.locator('.cic-rel-p__line')).toHaveText(/^Done /);
+  await expect(weekly.filter({ hasNot: page.getByRole('button', { name: 'Reopen' }) }).locator('.cic-rel-p__line')).toContainText('Due');
+
+  // reopening moves it back among the open ones, and the next one stays
+  await finished.getByRole('button', { name: 'Reopen' }).click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Reopened.');
+  await expect(panel.getByRole('button', { name: 'Reopen' })).toHaveCount(0);
+  await expect(weekly).toHaveCount(2);
+  await weekly.first().getByRole('button', { name: /^Mark .* done$/ }).click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Done.'); // finishing it again makes no other next task
+  const all = await relOk(page, 'GET', 'tasks?who=all');
+  expect(all.open.filter((x) => x.title === 'E2E Task weekly packet')).toHaveLength(1);
+});
+
+test('edit and delete a task in place', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+  const {
+    orgs: [org],
+  } = await seed(request, { orgs: [{ name: 'E2E Task Panel Edit Co' }] });
+  const id = await make(request, { title: 'E2E Task to edit', due: day(3), org });
+  const panel = await openPanel(page, `#org-${org}`, 'E2E Task Panel Edit Co');
+  await expect(panel.locator('[data-fold="tasks"] .cic-rel-p__ft')).toHaveAttribute('aria-expanded', 'true'); // one is open
+  await taskRows(panel).getByRole('button', { name: 'E2E Task to edit', exact: true }).click();
+  const edit = panel.locator('[data-form="task-edit"]');
+  await expect(edit.getByLabel('Task', { exact: true })).toBeFocused();
+  await expect(edit.getByLabel('Task', { exact: true })).toHaveValue('E2E Task to edit');
+  await expect(edit.getByLabel('Due')).toHaveValue(day(3));
+  await edit.getByLabel('Task', { exact: true }).fill('E2E Task edited');
+  await edit.getByLabel('Assigned to').selectOption(String(staff.id));
+  await edit.getByRole('button', { name: 'Save task' }).click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Saved.');
+  const row = taskRows(panel).filter({ hasText: 'E2E Task edited' });
+  await expect(row).toContainText(/Assigned to E2E Task Staff/);
+  expect((await (await request.get(`${R}task-get?id=${id}`)).json()).row).toMatchObject({ title: 'E2E Task edited', owner: staff.id, org });
+
+  // Cancel leaves it as it was; Delete task asks first, and Cancel on the question keeps it
+  await row.getByRole('button', { name: 'E2E Task edited', exact: true }).click();
+  await panel.locator('[data-form="task-edit"]').getByLabel('Task', { exact: true }).fill('E2E Task not saved');
+  await panel.getByRole('button', { name: 'Cancel' }).click();
+  await expect(taskRows(panel).filter({ hasText: 'E2E Task edited' })).toHaveCount(1);
+  await taskRows(panel).getByRole('button', { name: 'E2E Task edited', exact: true }).click();
+  page.once('dialog', (d) => {
+    expect(d.message()).toBe('Delete this task? This can’t be undone.');
+    d.dismiss();
+  });
+  await panel.getByRole('button', { name: 'Delete task' }).click();
+  await expect(panel.locator('[data-form="task-edit"]')).toBeVisible();
+  expect((await request.get(`${R}task-get?id=${id}`)).status()).toBe(200);
+  page.once('dialog', (d) => d.accept());
+  await panel.getByRole('button', { name: 'Delete task' }).click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Deleted.');
+  await expect(taskRows(panel)).toHaveCount(0);
+  expect((await request.get(`${R}task-get?id=${id}`)).status()).toBe(404);
+});
+
+test('log a touchpoint with a follow-up task', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const {
+    contacts: [contact],
+  } = await seed(request, { contacts: [{ name: 'E2E Task Follow Person', email: 'e2e.task.follow@example.com' }] });
+  const panel = await openPanel(page, `#contact-${contact}`, 'E2E Task Follow Person');
+  await panel.locator('.cic-rel-p__acts').getByRole('button', { name: 'Log touchpoint' }).click();
+  const log = panel.locator('[data-form="log"]');
+  await expect(log.getByLabel('Follow-up task')).toBeHidden();
+  const toggle = log.getByRole('button', { name: 'Add a follow-up task' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(log.getByRole('button', { name: 'No follow-up' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(log.getByLabel('Follow-up task')).toBeFocused();
+  await log.getByLabel('Due', { exact: true }).fill(day(5));
+  // changing their mind clears both
+  await log.getByRole('button', { name: 'No follow-up' }).click();
+  await expect(log.getByLabel('Follow-up task')).toBeHidden();
+  await log.getByRole('button', { name: 'Add a follow-up task' }).click();
+  await expect(log.getByLabel('Due', { exact: true })).toHaveValue('');
+  await expect(log.getByLabel('Follow-up task')).toHaveValue('');
+
+  // a bad date typed through the request: refused, and no touchpoint is added
+  const before = await (await request.get(R + 'imp-count')).json();
+  const bad = await rel(page, 'POST', 'touchpoints', { date: day(0), kind: 'call', summary: 'E2E Task refused', contact, from: 'contact', from_id: contact, task_due: '2026-02-30' });
+  expect(bad.status()).toBe(400);
+  expect((await bad.json()).data.fields.task_due).toBe('Use a date such as 2026-12-07.');
+  expect(await (await request.get(R + 'imp-count')).json()).toEqual(before);
+
+  // the title left empty: "Follow up with {name}"
+  await log.getByLabel('Due', { exact: true }).fill(day(7));
+  await log.getByLabel('What happened').fill('Agreed to a portfolio review.');
+  await log.locator('#cic-rel-p-tp-go').click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Touchpoint logged, with a follow-up task.');
+  await expect(log.getByLabel('Follow-up task')).toBeHidden();
+  const row = taskRows(panel).filter({ hasText: 'Follow up with E2E Task Follow Person' });
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.cic-rel-p__line')).toContainText('Due');
+  const mine = await relOk(page, 'GET', 'tasks');
+  const task = mine.open.find((x) => x.title === 'Follow up with E2E Task Follow Person');
+  expect(task).toMatchObject({ due: day(7), contact, owner: await page.evaluate(() => window.cicRel.me) });
+
+  // a title of its own and no date; without a follow-up the line is the old one
+  await log.getByRole('button', { name: 'Add a follow-up task' }).click();
+  await log.getByLabel('Follow-up task').fill('E2E Task send the rubric');
+  await log.getByLabel('What happened').fill('Emailed the rubric.');
+  await log.locator('#cic-rel-p-tp-go').click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Touchpoint logged, with a follow-up task.');
+  await expect(taskRows(panel).filter({ hasText: 'E2E Task send the rubric' }).locator('.cic-rel-p__line')).toHaveText('No due date');
+  await log.getByLabel('What happened').fill('Quick call.');
+  await log.locator('#cic-rel-p-tp-go').click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Touchpoint logged.');
+});
+
+test('the Open tasks segment', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const { orgs } = await seed(request, { orgs: [{ name: 'E2E Task Seg With' }, { name: 'E2E Task Seg Without' }] });
+  await make(request, { title: 'E2E Task segment one', due: day(2), org: orgs[0] });
+  await make(request, { title: 'E2E Task segment two', org: orgs[0] });
+  await make(request, { title: 'E2E Task segment done', org: orgs[1], status: 'done' });
+  await page.goto(PAGE);
+  await expect(page.locator('#cic-rel-count')).toContainText(/\d/);
+  const seg = page.locator('#cic-rel-bars [data-seg="tasks"]');
+  await expect(seg).toHaveText(/^Open tasks \d+$/);
+  const n = Number((await seg.locator('.cic-rel__n').innerText()).trim());
+  expect(n).toBeGreaterThan(0);
+  await seg.click();
+  await expect(seg).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#cic-rel-count')).toHaveText(new RegExp(`^${n} of \\d+ Organizations$`));
+  const names = await page.locator('.cic-rel__rows .cic-rel__name').allInnerTexts();
+  expect(names).toContain('E2E Task Seg With');
+  expect(names).not.toContain('E2E Task Seg Without'); // its only task is done
+  expect(names).toHaveLength(Math.min(n, 100));
+  // finishing its open tasks from the panel takes it out of the segment
+  await page.locator('.cic-rel__rows .cic-rel__name', { hasText: 'E2E Task Seg With' }).click();
+  const panel = page.locator('#cic-rel-panel');
+  await expect(panel.locator('#cic-rel-p-name')).toHaveText('E2E Task Seg With');
+  for (const title of ['E2E Task segment one', 'E2E Task segment two']) {
+    await taskRows(panel).filter({ hasText: title }).getByRole('button', { name: /^Mark .* done$/ }).click();
+    await expect(panel.locator('#cic-rel-p-status')).toHaveText('Done.');
+  }
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await expect(seg).toHaveText(new RegExp(`^Open tasks ${n - 1}$`));
+});
+
+test('markup in a task title shows as text', async ({ page, request }) => {
+  const dialogs = [];
+  page.on('dialog', (d) => {
+    dialogs.push(d.message());
+    d.dismiss();
+  });
+  await login(page, 'admin');
+  await givePermission(page);
+  const {
+    orgs: [org],
+  } = await seed(request, { orgs: [{ name: 'E2E Task Markup Co' }] });
+  const title = 'E2E Task <img src=x onerror=alert(1)>';
+  const id = await make(request, { title, due: day(1), org, notes: '<b>bold</b> & "quoted"' });
+  const panel = await openPanel(page, `#org-${org}`, 'E2E Task Markup Co');
+  const row = taskRows(panel);
+  await expect(row.getByRole('button', { name: title, exact: true })).toBeVisible();
+  await expect(row).toContainText('<b>bold</b> & "quoted"');
+  await expect(panel.locator('img')).toHaveCount(0);
+  await expect(panel.locator('b')).toHaveCount(0);
+  await row.getByRole('button', { name: title, exact: true }).click();
+  await expect(panel.locator('[data-form="task-edit"]').getByLabel('Task', { exact: true })).toHaveValue(title);
+  await expect(panel.locator('img')).toHaveCount(0);
+  expect(dialogs).toEqual([]);
+  expect((await request.get(`${R}task-get?id=${id}`)).status()).toBe(200);
+});
+
+test('the Tasks fold at phone width', async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, 'admin');
+  await givePermission(page);
+  const {
+    orgs: [org],
+  } = await seed(request, { orgs: [{ name: 'E2E Task Phone Co' }] });
+  await make(request, { title: 'E2E Task phone one with a rather long title to wrap onto a second line', due: day(-2), org, repeat: { every: 1, unit: 'month', from: 'done' } });
+  const panel = await openPanel(page, `#org-${org}`, 'E2E Task Phone Co');
+  const row = taskRows(panel);
+  await expect(row.locator('.cic-rel-p__chip')).toHaveText('Overdue');
+  await expect(row.getByRole('button', { name: /^Mark .* done$/ })).toBeVisible();
+  await expect(row.locator('.cic-rel-p__line')).toContainText('Every month, from when it’s done');
+  const form = addForm(panel);
+  await form.getByLabel('Task', { exact: true }).fill('E2E Task phone two');
+  await form.getByLabel('Repeats').selectOption('month');
+  await expect(form.getByLabel('Every')).toBeVisible();
+  await form.getByRole('button', { name: 'Add task' }).click();
+  // a repeat needs a due date
+  await expect(form.locator('[data-name="repeat"] .cic-rel-p__err')).toHaveText('A repeating task needs a due date.');
+  await form.getByLabel('Due').fill(day(10));
+  await form.getByRole('button', { name: 'Add task' }).click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Task added.');
+  const wide = await page.evaluate(() => {
+    const out = [];
+    if (document.documentElement.scrollWidth > window.innerWidth) out.push('page ' + document.documentElement.scrollWidth);
+    const box = document.getElementById('cic-rel-p-scroll');
+    if (box.scrollWidth > box.clientWidth) out.push('panel ' + box.scrollWidth);
+    document.querySelectorAll('#cic-rel-panel *').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.right > window.innerWidth + 1) out.push(el.tagName + '.' + el.className + ' ' + Math.round(r.right));
+    });
+    return out;
+  });
+  expect(wide).toEqual([]);
+});

@@ -4588,7 +4588,7 @@ check( 'rel page: the assets load only on the page\'s own hook', false !== strpo
 check( 'rel page: script and style handles cic-relationships, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships', CIC_URL . 'assets/relationships.js', [], CIC_VERSION, true )" ) && false !== strpos( $rpA, "wp_enqueue_style( 'cic-relationships', CIC_URL . 'assets/relationships.css', [], CIC_VERSION )" ) );
 check( 'rel page: window.cicRel comes before the script, with JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE', false !== strpos( $rpA, "wp_add_inline_script( 'cic-relationships', 'window.cicRel = ' . wp_json_encode( cic_rel_page_config(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' )" ) );
 $rpC = fn_body( $rpFile, 'cic_rel_page_config' );
-check( 'rel page: the config has rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact and io', 10 === count( array_filter( [ 'rest', 'nonce', 'today', 'kinds', 'rels', 'degrees', 'types', 'editOrg', 'editContact', 'io' ], fn( $k ) => false !== strpos( $rpC, "'$k'" ) ) ) && false !== strpos( $rpC, "esc_url_raw( rest_url( 'ci/v1/' ) )" ) && false !== strpos( $rpC, "wp_create_nonce( 'wp_rest' )" ) && false !== strpos( $rpC, "wp_date( 'Y-m-d' )" ) );
+check( 'rel page: the config has rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, io, me, staff and events', 13 === count( array_filter( [ 'rest', 'nonce', 'today', 'kinds', 'rels', 'degrees', 'types', 'editOrg', 'editContact', 'io', 'me', 'staff', 'events' ], fn( $k ) => false !== strpos( $rpC, "'$k'" ) ) ) && false !== strpos( $rpC, "esc_url_raw( rest_url( 'ci/v1/' ) )" ) && false !== strpos( $rpC, "wp_create_nonce( 'wp_rest' )" ) && false !== strpos( $rpC, "wp_date( 'Y-m-d' )" ) );
 $rpP = fn_body( $rpFile, 'cic_rel_page' );
 check( 'rel page: the io config key is the import kinds and cic_imp_columns()', false !== strpos( $rpC, "'io'" ) && false !== strpos( $rpC, "'kinds'   => CIC_IMP_KINDS" ) && false !== strpos( $rpC, "'columns' => cic_imp_columns()" ) );
 check( 'rel page: the script cic-relationships-import loads after cic-relationships, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships-import', CIC_URL . 'assets/relationships-import.js', [ 'cic-relationships' ], CIC_VERSION, true )" ) && strpos( $rpA, "'cic-relationships-panel'" ) < strpos( $rpA, "'cic-relationships-import'" ) );
@@ -4689,6 +4689,59 @@ preg_match_all( "/'\s*\+\s*(?!relEsc\()[A-Za-z_$][\w$]*\.[A-Za-z_$]/", $rsJs, $r
 preg_match_all( "/[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\s*\+\s*'/", $rsJs, $rsRaw2 );
 check( 'rel panel: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $rsRaw1[0], $rsRaw2[0] ) ) . ')', ! $rsRaw1[0] && ! $rsRaw2[0] );
 check( 'rel page: a failed index load is said in the count line too, so it is announced', false !== strpos( $rpJs, 'countEl.textContent = FAIL;' ) );
+
+
+// ---------- Relationships: tasks on the side panel and the Open tasks segment ----------
+check( 'rel tasks: the config carries me (get_current_user_id()), staff (cic_task_staff()) and events (cic_task_events())', false !== strpos( $rpC, "'me'" ) && false !== strpos( $rpC, 'get_current_user_id()' ) && false !== strpos( $rpC, "'staff'" ) && false !== strpos( $rpC, 'cic_task_staff()' ) && false !== strpos( $rpC, "'events'" ) && false !== strpos( $rpC, 'cic_task_events()' ) );
+check( 'rel tasks: the Organization folds are log, tasks, touchpoints, notes, contacts, members, details and the Contact folds log, tasks, touchpoints, notes, details', false !== strpos( $rsJs, "org: ['log', 'tasks', 'touchpoints', 'notes', 'contacts', 'members', 'details'], contact: ['log', 'tasks', 'touchpoints', 'notes', 'details']" ) && false !== strpos( $rsJs, "tasks: 'Tasks'" ) );
+check( 'rel tasks: the Organization segments are Active, Partners, Prospects, Quiet 90+ days, Open tasks, Dormant, All, and Open tasks is tasks > 0', false !== strpos( $rpJs, "orgs: [['active', 'Active'], ['partners', 'Partners'], ['prospects', 'Prospects'], ['quiet', 'Quiet 90+ days'], ['tasks', 'Open tasks'], ['dormant', 'Dormant'], ['all', 'All']]" ) && (bool) preg_match( "/seg === 'tasks'[^\n]*x\.tasks/", $rpJs ) );
+check( 'rel tasks: the head\'s buttons are Log touchpoint, Add task, Add note, in that order', before( $rsJs, "btn('Log touchpoint', 'log', 0, 'button button-primary')", "btn('Add task', 'task')" ) && before( $rsJs, "btn('Add task', 'task')", "btn('Add note', 'note')" ) );
+$rtFns = '';
+foreach ( [ 'relDays', 'relDate', 'relTaskDate', 'relDueLine' ] as $rtName ) {
+	$rtOne = js_fn_src( $rpJs, $rtName );
+	check( "rel tasks: $rtName() is a top-level function in relationships.js", '' !== $rtOne );
+	$rtFns .= $rtOne . "\n";
+}
+foreach ( [ 'relTaskForm', 'relTaskBody', 'relTaskRepeat' ] as $rtName ) {
+	$rtOne = js_fn_src( $rsJs, $rtName );
+	check( "rel tasks: $rtName() is a top-level function in relationships-panel.js", '' !== $rtOne );
+	$rtFns .= $rtOne . "\n";
+}
+$rtFns .= js_fn_src( $rpJs, 'relEsc' ) . "\n" . js_fn_src( $rsJs, 'relFoldSummary' ) . "\n";
+$rtCases = [ // [ due, status, done on, today ]: the five cases of cic_task_due_line() in task 1, the year crossings and a done task with no date
+	[ '2026-12-07', 'open', '', '2026-12-07' ], [ '2026-12-08', 'open', '', '2026-12-07' ], [ '2026-12-20', 'open', '', '2026-12-07' ], [ '2026-12-03', 'open', '', '2026-12-07' ],
+	[ '', 'open', '', '2026-12-07' ], [ '2026-12-03', 'done', '2026-12-05', '2026-12-07' ], [ '2027-01-01', 'open', '', '2026-12-31' ], [ '2027-01-02', 'open', '', '2026-12-31' ],
+	[ '2025-11-30', 'open', '', '2026-01-02' ], [ '2026-03-01', 'done', '2025-12-30', '2026-01-02' ], [ '2026-12-03', 'done', '', '2026-12-07' ],
+];
+$rtWant = array_map( fn( $c ) => cic_task_due_line( $c[0], $c[1], $c[2], $c[3] ), $rtCases );
+$rtOut  = js_run(
+	$rtFns . 'var cases = ' . json_encode( $rtCases ) . '; var five = [ { status: "open", due: "2026-12-12" }, { status: "open", due: "2026-12-09" }, { status: "open", due: "" }, { status: "done", due: "2026-11-01", doneOn: "2026-12-01" } ];'
+	. 'console.log(JSON.stringify({ due: cases.map(function (c) { return relDueLine({ due: c[0], status: c[1], doneOn: c[2] }, c[3]); }),'
+	. 's1: relFoldSummary("tasks", { tasks: [ { status: "open", due: "2026-12-09" } ] }), s2: relFoldSummary("tasks", { tasks: five }), s3: relFoldSummary("tasks", { tasks: [ { status: "done", due: "" } ] }), s4: relFoldSummary("tasks", { tasks: [] }), s5: relFoldSummary("tasks", {}),'
+	. 's6: relFoldSummary("tasks", { tasks: [ { status: "open", due: "" }, { status: "open", due: "" } ] }),'
+	. 'form: relTaskForm(null, { form: "task", id: "x", me: 7, staff: [ { id: 7, name: "Me" }, { id: 9, name: "Ann <b>" } ], submit: "Add task" }),'
+	. 'edit: relTaskForm({ id: 5, title: "E2E Task <img src=x onerror=alert(1)>", due: "2026-12-09", owner: 9, ownerName: "Ann", repeat: { every: 2, unit: "month", from: "done" }, notes: "a \"b\"", event: 0 }, { form: "task-edit", id: "y", me: 7, staff: [ { id: 7, name: "Me" } ], events: [ { id: 3, title: "Expo", date: "2026-12-10" } ], submit: "Save task" })'
+	. '}));'
+);
+check( 'rel tasks: node ran the task helpers', is_array( $rtOut ) );
+$rtOut = is_array( $rtOut ) ? $rtOut : [];
+check( 'rel tasks: relDueLine says what cic_task_due_line() says, on every case (' . implode( ' | ', $rtWant ) . ')', ( $rtOut['due'] ?? null ) === $rtWant );
+check( 'rel tasks: the Tasks summary is "None open", "1 open", "{n} open", with ", next due {date}" for the soonest open task that has one', 'None open' === ( $rtOut['s4'] ?? '' ) && 'None open' === ( $rtOut['s5'] ?? '' ) && 'None open' === ( $rtOut['s3'] ?? '' ) && '1 open, next due Dec. 9, 2026' === ( $rtOut['s1'] ?? '' ) && '3 open, next due Dec. 9, 2026' === ( $rtOut['s2'] ?? '' ) && '2 open' === ( $rtOut['s6'] ?? '' ) );
+$rtForm = (string) ( $rtOut['form'] ?? '' );
+$rtEdit = (string) ( $rtOut['edit'] ?? '' );
+check( 'rel tasks: the add form has Task, Due, Assigned to (the signed-in person selected), Repeats, Every, Counted from, Notes and "Add task", and no Event', 8 === count( array_filter( [ '>Task</label>', '>Due</label>', '>Assigned to</label>', '>Repeats</label>', '>Every</label>', '>Counted from</label>', '>Notes</label>', '>Add task</button>' ], fn( $x ) => false !== strpos( $rtForm, $x ) ) ) && false !== strpos( $rtForm, '<option value="7" selected>Me</option>' ) && false === strpos( $rtForm, '>Event</label>' ) && false !== strpos( $rtForm, 'data-form="task"' ) );
+check( 'rel tasks: the Repeats choices are Doesn\'t repeat, Weekly and Monthly, and Every and Counted from stay hidden until one is chosen', false !== strpos( $rtForm, '>Doesn&#39;t repeat</option>' ) && false !== strpos( $rtForm, '>Weekly</option>' ) && false !== strpos( $rtForm, '>Monthly</option>' ) && (bool) preg_match( '/data-repeat hidden/', $rtForm ) && false !== strpos( $rtForm, '>The due date</option>' ) && false !== strpos( $rtForm, '>When it’s done</option>' ) );
+check( 'rel tasks: the edit form is filled from the task, shows its Event select when the caller gives Events, and keeps a former staff member as an option', false !== strpos( $rtEdit, 'data-form="task-edit"' ) && false !== strpos( $rtEdit, 'data-id="5"' ) && false !== strpos( $rtEdit, 'value="2026-12-09"' ) && false !== strpos( $rtEdit, '<option value="month" selected>' ) && false !== strpos( $rtEdit, '<option value="done" selected>' ) && false !== strpos( $rtEdit, 'value="2"' ) && false !== strpos( $rtEdit, '>Event</label>' ) && false !== strpos( $rtEdit, '>No Event</option>' ) && false !== strpos( $rtEdit, '<option value="9" selected>Ann (not staff)</option>' ) && false === strpos( $rtEdit, 'data-repeat hidden' ) );
+check( 'rel tasks: markup in a title, name or notes is escaped in the forms', ! preg_match( '/<img|<b>/', $rtForm . $rtEdit ) && false !== strpos( $rtEdit, '&lt;img src=x onerror=alert(1)&gt;' ) && false !== strpos( $rtForm, 'Ann &lt;b&gt;' ) && false !== strpos( $rtEdit, 'a &quot;b&quot;' ) );
+check( 'rel tasks: a new task is sent through send() with about(), a saved one with from and from_id (about() would clear what the task is about)', false !== strpos( $rsJs, "send(form, path('tasks'), about(relTaskBody(form)))" ) && false !== strpos( $rsJs, "path('tasks', id)" ) && false !== strpos( $rsJs, 'from: P.kind, from_id: P.id' ) );
+check( 'rel tasks: deleting a task asks "Delete this task? This can’t be undone." first', false !== strpos( $rsJs, "'Delete this task? This can’t be undone.'" ) );
+check( 'rel tasks: "Mark done" has the accessible name "Mark “{title}” done"', false !== strpos( $rsJs, "['Mark “', t.title, '” done']" ) );
+check( 'rel tasks: finishing a repeating task says "Done. The next one is due {date}."', false !== strpos( $rsJs, "'Done. The next one is due '" ) );
+check( 'rel tasks: the Log a touchpoint form has an "Add a follow-up task" button (aria-expanded) with "Follow-up task" and "Due", which toggles to "No follow-up"', false !== strpos( $rsJs, "'Add a follow-up task'" ) && false !== strpos( $rsJs, "'No follow-up'" ) && false !== strpos( $rsJs, "'Follow-up task'" ) && false !== strpos( $rsJs, 'data-p="fu"' ) && false !== strpos( $rsJs, 'Touchpoint logged, with a follow-up task.' ) );
+$rtTp = fn_body( "$core/relationships/rest.php", 'cic_rel_rest_tp_add' );
+check( 'rel tasks: a touchpoint with task_title or task_due checks the task with cic_task_clean() before cic_tp_add(), then adds it with cic_task_add() for the signed-in person', false !== strpos( $rtTp, 'cic_task_clean(' ) && before( $rtTp, 'cic_task_clean(', 'cic_tp_add(' ) && before( $rtTp, 'cic_tp_add(', 'cic_task_add(' ) && false !== strpos( $rtTp, "'task_title'" ) && false !== strpos( $rtTp, "'task_due'" ) && false !== strpos( $rtTp, 'Follow up with ' ) && false !== strpos( $rtTp, 'get_current_user_id()' ) );
+check( 'rel tasks: the touchpoint route takes task_title and task_due as strings', (bool) preg_match( "/'\/rel\/touchpoints',.*?cic_rel_args\( \[[^\]]*'task_title'[^\]]*'task_due'/s", $rrSrc ) );
+check( 'rel tasks: relationships-panel.js still joins no property into a string without relEsc()', ! $rsRaw1[0] && ! $rsRaw2[0] );
 
 // ---------- Relationships: the Import and export tab ----------
 $riJs = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships-import.js" );

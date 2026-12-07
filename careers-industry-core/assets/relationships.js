@@ -40,6 +40,26 @@ function relDate(ymd) {
   return m && p[2] ? m + ' ' + parseInt(p[2], 10) + ', ' + p[0] : '';
 }
 
+/** A Y-m-d as a task line writes it: relDate() without the year when it is the year of today ("Dec. 20"), with it otherwise ("Jan. 2, 2027"). */
+function relTaskDate(ymd, today) {
+  var s = relDate(ymd);
+  return s && String(ymd).slice(0, 4) === String(today).slice(0, 4) ? s.replace(/, \d+$/, '') : s;
+}
+
+/**
+ * A task's due line, as cic_task_due_line() writes it: "Done Dec. 5" when done, else "No due date", "Due today", "Due tomorrow",
+ * "Overdue since Dec. 3" or "Due Dec. 20". The task is a row ({ due, status, doneOn }) of the task routes.
+ */
+function relDueLine(task, today) {
+  var due = String(task.due || '');
+  if (task.status === 'done') return ('Done ' + relTaskDate(task.doneOn, today)).trim();
+  if (!due) return 'No due date';
+  var n = relDays(today, due);
+  if (n === 0) return 'Due today';
+  if (n === 1) return 'Due tomorrow';
+  return (n < 0 ? 'Overdue since ' : 'Due ') + relTaskDate(due, today);
+}
+
 /** Whether an Organization is quiet: Partner or Engaged, with no touchpoint in the last 90 days, or none at all. */
 function relQuiet(org, today) {
   return (org.rel === 'partner' || org.rel === 'engaged') && (!org.last || relDays(org.last, today) >= 90);
@@ -84,7 +104,7 @@ function relClassLine(c) {
   var TYPE = R.types || { employer: 'Employer', community: 'Community' };
   var PAGE = 100;
   var SEGS = {
-    orgs: [['active', 'Active'], ['partners', 'Partners'], ['prospects', 'Prospects'], ['quiet', 'Quiet 90+ days'], ['dormant', 'Dormant'], ['all', 'All']],
+    orgs: [['active', 'Active'], ['partners', 'Partners'], ['prospects', 'Prospects'], ['quiet', 'Quiet 90+ days'], ['tasks', 'Open tasks'], ['dormant', 'Dormant'], ['all', 'All']],
     contacts: [['all', 'All'], ['alumni', 'Alumni'], ['account', 'With an account']]
   };
   var TYPES = [['all', 'All types'], ['employer', 'Employers'], ['community', 'Community']];
@@ -104,6 +124,7 @@ function relClassLine(c) {
     if (kind === 'contacts') return seg === 'alumni' ? !!x.classYear : seg === 'account' ? !!x.connected : false;
     if (seg === 'active') return x.rel === 'partner' || x.rel === 'engaged';
     if (seg === 'quiet') return relQuiet(x, TODAY);
+    if (seg === 'tasks') return (x.tasks || 0) > 0;
     return { partners: 'partner', prospects: 'prospect', dormant: 'dormant' }[seg] === x.rel;
   }
 
