@@ -6,7 +6,7 @@ The Relationships page arrives from the server as an empty frame (see `page.php`
 
 Page: `/codebase/careers-industry-core/assets/relationships-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Documented: 24. With facts: 24.
+Documented: 26. With facts: 26.
 
 ## `relEsc`
 
@@ -18,6 +18,10 @@ Makes text safe to put in HTML: `&`, `<`, `>`, `"` and `'` become their entities
 - Runs when:
   - test `dev/checks.php`: lifted with js_fn_src() and run with js_run() by the rel page checks
 - Called by:
+  - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
+  - `careers-industry-core/assets/relationships-panel.js#relTaskForm.field`
+  - `careers-industry-core/assets/relationships-panel.js#relTaskForm.input`
+  - `careers-industry-core/assets/relationships-panel.js#taskRow`
   - `careers-industry-core/assets/relationships.js#R.load`
   - `careers-industry-core/assets/relationships.js#contactRow`
   - `careers-industry-core/assets/relationships.js#drawBars`
@@ -50,6 +54,8 @@ Counts the whole days from one date to another.
 - Runs when:
   - test `dev/checks.php`: lifted and run across the March and November clock changes
 - Called by:
+  - `careers-industry-core/assets/relationships-tasks.js#relTaskGroup`
+  - `careers-industry-core/assets/relationships.js#relDueLine`
   - `careers-industry-core/assets/relationships.js#relQuiet`
   - `careers-industry-core/assets/relationships.js#relSince`
 - Assumes:
@@ -83,8 +89,42 @@ Writes a date the way the site's words do: "Dec. 4, 2026", "Sept. 9, 2026", "Jun
   - test `dev/checks.php`: lifted and run by the rel page checks
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#relFoldSummary`
+  - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
+  - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
+  - `careers-industry-core/assets/relationships.js#relTaskDate`
 - Assumes:
   - Not used by this file's lists: it is shared with the panel's script.
+
+## `relTaskDate`
+
+- Id: `careers-industry-core/assets/relationships.js#relTaskDate`
+- Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-relTaskDate` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
+
+A date the way a task line writes it: "Dec. 20" this year, "Jan. 2, 2027" in another.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run with relDueLine
+- Calls:
+  - `careers-industry-core/assets/relationships.js#relDate`
+- Called by:
+  - `careers-industry-core/assets/relationships.js#relDueLine`
+
+## `relDueLine`
+
+- Id: `careers-industry-core/assets/relationships.js#relDueLine`
+- Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-relDueLine` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
+
+A task's due line: "Due today", "Due tomorrow", "Due Dec. 20", "Overdue since Dec. 3", "No due date", or "Done Dec. 5".
+
+- Runs when:
+  - test `dev/checks.php`: compared with cic_task_due_line() on the same cases
+- Calls:
+  - `careers-industry-core/assets/relationships.js#relDays`
+  - `careers-industry-core/assets/relationships.js#relTaskDate`
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#taskRow`
+- Assumes:
+  - `today` is the site's date (cicRel.today).
 
 ## `relQuiet`
 
@@ -296,7 +336,7 @@ Draws the count line and the list from the state: the matches of a search across
 - Id: `careers-industry-core/assets/relationships.js#setTab`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-setTab` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Shows a tab: the Organizations list, the Contacts list or Import and export, and keeps the choice in the page's address so a reload stays on it.
+Shows a tab: My tasks, the Organizations list, the Contacts list or Import and export, and keeps the choice in the page's address so a reload stays on it.
 
 - Runs when:
   - page-load `the Relationships page`: with the address's tab
@@ -362,7 +402,11 @@ Loads the lists again and redraws them, keeping the search, segment, filters, ro
   - `careers-industry-core/assets/relationships-panel.js#details~2`
   - `careers-industry-core/assets/relationships-panel.js#log~2`
   - `careers-industry-core/assets/relationships-panel.js#remove`
+  - `careers-industry-core/assets/relationships-panel.js#removeTask`
   - `careers-industry-core/assets/relationships-panel.js#send`
+  - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
+  - `careers-industry-core/assets/relationships-panel.js#task`
+  - `careers-industry-core/assets/relationships-panel.js#task-edit`
 - Assumes:
   - The search, segment, filters and rows shown live in the state, which a load doesn't reset.
 

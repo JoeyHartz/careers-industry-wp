@@ -26,8 +26,11 @@ Adds "Relationships" to the Careers & Industry menu, for people with Manage rela
 - Id: `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
 - Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Gathers the settings the page's scripts need: where the routes are, a security code, today's date and the fixed lists of words.
+Gathers the settings the page's scripts need: where the routes are, a security code, today's date, the fixed lists of words, and for tasks who is signed in, who can be assigned which Events a task can be about, and that the calendar link exists.
 
+- Calls:
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_staff`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_events`
 - Called by:
   - `careers-industry-core/inc/relationships/page.php#cic_rel_page_assets`
 - Reads:
@@ -40,7 +43,7 @@ Gathers the settings the page's scripts need: where the routes are, a security c
 - Id: `careers-industry-core/inc/relationships/page.php#cic_rel_page_assets`
 - Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Loads the page's styles and its three scripts (the lists, the side panel, then the Import and export tab), and the settings before them, on the Relationships page and nowhere else.
+Loads the page's styles and its four scripts (the lists, the side panel, My tasks, then the Import and export tab), and the settings before them, on the Relationships page and nowhere else.
 
 - Runs when:
   - hook `admin_enqueue_scripts`
@@ -49,7 +52,7 @@ Loads the page's styles and its three scripts (the lists, the side panel, then t
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - output `assets/relationships.css and assets/relationships.js (handles cic-relationships)`: on the Relationships page only
-  - output `window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact }`: an inline script before relationships.js, with JSON_HEX_TAG
+  - output `window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, io }`: an inline script before relationships.js, with JSON_HEX_TAG
 - Assumes:
   - The page's hook name is asked of get_plugin_page_hook(), because it starts with the Careers & Industry menu's title, which changes with the count it shows.
 
@@ -58,7 +61,7 @@ Loads the page's styles and its three scripts (the lists, the side panel, then t
 - Id: `careers-industry-core/inc/relationships/page.php#cic_rel_page`
 - Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Prints the page's frame: the heading, the three tabs, the search box, empty places for the segments, the count line and the list, and the empty side panel.
+Prints the page's frame: the heading, the four tabs, the search box, empty places for the segments, the count line and the list, the My tasks and Import and export panels, and the empty side panel.
 
 - Runs when:
   - admin `Careers & Industry › Relationships (admin.php?page=cic-relationships)`

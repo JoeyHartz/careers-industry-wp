@@ -56,7 +56,9 @@ An email as Contacts store and match it: lowercased and trimmed, or `''` when it
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_task`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_task_key`
 
 ## `cic_contact_year_ok`
 
@@ -183,6 +185,7 @@ Reads everything stored about a Contact, in one place.
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_contact_cell`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`

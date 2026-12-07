@@ -193,6 +193,7 @@ Builds every group of personal data the plugin keeps. Each group has a label, an
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_erase_for_contact`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - global `$wpdb`

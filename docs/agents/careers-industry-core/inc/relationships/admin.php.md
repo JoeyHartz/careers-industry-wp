@@ -1,12 +1,12 @@
 # careers-industry-core/inc/relationships/admin.php
 
-The Relationships module's staff screens, the switch on Settings › Relationships, the Manage relationships section on Settings › Permissions, the Relationship box on the Organization screen, and the forms that save them.
+The Relationships module's staff screens, the switch on Settings › Relationships, the Manage relationships section on Settings › Permissions, the Relationship box on the Organization screen, the Tasks box on the Event screen, and the forms that save them.
 
 This file draws and saves the three places staff control Relationships:
 
 Page: `/codebase/careers-industry-core/inc/relationships/admin/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Documented: 8. With facts: 8.
+Documented: 10. With facts: 10.
 
 ## `cic_rel_settings_save`
 
@@ -73,6 +73,7 @@ Lists every Administrator, by display name.
 - Called by:
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_staff`
 - Reads:
   - user-meta `wp_capabilities`: through `get_users` with the capability `manage_options`
 
@@ -116,6 +117,42 @@ Draws the Manage relationships section at the end of Settings › Permissions: a
   - user-meta `cic_rel_manage`
 - Sends:
   - output `the Manage relationships section`: one checkbox per Administrator (display name and email), the `cic_rel_perm` nonce and a Save button; nothing at all while the module is off
+
+## `cic_task_event_box_add`
+
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_task_event_box_add`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box_add` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+
+Adds the Tasks box to the Event edit screen, for people with Manage relationships only.
+
+- Runs when:
+  - hook `add_meta_boxes_ci_event`
+  - test `tests/e2e/specs/45-staff-tasks.spec.js`: the box is there with the permission and gone without it
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - output `the Tasks box`: id cic-tasks, in the side column of the Event screen, drawn by cic_task_event_box
+
+## `cic_task_event_box`
+
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_task_event_box`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+
+Prints the Tasks box: the Event's open tasks, or "No tasks for this Event yet.", and a link to My tasks for this Event.
+
+- Runs when:
+  - hook `the Event edit screen's boxes`: the callback of the cic-tasks box
+  - test `tests/e2e/specs/45-staff-tasks.spec.js`: empty box, then a task added from the link
+- Calls:
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_list`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_due_line`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - post `the Event's open tasks`: every owner; through cic_task_list
+- Sends:
+  - output `the Event's open tasks, or "No tasks for this Event yet."`: each title, due line and owner escaped
+  - output `the link "Add and change tasks in My tasks"`: to admin.php?page=cic-relationships&tab=tasks&event={id}
 
 ## `cic_rel_box_add`
 

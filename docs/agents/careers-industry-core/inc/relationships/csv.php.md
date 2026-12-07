@@ -1,8 +1,8 @@
 # careers-industry-core/inc/relationships/csv.php
 
-Reading and writing CSV for Relationships imports and exports. The three kinds of file and the columns each has, the reader and writer, and the small functions that read one cell (a list, a yes or no, a date, a choice, a name to match) and what a row would change on a record. None of it touches WordPress.
+Reading and writing CSV for Relationships imports and exports. The four kinds of file and the columns each has, the reader and writer, and the small functions that read one cell (a list, a yes or no, a date, a choice, a name to match) and what a row would change on a record. None of it touches WordPress.
 
-Staff can bring Organizations, Contacts and touchpoints in from a spreadsheet, and take them out to one. Both ways go through a CSV file: plain text, one record to a line, cells separated by commas. This file is the part that knows about CSV and about nothing else. It says which columns each kind of file has, turns a file's text into rows and rows into a file's text, and reads a single cell. It never reads or writes a record, an option or the database, and it calls no WordPress function, so the import and the export build on it and the checks run it on its own.
+Staff can bring Organizations, Contacts, touchpoints and Staff tasks in from a spreadsheet, and take them out to one. Both ways go through a CSV file: plain text, one record to a line, cells separated by commas. This file is the part that knows about CSV and about nothing else. It says which columns each kind of file has, turns a file's text into rows and rows into a file's text, and reads a single cell. It never reads or writes a record, an option or the database, and it calls no WordPress function, so the import and the export build on it and the checks run it on its own.
 
 Page: `/codebase/careers-industry-core/inc/relationships/csv/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/csv.mdx`)
 
@@ -117,6 +117,7 @@ Turns a date written as month, day and year into the form the site keeps, and le
 - Runs when:
   - test `dev/checks.php`: lifted and run by the "Relationships: CSV" checks
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_task`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
 - Assumes:
   - The caller runs the result through `cic_tp_clean`, which refuses a date that isn't real or is in the future.
@@ -133,6 +134,7 @@ Finds which option a cell names, by its key or its label.
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_task`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
 
 ## `cic_imp_name_key`
@@ -150,7 +152,10 @@ Makes a name comparable: lowercase, one space between words, trimmed.
   - `careers-industry-core/inc/relationships/import.php#cic_imp_own`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_task`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_task_key`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups`
 
 ## `cic_imp_merge`
 
@@ -166,6 +171,7 @@ Works out what a row would change on a record: fill what is empty, and replace w
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_task`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
 - Assumes:
   - Every value is a string, and a list column holds its parts joined with `; `.

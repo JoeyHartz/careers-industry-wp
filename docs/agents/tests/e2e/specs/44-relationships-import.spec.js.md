@@ -1,12 +1,12 @@
 # tests/e2e/specs/44-relationships-import.spec.js
 
-The end-to-end test of exporting and importing Organizations, Contacts and touchpoints as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips; a name two records share round-trips on the record's own row, a name or tag with < or a typed &amp; is the same on every import, and a student's email makes no Contact. The Import and export tab shows each kind's columns and a template, previews and imports from the screen, runs a stale preview again, shows markup as text, reads a Windows-1252 file with its note shown once, downloads exports, and fits a phone.
+The end-to-end test of exporting and importing Organizations, Contacts, touchpoints and staff tasks as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips; a name two records share round-trips on the record's own row, a name or tag with < or a typed &amp; is the same on every import, and a student's email makes no Contact. The Import and export tab shows each kind's columns and a template, previews and imports from the screen, runs a stale preview again, shows markup as text, reads a Windows-1252 file with its note shown once, downloads exports, and fits a phone. Staff tasks export and re-import with zero changes, a tasks file adds tasks once and never makes a next task, a repeat with no due cell is judged against the task's due date, and a task row's problems are shown.
 
-This file holds the end-to-end test of importing and exporting Organizations, Contacts and touchpoints as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, a name WordPress stored with `&amp;`, a name two records share, a name or tag with `<` or a typed `&amp;`, and a student account's email. It also tests the Import and export tab on the Relationships page, through the screen: the column guide and the template download, a preview and an import (with focus on the counts line), a refusal beside the input, a stale preview, markup as text, a Windows-1252 file, the three exports, and phone width. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
+This file holds the end-to-end test of importing and exporting Organizations, Contacts, touchpoints and Staff tasks as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, a name WordPress stored with `&amp;`, a name two records share, a name or tag with `<` or a typed `&amp;`, and a student account's email. It also tests the Import and export tab on the Relationships page, through the screen: the column guide and the template download, a preview and an import (with focus on the counts line), a refusal beside the input, a stale preview, markup as text, a Windows-1252 file, the three exports, and phone width. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
 
-Documented: 17. With facts: 17.
+Documented: 20. With facts: 20.
 
 ## `givePermission`
 
@@ -64,6 +64,7 @@ Exports one kind as the signed-in `admin` and hands back the answer, after check
   - `tests/e2e/specs/44-relationships-import.spec.js#rel`
 - Called by:
   - `tests/e2e/specs/44-relationships-import.spec.js#exportOurs`
+  - `tests/e2e/specs/44-relationships-import.spec.js#exportTasks`
 - Sends:
   - http `GET /wp-json/ci/v1/rel/export?kind=`
 
@@ -78,6 +79,7 @@ Reads a CSV file's text into rows of cells, the way a spreadsheet would.
   - test `tests/e2e/specs/44-relationships-import.spec.js`: the column test, for each kind's file
 - Called by:
   - `tests/e2e/specs/44-relationships-import.spec.js#exportOurs`
+  - `tests/e2e/specs/44-relationships-import.spec.js#exportTasks`
 
 ## `toCsv`
 
@@ -90,6 +92,7 @@ Writes rows back as a CSV file's text: every cell quoted, CRLF line endings.
   - test `tests/e2e/specs/44-relationships-import.spec.js`: the import tests, for every file they build
 - Called by:
   - `tests/e2e/specs/44-relationships-import.spec.js#exportOurs`
+  - `tests/e2e/specs/44-relationships-import.spec.js#exportTasks`
 
 ## `count`
 
@@ -243,3 +246,44 @@ Chooses a kind and a file on the Import and export tab.
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
   - dom `the kind select and the file input`
+
+## `makeTask`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#makeTask`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-makeTask` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+Makes a staff task through spec 45's helper route and hands back its ID.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: the staff task round-trip test, once per task, and the repeat test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci-e2e/v1/task-make`: spec 45's helper route; makes the task through cic_task_add
+
+## `getTask`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#getTask`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-getTask` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+Reads a staff task's stored meta and its row, through spec 45's helper route.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: the staff task tests, after an import
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `GET /wp-json/ci-e2e/v1/task-get`: spec 45's helper route; the task's meta and row
+
+## `exportTasks`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#exportTasks`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-exportTasks` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+Exports staff tasks, checks the file's name and header, and hands back this spec's tasks as a file and as rows.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: the three staff task tests
+- Calls:
+  - `tests/e2e/specs/44-relationships-import.spec.js#exportKind`
+  - `tests/e2e/specs/44-relationships-import.spec.js#parseCsv`
+  - `tests/e2e/specs/44-relationships-import.spec.js#toCsv`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)

@@ -1,8 +1,8 @@
 # careers-industry-core/assets/relationships-import.js
 
-The Import and export tab of the Relationships page. It previews and imports a CSV file of Organizations, Contacts or touchpoints, shows each kind's columns and a template, and downloads exports.
+The Import and export tab of the Relationships page. It previews and imports a CSV file of Organizations, Contacts, touchpoints or staff tasks, shows each kind's columns and a template, and downloads exports.
 
-On the Relationships page, the third tab, "Import and export", lets staff with Manage relationships bring Organizations, Contacts and touchpoints in from a CSV file, and take them out as one. This file draws that tab and talks to the three routes behind it. The tab, top to bottom:
+On the Relationships page, the last tab, "Import and export", lets staff with Manage relationships bring Organizations, Contacts and touchpoints in from a CSV file, and take them out as one. This file draws that tab and talks to the three routes behind it. The tab, top to bottom:
 
 Page: `/codebase/careers-industry-core/assets/relationships-import-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-import-js.mdx`)
 
@@ -94,7 +94,7 @@ Finds the first element inside the tab that matches a selector.
 - Id: `careers-industry-core/assets/relationships-import.js#label`
 - Page: `/codebase/careers-industry-core/assets/relationships-import-js/#fn-label` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-import-js.mdx`)
 
-Gives a kind's words: "Organizations", "Contacts", "Touchpoints".
+Gives a kind's words: "Organizations", "Contacts", "Touchpoints", "Staff tasks".
 
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Facts: checked, nothing to record.
@@ -137,6 +137,7 @@ Draws the whole tab once: the Import form, empty places for the columns and the 
 - Reads:
   - global `window.cicRel.io.kinds`
 - Sends:
+  - output `an Export button for each kind`: "Export Organizations", "Export Contacts", "Export touchpoints", "Export staff tasks"
   - output `the tab's form and buttons`: into #cic-rel-io
   - output `the counts line #cic-io-count`: role="status", empty until drawOut fills it
 

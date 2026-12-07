@@ -120,6 +120,7 @@ Wraps ready-made HTML so it can be put into an email as a block, in place of a p
   - `careers-industry-core/inc/advising.php#cic_mtg_sample_details`
   - `careers-industry-core/inc/emails.php#cic_email_note`
   - `careers-industry-core/inc/emails.php#cic_email_sample_vars`
+  - `careers-industry-core/inc/relationships/task-mail.php#cic_task_tick`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change_mail`
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_hidden_block`
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run`
@@ -346,6 +347,7 @@ Renders one registered email and puts it in the mail queue, which a cron task se
   - `careers-industry-core/inc/expo/reps.php#cic_expo_reps_mail`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_mail`
+  - `careers-industry-core/inc/relationships/task-mail.php#cic_task_tick`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change_mail`
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run`
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_staff_alert`

@@ -235,6 +235,8 @@ Makes the usual answer for a request with a mistake in it: status 400, a sentenc
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_add`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_update`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_profile`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_book`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_session_update`

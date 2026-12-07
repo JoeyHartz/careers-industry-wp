@@ -1131,7 +1131,7 @@
    "file": "careers-industry-core/assets/relationships-import.js",
    "name": "draw",
    "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-draw",
-   "pageHash": "fbdc7386a1",
+   "pageHash": "9679d9f120",
    "summary": "Draws the whole tab once: the Import form, empty places for the columns and the preview, and the Export buttons.",
    "hasFacts": true,
    "triggers": [
@@ -1151,6 +1151,11 @@
     }
    ],
    "sends": [
+    {
+     "kind": "output",
+     "name": "an Export button for each kind",
+     "note": "\"Export Organizations\", \"Export Contacts\", \"Export touchpoints\", \"Export staff tasks\""
+    },
     {
      "kind": "output",
      "name": "the tab's form and buttons",
@@ -1282,7 +1287,7 @@
    "name": "label",
    "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-label",
    "pageHash": "c78f4863aa",
-   "summary": "Gives a kind's words: \"Organizations\", \"Contacts\", \"Touchpoints\".",
+   "summary": "Gives a kind's words: \"Organizations\", \"Contacts\", \"Touchpoints\", \"Staff tasks\".",
    "hasFacts": true
   },
   "careers-industry-core/assets/relationships-import.js#line": {
@@ -1559,7 +1564,8 @@
    "hasFacts": false,
    "calledBy": [
     "careers-industry-core/assets/relationships-panel.js#log~2",
-    "careers-industry-core/assets/relationships-panel.js#note"
+    "careers-industry-core/assets/relationships-panel.js#note",
+    "careers-industry-core/assets/relationships-panel.js#task"
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#afterDelete": {
@@ -1573,7 +1579,8 @@
     "Each touchpoint or note row is an li in one list, with its Delete button carrying data-p and data-id."
    ],
    "calledBy": [
-    "careers-industry-core/assets/relationships-panel.js#remove"
+    "careers-industry-core/assets/relationships-panel.js#remove",
+    "careers-industry-core/assets/relationships-panel.js#setTaskStatus"
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#area": {
@@ -1590,7 +1597,10 @@
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-attr",
    "pageHash": "ec6234a863",
    "summary": "Writes one HTML attribute with its value escaped: ` name=\"value\"`.",
-   "hasFacts": false
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#taskRow"
+   ]
   },
   "careers-industry-core/assets/relationships-panel.js#bar": {
    "file": "careers-industry-core/assets/relationships-panel.js",
@@ -1609,13 +1619,16 @@
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-btn",
    "pageHash": "3db6b3269d",
    "summary": "A button the click listener acts on: its text, its `data-p` action and, when given, a record's `data-id`.",
-   "hasFacts": false
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#taskRow"
+   ]
   },
   "careers-industry-core/assets/relationships-panel.js#clearErrors": {
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "clearErrors",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-clearErrors",
-   "pageHash": "e7647f58c3",
+   "pageHash": "7d5a728008",
    "summary": "Takes away the refusals shown in part of the panel, and their marks on the fields.",
    "hasFacts": false,
    "calledBy": [
@@ -1771,7 +1784,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "dflt",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-dflt",
-   "pageHash": "e7b610e156",
+   "pageHash": "65a3011f44",
    "summary": "Each fold's default when staff haven't chosen.",
    "hasFacts": false,
    "calledBy": [
@@ -1782,13 +1795,14 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "drawBody",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-drawBody",
-   "pageHash": "86eff35482",
+   "pageHash": "de45925cdd",
    "summary": "Draws the header and the folds from `P.data`, keeping what staff typed (except in the form just saved), the scroll and the focus.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/assets/relationships-panel.js#head",
     "careers-industry-core/assets/relationships-panel.js#fold",
-    "careers-industry-core/assets/relationships-panel.js#focusKey"
+    "careers-industry-core/assets/relationships-panel.js#focusKey",
+    "careers-industry-core/assets/relationships-panel.js#relTaskRepeat"
    ],
    "writes": [
     {
@@ -1838,7 +1852,10 @@
    "hasFacts": false,
    "calledBy": [
     "careers-industry-core/assets/relationships-panel.js#note-edit",
-    "careers-industry-core/assets/relationships-panel.js#remove"
+    "careers-industry-core/assets/relationships-panel.js#remove",
+    "careers-industry-core/assets/relationships-panel.js#removeTask",
+    "careers-industry-core/assets/relationships-panel.js#setTaskStatus",
+    "careers-industry-core/assets/relationships-panel.js#task-edit"
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#fold": {
@@ -1867,8 +1884,8 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "head",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-head",
-   "pageHash": "5be03ec8e8",
-   "summary": "The header: the name, the sub line, the Relationship (an Organization's), the last touchpoint and the two main buttons.",
+   "pageHash": "cf5287a3a5",
+   "summary": "The header: the name, the sub line, the Relationship (an Organization's), the last touchpoint and the three main buttons.",
    "hasFacts": false,
    "calledBy": [
     "careers-industry-core/assets/relationships-panel.js#drawBody"
@@ -1899,7 +1916,10 @@
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-items",
    "pageHash": "d13234dbfa",
    "summary": "Builds a list of rows, each drawn by a function.",
-   "hasFacts": false
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#tasks"
+   ]
   },
   "careers-industry-core/assets/relationships-panel.js#leave": {
    "file": "careers-industry-core/assets/relationships-panel.js",
@@ -1956,16 +1976,16 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "log",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-log",
-   "pageHash": "e54835c520",
-   "summary": "The body of \"Log a touchpoint\": Date, Type, With (an Organization with Contacts) and What happened, and the button.",
+   "pageHash": "408861cf10",
+   "summary": "The body of \"Log a touchpoint\": Date, Type, With (an Organization with Contacts), What happened, the follow-up task's button and fields, and the button.",
    "hasFacts": false
   },
   "careers-industry-core/assets/relationships-panel.js#log~2": {
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "log~2",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-log~2",
-   "pageHash": "ecd0602782",
-   "summary": "Logs a touchpoint from \"Log a touchpoint\", or says \"Add a line about what happened.\" without sending.",
+   "pageHash": "23fa67951a",
+   "summary": "Logs a touchpoint from \"Log a touchpoint\", with a follow-up task when one is asked for, or says \"Add a line about what happened.\" without sending.",
    "hasFacts": true,
    "triggers": [
     {
@@ -2064,7 +2084,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "open",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-open",
-   "pageHash": "cb1b648b3c",
+   "pageHash": "6877b22012",
    "summary": "Opens a record's panel: shows it, says \"Loading…\", fetches it and draws it with the remembered folds.",
    "hasFacts": true,
    "triggers": [
@@ -2133,7 +2153,13 @@
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-path",
    "pageHash": "1e71108ddc",
    "summary": "Builds a route's path from its parts: `path('org', 12)` is `rel/org/12`.",
-   "hasFacts": false
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#removeTask",
+    "careers-industry-core/assets/relationships-panel.js#setTaskStatus",
+    "careers-industry-core/assets/relationships-panel.js#task",
+    "careers-industry-core/assets/relationships-panel.js#task-edit"
+   ]
   },
   "careers-industry-core/assets/relationships-panel.js#redraw": {
    "file": "careers-industry-core/assets/relationships-panel.js",
@@ -2151,6 +2177,25 @@
    "calledBy": [
     "careers-industry-core/assets/relationships.js#R.load"
    ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relClearErrors": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relClearErrors",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors",
+   "pageHash": "2ecdf34a20",
+   "summary": "Takes away the refusals shown in a form or field box, and their marks on the fields.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#send"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relClearErrors.all": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relClearErrors.all",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors-all",
+   "pageHash": "f76675ee8b",
+   "summary": "Lists every element in the scope that matches a selector.",
+   "hasFacts": true
   },
   "careers-industry-core/assets/relationships-panel.js#relConnected": {
    "file": "careers-industry-core/assets/relationships-panel.js",
@@ -2199,7 +2244,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "relFoldSummary",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFoldSummary",
-   "pageHash": "5f8c242b94",
+   "pageHash": "ae445a5084",
    "summary": "The text a closed fold shows on its right.",
    "hasFacts": true,
    "triggers": [
@@ -2223,6 +2268,166 @@
    "pageHash": "c471824216",
    "summary": "One of the panel's lists, or an empty list when it isn't one.",
    "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#relFormValues": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relFormValues",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFormValues",
+   "pageHash": "03193e353a",
+   "summary": "Reads what a form holds, field by field, so a redraw can put it back.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#drawList"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relShowErrors": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relShowErrors",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors",
+   "pageHash": "2d3920686d",
+   "summary": "Puts each refusal under its field and marks the field, then puts the focus on the first.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#send"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relTaskBody": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relTaskBody",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskBody",
+   "pageHash": "db343b70af",
+   "summary": "What a task form holds, as the task routes take it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted by the rel tasks checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#relTaskBody.g"
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "the task form's controls"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#task",
+    "careers-industry-core/assets/relationships-panel.js#task-edit"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relTaskBody.g": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relTaskBody.g",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskBody-g",
+   "pageHash": "10c0791b49",
+   "summary": "The text of one control of a form, or `''`.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#relTaskBody"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relTaskForm": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relTaskForm",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm",
+   "pageHash": "9d18b03450",
+   "summary": "A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted from, Notes and, when asked, an Event select.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel tasks checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc",
+    "careers-industry-core/assets/relationships.js#relDate"
+   ],
+   "assumes": [
+    "`opts.extra` is markup the caller made; everything else is escaped."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#taskRow",
+    "careers-industry-core/assets/relationships-panel.js#tasks"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relTaskForm.field": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relTaskForm.field",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm-field",
+   "pageHash": "b8678a6345",
+   "summary": "A labelled field of the task form, in a box its refusal is added to.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relTaskForm.input": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relTaskForm.input",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm-input",
+   "pageHash": "f71dd78557",
+   "summary": "One `<input>` of the task form.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relTaskForm.opt": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relTaskForm.opt",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm-opt",
+   "pageHash": "824fee96e4",
+   "summary": "One `<option>` of one of the task form's selects.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#relTaskForm.sel"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relTaskForm.sel": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relTaskForm.sel",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm-sel",
+   "pageHash": "bd67bedf1e",
+   "summary": "One `<select>` of the task form from value and label pairs, with one chosen.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#relTaskForm.opt"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relTaskRepeat": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relTaskRepeat",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskRepeat",
+   "pageHash": "65e1bbdd6c",
+   "summary": "Shows a task form's Every and Counted from when Repeats is Weekly or Monthly, and says \"weeks\" or \"months\" after Every.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "change of a task form's Repeats select"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "the Repeats select"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "the repeat box's hidden and the unit text"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#drawBody"
+   ]
   },
   "careers-industry-core/assets/relationships-panel.js#relTpLine": {
    "file": "careers-industry-core/assets/relationships-panel.js",
@@ -2315,6 +2520,34 @@
     }
    ]
   },
+  "careers-industry-core/assets/relationships-panel.js#removeTask": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "removeTask",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-removeTask",
+   "pageHash": "85fbf943c6",
+   "summary": "Deletes a task for good, after a confirm, and keeps the focus in the Tasks fold.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Delete task"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#took",
+    "careers-industry-core/assets/relationships-panel.js#focusOn",
+    "careers-industry-core/assets/relationships-panel.js#path",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "DELETE /wp-json/ci/v1/rel/tasks/{id}",
+     "note": "after window.confirm"
+    }
+   ]
+  },
   "careers-industry-core/assets/relationships-panel.js#reveal": {
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "reveal",
@@ -2356,7 +2589,8 @@
     }
    ],
    "calledBy": [
-    "careers-industry-core/assets/relationships-panel.js#send"
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#setTaskStatus"
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#sel": {
@@ -2402,7 +2636,11 @@
     "careers-industry-core/assets/relationships-panel.js#log~2",
     "careers-industry-core/assets/relationships-panel.js#note",
     "careers-industry-core/assets/relationships-panel.js#note-edit",
-    "careers-industry-core/assets/relationships-panel.js#remove"
+    "careers-industry-core/assets/relationships-panel.js#remove",
+    "careers-industry-core/assets/relationships-panel.js#removeTask",
+    "careers-industry-core/assets/relationships-panel.js#setTaskStatus",
+    "careers-industry-core/assets/relationships-panel.js#task",
+    "careers-industry-core/assets/relationships-panel.js#task-edit"
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#setFold": {
@@ -2413,11 +2651,46 @@
    "summary": "Opens or closes a fold without drawing anything again.",
    "hasFacts": false
   },
+  "careers-industry-core/assets/relationships-panel.js#setTaskStatus": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "setTaskStatus",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-setTaskStatus",
+   "pageHash": "70f9dcf7ae",
+   "summary": "Finishes or reopens a task from its row, and says when the next one is due.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Mark done or Reopen"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#taskById",
+    "careers-industry-core/assets/relationships-panel.js#afterDelete",
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#took",
+    "careers-industry-core/assets/relationships-panel.js#focusOn",
+    "careers-industry-core/assets/relationships-panel.js#say",
+    "careers-industry-core/assets/relationships-panel.js#path",
+    "careers-industry-core/assets/relationships.js#relDate",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/tasks/{id}",
+     "note": "status done or open, with from and from_id"
+    }
+   ],
+   "assumes": [
+    "A finished task's own `next`, in the panel the route answers with, is the ID of the task the finish made."
+   ]
+  },
   "careers-industry-core/assets/relationships-panel.js#showErrors": {
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "showErrors",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-showErrors",
-   "pageHash": "d0ab6e2e24",
+   "pageHash": "7d023e5338",
    "summary": "Puts each refusal under its field and marks the field, then puts the focus on the first.",
    "hasFacts": true,
    "writes": [
@@ -2460,6 +2733,122 @@
     "careers-industry-core/assets/relationships-panel.js#contactDetails"
    ]
   },
+  "careers-industry-core/assets/relationships-panel.js#task": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "task",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-task",
+   "pageHash": "d49fd8f25c",
+   "summary": "Adds a task from the Tasks fold's form.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "submit of the Tasks fold's add form"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#relTaskBody",
+    "careers-industry-core/assets/relationships-panel.js#about",
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#took",
+    "careers-industry-core/assets/relationships-panel.js#path",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/tasks"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#task-edit": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "task-edit",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-task-edit",
+   "pageHash": "0020c6d74e",
+   "summary": "Saves a task's form, in its row.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "submit of a task's edit form"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#relTaskBody",
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#took",
+    "careers-industry-core/assets/relationships-panel.js#focusOn",
+    "careers-industry-core/assets/relationships-panel.js#path",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/tasks/{id}"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#taskById": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "taskById",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-taskById",
+   "pageHash": "081fe91ff1",
+   "summary": "The panel's task with this ID, as drawn, or `null`.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "P.data.tasks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#setTaskStatus"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#taskRow": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "taskRow",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-taskRow",
+   "pageHash": "0cfd28e55b",
+   "summary": "One task in the Tasks fold: its title, due line, chips and buttons, or its form while staff are changing it.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#relTaskForm",
+    "careers-industry-core/assets/relationships-panel.js#btn",
+    "careers-industry-core/assets/relationships-panel.js#attr",
+    "careers-industry-core/assets/relationships.js#relDueLine",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "P.tedit and window.cicRel.me"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#tasks"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#tasks": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "tasks",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-tasks",
+   "pageHash": "a30fe27862",
+   "summary": "The body of the Tasks fold: the open tasks, the ones done in the last 30 days, and the form to add one.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#taskRow",
+    "careers-industry-core/assets/relationships-panel.js#relTaskForm",
+    "careers-industry-core/assets/relationships-panel.js#items"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.me and window.cicRel.staff"
+    }
+   ]
+  },
   "careers-industry-core/assets/relationships-panel.js#took": {
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "took",
@@ -2474,7 +2863,11 @@
    "calledBy": [
     "careers-industry-core/assets/relationships-panel.js#details~2",
     "careers-industry-core/assets/relationships-panel.js#log~2",
-    "careers-industry-core/assets/relationships-panel.js#note"
+    "careers-industry-core/assets/relationships-panel.js#note",
+    "careers-industry-core/assets/relationships-panel.js#removeTask",
+    "careers-industry-core/assets/relationships-panel.js#setTaskStatus",
+    "careers-industry-core/assets/relationships-panel.js#task",
+    "careers-industry-core/assets/relationships-panel.js#task-edit"
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#touchpoints": {
@@ -2510,6 +2903,632 @@
    "pageHash": "7552f5ba26",
    "summary": "The value of one of a form's fields, as text, or `''` when the form has no such field.",
    "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-tasks.js#$": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "$",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-$",
+   "pageHash": "27b60e29fd",
+   "summary": "Finds the first element inside the tab (or inside another element) that matches a selector.",
+   "hasFacts": true
+  },
+  "careers-industry-core/assets/relationships-tasks.js#$$": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "$$",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-$$",
+   "pageHash": "ec40f09ca5",
+   "summary": "Finds every element inside the tab that matches a selector, as a list.",
+   "hasFacts": true
+  },
+  "careers-industry-core/assets/relationships-tasks.js#about": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "about",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-about",
+   "pageHash": "3b6ee7086f",
+   "summary": "Writes what a task is about: the Event as a link to its edit screen, the Organization and the Contact as buttons that open their panels.",
+   "hasFacts": true,
+   "sends": [
+    {
+     "kind": "output",
+     "name": "links and buttons to the task's Event, Organization and Contact"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#row"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#add": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "add",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-add",
+   "pageHash": "919400a6cf",
+   "summary": "Opens the add form and focuses its Task field.",
+   "hasFacts": true
+  },
+  "careers-industry-core/assets/relationships-tasks.js#add-cancel": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "add-cancel",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-add-cancel",
+   "pageHash": "d8bf6bb1b9",
+   "summary": "Closes the add form and puts the focus back on \"Add task\".",
+   "hasFacts": true
+  },
+  "careers-industry-core/assets/relationships-tasks.js#all-events": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "all-events",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-all-events",
+   "pageHash": "f4d35722b6",
+   "summary": "Clears the Event filter: shows the tasks of every Event again.",
+   "hasFacts": true
+  },
+  "careers-industry-core/assets/relationships-tasks.js#cancel": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "cancel",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-cancel",
+   "pageHash": "a14339aedb",
+   "summary": "Closes the edit form without saving, and puts the focus back on the task's title.",
+   "hasFacts": true
+  },
+  "careers-industry-core/assets/relationships-tasks.js#delete": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "delete",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-delete",
+   "pageHash": "a8f21a66ac",
+   "summary": "Deletes a task, after a confirm.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "Delete task"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-tasks.js#send",
+    "careers-industry-core/assets/relationships-tasks.js#say",
+    "careers-industry-core/assets/relationships-tasks.js#load"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "DELETE ci/v1/rel/tasks/{id}"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#done": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "done",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-done",
+   "pageHash": "2fb0e813a1",
+   "summary": "Marks a task done, says when the next one is due if it repeats, and loads the list again.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "Mark done"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-tasks.js#send",
+    "careers-industry-core/assets/relationships-tasks.js#say",
+    "careers-industry-core/assets/relationships-tasks.js#load"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST ci/v1/rel/tasks/{id}",
+     "note": "status done"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#drawAdd": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "drawAdd",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-drawAdd",
+   "pageHash": "99f2d549fc",
+   "summary": "Shows or hides the add form, which is the shared task form with the Event select and the filtered Event chosen.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-tasks.js#eventById"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.events"
+    },
+    {
+     "kind": "global",
+     "name": "window.cicRel.staff"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "#cic-rel-t-form",
+     "note": "the add form"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#drawControls": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "drawControls",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-drawControls",
+   "pageHash": "b683b1d9b7",
+   "summary": "Puts the chosen person into the Assigned to select, and shows or hides the line that names the Event the tab is filtered to.",
+   "hasFacts": true,
+   "sends": [
+    {
+     "kind": "output",
+     "name": "#cic-rel-t-event",
+     "note": "the Event filter line"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#show"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#drawFeed": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "drawFeed",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-drawFeed",
+   "pageHash": "24018d561d",
+   "summary": "Shows or hides the calendar section for the chosen person, and the first time it shows, draws it and fetches the link.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "the My tasks tab opening, or the Assigned to select changing",
+     "note": "through show"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-tasks.js#feedUrl",
+    "careers-industry-core/assets/relationships-tasks.js#feedSay"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.feed"
+    },
+    {
+     "kind": "request",
+     "name": "GET ci/v1/rel/tasks/feed",
+     "note": "{ url }, the first time the section shows"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the calendar section",
+     "note": "into #cic-rel-feed, shown only for Assigned to Me"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#show"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#drawList": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "drawList",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-drawList",
+   "pageHash": "1bd110d7ad",
+   "summary": "Draws the open tasks in their groups, or the empty line, and the \"Done in the last 30 days\" fold.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-tasks.js#relTaskGroup",
+    "careers-industry-core/assets/relationships-tasks.js#rows",
+    "careers-industry-core/assets/relationships-panel.js#relFormValues"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "#cic-rel-t-list",
+     "note": "the groups and the Done fold"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#load"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#edit": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "edit",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-edit",
+   "pageHash": "782fa0140f",
+   "summary": "Opens a task's edit form in place and focuses its Task field.",
+   "hasFacts": true
+  },
+  "careers-industry-core/assets/relationships-tasks.js#eventById": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "eventById",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-eventById",
+   "pageHash": "b90c304e56",
+   "summary": "Finds an Event in the page's list of Events by its ID.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.events"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#drawAdd"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#feed-copy": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "feed-copy",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-feed-copy",
+   "pageHash": "ea9fbba7af",
+   "summary": "Copies the calendar link, and says \"Copied.\"",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "Copy link"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-tasks.js#feedTell"
+   ],
+   "sends": [
+    {
+     "kind": "other",
+     "name": "the link, to the clipboard"
+    }
+   ],
+   "assumes": [
+    "The link is only copied from its field, never written into a message or the address."
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#feed-reset": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "feed-reset",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-feed-reset",
+   "pageHash": "cf9861bb24",
+   "summary": "Replaces the calendar link, after a confirm, and says to subscribe to the new one.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "Reset the link"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-tasks.js#feedUrl",
+    "careers-industry-core/assets/relationships-tasks.js#feedTell"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST ci/v1/rel/tasks/feed",
+     "note": "after a confirm; { url } is the new link"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#feedSay": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "feedSay",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-feedSay",
+   "pageHash": "fc23c8723c",
+   "summary": "Says a line in the calendar section's live region, for a screen reader.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "the copy and reset buttons, and a failed fetch of the link",
+     "note": "through feedTell and drawFeed"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "a line in the calendar section's live region",
+     "note": "#cic-rel-feed-say"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#drawFeed",
+    "careers-industry-core/assets/relationships-tasks.js#feedTell"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#feedTell": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "feedTell",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-feedTell",
+   "pageHash": "95f859f7ae",
+   "summary": "Says a line about the calendar link twice: to a screen reader, and on the screen under the buttons.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "Copy link or Reset the link",
+     "note": "through the copy and reset actions"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-tasks.js#feedSay"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "a line under the buttons, and in the live region"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#feed-copy",
+    "careers-industry-core/assets/relationships-tasks.js#feed-reset"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#feedUrl": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "feedUrl",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-feedUrl",
+   "pageHash": "c7b6f19fb7",
+   "summary": "Puts the calendar link in its field and turns the two buttons on.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "the link arriving, or a reset",
+     "note": "through drawFeed and the reset action"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the link in the Calendar link field, and the buttons turned on"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#drawFeed",
+    "careers-industry-core/assets/relationships-tasks.js#feed-reset"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#focusTask": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "focusTask",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-focusTask",
+   "pageHash": "2e5f1fcf40",
+   "summary": "Moves the focus to a task's button after a redraw, or to the Add task button when it is gone.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#reopen"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#frame": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "frame",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-frame",
+   "pageHash": "8946009d68",
+   "summary": "Draws the tab's frame once: the heading, the Assigned to select, the Add task button and the places the form, the status and the list go.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "the My tasks tab opening for the first time",
+     "note": "through show"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.staff"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the tab's controls and empty list",
+     "note": "into #cic-rel-tasks-main"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#show"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#load": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "load",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-load",
+   "pageHash": "083013a361",
+   "summary": "Asks the site for the tasks of the chosen person and Event, and draws them.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "the tab opening, the Assigned to select changing, or a task saved, finished, reopened or deleted"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-tasks.js#drawList",
+    "careers-industry-core/assets/relationships-tasks.js#say"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "GET ci/v1/rel/tasks",
+     "note": "who and event; { open, done }"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#delete",
+    "careers-industry-core/assets/relationships-tasks.js#done",
+    "careers-industry-core/assets/relationships-tasks.js#reopen",
+    "careers-industry-core/assets/relationships-tasks.js#send",
+    "careers-industry-core/assets/relationships-tasks.js#show"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#relTaskGroup": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "relTaskGroup",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-relTaskGroup",
+   "pageHash": "6d0eaa9336",
+   "summary": "Says which group an open task belongs under: Overdue, Today, This week, Later or No due date.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run on the days around a Sunday"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relDays"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#drawList"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#reopen": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "reopen",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-reopen",
+   "pageHash": "2f99f46c59",
+   "summary": "Puts a done task back to open.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "Reopen"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-tasks.js#send",
+    "careers-industry-core/assets/relationships-tasks.js#say",
+    "careers-industry-core/assets/relationships-tasks.js#load",
+    "careers-industry-core/assets/relationships-tasks.js#focusTask"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST ci/v1/rel/tasks/{id}",
+     "note": "status open"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#row": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "row",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-row",
+   "pageHash": "f277ce17b9",
+   "summary": "Writes one task's row, or its edit form while it is being changed.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-tasks.js#about"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the task's row or edit form",
+     "note": "every value through relEsc"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#rows": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "rows",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-rows",
+   "pageHash": "9356b72593",
+   "summary": "Writes a list of tasks as the markup of their rows.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#drawList"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#say": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "say",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-say",
+   "pageHash": "3c95972eea",
+   "summary": "Writes a line into the tab's live region, which a screen reader announces.",
+   "hasFacts": true,
+   "sends": [
+    {
+     "kind": "output",
+     "name": "#cic-rel-t-status",
+     "note": "role=\"status\""
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#delete",
+    "careers-industry-core/assets/relationships-tasks.js#done",
+    "careers-industry-core/assets/relationships-tasks.js#load",
+    "careers-industry-core/assets/relationships-tasks.js#reopen",
+    "careers-industry-core/assets/relationships-tasks.js#send"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#send": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "send",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-send",
+   "pageHash": "8579ec080c",
+   "summary": "Sends a change to a task route, with the form's buttons off until it is answered, and says what went wrong.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-tasks.js#say",
+    "careers-industry-core/assets/relationships-tasks.js#load",
+    "careers-industry-core/assets/relationships-panel.js#relShowErrors",
+    "careers-industry-core/assets/relationships-panel.js#relClearErrors"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST ci/v1/rel/tasks, POST or DELETE ci/v1/rel/tasks/{id}",
+     "note": "through cicRel.api"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#delete",
+    "careers-industry-core/assets/relationships-tasks.js#done",
+    "careers-industry-core/assets/relationships-tasks.js#reopen"
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#setUrl": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "setUrl",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-setUrl",
+   "pageHash": "dc02e93f7d",
+   "summary": "Keeps the Event filter in the address (`&event=12`), so a reload stays filtered.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "other",
+     "name": "the page's address",
+     "note": "event, with history.replaceState"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-tasks.js#show": {
+   "file": "careers-industry-core/assets/relationships-tasks.js",
+   "name": "show",
+   "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-show",
+   "pageHash": "4206828c03",
+   "summary": "Opens the tab: draws its frame the first time, reads the Event the address names, and loads the tasks.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "the My tasks tab opening",
+     "note": "through setTab"
+    },
+    {
+     "kind": "page-load",
+     "name": "the Relationships page with &tab=tasks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-tasks.js#frame",
+    "careers-industry-core/assets/relationships-tasks.js#drawControls",
+    "careers-industry-core/assets/relationships-tasks.js#drawFeed",
+    "careers-industry-core/assets/relationships-tasks.js#load"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "the address's event and #task-id",
+     "note": "&event=12, #task-12"
+    }
+   ]
   },
   "careers-industry-core/assets/relationships.js#$": {
    "file": "careers-industry-core/assets/relationships.js",
@@ -2648,7 +3667,11 @@
     "careers-industry-core/assets/relationships-panel.js#details~2",
     "careers-industry-core/assets/relationships-panel.js#log~2",
     "careers-industry-core/assets/relationships-panel.js#remove",
-    "careers-industry-core/assets/relationships-panel.js#send"
+    "careers-industry-core/assets/relationships-panel.js#removeTask",
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#setTaskStatus",
+    "careers-industry-core/assets/relationships-panel.js#task",
+    "careers-industry-core/assets/relationships-panel.js#task-edit"
    ]
   },
   "careers-industry-core/assets/relationships.js#contactRow": {
@@ -2671,7 +3694,7 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "drawBars",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-drawBars",
-   "pageHash": "7c8d1bd47c",
+   "pageHash": "dd065cceb4",
    "summary": "Draws the open tab's segment buttons and filters: the type buttons for Organizations, or the tag and class year selects for Contacts.",
    "hasFacts": true,
    "triggers": [
@@ -2754,7 +3777,7 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "inSeg",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-inSeg",
-   "pageHash": "6609dab22b",
+   "pageHash": "e5badbfc0c",
    "summary": "Says whether a record is in a segment, such as \"Active\" or \"Alumni\".",
    "hasFacts": true,
    "calls": [
@@ -2820,7 +3843,10 @@
     "Not used by this file's lists: it is shared with the panel's script."
    ],
    "calledBy": [
-    "careers-industry-core/assets/relationships-panel.js#relFoldSummary"
+    "careers-industry-core/assets/relationships-panel.js#relFoldSummary",
+    "careers-industry-core/assets/relationships-panel.js#relTaskForm",
+    "careers-industry-core/assets/relationships-panel.js#setTaskStatus",
+    "careers-industry-core/assets/relationships.js#relTaskDate"
    ]
   },
   "careers-industry-core/assets/relationships.js#relDays": {
@@ -2841,8 +3867,35 @@
     "Both dates are Y-m-d; counting in UTC makes every day 24 hours."
    ],
    "calledBy": [
+    "careers-industry-core/assets/relationships-tasks.js#relTaskGroup",
+    "careers-industry-core/assets/relationships.js#relDueLine",
     "careers-industry-core/assets/relationships.js#relQuiet",
     "careers-industry-core/assets/relationships.js#relSince"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relDueLine": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relDueLine",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relDueLine",
+   "pageHash": "d2b1736bb8",
+   "summary": "A task's due line: \"Due today\", \"Due tomorrow\", \"Due Dec. 20\", \"Overdue since Dec. 3\", \"No due date\", or \"Done Dec. 5\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "compared with cic_task_due_line() on the same cases"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relDays",
+    "careers-industry-core/assets/relationships.js#relTaskDate"
+   ],
+   "assumes": [
+    "`today` is the site's date (cicRel.today)."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#taskRow"
    ]
   },
   "careers-industry-core/assets/relationships.js#relEsc": {
@@ -2860,6 +3913,10 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#relTaskForm",
+    "careers-industry-core/assets/relationships-panel.js#relTaskForm.field",
+    "careers-industry-core/assets/relationships-panel.js#relTaskForm.input",
+    "careers-industry-core/assets/relationships-panel.js#taskRow",
     "careers-industry-core/assets/relationships.js#R.load",
     "careers-industry-core/assets/relationships.js#contactRow",
     "careers-industry-core/assets/relationships.js#drawBars",
@@ -2937,11 +3994,32 @@
     "careers-industry-core/assets/relationships.js#orgRow"
    ]
   },
+  "careers-industry-core/assets/relationships.js#relTaskDate": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relTaskDate",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relTaskDate",
+   "pageHash": "29fae056d2",
+   "summary": "A date the way a task line writes it: \"Dec. 20\" this year, \"Jan. 2, 2027\" in another.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run with relDueLine"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relDate"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#relDueLine"
+   ]
+  },
   "careers-industry-core/assets/relationships.js#render": {
    "file": "careers-industry-core/assets/relationships.js",
    "name": "render",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-render",
-   "pageHash": "e4423fff0e",
+   "pageHash": "a5c24f3088",
    "summary": "Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters.",
    "hasFacts": true,
    "triggers": [
@@ -2993,8 +4071,8 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "setTab",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-setTab",
-   "pageHash": "a66ecde7dd",
-   "summary": "Shows a tab: the Organizations list, the Contacts list or Import and export, and keeps the choice in the page's address so a reload stays on it.",
+   "pageHash": "b91dcb9b4e",
+   "summary": "Shows a tab: My tasks, the Organizations list, the Contacts list or Import and export, and keeps the choice in the page's address so a reload stays on it.",
    "hasFacts": true,
    "triggers": [
     {
@@ -3466,7 +4544,7 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_activity",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity",
-   "pageHash": "aaad134ddd",
+   "pageHash": "ad922a71ee",
    "summary": "Draws Reports › Activity log: a filter by kind of action and the log, newest first, 100 lines to a page.",
    "hasFacts": true,
    "triggers": [
@@ -3503,7 +4581,7 @@
     }
    ],
    "assumes": [
-    "The filter offers 50 actions written out by hand (the last ten are the Relationships, Contact, touchpoint and note ones); other logged actions show only under All activity."
+    "The filter offers 53 actions written out by hand (the last thirteen are the Relationships, Contact, touchpoint, note, task, import and export ones); other logged actions show only under All activity."
    ],
    "calledBy": [
     "careers-industry-core/inc/admin-menu.php#cic_reports_hub"
@@ -6510,6 +7588,7 @@
     "careers-industry-core/inc/relationships/import.php#cic_imp_export",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_set",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_delete",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete",
     "careers-industry-core/inc/reviews/change.php#cic_rev_change_tell",
@@ -6561,7 +7640,7 @@
    "file": "careers-industry-core/inc/accounts/core.php",
    "name": "cic_log_label",
    "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label",
-   "pageHash": "e50be713c5",
+   "pageHash": "2a783379a6",
    "summary": "Turns an activity log key, like `approved`, into the words staff see, like \"Approved\".",
    "hasFacts": true,
    "triggers": [
@@ -6789,9 +7868,11 @@
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_event_name",
     "careers-industry-core/inc/relationships/import.php#cic_imp_org_name",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name"
    ]
   },
@@ -13816,6 +14897,8 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_add",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_update",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_profile",
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_book",
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_session_update",
@@ -19127,6 +20210,7 @@
     "careers-industry-core/inc/advising.php#cic_mtg_sample_details",
     "careers-industry-core/inc/emails.php#cic_email_note",
     "careers-industry-core/inc/emails.php#cic_email_sample_vars",
+    "careers-industry-core/inc/relationships/task-mail.php#cic_task_tick",
     "careers-industry-core/inc/reviews/change.php#cic_rev_change_mail",
     "careers-industry-core/inc/reviews/notify.php#cic_rev_hidden_block",
     "careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run",
@@ -19526,6 +20610,7 @@
     "careers-industry-core/inc/expo/reps.php#cic_expo_reps_mail",
     "careers-industry-core/inc/expo/returns.php#cic_expo_return_send",
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_mail",
+    "careers-industry-core/inc/relationships/task-mail.php#cic_task_tick",
     "careers-industry-core/inc/reviews/change.php#cic_rev_change_mail",
     "careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run",
     "careers-industry-core/inc/reviews/notify.php#cic_rev_staff_alert",
@@ -20083,6 +21168,9 @@
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_send",
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_status",
     "careers-industry-core/inc/privacy.php#cic_priv_groups",
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_entries",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_events",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event",
@@ -21320,6 +22408,9 @@
    ],
    "assumes": [
     "`$e['tz']` is a `DateTimeZone`; without it the days are Chicago's."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve"
    ]
   },
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_events": {
@@ -21462,7 +22553,8 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/events/calendar.php#cic_event_cal_expo",
-    "careers-industry-core/inc/events/calendar.php#cic_event_cal_input"
+    "careers-industry-core/inc/events/calendar.php#cic_event_cal_input",
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve"
    ]
   },
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_input": {
@@ -21671,6 +22763,9 @@
    ],
    "assumes": [
     "Each entry's lines are already escaped (`cic_event_cal_entry`)."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve"
    ]
   },
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_url": {
@@ -42842,7 +43937,7 @@
    "file": "careers-industry-core/inc/privacy.php",
    "name": "cic_priv_groups",
    "page": "/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups",
-   "pageHash": "b1121b46e9",
+   "pageHash": "88a8b95f88",
    "summary": "Builds every group of personal data the plugin keeps. Each group has a label, an export that lists the person's data, and an eraser that erases it.",
    "hasFacts": true,
    "triggers": [
@@ -42918,7 +44013,8 @@
     "careers-industry-core/inc/expo/survey.php#cic_expo_erase_after",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
-    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact"
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_erase_for_contact"
    ],
    "reads": [
     {
@@ -43445,7 +44541,8 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save",
-    "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section"
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_staff"
    ]
   },
   "careers-industry-core/inc/relationships/admin.php#cic_rel_box": {
@@ -43767,6 +44864,78 @@
    ],
    "assumes": [
     "Checks `manage_options` and the `cic_rel_settings` nonce before it writes."
+   ]
+  },
+  "careers-industry-core/inc/relationships/admin.php#cic_task_event_box": {
+   "file": "careers-industry-core/inc/relationships/admin.php",
+   "name": "cic_task_event_box",
+   "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box",
+   "pageHash": "23f7ddc748",
+   "summary": "Prints the Tasks box: the Event's open tasks, or \"No tasks for this Event yet.\", and a link to My tasks for this Event.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "the Event edit screen's boxes",
+     "note": "the callback of the cic-tasks box"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+     "note": "empty box, then a task added from the link"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_due_line"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "the Event's open tasks",
+     "note": "every owner; through cic_task_list"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the Event's open tasks, or \"No tasks for this Event yet.\"",
+     "note": "each title, due line and owner escaped"
+    },
+    {
+     "kind": "output",
+     "name": "the link \"Add and change tasks in My tasks\"",
+     "note": "to admin.php?page=cic-relationships&tab=tasks&event={id}"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/admin.php#cic_task_event_box_add": {
+   "file": "careers-industry-core/inc/relationships/admin.php",
+   "name": "cic_task_event_box_add",
+   "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box_add",
+   "pageHash": "afc137181c",
+   "summary": "Adds the Tasks box to the Event edit screen, for people with Manage relationships only.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "add_meta_boxes_ci_event"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+     "note": "the box is there with the permission and gone without it"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the Tasks box",
+     "note": "id cic-tasks, in the side column of the Event screen, drawn by cic_task_event_box"
+    }
    ]
   },
   "careers-industry-core/inc/relationships/connect.php#cic_contact_account_values": {
@@ -45174,7 +46343,9 @@
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_clean",
     "careers-industry-core/inc/relationships/import.php#cic_imp_lookups",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
-    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp"
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_task",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_task_key"
    ]
   },
   "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user": {
@@ -45310,6 +46481,7 @@
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_contact_cell",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
     "careers-industry-core/inc/relationships/import.php#cic_imp_values",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
@@ -45602,10 +46774,14 @@
     "careers-industry-core/inc/accounts/core.php#cic_log_detail",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_box_add",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save",
+    "careers-industry-core/inc/relationships/admin.php#cic_task_event_box_add",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap",
-    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can"
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can",
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_staff"
    ]
   },
   "careers-industry-core/inc/relationships/core.php#cic_rel_on": {
@@ -45637,7 +46813,9 @@
     "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save",
-    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve",
+    "careers-industry-core/inc/relationships/task-mail.php#cic_task_tick"
    ]
   },
   "careers-industry-core/inc/relationships/core.php#cic_rel_role_changed": {
@@ -45812,6 +46990,7 @@
    "calledBy": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_org",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_task",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp"
    ]
   },
@@ -45819,7 +46998,7 @@
    "file": "careers-industry-core/inc/relationships/csv.php",
    "name": "cic_imp_columns",
    "page": "/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns",
-   "pageHash": "cacaa4b73a",
+   "pageHash": "cec3a0024b",
    "summary": "Every column of each kind of file, in the order of the template and the export, with what it means, what may go in it, and whether an import needs it.",
    "hasFacts": true,
    "triggers": [
@@ -45856,6 +47035,7 @@
     "The caller runs the result through `cic_tp_clean`, which refuses a date that isn't real or is in the future."
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_task",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp"
    ]
   },
@@ -45941,6 +47121,7 @@
    "calledBy": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_org",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_task",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp"
    ]
   },
@@ -45964,7 +47145,10 @@
     "careers-industry-core/inc/relationships/import.php#cic_imp_own",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_org",
-    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp"
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_task",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_task_key",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups"
    ]
   },
   "careers-industry-core/inc/relationships/import.php#cic_imp_apply": {
@@ -46026,7 +47210,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_bad_kind",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_bad_kind",
-   "pageHash": "f716f66b2c",
+   "pageHash": "166a4a24e0",
    "summary": "The refusal for an import or export that doesn't say which kind of record the file holds.",
    "hasFacts": true,
    "calls": [
@@ -46036,7 +47220,7 @@
     {
      "kind": "response",
      "name": "400 cic_invalid with the caller's message",
-     "note": "\"Not exported. …\" from the export route, \"Not imported. …\" from the import routes and `cic_imp_plan`; with `fields.kind` \"Choose what the file holds: Organizations, Contacts or Touchpoints.\""
+     "note": "\"Not exported. …\" from the export route, \"Not imported. …\" from the import routes and `cic_imp_plan`; with `fields.kind` \"Choose what the file holds: Organizations, Contacts, Touchpoints or Staff tasks.\""
     }
    ],
    "calledBy": [
@@ -46078,7 +47262,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_by_id",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_by_id",
-   "pageHash": "ac397d9f32",
+   "pageHash": "e98fa54fe4",
    "summary": "The record a row's `id` cell names, if it is a live record of the file's kind.",
    "hasFacts": true,
    "calls": [
@@ -46093,12 +47277,39 @@
     {
      "kind": "post",
      "name": "ci_contact"
+    },
+    {
+     "kind": "other",
+     "name": "$look",
+     "note": "the touchpoint and task IDs cic_imp_lookups read"
     }
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_org",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_task",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp"
+   ]
+  },
+  "careers-industry-core/inc/relationships/import.php#cic_imp_contact_cell": {
+   "file": "careers-industry-core/inc/relationships/import.php",
+   "name": "cic_imp_contact_cell",
+   "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_contact_cell",
+   "pageHash": "4f62fbb66b",
+   "summary": "How a touchpoint's or a staff task's `contact` cell names its Contact: by email, or by name when the Contact has no email.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_contact",
+     "note": "its status, email and name"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_values"
    ]
   },
   "careers-industry-core/inc/relationships/import.php#cic_imp_counts": {
@@ -46124,11 +47335,33 @@
     "careers-industry-core/inc/relationships/import.php#cic_imp_apply"
    ]
   },
+  "careers-industry-core/inc/relationships/import.php#cic_imp_event_name": {
+   "file": "careers-industry-core/inc/relationships/import.php",
+   "name": "cic_imp_event_name",
+   "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_event_name",
+   "pageHash": "ff6bcb8302",
+   "summary": "An Event's title for a staff task's `event` cell, as staff typed it, or nothing when the Event is gone or in the Trash.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+    "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_event",
+     "note": "its type, status and title"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_values"
+   ]
+  },
   "careers-industry-core/inc/relationships/import.php#cic_imp_export": {
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_export",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_export",
-   "pageHash": "f3d90cf771",
+   "pageHash": "b86640443e",
    "summary": "Builds the CSV file of every record of a kind and writes the export in the activity log.",
    "hasFacts": true,
    "calls": [
@@ -46142,7 +47375,7 @@
     {
      "kind": "log",
      "name": "rel_export",
-     "note": "subject 0; detail \"{Kind label}: {n} rows\"; actor `$by`"
+     "note": "subject 0; detail \"{Kind label}: {n} rows\" (\"Staff tasks: 4 rows\"); actor `$by`"
     }
    ],
    "assumes": [
@@ -46164,6 +47397,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_task",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp"
    ]
   },
@@ -46171,7 +47405,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_ids",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_ids",
-   "pageHash": "f52d55a274",
+   "pageHash": "7249302ba0",
    "summary": "The IDs of every record an export of a kind writes, smallest first.",
    "hasFacts": true,
    "calls": [
@@ -46193,6 +47427,11 @@
      "kind": "post",
      "name": "ci_touchpoint",
      "note": "published only"
+    },
+    {
+     "kind": "post",
+     "name": "ci_task",
+     "note": "published (every task is): everyone's, open and done"
     }
    ],
    "calledBy": [
@@ -46215,14 +47454,15 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_lookups",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_lookups",
-   "pageHash": "5954e6905e",
-   "summary": "Reads, once per plan, everything a row is matched against: Organizations by name and domain, Contacts by email and name, and touchpoints.",
+   "pageHash": "39b3e002c7",
+   "summary": "Reads, once per plan, everything a row is matched against: Organizations by name and domain, Contacts by email and name, and touchpoints or staff tasks.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
     "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key",
-    "careers-industry-core/inc/relationships/import.php#cic_imp_tp_key"
+    "careers-industry-core/inc/relationships/import.php#cic_imp_tp_key",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups"
    ],
    "reads": [
     {
@@ -46233,7 +47473,7 @@
     {
      "kind": "post",
      "name": "ci_contact",
-     "note": "every status but auto-draft, the Trash included, in one query (Contacts and touchpoints files)"
+     "note": "every status but auto-draft, the Trash included, in one query (Contacts, touchpoints and staff tasks files)"
     },
     {
      "kind": "post-meta",
@@ -46276,15 +47516,16 @@
     "`$id` is the Organization the same row just made with cic_org_create."
    ],
    "calledBy": [
-    "careers-industry-core/inc/relationships/import.php#cic_imp_write"
+    "careers-industry-core/inc/relationships/import.php#cic_imp_write",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_write_task"
    ]
   },
   "careers-industry-core/inc/relationships/import.php#cic_imp_noun": {
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_noun",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_noun",
-   "pageHash": "594913b665",
-   "summary": "What a problem calls a record of a kind: Organization, Contact or touchpoint.",
+   "pageHash": "127371854b",
+   "summary": "What a problem calls a record of a kind: Organization, Contact, touchpoint or task.",
    "hasFacts": true,
    "calledBy": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_by_id",
@@ -46344,7 +47585,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_plan",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan",
-   "pageHash": "d84ae1b3ca",
+   "pageHash": "a7b13217bc",
    "summary": "Works out what importing a file would do, row by row, without writing anything: the preview.",
    "hasFacts": true,
    "triggers": [
@@ -46364,7 +47605,8 @@
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_org",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp",
-    "careers-industry-core/inc/relationships/import.php#cic_imp_counts"
+    "careers-industry-core/inc/relationships/import.php#cic_imp_counts",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_task"
    ],
    "sends": [
     {
@@ -46444,6 +47686,41 @@
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan"
    ]
   },
+  "careers-industry-core/inc/relationships/import.php#cic_imp_plan_task": {
+   "file": "careers-industry-core/inc/relationships/import.php",
+   "name": "cic_imp_plan_task",
+   "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_task",
+   "pageHash": "7e73abcd47",
+   "summary": "Works out what one row of a staff tasks file would do: add a task, change who does it, its status, repeat or notes, or skip it.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_by_id",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_values",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_repeat_parse",
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_choice",
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_date",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_clean",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_task_key",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_find",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key",
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_repeat_cell",
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_merge"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_task_event",
+     "note": "and cic_task_org, cic_task_contact, cic_task_owner: the matched task's own, kept when a cell names it"
+    }
+   ],
+   "assumes": [
+    "`$look` is from cic_imp_lookups in the same request, for a staff tasks file, so it holds the Events, staff and tasks."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan"
+   ]
+  },
   "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp": {
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_plan_tp",
@@ -46497,6 +47774,74 @@
     "careers-industry-core/inc/relationships/import.php#cic_imp_write"
    ]
   },
+  "careers-industry-core/inc/relationships/import.php#cic_imp_task_key": {
+   "file": "careers-industry-core/inc/relationships/import.php",
+   "name": "cic_imp_task_key",
+   "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_task_key",
+   "pageHash": "92c5c64640",
+   "summary": "What makes two staff tasks the same: the same title, due date, Event, Organization and Contact, with case and extra spaces ignored.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key"
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_task",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups"
+   ]
+  },
+  "careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups": {
+   "file": "careers-industry-core/inc/relationships/import.php",
+   "name": "cic_imp_task_lookups",
+   "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_task_lookups",
+   "pageHash": "321daa1dfe",
+   "summary": "The part of the lookups only a staff tasks file needs: the Events by title, the staff by email, and every task by its key.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_staff",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_task_key"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_event",
+     "note": "every status but the Trash and auto-draft, in one query"
+    },
+    {
+     "kind": "other",
+     "name": "user accounts",
+     "note": "the email of each staff member cic_task_staff lists"
+    },
+    {
+     "kind": "post",
+     "name": "ci_task",
+     "note": "published (every task), in one query"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_due"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_event"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_org"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_contact"
+    }
+   ],
+   "assumes": [
+    "`$look` already holds the Organizations and Contacts cic_imp_lookups reads."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_lookups"
+   ]
+  },
   "careers-industry-core/inc/relationships/import.php#cic_imp_tp_key": {
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_tp_key",
@@ -46513,7 +47858,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_values",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values",
-   "pageHash": "b09a5b81c6",
+   "pageHash": "e9a8434820",
    "summary": "One record's values in its kind's columns, each written the way an import reads it.",
    "hasFacts": true,
    "calls": [
@@ -46523,7 +47868,10 @@
     "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
     "careers-industry-core/inc/relationships/import.php#cic_imp_org_name",
-    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row"
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_contact_cell",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_repeat_cell",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_event_name"
    ],
    "reads": [
     {
@@ -46539,6 +47887,40 @@
      "name": "ci_touchpoint"
     },
     {
+     "kind": "post",
+     "name": "ci_task",
+     "note": "its title (the task) and content (the notes)"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_due"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_owner",
+     "note": "written as the account's email, or empty when the account is gone"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_status"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_repeat"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_event"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_org"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_contact"
+    },
+    {
      "kind": "other",
      "name": "ci_contact_tag",
      "note": "a Contact's tag names, with `&amp;` and other entities decoded"
@@ -46551,6 +47933,7 @@
     "careers-industry-core/inc/relationships/import.php#cic_imp_export",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_org",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_task",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp",
     "careers-industry-core/inc/relationships/import.php#cic_imp_write"
    ]
@@ -46559,7 +47942,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_write",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write",
-   "pageHash": "7e334f4471",
+   "pageHash": "b6c450cf01",
    "summary": "Writes one planned row to the site through the same code the Relationships page uses, only the columns that change.",
    "hasFacts": true,
    "calls": [
@@ -46570,7 +47953,8 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
     "careers-industry-core/inc/relationships/import.php#cic_imp_set_past",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about",
-    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add"
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_write_task"
    ],
    "writes": [
     {
@@ -46587,6 +47971,11 @@
      "kind": "post",
      "name": "ci_touchpoint",
      "note": "through cic_tp_add"
+    },
+    {
+     "kind": "post",
+     "name": "ci_task",
+     "note": "through cic_imp_write_task"
     }
    ],
    "assumes": [
@@ -46596,12 +47985,39 @@
     "careers-industry-core/inc/relationships/import.php#cic_imp_apply"
    ]
   },
+  "careers-industry-core/inc/relationships/import.php#cic_imp_write_task": {
+   "file": "careers-industry-core/inc/relationships/import.php",
+   "name": "cic_imp_write_task",
+   "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write_task",
+   "pageHash": "1856711ff9",
+   "summary": "Writes one planned staff task row through the task writers, and never makes the next task of a repeating one.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_add",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_update",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_made"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_task",
+     "note": "through cic_task_add and cic_task_update, always with `$spawn` false: an import never makes the next task of a repeating one"
+    }
+   ],
+   "assumes": [
+    "`$row` and `$in` come from the same cic_imp_plan of a staff tasks file, and the row is added or updated.",
+    "`$by` has Manage relationships: a new task with no `assigned_to` is theirs."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_write"
+   ]
+  },
   "careers-industry-core/inc/relationships/page.php#cic_rel_page": {
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page",
-   "pageHash": "733a45022e",
-   "summary": "Prints the page's frame: the heading, the three tabs, the search box, empty places for the segments, the count line and the list, and the empty side panel.",
+   "pageHash": "96c28caf69",
+   "summary": "Prints the page's frame: the heading, the four tabs, the search box, empty places for the segments, the count line and the list, the My tasks and Import and export panels, and the empty side panel.",
    "hasFacts": true,
    "triggers": [
     {
@@ -46625,8 +48041,8 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page_assets",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets",
-   "pageHash": "1be23ffa87",
-   "summary": "Loads the page's styles and its three scripts (the lists, the side panel, then the Import and export tab), and the settings before them, on the Relationships page and nowhere else.",
+   "pageHash": "7a6a747308",
+   "summary": "Loads the page's styles and its four scripts (the lists, the side panel, My tasks, then the Import and export tab), and the settings before them, on the Relationships page and nowhere else.",
    "hasFacts": true,
    "triggers": [
     {
@@ -46645,7 +48061,7 @@
     },
     {
      "kind": "output",
-     "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact }",
+     "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, io }",
      "note": "an inline script before relationships.js, with JSON_HEX_TAG"
     }
    ],
@@ -46657,9 +48073,13 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page_config",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config",
-   "pageHash": "4723dcb62f",
-   "summary": "Gathers the settings the page's scripts need: where the routes are, a security code, today's date and the fixed lists of words.",
+   "pageHash": "f495cbe50d",
+   "summary": "Gathers the settings the page's scripts need: where the routes are, a security code, today's date, the fixed lists of words, and for tasks who is signed in, who can be assigned which Events a task can be about, and that the calendar link exists.",
    "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_staff",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_events"
+   ],
    "reads": [
     {
      "kind": "other",
@@ -47086,6 +48506,8 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add"
    ]
   },
@@ -47104,8 +48526,8 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_contact_panel",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_panel",
-   "pageHash": "f0d44be9df",
-   "summary": "Builds a Contact's panel: its fields, what its account locks, the values kept when it connected, its touchpoints and notes.",
+   "pageHash": "eba153672e",
+   "summary": "Builds a Contact's panel: its fields, what its account locks, the values kept when it connected, its touchpoints, notes and tasks.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
@@ -47114,7 +48536,8 @@
     "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list",
-    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list"
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_list"
    ],
    "reads": [
     {
@@ -47238,6 +48661,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete"
    ]
   },
@@ -47275,18 +48699,20 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
-    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add"
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_task_answer"
    ]
   },
   "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data": {
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_index_data",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data",
-   "pageHash": "ec4d2b1fb0",
-   "summary": "Builds the page's two lists, every Organization and every Contact, each with the line search matches against, plus every tag and class year.",
+   "pageHash": "bbccc9e853",
+   "summary": "Builds the page's two lists, every Organization and every Contact, each with the line search matches against and its count of open tasks, plus every tag and class year.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_last_dates",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_open_counts",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
     "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
     "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
@@ -47353,11 +48779,13 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_by_id",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_event_name",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_about",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
-    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok"
    ]
   },
   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing": {
@@ -47380,15 +48808,18 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save",
-    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org"
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_delete",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_update"
    ]
   },
   "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel": {
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_org_panel",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel",
-   "pageHash": "eed7faae32",
-   "summary": "Builds an Organization's panel: its details, Members, Contacts, touchpoints and notes.",
+   "pageHash": "59d31ffc4f",
+   "summary": "Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes and tasks.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
@@ -47400,7 +48831,8 @@
     "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
     "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list",
-    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list"
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_list"
    ],
    "reads": [
     {
@@ -47529,6 +48961,11 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_feed",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tasks",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete"
    ]
@@ -47931,8 +49368,8 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_routes",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes",
-   "pageHash": "265f5e427f",
-   "summary": "Registers the eleven `ci/v1/rel/` routes, each with the one permission check.",
+   "pageHash": "73e321fd01",
+   "summary": "Registers the fourteen `ci/v1/rel/` routes, each with the one permission check.",
    "hasFacts": true,
    "triggers": [
     {
@@ -47941,18 +49378,160 @@
     }
    ],
    "calls": [
-    "careers-industry-core/inc/relationships/rest.php#cic_rel_args"
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_args",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_valid_who"
    ],
    "assumes": [
     "Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private."
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_task_add",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_add",
+   "pageHash": "a8fc3745e3",
+   "summary": "Answers `POST /ci/v1/rel/tasks`: adds a task as the signed-in staff member, assigned to them unless the body names an owner.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/tasks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_add",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_body",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_task_answer",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "201 the panel it was added from, else { task }; 404 for a record that is gone; or 400"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_task_delete",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_delete",
+   "pageHash": "53e03bd112",
+   "summary": "Answers `DELETE /ci/v1/rel/tasks/{id}`: deletes the task for good and logs it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "DELETE /ci/v1/rel/tasks/(?P<id>\\d+)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_delete",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_deleted",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_task_answer",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 the panel, else { deleted: true }; 404; or 500 when WordPress couldn’t delete it"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_feed": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_task_feed",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_feed",
+   "pageHash": "b81ebc0ed4",
+   "summary": "Answers `GET` and `POST /ci/v1/rel/tasks/feed`: the signed-in staff member's private calendar link, and with `POST` a new one.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/tasks/feed"
+    },
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/tasks/feed"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_token",
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_url",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "writes": [
+    {
+     "kind": "user-meta",
+     "name": "cic_task_feed",
+     "note": "a new token, on POST only (and the first time on GET)"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 { url }, never cached"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_save": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_task_save",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_save",
+   "pageHash": "fff16b411b",
+   "summary": "Answers `POST /ci/v1/rel/tasks/{id}`: changes each field of a task the body has, finishes or reopens it, and answers with the panel or the task.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/tasks/(?P<id>\\d+)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_update",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_body",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_task_answer",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 the panel, else { task, next }; 404; or 400"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tasks": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_tasks",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tasks",
+   "pageHash": "e83f87fc6f",
+   "summary": "Answers `GET /ci/v1/rel/tasks`: the open tasks, and those done in the last 30 days, of one person, of everyone, or of nobody who is staff any more.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/tasks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 { open, done }"
+    }
    ]
   },
   "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add": {
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_tp_add",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_add",
-   "pageHash": "6903472d8e",
-   "summary": "Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff member and answers with the panel it was logged from, status 201, or the refusal.",
+   "pageHash": "a03dd6ffc7",
+   "summary": "Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff member, with a follow-up task when one is asked for, and answers with the panel it was logged from, status 201, or the refusal.",
    "hasFacts": true,
    "triggers": [
     {
@@ -47964,6 +49543,9 @@
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_about",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_clean",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_add",
     "careers-industry-core/inc/accounts/rest.php#cic_bad",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_body",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel",
@@ -47999,6 +49581,1069 @@
      "kind": "response",
      "name": "200 { deleted: true }, 404, or 500 when WordPress couldn’t delete it"
     }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_task_answer": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_task_answer",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_task_answer",
+   "pageHash": "1c30c1487b",
+   "summary": "Picks what a task route answers: the panel of the record the staff member was on, or the task's own answer.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel"
+   ],
+   "assumes": [
+    "The body's from_id is never read: the panel is the task's own Organization (or Contact for a from of contact), else the other."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_valid_who": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_valid_who",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_valid_who",
+   "pageHash": "6a62f2120b",
+   "summary": "Says whether a `who` is one the task list takes: `me`, `all`, `none`, or a user ID as digits.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/tasks",
+     "note": "as the validate_callback of who"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes"
+   ]
+  },
+  "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_entries": {
+   "file": "careers-industry-core/inc/relationships/task-feed.php",
+   "name": "cic_task_feed_entries",
+   "page": "/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_entries",
+   "pageHash": "d95fa4b5a2",
+   "summary": "Turns task rows into calendar entries: one all-day entry for each open task that has a due date.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run, then built into calendar text with the Site calendar's builders"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/task-mail.php#cic_task_about_line",
+    "careers-industry-core/inc/events.php#cic_ev_tz"
+   ],
+   "assumes": [
+    "The rows are cic_task_list() rows. The calendar builder adds the link to the end of each description and cuts it to 300 characters, so nothing here adds it."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve"
+   ]
+  },
+  "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_parse": {
+   "file": "careers-industry-core/inc/relationships/task-feed.php",
+   "name": "cic_task_feed_parse",
+   "page": "/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_parse",
+   "pageHash": "3fb5d500c6",
+   "summary": "Reads the `cic_tasks` value into a user ID and a token, or into nothing when it isn't the right shape.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run: 12- and 32 letters and digits, and every shape it must refuse"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve"
+   ]
+  },
+  "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve": {
+   "file": "careers-industry-core/inc/relationships/task-feed.php",
+   "name": "cic_task_feed_serve",
+   "page": "/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_serve",
+   "pageHash": "7853a28ecd",
+   "summary": "Answers the calendar link's address with the person's calendar, or a plain 404 for anything that isn't right.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "parse_request",
+     "note": "priority 1, for any address with ?cic_tasks="
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+     "note": "signed out, with a wrong token, with the permission taken away and with the module off"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_parse",
+    "careers-industry-core/inc/relationships/core.php#cic_rel_on",
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_entries",
+    "careers-industry-core/inc/events/calendar.php#cic_event_cal_entry",
+    "careers-industry-core/inc/events/calendar.php#cic_event_cal_text",
+    "careers-industry-core/inc/events/calendar.php#cic_event_cal_host"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "cic_tasks",
+     "note": "{user ID}-{token}"
+    },
+    {
+     "kind": "user-meta",
+     "name": "cic_task_feed"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "404 \"Not found.\" as text/plain, or 200 the calendar as text/calendar; charset=utf-8"
+    },
+    {
+     "kind": "header",
+     "name": "Cache-Control: no-store, private",
+     "note": "on both answers, with X-Robots-Tag: noindex"
+    }
+   ],
+   "assumes": [
+    "The token is the credential: the address needs no sign-in, so the answer is the same 404 for a wrong token, a person who isn't staff and the module switched off."
+   ]
+  },
+  "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_token": {
+   "file": "careers-industry-core/inc/relationships/task-feed.php",
+   "name": "cic_task_feed_token",
+   "page": "/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_token",
+   "pageHash": "67f73c8d15",
+   "summary": "Gives a person their calendar token, making it the first time, or replacing it on request.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "reads its body for wp_generate_password( 32, false ) and the user meta"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_task_feed"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "user-meta",
+     "name": "cic_task_feed",
+     "note": "on first use, or when reset"
+    }
+   ],
+   "assumes": [
+    "The token is kept as it is, as Reviewer tokens are, so the person can copy the link again."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_feed",
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_url"
+   ]
+  },
+  "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_url": {
+   "file": "careers-industry-core/inc/relationships/task-feed.php",
+   "name": "cic_task_feed_url",
+   "page": "/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_url",
+   "pageHash": "afe4e3e0a1",
+   "summary": "Gives a person their calendar link, making their token the first time.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "reads that the function exists; the end-to-end spec follows the link it makes"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_token"
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_feed"
+   ]
+  },
+  "careers-industry-core/inc/relationships/task-mail.php#cic_task_about_line": {
+   "file": "careers-industry-core/inc/relationships/task-mail.php",
+   "name": "cic_task_about_line",
+   "page": "/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_about_line",
+   "pageHash": "1a6204e765",
+   "summary": "Says what a task is about as a sentence for the overdue email, or nothing for a task about nothing.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: staff tasks\" checks; called by `cic_task_tick` for each overdue email"
+    }
+   ],
+   "assumes": [
+    "Plain text with a leading space: the email escapes its own values, so a name with quotes is not escaped here."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_entries",
+    "careers-industry-core/inc/relationships/task-mail.php#cic_task_tick"
+   ]
+  },
+  "careers-industry-core/inc/relationships/task-mail.php#cic_task_mail_list": {
+   "file": "careers-industry-core/inc/relationships/task-mail.php",
+   "name": "cic_task_mail_list",
+   "page": "/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_mail_list",
+   "pageHash": "1a9f00c96e",
+   "summary": "Builds the Monday email's list of tasks as HTML: overdue first, each with its due words and what it is about.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: staff tasks\" checks; called by `cic_task_tick` for each Monday email"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_due_line"
+   ],
+   "assumes": [
+    "Every value goes through `esc_html`: the list is passed to the email as a prepared block, which the email puts in as it is."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/task-mail.php#cic_task_tick"
+   ]
+  },
+  "careers-industry-core/inc/relationships/task-mail.php#cic_task_tick": {
+   "file": "careers-industry-core/inc/relationships/task-mail.php",
+   "name": "cic_task_tick",
+   "page": "/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_tick",
+   "pageHash": "e6a63e3aa3",
+   "summary": "The daily run's task emails: on a Monday, each staff member's week; every morning, the tasks that just became overdue.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "cron",
+     "name": "cic_acct_daily",
+     "note": "through a closure in `accounts/core.php`, each morning at 7:00 Chicago time, after the Review reminders"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+     "note": "the test route `task-tick` calls it at a time the test picks"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "reads its body: it returns before anything else unless the module is on, and each mark is written only after a true `cic_email_queue`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_on",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_staff",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_ap_date",
+    "careers-industry-core/inc/relationships/task-mail.php#cic_task_mail_list",
+    "careers-industry-core/inc/relationships/task-mail.php#cic_task_about_line",
+    "careers-industry-core/inc/emails.php#cic_email_block",
+    "careers-industry-core/inc/emails.php#cic_email_queue"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_task",
+     "note": "every open task with a due date, through `cic_task_list`"
+    },
+    {
+     "kind": "user-meta",
+     "name": "cic_task_week_mailed",
+     "note": "the ISO week a person last had a Monday email for"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_overdue_mailed",
+     "note": "the due date an overdue email was last sent for"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "user-meta",
+     "name": "cic_task_week_mailed",
+     "note": "this week as `2026-W50`, only when the email was queued"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_overdue_mailed",
+     "note": "the task's due date, only when the email was queued"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "email",
+     "name": "Tasks this week",
+     "note": "`task_weekly`, through the mail queue, to each staff member with open tasks due by Sunday or overdue, on a Monday, once per ISO week"
+    },
+    {
+     "kind": "email",
+     "name": "Task overdue",
+     "note": "`task_overdue`, through the mail queue, to the owner (when staff) of an open task whose due date was in the last 7 days, once per due date"
+    }
+   ],
+   "assumes": [
+    "Today, the Monday and the week are in WordPress's time zone setting (`wp_date`). When `cic_email_queue` hands back false, nothing is marked, so the next run tries again.",
+    "The overdue email also goes on a Monday, so a task that became overdue the day before is in both emails."
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_about_ok",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_about_ok",
+   "pageHash": "5fad7d91ba",
+   "summary": "Checks that the Event, Organization and Contact a task is about are still there and not in the Trash.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_event"
+    },
+    {
+     "kind": "post",
+     "name": "ci_org"
+    },
+    {
+     "kind": "post",
+     "name": "ci_contact"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_add",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_update"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_add": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_add",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add",
+   "pageHash": "001dbaa611",
+   "summary": "Adds a task: checks what it is about, cleans its fields, checks the owner is staff, and saves it, open, as its own series.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "tests/e2e/mu-plugins/ci-e2e.php",
+     "note": "the helper route `task-make`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_clean",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_with_day",
+    "careers-industry-core/inc/accounts/rest.php#cic_bad",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_task",
+     "note": "published, the title as title, the notes as content, `$by` as author"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_owner"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_status",
+     "note": "`open`"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_due",
+     "note": "only when there is one"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_repeat",
+     "note": "only when it repeats, with `day`"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_event",
+     "note": "only when there is one"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_org",
+     "note": "only when there is one"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_contact",
+     "note": "only when there is one"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_series",
+     "note": "its own ID"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_write_task",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_ap_date": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_ap_date",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_ap_date",
+   "pageHash": "fdab6a5ff0",
+   "summary": "Writes a date the way the site writes dates for people: \"Dec. 7\", with the year only when it isn't this year (\"March 3, 2027\").",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: staff tasks\" checks"
+    }
+   ],
+   "assumes": [
+    "The month names match `relDate()` in `assets/relationships.js`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/task-mail.php#cic_task_tick",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_due_line"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_clean": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_clean",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean",
+   "pageHash": "7e9911d519",
+   "summary": "Cleans a task's title, due date, notes and repeat as the routes send them, and gives back each refusal under the name of its field.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: staff tasks\" checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text"
+   ],
+   "assumes": [
+    "When only the repeat is sent, the caller passes the task's current due date in `$in['due']`.",
+    "Every place that shows the title or notes escapes them: nothing but invalid UTF-8 is taken out."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_task",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_add",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_update"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_contact_deleting": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_contact_deleting",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_contact_deleting",
+   "pageHash": "095d7a5ba7",
+   "summary": "When staff delete a Contact for good, deletes for good the tasks about that Contact alone. Those also about an Organization or an Event stay, showing \"a deleted Contact\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "before_delete_post"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+     "note": "through the `relp-force-delete` route"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_ids_for_contact"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['cic_contact_erasing']",
+     "note": "set by the cic-contacts eraser; then it does nothing"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_task",
+     "note": "deleted for good, only those about the Contact and no Organization or Event"
+    }
+   ],
+   "assumes": [
+    "It runs only when a Contact is deleted for good: trashing doesn't fire before_delete_post.",
+    "The Contact's contact_deleted log line, from cic_contact_deleting, stands for these deletes."
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_delete": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_delete",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_delete",
+   "pageHash": "b1302446a5",
+   "summary": "Deletes a task for good, then writes `task_deleted` in the activity log. When WordPress couldn't delete it, it logs nothing and hands back an error.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted",
+    "careers-industry-core/inc/accounts/core.php#cic_log"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_task",
+     "note": "deleted for good"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "log",
+     "name": "task_deleted",
+     "note": "the title as detail, against the Organization, else the Contact, else 0"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_due_line": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_due_line",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line",
+   "pageHash": "5aabf3cd41",
+   "summary": "Says when a task is due, or when it was done: \"Due today\", \"Due tomorrow\", \"Due Dec. 20\", \"Overdue since Dec. 3\", \"No due date\" or \"Done Dec. 5\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: staff tasks\" checks; nothing in the plugin calls it yet"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_ap_date"
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/admin.php#cic_task_event_box",
+    "careers-industry-core/inc/relationships/task-mail.php#cic_task_mail_list"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_erase_for_contact": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_erase_for_contact",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_erase_for_contact",
+   "pageHash": "890d335233",
+   "summary": "An Erasure of a Contact: deletes for good every task about that Contact, those also about an Organization or Event too.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_ids_for_contact"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_task",
+     "note": "every one whose `cic_task_contact` is the Contact, deleted for good"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/privacy.php#cic_priv_groups"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_events": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_events",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_events",
+   "pageHash": "e04c511041",
+   "summary": "Lists the Events a task can be about: those not in the Trash that start no more than 90 days ago, or have no start yet, at most 200.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/events.php#cic_ev_tz"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_event",
+     "note": "any status but the Trash and `auto-draft`"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_ev_start"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/page.php#cic_rel_page_config"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_ids_for_contact": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_ids_for_contact",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_ids_for_contact",
+   "pageHash": "8ccf6f3ea4",
+   "summary": "Finds the tasks about a Contact, in any status; or only those about that Contact alone, with no Organization and no Event.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_task_contact"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_org",
+     "note": "with `$alone`"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_event",
+     "note": "with `$alone`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_contact_deleting",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_erase_for_contact"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_list": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_list",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list",
+   "pageHash": "fc70dba4ee",
+   "summary": "Lists tasks as rows, open ones by due date and those done in the last 30 days, filtered by owner, Event, Organization or Contact.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_row"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_task",
+     "note": "published, open or done in the last 30 days"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/admin.php#cic_task_event_box",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tasks",
+    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve",
+    "careers-industry-core/inc/relationships/task-mail.php#cic_task_tick"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_next_due": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_next_due",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_next_due",
+   "pageHash": "1330682d49",
+   "summary": "Works out the due date of the task a repeat makes: the first date after today, stepping by the repeat from the due date or from the day the task was done.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: staff tasks\" checks"
+    }
+   ],
+   "assumes": [
+    "`$today` is today's date as `Y-m-d` in the site's time zone."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_spawn"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_open_counts": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_open_counts",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_open_counts",
+   "pageHash": "b19465c37b",
+   "summary": "Counts the open tasks about each Organization and each Contact, in one database query.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "table",
+     "name": "postmeta",
+     "note": "`cic_task_org`, `cic_task_contact` and `cic_task_status` of published `ci_task` posts"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_owner_ok",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_owner_ok",
+   "pageHash": "9a7de8a5bb",
+   "summary": "Says whether a task can be assigned to an account: it must be staff, with Manage relationships.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/task-mail.php#cic_task_tick",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_add",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_update"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_register": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_register",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_register",
+   "pageHash": "6c96b0abd6",
+   "summary": "Registers the post type `ci_task`: private, with no screens, and only for people with the Contacts capability.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "init"
+    }
+   ],
+   "assumes": [
+    "Every capability of the post type, `read` included, maps to `cic_manage_relationships`, which only `cic_contact_grant_cap` grants.",
+    "Not public, not queryable, not in search, REST, menus or sitemaps, no rewrite or query variable, and no screens (`show_ui` false).",
+    "`delete_with_user` false and `can_export` false: deleting a staff account keeps its tasks, and Tools › Export leaves them out."
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_repeat_cell": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_repeat_cell",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_repeat_cell",
+   "pageHash": "a9d92e5b39",
+   "summary": "Writes a repeat as a CSV cell: \"every week\", \"every 2 weeks\", \"every month\", \"every 3 months\", with \" from completion\" after it when it counts from when the task is done.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: staff tasks\" checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_task",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_values"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_repeat_label": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_repeat_label",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_repeat_label",
+   "pageHash": "3ba57dd189",
+   "summary": "Says a repeat in words: \"Every week\", \"Every 2 weeks\", \"Every month\", \"Every 3 months\", with \", from when it’s done\" after it when it counts from then.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: staff tasks\" checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_row"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_repeat_parse": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_repeat_parse",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_repeat_parse",
+   "pageHash": "8437ae8049",
+   "summary": "Reads a `repeat` cell from a CSV file: a repeat, no repeat (\"none\"), or nothing it can read.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: staff tasks\" checks"
+    }
+   ],
+   "assumes": [
+    "The caller treats an empty cell as no change before it asks: an empty cell is `null` here, never \"none\"."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_task"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_row": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_row",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row",
+   "pageHash": "6e8f250317",
+   "summary": "Gives a task as the screens list it: its fields, who it is assigned to and by, what it is about by name, and its repeat in words.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "tests/e2e/mu-plugins/ci-e2e.php",
+     "note": "the helper route `task-get`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_repeat_label",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_by",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
+    "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+    "careers-industry-core/inc/events.php#cic_ev_tz"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_task"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_due"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_status"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_owner"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_repeat"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_done_on"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_next"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_ev_start"
+    }
+   ],
+   "assumes": [
+    "Whatever shows the row escapes its title, notes and names: they are as written."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_save",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_list"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_spawn": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_spawn",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_spawn",
+   "pageHash": "2ec600c254",
+   "summary": "Makes the next task of a repeating one, once: a copy, open, due on the repeat's next date. A second call, even at the same moment, makes nothing.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_next_due",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_task_repeat"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_due"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_done_on"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_series"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_next",
+     "note": "read again from the database, under the claim: there already means no copy"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "option",
+     "name": "cic_task_spawn_{id}",
+     "note": "the claim: added with `add_option( …, '1', '', false )` before anything else, deleted again on every path after it was taken"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_next",
+     "note": "the copy's ID, once it is saved"
+    },
+    {
+     "kind": "post",
+     "name": "ci_task",
+     "note": "the copy: published, open, the same author, title, notes, owner, records, repeat and series"
+    }
+   ],
+   "assumes": [
+    "add_option() inserts with ON DUPLICATE KEY UPDATE: a second insert of the same value reports failure, which is why the claim's value is always '1'.",
+    "If PHP stops between the claim and letting it go, the option stays, and that task makes no next one until it is deleted."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_update"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_staff": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_staff",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_staff",
+   "pageHash": "73e0585f00",
+   "summary": "Lists the staff a task can be assigned to: every Administrator with Manage relationships, by name.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_admins",
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+   ],
+   "assumes": [
+    "`admin.php` has loaded: it is called while a request runs, never as the file loads."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups",
+    "careers-industry-core/inc/relationships/page.php#cic_rel_page_config",
+    "careers-industry-core/inc/relationships/task-mail.php#cic_task_tick"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_update": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_update",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update",
+   "pageHash": "a6e756b881",
+   "summary": "Changes a task: any of its fields, its owner, what it is about, and its status. Finishing a repeating task makes the next one.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "tests/e2e/mu-plugins/ci-e2e.php",
+     "note": "the helper routes `task-make` and `task-done`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_clean",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_with_day",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_spawn",
+    "careers-industry-core/inc/accounts/rest.php#cic_bad",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_task_due"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_repeat"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_owner"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_status"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_task",
+     "note": "the title and notes, when sent"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_due"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_overdue_mailed",
+     "note": "removed when the due date changes"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_repeat"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_owner"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_event"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_org"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_contact"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_status"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_done_on",
+     "note": "set on finishing, removed on reopening"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_done_by",
+     "note": "set on finishing, removed on reopening"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_write_task",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/tasks.php#cic_task_with_day": {
+   "file": "careers-industry-core/inc/relationships/tasks.php",
+   "name": "cic_task_with_day",
+   "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_with_day",
+   "pageHash": "7929680cbb",
+   "summary": "Adds the day of the month to a cleaned repeat, so monthly repeats keep that day: the due date's day, or the day the task already repeats on when its due date and unit aren't changing.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+     "note": "through the `task-update` route: a task made from a Jan. 31 one keeps day 31"
+    }
+   ],
+   "assumes": [
+    "`$due` is a cleaned `Y-m-d` or `''`.",
+    "`$old` and `$old_due` are the repeat and due date as stored, so an unchanged save keeps the stored day."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_add",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_update"
    ]
   },
   "careers-industry-core/inc/relationships/touchpoints.php#cic_note_add": {
@@ -48271,6 +50916,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_row",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row"
    ]
@@ -48467,6 +51113,9 @@
     "The content is staff's text as `cic_tp_text` keeps it, escaped wherever it is shown."
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_add",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_spawn",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_update",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_add",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_update",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add"
@@ -48531,6 +51180,8 @@
    "calledBy": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row"
    ]
   },
@@ -48556,6 +51207,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_delete",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete"
    ]
@@ -48653,6 +51305,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_delete",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete"
    ]
@@ -48675,6 +51328,7 @@
     "Every place that shows the text escapes it: nothing but invalid UTF-8 is taken out."
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_clean",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean"
    ]
@@ -106091,7 +108745,8 @@
     }
    ],
    "calledBy": [
-    "tests/e2e/specs/44-relationships-import.spec.js#exportOurs"
+    "tests/e2e/specs/44-relationships-import.spec.js#exportOurs",
+    "tests/e2e/specs/44-relationships-import.spec.js#exportTasks"
    ]
   },
   "tests/e2e/specs/44-relationships-import.spec.js#exportOurs": {
@@ -106106,6 +108761,26 @@
      "kind": "test",
      "name": "tests/e2e/specs/44-relationships-import.spec.js",
      "note": "the round-trip test, for each kind"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/44-relationships-import.spec.js#exportKind",
+    "tests/e2e/specs/44-relationships-import.spec.js#parseCsv",
+    "tests/e2e/specs/44-relationships-import.spec.js#toCsv"
+   ]
+  },
+  "tests/e2e/specs/44-relationships-import.spec.js#exportTasks": {
+   "file": "tests/e2e/specs/44-relationships-import.spec.js",
+   "name": "exportTasks",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-exportTasks",
+   "pageHash": "cfb507f883",
+   "summary": "Exports staff tasks, checks the file's name and header, and hands back this spec's tasks as a file and as rows.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/44-relationships-import.spec.js",
+     "note": "the three staff task tests"
     }
    ],
    "calls": [
@@ -106153,6 +108828,28 @@
     "tests/e2e/specs/44-relationships-import.spec.js#formBody"
    ]
   },
+  "tests/e2e/specs/44-relationships-import.spec.js#getTask": {
+   "file": "tests/e2e/specs/44-relationships-import.spec.js",
+   "name": "getTask",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-getTask",
+   "pageHash": "fd14f22a9c",
+   "summary": "Reads a staff task's stored meta and its row, through spec 45's helper route.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/44-relationships-import.spec.js",
+     "note": "the staff task tests, after an import"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci-e2e/v1/task-get",
+     "note": "spec 45's helper route; the task's meta and row"
+    }
+   ]
+  },
   "tests/e2e/specs/44-relationships-import.spec.js#givePermission": {
    "file": "tests/e2e/specs/44-relationships-import.spec.js",
    "name": "givePermission",
@@ -106198,6 +108895,28 @@
      "kind": "http",
      "name": "POST /wp-json/ci/v1/rel/import",
      "note": "with the preview's token"
+    }
+   ]
+  },
+  "tests/e2e/specs/44-relationships-import.spec.js#makeTask": {
+   "file": "tests/e2e/specs/44-relationships-import.spec.js",
+   "name": "makeTask",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-makeTask",
+   "pageHash": "09d57d9308",
+   "summary": "Makes a staff task through spec 45's helper route and hands back its ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/44-relationships-import.spec.js",
+     "note": "the staff task round-trip test, once per task, and the repeat test"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/task-make",
+     "note": "spec 45's helper route; makes the task through cic_task_add"
     }
    ]
   },
@@ -106261,7 +108980,8 @@
     }
    ],
    "calledBy": [
-    "tests/e2e/specs/44-relationships-import.spec.js#exportOurs"
+    "tests/e2e/specs/44-relationships-import.spec.js#exportOurs",
+    "tests/e2e/specs/44-relationships-import.spec.js#exportTasks"
    ]
   },
   "tests/e2e/specs/44-relationships-import.spec.js#preview": {
@@ -106395,7 +109115,218 @@
     }
    ],
    "calledBy": [
-    "tests/e2e/specs/44-relationships-import.spec.js#exportOurs"
+    "tests/e2e/specs/44-relationships-import.spec.js#exportOurs",
+    "tests/e2e/specs/44-relationships-import.spec.js#exportTasks"
+   ]
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#addForm": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "addForm",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-addForm",
+   "pageHash": "a59e46150c",
+   "summary": "The Tasks fold's add form.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#ap": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "ap",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-ap",
+   "pageHash": "1f4e2e5174",
+   "summary": "Writes a `Y-m-d` date as the panel does, with the year: \"Dec. 9, 2026\".",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#box": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "box",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-box",
+   "pageHash": "8a61710525",
+   "summary": "Opens the Event's edit screen in the block editor and hands back its Tasks box.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#comingMonday": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "comingMonday",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-comingMonday",
+   "pageHash": "67564cfbc4",
+   "summary": "Works out the coming Monday in the site's time zone, as a date, how many days away it is, and a Unix time on it.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#feedLink": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "feedLink",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-feedLink",
+   "pageHash": "afbe234a4d",
+   "summary": "Opens My tasks and hands back the calendar link the page shows.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "the calendar link tests"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-feed-url",
+     "note": "the Calendar link field on My tasks"
+    }
+   ]
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#givePermission": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "givePermission",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-givePermission",
+   "pageHash": "1a504267bd",
+   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 43 does.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+     "note": "each test, after admin signs in"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
+     "note": "the Manage relationships form on Settings › Permissions"
+    }
+   ]
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#groupOf": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "groupOf",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-groupOf",
+   "pageHash": "70b3160830",
+   "summary": "Says which group a task due some days from today falls in, from today's weekday.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#mailsTo": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "mailsTo",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-mailsTo",
+   "pageHash": "7d7eefba1a",
+   "summary": "Lists the captured emails sent to one address.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "other",
+     "name": "the captured mail, GET /wp-json/ci-e2e/v1/mail"
+    }
+   ]
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#make": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "make",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-make",
+   "pageHash": "9869b8ca4d",
+   "summary": "Makes a task through the helper route `task-make`, which saves it the way the site does, and hands back its ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+     "note": "each test, for its tasks"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/task-make"
+    }
+   ]
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#openPanel": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "openPanel",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-openPanel",
+   "pageHash": "b3df827911",
+   "summary": "Opens the Relationships page at a record's address and waits for the panel to show its name.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-panel and its heading"
+    }
+   ]
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#openTasks": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "openTasks",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-openTasks",
+   "pageHash": "c1a2a9f779",
+   "summary": "Opens the My tasks tab at its address and waits until it has drawn its list.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#rel": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "rel",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-rel",
+   "pageHash": "cbfb13659d",
+   "summary": "Calls a `ci/v1/rel/` route as whoever the page is signed in as, and hands back the response.",
+   "hasFacts": false
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#relOk": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "relOk",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-relOk",
+   "pageHash": "80ba578dcc",
+   "summary": "Calls a route with `rel`, checks the status is the one expected, and hands back the answer as JSON.",
+   "hasFacts": false
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#seed": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "seed",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-seed",
+   "pageHash": "8f6b22e8fd",
+   "summary": "Makes Organizations and Contacts through spec 43's helper route `relp-seed`, and hands back their IDs.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+     "note": "at the start of each test that needs an Organization or a Contact"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/relp-seed"
+    }
+   ]
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#taskRows": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "taskRows",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-taskRows",
+   "pageHash": "87c28b6759",
+   "summary": "The Tasks fold's rows.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/45-staff-tasks.spec.js#tick": {
+   "file": "tests/e2e/specs/45-staff-tasks.spec.js",
+   "name": "tick",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-tick",
+   "pageHash": "6a70fc6105",
+   "summary": "Runs the daily task emails as at a time, then the mail queue, and hands back what was queued.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+     "note": "the email tests"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/task-tick"
+    },
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/cron/cic_acct_mailq"
+    }
    ]
   },
   "tools/fonts/brotli.py#_run": {
@@ -107885,10 +110816,10 @@
   {
    "id": "activity-filter-misses-actions",
    "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
-   "hash": "aaad134ddd",
+   "hash": "ad922a71ee",
    "kind": "question",
    "status": "open",
-   "summary": "The Activity log's filter lists 52 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted and note_deleted, and rel_import and rel_export were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
+   "summary": "The Activity log's filter lists 53 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, and rel_import and rel_export were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
    "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:860 (the list); :218, :237, :243, :299 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:772 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
    "found": "batch 3 (Accounts)"
   },
@@ -110035,7 +112966,7 @@
   {
    "id": "imp-list-cell-separator-in-a-name",
    "unit": "careers-industry-core/inc/relationships/import.php#cic_imp_values",
-   "hash": "b09a5b81c6",
+   "hash": "e9a8434820",
    "kind": "question",
    "status": "open",
    "summary": "An export joins a Contact's past Organizations and tags with \"; \", and nothing stops an Organization name holding a semicolon, or a tag holding a semicolon or a comma (an import splits tags on both), so such a record would not come back the same from its own export.",
@@ -110275,7 +113206,7 @@
   {
    "id": "log-actions-without-labels",
    "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-   "hash": "e50be713c5",
+   "hash": "2a783379a6",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
@@ -110705,7 +113636,7 @@
   {
    "id": "priv-expo-erasers-ignore-ownership-guard",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "b1121b46e9",
+   "hash": "88a8b95f88",
    "kind": "bug",
    "status": "fixed",
    "summary": "When an account that never proved it owns its address is deleted, the delete_user closure passes an empty address to the erasers on purpose. But the Expo's Program and Expo Survey erasers look up the account's own email anyway, so data matched by that address (Program roles, co-presenter entries, Expo Survey rows) is erased even though it may belong to the real owner of the address.",
@@ -110715,7 +113646,7 @@
   {
    "id": "priv-export-mixes-utc-and-local-times",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "b1121b46e9",
+   "hash": "88a8b95f88",
    "kind": "question",
    "status": "open",
    "summary": "Several export groups print stored UTC datetimes as they are, with no zone named (consent When, Event sign-up Signed up, invitation Sent, Reviewer sign-up Signed up, Review Session Booked, waitlist Joined, email Queued and Sent, activity When). The Expo group converts its UTC times to Chicago or the site's zone, so one export mixes clocks.",
@@ -110725,7 +113656,7 @@
   {
    "id": "priv-log-eraser-matches-substring",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "b1121b46e9",
+   "hash": "88a8b95f88",
    "kind": "question",
    "status": "open",
    "summary": "The cic-log eraser blanks the detail of every activity log row whose detail contains the address anywhere, so erasing one address also empties rows about longer addresses that contain it (erasing `ann@…` also matches `joann@…`).",
@@ -110735,7 +113666,7 @@
   {
    "id": "priv-rev-erasers-count-failures-as-busy",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "b1121b46e9",
+   "hash": "88a8b95f88",
    "kind": "question",
    "status": "open",
    "summary": "The rev_reviewers and rev_sessions erasers count any cic_rev_change error other than cic_rev_none as busy. So a failed write (cic_rev_save) or a data-rule error is reported to staff as CIC_PRIV_REV_BUSY. During account deletion ($must), rev_sessions then returns early and leaves the student's sessions in place, pointing at an account that is about to be deleted.",
@@ -110745,7 +113676,7 @@
   {
    "id": "priv-secret-meta-constant-unused",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "b1121b46e9",
+   "hash": "88a8b95f88",
    "kind": "dead-code",
    "status": "open",
    "summary": "Nothing reads CIC_PRIV_SECRET_META. Its comment (\"erased, never exported\") is only half true: cic_2fa, cic_2fa_secret, cic_2fa_step and cic_fails are also in CIC_PRIV_KEEP_META, so the account eraser keeps them.",
