@@ -4411,8 +4411,11 @@ check( 'rel page: the assets load only on the page\'s own hook', false !== strpo
 check( 'rel page: script and style handles cic-relationships, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships', CIC_URL . 'assets/relationships.js', [], CIC_VERSION, true )" ) && false !== strpos( $rpA, "wp_enqueue_style( 'cic-relationships', CIC_URL . 'assets/relationships.css', [], CIC_VERSION )" ) );
 check( 'rel page: window.cicRel comes before the script, with JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE', false !== strpos( $rpA, "wp_add_inline_script( 'cic-relationships', 'window.cicRel = ' . wp_json_encode( cic_rel_page_config(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' )" ) );
 $rpC = fn_body( $rpFile, 'cic_rel_page_config' );
-check( 'rel page: the config has rest, nonce, today, kinds, rels, degrees, types, editOrg and editContact', 9 === count( array_filter( [ 'rest', 'nonce', 'today', 'kinds', 'rels', 'degrees', 'types', 'editOrg', 'editContact' ], fn( $k ) => false !== strpos( $rpC, "'$k'" ) ) ) && false !== strpos( $rpC, "esc_url_raw( rest_url( 'ci/v1/' ) )" ) && false !== strpos( $rpC, "wp_create_nonce( 'wp_rest' )" ) && false !== strpos( $rpC, "wp_date( 'Y-m-d' )" ) );
+check( 'rel page: the config has rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact and io', 10 === count( array_filter( [ 'rest', 'nonce', 'today', 'kinds', 'rels', 'degrees', 'types', 'editOrg', 'editContact', 'io' ], fn( $k ) => false !== strpos( $rpC, "'$k'" ) ) ) && false !== strpos( $rpC, "esc_url_raw( rest_url( 'ci/v1/' ) )" ) && false !== strpos( $rpC, "wp_create_nonce( 'wp_rest' )" ) && false !== strpos( $rpC, "wp_date( 'Y-m-d' )" ) );
 $rpP = fn_body( $rpFile, 'cic_rel_page' );
+check( 'rel page: the io config key is the import kinds and cic_imp_columns()', false !== strpos( $rpC, "'io'" ) && false !== strpos( $rpC, "'kinds'   => CIC_IMP_KINDS" ) && false !== strpos( $rpC, "'columns' => cic_imp_columns()" ) );
+check( 'rel page: the script cic-relationships-import loads after cic-relationships, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships-import', CIC_URL . 'assets/relationships-import.js', [ 'cic-relationships' ], CIC_VERSION, true )" ) && strpos( $rpA, "'cic-relationships-panel'" ) < strpos( $rpA, "'cic-relationships-import'" ) );
+check( 'rel page: the shell has the third tab and the hidden Import and export panel', false !== strpos( $rpP, 'id="cic-rel-tab-io" data-tab="io" aria-selected="false" aria-controls="cic-rel-io"' ) && false !== strpos( $rpP, '>Import and export</button>' ) && false !== strpos( $rpP, '<div class="cic-rel__io" id="cic-rel-io" role="tabpanel" aria-labelledby="cic-rel-tab-io" hidden></div>' ) );
 check( 'rel page: the shell has the heading, the tabs, the search box, the count line as the only live region and the empty panel', false !== strpos( $rpP, '<h1>Relationships</h1>' ) && false !== strpos( $rpP, 'role="tablist"' ) && false !== strpos( $rpP, 'Search Organizations and Contacts by name, email or employer' ) && false !== strpos( $rpP, 'id="cic-rel-count" role="status"' ) && false === strpos( $rpP, 'aria-live' ) && 1 === substr_count( $rpP, 'role="status"' ) && false !== strpos( $rpP, 'id="cic-rel-panel"' ) && false !== strpos( $rpP, 'id="cic-rel-scrim"' ) );
 check( 'rel page: the page refuses without the capability, even when called', false !== strpos( $rpP, "current_user_can( 'cic_manage_relationships' )" ) );
 // the pure helpers of relationships.js, lifted and run in node
@@ -4509,6 +4512,44 @@ preg_match_all( "/'\s*\+\s*(?!relEsc\()[A-Za-z_$][\w$]*\.[A-Za-z_$]/", $rsJs, $r
 preg_match_all( "/[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\s*\+\s*'/", $rsJs, $rsRaw2 );
 check( 'rel panel: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $rsRaw1[0], $rsRaw2[0] ) ) . ')', ! $rsRaw1[0] && ! $rsRaw2[0] );
 check( 'rel page: a failed index load is said in the count line too, so it is announced', false !== strpos( $rpJs, 'countEl.textContent = FAIL;' ) );
+
+// ---------- Relationships: the Import and export tab ----------
+$riJs = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships-import.js" );
+check( 'rel import: assets/relationships-import.js exists', '' !== $riJs );
+$riFns = '';
+foreach ( [ 'relImpCounts', 'relCsvHeader', 'relImpDecode', 'relImpChange', 'relImpButton' ] as $riName ) {
+	$riOne = js_fn_src( $riJs, $riName );
+	check( "rel import: $riName() is a top-level function in relationships-import.js", '' !== $riOne );
+	$riFns .= $riOne . "\n";
+}
+$riOut = js_run(
+	$riFns . 'var cols = { id: {}, name: {}, email: {} };'
+	. 'console.log(JSON.stringify({'
+	. 'p: relImpCounts({ added: 3, updated: 1, skipped: 40, problems: 2 }, false), d: relImpCounts({ added: 3, updated: 1, skipped: 40, problems: 2 }, true),'
+	. 'z: relImpCounts({}, false), zd: relImpCounts({ added: 0, updated: 0, skipped: 0, problems: 0 }, true), one: relImpCounts({ problems: 1 }, true),'
+	. 'h: relCsvHeader(cols), ha: relCsvHeader(["id", "name"]), he: relCsvHeader(null),'
+	. 'u: relImpDecode(new Uint8Array([0x4a, 0x6f, 0x73, 0xc3, 0xa9])), w: relImpDecode(new Uint8Array([0x4a, 0x6f, 0x73, 0xe9])), bom: relImpDecode(new Uint8Array([0xef, 0xbb, 0xbf, 0x61])),'
+	. 'c1: relImpChange({ column: "website", from: "https://old.test", to: "https://new.test" }), c2: relImpChange({ column: "city", from: "", to: "Urbana" }),'
+	. 'b0: relImpButton({ added: 0, updated: 0 }), b1: relImpButton({ added: 1, updated: 0 }), b2: relImpButton({ added: 1, updated: 1 })'
+	. '}));'
+);
+check( 'rel import: node ran the helpers', is_array( $riOut ) );
+$riOut = is_array( $riOut ) ? $riOut : [];
+check( 'rel import: relImpCounts reads "3 to add, 1 to update, 40 to skip, 2 with problems" and the done form', '3 to add, 1 to update, 40 to skip, 2 with problems' === ( $riOut['p'] ?? '' ) && '3 added, 1 updated, 40 skipped, 2 with problems' === ( $riOut['d'] ?? '' ) );
+check( 'rel import: relImpCounts gives zeros for nothing and keeps "1 with problems" as written', '0 to add, 0 to update, 0 to skip, 0 with problems' === ( $riOut['z'] ?? '' ) && '0 added, 0 updated, 0 skipped, 0 with problems' === ( $riOut['zd'] ?? '' ) && '0 added, 0 updated, 0 skipped, 1 with problems' === ( $riOut['one'] ?? '' ) );
+check( 'rel import: relCsvHeader is a byte-order mark, the names joined by commas, then CRLF', "\xEF\xBB\xBFid,name,email\r\n" === ( $riOut['h'] ?? '' ) && "\xEF\xBB\xBFid,name\r\n" === ( $riOut['ha'] ?? '' ) && "\xEF\xBB\xBF\r\n" === ( $riOut['he'] ?? '' ) );
+check( 'rel import: relImpDecode reads UTF-8, falls back to Windows-1252 and says so', [ 'text' => 'José', 'fallback' => false ] === ( $riOut['u'] ?? null ) && [ 'text' => 'José', 'fallback' => true ] === ( $riOut['w'] ?? null ) && 'a' === ( $riOut['bom']['text'] ?? '' ) );
+check( 'rel import: relImpChange and relImpButton word a change and the button', 'website: https://old.test → https://new.test' === ( $riOut['c1'] ?? '' ) && 'city: (empty) → Urbana' === ( $riOut['c2'] ?? '' ) && 'Import 0 changes' === ( $riOut['b0'] ?? '' ) && 'Import 1 change' === ( $riOut['b1'] ?? '' ) && 'Import 2 changes' === ( $riOut['b2'] ?? '' ) );
+check( 'rel import: the file is read as UTF-8 with a fatal decoder, then as Windows-1252, and the note is the server\'s', false !== strpos( $riJs, "new TextDecoder('utf-8', { fatal: true })" ) && false !== strpos( $riJs, "new TextDecoder('windows-1252')" ) && false !== strpos( $riJs, "The file wasn't saved as UTF-8, so it was read as Windows-1252. Check accented letters in the preview." ) && false !== strpos( $riJs, 'n !== ENCODING' ) );
+check( 'rel import: the import sends the preview\'s text, overwrite, token and the file\'s name', false !== strpos( $riJs, "{ kind: sent.kind, csv: sent.csv, overwrite: sent.overwrite, token: plan.token, name: sent.name }" ) && false !== strpos( $riJs, "{ kind: sent.kind, csv: sent.csv, overwrite: sent.overwrite }" ) );
+check( 'rel import: a 409 runs the preview again with its message, and a finished import refreshes the lists', false !== strpos( $riJs, 'e.status === 409' ) && false !== strpos( $riJs, 'return preview(e.message)' ) && false !== strpos( $riJs, 'R.refresh();' ) );
+check( 'rel import: relationships.js hides the list and shows #cic-rel-io for the io tab and calls cicRel.io.show()', false !== strpos( $rpJs, "var TABS = ['orgs', 'contacts', 'io'];" ) && false !== strpos( $rpJs, 'ioEl.hidden = !io;' ) && false !== strpos( $rpJs, 'R.io.show()' ) );
+check( 'rel import: relationships-import.js defines cicRel.io with show', false !== strpos( $riJs, 'R.io = { kinds: KINDS, columns: COLUMNS, show: show };' ) );
+check( 'rel import: relationships-import.js builds its markup with relEsc()', substr_count( $riJs, 'relEsc(' ) > 15 && false !== strpos( $riJs, '.innerHTML = ' ) );
+preg_match_all( "/'\s*\+\s*(?!relEsc\()[A-Za-z_$][\w$]*\.[A-Za-z_$]/", $riJs, $riRaw1 );
+preg_match_all( "/[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\s*\+\s*'/", $riJs, $riRaw2 );
+check( 'rel import: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $riRaw1[0], $riRaw2[0] ) ) . ')', ! $riRaw1[0] && ! $riRaw2[0] );
+check( 'rel import: every value in an innerHTML string comes through relEsc() (names, details, notes, messages)', false !== strpos( $riJs, 'relEsc(row.name)' ) && false !== strpos( $riJs, 'relEsc(relImpChange(ch))' ) && false !== strpos( $riJs, 'relEsc(p)' ) && false !== strpos( $riJs, 'relEsc(S.lead)' ) && false !== strpos( $riJs, 'relEsc(n)' ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

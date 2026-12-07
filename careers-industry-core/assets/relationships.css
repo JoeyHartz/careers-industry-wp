@@ -151,3 +151,20 @@ html.cic-rel-locked { overflow: hidden; }
 	.cic-rel-p__tp .cic-rel-p__date { width: 100%; }
 	.cic-rel-p__acts .button, .cic-rel-p__btns .button { min-height: 40px; }
 }
+
+/* The Import and export tab (relationships-import.js) */
+.cic-rel__io { max-width: 1000px; }
+.cic-rel .cic-rel__h2 { margin: 24px 0 8px; font-size: 18px; }
+.cic-rel .cic-rel__h3 { margin: 20px 0 8px; font-size: 15px; }
+.cic-rel__field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 12px; }
+.cic-rel__field > label:first-child { min-width: 160px; font-weight: 600; }
+.cic-rel__field select, .cic-rel__field input[type="file"] { max-width: 100%; }
+.cic-rel__err, .cic-rel__bad { color: #b32d2e; }
+.cic-rel__err { flex-basis: 100%; }
+.cic-rel__err:empty { display: none; }
+.cic-rel__note { margin: 8px 0; padding: 8px 12px; background: #fff; border-left: 4px solid #dba617; }
+.cic-rel__scroll { max-width: 100%; overflow-x: auto; }
+.cic-rel__scroll table { min-width: 560px; }
+.cic-rel__scroll td { overflow-wrap: anywhere; vertical-align: top; }
+.cic-rel__go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cic-rel__exports { display: flex; flex-wrap: wrap; gap: 8px; }

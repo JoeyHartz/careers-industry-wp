@@ -95,7 +95,8 @@ function relClassLine(c) {
   };
   var FAIL = 'Something went wrong. Reload the page and try again.';
   var S = { tab: 'orgs', q: '', seg: { orgs: 'active', contacts: 'all' }, type: 'all', tag: '', year: '', shown: PAGE, data: null, byOrg: {} };
-  var qEl = $('#cic-rel-q'), barsEl = $('#cic-rel-bars'), countEl = $('#cic-rel-count'), listEl = $('#cic-rel-list'), bodyEl = $('#cic-rel-body');
+  var qEl = $('#cic-rel-q'), barsEl = $('#cic-rel-bars'), countEl = $('#cic-rel-count'), listEl = $('#cic-rel-list'), bodyEl = $('#cic-rel-body'), ioEl = $('#cic-rel-io');
+  var TABS = ['orgs', 'contacts', 'io'];
 
   /** Whether a record is in a segment. */
   function inSeg(kind, seg, x) {
@@ -155,6 +156,7 @@ function relClassLine(c) {
 
   /** The segment bar and filters of the open tab, drawn again when the tab or the data changes. */
   function drawBars() {
+    if (S.tab === 'io') return;
     var kind = S.tab, d = S.data || { tags: [], years: [] };
     if (S.tag && d.tags.indexOf(S.tag) === -1) S.tag = '';
     if (S.year && d.years.indexOf(S.year) === -1) S.year = '';
@@ -192,7 +194,7 @@ function relClassLine(c) {
 
   /** Draws the count line and the list from the state: one search over both lists, or the open tab's segment and filters. */
   function render() {
-    if (!S.data) return;
+    if (!S.data || S.tab === 'io') return;
     syncBars();
     var q = S.q.trim(), html, count;
     if (q) {
@@ -211,22 +213,29 @@ function relClassLine(c) {
     listEl.innerHTML = html;
   }
 
-  /** Shows a tab's list: Organizations or Contacts. Keeps it in the address (&tab=contacts) so a reload stays there. */
+  /**
+   * Shows a tab: the Organizations list, the Contacts list or Import and export (which hides the list and calls cicRel.io.show()).
+   * Keeps it in the address (&tab=contacts, &tab=io) so a reload stays there.
+   */
   function setTab(tab, focus) {
-    S.tab = tab === 'contacts' ? 'contacts' : 'orgs';
+    S.tab = TABS.indexOf(tab) === -1 ? 'orgs' : tab;
+    var io = S.tab === 'io';
+    bodyEl.hidden = io;
+    ioEl.hidden = !io;
     S.shown = PAGE;
     $$('[role="tab"]', root).forEach(function (t) {
       var on = t.getAttribute('data-tab') === S.tab;
       t.setAttribute('aria-selected', String(on));
       t.setAttribute('tabindex', on ? '0' : '-1');
       t.classList.toggle('nav-tab-active', on);
-      if (on) { bodyEl.setAttribute('aria-labelledby', t.id); if (focus) t.focus(); }
+      if (on) { if (!io) bodyEl.setAttribute('aria-labelledby', t.id); if (focus) t.focus(); }
     });
     try {
       var u = new URL(location.href);
-      if (S.tab === 'contacts') u.searchParams.set('tab', 'contacts'); else u.searchParams.delete('tab');
+      if (S.tab !== 'orgs') u.searchParams.set('tab', S.tab); else u.searchParams.delete('tab');
       history.replaceState(history.state, '', u.toString());
     } catch (e) { /* an old browser keeps the address as it was */ }
+    if (io) { if (R.io && typeof R.io.show === 'function') R.io.show(); return; }
     drawBars();
     render();
   }
@@ -315,10 +324,11 @@ function relClassLine(c) {
 
   // the tabs move with the arrow keys, Home and End, as a tab list should
   $('[role="tablist"]', root).addEventListener('keydown', function (ev) {
-    var order = ['orgs', 'contacts'], i = order.indexOf(S.tab), to = null;
-    if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') to = order[(i + 1) % 2]; // two tabs: either arrow goes to the other
-    else if (ev.key === 'Home') to = 'orgs';
-    else if (ev.key === 'End') to = 'contacts';
+    var i = TABS.indexOf(S.tab), to = null;
+    if (ev.key === 'ArrowRight') to = TABS[(i + 1) % TABS.length];
+    else if (ev.key === 'ArrowLeft') to = TABS[(i + TABS.length - 1) % TABS.length];
+    else if (ev.key === 'Home') to = TABS[0];
+    else if (ev.key === 'End') to = TABS[TABS.length - 1];
     if (to === null) return;
     ev.preventDefault();
     setTab(to, true);
