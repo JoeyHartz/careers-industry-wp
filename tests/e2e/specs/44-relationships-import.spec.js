@@ -724,3 +724,177 @@ test('a name WordPress stored with &amp; round-trips and resolves', async ({ pag
   expect(tp.rows[0].status, JSON.stringify(tp.rows[0])).toBe('added');
   expect((await preview(page, 'touchpoints', await exportOurs(page, 'touchpoints'))).counts).toMatchObject({ added: 0, problems: 0 });
 });
+
+// ---------- the Import and export tab ----------
+
+const IO_PAGE = '/wp-admin/admin.php?page=cic-relationships&tab=io';
+const fs = require('fs');
+
+/** Opens the Import and export tab as the signed-in admin and waits for it to draw. */
+async function openIo(page) {
+  await page.goto(IO_PAGE);
+  await expect(page.locator('#cic-rel-tab-io')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#cic-rel-io')).toBeVisible();
+  await expect(page.locator('#cic-rel-body')).toBeHidden();
+  await expect(page.locator('#cic-io-preview')).toBeVisible();
+}
+
+/** Chooses a kind and a file (text as UTF-8 unless it is a Buffer) on the tab. */
+async function chooseFile(page, kind, csv, name = 'screen.csv') {
+  await page.selectOption('#cic-io-kind', kind);
+  await page.setInputFiles('#cic-io-file', { name, mimeType: 'text/csv', buffer: Buffer.isBuffer(csv) ? csv : Buffer.from(csv, 'utf8') });
+}
+
+test('the tab shows each kind\'s columns and a template', async ({ page }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  await openIo(page);
+  await expect(page.locator('#cic-rel-io h2')).toHaveText(['Import', 'Export']);
+  await page.selectOption('#cic-io-kind', 'contacts');
+  const rows = page.locator('#cic-io-cols .cic-rel__guide tbody tr');
+  await expect(rows).toHaveCount(COLUMNS.contacts.length);
+  for (const [i, name] of COLUMNS.contacts.entries()) await expect(rows.nth(i).locator('td').first().locator('code')).toHaveText(name);
+  await expect(rows.nth(1).locator('td').first()).toContainText('(required)');
+  await expect(rows.nth(2).locator('td').first()).not.toContainText('(required)');
+  await expect(rows.nth(2)).toContainText('Their email. Used to match the Contact.');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the template' }).click()]);
+  expect(download.suggestedFilename()).toBe('contacts-template.csv');
+  const text = fs.readFileSync(await download.path(), 'utf8');
+  expect(text).toBe('﻿' + COLUMNS.contacts.join(',') + '\r\n');
+});
+
+test('preview, then import, from the screen', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  await openIo(page);
+  const csv = toCsv([['name', 'email'], ['E2E Imp Screen One', 'e2e.imp.screen1@example.com'], ['E2E Imp Screen Two', 'e2e.imp.screen2@example.com']]);
+  await chooseFile(page, 'contacts', csv, 'people.csv');
+  await page.getByRole('button', { name: 'Preview' }).click();
+  await expect(page.locator('#cic-io-out [role="status"]')).toHaveText('2 to add, 0 to update, 0 to skip, 0 with problems');
+  const table = page.locator('#cic-io-out .cic-rel__plan');
+  await expect(table).toContainText('E2E Imp Screen One');
+  await expect(table).toContainText('E2E Imp Screen Two');
+  const before = await (await request.get(R + 'imp-count')).json();
+  await page.getByRole('button', { name: 'Import 2 changes' }).click();
+  await expect(page.locator('#cic-io-out [role="status"]')).toHaveText('2 added, 0 updated, 0 skipped, 0 with problems. Logged in the activity log.');
+  expect((await (await request.get(R + 'imp-count')).json()).contacts).toBe(before.contacts + 2);
+  const [log] = await (await request.get(R + 'imp-log?action=rel_import')).json();
+  expect(log.detail).toBe('Contacts, people.csv: 2 added, 0 updated, 0 skipped, 0 with problems');
+  // the lists show the new records
+  await page.locator('#cic-rel-tab-contacts').click();
+  await page.locator('#cic-rel-q').fill('E2E Imp Screen Two');
+  await expect(page.locator('#cic-rel-list .cic-rel__name', { hasText: 'E2E Imp Screen Two' })).toBeVisible();
+  // the same file again: nothing to import, and the skipped rows are behind a button
+  await page.locator('#cic-rel-tab-io').click();
+  await chooseFile(page, 'contacts', csv, 'people.csv');
+  await page.getByRole('button', { name: 'Preview' }).click();
+  await expect(page.locator('#cic-io-out [role="status"]')).toHaveText('0 to add, 0 to update, 2 to skip, 0 with problems');
+  await expect(page.getByRole('button', { name: 'Import 0 changes' })).toBeDisabled();
+  await expect(page.locator('#cic-io-out')).toContainText('Nothing to import.');
+  await expect(page.locator('#cic-io-out .cic-rel__plan')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show the 2 skipped rows' }).click();
+  await expect(page.locator('#cic-io-out .cic-rel__plan tbody tr')).toHaveCount(2);
+});
+
+test('the screen shows refusals beside the inputs, and problems', async ({ page }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  await openIo(page);
+  await page.getByRole('button', { name: 'Preview' }).click();
+  await expect(page.locator('#cic-io-file-err')).toHaveText('Choose a CSV file.');
+  await chooseFile(page, 'contacts', 'email\r\nx@example.com\r\n');
+  await page.getByRole('button', { name: 'Preview' }).click();
+  await expect(page.locator('#cic-io-file-err')).toContainText('name');
+  await chooseFile(page, 'contacts', toCsv([['name', 'email'], ['E2E Imp Bad Mail', 'not-an-email']]));
+  await page.getByRole('button', { name: 'Preview' }).click();
+  await expect(page.locator('#cic-io-out [role="status"]')).toHaveText('0 to add, 0 to update, 0 to skip, 1 with problems');
+  await expect(page.locator('#cic-io-out .cic-rel__bad')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('#cic-io-out')).toBeEmpty();
+});
+
+test('a changed site runs the preview again on the screen', async ({ page, request }) => {
+  const { orgs } = await seed(request, { orgs: [{ name: 'E2E Imp Screen Stale', site: 'https://old.test', rel: 'engaged' }] });
+  await login(page, 'admin');
+  await givePermission(page);
+  await openIo(page);
+  await chooseFile(page, 'orgs', toCsv([['id', 'name', 'website'], [orgs[0], 'E2E Imp Screen Stale', 'https://new.test']]), 'stale.csv');
+  await page.locator('#cic-io-over').check();
+  await page.getByRole('button', { name: 'Preview' }).click();
+  await expect(page.locator('#cic-io-out .cic-rel__plan')).toContainText('website: https://old.test → https://new.test');
+  const changed = await rel(page, 'POST', 'org/' + orgs[0], { site: 'https://changed.test' });
+  expect(changed.status()).toBe(200);
+  await page.getByRole('button', { name: 'Import 1 change' }).click();
+  await expect(page.locator('#cic-io-out .notice')).toHaveText('Something changed since the preview. Check the new preview, then import.');
+  await expect(page.locator('#cic-io-out .cic-rel__plan')).toContainText('website: https://changed.test → https://new.test');
+  expect(await panel(page, 'org', orgs[0])).toMatchObject({ site: 'https://changed.test' });
+});
+
+test('markup in a file shows as text', async ({ page, request }) => {
+  // the import cleans a name it writes, so the markup comes from a record already stored with it (as the export test seeds one), and from a cell it keeps as written
+  const name = 'E2E Imp Markup Screen <img src=x onerror=alert(1)>';
+  const { orgs } = await seed(request, { orgs: [{ name: 'E2E Imp Markup Screen', raw_name: name }] });
+  await login(page, 'admin');
+  await givePermission(page);
+  await openIo(page);
+  let dialog = false;
+  page.on('dialog', async (d) => {
+    dialog = true;
+    await d.dismiss();
+  });
+  await chooseFile(page, 'orgs', toCsv([['id', 'name', 'website'], [orgs[0], name, 'https://example.com'], ['', 'E2E Imp <b>Bold</b> <img src=y onerror=alert(2)>', '<img src=z onerror=alert(3)>']]));
+  await page.getByRole('button', { name: 'Preview' }).click();
+  const table = page.locator('#cic-io-out .cic-rel__plan');
+  await expect(table).toContainText(name);
+  await expect(page.locator('#cic-rel-io img, #cic-rel-io b')).toHaveCount(0);
+  expect(dialog).toBe(false);
+});
+
+test('a Windows-1252 file is read, and the preview says so once', async ({ page }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  await openIo(page);
+  const file = Buffer.from('name;email\r\nE2E Imp Zoë;e2e.imp.zoe.screen@example.com\r\n', 'latin1');
+  await chooseFile(page, 'contacts', file, 'excel.csv');
+  await page.getByRole('button', { name: 'Preview' }).click();
+  const note = "The file wasn't saved as UTF-8, so it was read as Windows-1252. Check accented letters in the preview.";
+  await expect(page.locator('#cic-io-out .cic-rel__note')).toHaveText([note]);
+  await expect(page.locator('#cic-io-out .cic-rel__plan')).toContainText('E2E Imp Zoë');
+  await page.getByRole('button', { name: 'Import 1 change' }).click();
+  await expect(page.locator('#cic-io-out [role="status"]')).toHaveText('1 added, 0 updated, 0 skipped, 0 with problems. Logged in the activity log.');
+  await page.locator('#cic-rel-tab-contacts').click();
+  await page.locator('#cic-rel-q').fill('E2E Imp Zoë');
+  await expect(page.locator('#cic-rel-list .cic-rel__name', { hasText: 'E2E Imp Zoë' })).toBeVisible();
+});
+
+test('export from the screen downloads a CSV', async ({ page }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  await openIo(page);
+  for (const [kind, button] of [['orgs', 'Export Organizations'], ['contacts', 'Export Contacts'], ['touchpoints', 'Export touchpoints']]) {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: button }).click()]);
+    expect(download.suggestedFilename()).toBe(FILES[kind] + '-' + day(0) + '.csv');
+    const text = fs.readFileSync(await download.path(), 'utf8');
+    expect(text.replace(/^﻿/, '').split('\r\n')[0]).toBe(COLUMNS[kind].join(','));
+  }
+});
+
+test('the tab works at phone width', async ({ page }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openIo(page);
+  for (const sel of ['#cic-io-kind', '#cic-io-file', '#cic-io-preview', '[data-export="orgs"]']) {
+    const box = await page.locator(sel).boundingBox();
+    expect(box.x, sel).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, sel).toBeLessThanOrEqual(390);
+  }
+  await chooseFile(page, 'contacts', toCsv([['name', 'email', 'phone', 'title'], ['E2E Imp Phone One', 'e2e.imp.phone1@example.com', '+1 217-555-0101', 'Designer with a long title that needs room']]));
+  await page.getByRole('button', { name: 'Preview' }).click();
+  await expect(page.locator('#cic-io-out .cic-rel__plan')).toContainText('E2E Imp Phone One');
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  expect(wide).toBe(false);
+  const box = await page.locator('#cic-io-out .cic-rel__scroll').boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await expect(page.getByRole('button', { name: 'Import 1 change' })).toBeVisible();
+});

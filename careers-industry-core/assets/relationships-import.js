@@ -269,4 +269,6 @@ function relImpButton(counts) {
   }
 
   R.io = { kinds: KINDS, columns: COLUMNS, show: show };
+  // relationships.js ran first: when the address named this tab it has already shown the panel, before there was a show()
+  if (!el.hidden) show();
 })();
