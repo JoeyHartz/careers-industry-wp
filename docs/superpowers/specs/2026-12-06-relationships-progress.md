@@ -274,3 +274,169 @@ Each entry has:
 - Every new staff-only screen or route should check `current_user_can( 'cic_manage_relationships' )` (or `cic_rel_can()`). Give any new post type the same capability, `can_export` false and `rewrite`/`query_var` false. Add its actions to `CIC_LOG_REL_ACTIONS`.
 - Spec 42's helper routes make Contacts and accounts. `contact-account` applies the role last, so `set_user_role` runs as it does on approval.
 - The shared test site accumulates rows across full runs. Rebuild it (`npm run e2e:stop && npm run e2e:start`) before judging a failure in a spec the branch doesn't touch.
+
+### Phase 4: Touchpoints and the Relationships page (2026-12-07)
+
+**Pull request:** [JoeyHartz/careers-industry-wp#59](https://github.com/JoeyHartz/careers-industry-wp/pull/59) (ready, not merged; `VERSION` unchanged). Plan: [`2026-12-07-relationships-phase-4-touchpoints.md`](../plans/2026-12-07-relationships-phase-4-touchpoints.md). Built in the worktree branch `worktree-relationships-phase-4-touchpoints` and pushed to the session's branch `claude/busy-hawking-7t0vay`.
+
+**Shipped:**
+
+- Three new files in `careers-industry-core/inc/relationships/`, plus three assets. The module loop is now `[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin', 'rest', 'page' ]`.
+  - `touchpoints.php`: the post types, kinds, rules, readers, writers and deletes.
+  - `rest.php`: the `ci/v1/rel/…` routes and the data they return.
+  - `page.php`: Careers & Industry › Relationships (slug `cic-relationships`, after `cic-accounts` in `admin-menu.php`'s `$order`), its frame and its assets.
+  - `assets/relationships.js` (lists, search, boot, shared helpers), `assets/relationships-panel.js` (the side panel) and `assets/relationships.css`.
+- The records are the post types `ci_touchpoint` and `ci_rel_note`. Both are private, with `can_export` false, every capability `cic_manage_relationships`, no screens (`show_ui` false) and `delete_with_user` false.
+  - The post content is the summary or note text, and the author is the staff member.
+  - Touchpoint meta: `cic_tp_date` (`Y-m-d`), `cic_tp_kind` (a `CIC_TP_KINDS` key), `cic_tp_org` and `cic_tp_contact`. Note meta: `cic_note_org` and `cic_note_contact`.
+- The rules are pure and run in `dev/checks.php`:
+  - `cic_tp_clean()` and `cic_note_clean()`;
+  - `cic_tp_text()`, which keeps text literally, dropping only invalid UTF-8, normalising line endings, trimming, and cutting to 2,000 or 5,000 characters.
+- Writers and readers:
+  - `cic_tp_about()` refuses a dead ID and fills in a Contact's current Organization.
+  - Writers: `cic_tp_add()`, `cic_note_add()` and `cic_note_update()`, through `cic_tp_insert()` with kses off.
+  - Readers: `cic_tp_list()`, `cic_note_list()`, `cic_tp_row()`, `cic_note_row()` and `cic_tp_last_dates()`.
+- Deletes:
+  - `cic_tp_delete()` and `cic_note_delete()` delete, then log. A failed delete is a 500 `cic_rel_not_deleted`.
+  - `cic_tp_erase_for_contact()` runs in the `cic-contacts` eraser.
+  - `cic_tp_contact_deleting()` runs on `before_delete_post`. A permanent staff delete of a Contact deletes the touchpoints and notes about it alone. It skips Erasure, which sets `$GLOBALS['cic_contact_erasing']`.
+- Routes:
+  - `GET rel/index`
+  - `GET`/`POST rel/org/{id}`
+  - `GET`/`POST rel/contact/{id}`
+  - `POST rel/contacts`
+  - `POST rel/touchpoints` and `DELETE rel/touchpoints/{id}`
+  - `POST rel/notes` and `POST`/`DELETE rel/notes/{id}`
+- How the routes answer:
+  - Every route's permission check is `cic_rel_rest_can()`: 401 signed out, 403 without `cic_rel_can()`.
+  - Every response goes through `cic_rel_private()`. A missing record is 404 `cic_rel_missing`.
+  - The data builders are `cic_rel_index_data()`, `cic_rel_org_panel()` and `cic_rel_contact_panel()`. The savers are `cic_rel_org_save()` and `cic_rel_contact_save()`, the latter in phase 3's box-save order.
+- The page script follows `account.js`'s style, with `window.cicRel` from `cic_rel_page_config()` and `X-WP-Nonce`.
+  - Its shared pure helpers are `relEsc`, `relMatch`, `relDays`, `relSince`, `relDate`, `relQuiet`, `relClassLine`, `relFoldOpen`, `relTpLine`, `relFoldSummary` and `relConnected`.
+  - It exposes `cicRel.api/load/render/open/refresh` and `cicRel.panel.open/close/redraw`.
+  - Folds are kept in `localStorage` `cicRelFolds`.
+- Log actions `touchpoint_deleted` ("{Kind}, {Y-m-d}") and `note_deleted` are in `CIC_LOG_ORG_ACTIONS` and `CIC_LOG_REL_ACTIONS`, with labels and the log filter. `CIC_WIPE_POST_TYPES` has both types.
+- Tests:
+  - `dev/checks.php`: 2299 checks.
+  - End-to-end spec `43-relationships-page` (27 tests), with helper routes `relp-reset`, `relp-seed`, `relp-list`, `relp-erase`, `relp-switch`, `relp-mark`, `relp-org`, `relp-log`, `relp-trash` and `relp-force-delete`. Test records are marked `cic_e2e_relp`.
+  - Full suite: 638 passed at the docs close-out (d8e9a26). After the final review fixes, specs 41 to 43 pass, 54 of 54.
+- Docs:
+  - Codebase pages and facts;
+  - "Relationships: touchpoints and the Relationships page (phase 4)" in `docs/developing.md`, with Known limits;
+  - "The Relationships page" in `docs/editing.md`;
+  - `CONTEXT.md`;
+  - the READMEs;
+  - the privacy lesson;
+  - `docs/agents/`.
+
+**Rulings:**
+
+From the plan:
+
+1. **Touchpoints and notes are two private post types, `ci_touchpoint` and `ci_rel_note`.** They are gated by phase 3's `cic_manage_relationships` and have no screens of their own (`show_ui` false). They are made, shown and deleted only from the Relationships page.
+2. **One touchpoint can be about an Organization and a Contact at once,** and it shows in both panels. One logged from a Contact who has a current Organization is about both. This is the shape phase 8 needs ("a touchpoint on the Contact and its Organization").
+3. **The touchpoint kinds are a fixed list** (`CIC_TP_KINDS`): the OS's list without "Thank-you gift" and its gift fields, and without "Manage types…". Gift costs and editable types are parked.
+4. **Tasks and follow-ups come in phase 6.**
+   - Phase 4 has no staff task record. So the panel has no Tasks fold, no "Add task" and no "Add a follow-up task", and there is no "Open tasks" segment. Phase 6 adds them to the panel.
+   - The brief makes the follow-up optional, and building it now would mean a throwaway task record.
+5. **Logging a touchpoint doesn't change a Relationship.** The OS moved a Prospect to Engaged on a touchpoint. The brief says a Relationship moves on a Partnership level and on a Member joining, and staff choose the rest.
+6. **"Last touchpoint", not "Last contact",** on rows and panels, because Contact is now a record.
+7. **Touchpoints and notes are never in a privacy export,** following phase 3's policy for staff's record (tags, "To review"). **An Erasure of a Contact deletes its touchpoints and notes**, including ones also about an Organization, because they are about the person. Flagged for Joey.
+8. **"To review" values stay where phase 3 put them** (`cic_contact_kept`), shown at the top of the panel's Notes. They aren't copied into notes, which would duplicate them.
+9. **Details save with a button, not automatically.** The OS autosaved. Here every save goes through the existing cleaners and can be refused with field messages, and a button makes that clear.
+10. **The panel edits an Organization's name, Relationship, website, location and email domains.** Partnership level, Listed, In the Strip, type, summary and logo stay on the Organization's edit screen, linked from the panel. A public change is made where its effect is explained.
+11. **Search runs in the browser over one index the page loads once** (`GET /rel/index`), so results update as staff type. With a query, search covers both lists and ignores segments and filters, as the OS did.
+12. **The Relationships page is the plugin's first admin screen built in JavaScript over REST.** It follows the theme's `account.js` pattern: vanilla script, `window.cicRel` config, `X-WP-Nonce`. The Contacts list and edit screens from phase 3 stay.
+13. **Folds remember what's open in `localStorage`** (`cicRelFolds`), per kind of record. The OS kept it in memory only.
+14. **Deleting a touchpoint or note is permanent, after a confirm, and logged.** The OS used Undo instead.
+15. **The plan went straight to execution without a plan-review pause,** as phases 2 and 3 did. Joey reviews the plan in the pull request.
+
+From the session:
+
+16. (A) Task 2's connected-Contact test uses spec 42's `contact-account` and `contact-make`. If they don't connect by themselves, the test connects with `cic_contact_connect()` through a relp helper. This is test setup only.
+17. (B) The check that every interpolation goes through `relEsc` is a heuristic source check. The end-to-end markup tests are the real guard.
+18. (C, revised) Summaries and notes are stored literally: trimmed, invalid UTF-8 dropped, line endings normalised.
+    - The first version tag-stripped them with `sanitize_textarea_field`. Review found that it turns `<` into `&lt;` and drops `<dana@acme.com>` and `%xx`.
+    - Every output escapes. Raw markup sits in the database.
+19. (D) The implementer's additions were accepted: `relp-seed` takes notes; a note row's `at` is `Y-m-d`; `cic_tp_about()` also refuses auto-drafts.
+20. (E) The Cache-Control check asserts that the header contains `no-store, private`, because WordPress prepends `no-cache` for signed-in requests. Harmless; flagged in the pull request.
+21. (F) The test-only helper `relp-org` was accepted.
+22. (G) A save's `from_id` stays ignored. The response panel is derived from the record (documented in `rest.mdx`). Flagged in the pull request.
+23. A record that's gone answers 404 `cic_rel_missing` (through `cic_rel_about()`), not 400. A body naming no record is a 400 with its message under `fields.org`.
+24. (H) `aria-live` belongs on the count line only, not the whole list region. Otherwise every row is re-read on each keystroke, which was a plan defect.
+25. (I) The test-only `raw_name` on `relp-seed` was accepted (and `raw_tag` later).
+26. Task 4's review fixes:
+    - after a touchpoint or note is deleted, the focus goes to the next row's Delete, else the previous row's, else the fold's button (`afterDelete()`);
+    - a save on a record that's gone says so and reloads the panel.
+27. (J) A permanent staff delete of a Contact also deletes the touchpoints and notes about that Contact only.
+    - This happens on `before_delete_post`. Trashing doesn't trigger it. Erasure doesn't either, because it has already deleted them all.
+    - Ones also about an Organization stay as the Organization's record, showing "a deleted Contact".
+    - The Contact's `contact_deleted` log line stands for them.
+    - Cost if wrong: staff who wanted the Contact-only history kept lose it. They can trash the Contact instead of deleting it.
+28. (K) Escape with unsaved typed text in a panel form doesn't close the panel. It asks "Close without saving? What you typed will be lost." Close and the scrim ask too. Back (the address changing) still closes without asking.
+29. The fix-wave implementer's rulings:
+    - The panel redraws when the index's Organizations change (the first load included), but not while a save is out. Typed values, scroll and focus are kept.
+    - The `contact_deleted` detail is unchanged.
+30. (L) The final fix wave also took these cheap minors:
+    - deletes return `WP_Error` when `wp_delete_post` fails, and log only after success;
+    - the connected sentence is built from `locked` by `relConnected()`, naming only the fields actually locked;
+    - the Relationship select is disabled while it saves;
+    - `cicRel.refresh()` runs even when the panel has moved on to another record.
+31. (M) The phase 3 Contact edit screen (`contacts-admin.php`) keeps its fixed connected sentence, "name, email, phone, job title, class year and degree". That list is wrong for an employer Member. Left for a follow-up: the wording is staff-only. Flagged in the pull request.
+
+**Parked or left over:**
+
+- The Contact edit screen's connected sentence (ruling 31).
+- The re-review of the final fixes found these minor points:
+  - after a 404 reload of the Relationship select, the focus can land on the page body;
+  - renaming an Organization from its own Details redraws the panel, which clears other forms' refusal messages (typed values are kept);
+  - `typed()` reads `.value` only, so a future checkbox wouldn't count as typed.
+- Minor findings deferred at task reviews, each judged safe to ship:
+  - Task 1:
+    - array input to the cleaners warns (the route args now refuse arrays);
+    - the module-loop pin is duplicated in `checks.php`;
+    - `relp-reset` deletes tag terms shared with real Contacts;
+    - no check runs the post-save path (end-to-end covers it).
+  - Task 2:
+    - `cic_rel_contact_field()` maps refusals to fields by message prefix;
+    - the index's member count is uncapped while the panel caps at 500;
+    - no test for a Contact whose Organization is trashed, or for a Partner refusal from the route;
+    - the note-edit test waits 1.1 s.
+  - Task 3:
+    - the pressed segment keeps `aria-pressed` while a search makes the bar inactive;
+    - one "Show more" count is shared by both search sections;
+    - the count line repeats the query's inner spaces;
+    - tabs use `:focus`, not `:focus-visible`;
+    - the selects are tight on desktop;
+    - "Loading…" stays beside the noscript line;
+    - `wp_enqueue_media` loads on this page through `admin.php`.
+  - Task 4:
+    - repeated "Delete" and "Edit" accessible names;
+    - the `relEsc` heuristic is worked around with `join()` and locals;
+    - deletes show "Saving…" and then "Deleted.";
+    - test gaps: a Relationship refusal end to end, the image count while open, a locked Contact in the Organization's fold;
+    - FAIL text and the hash regex are duplicated across scripts.
+  - Task 5:
+    - "the one live region" in `page.mdx` is true only while the panel is closed;
+    - a check's name, "the count line as the only live region", reads like the old phrase.
+- Gift costs and editable touchpoint kinds (plan ruling 3).
+- The Known limits in `docs/developing.md`.
+
+**For the next phase:**
+
+- Phase 5 and after:
+  - Add staff screens to the Relationships page rather than new WordPress screens.
+  - Routes go in `rest.php` under `ci/v1/rel/…`. Use `cic_rel_rest_can` as the permission callback, answer through `cic_rel_private()`, use `cic_rel_about()` for a 404 on a gone record, and use `cic_rel_args()` for string and integer args.
+  - The panel's JSON shapes are the plan's Global Constraints.
+- Phase 6 (tasks) adds its pieces to the panel:
+  - a Tasks fold;
+  - "Add task" and "Add a follow-up task" after Log a touchpoint;
+  - the "Open tasks" segment.
+- Building the panel:
+  - Folds are drawn in `relationships-panel.js`. New fold keys go in `relFoldOpen()`'s defaults and `relFoldSummary()`.
+  - New forms go inside `[data-form]`, so `typed()` and the redraw keep their values.
+  - Saves go through `send()`, so 400 field refusals, 404 reloads and `cicRel.refresh()` come for free.
+- Phase 8 logs a touchpoint "on the Contact and its Organization" through `cic_tp_add()`. Pass the Contact and it fills in the Organization.
+- `cic_tp_last_dates()` gives each record's latest touchpoint day in one query.
+- Every new delete of a staff record should delete first, log after success, and return a `WP_Error` on failure (`cic_tp_not_deleted()`).
+- Docker on this container: start `dockerd` detached (`setsid -f`), and commit work early. A container restart mid-task lost uncommitted work in this session.
