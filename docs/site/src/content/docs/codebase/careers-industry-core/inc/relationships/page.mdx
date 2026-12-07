@@ -58,8 +58,8 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** The order of the menu is set in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), whose list names `cic-relationships` after `cic-accounts`.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_config" hash="a879481dcd">
-<Summary>Gathers the settings the page's scripts need: where the routes are, a security code, today's date, the fixed lists of words, and for tasks who is signed in, who can be assigned and which Events a task can be about.</Summary>
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_config" hash="f495cbe50d">
+<Summary>Gathers the settings the page's scripts need: where the routes are, a security code, today's date, the fixed lists of words, and for tasks who is signed in, who can be assigned which Events a task can be about, and that the calendar link exists.</Summary>
 
 **When it runs.** [`cic_rel_page_assets`](#fn-cic_rel_page_assets) calls it once, as the page loads.
 
@@ -76,8 +76,9 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
   <Step lines="15">`me`: the signed-in person's user ID. The Tasks fold selects them in "Assigned to" for a new task and says "Assigned to \{name\}" on everyone else's.</Step>
   <Step lines="16">`staff`: who a task can be assigned to, `[ { id, name } ]` ([`cic_task_staff`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_staff)).</Step>
   <Step lines="17">`events`: the Events a task can be about, `[ { id, title, date } ]` ([`cic_task_events`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_events)). The panel doesn't use them; the My tasks tab's Event select does.</Step>
-  <Step lines="18-21">`io`, for the Import and export tab: `kinds`, the kinds of file and their words (`CIC_IMP_KINDS`: Organizations, Contacts, Touchpoints), and `columns`, each kind's columns with what they hold, what they allow and whether they are required ([`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns)). The tab's column guide and its template come from here.</Step>
-  <Step lines="22-23">The end of the array and of the function.</Step>
+  <Step lines="18">`feed`: `true`. The My tasks tab draws its calendar link section only when it is set, since the link comes from [`task-feed.php`](/codebase/careers-industry-core/inc/relationships/task-feed/).</Step>
+  <Step lines="19-22">`io`, for the Import and export tab: `kinds`, the kinds of file and their words (`CIC_IMP_KINDS`: Organizations, Contacts, Touchpoints), and `columns`, each kind's columns with what they hold, what they allow and whether they are required ([`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns)). The tab's column guide and its template come from here.</Step>
+  <Step lines="23-24">The end of the array and of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The scripts read these names. The lists come from the same constants the routes use, so the page's words and the saved values can't drift apart. `dev/checks.php` checks that all thirteen keys are there, and that `io` is the import kinds and `cic_imp_columns()`. `staff` and `events` are read from the database on each load of the page, so a person who gains or loses Manage relationships shows or goes on the next load.
@@ -125,7 +126,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
   <Step lines="20-21">Empty places for the segments and filters (`#cic-rel-bars`) and the count line (`#cic-rel-count`), which the script fills. The count line is `role="status"`, the list's live region (the panel has its own status line, `#cic-rel-p-status`): a screen reader says the new count ("2 matches for “acme”") after each search or click, without reading the whole list again.</Step>
   <Step lines="22-25">The list's place, `#cic-rel-list`. It is not a live region, so a screen reader doesn't read every row again on each keystroke. Until the script has drawn it, it says "Loading…". A browser without JavaScript shows the `<noscript>` line instead.</Step>
   <Step lines="26">The end of the lists' panel.</Step>
-  <Step lines="27-30">The My tasks panel (`#cic-rel-tasks`, `role="tabpanel"`, named by its tab, `hidden`). Inside it, `#cic-rel-tasks-main`, which [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/) draws when the tab opens, and `<section id="cic-rel-feed" hidden>`, an empty place kept for the calendar link a later change draws.</Step>
+  <Step lines="27-30">The My tasks panel (`#cic-rel-tasks`, `role="tabpanel"`, named by its tab, `hidden`). Inside it, `#cic-rel-tasks-main`, which [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/) draws when the tab opens, and `<section id="cic-rel-feed" hidden>`, the place where [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/) draws the calendar link (hidden unless Assigned to is Me).</Step>
   <Step lines="31">The Import and export panel (`#cic-rel-io`, `role="tabpanel"`, named by its tab, `hidden`), which [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/) draws when the tab opens.</Step>
   <Step lines="32-33">An empty scrim and an empty side panel, both hidden. The panel is a modal dialog (`role="dialog"`, `aria-modal="true"`), named by its heading `#cic-rel-p-name`, which [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/) draws when it fills the panel.</Step>
   <Step lines="34-36">The end of the frame, back to PHP, and the end of the function.</Step>

@@ -86,5 +86,20 @@
     "name": "the captured mail, GET /wp-json/ci-e2e/v1/mail"
    }
   ]
+ },
+ "feedLink": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "the calendar link tests"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-feed-url",
+    "note": "the Calendar link field on My tasks"
+   }
+  ]
  }
 }

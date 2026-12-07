@@ -19,13 +19,13 @@ On the Relationships page, the first tab, "My tasks", is where staff with Manage
 - **Groups**: "Overdue", "Today", "This week" (by the coming Sunday), "Later" and "No due date", each with its count and left out when empty. With nothing open, Me says "Nothing due. Tasks assigned to you show here." and the others "No open tasks here."
 - **Each row**: the button "Mark done", the title (which opens the edit form in place), the due line, the repeat, "Assigned to \{name\}" when it isn't the signed-in person's (with "(no longer staff)" when they can't be assigned any more), and what it is about: the Event as a link to its edit screen, the Organization and Contact as buttons that open their panels.
 - **A fold**, "Done in the last 30 days", with "Reopen" on each row.
-- **A calendar place**, `#cic-rel-feed`, hidden and empty. A later change draws the calendar link there.
+- **The calendar section**, under the list and only while "Assigned to" is Me: the heading "Your calendar link", a line saying to subscribe to the link in Outlook to see open tasks with due dates (that Outlook checks it every few hours, and that anyone with the link can see the tasks), the read-only field "Calendar link" with the link, the button "Copy link" (which says "Copied.") and the button "Reset the link" (which asks first, then says "Reset. Subscribe to the new link in Outlook."). It is drawn into `#cic-rel-feed`, and the link is the person's own, made by [`task-feed.php`](/codebase/careers-industry-core/inc/relationships/task-feed/).
 
 ## Where it fits
 
-- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the empty panel `#cic-rel-tasks`, loads this file after [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), and puts `me`, `staff` and `events` in `window.cicRel`.
+- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the empty panel `#cic-rel-tasks`, loads this file after [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), and puts `me`, `staff`, `events` and `feed` (true) in `window.cicRel`.
 - [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) opens the tab: [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) hides the lists, shows the panel and calls `cicRel.tasks.show()`. This file uses its [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), [`relDays`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDays), [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate), [`relDueLine`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDueLine), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) and [`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh), and the form helpers [`relTaskForm`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm), [`relTaskBody`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskBody) and [`relTaskRepeat`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskRepeat) from the panel script.
-- The routes are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): `GET ci/v1/rel/tasks`, `POST ci/v1/rel/tasks`, `POST ci/v1/rel/tasks/{id}` and `DELETE ci/v1/rel/tasks/{id}`; the work is in [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/).
+- The routes are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): `GET ci/v1/rel/tasks`, `POST ci/v1/rel/tasks`, `POST ci/v1/rel/tasks/{id}` and `DELETE ci/v1/rel/tasks/{id}`, and `GET` and `POST ci/v1/rel/tasks/feed` for the calendar link; the work is in [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/) and [`task-feed.php`](/codebase/careers-industry-core/inc/relationships/task-feed/).
 - [`cic_task_event_box`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box) on an Event's edit screen links here with `&tab=tasks&event={id}`.
 - Its styles are in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/), under "My tasks".
 
@@ -44,9 +44,9 @@ Read [`relationships.js`](/codebase/careers-industry-core/assets/relationships-j
 The rest is wrapped in a function that runs straight away:
 
 1. `R` is `window.cicRel`. It looks for `#cic-rel-tasks` and stops if there is none.
-2. It keeps `TODAY` and `ME` from the page's settings, the messages `FAIL` and `BAD`, the groups (`GROUPS`), the names of gone records (`GONE`) and the state `S`: whose tasks (`who`), the Event filtered to, the open and done rows, the ID being edited, whether the add form shows, whether the Done fold is open, whether the frame is drawn, the latest request's number and whether `#task-{id}` has been followed.
+2. It keeps `TODAY` and `ME` from the page's settings, the messages `FAIL` and `BAD`, the groups (`GROUPS`), the names of gone records (`GONE`) and the state `S`: whose tasks (`who`), the Event filtered to, the open and done rows, the ID being edited, whether the add form shows, whether the Done fold is open, whether the frame is drawn, the latest request's number, whether `#task-{id}` has been followed and whether the calendar section is drawn (`feedDrawn`).
 3. It declares the functions below, and the object `actions`, whose functions the click handler runs by each button's `data-t`.
-4. It adds four listeners on the panel: a **click** (the buttons), a **toggle** (remembers the Done fold open or closed), a **change** (Assigned to loads again; Repeats shows the repeat fields) and a **submit** (the add and edit forms).
+4. It adds four listeners on the panel: a **click** (the buttons), a **toggle** (remembers the Done fold open or closed), a **change** (Assigned to shows or hides the calendar section and loads again; Repeats shows the repeat fields) and a **submit** (the add and edit forms).
 5. It sets `R.tasks = { show }`, and if the panel is already open (the address said `&tab=tasks`, and `relationships.js` ran first) it shows the tab at once.
 
 ## Functions
@@ -290,6 +290,87 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Uses [`relTaskGroup`](#fn-relTaskGroup), [`rows`](#fn-rows) and [`relFormValues`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFormValues). Called by [`load`](#fn-load).
 </Function>
 
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="feedSay" hash="fc23c8723c">
+<Summary>Says a line in the calendar section's live region, for a screen reader.</Summary>
+
+**When it runs.** From [`feedTell`](#fn-feedTell), and from [`drawFeed`](#fn-drawFeed) when the link can't be fetched.
+
+**What goes in / what comes out.** `msg`, the words. Nothing comes back. With no `#cic-rel-feed-say` on the page it does nothing.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="feedSay">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Finds the live region.</Step>
+  <Step lines="3">Puts the words in it, or empties it when there are none.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** [`say`](#fn-say) does the same for the list; the calendar section has its own region so that "Copied." isn't read as part of a task change.
+
+**Related.** Called by [`feedTell`](#fn-feedTell) and [`drawFeed`](#fn-drawFeed).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="drawFeed" hash="24018d561d">
+<Summary>Shows or hides the calendar section for the chosen person, and the first time it shows, draws it and fetches the link.</Summary>
+
+**When it runs.** Every time the tab opens ([`show`](#fn-show)) and when the Assigned to choice changes.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It reads `S.who` and the page's `feed` setting.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="drawFeed">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">Finds `#cic-rel-feed`; with none on the page it stops.</Step>
+  <Step lines="4-5">The section is for the signed-in person's own link, so it shows only when the page's `feed` is true and Assigned to is Me. Otherwise it is hidden.</Step>
+  <Step lines="6">Stops when hidden, or when it has already been drawn.</Step>
+  <Step lines="7-14">The first time: marks the section drawn, then draws the heading "Your calendar link", the sentence about Outlook and keeping the link to yourself, the read-only field "Calendar link" (saying "Loading…" for now), the two buttons, off until the link is there, and the two places the answers are said.</Step>
+  <Step lines="15">Asks `GET rel/tasks/feed`, and hands the link to [`feedUrl`](#fn-feedUrl).</Step>
+  <Step lines="16-19">A failure marks the section as not drawn, so the next time it shows it tries again, empties the field and says "Something went wrong. Reload the page and try again."</Step>
+  <Step lines="20-21">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The value is `relEsc`'d where it is printed, but the link itself never is: it goes in through the field's `value` property in [`feedUrl`](#fn-feedUrl), not into the markup. Spec 45 reads the link from this field.
+
+**Related.** Calls [`feedUrl`](#fn-feedUrl) and [`feedSay`](#fn-feedSay), and `cicRel.api`. Called by [`show`](#fn-show) and by the Assigned to listener.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="feedUrl" hash="c7b6f19fb7">
+<Summary>Puts the calendar link in its field and turns the two buttons on.</Summary>
+
+**When it runs.** When the link is fetched, and after a reset.
+
+**What goes in / what comes out.** `url`, the link. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="feedUrl">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Finds the field.</Step>
+  <Step lines="3">Sets its value, as text.</Step>
+  <Step lines="4">Turns on "Copy link" and "Reset the link".</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The buttons are off until there is a link to copy or reset, so a press can't copy "Loading…".
+
+**Related.** Called by [`drawFeed`](#fn-drawFeed) and by the reset action.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="feedTell" hash="95f859f7ae">
+<Summary>Says a line about the calendar link twice: to a screen reader, and on the screen under the buttons.</Summary>
+
+**When it runs.** After "Copy link" and "Reset the link".
+
+**What goes in / what comes out.** `msg`, the words. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="feedTell">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Says it in the live region through [`feedSay`](#fn-feedSay).</Step>
+  <Step lines="3-4">Writes it into the line under the buttons, which a screen reader skips (`aria-hidden`), so it isn't read twice.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 45 reads the live region.
+
+**Related.** Calls [`feedSay`](#fn-feedSay). Called by the copy and reset actions.
+</Function>
+
 <Function file="careers-industry-core/assets/relationships-tasks.js" name="load" hash="083013a361">
 <Summary>Asks the site for the tasks of the chosen person and Event, and draws them.</Summary>
 
@@ -495,6 +576,47 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Calls [`send`](#fn-send), [`say`](#fn-say), [`load`](#fn-load) and [`focusTask`](#fn-focusTask).
 </Function>
 
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="feed-copy" hash="ea9fbba7af">
+<Summary>Copies the calendar link, and says "Copied."</Summary>
+
+**When it runs.** When "Copy link" is pressed.
+
+**What goes in / what comes out.** Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="feed-copy">
+  <Step lines="1-3">The name. Finds the field, and stops when there is no link yet.</Step>
+  <Step lines="4-7">Where the browser has `navigator.clipboard`, writes the link to it. When that is done it says "Copied."; when the browser refuses it selects the link and says "Select the link and copy it."</Step>
+  <Step lines="8-10">Without it, selects the link and tries the older `document.execCommand( 'copy' )`, then says "Copied." or "Select the link and copy it."</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The link is the whole credential, so it is only ever copied from the field; nothing writes it into a message or the address.
+
+**Related.** Calls [`feedTell`](#fn-feedTell).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="feed-reset" hash="cf9861bb24">
+<Summary>Replaces the calendar link, after a confirm, and says to subscribe to the new one.</Summary>
+
+**When it runs.** When "Reset the link" is pressed.
+
+**What goes in / what comes out.** Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="feed-reset">
+  <Step lines="1-2">The name. Asks "Reset your calendar link? The old link stops working, and you’ll need to subscribe to the new one." and stops on Cancel.</Step>
+  <Step lines="3-4">Turns the two buttons off while it works.</Step>
+  <Step lines="5">Sends `POST rel/tasks/feed`.</Step>
+  <Step lines="6-7">The new link goes in the field and "Reset. Subscribe to the new link in Outlook." is said.</Step>
+  <Step lines="8-9">The focus goes back to "Reset the link", which was turned off a moment ago.</Step>
+  <Step lines="10-13">A failure turns the buttons back on and says "Something went wrong. Reload the page and try again." The old link still works then.</Step>
+  <Step lines="14">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The old link answers 404 at once after the route answers; spec 45 checks both links.
+
+**Related.** Calls [`feedUrl`](#fn-feedUrl) and [`feedTell`](#fn-feedTell).
+</Function>
+
 <Function file="careers-industry-core/assets/relationships-tasks.js" name="delete" hash="a8f21a66ac">
 <Summary>Deletes a task, after a confirm.</Summary>
 
@@ -516,7 +638,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Calls [`send`](#fn-send), [`say`](#fn-say) and [`load`](#fn-load).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-tasks.js" name="show" hash="fdcd6a654e">
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="show" hash="4206828c03">
 <Summary>Opens the tab: draws its frame the first time, reads the Event the address names, and loads the tasks.</Summary>
 
 **When it runs.** When [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) opens My tasks, and once when this script loads if the tab is already open.
@@ -530,11 +652,12 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="6">Reads `event` from the address (`&event=12`).</Step>
   <Step lines="7">With an Event, filters to it and shows everyone's tasks for it, so the Event's other tasks aren't hidden.</Step>
   <Step lines="8-9">Draws the controls to match.</Step>
-  <Step lines="10">Loads the tasks, every time the tab is opened.</Step>
-  <Step lines="11">The end of the function.</Step>
+  <Step lines="10">Shows or hides the calendar section ([`drawFeed`](#fn-drawFeed)), every time the tab is opened.</Step>
+  <Step lines="11">Loads the tasks, every time the tab is opened.</Step>
+  <Step lines="12">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The script loads after `relationships.js`, which may already have opened the tab from the address (`&tab=tasks`), so it shows itself when it finds its panel open. Spec 45 opens another person's task by its `#task-{id}` link.
 
-**Related.** Calls [`frame`](#fn-frame), [`drawControls`](#fn-drawControls) and [`load`](#fn-load).
+**Related.** Calls [`frame`](#fn-frame), [`drawControls`](#fn-drawControls), [`drawFeed`](#fn-drawFeed) and [`load`](#fn-load).
 </Function>

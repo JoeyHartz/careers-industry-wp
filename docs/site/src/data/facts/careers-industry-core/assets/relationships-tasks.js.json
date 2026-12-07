@@ -242,6 +242,7 @@
     "calls": [
       "frame",
       "drawControls",
+      "drawFeed",
       "load"
     ],
     "reads": [
@@ -249,6 +250,125 @@
         "kind": "request",
         "name": "the address's event and #task-id",
         "note": "&event=12, #task-12"
+      }
+    ]
+  },
+  "feedSay": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "the copy and reset buttons, and a failed fetch of the link",
+        "note": "through feedTell and drawFeed"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "a line in the calendar section's live region",
+        "note": "#cic-rel-feed-say"
+      }
+    ]
+  },
+  "drawFeed": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "the My tasks tab opening, or the Assigned to select changing",
+        "note": "through show"
+      }
+    ],
+    "calls": [
+      "feedUrl",
+      "feedSay"
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "window.cicRel.feed"
+      },
+      {
+        "kind": "request",
+        "name": "GET ci/v1/rel/tasks/feed",
+        "note": "{ url }, the first time the section shows"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the calendar section",
+        "note": "into #cic-rel-feed, shown only for Assigned to Me"
+      }
+    ]
+  },
+  "feedUrl": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "the link arriving, or a reset",
+        "note": "through drawFeed and the reset action"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the link in the Calendar link field, and the buttons turned on"
+      }
+    ]
+  },
+  "feedTell": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "Copy link or Reset the link",
+        "note": "through the copy and reset actions"
+      }
+    ],
+    "calls": [
+      "feedSay"
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "a line under the buttons, and in the live region"
+      }
+    ]
+  },
+  "feed-copy": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "Copy link"
+      }
+    ],
+    "calls": [
+      "feedTell"
+    ],
+    "sends": [
+      {
+        "kind": "other",
+        "name": "the link, to the clipboard"
+      }
+    ],
+    "assumes": [
+      "The link is only copied from its field, never written into a message or the address."
+    ]
+  },
+  "feed-reset": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "Reset the link"
+      }
+    ],
+    "calls": [
+      "feedUrl",
+      "feedTell"
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "POST ci/v1/rel/tasks/feed",
+        "note": "after a confirm; { url } is the new link"
       }
     ]
   }

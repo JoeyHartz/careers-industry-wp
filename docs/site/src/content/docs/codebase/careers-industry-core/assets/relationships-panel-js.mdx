@@ -343,7 +343,7 @@ The rest is wrapped in a function that runs straight away:
 
 **When it runs.** From [`showErrors`](#fn-showErrors) in this script, and from `send` in [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-send).
 
-**What goes in / what comes out.** `scope`, the form or box, and `fields`, `{ name: message }` as `cic_bad` sends them. Nothing comes back.
+**What goes in / what comes out.** `scope`, the form or box (the whole panel when it is left out), and `fields`, `{ name: message }` as `cic_bad` sends them. Nothing comes back.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relShowErrors">
   <Step lines="1-4">The name. For each refusal, its field's box: the scope itself when it is that box (the Relationship's), or the `data-name` box inside it, and the control in it.</Step>
@@ -1122,15 +1122,15 @@ The rest is wrapped in a function that runs straight away:
 **Related.** None.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="clearErrors" hash="86c21f8795">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="clearErrors" hash="7d5a728008">
 <Summary>Takes away the refusals shown in part of the panel, and their marks on the fields.</Summary>
 
 **When it runs.** As a save starts, and before a refusal the panel makes itself.
 
-**What goes in / what comes out.** `scope`, the part. Nothing comes back. It hands the work to [`relClearErrors`](#fn-relClearErrors), which My tasks uses too.
+**What goes in / what comes out.** `scope`, the part; left out, it is the whole panel (`el`). Nothing comes back. It hands the work to [`relClearErrors`](#fn-relClearErrors), which My tasks uses too.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="clearErrors">
-  <Step lines="1">The name and the one call.</Step>
+  <Step lines="1">The name and the one call, with the part it was given, or the whole panel when it was given none.</Step>
 </Walkthrough>
 
 **If you changed this.** A field fixed and saved would still read as wrong.
@@ -1138,15 +1138,15 @@ The rest is wrapped in a function that runs straight away:
 **Related.** The opposite of [`showErrors`](#fn-showErrors).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="showErrors" hash="e7dab58979">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="showErrors" hash="7d023e5338">
 <Summary>Puts each refusal under its field and marks the field, then puts the focus on the first.</Summary>
 
 **When it runs.** On a 400 from a route (from [`send`](#fn-send)), and for the refusals the panel makes itself (an empty "What happened" or note).
 
-**What goes in / what comes out.** `scope`, the form or box, and `fields`, `{ name: message }` as `cic_bad` sends them. Nothing comes back. It hands the work to [`relShowErrors`](#fn-relShowErrors), which My tasks uses too.
+**What goes in / what comes out.** `scope`, the form or box (the whole panel when it is left out), and `fields`, `{ name: message }` as `cic_bad` sends them. Nothing comes back. It hands the work to [`relShowErrors`](#fn-relShowErrors), which My tasks uses too.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="showErrors">
-  <Step lines="1">The name and the one call.</Step>
+  <Step lines="1">The name and the one call, with the part it was given, or the whole panel when it was given none.</Step>
 </Walkthrough>
 
 **If you changed this.** Spec 43 checks the message, `aria-invalid` and `aria-describedby` on "What happened", and the message under an empty Name.

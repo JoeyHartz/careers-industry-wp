@@ -508,5 +508,35 @@
   "sends": [
    { "kind": "response", "name": "200 the panel, else { deleted: true }; 404; or 500 when WordPress couldn’t delete it" }
   ]
+ },
+ "cic_rel_rest_task_feed": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/rel/tasks/feed"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/rel/tasks/feed"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_token",
+   "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_url",
+   "cic_rel_private"
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_task_feed",
+    "note": "a new token, on POST only (and the first time on GET)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "200 { url }, never cached"
+   }
+  ]
  }
 }

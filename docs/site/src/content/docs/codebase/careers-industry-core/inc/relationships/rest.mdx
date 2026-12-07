@@ -14,7 +14,7 @@ import Step from '../../../../../../components/Step.astro';
 
 The Relationships page is a staff screen built in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This <Term k="file">file</Term> holds the addresses it asks, called <Term k="route">routes</Term>, and the functions that answer them.
 
-There are thirteen routes, all under `ci/v1/rel/`. One gives the page its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. One exports every record of a kind as a CSV file, one previews what importing a file would do, and one imports it. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note. Four more list, add, change and delete [Staff tasks](/domain-words/#staff-task), and the panels and lists carry each record's tasks.
+There are fourteen routes, all under `ci/v1/rel/`. One gives the page its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. One exports every record of a kind as a CSV file, one previews what importing a file would do, and one imports it. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note. Four more list, add, change and delete [Staff tasks](/domain-words/#staff-task), and the panels and lists carry each record's tasks. One more gives a staff member their private calendar link and, when asked with `POST`, replaces it.
 
 Everything here is staff-only. Only an Administrator given **Manage relationships**, with the module on, gets an answer. Everyone else gets a refusal with nothing in it.
 
@@ -39,7 +39,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 
 | Hook | Function | Why |
 |---|---|---|
-| `rest_api_init` | [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes) | Registers the thirteen routes. |
+| `rest_api_init` | [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes) | Registers the fourteen routes. |
 
 ## The routes
 
@@ -58,6 +58,8 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 | `DELETE /ci/v1/rel/notes/{id}` | [`cic_rel_rest_note_delete`](#fn-cic_rel_rest_note_delete) | `{ deleted: true }`, or a 500 when WordPress couldn't delete it. |
 | `GET /ci/v1/rel/tasks` | [`cic_rel_rest_tasks`](#fn-cic_rel_rest_tasks) | `{ open, done }`: one person's tasks, everyone's, or those that need a new owner. |
 | `POST /ci/v1/rel/tasks` | [`cic_rel_rest_task_add`](#fn-cic_rel_rest_task_add) | Adds a task: the panel it was added from, else `{ task }`, status 201. |
+| `GET /ci/v1/rel/tasks/feed` | [`cic_rel_rest_task_feed`](#fn-cic_rel_rest_task_feed) | `{ url }`: the signed-in person's private calendar link, made the first time. |
+| `POST /ci/v1/rel/tasks/feed` | [`cic_rel_rest_task_feed`](#fn-cic_rel_rest_task_feed) | `{ url }` with a new token: the old link stops working. |
 | `POST /ci/v1/rel/tasks/{id}` | [`cic_rel_rest_task_save`](#fn-cic_rel_rest_task_save) | Changes or finishes a task: the panel, else `{ task, next }`. |
 | `DELETE /ci/v1/rel/tasks/{id}` | [`cic_rel_rest_task_delete`](#fn-cic_rel_rest_task_delete) | The panel, else `{ deleted: true }`, or a 500 when WordPress couldn't delete it. |
 | `GET /ci/v1/rel/export?kind=` | [`cic_rel_rest_export`](#fn-cic_rel_rest_export) | Every record of the kind as a CSV file: `{ kind, filename, rows, csv }`. |
@@ -624,6 +626,25 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** Calls [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list).
 </Function>
 
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_feed" hash="b81ebc0ed4">
+<Summary>Answers `GET` and `POST /ci/v1/rel/tasks/feed`: the signed-in staff member's private calendar link, and with `POST` a new one.</Summary>
+
+**When it runs.** On a request to either route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. The My tasks tab's calendar section asks once when it first shows, and again when "Reset the link" is pressed.
+
+**What goes in / what comes out.** `$r`, the request. It hands back `{ url }`, the link, never cached. There is nothing to send: the link is always the signed-in person's own.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_feed">
+  <Step lines="1-2">The name, and who is signed in.</Step>
+  <Step lines="3-5">On `POST` only, replaces their token through [`cic_task_feed_token`](/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_token), so the old link stops working at once.</Step>
+  <Step lines="6">Answers `{ url }` from [`cic_task_feed_url`](/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_url), which makes the token on first use.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A person can only ever read or replace their own link. A `GET` that replaced it, or a route that took a user ID, would let one staff member read another's tasks. Spec `45-staff-tasks` checks that a signed-out request gets 401 and one without the permission gets 403.
+
+**Related.** Calls [`cic_task_feed_token`](/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_token) and [`cic_task_feed_url`](/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_url). The link is served by [`cic_task_feed_serve`](/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_serve).
+</Function>
+
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_add" hash="a8fc3745e3">
 <Summary>Answers `POST /ci/v1/rel/tasks`: adds a task as the signed-in staff member, assigned to them unless the body names an owner.</Summary>
 
@@ -747,8 +768,8 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="d9f81f4b1b">
-<Summary>Registers the thirteen `ci/v1/rel/` routes, each with the one permission check.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="73e321fd01">
+<Summary>Registers the fourteen `ci/v1/rel/` routes, each with the one permission check.</Summary>
 
 **When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.
 
@@ -766,10 +787,11 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="98-115">`/rel/notes/{id}`: POST for new text, DELETE to delete.</Step>
   <Step lines="116-124">The fields of a task: the text ones as strings, `owner`, `repeat_every`, the three records and `from_id` as whole numbers, `repeat_unit` limited to nothing, `week` or `month`, `repeat_from` to `due` or `done`, and, for a change, `status` to `open` or `done`.</Step>
   <Step lines="125-151">`/rel/tasks`: GET for the lists, with `who` checked by [`cic_rel_valid_who`](#fn-cic_rel_valid_who) and `event`, and POST to add one.</Step>
-  <Step lines="152-169">`/rel/tasks/{id}`: POST to change or finish one, DELETE to delete it.</Step>
-  <Step lines="170-179">`GET /rel/export` with its one field, `kind`.</Step>
-  <Step lines="180-189">`POST /rel/import/preview` with `kind` and `csv` as text and `overwrite` as 0 or 1.</Step>
-  <Step lines="190-200">`POST /rel/import` with the same, plus the preview's `token` and the file's `name`. The end of the function.</Step>
+  <Step lines="152-169">`/rel/tasks/feed`: GET for the calendar link and POST for a new one, both to [`cic_rel_rest_task_feed`](#fn-cic_rel_rest_task_feed), with no fields. It is its own path, not an ID, so it can't be read as `/rel/tasks/{id}`.</Step>
+  <Step lines="170-187">`/rel/tasks/{id}`: POST to change or finish one, DELETE to delete it.</Step>
+  <Step lines="188-197">`GET /rel/export` with its one field, `kind`.</Step>
+  <Step lines="198-207">`POST /rel/import/preview` with `kind` and `csv` as text and `overwrite` as 0 or 1.</Step>
+  <Step lines="208-218">`POST /rel/import` with the same, plus the preview's `token` and the file's `name`. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** A route registered without `cic_rel_rest_can` would answer anyone. `dev/checks.php` checks every method of every route has it, and that no other file registers a `/rel/` route.

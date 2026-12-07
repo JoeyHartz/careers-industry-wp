@@ -279,11 +279,15 @@ function relTaskGroup(task, today) {
       });
     },
     'feed-copy': function () {
-      var f = $('#cic-rel-feed-url');
+      var f = $('#cic-rel-feed-url'), copied = false;
       if (!f || !f.value) return;
-      var ok = function () { feedTell('Copied.'); }, fail = function () { f.select(); feedTell('Select the link and copy it.'); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(f.value).then(ok, fail);
-      else { f.select(); var done = false; try { done = document.execCommand('copy'); } catch (e) { done = false; } if (done) ok(); else fail(); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(f.value).then(function () { feedTell('Copied.'); }, function () { f.select(); feedTell('Select the link and copy it.'); });
+        return;
+      }
+      f.select();
+      try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+      feedTell(copied ? 'Copied.' : 'Select the link and copy it.');
     },
     'feed-reset': function () {
       if (!window.confirm('Reset your calendar link? The old link stops working, and you’ll need to subscribe to the new one.')) return;
