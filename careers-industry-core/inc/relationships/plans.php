@@ -361,3 +361,100 @@ function cic_plan_delete( int $id, int $by ) {
 	cic_log( 'plan_template_deleted', 0, $title, $by );
 	return true;
 }
+
+/**
+ * The template of an Event's or an Expo's plan: the cic_task_tpl of any task (ci_task) about it that has one; 0 for no
+ * plan. $kind is event or expo.
+ */
+function cic_plan_of( string $kind, int $id ): int {
+	if ( $id < 1 || ! in_array( $kind, [ 'event', 'expo' ], true ) ) {
+		return 0;
+	}
+	$ids = get_posts(
+		[
+			'post_type'   => 'ci_task',
+			'post_status' => 'publish',
+			'numberposts' => 1,
+			'fields'      => 'ids',
+			'orderby'     => 'ID',
+			'order'       => 'ASC',
+			'meta_query'  => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				[
+					'key'   => 'cic_task_' . $kind,
+					'value' => $id,
+				],
+				[
+					'key'     => 'cic_task_tpl',
+					'compare' => 'EXISTS',
+				],
+			],
+		]
+	);
+	return $ids ? (int) get_post_meta( (int) $ids[0], 'cic_task_tpl', true ) : 0;
+}
+
+/**
+ * Starts the plan of an Event or Expo ($kind event or expo) from template $tpl, as $by: every step becomes an open task
+ * about that Event or Expo only, in step order, with the step's title, notes, checklist (no item done) and links, due on
+ * the event day plus the step's offset (cic_plan_due(); none without either), assigned to the step's owner when they
+ * are staff (cic_task_owner_ok()), else to $by. Each is written by cic_task_add(), then its plan meta: cic_task_tpl,
+ * cic_task_step, cic_task_offset (only for a step with one) and cic_task_check (only for a step with one). Nothing is
+ * logged. Ends with cic_plan_verify() when it is defined, so a check already met ticks its step at once.
+ *
+ * @return array|WP_Error The new task IDs in step order; cic_rel_missing (404) for a template that isn't there (with
+ *                        fields.template) or an Event or Expo that isn't; cic_invalid (400) with fields.plan when it
+ *                        already has a plan.
+ */
+function cic_plan_start( int $tpl, string $kind, int $id, int $by ) {
+	$t = cic_plan_template( $tpl );
+	if ( ! $t ) {
+		$gone = cic_rel_missing();
+		$gone->add_data(
+			[
+				'status' => 404,
+				'fields' => (object) [ 'template' => 'That template isn’t there any more.' ],
+			]
+		);
+		return $gone;
+	}
+	if ( 'event' === $kind ? ! cic_rel_is( $id, 'ci_event' ) : ( 'expo' !== $kind || ! cic_expo_get( $id ) ) ) {
+		return cic_rel_missing();
+	}
+	if ( cic_plan_of( $kind, $id ) ) {
+		return cic_bad( 'Not started. Check the fields marked below.', [ 'plan' => 'event' === $kind ? 'This Event already has a plan.' : 'This Expo already has a plan.' ] );
+	}
+	$day = cic_plan_event_day( $kind, $id );
+	$out = [];
+	foreach ( $t['steps'] as $s ) {
+		$offset = isset( $s['offset'] ) ? (int) $s['offset'] : null;
+		$owner  = (int) ( $s['owner'] ?? 0 );
+		$task   = cic_task_add(
+			[
+				'title'     => (string) ( $s['title'] ?? '' ),
+				'notes'     => (string) ( $s['notes'] ?? '' ),
+				'due'       => cic_plan_due( $day, $offset ),
+				'checklist' => array_map( 'strval', (array) ( $s['checklist'] ?? [] ) ),
+				'links'     => (array) ( $s['links'] ?? [] ),
+				'owner'     => $owner && cic_task_owner_ok( $owner ) ? $owner : $by,
+			],
+			[ $kind => $id ],
+			$by
+		);
+		if ( is_wp_error( $task ) ) {
+			return $task;
+		}
+		update_post_meta( $task, 'cic_task_tpl', $tpl );
+		update_post_meta( $task, 'cic_task_step', (string) ( $s['key'] ?? '' ) );
+		if ( null !== $offset ) {
+			update_post_meta( $task, 'cic_task_offset', $offset );
+		}
+		if ( '' !== (string) ( $s['check'] ?? '' ) ) {
+			update_post_meta( $task, 'cic_task_check', (string) $s['check'] );
+		}
+		$out[] = (int) $task;
+	}
+	if ( function_exists( 'cic_plan_verify' ) ) {
+		cic_plan_verify( $kind, $id );
+	}
+	return $out;
+}

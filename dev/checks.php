@@ -4561,6 +4561,45 @@ check( 'plan templates: a step\'s checklist and links take a string before a lis
 check( 'plan templates: a template answers cic_plan_template() and uses, the count of cic_plan_uses()', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_template_answer' ), 'cic_plan_template( $id )' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_template_answer' ), "'uses' => count( cic_plan_uses( \$id ) )" ) );
 check( 'plan templates: the routes write as the signed-in staff member', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_template_add' ), 'cic_plan_save( 0, ' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_template_save' ), 'get_current_user_id()' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_template_delete' ), 'cic_rel_deleted( cic_plan_delete(' ) );
 
+// ---------- Relationships: starting an Event plan from a template (phase 7, Task 3) ----------
+$psAdm   = "$core/relationships/admin.php";
+$psAdSrc = (string) file_get_contents( $psAdm );
+$psAdd   = fn_body( $psAdm, 'cic_task_event_box_add' );
+check( 'plan start: the Event box cic-tasks is titled Plan, calls cic_plan_box, in the side, only behind cic_rel_can(); cic_task_event_box is gone', before( $psAdd, 'cic_rel_can()', 'add_meta_box(' ) && false !== strpos( $psAdd, "add_meta_box( 'cic-tasks', 'Plan', 'cic_plan_box', 'ci_event', 'side'" ) && '' === fn_body( $psAdm, 'cic_task_event_box' ) );
+$psSave = fn_body( $psAdm, 'cic_plan_box_save' );
+check( 'plan start: cic_plan_box_save is hooked to save_post_ci_event after the Details box (priority 20)', false !== strpos( $psAdSrc, "add_action( 'save_post_ci_event', 'cic_plan_box_save', 20 );" ) );
+check( 'plan start: cic_plan_box_save skips autosaves and revisions, then checks the cic_plan_box nonce and cic_rel_can() before it starts a plan', in_order( strpos( $psSave, 'DOING_AUTOSAVE' ), strpos( $psSave, 'wp_is_post_revision(' ), strpos( $psSave, "'cic_plan_box' )" ), strpos( $psSave, 'cic_rel_can()' ), strpos( $psSave, 'cic_plan_start(' ) ) && false !== strpos( $psSave, 'wp_verify_nonce(' ) );
+check( 'plan start: cic_plan_box_save starts a plan only for a template, on an Event with none', in_order( strpos( $psSave, 'cic_plan_template(' ), strpos( $psSave, "cic_plan_of( 'event', " ), strpos( $psSave, "cic_plan_start( \$tpl, 'event', " ) ) );
+$psBox = fn_body( $psAdm, 'cic_plan_box' ) . fn_body( $psAdm, 'cic_plan_lines' ) . fn_body( $psAdm, 'cic_plan_select' );
+foreach ( [ 'Start a plan from a template', 'No plan', 'The steps are added when you save the Event.', 'No plan templates yet. Make one under ', 'Plan from ', 'Ticked by the site', 'Other tasks', 'Due dates are set when the ', 'Change the plan in My tasks', "wp_nonce_field( 'cic_plan_box', 'cic_plan_box_nonce' )" ] as $psW ) {
+	check( "plan start: the Plan box has \"$psW\"", false !== strpos( $psBox, $psW ) );
+}
+check( 'plan start: the Plan box preselects the template of another Event in its Series', false !== strpos( $psBox, "'cic_ev_series'" ) && false !== strpos( $psBox, 'cic_event_series_members(' ) );
+check( 'plan start: the plan lines escape every title and name', false !== strpos( $psBox, "esc_html( \$t['title'] )" ) && false === strpos( $psBox, 'echo $t' ) );
+$psSec = fn_body( $psAdm, 'cic_plan_expo_section' );
+check( 'plan start: the Expo screen\'s Plan section prints nothing without cic_rel_can(), and has the heading, "Start plan" and the admin-post form with its nonce', before( $psSec, 'if ( ! cic_rel_can() ) {', 'echo' ) && false !== strpos( $psSec, '>Plan</h3>' ) && false !== strpos( $psSec, 'Start plan' ) && false !== strpos( $psSec, "wp_nonce_field( 'cic_plan_start' )" ) && false !== strpos( $psSec, 'value="cic_plan_start"' ) && false !== strpos( $psSec, 'name="cic_plan_expo"' ) );
+$psExpoAdm = "$core/expo/admin.php";
+$psExpo    = fn_body( $psExpoAdm, 'cic_expo_admin_expo' );
+check( 'plan start: cic_expo_admin_expo calls cic_plan_expo_section right after Details, before the portfolio review', in_order( strpos( $psExpo, '>Details</h3>' ), strpos( $psExpo, "if ( function_exists( 'cic_plan_expo_section' ) ) {\n\t\tcic_plan_expo_section( \$e );\n\t}" ), strpos( $psExpo, 'cic_expo_admin_review( $e );' ) ) );
+$psNew = fn_body( $psExpoAdm, 'cic_expo_do_new' );
+check( 'plan start: cic_expo_do_new fires cic_expo_saved with $was [] and the Expo read again, last', in_order( strpos( $psNew, 'cic_expo_memo_reset();' ), strpos( $psNew, "do_action( 'cic_expo_saved', \$id, [], cic_expo_get( \$id ) );" ), strrpos( $psNew, 'return [ true, $msg, $id ];' ) ) );
+$psNewForm = fn_body( $psExpoAdm, 'cic_expo_admin_new' );
+check( 'plan start: the new Expo form prints the cic_expo_new_fields action inside its form', in_order( strpos( $psNewForm, "cic_expo_form( 'new_expo'" ), strpos( $psNewForm, "do_action( 'cic_expo_new_fields' );" ), strpos( $psNewForm, 'Create Expo</button></p></form>' ) ) );
+check( 'plan start: the new-Expo field is "Plan template" with "No plan", only for staff', false !== strpos( $psAdSrc, "add_action( 'cic_expo_new_fields', 'cic_plan_new_expo_field' );" ) && before( fn_body( $psAdm, 'cic_plan_new_expo_field' ), 'cic_rel_can()', 'echo' ) && false !== strpos( fn_body( $psAdm, 'cic_plan_new_expo_field' ), 'Plan template' ) && false !== strpos( fn_body( $psAdm, 'cic_plan_new_expo_field' ), 'No plan' ) );
+$psMade = fn_body( $psAdm, 'cic_plan_expo_created' );
+check( 'plan start: cic_plan_expo_created listens to cic_expo_saved and starts a plan only for a new Expo, staff, and a template', false !== strpos( $psAdSrc, "add_action( 'cic_expo_saved', 'cic_plan_expo_created', 10, 3 );" ) && in_order( strpos( $psMade, 'if ( $was ' ), strpos( $psMade, 'cic_rel_can()' ), strpos( $psMade, 'cic_plan_template(' ), strpos( $psMade, "cic_plan_start( \$tpl, 'expo', \$id, get_current_user_id() )" ) ) );
+$psPost = fn_body( $psAdm, 'cic_plan_start_post' );
+check( 'plan start: cic_plan_start_post is the admin-post handler, checks the cic_plan_start nonce and cic_rel_can() before it starts', false !== strpos( $psAdSrc, "add_action( 'admin_post_cic_plan_start', 'cic_plan_start_post' );" ) && in_order( strpos( $psPost, "check_admin_referer( 'cic_plan_start' );" ), strpos( $psPost, 'cic_rel_can()' ), strpos( $psPost, 'cic_plan_start(' ) ) );
+$psStart = fn_body( $plFile, 'cic_plan_start' );
+check( 'plan start: cic_plan_start refuses a gone template (cic_rel_missing, fields.template), a gone Event or Expo, and one with a plan, before it writes', in_order( strpos( $psStart, 'cic_plan_template( $tpl )' ), strpos( $psStart, 'cic_rel_missing()' ), strpos( $psStart, 'cic_plan_of( $kind, $id )' ), strpos( $psStart, 'cic_task_add(' ) ) && false !== strpos( $psStart, "'This Event already has a plan.'" ) && false !== strpos( $psStart, "'This Expo already has a plan.'" ) && false !== strpos( $psStart, 'That template isn’t there any more.' ) );
+check( 'plan start: each step becomes a task with cic_task_add(), its plan meta written after, never through cic_task_update()', in_order( strpos( $psStart, 'cic_task_add(' ), strpos( $psStart, "'cic_task_tpl'" ), strpos( $psStart, "'cic_task_step'" ) ) && false !== strpos( $psStart, "'cic_task_offset'" ) && false !== strpos( $psStart, "'cic_task_check'" ) && false === strpos( $psStart, 'cic_task_update(' ) );
+check( 'plan start: a step\'s due is cic_plan_due() of the event day, its owner the step\'s when staff, else $by', false !== strpos( $psStart, 'cic_plan_due( $day, ' ) && false !== strpos( $psStart, 'cic_plan_event_day( $kind, $id )' ) && false !== strpos( $psStart, 'cic_task_owner_ok(' ) );
+check( 'plan start: cic_plan_start ends by calling cic_plan_verify() when it exists', in_order( strpos( $psStart, 'cic_task_add(' ), strpos( $psStart, "if ( function_exists( 'cic_plan_verify' ) ) {" ), strpos( $psStart, 'cic_plan_verify( $kind, $id );' ) ) );
+$psOf = fn_body( $plFile, 'cic_plan_of' );
+check( 'plan start: cic_plan_of reads cic_task_tpl of any task about the Event or Expo', false !== strpos( $psOf, "'cic_task_tpl'" ) && false !== strpos( $psOf, "'cic_task_' . \$kind" ) && false !== strpos( $psOf, "'EXISTS'" ) );
+$psRest = fn_body( "$core/relationships/rest.php", 'cic_rel_rest_plan_start' );
+check( 'plan start: POST /rel/plans is registered with cic_rel_rest_can and cic_rel_rest_plan_start, and answers only through cic_rel_private(), 201 when made', (bool) preg_match( "#'/rel/plans',\\s*\\[\\s*'methods'             => 'POST',\\s*'permission_callback' => 'cic_rel_rest_can',\\s*'callback'            => 'cic_rel_rest_plan_start',#s", $plRest ) && '' !== $psRest && substr_count( $psRest, 'return ' ) === substr_count( $psRest, 'return cic_rel_private(' ) && false !== strpos( $psRest, ', 201 )' ) && false !== strpos( $psRest, 'get_current_user_id()' ) );
+
 // ---------- Relationships: the private calendar link of a person's tasks ----------
 $tfFile = "$core/relationships/task-feed.php";
 $tfSrc  = (string) @file_get_contents( $tfFile );
@@ -4815,8 +4854,8 @@ if ( '' !== $rrSrc ) {
 			$rrCbs = array_merge( $rrCbs, $rrC[1] );
 		}
 	}
-	check( 'rel routes: there are sixteen route paths, each under /rel/ in ci/v1', 16 === count( $rrRoutes ) && 16 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
-	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 24 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
+	check( 'rel routes: there are seventeen route paths, each under /rel/ in ci/v1', 17 === count( $rrRoutes ) && 17 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
+	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 25 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
 	$rrCan = fn_body( $rrFile, 'cic_rel_rest_can' );
 	check( 'rel routes: cic_rel_rest_can asks cic_rel_can(), 401 "Sign in first." signed out, 403 cic_rel_forbidden otherwise', false !== strpos( $rrCan, 'cic_rel_can()' ) && false !== strpos( $rrCan, "'rest_forbidden', 'Sign in first.', [ 'status' => 401 ]" ) && false !== strpos( $rrCan, "'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ]" ) );
 	$rrBad = array_filter( array_unique( $rrCbs ), fn( $cb ) => '' === fn_body( $rrFile, $cb ) || substr_count( fn_body( $rrFile, $cb ), 'return ' ) !== substr_count( fn_body( $rrFile, $cb ), 'return cic_rel_private(' ) );
@@ -4842,7 +4881,7 @@ if ( '' !== $rrSrc ) {
 	check( 'rel routes: rest.php never names the Contacts capability (cic_rel_can() is the gate)', false === strpos( $rrSrc, 'cic_manage_relationships' ) );
 	lift( $rrFile, 'cic_rel_args' );
 	check( 'rel routes: cic_rel_args makes each text a string and each ID a non-negative integer, so a forged array is refused', [ 'a' => [ 'type' => 'string' ], 'b' => [ 'type' => 'integer', 'minimum' => 0 ] ] === cic_rel_args( [ 'a' ], [ 'b' ] ) );
-	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args, arrays only for a task\'s checklist and links and a template\'s steps', 23 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) && 3 === substr_count( $rrSrc, "'type'  => 'array'," ) );
+	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args, arrays only for a task\'s checklist and links and a template\'s steps', 24 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) && 3 === substr_count( $rrSrc, "'type'  => 'array'," ) );
 	// staff tasks (phase 6): four routes, tasks in both panels, counts in the index
 	foreach ( [ 'GET' => 'cic_rel_rest_tasks', 'POST' => 'cic_rel_rest_task_add', 'DELETE' => 'cic_rel_rest_task_delete' ] as $trM => $trCb ) {
 		check( "rel routes: $trM /rel/tasks… is registered with cic_rel_rest_can and $trCb", (bool) preg_match( "#'/rel/tasks[^']*',.*?'methods'             => '$trM',\\s*'permission_callback' => 'cic_rel_rest_can',\\s*'callback'            => '$trCb',#s", $rrSrc ) );
@@ -5109,9 +5148,9 @@ check( 'rel my tasks: no property is joined into a string without relEsc() (' . 
 $rkAdm = "$core/relationships/admin.php";
 $rkSrc = (string) file_get_contents( $rkAdm );
 $rkAdd = fn_body( $rkAdm, 'cic_task_event_box_add' );
-check( 'rel my tasks: the Tasks box is added to ci_event, in the side, only behind cic_rel_can()', false !== strpos( $rkSrc, "add_action( 'add_meta_boxes_ci_event', 'cic_task_event_box_add' )" ) && before( $rkAdd, 'cic_rel_can()', 'add_meta_box(' ) && false !== strpos( $rkAdd, "add_meta_box( 'cic-tasks', 'Tasks', 'cic_task_event_box', 'ci_event', 'side'" ) );
-$rkBox = fn_body( $rkAdm, 'cic_task_event_box' );
-check( 'rel my tasks: the box lists open tasks, says "No tasks for this Event yet." and links to My tasks for the Event, all escaped', false !== strpos( $rkBox, 'No tasks for this Event yet.' ) && false !== strpos( $rkBox, "cic_task_list( [ 'event' => \$id ] )['open']" ) && false !== strpos( $rkBox, 'Add and change tasks in My tasks' ) && false !== strpos( $rkBox, "esc_url( admin_url( 'admin.php?page=cic-relationships&tab=tasks&event=' . \$id ) )" ) && false !== strpos( $rkBox, "esc_html( \$t['title'] )" ) && false !== strpos( $rkBox, 'esc_html( cic_task_due_line(' ) && false === strpos( $rkBox, 'echo $t' ) );
+check( 'rel my tasks: the box (now Plan, phase 7) is added to ci_event on add_meta_boxes_ci_event', false !== strpos( $rkSrc, "add_action( 'add_meta_boxes_ci_event', 'cic_task_event_box_add' )" ) && false !== strpos( $rkAdd, "add_meta_box( 'cic-tasks', " ) );
+$rkBox = fn_body( $rkAdm, 'cic_plan_lines' );
+check( 'rel my tasks: the box lists the Event\'s open tasks and links to My tasks for it, all escaped', false !== strpos( $rkBox, "cic_task_list( [ \$kind => \$id ] )['open']" ) && false !== strpos( $rkBox, 'Add and change tasks in My tasks' ) && false !== strpos( $rkBox, "esc_url( admin_url( 'admin.php?page=cic-relationships&tab=tasks&' . \$kind . '=' . \$id ) )" ) && false !== strpos( $rkBox, "esc_html( \$t['title'] )" ) && false !== strpos( $rkBox, 'cic_task_due_line(' ) && false === strpos( $rkBox, 'echo $t' ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

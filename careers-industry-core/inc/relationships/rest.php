@@ -747,6 +747,16 @@ function cic_rel_rest_template_delete( WP_REST_Request $r ) {
 	return cic_rel_private( cic_rel_deleted( cic_plan_delete( (int) $r['id'], get_current_user_id() ) ) );
 }
 
+/**
+ * POST /rel/plans: starts the plan of the Event (event) or else the Expo (expo) from template, as the signed-in staff
+ * member (cic_plan_start()); { tasks } of the new tasks' rows in step order, 201.
+ */
+function cic_rel_rest_plan_start( WP_REST_Request $r ) {
+	$kind = (int) $r['event'] ? 'event' : 'expo';
+	$ids  = cic_plan_start( (int) $r['template'], $kind, (int) $r[ $kind ], get_current_user_id() );
+	return cic_rel_private( is_wp_error( $ids ) ? $ids : [ 'tasks' => array_map( 'cic_task_row', $ids ) ], 201 );
+}
+
 /** GET /rel/export: every record of the kind as a CSV file, logged as the signed-in staff member; { kind, filename, rows, csv }. */
 function cic_rel_rest_export( WP_REST_Request $r ) {
 	$kind = (string) $r['kind'];
@@ -1067,6 +1077,16 @@ function cic_rel_rest_routes(): void {
 				'callback'            => 'cic_rel_rest_template_delete',
 				'args'                => $id,
 			],
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/plans',
+		[
+			'methods'             => 'POST',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_plan_start',
+			'args'                => cic_rel_args( [], [ 'template', 'event', 'expo' ] ),
 		]
 	);
 	register_rest_route(

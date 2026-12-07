@@ -88,36 +88,233 @@ function cic_rel_box_add() {
 }
 add_action( 'add_meta_boxes_ci_org', 'cic_rel_box_add' );
 
-/** The Tasks box on the Event edit screen, for people with Manage relationships only. It only lists; tasks are added and changed in My tasks. */
+/**
+ * The Plan box on the Event edit screen (box cic-tasks, phase 6's Tasks box), for people with Manage relationships
+ * only. It starts a plan from a template when the Event is saved and lists the plan and the Event's other tasks; tasks
+ * are changed in My tasks.
+ */
 function cic_task_event_box_add() {
 	if ( ! cic_rel_can() ) {
 		return;
 	}
-	add_meta_box( 'cic-tasks', 'Tasks', 'cic_task_event_box', 'ci_event', 'side', 'default' );
+	add_meta_box( 'cic-tasks', 'Plan', 'cic_plan_box', 'ci_event', 'side', 'default' );
 }
 add_action( 'add_meta_boxes_ci_event', 'cic_task_event_box_add' );
 
 /**
- * What the Tasks box shows: the Event's open tasks (title, due line, who it is assigned to), or "No tasks for this Event yet.",
- * and a link to My tasks filtered to this Event. Everything is escaped.
+ * The plan steps of an Event or Expo ($kind event or expo) as task rows (cic_task_row()), open and done however long
+ * ago, in the order they were made (step order).
  */
-function cic_task_event_box( $post ) {
-	$id    = (int) $post->ID;
-	$today = wp_date( 'Y-m-d' );
-	$open  = $id ? cic_task_list( [ 'event' => $id ] )['open'] : [];
-	if ( ! $open ) {
-		echo '<p>No tasks for this Event yet.</p>';
-	} else {
-		echo '<ul>';
-		foreach ( $open as $t ) {
-			echo '<li><strong>' . esc_html( $t['title'] ) . '</strong><br>' . esc_html( cic_task_due_line( $t['due'], 'open', '', $today ) . '. Assigned to ' . $t['ownerName'] ) . '</li>';
+function cic_plan_step_rows( string $kind, int $id ): array {
+	$ids = get_posts(
+		[
+			'post_type'   => 'ci_task',
+			'post_status' => 'publish',
+			'numberposts' => -1,
+			'fields'      => 'ids',
+			'orderby'     => 'ID',
+			'order'       => 'ASC',
+			'meta_query'  => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				[
+					'key'   => 'cic_task_' . $kind,
+					'value' => $id,
+				],
+				[
+					'key'     => 'cic_task_tpl',
+					'compare' => 'EXISTS',
+				],
+			],
+		]
+	);
+	return array_values( array_filter( array_map( fn( $t ) => cic_task_row( (int) $t ), $ids ) ) );
+}
+
+/**
+ * The plan of an Event or Expo ($kind event or expo), as the Plan box and the Expo's Plan section show it: with a
+ * plan, "Plan from {template}" and its steps (title; due line, or "Done {date}"; "Ticked by the site" when the site
+ * ticked it; who it is assigned to); then the open tasks about it that aren't steps, under "Other tasks"; with a plan
+ * and no date, "Due dates are set when the Event has a date." (or Expo); and a link to My tasks filtered to it. Every
+ * title and name is escaped.
+ */
+function cic_plan_lines( string $kind, int $id ) {
+	$today  = wp_date( 'Y-m-d' );
+	$noun   = 'event' === $kind ? 'Event' : 'Expo';
+	$steps  = cic_plan_of( $kind, $id ) ? cic_plan_step_rows( $kind, $id ) : [];
+	$others = array_values( array_filter( cic_task_list( [ $kind => $id ] )['open'], fn( $t ) => null === $t['plan'] ) );
+	$line   = function ( array $t ) use ( $today ) {
+		$bits = [ cic_task_due_line( $t['due'], $t['status'], $t['doneOn'], $today ) ];
+		if ( $t['auto'] ) {
+			$bits[] = 'Ticked by the site';
 		}
+		$bits[] = 'Assigned to ' . $t['ownerName'];
+		echo '<li><strong>' . esc_html( $t['title'] ) . '</strong><br>' . esc_html( implode( '. ', $bits ) ) . '</li>';
+	};
+	if ( $steps ) {
+		echo '<p><strong>' . esc_html( 'Plan from ' . $steps[0]['plan']['templateName'] ) . '</strong></p><ul class="cic-plan-steps">';
+		array_map( $line, $steps );
 		echo '</ul>';
 	}
-	if ( $id ) {
-		echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-relationships&tab=tasks&event=' . $id ) ) . '">Add and change tasks in My tasks</a></p>';
+	if ( $others ) {
+		echo '<p><strong>Other tasks</strong></p><ul class="cic-plan-others">';
+		array_map( $line, $others );
+		echo '</ul>';
 	}
+	if ( $steps && '' === cic_plan_event_day( $kind, $id ) ) {
+		echo '<p class="description">' . esc_html( 'Due dates are set when the ' . $noun . ' has a date.' ) . '</p>';
+	}
+	echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-relationships&tab=tasks&' . $kind . '=' . $id ) ) . '">' . esc_html( $steps ? 'Change the plan in My tasks' : 'Add and change tasks in My tasks' ) . '</a></p>';
 }
+
+/**
+ * The template select of a plan not yet started: "No plan" first when $none, then every template ($sel selected); or,
+ * with no templates, "No plan templates yet. Make one under Relationships › Plan templates." with the link. $id is
+ * the select's id. Returns whether it drew the select.
+ */
+function cic_plan_select( string $id, int $sel, bool $none ): bool {
+	$tpls = cic_plan_templates();
+	if ( ! $tpls ) {
+		echo '<p>No plan templates yet. Make one under <a href="' . esc_url( admin_url( 'admin.php?page=cic-relationships&tab=plans' ) ) . '">Relationships › Plan templates</a>.</p>';
+		return false;
+	}
+	echo '<p><label for="' . esc_attr( $id ) . '">Start a plan from a template</label><br><select name="cic_plan_tpl" id="' . esc_attr( $id ) . '">';
+	if ( $none ) {
+		echo '<option value="0">No plan</option>';
+	}
+	foreach ( $tpls as $t ) {
+		echo '<option value="' . (int) $t['id'] . '"' . selected( $sel, $t['id'], false ) . '>' . esc_html( $t['title'] ) . '</option>';
+	}
+	echo '</select></p>';
+	return true;
+}
+
+/**
+ * What the Plan box shows. With no plan: the template select ("No plan" first) and "The steps are added when you save
+ * the Event.", preselecting, on a draft in a Series (cic_ev_series), the template of the first other Event of the
+ * Series that has a plan, so a duplicate starts where the original did; then cic_plan_lines().
+ */
+function cic_plan_box( $post ) {
+	$id = (int) $post->ID;
+	if ( ! cic_plan_of( 'event', $id ) ) {
+		$sel    = 0;
+		$series = (string) get_post_meta( $id, 'cic_ev_series', true );
+		if ( '' !== $series && in_array( get_post_status( $id ), [ 'draft', 'auto-draft' ], true ) ) {
+			foreach ( cic_event_series_members( $series, $id ) as $m ) {
+				$tpl = cic_plan_of( 'event', (int) $m->ID );
+				if ( $tpl && cic_plan_template( $tpl ) ) {
+					$sel = $tpl;
+					break;
+				}
+			}
+		}
+		wp_nonce_field( 'cic_plan_box', 'cic_plan_box_nonce' );
+		if ( cic_plan_select( 'cic-plan-tpl', $sel, true ) ) {
+			echo '<p class="description">The steps are added when you save the Event.</p>';
+		}
+	}
+	cic_plan_lines( 'event', $id );
+}
+
+/**
+ * Save the Plan box: after the Details box (priority 20), so the steps are due from the date being saved. The block
+ * editor saves over REST and then posts the boxes to post.php; this acts only on the request with the box's nonce, for
+ * staff, when the select names a template and the Event has no plan yet.
+ */
+function cic_plan_box_save( $post_id ) {
+	$post_id = (int) $post_id;
+	if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) ) {
+		return;
+	}
+	if ( ! isset( $_POST['cic_plan_box_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['cic_plan_box_nonce'] ) ), 'cic_plan_box' ) || ! cic_rel_can() ) {
+		return;
+	}
+	$tpl = absint( $_POST['cic_plan_tpl'] ?? 0 );
+	if ( ! $tpl || ! cic_plan_template( $tpl ) || cic_plan_of( 'event', $post_id ) ) {
+		return;
+	}
+	cic_plan_start( $tpl, 'event', $post_id, get_current_user_id() );
+}
+add_action( 'save_post_ci_event', 'cic_plan_box_save', 20 );
+
+/**
+ * The Plan section of an Expo's screen, right after Details; nothing for people without Manage relationships. With no
+ * plan, the template select and "Start plan" (admin-post cic_plan_start); then cic_plan_lines().
+ */
+function cic_plan_expo_section( array $e ) {
+	if ( ! cic_rel_can() ) {
+		return;
+	}
+	$id = (int) $e['id'];
+	echo '<h3 style="margin-top:28px" id="expo-plan-h">Plan</h3><div id="expo-plan">';
+	if ( ! cic_plan_of( 'expo', $id ) ) {
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'cic_plan_start' );
+		echo '<input type="hidden" name="action" value="cic_plan_start"><input type="hidden" name="cic_plan_expo" value="' . (int) $id . '">';
+		if ( cic_plan_select( 'expo-plan-tpl', 0, false ) ) {
+			echo '<p><button class="button">Start plan</button></p>';
+		}
+		echo '</form>';
+	}
+	cic_plan_lines( 'expo', $id );
+	echo '</div>';
+}
+
+/** The "Plan template" select of the new Expo form ("No plan" first), for staff when there is a template. */
+function cic_plan_new_expo_field() {
+	if ( ! cic_rel_can() ) {
+		return;
+	}
+	$tpls = cic_plan_templates();
+	if ( ! $tpls ) {
+		return;
+	}
+	echo '<p><label for="expo-new-plan">Plan template</label> <select name="cic_plan_tpl" id="expo-new-plan"><option value="0">No plan</option>';
+	foreach ( $tpls as $t ) {
+		echo '<option value="' . (int) $t['id'] . '">' . esc_html( $t['title'] ) . '</option>';
+	}
+	echo '</select></p>';
+}
+add_action( 'cic_expo_new_fields', 'cic_plan_new_expo_field' );
+
+/**
+ * When the new Expo form made an Expo ($was empty), starts its plan from the posted "Plan template", for staff, when it
+ * names a template. cic_expo_admin_actions() checked the form's nonce before it made the Expo.
+ */
+function cic_plan_expo_created( int $id, array $was, array $now ) {
+	unset( $now );
+	if ( $was || ! cic_rel_can() ) {
+		return;
+	}
+	$tpl = absint( $_POST['cic_plan_tpl'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- cic_expo_admin_actions() checked the new Expo form's nonce
+	if ( ! $tpl || ! cic_plan_template( $tpl ) ) {
+		return;
+	}
+	cic_plan_start( $tpl, 'expo', $id, get_current_user_id() );
+}
+add_action( 'cic_expo_saved', 'cic_plan_expo_created', 10, 3 );
+
+/**
+ * Handler for "Start plan" on an Expo's screen (fields cic_plan_tpl and cic_plan_expo, or cic_plan_event): starts the
+ * plan as the signed-in staff member, says what happened and goes back to the screen.
+ */
+function cic_plan_start_post() {
+	check_admin_referer( 'cic_plan_start' );
+	if ( ! cic_rel_can() ) {
+		wp_die( 'You need Manage relationships for this.', 'Careers &amp; Industry', [ 'response' => 403 ] );
+	}
+	$tpl   = absint( $_POST['cic_plan_tpl'] ?? 0 );
+	$event = absint( $_POST['cic_plan_event'] ?? 0 );
+	$expo  = absint( $_POST['cic_plan_expo'] ?? 0 );
+	$res   = $event ? cic_plan_start( $tpl, 'event', $event, get_current_user_id() ) : cic_plan_start( $tpl, 'expo', $expo, get_current_user_id() );
+	if ( is_wp_error( $res ) ) {
+		$fields = (array) ( $res->get_error_data()['fields'] ?? [] );
+		cic_flash( false, $fields ? implode( ' ', $fields ) : $res->get_error_message() );
+	} else {
+		cic_flash( true, 'Plan started from ' . cic_ptitle( $tpl ) . '.' );
+	}
+	wp_safe_redirect( $event ? admin_url( 'post.php?post=' . $event . '&action=edit' ) : cic_expo_admin_url( $expo ) . '#expo-plan-h' );
+	exit;
+}
+add_action( 'admin_post_cic_plan_start', 'cic_plan_start_post' );
 
 /** What the box shows: a select of Prospect, Engaged and Dormant, or the Partner line when there is a Partnership level. */
 function cic_rel_box( $post ) {
