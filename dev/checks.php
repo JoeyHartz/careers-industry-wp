@@ -3701,7 +3701,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, admin, then contacts-admin', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, admin, contacts-admin, then rest', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin', 'rest' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -4185,7 +4185,61 @@ foreach ( [ 'site-data.php', 'accounts/rest.php', 'accounts/directory.php', 'acc
 	if ( false !== strpos( $ts, 'ci_touchpoint' ) || false !== strpos( $ts, 'ci_rel_note' ) ) $tpNoLeak[] = $tf;
 }
 check( 'touchpoints: no touchpoint or note in the site data, REST, directory, Alumni or email files (' . implode( ', ', $tpNoLeak ) . ')', ! $tpNoLeak );
-check( 'touchpoints: the module loads touchpoints after connect and before admin', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin' \] as \\\$cic_part \)/", $relMain ) );
+$tpLoop = block( $relMain, "foreach ( [ 'core', 'relationship'", '[' );
+check( 'touchpoints: the module loads touchpoints after connect and before admin', in_order( strpos( $tpLoop, "'connect'" ), strpos( $tpLoop, "'touchpoints'" ), strpos( $tpLoop, "'admin'" ) ) );
+
+// ---------- Relationships: the staff routes (ci/v1/rel/…) ----------
+$rrFile = "$core/relationships/rest.php";
+$rrSrc  = (string) @file_get_contents( $rrFile );
+check( 'rel routes: inc/relationships/rest.php exists', '' !== $rrSrc );
+if ( '' !== $rrSrc ) {
+	lift( $rrFile, 'cic_rel_find' );
+	check( 'rel routes: cic_rel_find lowercases, drops empty parts and collapses spaces', 'acme studio dana@acme.com' === cic_rel_find( [ 'Acme  Studio', '', 'DANA@Acme.com' ] ) );
+	check( 'rel routes: cic_rel_find keeps non-ASCII letters, lowercased, and trims tabs and line breaks', 'école ñandú 2019' === cic_rel_find( [ "  École\tÑandú\n", 2019, '   ' ] ) );
+	check( 'rel routes: cic_rel_find of nothing is empty', '' === cic_rel_find( [] ) && '' === cic_rel_find( [ '', ' ' ] ) );
+	// every route: the one permission callback, a named callback, and every answer through cic_rel_private()
+	preg_match_all( '/register_rest_route\(/', $rrSrc, $rrM, PREG_OFFSET_CAPTURE );
+	$rrRoutes = [];
+	$rrCbs    = [];
+	foreach ( $rrM[0] as [ , $rrAt ] ) {
+		$rrB        = block( substr( $rrSrc, $rrAt ), 'register_rest_route(', '(' );
+		$rrRoutes[] = $rrB;
+		if ( preg_match_all( "/'callback'\s*=> '(cic_rel_rest_[a-z_]+)'/", $rrB, $rrC ) ) {
+			$rrCbs = array_merge( $rrCbs, $rrC[1] );
+		}
+	}
+	check( 'rel routes: there are eight route paths, each under /rel/ in ci/v1', 8 === count( $rrRoutes ) && 8 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
+	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 11 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
+	$rrCan = fn_body( $rrFile, 'cic_rel_rest_can' );
+	check( 'rel routes: cic_rel_rest_can asks cic_rel_can(), 401 "Sign in first." signed out, 403 cic_rel_forbidden otherwise', false !== strpos( $rrCan, 'cic_rel_can()' ) && false !== strpos( $rrCan, "'rest_forbidden', 'Sign in first.', [ 'status' => 401 ]" ) && false !== strpos( $rrCan, "'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ]" ) );
+	$rrBad = array_filter( array_unique( $rrCbs ), fn( $cb ) => '' === fn_body( $rrFile, $cb ) || substr_count( fn_body( $rrFile, $cb ), 'return ' ) !== substr_count( fn_body( $rrFile, $cb ), 'return cic_rel_private(' ) );
+	check( 'rel routes: every callback answers only through cic_rel_private() (' . implode( ', ', $rrBad ) . ')', ! $rrBad );
+	check( 'rel routes: cic_rel_private answers no-store, private, errors too', false !== strpos( fn_body( $rrFile, 'cic_rel_private' ), "header( 'Cache-Control', 'no-store, private' )" ) && false !== strpos( fn_body( $rrFile, 'cic_rel_private' ), 'rest_convert_error_to_response(' ) );
+	check( 'rel routes: the routes are registered on rest_api_init', false !== strpos( $rrSrc, "add_action( 'rest_api_init', 'cic_rel_rest_routes' );" ) );
+	$rrCs = fn_body( $rrFile, 'cic_rel_contact_save' );
+	check( 'rel routes: cic_rel_contact_save runs the Contact box\'s order: locked, clean, validate, save the fields, then cic_contact_saved', in_order( strpos( $rrCs, 'cic_contact_locked(' ), strpos( $rrCs, 'cic_contact_clean(' ), strpos( $rrCs, 'cic_contact_validate(' ), strpos( $rrCs, 'cic_contact_save_fields(' ), strpos( $rrCs, "wp_set_object_terms(" ), strpos( $rrCs, "do_action( 'cic_contact_saved'" ) ) );
+	check( 'rel routes: cic_rel_contact_save refuses everything on any error before it writes anything', in_order( strpos( $rrCs, 'cic_contact_validate(' ), strpos( $rrCs, 'return cic_bad(' ), strpos( $rrCs, 'wp_insert_post(' ), strpos( $rrCs, 'cic_contact_save_fields(' ) ) );
+	check( 'rel routes: cic_rel_contact_save takes the name only when it isn\'t locked', false !== strpos( $rrCs, "! in_array( 'name', \$locked, true )" ) );
+	$rrOs = fn_body( $rrFile, 'cic_rel_org_save' );
+	check( 'rel routes: cic_rel_org_save cleans the Relationship with cic_rel_clean_choice() before cic_rel_set()', in_order( strpos( $rrOs, 'cic_rel_clean_choice(' ), strpos( $rrOs, 'cic_rel_set(' ) ) );
+	check( 'rel routes: cic_rel_org_save never names the Partnership level, Listed, In the Strip or type', '' !== $rrOs && ! array_filter( [ 'cic_org_level', 'cic_org_listed', 'cic_org_strip', 'cic_type' ], fn( $k ) => false !== strpos( $rrOs, $k ) ) );
+	check( 'rel routes: cic_rel_org_save gives cic_org_clean_details() only site and loc, and refuses before it saves', false !== strpos( $rrOs, "array_intersect_key( \$in, array_flip( [ 'site', 'loc' ] ) )" ) && in_order( strpos( $rrOs, 'return cic_bad(' ), strpos( $rrOs, 'wp_update_post(' ) ) && in_order( strpos( $rrOs, 'return cic_bad(' ), strpos( $rrOs, 'cic_org_save_details(' ) ) );
+	check( 'rel routes: cic_rel_org_save uses the Relationship box\'s refusal texts', false !== strpos( $rrOs, "'It has Members, so it can’t be a Prospect.'" ) && false !== strpos( $rrOs, "'Partner, because it has a Partnership level.'" ) );
+	check( 'rel routes: a missing record is 404 cic_rel_missing "That record isn’t there any more."', false !== strpos( $rrSrc, "new WP_Error( 'cic_rel_missing', 'That record isn’t there any more.', [ 'status' => 404 ] )" ) );
+	check( 'rel routes: rest.php never names the Contacts capability (cic_rel_can() is the gate)', false === strpos( $rrSrc, 'cic_manage_relationships' ) );
+	lift( $rrFile, 'cic_rel_args' );
+	check( 'rel routes: cic_rel_args makes each text a string and each ID a non-negative integer, so a forged array is refused', [ 'a' => [ 'type' => 'string' ], 'b' => [ 'type' => 'integer', 'minimum' => 0 ] ] === cic_rel_args( [ 'a' ], [ 'b' ] ) );
+	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args', 10 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) );
+}
+$rrIn = [];
+foreach ( [ "$ROOT/careers-industry-core", "$ROOT/careers-industry" ] as $rrDir ) {
+	foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $rrDir, FilesystemIterator::SKIP_DOTS ) ) as $cf ) {
+		if ( 'php' === $cf->getExtension() && preg_match( "#'/rel/#", (string) file_get_contents( (string) $cf ) ) ) {
+			$rrIn[] = substr( (string) $cf, strlen( "$ROOT/" ) );
+		}
+	}
+}
+check( 'rel routes: the /rel/ routes are registered only in inc/relationships/rest.php (' . implode( ', ', $rrIn ) . ')', [ 'careers-industry-core/inc/relationships/rest.php' ] === $rrIn );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

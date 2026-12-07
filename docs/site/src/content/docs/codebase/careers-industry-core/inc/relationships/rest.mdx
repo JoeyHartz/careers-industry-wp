@@ -1,0 +1,562 @@
+---
+title: rest.php
+description: The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, and the edits, touchpoints and notes they save, through the same cleaners and writers as the edit screens.
+source: careers-industry-core/inc/relationships/rest.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+The Relationships page is a staff screen built in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This <Term k="file">file</Term> holds the addresses it asks, called <Term k="route">routes</Term>, and the functions that answer them.
+
+There are eight routes, all under `ci/v1/rel/`. One gives the page its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note.
+
+Everything here is staff-only. Only an Administrator given **Manage relationships**, with the module on, gets an answer. Everyone else gets a refusal with nothing in it.
+
+## Where it fits
+
+- Every route asks [`cic_rel_rest_can`](#fn-cic_rel_rest_can), which asks [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
+- The lists and panels read touchpoints and notes through [`touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/), Contacts through [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/), and Organizations and their [Members](/domain-words/#member) through `accounts/orgs.php`.
+- An Organization's [Relationship](/domain-words/#relationship) is saved through [`cic_rel_clean_choice`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_clean_choice) and [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set), as the Relationship box on the edit screen does. Its website and location go through `cic_org_clean_details` and `cic_org_save_details` in [`accounts/org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/), as a Member's own form does.
+- A Contact is saved in the order the Contact box uses ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)), so a Contact connected to an account keeps the account's name, email, phone, job title, class year and degree.
+- A refused save answers with `cic_bad` from [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/): status 400, with each refusal under the name of the field it is about.
+- The Relationships page's scripts call these routes. Spec `43-relationships-page` calls each one directly, as every kind of person.
+
+## Before reading this
+
+[`touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/) explains touchpoints and notes, and [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/) explains Contacts and why they are never public. A <Term k="rest-api">REST API</Term> route answers in <Term k="json">JSON</Term>. A <Term k="hook">hook</Term> is how this file asks <Term k="wordpress">WordPress</Term> to run its functions when something happens.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. It sets the <Term k="constant">constant</Term> `CIC_REL_CONTACT_KEYS`: the names a Contact edit can send. Then it adds one hook:
+
+| Hook | Function | Why |
+|---|---|---|
+| `rest_api_init` | [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes) | Registers the eight routes. |
+
+## The routes
+
+| Method and route | Function | Answers |
+|---|---|---|
+| `GET /ci/v1/rel/index` | [`cic_rel_rest_index`](#fn-cic_rel_rest_index) | The lists. |
+| `GET /ci/v1/rel/org/{id}` | [`cic_rel_rest_org`](#fn-cic_rel_rest_org) | An Organization's panel. |
+| `POST /ci/v1/rel/org/{id}` | [`cic_rel_rest_org_save`](#fn-cic_rel_rest_org_save) | Saves the edit, then the panel. |
+| `GET /ci/v1/rel/contact/{id}` | [`cic_rel_rest_contact`](#fn-cic_rel_rest_contact) | A Contact's panel. |
+| `POST /ci/v1/rel/contact/{id}` | [`cic_rel_rest_contact_save`](#fn-cic_rel_rest_contact_save) | Saves the edit, then the panel. |
+| `POST /ci/v1/rel/contacts` | [`cic_rel_rest_contact_add`](#fn-cic_rel_rest_contact_add) | Makes a Contact: its ID and panel, status 201. |
+| `POST /ci/v1/rel/touchpoints` | [`cic_rel_rest_tp_add`](#fn-cic_rel_rest_tp_add) | Logs a touchpoint: the panel it was logged from, status 201. |
+| `DELETE /ci/v1/rel/touchpoints/{id}` | [`cic_rel_rest_tp_delete`](#fn-cic_rel_rest_tp_delete) | `{ deleted: true }`. |
+| `POST /ci/v1/rel/notes` | [`cic_rel_rest_note_add`](#fn-cic_rel_rest_note_add) | Adds a note: the panel it was added from, status 201. |
+| `POST /ci/v1/rel/notes/{id}` | [`cic_rel_rest_note_save`](#fn-cic_rel_rest_note_save) | Changes a note's text: `{ note }`. |
+| `DELETE /ci/v1/rel/notes/{id}` | [`cic_rel_rest_note_delete`](#fn-cic_rel_rest_note_delete) | `{ deleted: true }`. |
+
+A record that isn't there, or is in the Trash, gets a 404 with the message "That record isn’t there any more."
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_can" hash="730e888cdb">
+<Summary>Decides whether the person asking may use a Relationships route: signed out is a 401, signed in without Manage relationships a 403.</Summary>
+
+**When it runs.** WordPress runs it before every route in this file, as the route's permission check, set by [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true`, or a `WP_Error` that WordPress sends as the answer.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_can">
+  <Step lines="1-4">The name. No one signed in: `rest_forbidden`, "Sign in first.", status 401. A request without the page's <Term k="nonce">nonce</Term> counts as signed out, because WordPress doesn't trust a sign-in cookie on its own for a REST request.</Step>
+  <Step lines="5-6">[`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) says yes only to an Administrator given Manage relationships, with the module on. Anyone else gets `cic_rel_forbidden`, "You need Manage relationships for this.", status 403.</Step>
+</Walkthrough>
+
+**If you changed this.** Any looser rule would show Contacts, touchpoints and notes to people who must never see them. Spec `43-relationships-page` calls five routes signed out, as a student, as an Editor, as an Administrator without the permission and with the module off, and checks each refusal holds none of the records' words.
+
+**Related.** Calls [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_private" hash="45c1e72d07">
+<Summary>Turns an answer, or an error, into the route's response, and tells every browser and cache not to keep it.</Summary>
+
+**When it runs.** Every route function in this file hands back what it made through it.
+
+**What goes in / what comes out.** `$data`, the answer or a `WP_Error`, and `$status`, the status code for an answer (200 unless given). It hands back a `WP_REST_Response`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_private">
+  <Step lines="1-2">The name. An error becomes WordPress's usual error response, with its own status. Anything else is the answer, with `$status`.</Step>
+  <Step lines="3-5">Adds the <Term k="header">header</Term> `Cache-Control: no-store, private`, so nothing between the site and the browser keeps a copy, and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** A cache could keep one staff member's view of a person and show it to the next visitor on the same computer. `dev/checks.php` checks that every route function answers only through this one.
+
+**Related.** `cic_expo_private` in `expo/rest.php` does the same for the Expo's routes.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_missing" hash="9cf9504ac4">
+<Summary>The error for a record that isn't there any more: 404, "That record isn’t there any more."</Summary>
+
+**When it runs.** The route functions, [`cic_rel_org_save`](#fn-cic_rel_org_save) and [`cic_rel_contact_save`](#fn-cic_rel_contact_save) hand it back for an ID that isn't the record they expect, or is in the Trash.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a `WP_Error` with the code `cic_rel_missing` and status 404.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_missing">
+  <Step lines="1-3">The whole function.</Step>
+</Walkthrough>
+
+**If you changed this.** The panel shows this message when a record it has open was deleted by someone else, so the words are the ones staff read.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_find" hash="1979eab352">
+<Summary>Makes one lowercase line of words to search, from a list of parts.</Summary>
+
+**When it runs.** [`cic_rel_index_data`](#fn-cic_rel_index_data) calls it once for each Organization and each Contact.
+
+**What goes in / what comes out.** `$parts`, a list of words and numbers. It hands back one <Term k="string">string</Term>. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_find">
+  <Step lines="1-2">The name. Trims each part and drops the empty ones.</Step>
+  <Step lines="3-4">Joins them with spaces, lowercases the lot (`mb_strtolower`, so `É` becomes `é` too), turns every run of spaces, tabs and line breaks into one space, and trims the ends.</Step>
+</Walkthrough>
+
+**If you changed this.** The page's search box matches what staff type against this line, so a change here changes what a search finds. `dev/checks.php` checks that `[ 'Acme  Studio', '', 'DANA@Acme.com' ]` gives `acme studio dana@acme.com`.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_is" hash="7fa86c77bd">
+<Summary>Says whether an ID is a record of the given post type that the page shows: not in the Trash and not an unsaved draft.</Summary>
+
+**When it runs.** [`cic_rel_org_panel`](#fn-cic_rel_org_panel), [`cic_rel_contact_panel`](#fn-cic_rel_contact_panel), [`cic_rel_org_save`](#fn-cic_rel_org_save) and [`cic_rel_contact_save`](#fn-cic_rel_contact_save) call it first.
+
+**What goes in / what comes out.** `$id` and `$type`, a <Term k="post-type">post type</Term> such as `ci_org`. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_is">
+  <Step lines="1-3">The whole function. An `auto-draft` is the empty post WordPress opens on an Add screen before anything is saved.</Step>
+</Walkthrough>
+
+**If you changed this.** A trashed record could be opened and edited from the page, which lists only the ones outside the Trash.
+
+**Related.** [`cic_tp_about`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about) uses the same rule for what a touchpoint can be about.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_contact_stati" hash="536598ef99">
+<Summary>The <Term k="post-status">post statuses</Term> of the Contacts the page lists: every one but the Trash and unsaved drafts.</Summary>
+
+**When it runs.** [`cic_rel_index_data`](#fn-cic_rel_index_data) and [`cic_rel_org_panel`](#fn-cic_rel_org_panel) call it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of status names.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_contact_stati">
+  <Step lines="1-3">The whole function. `get_post_stati` lists every status WordPress knows.</Step>
+</Walkthrough>
+
+**If you changed this.** The lists and an Organization's Contacts would show or hide Contacts in that status.
+
+**Related.** [`cic_contact_by_email`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_by_email) builds the same list.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_day" hash="723a686b3e">
+<Summary>A moment as a day, `Y-m-d`, in the site's time zone; empty for none.</Summary>
+
+**When it runs.** [`cic_rel_contact_panel`](#fn-cic_rel_contact_panel) calls it for when a Contact connected and when its values were kept.
+
+**What goes in / what comes out.** `$ts`, a Unix time (seconds since 1970). It hands back the day, or `''` for 0.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_day">
+  <Step lines="1-3">The whole function. `wp_date` uses the site's time zone, so a connection late at night lands on the right day.</Step>
+</Walkthrough>
+
+**If you changed this.** The panel shows these days in the same shape as a touchpoint's and a note's, so a change would show them differently.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_index_data" hash="ec4d2b1fb0">
+<Summary>Builds the page's two lists, every Organization and every Contact, each with the line search matches against, plus every tag and class year.</Summary>
+
+**When it runs.** [`cic_rel_rest_index`](#fn-cic_rel_rest_index) calls it for `GET /ci/v1/rel/index`, once each time the page loads.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `orgs`, `contacts`, `tags` (sorted, ignoring case) and `years` (newest first).
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_index_data">
+  <Step lines="1-2">The name. Each record's latest touchpoint comes from [`cic_tp_last_dates`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates), one query for all of them.</Step>
+  <Step lines="3-14">Every account with an Organization (<Term k="user-meta">user meta</Term> `cic_org`), from one `get_users`. Each one's name, email and job title are kept under its Organization's ID, for the count and the search line.</Step>
+  <Step lines="15-27">Every Contact outside the Trash, by name, and four empty lists to fill.</Step>
+  <Step lines="28-33">For each Contact, a short way to read its <Term k="post-meta">post meta</Term>, its Organization, its tags and its Organization's name. `get_the_terms` reads the tags WordPress loaded with the posts, so this doesn't ask the database once per Contact.</Step>
+  <Step lines="34-46">The row: the fields the Contacts list shows, `connected` when an account is connected, and `last`, its latest touchpoint's day or `''`.</Step>
+  <Step lines="47-48">Its search line, from [`cic_rel_find`](#fn-cic_rel_find): its name, email, job title, its Organization's name, its class year and its tags.</Step>
+  <Step lines="49-56">Keeps its name, email and job title under its Organization, for that Organization's count and search line, and collects its tags and class year.</Step>
+  <Step lines="57-62">Every Organization `cic_orgs_all` lists, Prospects and drafts included, with its website, location, and the people of its Contacts and Members together.</Step>
+  <Step lines="63-77">The row: its type, its Relationship as staff see it ([`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship)), its Partnership level, its latest touchpoint's day, how many Contacts and Members it has, and its search line: its name, domains, website and location, then each person's name, email and job title.</Step>
+  <Step lines="78-88">Each tag once, sorted ignoring case; each class year once, newest first. Hands back the four lists.</Step>
+</Walkthrough>
+
+**If you changed this.** The page searches and filters only what this sends. A Contact's search line without its Organization's name couldn't be found by employer, and an Organization's without its people couldn't be found by a Contact's email. Spec `43-relationships-page` reads a seeded Organization, Prospect and Contact from it.
+
+**Related.** Calls [`cic_tp_last_dates`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates), [`cic_tp_name`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_name), [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship) and [`cic_rel_find`](#fn-cic_rel_find).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_panel" hash="eed7faae32">
+<Summary>Builds an Organization's panel: its details, Members, Contacts, touchpoints and notes.</Summary>
+
+**When it runs.** The Organization routes, and the touchpoint and note routes when they answer with the panel they were sent from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)).
+
+**What goes in / what comes out.** `$oid`, the Organization. It hands back the panel, or `[]` when it isn't an Organization or is in the Trash.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_panel">
+  <Step lines="1-5">The name. Anything that isn't a live Organization gets `[]`. Then the Organization's name, type and domains.</Step>
+  <Step lines="6-15">Its Members: each one's name, email, job title and account status, from `cic_org_members`.</Step>
+  <Step lines="16-28">Every Contact outside the Trash whose current Organization is this one, by name.</Step>
+  <Step lines="29-39">For each, the fields the panel's Contacts fold shows, and `locked`: the fields its account owns ([`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked)), which the panel shows as text.</Step>
+  <Step lines="40-58">Its touchpoints and notes, newest first, and the panel: its Relationship, Partnership level, location, website, domains, the address of its edit screen, and `last`, its latest touchpoint's day.</Step>
+</Walkthrough>
+
+**If you changed this.** The panel shows only what this sends. Spec `43-relationships-page` reads it after each change.
+
+**Related.** Calls [`cic_rel_is`](#fn-cic_rel_is), [`cic_tp_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_list) and [`cic_note_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_list).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_contact_panel" hash="f0d44be9df">
+<Summary>Builds a Contact's panel: its fields, what its account locks, the values kept when it connected, its touchpoints and notes.</Summary>
+
+**When it runs.** The Contact routes, and the touchpoint and note routes when they answer with the panel they were sent from.
+
+**What goes in / what comes out.** `$cid`, the Contact. It hands back the panel, or `[]` when it isn't a Contact or is in the Trash.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_contact_panel">
+  <Step lines="1-5">The name. Anything that isn't a live Contact gets `[]`. Then everything stored about it, from [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get).</Step>
+  <Step lines="6-15">When it is connected to an account that still exists: the account's name and email, how it connected (`invitation`, `email` or `confirmed`) and the day.</Step>
+  <Step lines="16-26">The values kept "to review" when it connected, one row per field: the day, the field's label from `CIC_CONTACT_FIELD_LABELS`, staff's value and the account's.</Step>
+  <Step lines="27-57">Its touchpoints, and the panel: its fields, its Organization's name, each past Organization's ID and name (a deleted one reads "a deleted Organization"), its address and tags, `locked`, the account, the kept values, the address of its edit screen, its notes, and its latest touchpoint's day.</Step>
+</Walkthrough>
+
+**If you changed this.** The panel shows only what this sends. Showing `locked` wrong would offer staff inputs for fields the save then ignores.
+
+**Related.** Calls [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get), [`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked), [`cic_tp_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_list) and [`cic_note_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_list).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_save" hash="9e95be2b59">
+<Summary>Saves an Organization's name, Relationship, website, location and email domains from its panel, each only when it was sent, and nothing at all when any is refused.</Summary>
+
+**When it runs.** [`cic_rel_rest_org_save`](#fn-cic_rel_rest_org_save) calls it for `POST /ci/v1/rel/org/{id}`.
+
+**What goes in / what comes out.** `$oid`, the Organization, and `$in`, the values sent. It hands back `true`, the 404 from [`cic_rel_missing`](#fn-cic_rel_missing), or a 400 from `cic_bad` with each refusal under its field's name.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_save">
+  <Step lines="1-4">The name. Anything that isn't a live Organization is a 404.</Step>
+  <Step lines="5-12">A name sent is cleaned with `sanitize_text_field`, which takes out tags and line breaks. An empty one is refused with "Name: add a name."</Step>
+  <Step lines="13-18">A Relationship sent is judged as the edit screen's box judges it: [`cic_rel_clean_choice`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_clean_choice), given the Partnership level and how many Members it has. The level is only read, through `cic_org_details`.</Step>
+  <Step lines="19-28">When the cleaned choice isn't what was sent, it is refused, with the box's own words: "Partner, because it has a Partnership level." when it has one, "It has Members, so it can’t be a Prospect." for Prospect with Members, and otherwise (Partner, or a word that isn't a Relationship) "Relationship: choose Prospect, Engaged or Dormant."</Step>
+  <Step lines="29-34">The website and location sent, and only those, go through `cic_org_clean_details`. A website that isn't one is refused with its words, "Enter a web address such as https://example.com".</Step>
+  <Step lines="35-37">Any refusal: nothing is saved, and the answer names each field.</Step>
+  <Step lines="38-49">A changed name becomes the post's title.</Step>
+  <Step lines="50-55">The Relationship goes through [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set), which logs a change. The website and location go through `cic_org_save_details`, which writes only the keys it is given and refreshes the public data.</Step>
+  <Step lines="56-59">Email domains sent are split at line breaks, spaces and commas and cleaned by `cic_clean_domains`, which drops anything that isn't a domain and free email domains such as `gmail.com`.</Step>
+  <Step lines="60-64">A changed name or domains refreshes the site's public data too, and it hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** The Partnership level, Listed, In the Strip and the type stay on the Organization's edit screen, where their public effect is explained, and `dev/checks.php` checks this function never names them. Spec `43-relationships-page` saves each field, checks each refusal, and checks Listed and In the Strip are unchanged.
+
+**Related.** Calls [`cic_rel_clean_choice`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_clean_choice) and [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set). The edit screen's box is [`cic_rel_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box_save).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_contact_field" hash="b745addf19">
+<Summary>Says which field a Contact refusal is about, from the label it starts with.</Summary>
+
+**When it runs.** [`cic_rel_contact_save`](#fn-cic_rel_contact_save) calls it for each refusal.
+
+**What goes in / what comes out.** `$msg`, a refusal such as "Email: that isn’t an email address." It hands back the field's name as the panel sends it: `email`, `linkedin`, `class_year`, `org`, or `name` for anything else.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_contact_field">
+  <Step lines="1-11">The name. The first label the refusal starts with gives its field.</Step>
+  <Step lines="12-13">None: `name`. Every refusal `cic_contact_clean` and `cic_contact_validate` give today starts with one of the four labels.</Step>
+</Walkthrough>
+
+**If you changed this.** A refusal would show under the wrong field on the panel.
+
+**Related.** The refusals come from [`cic_contact_clean`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_clean) and [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_contact_save" hash="665c580ca7">
+<Summary>Saves a Contact edited from a panel, or makes a new one, in the Contact box's order, so a connected Contact's account fields stay the account's.</Summary>
+
+**When it runs.** [`cic_rel_rest_contact_save`](#fn-cic_rel_rest_contact_save) and [`cic_rel_rest_contact_add`](#fn-cic_rel_rest_contact_add) call it.
+
+**What goes in / what comes out.** `$cid`, the Contact (ignored when making one), `$in`, the values sent, and `$create`. It hands back the Contact's ID, the 404 from [`cic_rel_missing`](#fn-cic_rel_missing), or a 400 from `cic_bad` with each refusal under its field's name.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_contact_save">
+  <Step lines="1-6">The name. Making one starts from no Contact. Editing one needs a live Contact, or it is a 404.</Step>
+  <Step lines="7-10">The box's order. The fields its account owns ([`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked), none for a new or unconnected Contact). Then the fields sent go through [`cic_contact_clean`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_clean), which leaves out the locked ones, and [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate), which refuses a student's email, another Contact's email and an Organization that isn't one.</Step>
+  <Step lines="11-15">Each refusal goes under its field, from [`cic_rel_contact_field`](#fn-cic_rel_contact_field). Two about the same field are joined.</Step>
+  <Step lines="16-22">The name, when it was sent or a Contact is being made, and only while it isn't locked: a connected Contact's name sent from the panel is ignored, as the box ignores it. An empty one is refused with "Name: add a name."</Step>
+  <Step lines="23-25">Any refusal: nothing is saved, the Contact isn't made, and the answer names each field.</Step>
+  <Step lines="26-39">Making one: a published Contact with the name as its title.</Step>
+  <Step lines="40-49">Editing one: a changed name becomes its title.</Step>
+  <Step lines="50-54">The cleaned fields go through [`cic_contact_save_fields`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_save_fields), which moves a changed Organization to the past Organizations. Tags sent are split at commas, cleaned, and replace the Contact's tags.</Step>
+  <Step lines="55-57">Fires `cic_contact_saved`, so [`cic_contact_match_contact`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_match_contact) connects a Contact whose email is an account's, and hands back the ID.</Step>
+</Walkthrough>
+
+**If you changed this.** Leaving out `cic_contact_locked` would let staff overwrite a connected person's name, email, phone or class year. `dev/checks.php` checks the order of the calls. Spec `43-relationships-page` sends a connected Contact a new name, email, phone, job title and class year and checks the account's stay, while its LinkedIn, tags and city save.
+
+**Related.** The Contact box's own save is [`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_from_panel" hash="a6ea3f1513">
+<Summary>Picks the panel to answer with after a touchpoint or note is added: the one it was added from.</Summary>
+
+**When it runs.** [`cic_rel_rest_tp_add`](#fn-cic_rel_rest_tp_add) and [`cic_rel_rest_note_add`](#fn-cic_rel_rest_note_add) call it.
+
+**What goes in / what comes out.** `$from`, `org` or `contact` as the panel sent it, and `$about`, what the touchpoint or note is about. It hands back that panel.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_from_panel">
+  <Step lines="1-3">The name. The record `$from` names, from what it is about. The body's `from_id` is the same ID, so the function reads it from `$about` and never trusts it.</Step>
+  <Step lines="4-9">When it isn't about that kind of record, the other one. Hands back the Organization's or the Contact's panel.</Step>
+</Walkthrough>
+
+**If you changed this.** The panel would reload as a different record after staff log something.
+
+**Related.** Calls [`cic_rel_org_panel`](#fn-cic_rel_org_panel) and [`cic_rel_contact_panel`](#fn-cic_rel_contact_panel).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_body" hash="e5e4b1aa54">
+<Summary>The values a request sent, for the named fields only.</Summary>
+
+**When it runs.** The route functions call it to read what was sent.
+
+**What goes in / what comes out.** `$r`, the request, and `$keys`, the names wanted. It hands back each name the request has, with its value. A name it doesn't have is left out, so "not sent" and "sent empty" stay different.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_body">
+  <Step lines="1-3">The whole function.</Step>
+</Walkthrough>
+
+**If you changed this.** A field not sent could be saved as empty.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_index" hash="c4b8ada8bd">
+<Summary>Answers `GET /ci/v1/rel/index` with the page's two lists.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the response.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_index">
+  <Step lines="1-3">The whole function: [`cic_rel_index_data`](#fn-cic_rel_index_data), through [`cic_rel_private`](#fn-cic_rel_private).</Step>
+</Walkthrough>
+
+**If you changed this.** The page would load without its lists.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_org" hash="471a9fe340">
+<Summary>Answers `GET /ci/v1/rel/org/{id}` with an Organization's panel, or a 404.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+
+**What goes in / what comes out.** `$r`, the request, with the ID. It hands back the response.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_org">
+  <Step lines="1-4">The whole function. An empty panel means there is no such Organization: the 404.</Step>
+</Walkthrough>
+
+**If you changed this.** The panel couldn't open.
+
+**Related.** Calls [`cic_rel_org_panel`](#fn-cic_rel_org_panel).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_org_save" hash="cac1a218f0">
+<Summary>Answers `POST /ci/v1/rel/org/{id}`: saves the edit and answers with the panel, or the refusal.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+
+**What goes in / what comes out.** `$r`, the request, with any of `name`, `relationship`, `site`, `loc` and `domains`. It hands back the response.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_org_save">
+  <Step lines="1-4">The whole function: [`cic_rel_org_save`](#fn-cic_rel_org_save) with the five fields, then the panel as it is now.</Step>
+</Walkthrough>
+
+**If you changed this.** The panel's Save details and Relationship select would stop saving.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_contact" hash="1753f026d6">
+<Summary>Answers `GET /ci/v1/rel/contact/{id}` with a Contact's panel, or a 404.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+
+**What goes in / what comes out.** `$r`, the request, with the ID. It hands back the response.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_contact">
+  <Step lines="1-4">The whole function. An empty panel means there is no such Contact: the 404.</Step>
+</Walkthrough>
+
+**If you changed this.** The panel couldn't open.
+
+**Related.** Calls [`cic_rel_contact_panel`](#fn-cic_rel_contact_panel).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_contact_save" hash="40ceb3cf19">
+<Summary>Answers `POST /ci/v1/rel/contact/{id}`: saves the edit and answers with the panel, or the refusal.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+
+**What goes in / what comes out.** `$r`, the request, with any of the names in `CIC_REL_CONTACT_KEYS`. It hands back the response.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_contact_save">
+  <Step lines="1-4">The whole function: [`cic_rel_contact_save`](#fn-cic_rel_contact_save), then the panel as it is now.</Step>
+</Walkthrough>
+
+**If you changed this.** The panel's Contact forms, and Remove on an Organization's Contacts (which sends `org` 0), would stop saving.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_contact_add" hash="eba6c44faf">
+<Summary>Answers `POST /ci/v1/rel/contacts`: makes a Contact and answers with its ID and panel, status 201, or the refusal.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+
+**What goes in / what comes out.** `$r`, the request, with a name and any other names in `CIC_REL_CONTACT_KEYS`. It hands back the response.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_contact_add">
+  <Step lines="1-5">The name. [`cic_rel_contact_save`](#fn-cic_rel_contact_save) makes it, or the refusal goes back.</Step>
+  <Step lines="6-13">`{ id, panel }`, status 201, which means "made".</Step>
+</Walkthrough>
+
+**If you changed this.** "Add a contact" on an Organization's panel would stop working. Spec `43-relationships-page` makes one, then tries a student's email, next year's class, another Contact's email and no name.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_add" hash="06b1deea4d">
+<Summary>Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff member and answers with the panel it was logged from, status 201, or the refusal.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+
+**What goes in / what comes out.** `$r`, the request, with `date`, `kind`, `summary`, `org`, `contact`, `from` and `from_id`. It hands back the response.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_add">
+  <Step lines="1-3">The name. The date, kind and summary go through [`cic_tp_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_clean) against today in the site's time zone. What it is about goes through [`cic_tp_about`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about) with `$fill` true, so a touchpoint from a Contact's panel is about its current Organization too.</Step>
+  <Step lines="4-9">About nothing: refused with "Choose an Organization or a Contact for this." as the message, plus any field refusals. A field refused: each under its field.</Step>
+  <Step lines="10-13">Logs it through [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add), with the signed-in staff member as the one who logged it.</Step>
+  <Step lines="14-15">The panel it was logged from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)), status 201.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `43-relationships-page` logs one from a Contact's panel and finds it on both panels, sends an empty summary, tomorrow, a date before 1950, an unknown kind and no record, and checks nothing was saved.
+
+**Related.** Logging a touchpoint never changes a Relationship.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_delete" hash="6668475ffa">
+<Summary>Answers `DELETE /ci/v1/rel/touchpoints/{id}`: deletes it for good and logs it.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. The panel sends it after staff confirm.
+
+**What goes in / what comes out.** `$r`, the request, with the ID. It hands back `{ deleted: true }`, or the 404.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_delete">
+  <Step lines="1-4">The whole function. [`cic_tp_delete`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_delete) writes `touchpoint_deleted` in the activity log, as the signed-in staff member, and deletes it.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `43-relationships-page` deletes one, checks both panels and the activity log ("Touchpoint deleted"), and deletes it again for the 404.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_note_add" hash="f8dde8ab5a">
+<Summary>Answers `POST /ci/v1/rel/notes`: adds a note as the signed-in staff member and answers with the panel it was added from, status 201, or the refusal.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+
+**What goes in / what comes out.** `$r`, the request, with `text`, `org`, `contact`, `from` and `from_id`. It hands back the response.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_note_add">
+  <Step lines="1-3">The name. The text goes through [`cic_note_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_clean). What it is about goes through [`cic_tp_about`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about) with `$fill` false, so a note from a Contact's panel stays on the Contact.</Step>
+  <Step lines="4-9">About nothing, or no text: refused, as for a touchpoint. No text reads "Write the note first."</Step>
+  <Step lines="10-15">Adds it through [`cic_note_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_add), and answers with the panel it was added from, status 201.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `43-relationships-page` adds one from a Contact's panel and checks it isn't on the Organization's.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_note_save" hash="1b8228abad">
+<Summary>Answers `POST /ci/v1/rel/notes/{id}`: changes a note's text and answers with the note's row.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+
+**What goes in / what comes out.** `$r`, the request, with the ID and `text`. It hands back `{ note }`, the 404, or the refusal.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_note_save">
+  <Step lines="1-3">The name. The text goes through [`cic_note_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_clean).</Step>
+  <Step lines="4-9">Not a note: the 404. No text: refused with "Write the note first." under `text`.</Step>
+  <Step lines="10-15">Saves it through [`cic_note_update`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_update) and answers with [`cic_note_row`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_row), whose `edited` is now true.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `43-relationships-page` edits a note a second after writing it and checks `edited`. Within the same second it would still read false, because WordPress records times to the second.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_note_delete" hash="1a3c8abe23">
+<Summary>Answers `DELETE /ci/v1/rel/notes/{id}`: deletes it for good and logs it.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. The panel sends it after staff confirm.
+
+**What goes in / what comes out.** `$r`, the request, with the ID. It hands back `{ deleted: true }`, or the 404.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_note_delete">
+  <Step lines="1-4">The whole function. [`cic_note_delete`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_delete) writes `note_deleted` in the activity log, as the signed-in staff member, and deletes it.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `43-relationships-page` deletes one and checks the activity log says "Note deleted".
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_args" hash="4e138030ed">
+<Summary>Describes a route's fields for WordPress: each text a string, each ID a whole number from 0.</Summary>
+
+**When it runs.** [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes) calls it for each route's fields.
+
+**What goes in / what comes out.** `$strings`, the text fields, and `$ints`, the ID fields. It hands back the `args` a route takes. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_args">
+  <Step lines="1-5">The name. Each text field must be a string.</Step>
+  <Step lines="6-13">Each ID must be a whole number, 0 or more. Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** WordPress checks each field against these before the route runs, and refuses with a 400 when one is the wrong kind. So a forged request that sends a list where a name should be never reaches the cleaners, which would turn it into the word `Array`. `dev/checks.php` checks the shape it gives; spec `43-relationships-page` sends a list as a touchpoint's kind and as a Relationship.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="02a5632805">
+<Summary>Registers the eight `ci/v1/rel/` routes, each with the one permission check.</Summary>
+
+**When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes">
+  <Step lines="1-4">The name, the namespace `ci/v1`, the ID field, and a Contact's fields: every name in `CIC_REL_CONTACT_KEYS` a string, and `org` a number.</Step>
+  <Step lines="5-13">`GET /rel/index`. Every method of every route has `cic_rel_rest_can` as its permission check.</Step>
+  <Step lines="14-31">`/rel/org/{id}`: GET for the panel, POST for the edit, with its five fields.</Step>
+  <Step lines="32-49">`/rel/contact/{id}`: GET for the panel, POST for the edit.</Step>
+  <Step lines="50-59">`POST /rel/contacts`, a new Contact.</Step>
+  <Step lines="60-79">`POST /rel/touchpoints` with its fields, and `DELETE /rel/touchpoints/{id}`.</Step>
+  <Step lines="80-89">`POST /rel/notes` with its fields.</Step>
+  <Step lines="90-108">`/rel/notes/{id}`: POST for new text, DELETE to delete.</Step>
+</Walkthrough>
+
+**If you changed this.** A route registered without `cic_rel_rest_can` would answer anyone. `dev/checks.php` checks every method of every route has it, and that no other file registers a `/rel/` route.
+
+**Related.** Each route's function is in [The routes](#the-routes).
+</Function>

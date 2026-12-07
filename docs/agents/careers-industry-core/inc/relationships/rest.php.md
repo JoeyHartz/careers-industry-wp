@@ -1,0 +1,539 @@
+# careers-industry-core/inc/relationships/rest.php
+
+The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, and the edits, touchpoints and notes they save, through the same cleaners and writers as the edit screens.
+
+The Relationships page is a staff screen built in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This file holds the addresses it asks, called routes, and the functions that answer them.
+
+Page: `/codebase/careers-industry-core/inc/relationships/rest/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Documented: 28. With facts: 28.
+
+## `cic_rel_rest_can`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Decides whether the person asking may use a Relationships route: signed out is a 401, signed in without Manage relationships a 403.
+
+- Runs when:
+  - rest `GET /ci/v1/rel/index`: and every other ci/v1/rel/ route, as its permission_callback
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `401 rest_forbidden "Sign in first."`: signed out, or no X-WP-Nonce
+  - response `403 cic_rel_forbidden "You need Manage relationships for this."`
+
+## `cic_rel_private`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_private` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Turns an answer, or an error, into the route's response, and tells every browser and cache not to keep it.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete`
+- Sends:
+  - header `Cache-Control: no-store, private`: on answers and errors alike
+
+## `cic_rel_missing`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+The error for a record that isn't there any more: 404, "That record isn’t there any more."
+
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete`
+- Sends:
+  - response `404 cic_rel_missing "That record isn’t there any more."`
+
+## `cic_rel_find`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_find`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_find` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Makes one lowercase line of words to search, from a list of parts.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the "Relationships: the staff routes" checks
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
+
+## `cic_rel_is`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Says whether an ID is a record of the given post type that the page shows: not in the Trash and not an unsaved draft.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
+- Reads:
+  - post `ci_org`: or ci_contact: its type and status
+
+## `cic_rel_contact_stati`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_stati`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_stati` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+The post statuses of the Contacts the page lists: every one but the Trash and unsaved drafts.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+- Facts: checked, nothing to record.
+
+## `cic_rel_day`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_day`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_day` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+A moment as a day, `Y-m-d`, in the site's time zone; empty for none.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
+- Assumes:
+  - The day is in the site's time zone (wp_date).
+
+## `cic_rel_index_data`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Builds the page's two lists, every Organization and every Contact, each with the line search matches against, plus every tag and class year.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_last_dates`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name`
+  - `careers-industry-core/inc/accounts/orgs.php#cic_orgs_all`
+  - `careers-industry-core/inc/relationships/relationship.php#cic_org_relationship`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_stati`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_find`
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
+- Reads:
+  - user-meta `cic_org`: every account with one, from one get_users
+  - user-meta `cic_title`
+  - post `ci_contact`: every one outside the Trash
+  - post-meta `cic_contact_*`
+  - post `ci_org`: through cic_orgs_all, Prospects and drafts included
+  - post-meta `cic_org_site`
+  - post-meta `cic_org_loc`
+  - post-meta `cic_org_level`
+- Assumes:
+  - Tags come from get_the_terms, which reads the term cache get_posts filled, so there is no query per Contact.
+
+## `cic_rel_org_panel`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Builds an Organization's panel: its details, Members, Contacts, touchpoints and notes.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_stati`
+  - `careers-industry-core/inc/accounts/orgs.php#cic_org_get`
+  - `careers-industry-core/inc/accounts/orgs.php#cic_org_members`
+  - `careers-industry-core/inc/accounts/core.php#cic_user_status`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_locked`
+  - `careers-industry-core/inc/relationships/relationship.php#cic_org_relationship`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_list`
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
+- Reads:
+  - post-meta `cic_contact_org`: to find its Contacts
+  - post-meta `cic_org_level`
+  - post-meta `cic_org_loc`
+  - post-meta `cic_org_site`
+  - user-meta `cic_title`
+
+## `cic_rel_contact_panel`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_panel` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Builds a Contact's panel: its fields, what its account locks, the values kept when it connected, its touchpoints and notes.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_day`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_locked`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_list`
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
+- Reads:
+  - post-meta `cic_contact_*`: through cic_contact_get, the kept values and the connection included
+- Assumes:
+  - `account` is null when the connected account no longer exists; `locked` then lists every account field (cic_contact_locked).
+
+## `cic_rel_org_save`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Saves an Organization's name, Relationship, website, location and email domains from its panel, each only when it was sent, and nothing at all when any is refused.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_details`
+  - `careers-industry-core/inc/accounts/orgs.php#cic_org_members`
+  - `careers-industry-core/inc/accounts/orgs.php#cic_org_get`
+  - `careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice`
+  - `careers-industry-core/inc/relationships/relationship.php#cic_rel_set`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_clean_details`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_save_details`
+  - `careers-industry-core/inc/accounts/orgs.php#cic_clean_domains`
+  - `careers-industry-core/inc/accounts/rest.php#cic_bad`
+  - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
+  - `careers-industry-core/inc/site-data.php#cic_bust_site_data`
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
+- Reads:
+  - request `name, relationship, site, loc, domains`: each only when sent
+- Writes:
+  - post `ci_org`: the title, when the name changed
+  - post-meta `cic_relationship`: through cic_rel_set
+  - post-meta `cic_org_site`: through cic_org_save_details
+  - post-meta `cic_org_loc`: through cic_org_save_details
+  - post-meta `cic_domains`
+- Sends:
+  - response `400 cic_invalid "Not saved. Check the fields marked below."`: with data.fields keyed by the body's names
+- Assumes:
+  - Never writes the Partnership level, Listed, In the Strip or the type: those stay on the edit screen.
+  - Every refusal is found before anything is written, so a refused request saves nothing.
+
+## `cic_rel_contact_field`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_field`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_field` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Says which field a Contact refusal is about, from the label it starts with.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+- Facts: checked, nothing to record.
+
+## `cic_rel_contact_save`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Saves a Contact edited from a panel, or makes a new one, in the Contact box's order, so a connected Contact's account fields stay the account's.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_field`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_locked`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields`
+  - `careers-industry-core/inc/accounts/rest.php#cic_bad`
+  - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
+- Reads:
+  - request `name and the fields in CIC_REL_CONTACT_KEYS`: each only when sent; tags comma-separated
+- Writes:
+  - post `ci_contact`: a new published one, or the title when the name changed and isn't locked
+  - post-meta `cic_contact_*`: through cic_contact_save_fields
+  - other `ci_contact_tag terms`: replaced when tags is sent
+- Sends:
+  - event `cic_contact_saved`: after every save, so matching runs
+  - response `400 cic_invalid "Not saved. Check the fields marked below."`: with data.fields keyed by the body's names
+- Assumes:
+  - The order is cic_contact_box_save's: locked, clean, validate, refuse on any error, save the fields, tags, cic_contact_saved.
+
+## `cic_rel_from_panel`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_from_panel` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Picks the panel to answer with after a touchpoint or note is added: the one it was added from.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
+- Assumes:
+  - $about comes from cic_tp_about; the body's from_id isn't read.
+
+## `cic_rel_body`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_body`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_body` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+The values a request sent, for the named fields only.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
+- Reads:
+  - request `the named parameters`
+
+## `cic_rel_rest_index`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_index` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `GET /ci/v1/rel/index` with the page's two lists.
+
+- Runs when:
+  - rest `GET /ci/v1/rel/index`
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `200 { orgs, contacts, tags, years }`
+
+## `cic_rel_rest_org`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_org` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `GET /ci/v1/rel/org/{id}` with an Organization's panel, or a 404.
+
+- Runs when:
+  - rest `GET /ci/v1/rel/org/(?P<id>\d+)`
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `200 the Organization panel, or 404`
+
+## `cic_rel_rest_org_save`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_org_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/org/{id}`: saves the edit and answers with the panel, or the refusal.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/org/(?P<id>\d+)`
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_body`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `200 the Organization panel, 400 or 404`
+
+## `cic_rel_rest_contact`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_contact` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `GET /ci/v1/rel/contact/{id}` with a Contact's panel, or a 404.
+
+- Runs when:
+  - rest `GET /ci/v1/rel/contact/(?P<id>\d+)`
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `200 the Contact panel, or 404`
+
+## `cic_rel_rest_contact_save`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_contact_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/contact/{id}`: saves the edit and answers with the panel, or the refusal.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/contact/(?P<id>\d+)`
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_body`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `200 the Contact panel, 400 or 404`
+
+## `cic_rel_rest_contact_add`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_contact_add` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/contacts`: makes a Contact and answers with its ID and panel, status 201, or the refusal.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/contacts`
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_body`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `201 { id, panel }, or 400`
+
+## `cic_rel_rest_tp_add`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_add` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff member and answers with the panel it was logged from, status 201, or the refusal.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/touchpoints`
+- Calls:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`
+  - `careers-industry-core/inc/accounts/rest.php#cic_bad`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_body`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `201 the panel it was logged from, or 400`
+
+## `cic_rel_rest_tp_delete`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_delete` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `DELETE /ci/v1/rel/touchpoints/{id}`: deletes it for good and logs it.
+
+- Runs when:
+  - rest `DELETE /ci/v1/rel/touchpoints/(?P<id>\d+)`
+- Calls:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `200 { deleted: true }, or 404`
+
+## `cic_rel_rest_note_add`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_add` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/notes`: adds a note as the signed-in staff member and answers with the panel it was added from, status 201, or the refusal.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/notes`
+- Calls:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_add`
+  - `careers-industry-core/inc/accounts/rest.php#cic_bad`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_body`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `201 the panel it was added from, or 400`
+
+## `cic_rel_rest_note_save`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/notes/{id}`: changes a note's text and answers with the note's row.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/notes/(?P<id>\d+)`
+- Calls:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_update`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_row`
+  - `careers-industry-core/inc/accounts/rest.php#cic_bad`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_body`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `200 { note }, 400 or 404`
+
+## `cic_rel_rest_note_delete`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_delete` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `DELETE /ci/v1/rel/notes/{id}`: deletes it for good and logs it.
+
+- Runs when:
+  - rest `DELETE /ci/v1/rel/notes/(?P<id>\d+)`
+- Calls:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `200 { deleted: true }, or 404`
+
+## `cic_rel_args`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_args`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_args` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Describes a route's fields for WordPress: each text a string, each ID a whole number from 0.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the "Relationships: the staff routes" checks
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes`
+
+## `cic_rel_rest_routes`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Registers the eight `ci/v1/rel/` routes, each with the one permission check.
+
+- Runs when:
+  - hook `rest_api_init`
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_args`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private.

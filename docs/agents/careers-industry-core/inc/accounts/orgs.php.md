@@ -28,6 +28,8 @@ Reads one Organization: its ID, name, type and email domains. Anything that isn'
   - `careers-industry-core/inc/expo/notify.php#cic_expo_mail_context`
   - `careers-industry-core/inc/expo/program.php#cic_expo_person_org`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_org_name`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
 - Reads:
   - post `ci_org`: one post, by ID; anything that is not a `ci_org` gives `null`
   - post-meta `cic_type`: `employer` when empty
@@ -53,6 +55,7 @@ Reads every Organization, A to Z by name.
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_for_email`
   - `careers-industry-core/inc/accounts/reports.php#cic_report`
   - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
 - Reads:
   - post `ci_org`: every one, `post_status` `any` (which leaves out the Trash and auto-drafts), by title A to Z; WordPress loads all their meta in one more query
   - post-meta `cic_type, cic_domains`: through `cic_org_get`
@@ -73,6 +76,7 @@ Tidies a list of email domains: takes off a leading `https://`, `www.` or `@` an
   - `careers-industry-core/inc/accounts/external.php#cic_is_free_email`
 - Called by:
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_create`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
 - Assumes:
   - PURE apart from the `cic_free_domains` filter that `cic_is_free_email` applies.
   - Each item is trimmed and lowercased before the `https://`, `www.` and `@` at its start are removed, so ` https://beta.com`, ` @beta.com` and `HTTPS://WWW.beta.com` all become `beta.com`.
@@ -194,6 +198,8 @@ Lists the accounts that belong to an Organization, by name.
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
 - Reads:
   - user-meta `cic_org`: the accounts whose `cic_org` is this ID, at most 500, by display name
 - Assumes:

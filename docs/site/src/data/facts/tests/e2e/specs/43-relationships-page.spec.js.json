@@ -1,14 +1,18 @@
 {
  "givePermission": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "the refusals, index and connected Contact tests, after admin signs in"
+   }
+  ],
   "sends": [
    {
     "kind": "http",
     "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
     "note": "the Manage relationships form on Settings › Permissions"
    }
-  ],
-  "assumes": [
-   "Nothing in this file calls it yet; it is here for the tests of the page's screens."
   ]
  },
  "seed": {
@@ -16,13 +20,59 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/43-relationships-page.spec.js",
-    "note": "at the start of both tests"
+    "note": "at the start of most tests"
    }
   ],
   "sends": [
    {
     "kind": "http",
     "name": "POST /wp-json/ci-e2e/v1/relp-seed"
+   }
+  ]
+ },
+ "rel": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "every route test"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "/wp-json/ci/v1/rel/…",
+    "note": "GET, POST or DELETE, with X-WP-Nonce, through page.request"
+   }
+  ]
+ },
+ "refuse": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "the refusals test, five times"
+   }
+  ],
+  "assumes": [
+   "The seeded names, summary, note and email are in no refusal."
+  ]
+ },
+ "count": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "the touchpoint test, before and after the refused requests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/relp-list"
    }
   ]
  }

@@ -33,6 +33,7 @@ The rule for a staff choice: works out what to store when staff pick a Relations
   - test `dev/checks.php`: lifted and run by the "Relationships: the rules" checks
 - Called by:
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
 - Assumes:
   - Only the exact keys of `CIC_REL_VALUES` count; the caller passes the posted value unchanged.
   - `''` means refused: the caller keeps what is stored.
@@ -50,6 +51,8 @@ Hands back an Organization's Relationship, as staff see it.
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box`
   - `careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - Reads:
   - post-meta `cic_relationship`
   - post-meta `cic_org_level`
@@ -85,6 +88,7 @@ Stores an Organization's Relationship, records the change in the activity log, a
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_level_changed`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_level_deleted`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
 - Reads:
   - post-meta `cic_relationship`
 - Writes:

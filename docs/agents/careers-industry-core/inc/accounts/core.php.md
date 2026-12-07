@@ -176,6 +176,8 @@ Reads a post's title as it is saved, without the "Private:" WordPress puts in fr
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name`
 - Reads:
   - post `any post type`: the raw `post_title` field, which never has the "Private:" prefix `get_the_title` adds
@@ -333,6 +335,7 @@ Says where an account stands: `approved`, or for an account in the Pending role,
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student`
 - Reads:

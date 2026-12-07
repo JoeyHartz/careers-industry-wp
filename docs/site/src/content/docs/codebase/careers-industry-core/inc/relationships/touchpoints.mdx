@@ -16,7 +16,7 @@ A [Touchpoint](/domain-words/#touchpoint) is one thing that happened with an [Or
 
 This <Term k="file">file</Term> sets up both records. Each is a <Term k="post">post</Term> of a private <Term k="post-type">post type</Term>: `ci_touchpoint` or `ci_rel_note`. One touchpoint or note can be about an Organization, a Contact or both, and shows on each. The file holds the rules that clean them, the functions that save, list and delete them, and the Erasure that deletes a Contact's ones when the person asks.
 
-They have no screens of their own. The Relationships page, which later parts of this module build, makes, shows and deletes them.
+They have no screens of their own. The Relationships page makes, shows and deletes them, through the staff routes in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
 
 ## Where it fits
 
@@ -25,6 +25,7 @@ They have no screens of their own. The Relationships page, which later parts of 
 - [`cic_tp_about`](#fn-cic_tp_about) reads a Contact's current Organization through [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get).
 - Deleting one writes `touchpoint_deleted` or `note_deleted` in the activity log through `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), which lists both in `CIC_LOG_ORG_ACTIONS` and `CIC_LOG_REL_ACTIONS`.
 - The `cic-contacts` eraser in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/) calls [`cic_tp_erase_for_contact`](#fn-cic_tp_erase_for_contact) before it deletes the Contact. The data wipe in [`uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/) removes both post types.
+- The staff routes in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/) clean, add, list, edit and delete them through these functions.
 - The test helper routes `relp-seed`, `relp-list` and `relp-reset` in `tests/e2e/mu-plugins/ci-e2e.php` call these functions, for spec `43-relationships-page`.
 
 ## Before reading this
@@ -85,7 +86,7 @@ It adds one hook:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_clean" hash="efb6a53a78">
 <Summary>Cleans a touchpoint's date, kind and summary, and gives back each refusal under the name of its field.</Summary>
 
-**When it runs.** [`cic_tp_add`](#fn-cic_tp_add) runs it again on what it is given, to be sure. The helper route `relp-seed` runs it before it logs a touchpoint.
+**When it runs.** [`cic_tp_add`](#fn-cic_tp_add) runs it again on what it is given, to be sure. The route `POST /ci/v1/rel/touchpoints` ([`cic_rel_rest_tp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_add)) and the helper route `relp-seed` run it before they log a touchpoint.
 
 **What goes in / what comes out.** `$in`, the fields as sent (`date`, `kind`, `summary`), and `$today`, today's date as `Y-m-d`. It hands back two lists: the cleaned fields, always with the keys `date`, `kind` and `summary`, and the refusals, keyed by field. It is a pure function.
 
@@ -106,7 +107,7 @@ It adds one hook:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_clean" hash="b8143d5076">
 <Summary>Cleans a note's text and refuses an empty one.</Summary>
 
-**When it runs.** [`cic_note_add`](#fn-cic_note_add) and [`cic_note_update`](#fn-cic_note_update) run it on the text they are given.
+**When it runs.** [`cic_note_add`](#fn-cic_note_add) and [`cic_note_update`](#fn-cic_note_update) run it on the text they are given. The note routes, [`cic_rel_rest_note_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_add) and [`cic_rel_rest_note_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_save), run it first, for the refusal under `text`.
 
 **What goes in / what comes out.** `$in`, with the text under `text`. It hands back two lists: `[ 'text' => … ]`, the cleaned text, and the refusals, keyed by field. It is a pure function.
 
@@ -124,7 +125,7 @@ It adds one hook:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_about" hash="297dd330c4">
 <Summary>Works out what a touchpoint or note is about: an Organization, a Contact or both. It refuses a record that isn't there, and fills in a Contact's Organization for a touchpoint.</Summary>
 
-**When it runs.** The helper route `relp-seed` calls it for each touchpoint and note it makes, before [`cic_tp_add`](#fn-cic_tp_add) or [`cic_note_add`](#fn-cic_note_add). The Relationships page's routes will do the same.
+**When it runs.** The helper route `relp-seed` calls it for each touchpoint and note it makes, before [`cic_tp_add`](#fn-cic_tp_add) or [`cic_note_add`](#fn-cic_note_add). The routes that log a touchpoint and add a note ([`cic_rel_rest_tp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_add), with `$fill` true, and [`cic_rel_rest_note_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_add), with it false) do the same.
 
 **What goes in / what comes out.** `$org`, an Organization's ID or 0, `$contact`, a Contact's ID or 0, and `$fill`, true for a touchpoint and false for a note. It hands back `[ 'org' => …, 'contact' => … ]`, or a `WP_Error` with the code `cic_invalid` and the message "Choose an Organization or a Contact for this."
 
@@ -163,7 +164,7 @@ It adds one hook:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_add" hash="da0eda12ff">
 <Summary>Logs a touchpoint: saves it as a published post with its day, kind and what it is about.</Summary>
 
-**When it runs.** The helper route `relp-seed` calls it for each touchpoint it makes.
+**When it runs.** [`cic_rel_rest_tp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_add) calls it when staff log a touchpoint from a panel, with the signed-in staff member as `$by`. The helper route `relp-seed` calls it for each touchpoint it makes.
 
 **What goes in / what comes out.** `$fields`, the date, kind and summary from [`cic_tp_clean`](#fn-cic_tp_clean); `$about`, the IDs from [`cic_tp_about`](#fn-cic_tp_about); and `$by`, the staff member logging it. It hands back the touchpoint's ID, or a `WP_Error` with the code `cic_invalid`.
 
@@ -184,7 +185,7 @@ It adds one hook:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_add" hash="dfa7e8ed46">
 <Summary>Adds a note: saves it as a published post with what it is about.</Summary>
 
-**When it runs.** The helper route `relp-seed` calls it for each note it makes.
+**When it runs.** [`cic_rel_rest_note_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_add) calls it when staff add a note from a panel, with the signed-in staff member as `$by`. The helper route `relp-seed` calls it for each note it makes.
 
 **What goes in / what comes out.** `$text`, the note; `$about`, the IDs from [`cic_tp_about`](#fn-cic_tp_about) (with `$fill` false); and `$by`, the writer. It hands back the note's ID, or a `WP_Error` with the code `cic_invalid`.
 
@@ -204,7 +205,7 @@ It adds one hook:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_update" hash="346dae050b">
 <Summary>Changes a note's text. What it is about and who wrote it stay the same.</Summary>
 
-**When it runs.** Nothing calls it yet. The Relationships page's routes will, when staff edit a note.
+**When it runs.** [`cic_rel_rest_note_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_save) calls it when staff edit a note from a panel.
 
 **What goes in / what comes out.** `$id`, the note, and `$text`, its new text. It hands back `true`, or a `WP_Error`: `cic_rel_missing` ("That record isn’t there any more.") for anything that isn't a note, `cic_invalid` for an empty text.
 
@@ -241,7 +242,7 @@ It adds one hook:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_name" hash="9a6efcf6c5">
 <Summary>An Organization's or Contact's name for a row, or "a deleted Organization" or "a deleted Contact" when the post is gone.</Summary>
 
-**When it runs.** [`cic_tp_row`](#fn-cic_tp_row) calls it twice.
+**When it runs.** [`cic_tp_row`](#fn-cic_tp_row) calls it twice. The Relationships page's lists and panels call it for a Contact's Organization and past Organizations ([`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data), [`cic_rel_contact_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_panel)).
 
 **What goes in / what comes out.** `$id`, the record, and `$type`, `ci_org` or `ci_contact`. It hands back `''` for 0, the post's title, or the words for a deleted one.
 
@@ -278,7 +279,7 @@ It adds one hook:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_row" hash="03fd7b265f">
 <Summary>A note as a list shows it: its text, the day it was written, whether it was edited, what it's about, and who wrote it.</Summary>
 
-**When it runs.** [`cic_note_list`](#fn-cic_note_list) calls it for each note.
+**When it runs.** [`cic_note_list`](#fn-cic_note_list) calls it for each note, and [`cic_rel_rest_note_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_save) for the note it just edited.
 
 **What goes in / what comes out.** `$p`, the note's post. It hands back `{ id, text, at, edited, org, contact, by }`.
 
@@ -314,7 +315,7 @@ It adds one hook:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_list" hash="449f1f00de">
 <Summary>An Organization's or Contact's touchpoints as rows, newest first.</Summary>
 
-**When it runs.** The helper route `relp-list` calls it. The Relationships page's panels will.
+**When it runs.** The panels call it, through [`cic_rel_org_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel) and [`cic_rel_contact_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_panel). The helper route `relp-list` calls it too.
 
 **What goes in / what comes out.** `$on`, `'org'` or `'contact'`, and `$id`, the record. It hands back the rows from [`cic_tp_row`](#fn-cic_tp_row), every one, or none for any other `$on`.
 
@@ -332,7 +333,7 @@ It adds one hook:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_list" hash="be70c86cd6">
 <Summary>An Organization's or Contact's notes as rows, newest first.</Summary>
 
-**When it runs.** The helper route `relp-list` calls it. The Relationships page's panels will.
+**When it runs.** The panels call it, through [`cic_rel_org_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel) and [`cic_rel_contact_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_panel). The helper route `relp-list` calls it too.
 
 **What goes in / what comes out.** `$on`, `'org'` or `'contact'`, and `$id`. It hands back the rows from [`cic_note_row`](#fn-cic_note_row), every one.
 
@@ -350,7 +351,7 @@ It adds one hook:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_last_dates" hash="fb4462d5aa">
 <Summary>The day of each Organization's and Contact's latest touchpoint, from one database query.</Summary>
 
-**When it runs.** Nothing calls it yet. The Relationships page's lists will, for their "Last touchpoint" lines.
+**When it runs.** [`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data) calls it once, for the lists' "Last touchpoint" lines.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `[ 'org' => [ id => 'Y-m-d' ], 'contact' => [ id => 'Y-m-d' ] ]`. A record with no touchpoint isn't in it.
 
@@ -385,7 +386,7 @@ It adds one hook:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_delete" hash="49f2a9bc4b">
 <Summary>Deletes a touchpoint for good, and writes `touchpoint_deleted` in the activity log first.</Summary>
 
-**When it runs.** Nothing calls it yet. The Relationships page's routes will, when staff delete a touchpoint and confirm.
+**When it runs.** [`cic_rel_rest_tp_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_delete) calls it, with the signed-in staff member as `$by`, when staff delete a touchpoint and confirm.
 
 **What goes in / what comes out.** `$id`, the touchpoint, and `$by`, the staff member deleting it. It hands back `true`, or a `WP_Error` with the code `cic_rel_missing` ("That record isn’t there any more.") for anything that isn't a touchpoint.
 
@@ -404,7 +405,7 @@ It adds one hook:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_delete" hash="fcad868238">
 <Summary>Deletes a note for good, and writes `note_deleted` in the activity log first.</Summary>
 
-**When it runs.** Nothing calls it yet. The Relationships page's routes will, when staff delete a note and confirm.
+**When it runs.** [`cic_rel_rest_note_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_delete) calls it, with the signed-in staff member as `$by`, when staff delete a note and confirm.
 
 **What goes in / what comes out.** `$id`, the note, and `$by`, the staff member deleting it. It hands back `true`, or a `WP_Error` with the code `cic_rel_missing` for anything that isn't a note.
 

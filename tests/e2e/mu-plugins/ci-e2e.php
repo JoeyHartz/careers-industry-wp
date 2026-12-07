@@ -4091,7 +4091,7 @@ add_action(
 		// Spec 43 (the Relationships page). Records it makes are marked with post meta cic_e2e_relp. relp-reset POST: deletes every
 		// touchpoint and note about a marked Organization or Contact, then every marked post (Organizations, Contacts and their
 		// Tags, touchpoints, notes), the module switch (back to on) and the admin's Manage relationships. relp-seed POST
-		// { orgs: [ { name, type?, rel?, level?, loc?, domains? } ], contacts: [ { name, email?, title?, org?, class_year?, degree?,
+		// { orgs: [ { name, type?, rel?, level?, loc?, domains?, listed?, strip? } ], contacts: [ { name, email?, title?, org?, class_year?, degree?,
 		// tags? } ], touchpoints: [ { org?, contact?, date, kind, summary } ], notes: [ { org?, contact?, text } ] }, where org and
 		// contact are indexes into the arrays before them: each made through the real writers (cic_org_create() then the level
 		// meta and cic_rel_set(); cic_contact_clean() and cic_contact_save_fields(); cic_tp_clean(), cic_tp_about() and
@@ -4201,6 +4201,12 @@ add_action(
 						if ( ! empty( $o['rel'] ) ) {
 							cic_rel_set( $id, (string) $o['rel'] );
 						}
+						if ( ! empty( $o['listed'] ) ) {
+							update_post_meta( $id, 'cic_org_listed', time() );
+						}
+						if ( ! empty( $o['strip'] ) ) {
+							update_post_meta( $id, 'cic_org_strip', 1 );
+						}
 					}
 					foreach ( (array) $r['contacts'] as $c ) {
 						$in = [];
@@ -4293,6 +4299,80 @@ add_action(
 						return new WP_Error( 'e2e_no_group', 'No cic-contacts group.', [ 'status' => 404 ] );
 					}
 					return new WP_REST_Response( call_user_func( $list['cic-contacts']['callback'], (string) $r['email'], 1 ) );
+				},
+			]
+		);
+		// relp-switch POST { on }: the module switch (cic_rel_on '1' or '0'; relp-reset deletes it). relp-mark POST { id }: marks
+		// a record a route made (cic_e2e_relp), so relp-reset deletes it. relp-org GET ?id=: what the panel mustn't change
+		// { name, listed, strip, level, type, rel, loc, site, domains }. relp-log GET ?subject=: the activity log's rows about
+		// that post, newest first, [ { action, label, detail } ].
+		register_rest_route(
+			'ci-e2e/v1',
+			'/relp-switch',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					update_option( 'cic_rel_on', $r['on'] ? '1' : '0', false );
+					return new WP_REST_Response( [ 'on' => cic_rel_on() ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/relp-mark',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					return new WP_REST_Response( [ 'ok' => (bool) update_post_meta( (int) $r['id'], 'cic_e2e_relp', 1 ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/relp-org',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					clean_post_cache( $id );
+					return new WP_REST_Response(
+						[
+							'name'    => cic_ptitle( $id ),
+							'listed'  => (string) get_post_meta( $id, 'cic_org_listed', true ),
+							'strip'   => (string) get_post_meta( $id, 'cic_org_strip', true ),
+							'level'   => (string) get_post_meta( $id, 'cic_org_level', true ),
+							'type'    => (string) get_post_meta( $id, 'cic_type', true ),
+							'rel'     => cic_org_relationship( $id ),
+							'loc'     => (string) get_post_meta( $id, 'cic_org_loc', true ),
+							'site'    => (string) get_post_meta( $id, 'cic_org_site', true ),
+							'domains' => array_values( (array) ( get_post_meta( $id, 'cic_domains', true ) ?: [] ) ),
+						]
+					);
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/relp-log',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT action, detail FROM ' . cic_acct_tables()['log'] . ' WHERE subject_id = %d ORDER BY id DESC LIMIT 50', (int) $r['subject'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
+					return new WP_REST_Response(
+						array_map(
+							fn( $x ) => [
+								'action' => (string) $x->action,
+								'label'  => cic_log_label( (string) $x->action ),
+								'detail' => (string) $x->detail,
+							],
+							(array) $rows
+						)
+					);
 				},
 			]
 		);

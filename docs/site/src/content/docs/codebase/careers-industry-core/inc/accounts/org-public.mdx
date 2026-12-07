@@ -75,7 +75,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_clean_details" hash="1999dd50d6">
 <Summary>Checks and tidies the details a Member may change, and says which fields have mistakes. Anything else in what was sent is ignored.</Summary>
 
-**When it runs.** When a Member saves the details (POST `me/org`), and when staff save an organization's edit screen (`cic_org_save_public_fields` in `accounts/orgs.php`). `accounts/org-move.php` uses it too, to tidy the old entries it moves. `dev/checks.php` lifts it out of the file and <Term k="test">tests</Term> it.
+**When it runs.** When a Member saves the details (POST `me/org`), and when staff save an organization's edit screen (`cic_org_save_public_fields` in `accounts/orgs.php`). `accounts/org-move.php` uses it too, to tidy the old entries it moves. `dev/checks.php` lifts it out of the file and <Term k="test">tests</Term> it. The Relationships page's panel does too, with only `site` and `loc` ([`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save)).
 
 **What goes in / what comes out.** `$in`, what was sent. `$type`, `employer` or `community`. `$industry_ids`, the IDs of the Industries that may be chosen, and `$major_keys`, the majors that may be chosen (`gd` and `id`). It hands back two <Term k="array">arrays</Term> in one: the clean values, and the mistakes, each under its field's name. A field that wasn't sent is in neither.
 
@@ -242,7 +242,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_details" hash="ed87c5f701">
 <Summary>Gathers everything the public pages and the Member's form know about one organization: its details, logo, Partnership level, Listed, In the Strip, ticks and any waiting request to be Listed.</Summary>
 
-**When it runs.** [`cic_org_ways`](#fn-cic_org_ways), [`cic_org_ways_all`](#fn-cic_org_ways_all) and [`cic_org_public_lists`](#fn-cic_org_public_lists) ask it. In `accounts/orgs.php`, `cic_org_front` builds the Member's form from it, and `cic_org_public_fields` the staff edit screen. `cic_pp_view` in [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) asks it which Listed organizations work in an Industry, for that Industry's page. `cic_org_move_apply` in `accounts/org-move.php` asks it too.
+**When it runs.** [`cic_org_ways`](#fn-cic_org_ways), [`cic_org_ways_all`](#fn-cic_org_ways_all) and [`cic_org_public_lists`](#fn-cic_org_public_lists) ask it. In `accounts/orgs.php`, `cic_org_front` builds the Member's form from it, and `cic_org_public_fields` the staff edit screen. `cic_pp_view` in [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) asks it which Listed organizations work in an Industry, for that Industry's page. `cic_org_move_apply` in `accounts/org-move.php` asks it too. [`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save) reads its Partnership level, to judge a Relationship choice.
 
 **What goes in / what comes out.** The organization's ID. It hands back an array with twelve keys.
 
@@ -266,7 +266,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_save_details" hash="324abfa0f3">
 <Summary>Saves the clean details from [`cic_org_clean_details`](#fn-cic_org_clean_details), only the fields it holds, and clears the stored public data.</Summary>
 
-**When it runs.** After a Member's details pass their checks (POST `me/org`), when staff save the edit screen (`cic_org_save_public_fields` in `accounts/orgs.php`), and in `cic_org_move_apply` in `accounts/org-move.php`, which passes only the fields that aren't empty.
+**When it runs.** After a Member's details pass their checks (POST `me/org`), when staff save the edit screen (`cic_org_save_public_fields` in `accounts/orgs.php`), and in `cic_org_move_apply` in `accounts/org-move.php`, which passes only the fields that aren't empty. The Relationships page's panel saves a website and location through it too ([`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save)).
 
 **What goes in / what comes out.** The organization's ID and the clean values. It hands back nothing.
 

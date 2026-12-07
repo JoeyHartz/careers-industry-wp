@@ -51,6 +51,7 @@ Cleans a touchpoint's date, kind and summary, and gives back each refusal under 
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text`
 - Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`
 - Assumes:
   - `$today` is today's date as `Y-m-d` in the site's time zone.
@@ -67,6 +68,8 @@ Cleans a note's text and refuses an empty one.
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text`
 - Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_add`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_update`
 
@@ -81,7 +84,9 @@ Works out what a touchpoint or note is about: an Organization, a Contact or both
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the helper route `relp-seed`, with `$fill` true for touchpoints and false for notes
 - Calls:
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
 - Reads:
   - post `ci_org`
   - post `ci_contact`
@@ -112,7 +117,8 @@ Logs a touchpoint: saves it as a published post with its day, kind and what it i
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
 - Writes:
   - post `ci_touchpoint`: published, the summary as content, `$by` as author
   - post-meta `cic_tp_date`
@@ -134,7 +140,8 @@ Adds a note: saves it as a published post with what it is about.
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
 - Writes:
   - post `ci_rel_note`: published, the text as content, `$by` as author
   - post-meta `cic_note_org`: only when there is one
@@ -152,7 +159,8 @@ Changes a note's text. What it is about and who wrote it stay the same.
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
 - Writes:
   - post `ci_rel_note`: the content only; WordPress sets the modified time
 - Assumes:
@@ -181,6 +189,8 @@ An Organization's or Contact's name for a row, or "a deleted Organization" or "a
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
 - Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`
 
 ## `cic_tp_row`
@@ -211,6 +221,7 @@ A note as a list shows it: its text, the day it was written, whether it was edit
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_by`
 - Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_list`
 - Reads:
   - post-meta `cic_note_org`
@@ -241,7 +252,9 @@ An Organization's or Contact's touchpoints as rows, newest first.
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_posts`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 
 ## `cic_note_list`
 
@@ -255,7 +268,9 @@ An Organization's or Contact's notes as rows, newest first.
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_posts`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_row`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 
 ## `cic_tp_last_dates`
 
@@ -264,7 +279,8 @@ An Organization's or Contact's notes as rows, newest first.
 
 The day of each Organization's and Contact's latest touchpoint, from one database query.
 
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
 - Reads:
   - table `postmeta`: `cic_tp_org`, `cic_tp_contact` and `cic_tp_date`, in one query
   - table `posts`: published `ci_touchpoint` posts
@@ -293,7 +309,8 @@ Deletes a touchpoint for good, and writes `touchpoint_deleted` in the activity l
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete`
 - Writes:
   - post `ci_touchpoint`: deleted for good
 - Sends:
@@ -311,7 +328,8 @@ Deletes a note for good, and writes `note_deleted` in the activity log first.
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete`
 - Writes:
   - post `ci_rel_note`: deleted for good
 - Sends:

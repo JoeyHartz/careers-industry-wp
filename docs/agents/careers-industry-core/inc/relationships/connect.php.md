@@ -184,6 +184,9 @@ The fields staff can't change on a Contact: the ones its account supplies.
 - Called by:
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - Reads:
   - post-meta `cic_contact_user`
 - Assumes:

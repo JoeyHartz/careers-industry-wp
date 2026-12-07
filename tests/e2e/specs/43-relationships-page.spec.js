@@ -1,8 +1,9 @@
 // The Relationships page: touchpoints and notes, staff's record of what happened with an Organization or a Contact,
 // never public. Serial; the helper route relp-reset deletes every record this spec makes (marked cic_e2e_relp) and every
-// touchpoint and note about them, takes Manage relationships from the admin and turns the module back on.
+// touchpoint and note about them, takes Manage relationships from the admin and turns the module back on. The connected
+// Contact test uses spec 42's contact-make and contact-account, and the Member spec 41's rel-link, so their resets run too.
 const { test, expect } = require('@playwright/test');
-const { login, restNonce } = require('../helpers');
+const { login, restNonce, day } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -14,6 +15,8 @@ test.beforeAll(async ({ request }) => {
 });
 test.afterAll(async ({ request }) => {
   await request.post(R + 'relp-reset');
+  await request.post(R + 'contact-reset');
+  await request.post(R + 'rel-reset');
 });
 
 /** Tick Manage relationships for the signed-in admin on Settings › Permissions (as spec 42 does). */
@@ -99,4 +102,271 @@ test("an Erasure of a Contact removes its touchpoints and notes, and keeps the O
   expect(org.notes.map((n) => n.text)).toEqual([NOTE_KEPT]);
   const after = await (await request.get(`${R}relp-list?on=contact&id=${cid}`)).json();
   expect(after).toEqual({ touchpoints: [], notes: [] });
+});
+
+// ---------- The staff routes (ci/v1/rel/…) ----------
+const REL = '/wp-json/ci/v1/rel/';
+
+/** A request to a ci/v1/rel/ route as whoever page is signed in as. */
+async function rel(page, method, path, data) {
+  const opts = { method, headers: { 'X-WP-Nonce': await restNonce(page) }, failOnStatusCode: false };
+  if (data !== undefined) opts.data = data;
+  return page.request.fetch(REL + path, opts);
+}
+
+test('the relationship routes refuse anyone without Manage relationships', async ({ page, request }) => {
+  const made = await seed(request, {
+    orgs: [{ name: 'E2E Relp Secret Org' }],
+    contacts: [{ name: 'E2E Relp Secret Person', email: 'e2e.relp.secret@example.com', org: 0 }],
+    touchpoints: [{ org: 0, date: '', kind: 'call', summary: 'Secret call summary' }],
+    notes: [{ org: 0, text: 'Secret note text' }],
+  });
+  const [oid] = made.orgs;
+  const [tid] = made.touchpoints;
+  const routes = [
+    ['GET', 'index'],
+    ['GET', `org/${oid}`],
+    ['POST', 'touchpoints', { org: oid, kind: 'call', summary: 'Should not save' }],
+    ['DELETE', `touchpoints/${tid}`],
+    ['POST', 'notes', { org: oid, text: 'Should not save' }],
+  ];
+  const secrets = ['E2E Relp Secret', 'Secret call summary', 'Secret note text', 'e2e.relp.secret'];
+  const refuse = async (who, call, status, code) => {
+    for (const [method, path, data] of routes) {
+      const r = await call(method, path, data);
+      const text = await r.text();
+      expect(r.status(), `${who} ${method} ${path}`).toBe(status);
+      expect(JSON.parse(text).code, `${who} ${method} ${path}`).toBe(code);
+      for (const s of secrets) expect(text, `${who} ${method} ${path}`).not.toContain(s);
+    }
+  };
+
+  await refuse('signed out', (method, path, data) => request.fetch(REL + path, { method, data, failOnStatusCode: false }), 401, 'rest_forbidden');
+  for (const who of ['student', 'editor']) {
+    await login(page, who);
+    await refuse(who, (m, p, d) => rel(page, m, p, d), 403, 'cic_rel_forbidden');
+  }
+  await login(page, 'admin');
+  await refuse('the admin without it', (m, p, d) => rel(page, m, p, d), 403, 'cic_rel_forbidden');
+  await givePermission(page);
+  expect((await rel(page, 'GET', `org/${oid}`)).status()).toBe(200);
+  await request.post(R + 'relp-switch', { data: { on: 0 } });
+  await refuse('the module off', (m, p, d) => rel(page, m, p, d), 403, 'cic_rel_forbidden');
+  await request.post(R + 'relp-switch', { data: { on: 1 } });
+
+  // nothing was saved or deleted by any of them
+  const after = await (await request.get(`${R}relp-list?on=org&id=${oid}`)).json();
+  expect(after.touchpoints.map((t) => t.id)).toEqual([tid]);
+  expect(after.notes.map((n) => n.text)).toEqual(['Secret note text']);
+
+  // answers and errors alike are never cached; a record that isn't there is a 404
+  const ok = await rel(page, 'GET', `org/${oid}`);
+  expect(ok.headers()['cache-control']).toContain('no-store, private');
+  const missing = await rel(page, 'GET', 'org/999999999');
+  expect(missing.status()).toBe(404);
+  expect(await missing.json()).toMatchObject({ code: 'cic_rel_missing', message: 'That record isn’t there any more.' });
+  expect(missing.headers()['cache-control']).toContain('no-store, private');
+  expect((await rel(page, 'GET', `contact/${oid}`)).status()).toBe(404); // an Organization's ID isn't a Contact
+});
+
+let acme = null; // { oid, prospect, dana }: made by the index test, used by the ones after it
+
+test('the index finds Organizations and Contacts', async ({ page, request }) => {
+  const made = await seed(request, {
+    orgs: [
+      { name: 'E2E Relp Acme Studio', rel: 'engaged', domains: ['relpacme.test'], loc: 'Chicago, IL' },
+      { name: 'E2E Relp Prospect Co', rel: 'prospect' },
+    ],
+    contacts: [{ name: 'E2E Relp Dana Lee', email: 'dana@relpacme.test', title: 'Design director', org: 0, class_year: '2019', degree: 'gd', tags: ['E2E Relp mentor'] }],
+    touchpoints: [{ contact: 0, date: day(-100), kind: 'studio_visit', summary: 'Visited the studio' }],
+  });
+  acme = { oid: made.orgs[0], prospect: made.orgs[1], dana: made.contacts[0] };
+  await login(page, 'admin');
+  await givePermission(page);
+  const r = await rel(page, 'GET', 'index');
+  expect(r.status()).toBe(200);
+  expect(r.headers()['cache-control']).toContain('no-store, private');
+  const idx = await r.json();
+  const a = idx.orgs.find((o) => o.id === acme.oid);
+  expect(a).toMatchObject({ name: 'E2E Relp Acme Studio', type: 'employer', rel: 'engaged', level: '', loc: 'Chicago, IL', site: '', domains: ['relpacme.test'], last: day(-100), contacts: 1, members: 0 });
+  expect(a.find).toContain('e2e relp acme studio relpacme.test');
+  expect(a.find).toContain('dana@relpacme.test');
+  expect(a.find).toContain('design director');
+  expect(idx.orgs.find((o) => o.id === acme.prospect)).toMatchObject({ name: 'E2E Relp Prospect Co', rel: 'prospect', last: '', contacts: 0, members: 0 });
+  const d = idx.contacts.find((c) => c.id === acme.dana);
+  expect(d).toMatchObject({ name: 'E2E Relp Dana Lee', email: 'dana@relpacme.test', title: 'Design director', org: acme.oid, orgName: 'E2E Relp Acme Studio', classYear: '2019', degree: 'gd', tags: ['E2E Relp mentor'], connected: false, last: day(-100) });
+  expect(d.find).toBe('e2e relp dana lee dana@relpacme.test design director e2e relp acme studio 2019 e2e relp mentor');
+  expect(idx.tags).toContain('E2E Relp mentor');
+  expect(idx.years).toContain('2019');
+  const ys = idx.years.map(Number);
+  expect(ys).toEqual([...ys].sort((x, y) => y - x));
+});
+
+test('logging and deleting a touchpoint', async ({ page, request }) => {
+  await login(page, 'admin');
+  // from Dana's panel, the Contact only: it is about Acme too, and shows on both panels
+  const r = await rel(page, 'POST', 'touchpoints', { contact: acme.dana, org: 0, kind: 'call', date: '', summary: '  Talked about <b>spring</b> internships  ', from: 'contact', from_id: acme.dana });
+  expect(r.status(), await r.text()).toBe(201);
+  const panel = await r.json();
+  expect(panel).toMatchObject({ kind: 'contact', id: acme.dana, last: day(0) });
+  const tp = panel.touchpoints[0];
+  expect(tp).toMatchObject({ date: day(0), kind: 'call', kindLabel: 'Call', summary: 'Talked about <b>spring</b> internships', org: acme.oid, orgName: 'E2E Relp Acme Studio', contact: acme.dana, contactName: 'E2E Relp Dana Lee' });
+  const org = await (await rel(page, 'GET', `org/${acme.oid}`)).json();
+  expect(org.touchpoints[0].id).toBe(tp.id);
+  expect(org.last).toBe(day(0));
+
+  // refusals: each its field's text, and nothing saved
+  const count = async () => (await (await request.get(`${R}relp-list?on=contact&id=${acme.dana}`)).json()).touchpoints.length;
+  const before = await count();
+  for (const [body, field, msg] of [
+    [{ kind: 'call', summary: '   ' }, 'summary', 'Add a line about what happened.'],
+    [{ kind: 'call', summary: 'Later', date: day(1) }, 'date', 'Date: use a date no later than today.'],
+    [{ kind: 'call', summary: 'Old', date: '1949-12-31' }, 'date', 'Date: use a real date.'],
+    [{ kind: 'nope', summary: 'Hi' }, 'kind', 'Type: choose one from the list.'],
+  ]) {
+    const bad = await rel(page, 'POST', 'touchpoints', { ...body, contact: acme.dana, from: 'contact', from_id: acme.dana });
+    expect(bad.status(), JSON.stringify(body)).toBe(400);
+    expect((await bad.json()).data.fields[field]).toBe(msg);
+  }
+  const none = await rel(page, 'POST', 'touchpoints', { kind: 'call', summary: 'About no one' });
+  expect(none.status()).toBe(400);
+  expect((await none.json()).message).toBe('Choose an Organization or a Contact for this.');
+  expect((await rel(page, 'POST', 'touchpoints', { contact: acme.dana, kind: ['call'], summary: 'Forged' })).status()).toBe(400);
+  expect(await count()).toBe(before);
+
+  // a Contact with no Organization: on the Contact only
+  const solo = (await seed(request, { contacts: [{ name: 'E2E Relp Solo', email: 'e2e.relp.solo@example.com' }] })).contacts[0];
+  const s = await rel(page, 'POST', 'touchpoints', { contact: solo, kind: 'email', summary: 'Said hello', from: 'contact', from_id: solo });
+  expect(s.status()).toBe(201);
+  const sp = await s.json();
+  expect(sp.touchpoints).toHaveLength(1);
+  expect(sp.touchpoints[0]).toMatchObject({ org: 0, orgName: '', contact: solo });
+
+  // deleting: gone from both panels, and logged against the Organization
+  const del = await rel(page, 'DELETE', `touchpoints/${tp.id}`);
+  expect(del.status()).toBe(200);
+  expect(await del.json()).toEqual({ deleted: true });
+  expect((await (await rel(page, 'GET', `contact/${acme.dana}`)).json()).touchpoints.map((t) => t.id)).not.toContain(tp.id);
+  expect((await (await rel(page, 'GET', `org/${acme.oid}`)).json()).touchpoints.map((t) => t.id)).not.toContain(tp.id);
+  const log = await (await request.get(`${R}relp-log?subject=${acme.oid}`)).json();
+  expect(log[0]).toMatchObject({ action: 'touchpoint_deleted', label: 'Touchpoint deleted', detail: `Call, ${day(0)}` });
+  expect((await rel(page, 'DELETE', `touchpoints/${tp.id}`)).status()).toBe(404);
+});
+
+test('notes are added, edited and deleted', async ({ page, request }) => {
+  await login(page, 'admin');
+  // from Dana's panel: on the Contact only, though Dana has an Organization
+  const r = await rel(page, 'POST', 'notes', { contact: acme.dana, org: 0, text: 'Prefers email <after 3pm>', from: 'contact', from_id: acme.dana });
+  expect(r.status(), await r.text()).toBe(201);
+  const note = (await r.json()).notes[0];
+  expect(note).toMatchObject({ text: 'Prefers email <after 3pm>', at: day(0), edited: false, org: 0, contact: acme.dana });
+  expect((await (await rel(page, 'GET', `org/${acme.oid}`)).json()).notes.map((n) => n.id)).not.toContain(note.id);
+  const blank = await rel(page, 'POST', 'notes', { contact: acme.dana, text: '  ' });
+  expect(blank.status()).toBe(400);
+  expect((await blank.json()).data.fields.text).toBe('Write the note first.');
+
+  await page.waitForTimeout(1100); // edited is a modified time later than the written one, to the second
+  const e = await rel(page, 'POST', `notes/${note.id}`, { text: 'Prefers email after 4pm' });
+  expect(e.status(), await e.text()).toBe(200);
+  expect((await e.json()).note).toMatchObject({ id: note.id, text: 'Prefers email after 4pm', edited: true, contact: acme.dana });
+  const empty = await rel(page, 'POST', `notes/${note.id}`, { text: '' });
+  expect(empty.status()).toBe(400);
+  expect((await empty.json()).data.fields.text).toBe('Write the note first.');
+
+  expect(await (await rel(page, 'DELETE', `notes/${note.id}`)).json()).toEqual({ deleted: true });
+  expect((await (await request.get(`${R}relp-list?on=contact&id=${acme.dana}`)).json()).notes.map((n) => n.id)).not.toContain(note.id);
+  const log = await (await request.get(`${R}relp-log?subject=${acme.dana}`)).json();
+  expect(log[0]).toMatchObject({ action: 'note_deleted', label: 'Note deleted', detail: '' });
+  expect((await rel(page, 'POST', `notes/${note.id}`, { text: 'Back?' })).status()).toBe(404);
+});
+
+test('editing an Organization from the panel', async ({ page, request }) => {
+  const oid = (await seed(request, { orgs: [{ name: 'E2E Relp Edit Co', rel: 'engaged', listed: 1, strip: 1 }] })).orgs[0];
+  const was = await (await request.get(`${R}relp-org?id=${oid}`)).json();
+  await login(page, 'admin');
+  const r = await rel(page, 'POST', `org/${oid}`, { name: 'E2E Relp Edit Studio', loc: 'Urbana, IL', site: 'editstudio.test', domains: 'relpedit.test\nwww.relpedit2.test, gmail.com' });
+  expect(r.status(), await r.text()).toBe(200);
+  expect(await r.json()).toMatchObject({ kind: 'org', id: oid, name: 'E2E Relp Edit Studio', loc: 'Urbana, IL', site: 'https://editstudio.test', domains: ['relpedit.test', 'relpedit2.test'] });
+
+  // a refusal saves nothing, the other fields included
+  const site = await rel(page, 'POST', `org/${oid}`, { name: 'E2E Relp Nope', site: 'not a site' });
+  expect(site.status()).toBe(400);
+  expect((await site.json()).data.fields.site).toBe('Enter a web address such as https://example.com');
+  expect((await rel(page, 'POST', `org/${oid}`, { name: '  ' })).status()).toBe(400);
+  const partner = await rel(page, 'POST', `org/${oid}`, { relationship: 'partner' });
+  expect(partner.status()).toBe(400);
+  expect((await partner.json()).data.fields.relationship).toBe('Relationship: choose Prospect, Engaged or Dormant.');
+  expect((await rel(page, 'POST', `org/${oid}`, { relationship: ['dormant'] })).status()).toBe(400);
+  expect((await (await request.get(`${R}relp-org?id=${oid}`)).json()).name).toBe('E2E Relp Edit Studio');
+
+  // with a Member it can't be a Prospect, refused with the Relationship box's text
+  expect((await request.post(R + 'rel-link', { data: { id: oid } })).ok()).toBeTruthy();
+  const prospect = await rel(page, 'POST', `org/${oid}`, { relationship: 'prospect' });
+  expect(prospect.status()).toBe(400);
+  expect((await prospect.json()).data.fields.relationship).toBe('It has Members, so it can’t be a Prospect.');
+  expect((await (await rel(page, 'GET', `org/${oid}`)).json()).members).toHaveLength(1);
+
+  const dormant = await rel(page, 'POST', `org/${oid}`, { relationship: 'dormant' });
+  expect(dormant.status()).toBe(200);
+  expect((await dormant.json()).rel).toBe('dormant');
+  const log = await (await request.get(`${R}relp-log?subject=${oid}`)).json();
+  expect(log[0]).toMatchObject({ action: 'org_relationship', detail: 'E2E Relp Edit Studio: engaged → dormant' });
+
+  // what stays on the edit screen is as it was
+  const now = await (await request.get(`${R}relp-org?id=${oid}`)).json();
+  expect({ listed: now.listed, strip: now.strip, level: now.level, type: now.type }).toEqual({ listed: was.listed, strip: was.strip, level: was.level, type: was.type });
+  expect(now.listed).not.toBe('');
+  expect(now.strip).toBe('1');
+});
+
+test("a connected Contact's account fields can't be edited from the panel", async ({ page, request }) => {
+  await request.post(R + 'contact-reset');
+  const cid = (await (await request.post(R + 'contact-make', { data: { name: 'E2E Contact Relp Staff', email: 'e2e.relp.conn@example.com' } })).json()).id;
+  const acct = await request.post(R + 'contact-account', { data: { email: 'e2e.relp.conn@example.com', name: 'E2E Relp Connie', kind: 'alumni', phone: '555-0100', class_year: 2012, program: 'gd', title: 'Art director' } });
+  expect(acct.ok()).toBeTruthy();
+  await login(page, 'admin');
+  await givePermission(page);
+  let panel = await (await rel(page, 'GET', `contact/${cid}`)).json();
+  expect(panel.account).toMatchObject({ name: 'E2E Relp Connie', email: 'e2e.relp.conn@example.com', how: 'email', at: day(0) });
+  expect(panel.locked).toEqual(expect.arrayContaining(['name', 'email', 'phone', 'title', 'class_year', 'degree']));
+  expect(panel.kept).toEqual([{ at: day(0), field: 'Name', staff: 'E2E Contact Relp Staff', account: 'E2E Relp Connie' }]);
+
+  const r = await rel(page, 'POST', `contact/${cid}`, { name: 'Forged Name', email: 'forged@example.com', phone: '1', title: 'Forged', class_year: '2001', linkedin: 'https://www.linkedin.com/in/connie', tags: 'E2E Relp alum, E2E Relp mentor , ', city: 'Peoria' });
+  expect(r.status(), await r.text()).toBe(200);
+  panel = await r.json();
+  expect(panel).toMatchObject({ name: 'E2E Relp Connie', email: 'e2e.relp.conn@example.com', phone: '555-0100', title: 'Art director', classYear: '2012', linkedin: 'https://www.linkedin.com/in/connie' });
+  expect([...panel.tags].sort()).toEqual(['E2E Relp alum', 'E2E Relp mentor']);
+  expect(panel.address.city).toBe('Peoria');
+  expect(await (await request.get(R + 'contact?id=' + cid)).json()).toMatchObject({ name: 'E2E Relp Connie', email: 'e2e.relp.conn@example.com', phone: '555-0100', class_year: '2012' });
+});
+
+test('creating a Contact from the panel', async ({ page, request }) => {
+  await login(page, 'admin');
+  const r = await rel(page, 'POST', 'contacts', { name: 'E2E Relp Newt', email: 'E2E.Relp.Newt@example.com', org: acme.oid, title: 'Producer' });
+  expect(r.status(), await r.text()).toBe(201);
+  const made = await r.json();
+  await request.post(R + 'relp-mark', { data: { id: made.id } });
+  expect(made.panel).toMatchObject({ kind: 'contact', id: made.id, name: 'E2E Relp Newt', email: 'e2e.relp.newt@example.com', org: acme.oid, orgName: 'E2E Relp Acme Studio', locked: [], account: null });
+  expect((await (await rel(page, 'GET', `org/${acme.oid}`)).json()).contacts.map((c) => c.id)).toContain(made.id);
+
+  // phase 3's refusals, under their fields, and nothing made
+  const year = Number(day(0).slice(0, 4));
+  for (const [body, field, msg] of [
+    [{ name: 'E2E Relp Student', email: 'student@illinois.edu' }, 'email', 'Email: student@illinois.edu belongs to a student account. Current students can’t be Contacts.'],
+    [{ name: 'E2E Relp Young', class_year: String(year + 1) }, 'class_year', `Class year: use a year no later than ${year}. Current students can’t be Contacts.`],
+    [{ name: 'E2E Relp Twin', email: 'e2e.relp.newt@example.com' }, 'email', 'Email: the Contact E2E Relp Newt already has this email.'],
+    [{ email: 'e2e.relp.noname@example.com' }, 'name', 'Name: add a name.'],
+  ]) {
+    const bad = await rel(page, 'POST', 'contacts', body);
+    expect(bad.status(), JSON.stringify(body)).toBe(400);
+    expect((await bad.json()).data.fields[field]).toBe(msg);
+  }
+  const idx = await (await rel(page, 'GET', 'index')).json();
+  expect(idx.contacts.filter((c) => /E2E Relp (Student|Young|Twin)/.test(c.name))).toEqual([]);
+
+  // Remove from the Organization: org 0, and Acme moves to past organizations
+  const rm = await rel(page, 'POST', `contact/${made.id}`, { org: 0 });
+  expect(rm.status()).toBe(200);
+  expect(await rm.json()).toMatchObject({ org: 0, orgName: '', pastOrgs: [{ id: acme.oid, name: 'E2E Relp Acme Studio' }] });
+  expect((await rel(page, 'GET', 'contact/999999999')).status()).toBe(404);
 });
