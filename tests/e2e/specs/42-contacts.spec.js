@@ -477,3 +477,66 @@ test('a Contact whose email has an account shows no invite form', async ({ page,
   await expect(box).toContainText(email + ' has an account.');
   await expect(box.getByRole('button', { name: 'Invite to sign up' })).toHaveCount(0);
 });
+
+// ---------- Privacy export and Erasure ----------
+const priv = async (request, email, what) => (await request.post(R + 'contact-privacy', { data: { email, what } })).json();
+const pairs = (item) => Object.fromEntries(item.data.map((d) => [d.name, d.value]));
+
+test("the export holds the Contact's profile, not staff's record", async ({ request }) => {
+  await request.post(R + 'contact-reset');
+  const org = (await (await request.post(R + 'contact-org', { data: { title: 'E2E Org Export' } })).json()).id;
+  await makeContact(request, { name: 'Zed Staff', email: 'e2e.export@example.com', phone: '555', class_year: '2008', org: String(org), tags: [TAG] });
+  await makeAccount(request, { email: 'e2e.export@example.com', name: 'Zed Account', kind: 'alumni', phone: '666', class_year: 2008, program: 'gd' });
+  const out = await priv(request, 'e2e.export@example.com', 'export');
+  expect(out.done).toBe(true);
+  expect(out.data).toHaveLength(1);
+  const p = pairs(out.data[0]);
+  expect(p).toMatchObject({ Name: 'Zed Account', Email: 'e2e.export@example.com', Phone: '666', 'Class year': '2008', Organization: 'E2E Org Export' });
+  const text = JSON.stringify(out);
+  expect(text).not.toContain(TAG);
+  expect(text).not.toContain('Zed Staff'); // the value to review is staff's record
+  expect(text).not.toContain('To review');
+  // asked by another email with no Contact: nothing
+  expect((await priv(request, 'nobody.e2e@example.com', 'export')).data).toEqual([]);
+});
+
+test('an Erasure by email removes the Contact', async ({ page, request }) => {
+  await request.post(R + 'contact-reset');
+  const gone = await makeContact(request, { name: 'E2E Contact Erasable', email: 'E2E.Erase@example.com' });
+  const other = await makeContact(request, { name: 'E2E Contact Untouched', email: 'e2e.other@example.com' });
+  const res = await priv(request, 'e2e.erase@example.com', 'erase');
+  expect(res.items_removed).toBe(true);
+  expect(res.done).toBe(true);
+  expect(await getContact(request, gone)).toEqual([]);
+  expect((await getContact(request, other)).name).toBe('E2E Contact Untouched');
+  expect((await priv(request, 'e2e.erase@example.com', 'erase')).items_removed).toBe(false);
+
+  await login(page, 'admin');
+  await givePermission(page);
+  await page.goto(ACTIVITY + '&act=contact_erased');
+  await expect(page.locator('body')).toContainText('Contact erased');
+  await expect(page.locator('body')).not.toContainText('E2E Contact Erasable');
+});
+
+test('a Contact in the trash is still the person\'s data', async ({ request }) => {
+  await request.post(R + 'contact-reset');
+  const cid = await makeContact(request, { name: 'E2E Contact Binned', email: 'e2e.binned@example.com', status: 'trash' });
+  expect((await priv(request, 'e2e.binned@example.com', 'export')).data).toHaveLength(1);
+  expect((await priv(request, 'e2e.binned@example.com', 'erase')).items_removed).toBe(true);
+  expect(await getContact(request, cid)).toEqual([]);
+});
+
+test("a connected Contact is erased through its account's email", async ({ request }) => {
+  await request.post(R + 'contact-reset');
+  const cid = await makeContact(request, { name: 'E2E Contact Linked', email: 'e2e.linked@example.com' });
+  const acct = await makeAccount(request, { email: 'e2e.linked@example.com', name: 'Linked Person', kind: 'alumni' });
+  expect((await getContact(request, cid)).user).toBe(acct.id);
+  // the Contact's own email now differs from the account's
+  await request.post(R + 'contact-meta', { data: { id: cid, key: 'cic_contact_email', value: 'e2e.elsewhere@example.com' } });
+  const out = await priv(request, 'e2e.linked@example.com', 'export');
+  expect(out.data).toHaveLength(1);
+  expect(pairs(out.data[0]).Email).toBe('e2e.elsewhere@example.com');
+  const res = await priv(request, 'e2e.linked@example.com', 'erase');
+  expect(res.items_removed).toBe(true);
+  expect(await getContact(request, cid)).toEqual([]);
+});

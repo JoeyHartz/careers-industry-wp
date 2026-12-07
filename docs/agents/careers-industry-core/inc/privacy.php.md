@@ -149,6 +149,7 @@ Builds every group of personal data the plugin keeps. Each group has a label, an
   - filter `wp_privacy_personal_data_erasers`: the closure in this file builds one eraser per group
   - hook `delete_user`: priority 5: the closure in this file runs the erasers of cic-advising, cic-inquiries, cic-invites, rev_answers, rev_reviewers, rev_sessions, rev_waitlist, cic-expo, cic-email and cic-submissions with `$must` true (advising and inquiries skipped for a `manage_options` account; the address passed only when the account owns it)
   - test `tests/e2e/specs/16-privacy.spec.js`: runs every exporter and eraser through the `ci-e2e/v1/privacy/run` route
+  - test `tests/e2e/specs/42-contacts.spec.js`: the cic-contacts export and eraser, through the `contact-privacy` route
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
   - `careers-industry-core/inc/privacy.php#cic_priv_date`
@@ -188,6 +189,8 @@ Builds every group of personal data the plugin keeps. Each group has a label, an
   - `careers-industry-core/inc/expo/notify.php#cic_expo_alert`
   - `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_erase_after`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - global `$wpdb`
@@ -222,6 +225,7 @@ Builds every group of personal data the plugin keeps. Each group has a label, an
   - table `wp_cic_expo_surveys`
   - table `wp_cic_expo_answers`
   - table `wp_cic_expo_returns`
+  - post `ci_contact`: every status, the Trash included, by cic_contact_email or cic_contact_user
 - Writes:
   - user-meta `every `cic_` key`: cic-account eraser: deleted unless in CIC_PRIV_KEEP_META or `cic_files`/`cic_photo`
   - user-meta `cic_files, cic_photo`: deleted with the files, through `cic_files_delete_all` and `cic_photo_remove`
@@ -246,6 +250,7 @@ Builds every group of personal data the plugin keeps. Each group has a label, an
   - table `wp_cic_mailq`: rows to the address deleted
   - table `wp_cic_log`: a `rev_withdraw` row for each Reviewer sign-up withdrawn, written by `cic_rev_change`
   - table `wp_cic_log`: `detail` emptied for the account's rows and for rows whose detail contains the address; rows kept
+  - post `ci_contact`: deleted for good with `$GLOBALS['cic_contact_erasing']` set, so the log row is `contact_erased` with no detail
 - Sends:
   - email `advising request cancelled (to the person and the adviser)`: `adv_cancelled_student` and `adv_cancelled_adviser` (or its `_self` form), through `cic_adv_set_status`, for an upcoming pending or confirmed request; a confirmed one with a calendar cancellation
   - email `Review cancelled by the Reviewer (to the student)`: `rev_cancelled_reviewer`, through the `reviewer_erased` Session Change, with a calendar cancellation

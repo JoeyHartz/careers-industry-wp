@@ -151,5 +151,29 @@
     "name": "GET /wp-admin/post.php?action=trash|untrash"
    }
   ]
+ },
+ "priv": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "the privacy tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/contact-privacy"
+   }
+  ]
+ },
+ "pairs": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "the privacy tests"
+   }
+  ]
  }
 }

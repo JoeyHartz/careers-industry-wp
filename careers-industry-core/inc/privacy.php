@@ -454,6 +454,49 @@ function cic_priv_groups() {
 		];
 	}
 
+	// Contacts staff keep: the person's own profile, in whatever status (the trash too), by the Contact's email or its connected account.
+	// What staff keep about them (tags, values to review, matches, the invitation) is the School's record, as the Relationship is: not exported.
+	$g['cic-contacts'] = [
+		'Contacts',
+		function ( $email, $u ) {
+			$items = [];
+			foreach ( cic_priv_posts( 'ci_contact', cic_contact_email_key( $email ), $u ? $u->ID : 0, 'cic_contact_user', 'cic_contact_email' ) as $p ) {
+				$c       = cic_contact_get( $p->ID );
+				$addr    = implode( ', ', array_filter( $c['address'], fn( $v ) => '' !== trim( $v ) ) );
+				$items[] = [
+					'group_id'    => 'cic-contacts',
+					'group_label' => 'Contacts',
+					'item_id'     => 'cic-contacts-' . $p->ID,
+					'data'        => cic_priv_pairs(
+						[
+							'Name'               => $c['name'],
+							'Email'              => $c['email'],
+							'Phone'              => $c['phone'],
+							'LinkedIn'           => $c['linkedin'],
+							'Job title'          => $c['title'],
+							'Organization'       => $c['org'] ? get_the_title( $c['org'] ) : '',
+							'Past organizations' => implode( ', ', array_map( 'get_the_title', $c['past_orgs'] ) ),
+							'Class year'         => $c['class_year'],
+							'Degree'             => CIC_ACCT_MAJORS[ $c['degree'] ] ?? $c['degree'],
+							'Address'            => $addr,
+						]
+					),
+				];
+			}
+			return $items;
+		},
+		function ( $email, $u, $must = false ) {
+			$n = 0;
+			// logged as contact_erased, with no name (cic_contact_deleting reads the flag)
+			$GLOBALS['cic_contact_erasing'] = true;
+			foreach ( cic_priv_posts( 'ci_contact', cic_contact_email_key( $email ), $u ? $u->ID : 0, 'cic_contact_user', 'cic_contact_email' ) as $p ) {
+				$n += wp_delete_post( $p->ID, true ) ? 1 : 0;
+			}
+			$GLOBALS['cic_contact_erasing'] = false;
+			return [ $n > 0, false, [] ];
+		},
+	];
+
 	$g['cic-submissions'] = [
 		'Job postings and studio proposals',
 		function ( $email, $u ) {
@@ -1191,8 +1234,9 @@ add_action(
 			'Careers & Industry Core',
 			'<p><strong>Accounts.</strong> Students, faculty, partners and alumni who sign in have an account with their name, email address and the profile they fill in (major, graduation year, organization, a short bio and links). Resumes, portfolios and photos they upload are kept in a private folder that isn’t reachable from the web.</p>'
 			. '<p><strong>Forms.</strong> Advising requests and inquiries keep what was entered (name, email address, topic and message) so staff can reply. Event sign-ups keep who signed up for which event. Portfolio review sign-ups keep a Reviewer’s name, email address, organization, short bio and the areas they cover. A student’s portfolio review sessions keep the time, the reviewer, the note and link the student chose to share, and whether they shared their portfolio PDF (the PDF itself opens only for the reviewer booked with them, for two weeks after the session).</p>'
+			. '<p><strong>Contacts.</strong> Staff keep a Contact record for alumni and partners they work with: name, email address, phone, LinkedIn, job title, organization, class year, degree and address, with a few details only staff see. A person’s copy of their data holds their profile from that record, not those details. Erasing removes the whole record.</p>'
 			. '<p><strong>How long.</strong> The account activity log and sent emails are deleted after 90 days, declined account requests after 90 days, and unverified sign-ups after 7 days. Advising requests and inquiries are removed on the schedule set in Settings.</p>'
-			. '<p><strong>Your data.</strong> Anyone can ask for a copy of their data or for it to be erased (Tools › Export Personal Data and Erase Personal Data cover everything above). People can delete their own account from their account page.</p>'
+			. '<p><strong>Your data.</strong> Anyone can ask for a copy of their data or for it to be erased (Tools › Export Personal Data and Erase Personal Data cover everything above, including a Contact that staff keep about someone). People can delete their own account from their account page.</p>'
 		);
 	}
 );
@@ -1202,7 +1246,7 @@ function cic_privacy_settings() {
 	if ( isset( $_GET['saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		echo '<div class="notice notice-success is-dismissible"><p>Saved.</p></div>';
 	}
-	echo '<h2>Requests about personal data</h2><p style="max-width:720px">When someone asks for a copy of their data or for it to be erased, use WordPress’s <a href="' . esc_url( admin_url( 'export-personal-data.php' ) ) . '">Export Personal Data</a> and <a href="' . esc_url( admin_url( 'erase-personal-data.php' ) ) . '">Erase Personal Data</a> with their email address. They cover the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, emails sent and the activity log. Erasing keeps the account itself; delete the user to remove it.</p>';
+	echo '<h2>Requests about personal data</h2><p style="max-width:720px">When someone asks for a copy of their data or for it to be erased, use WordPress’s <a href="' . esc_url( admin_url( 'export-personal-data.php' ) ) . '">Export Personal Data</a> and <a href="' . esc_url( admin_url( 'erase-personal-data.php' ) ) . '">Erase Personal Data</a> with their email address. They cover the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, Contacts staff keep about the person, emails sent and the activity log. Erasing keeps the account itself; delete the user to remove it.</p>';
 	echo '<h2>When the plugin is deleted</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 	wp_nonce_field( 'cic_privacy_save' );
 	echo '<input type="hidden" name="action" value="cic_privacy_save">';

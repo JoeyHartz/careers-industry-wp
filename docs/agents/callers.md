@@ -5643,6 +5643,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key`
 
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean`
@@ -5655,6 +5656,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
 
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`

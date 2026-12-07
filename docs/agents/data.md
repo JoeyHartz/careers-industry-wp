@@ -5448,7 +5448,8 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `ci_contact`
 
-- Read by: `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+- Read by: `careers-industry-core/inc/privacy.php#cic_priv_groups`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+- Written by: `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
 ### `ci_conv_before`
 

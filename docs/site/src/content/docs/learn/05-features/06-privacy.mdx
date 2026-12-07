@@ -27,7 +27,7 @@ The earlier tours followed things people make on the site: [Events](/domain-word
 
 WordPress has two tools for requests about personal data, in its <Term k="dashboard">dashboard</Term> under Tools: **Export Personal Data** and **Erase Personal Data**. Staff type the person's email address. WordPress knows only its own data, so it asks every plugin to answer for itself.
 
-The plugin's answer is [`privacy.php`](/codebase/careers-industry-core/inc/privacy/). Its biggest function, [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups), splits what the plugin keeps into groups: the account and profile, consent, uploaded files, Event sign-ups, saved jobs, advising requests, inquiries, job postings and studio proposals, invitations, groups for portfolio reviews, the Expo, emails from the site and the account activity log. Each group is an <Term k="array">array</Term> of three things: a label staff read, a piece of code that lists the data, and a piece of code that erases it. [The groups at a glance](/codebase/careers-industry-core/inc/privacy/the-groups/#the-groups-at-a-glance) has the whole table.
+The plugin's answer is [`privacy.php`](/codebase/careers-industry-core/inc/privacy/). Its biggest function, [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups), splits what the plugin keeps into groups: the account and profile, consent, uploaded files, Event sign-ups, saved jobs, advising requests, inquiries, Contacts staff keep, job postings and studio proposals, invitations, groups for portfolio reviews, the Expo, emails from the site and the account activity log. Each group is an <Term k="array">array</Term> of three things: a label staff read, a piece of code that lists the data, and a piece of code that erases it. [The groups at a glance](/codebase/careers-industry-core/inc/privacy/the-groups/#the-groups-at-a-glance) has the whole table.
 
 Two <Term k="filter">filters</Term> hand the groups to WordPress. At `wp_privacy_personal_data_exporters` the plugin adds one exporter per group, and at `wp_privacy_personal_data_erasers` one eraser per group. Each is named "Careers & Industry: " and the group's label, so staff see which part of the plugin answered.
 
@@ -52,7 +52,7 @@ The second answer matters. A person who never made an account can still be in th
 4. **All at once.** Each exporter answers `done` as true. Each group lists everything in one go, so WordPress never asks it for a second page.
 5. **The file.** WordPress puts every group's items into one file, a <Term k="zip">zip file</Term>, which staff download or send to the person.
 
-Some things are left out on purpose. The private link that lets a Reviewer manage their sign-up is a secret, so it is never exported. Uploaded files are listed by name, size and date, with the note "Kept privately; download it from your account page on the site." The files themselves are not in the copy.
+Some things are left out on purpose. The private link that lets a Reviewer manage their sign-up is a secret, so it is never exported. Uploaded files are listed by name, size and date, with the note "Kept privately; download it from your account page on the site." The files themselves are not in the copy. The Contacts export holds the profile staff keep (name, email, phone, LinkedIn, job title, Organization, class year, degree, address) and leaves out staff's own record: Tags, values kept to review, near matches and the invitation.
 
 ## A person asks to be erased
 

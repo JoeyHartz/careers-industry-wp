@@ -2505,6 +2505,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/41-relationships.spec.js`: `tests/e2e/specs/41-relationships.spec.js#postOrgForm.nonce` (inside `postOrgForm`)
 - `tests/e2e/specs/41-relationships.spec.js`: `tests/e2e/specs/41-relationships.spec.js#relOf` (the second, third and fourth tests, after each change)
 - `tests/e2e/specs/41-relationships.spec.js`: `tests/e2e/specs/41-relationships.spec.js#relOrg` (the second, third and fourth tests, once for each Organization they make)
+- `tests/e2e/specs/42-contacts.spec.js`: `careers-industry-core/inc/privacy.php#cic_priv_groups` (the cic-contacts export and eraser, through the `contact-privacy` route)
 - `tests/e2e/specs/42-contacts.spec.js`: `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect` (a Contact in the trash still holds its account)
 - `tests/e2e/specs/42-contacts.spec.js`: `careers-industry-core/inc/relationships/connect.php#cic_contact_connect` (connects by email and by staff confirming)
 - `tests/e2e/specs/42-contacts.spec.js`: `careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post` (Connect on a near match)
@@ -2529,7 +2530,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#givePermission` (once, before the list is checked as a manager)
 - `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#makeAccount` (the connecting tests)
 - `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#makeContact` (the connecting tests)
+- `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#pairs` (the privacy tests)
 - `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#postAction` (a Contact in the trash still holds its account)
+- `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#priv` (the privacy tests)
 - `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#refused` (for `admin` without the permission, with it but the module off, and for `editor`)
 - `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#save` (the second and third tests)
 

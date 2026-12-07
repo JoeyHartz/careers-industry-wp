@@ -50,6 +50,7 @@ An email as Contacts store and match it: lowercased and trimmed, or `''` when it
 - Runs when:
   - test `dev/checks.php`: lifted and run by the "Relationships: Contacts" checks
 - Called by:
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean`
@@ -160,6 +161,7 @@ Reads everything stored about a Contact, in one place.
 - Runs when:
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the helper route `contact`
 - Called by:
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`

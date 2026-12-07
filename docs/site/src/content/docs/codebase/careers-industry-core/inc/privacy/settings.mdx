@@ -43,7 +43,7 @@ The redirect means that refreshing the page afterwards can't send the form a sec
 
 ## Functions
 
-<Function file="careers-industry-core/inc/privacy.php" name="cic_privacy_settings" hash="acd3a29b09">
+<Function file="careers-industry-core/inc/privacy.php" name="cic_privacy_settings" hash="2336b4d753">
 <Summary>Draws the Personal data tab: a note on how to answer requests about personal data, and the form with the "Also delete all of its data" checkbox.</Summary>
 
 **When it runs.** When staff open Settings › Personal data. The Settings page, made by `cic_settings_hub` in `inc/admin-menu.php`, runs the function named for the tab it shows.
@@ -62,7 +62,7 @@ The redirect means that refreshing the page afterwards can't send the form a sec
   <Step lines="11-13">WordPress's `submit_button` prints the Save button, then the form is closed.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see the change the next time they open the tab. The wording is typed into the code, so it must be kept true by hand. The note says the tools cover "the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, emails sent and the activity log". The tools cover more than that today: job postings and studio proposals, portfolio reviews and the Expo too, as [The groups](/codebase/careers-industry-core/inc/privacy/the-groups/#the-groups-at-a-glance) shows. Renaming the checkbox's `wipe` would need the same change in the code that saves it.
+**If you changed this.** Staff would see the change the next time they open the tab. The wording is typed into the code, so it must be kept true by hand. The note says the tools cover "the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, Contacts staff keep about the person, emails sent and the activity log". The tools cover more than that today: job postings and studio proposals, portfolio reviews and the Expo too, as [The groups](/codebase/careers-industry-core/inc/privacy/the-groups/#the-groups-at-a-glance) shows. Renaming the checkbox's `wipe` would need the same change in the code that saves it.
 
 **Related.** Shown by `cic_settings_hub` in `inc/admin-menu.php`. The saving code is described above.
 </Function>

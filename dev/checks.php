@@ -3801,6 +3801,11 @@ if ( ! defined( 'CIC_LOG_REL_ACTIONS' ) && preg_match( '/^const CIC_LOG_REL_ACTI
 	define( 'CIC_LOG_REL_ACTIONS', eval( 'return ' . $crm[1] . ';' ) );
 }
 check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change and the four Contact actions', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased' ] === CIC_LOG_REL_ACTIONS );
+$conPriv = block( (string) file_get_contents( "$core/privacy.php" ), "cic-contacts'] =", '[' );
+check( 'relationships: cic_priv_groups has the cic-contacts group, labelled Contacts', false !== strpos( (string) file_get_contents( "$core/privacy.php" ), "\$g['cic-contacts'] = [\n\t\t'Contacts'," ) );
+check( 'relationships: the Contacts export names no staff-only field (tags, kept, maybe, not, invitation)', '' !== $conPriv && 0 === count( array_filter( [ 'cic_contact_kept', 'cic_contact_maybe', 'cic_contact_not', 'cic_contact_invite', 'ci_contact_tag', "'tags'", "'kept'", "'maybe'", "'not'", "'invite'", "'connected'" ], fn( $n ) => false !== strpos( $conPriv, $n ) ) ) );
+check( 'relationships: the Contacts eraser deletes for good, marked as an Erasure, and finds the trash too', false !== strpos( $conPriv, 'wp_delete_post( $p->ID, true )' ) && in_order( strpos( $conPriv, "\$GLOBALS['cic_contact_erasing'] = true;" ), strpos( $conPriv, 'wp_delete_post(' ), strpos( $conPriv, "\$GLOBALS['cic_contact_erasing'] = false;" ) ) && false !== strpos( $conPriv, "cic_priv_posts( 'ci_contact'" ) );
+check( 'relationships: deleting an account doesn\'t run the cic-contacts eraser', false === strpos( block( (string) file_get_contents( "$core/privacy.php" ), "'delete_user',", '[' ), 'cic-contacts' ) );
 check( 'relationships: cic_log_detail hides the details of CIC_LOG_REL_ACTIONS, not just org_relationship', false !== strpos( fn_body( "$core/accounts/core.php", 'cic_log_detail' ), 'in_array( $r->action, CIC_LOG_REL_ACTIONS, true )' ) && false === strpos( fn_body( "$core/accounts/core.php", 'cic_log_detail' ), "'org_relationship' ===" ) );
 lift( "$core/accounts/core.php", 'cic_log_detail' );
 $relRow = (object) [ 'action' => 'org_relationship', 'detail' => 'prospect → engaged' ];

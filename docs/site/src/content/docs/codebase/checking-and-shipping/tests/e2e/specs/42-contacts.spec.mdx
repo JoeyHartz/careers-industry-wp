@@ -19,7 +19,7 @@ This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end t
 - The screens the second and third tests use, the Contact box and its save, are in [`relationships/contacts-admin.php`](/codebase/careers-industry-core/inc/relationships/contacts-admin/).
 - The Contact post type, its Tags and the one grant of their capability are in [`relationships/contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/). Who has Manage relationships is [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
 - Connecting is [`relationships/connect.php`](/codebase/careers-industry-core/inc/relationships/connect/).
-- It uses the test site's helper routes `contact-reset`, `contact-make`, `contact-org`, `contact`, `contact-account`, `contact-convert`, `contact-profile`, `contact-delete-user`, `contact-join-approve` and `nonce`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#contacts)).
+- It uses the test site's helper routes `contact-reset`, `contact-make`, `contact-org`, `contact`, `contact-account`, `contact-convert`, `contact-profile`, `contact-delete-user`, `contact-meta`, `contact-privacy`, `contact-join-approve` and `nonce`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#contacts)).
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), [`formLogin`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-formLogin), `USERS`, `restNonce`, `mail`, `clearMail`, `waitForMail` and `linkIn` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/). It adds the account it makes to `USERS` as `contactAda`, so `formLogin` can sign it in.
 
 ## Before reading this
@@ -123,12 +123,29 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 
 **A Contact whose email has an account shows no invite form.** A pending account has the Contact's email, so the Contact stays unconnected, and its Account box says `{email} has an account.` with no "Invite to sign up" button.
 
+**The export holds the Contact's profile, not staff's record.** The test defines [`priv`](#fn-priv) and [`pairs`](#fn-pairs).
+
+1. An Organization, a Contact "Zed Staff" with a phone, class year, that Organization and a Tag, and then an alumni account with the same email and the name "Zed Account", so the Contact is connected and the differing name and phone are kept for staff to review.
+2. `priv` runs the export for that email. One item comes back, with Name "Zed Account", the email, the account's phone, Class year 2008 and the Organization's title.
+3. The whole export holds neither the Tag, nor "Zed Staff" (the value kept to review), nor "To review". The export for an email with no Contact has no items.
+
+**An Erasure by email removes the Contact.**
+
+1. A Contact `E2E.Erase@example.com` (a capital) and a second, `e2e.other@example.com`.
+2. `priv` erases for `e2e.erase@example.com`: it answers `items_removed` true and `done` true, the first Contact is gone and the second is untouched. Erasing again removes nothing.
+3. The admin, given Manage relationships, opens the Activity log filtered to "contact_erased". It shows "Contact erased" and not the Contact's name.
+
+**A Contact in the Trash is still the person's data.** A Contact made in the Trash is exported and then erased.
+
+**A connected Contact is erased through its account's email.** A Contact connects to an alumni account by email. `contact-meta` then changes the Contact's own email, so it differs from the account's. The export and the Erasure for the account's email both find the Contact, and the export shows the Contact's own email.
+
 ## If you changed this
 
 - **The privacy settings.** If [`cic_contact_register`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_register) made the post type or its Tags public, queryable, searchable or shown in REST, step 2 would find the name or get an answer other than 404.
 - **The capability.** If [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap) granted it to anyone else, the first check in `refused` would find the menu link.
 - **The boxes.** The second and third tests find each field by its `cic_contact_f[...]` name, the past Organizations by `#cic-contact-f-past` and the refusals by `.notice-error`, so renaming them in [`cic_contact_box`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box) fails here.
 - **Connecting.** The connecting tests read the stored Contact through `contact`, so a change to the rules in [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/) (who can connect, what is kept, what is copied) fails here, and the screen's `#cic-contact-kept`, `#cic-contact-account` and `span#cic-contact-title` are found by id.
+- **Privacy.** The last four tests read the `cic-contacts` group in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups): its export fields, that Tags and values to review stay out, that the Trash and the account are searched, and that an Erasure logs "Contact erased" with no name.
 - **The words.** The test finds the refusal by WordPress's "Sorry, you are not allowed", the switch by "Turn on relationships" and the menu link by its address, so changing them fails here.
 
 ## Functions
@@ -293,4 +310,32 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 </Walkthrough>
 
 **If you changed this.** Trashing through WordPress's link runs the same code as the screen; a helper route that changed the status directly would skip it.
+</Function>
+
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="priv" hash="a67d5555cf">
+<Summary>Runs the `cic-contacts` exporter or eraser for an email through the helper route `contact-privacy`.</Summary>
+
+**When it runs.** In each privacy test.
+
+**What goes in / what comes out.** `request`, `email` and `what`, `export` or `erase`. It hands back the callback's answer: the items and `done` for an export, `items_removed`, `items_retained`, `messages` and `done` for an Erasure.
+
+<Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="priv">
+  <Step lines="1">The whole function: `POST contact-privacy` with the email and `what`, and its JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests would run the group some other way than WordPress's tools do.
+</Function>
+
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="pairs" hash="03fdac4882">
+<Summary>Turns an exported item's list of names and values into an object, so a test can look a field up by its name.</Summary>
+
+**When it runs.** In the export tests.
+
+**What goes in / what comes out.** `item`, one exported item. It hands back an object from each name to its value.
+
+<Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="pairs">
+  <Step lines="1">The whole function: `Object.fromEntries` over the item's `data`, each `{ name, value }` as a pair.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests would read the fields by position instead of by name.
 </Function>

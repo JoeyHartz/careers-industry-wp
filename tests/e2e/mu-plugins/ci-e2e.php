@@ -3846,7 +3846,7 @@ add_action(
 						[
 							'post_type'   => 'ci_contact',
 							'post_title'  => sanitize_text_field( (string) $r['name'] ),
-							'post_status' => in_array( $r['status'], [ 'publish', 'draft', 'pending', 'private' ], true ) ? $r['status'] : 'publish',
+							'post_status' => in_array( $r['status'], [ 'publish', 'draft', 'pending', 'private', 'trash' ], true ) ? $r['status'] : 'publish',
 						],
 						true
 					);
@@ -4027,6 +4027,42 @@ add_action(
 				'callback'            => function ( WP_REST_Request $r ) {
 					require_once ABSPATH . 'wp-admin/includes/user.php';
 					return new WP_REST_Response( [ 'ok' => wp_delete_user( (int) $r['id'] ) ] );
+				},
+			]
+		);
+		// contact-meta POST { id, key, value }: sets one of a Contact's cic_contact_* meta directly (to build a state the screens can't). { ok }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/contact-meta',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id  = (int) $r['id'];
+					$key = (string) $r['key'];
+					if ( 'ci_contact' !== get_post_type( $id ) || 0 !== strpos( $key, 'cic_contact_' ) ) {
+						return new WP_Error( 'e2e_bad', 'Not a Contact meta key.', [ 'status' => 400 ] );
+					}
+					update_post_meta( $id, $key, (string) $r['value'] );
+					return new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
+		// contact-privacy POST { email, what: export|erase }: runs the cic-contacts exporter or eraser callback WordPress's personal-data
+		// tools run (from wp_privacy_personal_data_exporters / _erasers), page 1, and returns its result.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/contact-privacy',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$erase = 'erase' === $r['what'];
+					$list  = apply_filters( $erase ? 'wp_privacy_personal_data_erasers' : 'wp_privacy_personal_data_exporters', [] );
+					if ( empty( $list['cic-contacts']['callback'] ) ) {
+						return new WP_Error( 'e2e_no_group', 'No cic-contacts group.', [ 'status' => 404 ] );
+					}
+					return new WP_REST_Response( call_user_func( $list['cic-contacts']['callback'], (string) $r['email'], 1 ) );
 				},
 			]
 		);

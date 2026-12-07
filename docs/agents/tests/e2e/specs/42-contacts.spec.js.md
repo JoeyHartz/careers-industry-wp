@@ -6,7 +6,7 @@ This file holds the end-to-end test of Contacts, staff's private record of a per
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
 
-Documented: 10. With facts: 10.
+Documented: 12. With facts: 12.
 
 ## `givePermission`
 
@@ -144,3 +144,27 @@ Follows WordPress's own Trash or Restore link for a post, with a valid nonce, in
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `GET /wp-admin/post.php?action=trash|untrash`
+
+## `priv`
+
+- Id: `tests/e2e/specs/42-contacts.spec.js#priv`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-priv` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
+
+Runs the `cic-contacts` exporter or eraser for an email through the helper route `contact-privacy`.
+
+- Runs when:
+  - test `tests/e2e/specs/42-contacts.spec.js`: the privacy tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci-e2e/v1/contact-privacy`
+
+## `pairs`
+
+- Id: `tests/e2e/specs/42-contacts.spec.js#pairs`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-pairs` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
+
+Turns an exported item's list of names and values into an object, so a test can look a field up by its name.
+
+- Runs when:
+  - test `tests/e2e/specs/42-contacts.spec.js`: the privacy tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
