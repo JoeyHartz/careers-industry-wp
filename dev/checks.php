@@ -4012,8 +4012,20 @@ if ( '' !== $cnSrc ) {
 		check( "connect: a change to $cnK syncs the connected Contact", false !== strpos( $cnMeta, "'$cnK'" ) );
 	}
 	check( 'connect: the sync writes the title through the keep-title bypass', in_order( strpos( fn_body( $cnFile, 'cic_contact_copy' ), "\$GLOBALS['cic_contact_syncing'] = true;" ), strpos( fn_body( $cnFile, 'cic_contact_copy' ), 'wp_update_post(' ), strpos( fn_body( $cnFile, 'cic_contact_copy' ), "unset( \$GLOBALS['cic_contact_syncing'] );" ) ) && false !== strpos( fn_body( $caFile, 'cic_contact_keep_title' ), "\$GLOBALS['cic_contact_syncing']" ) );
-	$cnDel = fn_body( $cnFile, 'cic_contact_user_deleted' );
-	check( 'connect: deleting an account keeps its Contact and takes away the connection', false === strpos( $cnDel, 'wp_delete_post' ) && false !== strpos( $cnDel, "'cic_contact_user'" ) && false !== strpos( $cnDel, "'cic_contact_connected'" ) );
+	$cnDel = fn_body( $cnFile, 'cic_contact_disconnect' );
+	check( 'connect: deleting an account keeps its Contact and takes away the connection', false !== strpos( fn_body( $cnFile, 'cic_contact_user_deleted' ), 'cic_contact_disconnect(' ) && false === strpos( $cnDel, 'wp_delete_post' ) && false !== strpos( $cnDel, "'cic_contact_user'" ) && false !== strpos( $cnDel, "'cic_contact_connected'" ) && false === strpos( $cnDel, 'cic_log(' ) );
+	// the trash: a trashed Contact still holds its account (restoring it must not give the account two Contacts)
+	$cnAny = fn_body( $cnFile, 'cic_contact_ids_for_user' );
+	check( 'connect: the Contacts holding an account are found in every status, the trash included', false !== strpos( $cnAny, "'post_status' => array_keys( get_post_stati() )" ) && false !== strpos( $cnAny, "'cic_contact_user'" ) );
+	check( 'connect: disconnecting reaches trashed Contacts too', false !== strpos( $cnDel, 'cic_contact_ids_for_user(' ) && false === strpos( $cnDel, 'cic_contact_for_user(' ) );
+	check( 'connect: eligibility refuses an account a trashed Contact holds', false !== strpos( $cnCan, 'cic_contact_ids_for_user(' ) && false === strpos( $cnCan, 'cic_contact_for_user(' ) );
+	check( 'connect: matching skips an account a trashed Contact holds', false !== strpos( $cnMA, 'cic_contact_ids_for_user( $uid )' ) && false === strpos( $cnMA, 'cic_contact_for_user(' ) );
+	// an account that becomes an Administrator is disconnected
+	$cnRole = fn_body( $cnFile, 'cic_contact_role_set' );
+	check( 'connect: a role change that makes the account an Administrator disconnects it, before any sync or match', in_order( strpos( $cnRole, "user_can( \$uid, 'manage_options' )" ), strpos( $cnRole, 'cic_contact_disconnect( $uid )' ), strpos( $cnRole, 'cic_contact_sync(' ) ) );
+	// a removed value syncs
+	check( 'connect: deleting one of the synced user meta keys syncs the Contact', false !== strpos( $cnSrc, "add_action( 'deleted_user_meta', 'cic_contact_meta_changed', 10, 3 );" ) );
+	check( 'connect: a deleted account is disconnected on delete_user, before its meta goes (so the emptied values never sync)', false !== strpos( $cnSrc, "add_action( 'delete_user', 'cic_contact_user_deleted' );" ) );
 	// the handlers
 	foreach ( [ 'cic_contact_connect_post' => "'cic_contact_connect_' . \$cid", 'cic_contact_not_post' => "'cic_contact_not_' . \$cid" ] as $cnH => $cnN ) {
 		$cnB = fn_body( $cnFile, $cnH );

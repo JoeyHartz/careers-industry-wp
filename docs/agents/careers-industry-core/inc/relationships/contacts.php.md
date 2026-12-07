@@ -141,14 +141,11 @@ Finds the Contact with an email, so no two Contacts share one.
 Finds the Contact connected to an account.
 
 - Runs when:
-  - call `careers-industry-core/inc/relationships/connect.php`: matching, syncing, eligibility and a deleted account
+  - call `careers-industry-core/inc/relationships/connect.php`: syncing on a role, profile or user meta change
 - Called by:
-  - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
-  - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_meta_changed`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_role_set`
-  - `careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted`
 - Reads:
   - post `ci_contact`: any status but `trash` and `auto-draft`
   - post-meta `cic_contact_user`

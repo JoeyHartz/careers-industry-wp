@@ -17,6 +17,7 @@ This <Term k="file">file</Term> connects a [Contact](/domain-words/#contact), st
 - **An exact match** connects on its own. When an account's email is a Contact's email (ignoring case and spaces), the account is approved, isn't a student's or an Administrator's, and neither side is connected yet, the two connect and staff see a notice on the Contacts list.
 - **A near match** waits for staff. An account with a similar email or the same name is listed on the Contact's Account box, with "Connect" and "Not this person".
 - **While connected**, every change to the account's name, email, phone, job title, Organization, class year or degree is copied to the Contact.
+- **When the account is deleted or becomes an Administrator**, its Contacts are disconnected, one in the trash included, and keep every value. An account with a Contact in the trash can't connect to another.
 - **Staff's own values that differed** when the Contact connected are kept on it, "to review". Connecting never deletes a Contact, a value, a tag or a past Organization, and nothing here is shown or sent to the person.
 
 The rules run whether the Relationships module is on or off; the switch only takes away the screens.
@@ -41,8 +42,8 @@ The file stops if `ABSPATH` isn't defined. It adds these hooks:
 | `cic_contact_saved` | [`cic_contact_match_contact`](#fn-cic_contact_match_contact) | Looks for the Contact's account after a staff save. |
 | `set_user_role` | [`cic_contact_role_set`](#fn-cic_contact_role_set) | Approval, the June conversion and staff role changes. |
 | `profile_update`, with both arguments | [`cic_contact_profile_updated`](#fn-cic_contact_profile_updated) | A changed account. |
-| `updated_user_meta` and `added_user_meta`, three arguments | [`cic_contact_meta_changed`](#fn-cic_contact_meta_changed) | A changed job title, phone, Organization, class year or degree. |
-| `deleted_user` | [`cic_contact_user_deleted`](#fn-cic_contact_user_deleted) | A deleted account. |
+| `updated_user_meta`, `added_user_meta` and `deleted_user_meta`, three arguments | [`cic_contact_meta_changed`](#fn-cic_contact_meta_changed) | A changed or removed job title, phone, Organization, class year or degree. |
+| `delete_user` and `deleted_user` | [`cic_contact_user_deleted`](#fn-cic_contact_user_deleted) | An account being deleted, before its user meta goes, and once it is gone. |
 | `admin_post_cic_contact_connect` | [`cic_contact_connect_post`](#fn-cic_contact_connect_post) | The "Connect" link. |
 | `admin_post_cic_contact_not` | [`cic_contact_not_post`](#fn-cic_contact_not_post) | The "Not this person" link. |
 | `admin_post_cic_contact_told_seen` | [`cic_contact_told_seen_post`](#fn-cic_contact_told_seen_post) | The "Got it" button. |
@@ -110,7 +111,7 @@ The file stops if `ABSPATH` isn't defined. It adds these hooks:
 **Related.** Used by [`cic_contact_match_account`](#fn-cic_contact_match_account) and [`cic_contact_match_contact`](#fn-cic_contact_match_contact).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_can_connect" hash="42593f5f1d">
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_can_connect" hash="d7cb7e8e89">
 <Summary>The eligibility rule: whether this account can connect to this Contact, or why not.</Summary>
 
 **When it runs.** Before every connection, and for each near-match candidate found after a staff save.
@@ -123,8 +124,8 @@ The file stops if `ABSPATH` isn't defined. It adds these hooks:
   <Step lines="9-11">An Administrator (`manage_options`): "Administrators can't be connected to a Contact." Staff aren't Contacts of their own program.</Step>
   <Step lines="12-14">An account that isn't approved: "That account isn't approved yet."</Step>
   <Step lines="15-17">A Contact that already has an account: "This Contact is already connected to an account."</Step>
-  <Step lines="18-21">An account that already has a Contact: `That account is already connected to the Contact {name}.`</Step>
-  <Step lines="22-23">Otherwise true.</Step>
+  <Step lines="18-22">An account that already has another Contact, one in the trash included ([`cic_contact_ids_for_user`](#fn-cic_contact_ids_for_user)): `That account is already connected to the Contact {name}.` Restoring a trashed one would otherwise give the account two Contacts.</Step>
+  <Step lines="23-24">Otherwise true.</Step>
 </Walkthrough>
 
 **If you changed this.** A student or an Administrator could become a Contact, or one person could have two connections. The checks in `dev/checks.php` look for each refusal.
@@ -260,10 +261,10 @@ The file stops if `ABSPATH` isn't defined. It adds these hooks:
 
 **If you changed this.** Another Contact would go on showing "To confirm" for an account that can't connect to it any more.
 
-**Related.** Called by [`cic_contact_connect`](#fn-cic_contact_connect) and [`cic_contact_user_deleted`](#fn-cic_contact_user_deleted).
+**Related.** Called by [`cic_contact_connect`](#fn-cic_contact_connect) and [`cic_contact_disconnect`](#fn-cic_contact_disconnect).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_match_account" hash="853acf92f2">
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_match_account" hash="c277753f8c">
 <Summary>Looks for an account's Contact: by its invitation, then by exact email, then near matches.</Summary>
 
 **When it runs.** When the account's role changes, and when its email changes, unless it is already connected.
@@ -271,7 +272,7 @@ The file stops if `ABSPATH` isn't defined. It adds these hooks:
 **What goes in / what comes out.** `$uid`, the account. Nothing comes back.
 
 <Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_match_account">
-  <Step lines="1-5">Stops for an account that is already connected, a student's, an Administrator's or one that isn't approved.</Step>
+  <Step lines="1-5">Stops for an account that is already connected (to any Contact, one in the trash included), a student's, an Administrator's or one that isn't approved.</Step>
   <Step lines="6-11">When `cic_contact_for_invite()` exists (it comes with invitations), connects the Contact that invited this account, `invitation`.</Step>
   <Step lines="12-16">Otherwise the Contact with the account's email ([`cic_contact_by_email`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_by_email)) connects, `email`, by the site, and staff are told ([`cic_contact_tell`](#fn-cic_contact_tell)).</Step>
   <Step lines="17-30">Otherwise reads every unconnected Contact not in the trash. A database search for the email's start would miss dots, `+tag`s and typos, so they are compared here instead.</Step>
@@ -305,19 +306,21 @@ The file stops if `ABSPATH` isn't defined. It adds these hooks:
 **Related.** The account-side match is [`cic_contact_match_account`](#fn-cic_contact_match_account).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_role_set" hash="71e7a7a579">
-<Summary>When an account's role changes: a connected account syncs its Contact, any other is matched.</Summary>
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_role_set" hash="08c84fc529">
+<Summary>When an account's role changes: an Administrator is disconnected, a connected account syncs its Contact, any other is matched.</Summary>
 
 **When it runs.** On `set_user_role`: approval, the June conversion to alumni, and staff changing a role. Neither approval nor the conversion has an action of its own.
 
 **What goes in / what comes out.** `$uid`. Nothing comes back.
 
 <Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_role_set">
-  <Step lines="1-7">A connected account syncs its Contact ([`cic_contact_sync`](#fn-cic_contact_sync)): the class year and degree come and go with the alumni role.</Step>
-  <Step lines="8-9">Any other is matched ([`cic_contact_match_account`](#fn-cic_contact_match_account)).</Step>
+  <Step lines="1-2">The account.</Step>
+  <Step lines="3-6">An account that is now an Administrator (`manage_options`) is disconnected as a deleted one is ([`cic_contact_disconnect`](#fn-cic_contact_disconnect)): its Contacts keep their values and nothing is logged.</Step>
+  <Step lines="7-11">A connected account syncs its Contact ([`cic_contact_sync`](#fn-cic_contact_sync)): the class year and degree come and go with the alumni role.</Step>
+  <Step lines="12-13">Any other is matched ([`cic_contact_match_account`](#fn-cic_contact_match_account)).</Step>
 </Walkthrough>
 
-**If you changed this.** A newly approved account, or a student converted to alumni, would never connect.
+**If you changed this.** A newly approved account, or a student converted to alumni, would never connect. Without the first branch, an account made an Administrator would stay connected, which [`cic_contact_can_connect`](#fn-cic_contact_can_connect) never allows.
 
 **Related.** [`cic_convert_to_alumni`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_to_alumni) sets the alumni year and program just after the role, which [`cic_contact_meta_changed`](#fn-cic_contact_meta_changed) then copies.
 </Function>
@@ -343,7 +346,7 @@ The file stops if `ABSPATH` isn't defined. It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_meta_changed" hash="80ebfad074">
 <Summary>When one of the account's copied user meta values changes, its Contact syncs.</Summary>
 
-**When it runs.** On `updated_user_meta` and `added_user_meta`, for every user meta write; it acts on five keys.
+**When it runs.** On `updated_user_meta`, `added_user_meta` and `deleted_user_meta`, for every user meta write or removal; it acts on five keys. A removed value syncs as empty.
 
 **What goes in / what comes out.** The meta ID, `$uid` and `$key`. Nothing comes back.
 
@@ -357,21 +360,54 @@ The file stops if `ABSPATH` isn't defined. It adds these hooks:
 **Related.** Calls [`cic_contact_sync`](#fn-cic_contact_sync).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_user_deleted" hash="38a02aeae7">
-<Summary>When an account is deleted, its Contact keeps every value and is no longer connected.</Summary>
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_ids_for_user" hash="2615656a36">
+<Summary>Every Contact connected to an account, whatever its status, the trash included.</Summary>
 
-**When it runs.** On `deleted_user`.
+**When it runs.** When [`cic_contact_can_connect`](#fn-cic_contact_can_connect) and [`cic_contact_match_account`](#fn-cic_contact_match_account) ask whether an account already has a Contact, and when [`cic_contact_disconnect`](#fn-cic_contact_disconnect) finds the Contacts to disconnect.
+
+**What goes in / what comes out.** `$uid`, the account. A list of Contact IDs, oldest first; empty for no account.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_ids_for_user">
+  <Step lines="1-4">No account: an empty list.</Step>
+  <Step lines="5-20">Every `ci_contact` whose `cic_contact_user` is the account, in every registered status (`get_post_stati()`), since `any` leaves out the trash.</Step>
+</Walkthrough>
+
+**If you changed this.** [`cic_contact_for_user`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_for_user) leaves out the trash. Used here, an account could connect to a second Contact while its first was in the trash, and a deleted account would leave a trashed Contact connected to it when restored. Spec `42-contacts` covers both.
+
+**Related.** [`cic_contact_by_email`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_by_email) still leaves out the trash: a trashed Contact never connects by email.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_disconnect" hash="fee133630c">
+<Summary>Disconnects an account from its Contacts, the trash included. The Contacts keep every value.</Summary>
+
+**When it runs.** When an account is deleted ([`cic_contact_user_deleted`](#fn-cic_contact_user_deleted)) and when it becomes an Administrator ([`cic_contact_role_set`](#fn-cic_contact_role_set)).
+
+**What goes in / what comes out.** `$uid`, the account. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_disconnect">
+  <Step lines="1-5">Deletes `cic_contact_user` and `cic_contact_connected` from each of the account's Contacts ([`cic_contact_ids_for_user`](#fn-cic_contact_ids_for_user)). The Contacts and their values stay.</Step>
+  <Step lines="6-7">Takes the account out of every Contact's suggestions ([`cic_contact_drop_maybe`](#fn-cic_contact_drop_maybe)).</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing is logged and nothing is deleted: a Contact is removed only by staff or an Erasure, and both are logged.
+
+**Related.** The opposite of [`cic_contact_connect`](#fn-cic_contact_connect)'s two keys.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_user_deleted" hash="6ab08a7e07">
+<Summary>When an account is deleted, its Contacts keep every value and are no longer connected.</Summary>
+
+**When it runs.** On `delete_user`, before WordPress deletes the account's user meta one key at a time, and again on `deleted_user`, when it finds nothing left to do. Still connected while the meta went, each `deleted_user_meta` would sync the emptied values into the Contact.
 
 **What goes in / what comes out.** `$uid`. Nothing comes back.
 
 <Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_user_deleted">
-  <Step lines="1-7">Deletes `cic_contact_user` and `cic_contact_connected` from the account's Contact. The Contact and its values stay.</Step>
-  <Step lines="8-9">Takes the account out of every Contact's suggestions.</Step>
+  <Step lines="1-3">Disconnects the account ([`cic_contact_disconnect`](#fn-cic_contact_disconnect)).</Step>
 </Walkthrough>
 
-**If you changed this.** Nothing deletes on its own: a Contact is removed only by staff or an Erasure, and both are logged.
+**If you changed this.** Hooked on `deleted_user` alone, the Contact would lose its phone, job title and the rest before it was disconnected. Spec `42-contacts` checks the values stay, the Contact in the trash included.
 
-**Related.** The opposite of [`cic_contact_connect`](#fn-cic_contact_connect)'s two keys.
+**Related.** [`cic_contact_role_set`](#fn-cic_contact_role_set) disconnects the same way.
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_connect_post" hash="9852c60e46">

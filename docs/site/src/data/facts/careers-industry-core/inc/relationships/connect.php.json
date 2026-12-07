@@ -86,24 +86,30 @@
     "kind": "call",
     "name": "careers-industry-core/inc/relationships/connect.php",
     "note": "cic_contact_connect and cic_contact_match_contact"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "a Contact in the trash still holds its account"
    }
   ],
   "calls": [
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user",
    "careers-industry-core/inc/accounts/core.php#cic_user_status",
-   "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user",
    "careers-industry-core/inc/accounts/core.php#cic_ptitle"
   ],
   "reads": [
    {
     "kind": "post-meta",
     "name": "cic_contact_user",
-    "note": "through cic_contact_get and cic_contact_for_user"
+    "note": "through cic_contact_get, and cic_contact_ids_for_user in every status"
    }
   ],
   "assumes": [
-   "Students, Administrators (manage_options) and accounts that are not approved are refused before the connection checks."
+   "Students, Administrators (manage_options) and accounts that are not approved are refused before the connection checks.",
+   "Another Contact holding the account counts even in the trash, so restoring it cannot give the account two Contacts."
   ]
  },
  "cic_contact_copy": {
@@ -328,7 +334,7 @@
    }
   ],
   "calls": [
-   "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user",
    "careers-industry-core/inc/accounts/core.php#cic_user_status",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email",
@@ -349,7 +355,8 @@
   ],
   "assumes": [
    "cic_contact_for_invite (the invitation) is asked only when it exists.",
-   "Near candidates are every unconnected Contact not in the trash, compared in PHP."
+   "Near candidates are every unconnected Contact not in the trash, compared in PHP.",
+   "An account with a Contact in the trash is already connected and is not matched."
   ]
  },
  "cic_contact_match_contact": {
@@ -391,9 +398,13 @@
    }
   ],
   "calls": [
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
    "careers-industry-core/inc/relationships/connect.php#cic_contact_sync",
    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account"
+  ],
+  "assumes": [
+   "An account that now has manage_options is disconnected, as a deleted one is, and nothing is logged."
   ]
  },
  "cic_contact_profile_updated": {
@@ -428,6 +439,11 @@
     "note": "three arguments"
    },
    {
+    "kind": "hook",
+    "name": "deleted_user_meta",
+    "note": "three arguments; a removed value syncs as empty"
+   },
+   {
     "kind": "test",
     "name": "tests/e2e/specs/42-contacts.spec.js",
     "note": "contact-profile changes a job title"
@@ -441,20 +457,35 @@
    "Only cic_title, cic_profile, cic_org, cic_alum_year and cic_alum_program are acted on."
   ]
  },
- "cic_contact_user_deleted": {
+ "cic_contact_ids_for_user": {
   "triggers": [
    {
-    "kind": "hook",
-    "name": "deleted_user"
-   },
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/connect.php",
+    "note": "cic_contact_can_connect, cic_contact_match_account and cic_contact_disconnect"
+   }
+  ],
+  "reads": [
    {
-    "kind": "test",
-    "name": "tests/e2e/specs/42-contacts.spec.js",
-    "note": "contact-delete-user"
+    "kind": "post-meta",
+    "name": "cic_contact_user",
+    "note": "on ci_contact posts in every status, the trash included"
+   }
+  ],
+  "assumes": [
+   "get_post_stati() lists every registered status; post_status any would leave out the trash."
+  ]
+ },
+ "cic_contact_disconnect": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/connect.php",
+    "note": "cic_contact_user_deleted and cic_contact_role_set"
    }
   ],
   "calls": [
-   "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user",
    "careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe"
   ],
   "writes": [
@@ -470,7 +501,32 @@
    }
   ],
   "assumes": [
-   "The Contact and its values stay."
+   "The Contacts and their values stay; nothing is logged."
+  ]
+ },
+ "cic_contact_user_deleted": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "delete_user",
+    "note": "before the account's user meta is deleted"
+   },
+   {
+    "kind": "hook",
+    "name": "deleted_user",
+    "note": "finds nothing left"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "contact-delete-user, and a Contact in the trash"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect"
+  ],
+  "assumes": [
+   "Disconnecting before the meta goes keeps deleted_user_meta from syncing emptied values into the Contact."
   ]
  },
  "cic_contact_connect_post": {

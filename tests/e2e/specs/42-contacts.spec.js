@@ -385,3 +385,39 @@ test('deleting the account keeps the Contact', async ({ request }) => {
   expect(c.connected).toEqual([]);
   expect(c.tags).toEqual([TAG]);
 });
+
+test('a Contact in the trash still holds its account', async ({ page, request }) => {
+  await request.post(R + 'contact-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  /** WordPress's Trash and Restore links for a post, with a valid nonce. */
+  const postAction = async (id, action) => {
+    const r = await page.request.get(`/wp-admin/post.php?post=${id}&action=${action}&_wpnonce=${await formNonce(page, action + '-post_' + id)}`);
+    expect(r.ok(), action).toBeTruthy();
+  };
+  const first = await makeContact(request, { name: 'E2E Contact Trashed', email: 'e2e.trash@example.com' });
+  const acct = await makeAccount(request, { email: 'e2e.trash@example.com', name: 'Trash Person', kind: 'alumni' });
+  expect((await getContact(request, first)).user).toBe(acct.id);
+
+  // (a) its Contact in the trash, a second Contact with the account's email saved by staff doesn't connect
+  await postAction(first, 'trash');
+  const second = await makeContact(request, { name: 'E2E Contact Second', email: 'e2e.trash@example.com' });
+  await page.goto(edit(second));
+  await save(page);
+  let c = await getContact(request, second);
+  expect(c.user).toBe(0);
+  expect(c.maybe).toEqual([]);
+  await postAction(first, 'untrash');
+  expect((await getContact(request, first)).user).toBe(acct.id);
+
+  // (b) the account deleted while its Contact is in the trash: restored, the Contact is unconnected and editable
+  await postAction(first, 'trash');
+  await request.post(R + 'contact-delete-user', { data: { id: acct.id } });
+  await postAction(first, 'untrash');
+  c = await getContact(request, first);
+  expect(c).toMatchObject({ name: 'Trash Person', email: 'e2e.trash@example.com', user: 0 });
+  expect(c.connected).toEqual([]);
+  await page.goto(edit(first));
+  await expect(page.locator('#cic-contact-account')).toContainText('Not connected.');
+  await expect(f(page, 'phone')).toHaveCount(1);
+});

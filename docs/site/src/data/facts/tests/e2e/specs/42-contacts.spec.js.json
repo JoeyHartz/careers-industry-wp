@@ -133,5 +133,23 @@
   "assumes": [
    "The route sets the role last, so set_user_role runs the match as approval does."
   ]
+ },
+ "postAction": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "a Contact in the trash still holds its account"
+   }
+  ],
+  "calls": [
+   "tests/e2e/specs/42-contacts.spec.js#formNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/post.php?action=trash|untrash"
+   }
+  ]
  }
 }

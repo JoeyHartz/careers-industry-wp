@@ -6,7 +6,7 @@ This file connects a Contact, staff's private record of a person, to that person
 
 Page: `/codebase/careers-industry-core/inc/relationships/connect/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/connect.mdx`)
 
-Documented: 20. With facts: 20.
+Documented: 22. With facts: 22.
 
 ## `cic_contact_account_values`
 
@@ -78,19 +78,21 @@ The eligibility rule: whether this account can connect to this Contact, or why n
 
 - Runs when:
   - call `careers-industry-core/inc/relationships/connect.php`: cic_contact_connect and cic_contact_match_contact
+  - test `tests/e2e/specs/42-contacts.spec.js`: a Contact in the trash still holds its account
 - Calls:
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user`
   - `careers-industry-core/inc/accounts/core.php#cic_user_status`
-  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
 - Called by:
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
 - Reads:
-  - post-meta `cic_contact_user`: through cic_contact_get and cic_contact_for_user
+  - post-meta `cic_contact_user`: through cic_contact_get, and cic_contact_ids_for_user in every status
 - Assumes:
   - Students, Administrators (manage_options) and accounts that are not approved are refused before the connection checks.
+  - Another Contact holding the account counts even in the trash, so restoring it cannot give the account two Contacts.
 
 ## `cic_contact_copy`
 
@@ -238,7 +240,7 @@ Takes an account out of every Contact's suggestions.
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
 - Called by:
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
-  - `careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
 - Writes:
   - post-meta `cic_contact_maybe`: the account taken out; the key deleted when none are left
 
@@ -253,7 +255,7 @@ Looks for an account's Contact: by its invitation, then by exact email, then nea
   - call `careers-industry-core/inc/relationships/connect.php`: cic_contact_role_set and cic_contact_profile_updated
   - test `tests/e2e/specs/42-contacts.spec.js`: exact, near, student and one-account tests
 - Calls:
-  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user`
   - `careers-industry-core/inc/accounts/core.php#cic_user_status`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`
@@ -270,6 +272,7 @@ Looks for an account's Contact: by its invitation, then by exact email, then nea
 - Assumes:
   - cic_contact_for_invite (the invitation) is asked only when it exists.
   - Near candidates are every unconnected Contact not in the trash, compared in PHP.
+  - An account with a Contact in the trash is already connected and is not matched.
 
 ## `cic_contact_match_contact`
 
@@ -297,16 +300,19 @@ After a staff save, looks for the Contact's account: the one with its email conn
 - Id: `careers-industry-core/inc/relationships/connect.php#cic_contact_role_set`
 - Page: `/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_role_set` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/connect.mdx`)
 
-When an account's role changes: a connected account syncs its Contact, any other is matched.
+When an account's role changes: an Administrator is disconnected, a connected account syncs its Contact, any other is matched.
 
 - Runs when:
   - hook `set_user_role`: approval, the June conversion, staff role changes
   - test `tests/e2e/specs/42-contacts.spec.js`: approval through contact-account, the conversion through contact-convert
 - Calls:
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_sync`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - An account that now has manage_options is disconnected, as a deleted one is, and nothing is logged.
 
 ## `cic_contact_profile_updated`
 
@@ -334,6 +340,7 @@ When one of the account's copied user meta values changes, its Contact syncs.
 - Runs when:
   - hook `updated_user_meta`: three arguments
   - hook `added_user_meta`: three arguments
+  - hook `deleted_user_meta`: three arguments; a removed value syncs as empty
   - test `tests/e2e/specs/42-contacts.spec.js`: contact-profile changes a job title
 - Calls:
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`
@@ -342,25 +349,61 @@ When one of the account's copied user meta values changes, its Contact syncs.
 - Assumes:
   - Only cic_title, cic_profile, cic_org, cic_alum_year and cic_alum_program are acted on.
 
+## `cic_contact_ids_for_user`
+
+- Id: `careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user`
+- Page: `/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_ids_for_user` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/connect.mdx`)
+
+Every Contact connected to an account, whatever its status, the trash included.
+
+- Runs when:
+  - call `careers-industry-core/inc/relationships/connect.php`: cic_contact_can_connect, cic_contact_match_account and cic_contact_disconnect
+- Called by:
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+- Reads:
+  - post-meta `cic_contact_user`: on ci_contact posts in every status, the trash included
+- Assumes:
+  - get_post_stati() lists every registered status; post_status any would leave out the trash.
+
+## `cic_contact_disconnect`
+
+- Id: `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
+- Page: `/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_disconnect` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/connect.mdx`)
+
+Disconnects an account from its Contacts, the trash included. The Contacts keep every value.
+
+- Runs when:
+  - call `careers-industry-core/inc/relationships/connect.php`: cic_contact_user_deleted and cic_contact_role_set
+- Calls:
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe`
+- Called by:
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_role_set`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted`
+- Writes:
+  - post-meta `cic_contact_user`: deleted
+  - post-meta `cic_contact_connected`: deleted
+- Assumes:
+  - The Contacts and their values stay; nothing is logged.
+
 ## `cic_contact_user_deleted`
 
 - Id: `careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted`
 - Page: `/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_user_deleted` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/connect.mdx`)
 
-When an account is deleted, its Contact keeps every value and is no longer connected.
+When an account is deleted, its Contacts keep every value and are no longer connected.
 
 - Runs when:
-  - hook `deleted_user`
-  - test `tests/e2e/specs/42-contacts.spec.js`: contact-delete-user
+  - hook `delete_user`: before the account's user meta is deleted
+  - hook `deleted_user`: finds nothing left
+  - test `tests/e2e/specs/42-contacts.spec.js`: contact-delete-user, and a Contact in the trash
 - Calls:
-  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`
-  - `careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
-- Writes:
-  - post-meta `cic_contact_user`: deleted
-  - post-meta `cic_contact_connected`: deleted
 - Assumes:
-  - The Contact and its values stay.
+  - Disconnecting before the meta goes keeps deleted_user_meta from syncing emptied values into the Contact.
 
 ## `cic_contact_connect_post`
 

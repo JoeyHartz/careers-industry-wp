@@ -132,7 +132,7 @@
       {
         "kind": "call",
         "name": "careers-industry-core/inc/relationships/connect.php",
-        "note": "matching, syncing, eligibility and a deleted account"
+        "note": "syncing on a role, profile or user meta change"
       }
     ]
   },

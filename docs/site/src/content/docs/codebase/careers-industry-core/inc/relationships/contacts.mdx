@@ -208,7 +208,7 @@ It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_for_user" hash="bc826a097a">
 <Summary>Finds the Contact connected to an account.</Summary>
 
-**When it runs.** Throughout [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/): to find an account's Contact when the account changes, to refuse a second connection ([`cic_contact_can_connect`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_can_connect)), and when an account is deleted.
+**When it runs.** In [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/), to find the Contact to sync when an account's role, profile or copied user meta changes. Refusing a second connection and disconnecting a deleted account use [`cic_contact_ids_for_user`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_ids_for_user) instead, which includes the Trash.
 
 **What goes in / what comes out.** `$uid`, the account's ID. It hands back the post ID of the Contact whose `cic_contact_user` is that account, or 0.
 
@@ -218,7 +218,7 @@ It adds these hooks:
   <Step lines="17-18">Its ID, or 0.</Step>
 </Walkthrough>
 
-**If you changed this.** An account's changes would stop reaching its Contact, and one account could connect to two Contacts.
+**If you changed this.** An account's changes would stop reaching its Contact. A Contact in the Trash isn't synced until it is restored, when the next change to the account reaches it.
 
 **Related.** Nothing calls it yet.
 </Function>

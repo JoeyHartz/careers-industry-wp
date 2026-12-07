@@ -105,7 +105,8 @@ function cic_contact_can_connect( int $cid, WP_User $u ) {
 	if ( $c['user'] ) {
 		return new WP_Error( 'cic_contact', 'This Contact is already connected to an account.' );
 	}
-	$other = cic_contact_for_user( (int) $u->ID );
+	// any other Contact holding the account, the trash included: restoring it would give the account two Contacts
+	$other = (int) current( array_diff( cic_contact_ids_for_user( (int) $u->ID ), [ $cid ] ) );
 	if ( $other ) {
 		return new WP_Error( 'cic_contact', 'That account is already connected to the Contact ' . cic_ptitle( $other ) . '.' );
 	}
@@ -272,7 +273,7 @@ function cic_contact_drop_maybe( int $uid ): void {
  */
 function cic_contact_match_account( int $uid ): void {
 	$u = get_userdata( $uid );
-	if ( ! $u || cic_contact_for_user( $uid ) || cic_contact_is_student_user( $u ) || user_can( $u, 'manage_options' ) || 'approved' !== cic_user_status( $u ) ) {
+	if ( ! $u || cic_contact_ids_for_user( $uid ) || cic_contact_is_student_user( $u ) || user_can( $u, 'manage_options' ) || 'approved' !== cic_user_status( $u ) ) {
 		return;
 	}
 	if ( function_exists( 'cic_contact_for_invite' ) ) {
@@ -374,9 +375,16 @@ function cic_contact_match_contact( $cid ): void {
 }
 add_action( 'cic_contact_saved', 'cic_contact_match_contact' );
 
-/** A role change (approval, the June conversion, staff): a connected account syncs, any other is matched. */
+/**
+ * A role change (approval, the June conversion, staff): a connected account syncs, any other is matched. An account
+ * that has become an Administrator is disconnected instead, as a deleted one is: Administrators are never connected.
+ */
 function cic_contact_role_set( $uid ): void {
 	$uid = (int) $uid;
+	if ( user_can( $uid, 'manage_options' ) ) {
+		cic_contact_disconnect( $uid );
+		return;
+	}
 	$cid = cic_contact_for_user( $uid );
 	if ( $cid ) {
 		cic_contact_sync( $cid );
@@ -413,17 +421,54 @@ function cic_contact_meta_changed( $mid, $uid, $key ): void {
 }
 add_action( 'updated_user_meta', 'cic_contact_meta_changed', 10, 3 );
 add_action( 'added_user_meta', 'cic_contact_meta_changed', 10, 3 );
+add_action( 'deleted_user_meta', 'cic_contact_meta_changed', 10, 3 );
 
-/** A deleted account: its Contact keeps every value and is no longer connected. The Contact isn't deleted. */
-function cic_contact_user_deleted( $uid ): void {
-	$uid = (int) $uid;
-	$cid = cic_contact_for_user( $uid );
-	if ( $cid ) {
+/**
+ * Every Contact connected to this account, whatever its status, the trash included: a trashed Contact can be restored,
+ * so it still holds its account. cic_contact_for_user() leaves the trash out.
+ */
+function cic_contact_ids_for_user( int $uid ): array {
+	if ( $uid < 1 ) {
+		return [];
+	}
+	return array_map(
+		'intval',
+		get_posts(
+			[
+				'post_type'   => 'ci_contact',
+				'post_status' => array_keys( get_post_stati() ),
+				'numberposts' => -1,
+				'fields'      => 'ids',
+				'orderby'     => 'ID',
+				'order'       => 'ASC',
+				'meta_key'    => 'cic_contact_user', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'  => $uid, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			]
+		)
+	);
+}
+
+/**
+ * Disconnects every Contact of this account, the trash included: each keeps every value and loses cic_contact_user and
+ * cic_contact_connected. No Contact is deleted and nothing is logged. The account leaves every Contact's suggestions.
+ */
+function cic_contact_disconnect( int $uid ): void {
+	foreach ( cic_contact_ids_for_user( $uid ) as $cid ) {
 		delete_post_meta( $cid, 'cic_contact_user' );
 		delete_post_meta( $cid, 'cic_contact_connected' );
 	}
 	cic_contact_drop_maybe( $uid );
 }
+
+/**
+ * A deleted account: its Contacts (the trash included) keep every value and are no longer connected. None is deleted.
+ * Run on delete_user, before WordPress deletes the account's meta one key at a time: still connected then, each
+ * deleted_user_meta would sync the emptied values into the Contact. deleted_user runs it again, finding nothing.
+ */
+function cic_contact_user_deleted( $uid ): void {
+	cic_contact_disconnect( (int) $uid );
+}
+add_action( 'delete_user', 'cic_contact_user_deleted' );
 add_action( 'deleted_user', 'cic_contact_user_deleted' );
 
 /** Handler for "Connect" on a near match in the Account box: staff confirm the account (how: confirmed). */

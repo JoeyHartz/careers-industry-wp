@@ -2,11 +2,11 @@
 
 The end-to-end test of Contacts. A Contact is on no public page, feed, sitemap, search or REST answer, only an Administrator given Manage relationships can open one, and an account connects to it without seeing anything staff-only.
 
-This file holds the end-to-end test of Contacts, staff's private record of a person. It makes one Contact with a Tag and looks for it everywhere a visitor, a student or the wrong staff member could see it, tests the staff screens, and then connects Contacts to accounts: by exact email, by staff confirming a near match, never for a student, one Contact to one account, and kept when the account is deleted. Its first comment says so in four lines. The file is serial, with a clean-up before and after.
+This file holds the end-to-end test of Contacts, staff's private record of a person. It makes one Contact with a Tag and looks for it everywhere a visitor, a student or the wrong staff member could see it, tests the staff screens, and then connects Contacts to accounts: by exact email, by staff confirming a near match, never for a student, one Contact to one account, kept when the account is deleted, and still holding its account from the trash. Its first comment says so in four lines. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
 
-Documented: 9. With facts: 9.
+Documented: 10. With facts: 10.
 
 ## `givePermission`
 
@@ -71,7 +71,8 @@ A valid nonce for a staff form or link, for the person signed in, from the helpe
   - test `tests/e2e/specs/42-contacts.spec.js`: trashing an Organization, and the forged form of a connected Contact
 - Calls:
   - `tests/e2e/helpers.js#restNonce`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `tests/e2e/specs/42-contacts.spec.js#postAction`
 - Sends:
   - http `GET /wp-json/ci-e2e/v1/nonce`: with the signed-in person's X-WP-Nonce
 
@@ -128,3 +129,18 @@ Makes an account through the helper route `contact-account`, its role set last a
   - http `POST /wp-json/ci-e2e/v1/contact-account`
 - Assumes:
   - The route sets the role last, so set_user_role runs the match as approval does.
+
+## `postAction`
+
+- Id: `tests/e2e/specs/42-contacts.spec.js#postAction`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-postAction` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
+
+Follows WordPress's own Trash or Restore link for a post, with a valid nonce, inside the trash test.
+
+- Runs when:
+  - test `tests/e2e/specs/42-contacts.spec.js`: a Contact in the trash still holds its account
+- Calls:
+  - `tests/e2e/specs/42-contacts.spec.js#formNonce`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `GET /wp-admin/post.php?action=trash|untrash`

@@ -5582,10 +5582,21 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
 
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_role_set`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted`
+
 ## `careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe`
 
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
-- `careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
 
 ## `careers-industry-core/inc/relationships/connect.php#cic_contact_is_near`
 
@@ -5630,12 +5641,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`
 
-- `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
-- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_meta_changed`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_role_set`
-- `careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted`
 
 ## `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
 
@@ -12711,6 +12719,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `tests/e2e/specs/39-pathway-pages.spec.js#firstIndustry`
 - `tests/e2e/specs/39-pathway-pages.spec.js#row`
+
+## `tests/e2e/specs/42-contacts.spec.js#formNonce`
+
+- `tests/e2e/specs/42-contacts.spec.js#postAction`
 
 ## `tools/fonts/brotli.py#_run`
 

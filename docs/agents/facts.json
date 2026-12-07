@@ -41793,7 +41793,7 @@
    "file": "careers-industry-core/inc/relationships/connect.php",
    "name": "cic_contact_can_connect",
    "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_can_connect",
-   "pageHash": "42593f5f1d",
+   "pageHash": "d7cb7e8e89",
    "summary": "The eligibility rule: whether this account can connect to this Contact, or why not.",
    "hasFacts": true,
    "triggers": [
@@ -41801,24 +41801,30 @@
      "kind": "call",
      "name": "careers-industry-core/inc/relationships/connect.php",
      "note": "cic_contact_connect and cic_contact_match_contact"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "a Contact in the trash still holds its account"
     }
    ],
    "calls": [
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user",
     "careers-industry-core/inc/accounts/core.php#cic_user_status",
-    "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user",
     "careers-industry-core/inc/accounts/core.php#cic_ptitle"
    ],
    "reads": [
     {
      "kind": "post-meta",
      "name": "cic_contact_user",
-     "note": "through cic_contact_get and cic_contact_for_user"
+     "note": "through cic_contact_get, and cic_contact_ids_for_user in every status"
     }
    ],
    "assumes": [
-    "Students, Administrators (manage_options) and accounts that are not approved are refused before the connection checks."
+    "Students, Administrators (manage_options) and accounts that are not approved are refused before the connection checks.",
+    "Another Contact holding the account counts even in the trash, so restoring it cannot give the account two Contacts."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
@@ -41996,6 +42002,44 @@
     "careers-industry-core/inc/relationships/connect.php#cic_contact_connect"
    ]
   },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_disconnect",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_disconnect",
+   "pageHash": "fee133630c",
+   "summary": "Disconnects an account from its Contacts, the trash included. The Contacts keep every value.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/connect.php",
+     "note": "cic_contact_user_deleted and cic_contact_role_set"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe"
+   ],
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_user",
+     "note": "deleted"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_connected",
+     "note": "deleted"
+    }
+   ],
+   "assumes": [
+    "The Contacts and their values stay; nothing is logged."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_role_set",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted"
+   ]
+  },
   "careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe": {
    "file": "careers-industry-core/inc/relationships/connect.php",
    "name": "cic_contact_drop_maybe",
@@ -42022,7 +42066,37 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
-    "careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted"
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_ids_for_user",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_ids_for_user",
+   "pageHash": "2615656a36",
+   "summary": "Every Contact connected to an account, whatever its status, the trash included.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/connect.php",
+     "note": "cic_contact_can_connect, cic_contact_match_account and cic_contact_disconnect"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_user",
+     "note": "on ci_contact posts in every status, the trash included"
+    }
+   ],
+   "assumes": [
+    "get_post_stati() lists every registered status; post_status any would leave out the trash."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account"
    ]
   },
   "careers-industry-core/inc/relationships/connect.php#cic_contact_is_near": {
@@ -42089,7 +42163,7 @@
    "file": "careers-industry-core/inc/relationships/connect.php",
    "name": "cic_contact_match_account",
    "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_match_account",
-   "pageHash": "853acf92f2",
+   "pageHash": "c277753f8c",
    "summary": "Looks for an account's Contact: by its invitation, then by exact email, then near matches.",
    "hasFacts": true,
    "triggers": [
@@ -42105,7 +42179,7 @@
     }
    ],
    "calls": [
-    "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user",
     "careers-industry-core/inc/accounts/core.php#cic_user_status",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email",
@@ -42126,7 +42200,8 @@
    ],
    "assumes": [
     "cic_contact_for_invite (the invitation) is asked only when it exists.",
-    "Near candidates are every unconnected Contact not in the trash, compared in PHP."
+    "Near candidates are every unconnected Contact not in the trash, compared in PHP.",
+    "An account with a Contact in the trash is already connected and is not matched."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated",
@@ -42181,6 +42256,11 @@
      "kind": "hook",
      "name": "added_user_meta",
      "note": "three arguments"
+    },
+    {
+     "kind": "hook",
+     "name": "deleted_user_meta",
+     "note": "three arguments; a removed value syncs as empty"
     },
     {
      "kind": "test",
@@ -42268,8 +42348,8 @@
    "file": "careers-industry-core/inc/relationships/connect.php",
    "name": "cic_contact_role_set",
    "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_role_set",
-   "pageHash": "71e7a7a579",
-   "summary": "When an account's role changes: a connected account syncs its Contact, any other is matched.",
+   "pageHash": "08c84fc529",
+   "summary": "When an account's role changes: an Administrator is disconnected, a connected account syncs its Contact, any other is matched.",
    "hasFacts": true,
    "triggers": [
     {
@@ -42284,9 +42364,13 @@
     }
    ],
    "calls": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_sync",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account"
+   ],
+   "assumes": [
+    "An account that now has manage_options is disconnected, as a deleted one is, and nothing is logged."
    ]
   },
   "careers-industry-core/inc/relationships/connect.php#cic_contact_sync": {
@@ -42392,38 +42476,31 @@
    "file": "careers-industry-core/inc/relationships/connect.php",
    "name": "cic_contact_user_deleted",
    "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_user_deleted",
-   "pageHash": "38a02aeae7",
-   "summary": "When an account is deleted, its Contact keeps every value and is no longer connected.",
+   "pageHash": "6ab08a7e07",
+   "summary": "When an account is deleted, its Contacts keep every value and are no longer connected.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "hook",
-     "name": "deleted_user"
+     "name": "delete_user",
+     "note": "before the account's user meta is deleted"
+    },
+    {
+     "kind": "hook",
+     "name": "deleted_user",
+     "note": "finds nothing left"
     },
     {
      "kind": "test",
      "name": "tests/e2e/specs/42-contacts.spec.js",
-     "note": "contact-delete-user"
+     "note": "contact-delete-user, and a Contact in the trash"
     }
    ],
    "calls": [
-    "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
-    "careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe"
-   ],
-   "writes": [
-    {
-     "kind": "post-meta",
-     "name": "cic_contact_user",
-     "note": "deleted"
-    },
-    {
-     "kind": "post-meta",
-     "name": "cic_contact_connected",
-     "note": "deleted"
-    }
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect"
    ],
    "assumes": [
-    "The Contact and its values stay."
+    "Disconnecting before the meta goes keeps deleted_user_meta from syncing emptied values into the Contact."
    ]
   },
   "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_account_box": {
@@ -42830,7 +42907,7 @@
     {
      "kind": "call",
      "name": "careers-industry-core/inc/relationships/connect.php",
-     "note": "matching, syncing, eligibility and a deleted account"
+     "note": "syncing on a role, profile or user meta change"
     }
    ],
    "reads": [
@@ -42845,12 +42922,9 @@
     }
    ],
    "calledBy": [
-    "careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect",
-    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_meta_changed",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated",
-    "careers-industry-core/inc/relationships/connect.php#cic_contact_role_set",
-    "careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted"
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_role_set"
    ]
   },
   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get": {
@@ -100546,6 +100620,9 @@
      "name": "GET /wp-json/ci-e2e/v1/nonce",
      "note": "with the signed-in person's X-WP-Nonce"
     }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/42-contacts.spec.js#postAction"
    ]
   },
   "tests/e2e/specs/42-contacts.spec.js#getContact": {
@@ -100637,6 +100714,30 @@
    ],
    "assumes": [
     "The helper route does not run cic_contact_saved, so the match happens when the account is made."
+   ]
+  },
+  "tests/e2e/specs/42-contacts.spec.js#postAction": {
+   "file": "tests/e2e/specs/42-contacts.spec.js",
+   "name": "postAction",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-postAction",
+   "pageHash": "174fae918c",
+   "summary": "Follows WordPress's own Trash or Restore link for a post, with a valid nonce, inside the trash test.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "a Contact in the trash still holds its account"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/42-contacts.spec.js#formNonce"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-admin/post.php?action=trash|untrash"
+    }
    ]
   },
   "tests/e2e/specs/42-contacts.spec.js#refused": {

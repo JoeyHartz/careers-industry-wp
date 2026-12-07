@@ -5896,7 +5896,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `cic_contact_connected`
 
 - Read by: `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
-- Written by: `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`, `careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted`
+- Written by: `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`, `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
 
 ### `cic_contact_degree`
 
@@ -5954,8 +5954,8 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_contact_user`
 
-- Read by: `careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe`, `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`, `careers-industry-core/inc/relationships/connect.php#cic_contact_locked`, `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`, `careers-industry-core/inc/relationships/connect.php#cic_contact_sync`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_keep_title`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
-- Written by: `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`, `careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted`
+- Read by: `careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe`, `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`, `careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user`, `careers-industry-core/inc/relationships/connect.php#cic_contact_locked`, `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`, `careers-industry-core/inc/relationships/connect.php#cic_contact_sync`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_keep_title`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+- Written by: `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`, `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
 
 ### `cic_decided`
 

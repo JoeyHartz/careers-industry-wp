@@ -12,7 +12,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [Contacts](/domain-words/#contact), staff's private record of a person. It makes one Contact with a Tag and looks for it everywhere a visitor, a student or the wrong staff member could see it, tests the staff screens, and then connects Contacts to accounts: by exact email, by staff confirming a near match, never for a student, one Contact to one account, and kept when the account is deleted. Its first comment says so in four lines. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [Contacts](/domain-words/#contact), staff's private record of a person. It makes one Contact with a Tag and looks for it everywhere a visitor, a student or the wrong staff member could see it, tests the staff screens, and then connects Contacts to accounts: by exact email, by staff confirming a near match, never for a student, one Contact to one account, kept when the account is deleted, and still holding its account from the trash. Its first comment says so in four lines. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
@@ -107,6 +107,12 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 1. A Contact with a Tag connects to a new alumni account with phone 333.
 2. After `contact-delete-user`, the Contact still exists with the account's name, its email, the phone 333 and its Tag, and is no longer connected (`user` 0, `connected` empty).
 
+**A Contact in the trash still holds its account.** The test defines [`postAction`](#fn-postAction) for WordPress's Trash and Restore links.
+
+1. A Contact `e2e.trash@example.com` connects to a new alumni account, "Trash Person".
+2. The Contact goes to the Trash. A second Contact with the same email, saved on its edit screen, doesn't connect and suggests nothing. Restored, the first Contact still has the account.
+3. The Contact goes to the Trash again and the account is deleted (`contact-delete-user`). Restored, the Contact has the account's name and email, isn't connected, its Account box says "Not connected." and its phone field can be edited again.
+
 ## If you changed this
 
 - **The privacy settings.** If [`cic_contact_register`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_register) made the post type or its Tags public, queryable, searchable or shown in REST, step 2 would find the name or get an answer other than 404.
@@ -191,7 +197,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 <Function file="tests/e2e/specs/42-contacts.spec.js" name="formNonce" hash="74fe0208d8">
 <Summary>A valid nonce for a staff form or link, for the person signed in, from the helper route `nonce`, as spec 41 forges its forms.</Summary>
 
-**When it runs.** To move an Organization to the Trash in the second test, and to forge the connected Contact's form.
+**When it runs.** To move an Organization to the Trash in the second test, to forge the connected Contact's form, and for [`postAction`](#fn-postAction)'s Trash and Restore links.
 
 **What goes in / what comes out.** `page`, signed in, and `action`, the nonce's action (`trash-post_<id>`, `update-post_<id>`, `cic_contact_save`). It hands back the nonce.
 
@@ -261,4 +267,20 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 </Walkthrough>
 
 **If you changed this.** Every connecting test makes its accounts here.
+</Function>
+
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="postAction" hash="174fae918c">
+<Summary>Follows WordPress's own Trash or Restore link for a post, with a valid nonce, inside the trash test.</Summary>
+
+**When it runs.** In "a Contact in the trash still holds its account", with `trash` and `untrash`.
+
+**What goes in / what comes out.** `id`, the Contact, and `action`, `trash` or `untrash`. Nothing comes back; it expects the request to succeed.
+
+<Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="postAction">
+  <Step lines="1-2">Gets `post.php?post=<id>&action=<action>` with a nonce for `<action>-post_<id>` from [`formNonce`](#fn-formNonce), as the signed-in staff member.</Step>
+  <Step lines="3">Expects the request to succeed, naming the action when it doesn't.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Trashing through WordPress's link runs the same code as the screen; a helper route that changed the status directly would skip it.
 </Function>
