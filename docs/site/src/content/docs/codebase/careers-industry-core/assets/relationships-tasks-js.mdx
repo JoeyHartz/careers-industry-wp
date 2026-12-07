@@ -1,0 +1,602 @@
+---
+title: relationships-tasks.js
+description: The My tasks tab of the Relationships page. It lists staff tasks in groups by due date for one person or everyone, adds, changes, finishes, reopens and deletes them in place, and can be filtered to one Event, from the link on the Event's edit screen.
+source: careers-industry-core/assets/relationships-tasks.js
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+On the Relationships page, the first tab, "My tasks", is where staff with Manage relationships keep up with their [staff tasks](/domain-words/#staff-task): private to-dos about an [Event](/domain-words/#event), an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact). This <Term k="file">file</Term> draws that tab and talks to the task <Term k="route">routes</Term> behind it. The tab, top to bottom:
+
+- **A heading** "My tasks", the select "Assigned to" ("Me", "Everyone", each other staff member by name, "Needs a new owner") and the button "Add task". "Needs a new owner" lists open tasks whose owner no longer has Manage relationships.
+- **The add form**, the same form the side panel uses, with an "Event" select ("No Event", then the Events from the page's settings, each "\{title\}, \{date\}"). Opened from an Event's edit screen, the tab shows everyone's tasks for that Event, says "Showing tasks for \{Event\}." with a button to show every Event, and chooses that Event in the form.
+- **Groups**: "Overdue", "Today", "This week" (by the coming Sunday), "Later" and "No due date", each with its count and left out when empty. With nothing open, Me says "Nothing due. Tasks assigned to you show here." and the others "No open tasks here."
+- **Each row**: the button "Mark done", the title (which opens the edit form in place), the due line, the repeat, "Assigned to \{name\}" when it isn't the signed-in person's (with "(no longer staff)" when they can't be assigned any more), and what it is about: the Event as a link to its edit screen, the Organization and Contact as buttons that open their panels.
+- **A fold**, "Done in the last 30 days", with "Reopen" on each row.
+- **A calendar place**, `#cic-rel-feed`, hidden and empty. A later change draws the calendar link there.
+
+## Where it fits
+
+- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the empty panel `#cic-rel-tasks`, loads this file after [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), and puts `me`, `staff` and `events` in `window.cicRel`.
+- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) opens the tab: [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) hides the lists, shows the panel and calls `cicRel.tasks.show()`. This file uses its [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), [`relDays`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDays), [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate), [`relDueLine`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDueLine), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) and [`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh), and the form helpers [`relTaskForm`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm), [`relTaskBody`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskBody) and [`relTaskRepeat`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskRepeat) from the panel script.
+- The routes are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): `GET ci/v1/rel/tasks`, `POST ci/v1/rel/tasks`, `POST ci/v1/rel/tasks/{id}` and `DELETE ci/v1/rel/tasks/{id}`; the work is in [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/).
+- [`cic_task_event_box`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box) on an Event's edit screen links here with `&tab=tasks&event={id}`.
+- Its styles are in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/), under "My tasks".
+
+## Before reading this
+
+Read [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) first: this file builds HTML the same way, as strings with every value through `relEsc`, so a title such as `<img src=x onerror=alert(1)>` shows as text. Three ideas run through it:
+
+- **One form, two screens.** The add and edit forms are the panel script's `relTaskForm`, so the fields, the refusals ("Give the task a title.") and the repeat fields behave the same here and on an Organization's panel.
+- **Whose tasks.** The select chooses `who` for the route: `me`, `all`, `none` or a person's ID. Every person with Manage relationships can see every task, so tasks can be covered and reassigned. An Event link starts on Everyone.
+- **The list is the route's.** After every change the tab asks again and draws what the site says, rather than patching rows, so a repeat's next task and a finished task's move to the fold appear without special cases. Only the latest request draws.
+
+## What runs when the file loads
+
+[`relTaskGroup`](#fn-relTaskGroup) at the top is declared outside everything else so `dev/checks.php` can copy it out and run it.
+
+The rest is wrapped in a function that runs straight away:
+
+1. `R` is `window.cicRel`. It looks for `#cic-rel-tasks` and stops if there is none.
+2. It keeps `TODAY` and `ME` from the page's settings, the messages `FAIL` and `BAD`, the groups (`GROUPS`), the names of gone records (`GONE`) and the state `S`: whose tasks (`who`), the Event filtered to, the open and done rows, the ID being edited, whether the add form shows, whether the Done fold is open, whether the frame is drawn, the latest request's number and whether `#task-{id}` has been followed.
+3. It declares the functions below, and the object `actions`, whose functions the click handler runs by each button's `data-t`.
+4. It adds four listeners on the panel: a **click** (the buttons), a **toggle** (remembers the Done fold open or closed), a **change** (Assigned to loads again; Repeats shows the repeat fields) and a **submit** (the add and edit forms).
+5. It sets `R.tasks = { show }`, and if the panel is already open (the address said `&tab=tasks`, and `relationships.js` ran first) it shows the tab at once.
+
+## Functions
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="relTaskGroup" hash="6d0eaa9336">
+<Summary>Says which group an open task belongs under: Overdue, Today, This week, Later or No due date.</Summary>
+
+**When it runs.** In [`drawList`](#fn-drawList), for each open task.
+
+**What goes in / what comes out.** `task`, a task row (only `due` is read), and `today`, a Y-m-d. It hands back `overdue`, `today`, `week`, `later` or `none`. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="relTaskGroup">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2-3">No due date (or no task) is `none`.</Step>
+  <Step lines="4-6">Counts the days from today to the due date with [`relDays`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDays). Before today is `overdue`; today is `today`.</Step>
+  <Step lines="7">The weekday of today, from 0 (Sunday) to 6, counted in UTC so a clock change can't move a day.</Step>
+  <Step lines="8">`week` when the due date is by the coming Sunday (a Sunday counts as the end of its own week, so on a Sunday tomorrow is already `later`), else `later`.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `dev/checks.php` lifts it and runs a Wednesday, a Saturday, a Sunday and a year end (yesterday, today, the coming Sunday, the Monday after, no date). Spec 45 works out the same groups from today's weekday, so it passes on any day.
+
+**Related.** Used by [`drawList`](#fn-drawList). Uses [`relDays`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDays).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="$" hash="27b60e29fd">
+<Summary>Finds the first element inside the tab (or inside another element) that matches a selector.</Summary>
+
+**When it runs.** Whenever this file looks something up.
+
+**What goes in / what comes out.** `s`, a selector, and `r`, where to look (the tab by default). It hands back the element, or null.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="$">
+  <Step lines="1">One line: `querySelector` on the root, or on `r`.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing outside the tab is ever found by accident.
+
+**Related.** Used throughout this file.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="$$" hash="ec40f09ca5">
+<Summary>Finds every element inside the tab that matches a selector, as a list.</Summary>
+
+**When it runs.** In [`clearErrors`](#fn-clearErrors) and [`send`](#fn-send).
+
+**What goes in / what comes out.** `s` and `r` as for `$`. It hands back an array, which can be filtered, not a NodeList.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="$$">
+  <Step lines="1">One line: `querySelectorAll`, turned into an array.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else to know.
+
+**Related.** Used by [`clearErrors`](#fn-clearErrors) and [`send`](#fn-send).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="say" hash="3c95972eea">
+<Summary>Writes a line into the tab's live region, which a screen reader announces.</Summary>
+
+**When it runs.** After every save, finish, reopen and delete, and when something fails.
+
+**What goes in / what comes out.** `msg`, the words ("Saving…", "Done.", "Task added."). Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="say">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">Finds `#cic-rel-t-status` and sets its text, empty for no message. `textContent` never reads it as markup.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 45 reads this line to know a change has finished.
+
+**Related.** Used by every action in this file.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="eventById" hash="b90c304e56">
+<Summary>Finds an Event in the page's list of Events by its ID.</Summary>
+
+**When it runs.** In [`drawControls`](#fn-drawControls) and [`drawAdd`](#fn-drawAdd), to say which Event the tab is filtered to.
+
+**What goes in / what comes out.** `id`, an Event's ID. It hands back `{ id, title, date }` from `cicRel.events`, or null: an Event more than 90 days past is not in that list.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="eventById">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The list, or an empty one if the page gave none.</Step>
+  <Step lines="3">Looks for the ID.</Step>
+  <Step lines="4">Not found: null.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it the "Showing tasks for …" line would have no title.
+
+**Related.** Used by [`drawControls`](#fn-drawControls) and [`drawAdd`](#fn-drawAdd).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="frame" hash="8946009d68">
+<Summary>Draws the tab's frame once: the heading, the Assigned to select, the Add task button and the places the form, the status and the list go.</Summary>
+
+**When it runs.** The first time the tab is shown, from [`show`](#fn-show).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It fills `#cic-rel-tasks-main`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="frame">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">The choices of "Assigned to": "Me", "Everyone", each other staff member from `cicRel.staff` by name (not the signed-in person again), and "Needs a new owner". Their values are `me`, `all`, a user ID and `none`, which `GET ci/v1/rel/tasks` takes as `who`.</Step>
+  <Step lines="4">Turns them into options, each through `relEsc`.</Step>
+  <Step lines="5-12">The markup: the heading "My tasks", the label and select, the "Add task" button (`aria-expanded`), a line for the Event filter, an empty place for the add form, the live region (`role="status"`) and the list, which says "Loading…" until the first answer.</Step>
+  <Step lines="13">Notes the frame is drawn, so [`show`](#fn-show) draws it only once.</Step>
+  <Step lines="14">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The click and change handlers look for these IDs and `data-t` names; renaming one breaks the tab.
+
+**Related.** Called by [`show`](#fn-show). Followed by [`drawControls`](#fn-drawControls) and [`load`](#fn-load).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="drawControls" hash="b683b1d9b7">
+<Summary>Puts the chosen person into the Assigned to select, and shows or hides the line that names the Event the tab is filtered to.</Summary>
+
+**When it runs.** When the tab first draws, and when "Show tasks for every Event" is chosen.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="drawControls">
+  <Step lines="1-2">The name. Finds the select and the Event line.</Step>
+  <Step lines="3-4">Sets the select to the state's choice (`all` when the address named an Event).</Step>
+  <Step lines="5">With no Event filter the line is hidden and emptied.</Step>
+  <Step lines="6-8">Otherwise "Showing tasks for \{Event title\}." (or "one Event" when it isn't in the list), and a link-styled button "Show tasks for every Event". The title goes through `relEsc`.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 45 reads this line after following the link from an Event.
+
+**Related.** Uses [`eventById`](#fn-eventById). Called by [`show`](#fn-show) and [`all-events`](#fn-all-events).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="drawAdd" hash="99f2d549fc">
+<Summary>Shows or hides the add form, which is the shared task form with the Event select and the filtered Event chosen.</Summary>
+
+**When it runs.** When "Add task" or its Cancel is chosen, after a task is added, and when the Event filter is cleared.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="drawAdd">
+  <Step lines="1-3">The name. Finds the form's place and the button.</Step>
+  <Step lines="4">Keeps the button's `aria-expanded` in step.</Step>
+  <Step lines="5">Closed: empties the place.</Step>
+  <Step lines="6-7">Open: draws [`relTaskForm`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm) from the panel script with the Event select (`events` is given), the signed-in person chosen as owner, and a Cancel button. A new task is about the filtered Event.</Step>
+  <Step lines="8-9">Shows or hides the repeat fields to match, with [`relTaskRepeat`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskRepeat).</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The form is the panel's own, so both screens ask the same fields and give the same refusals. Spec 45 checks the Event is chosen when the tab was opened from an Event.
+
+**Related.** Uses [`relTaskForm`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm), [`relTaskRepeat`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskRepeat) and [`eventById`](#fn-eventById).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="about" hash="3b6ee7086f">
+<Summary>Writes what a task is about: the Event as a link to its edit screen, the Organization and the Contact as buttons that open their panels.</Summary>
+
+**When it runs.** In [`row`](#fn-row), for each task.
+
+**What goes in / what comes out.** `t`, a task row. It hands back markup, "Event, Organization, Contact" joined by commas, or an empty string.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="about">
+  <Step lines="1-2">The name. The pieces so far.</Step>
+  <Step lines="3">The Event: a link to `eventEdit`, or plain text when the Event is gone ("a deleted Event") and has no edit screen.</Step>
+  <Step lines="4">The Organization: a button with `data-open="org"`, which [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) turns into a panel through `cicRel.open`; plain text when it is "a deleted Organization".</Step>
+  <Step lines="5">The same for the Contact.</Step>
+  <Step lines="6">Joins them.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every name goes through `relEsc`. Spec 45 follows the Event link; spec 43 covers the buttons' panels.
+
+**Related.** Used by [`row`](#fn-row).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="row" hash="f277ce17b9">
+<Summary>Writes one task's row, or its edit form while it is being changed.</Summary>
+
+**When it runs.** In [`rows`](#fn-rows), for each task in a group or in the Done fold.
+
+**What goes in / what comes out.** `t`, a task row from the route. It hands back the `<li>` markup.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="row">
+  <Step lines="1-2">The name. Whether the task is done.</Step>
+  <Step lines="3-6">The task being edited gets the shared task form instead, with the Event select, "Save task", "Delete task" and Cancel. The row's `id` is `task-{id}`, so `#task-12` in the address can find it.</Step>
+  <Step lines="7-9">An "Overdue" chip when the task is overdue, and the repeat label ("Every week").</Step>
+  <Step lines="10">"Assigned to \{name\}" when it isn't the signed-in person's, with " (no longer staff)" when its owner can't be assigned any more.</Step>
+  <Step lines="11-13">An open task's title is a button that opens the form; a done one's is text. The button is "Mark done" (named "Mark “\{title\}” done" for a screen reader) or, for a done task, "Reopen".</Step>
+  <Step lines="14-19">The row: title, due line from [`relDueLine`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDueLine), chips, who it is assigned to, what it is about ([`about`](#fn-about)), the notes as text, and the button.</Step>
+  <Step lines="20">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every value goes through `relEsc`, so `<img src=x onerror=alert(1)>` in a title shows as text; spec 45 checks it. The "(no longer staff)" and "Assigned to" words are checked there too.
+
+**Related.** Used by [`rows`](#fn-rows). Uses [`about`](#fn-about), [`relDueLine`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDueLine) and [`relTaskForm`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="typed" hash="9ad53bb905">
+<Summary>Reads what is typed in the open edit form, field by field, so a redraw can put it back.</Summary>
+
+**When it runs.** In [`drawList`](#fn-drawList), before it replaces the list.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ id, v }` (the task's ID and each field's value by name), or null when no edit form is open.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="typed">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">Finds the edit form; none, null.</Step>
+  <Step lines="4">Keeps its task ID.</Step>
+  <Step lines="5">Each named field's value.</Step>
+  <Step lines="6">Hands it back.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, finishing another task would wipe a half-typed edit.
+
+**Related.** Used by [`drawList`](#fn-drawList).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="rows" hash="9356b72593">
+<Summary>Writes a list of tasks as the markup of their rows.</Summary>
+
+**When it runs.** In [`drawList`](#fn-drawList), for each group and for the Done fold.
+
+**What goes in / what comes out.** `list`, task rows. It hands back the rows joined together.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="rows">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Each task through [`row`](#fn-row), joined.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else to know.
+
+**Related.** Uses [`row`](#fn-row).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="drawList" hash="50240449cf">
+<Summary>Draws the open tasks in their groups, or the empty line, and the "Done in the last 30 days" fold.</Summary>
+
+**When it runs.** After every load, and when a task is opened for editing or its edit is cancelled.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It replaces `#cic-rel-t-list`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="drawList">
+  <Step lines="1-3">The name. Finds the list's place.</Step>
+  <Step lines="4">Keeps what is typed in an open edit form ([`typed`](#fn-typed)).</Step>
+  <Step lines="5">No open tasks: "Nothing due. Tasks assigned to you show here." for Me, "No open tasks here." for anyone else's.</Step>
+  <Step lines="6">Sorts each open task into its group with [`relTaskGroup`](#fn-relTaskGroup). The route already sorted them by due date, so each group keeps that order.</Step>
+  <Step lines="7-11">The groups in order, Overdue, Today, This week, Later and No due date, each with its count, and none that is empty.</Step>
+  <Step lines="12-14">The fold "Done in the last 30 days" with its count and its rows, which have "Reopen". It stays open or closed as staff left it.</Step>
+  <Step lines="15">Puts it in the page.</Step>
+  <Step lines="16-19">Puts back what was typed, when the same task's edit form is still there.</Step>
+  <Step lines="20">Shows or hides the form's repeat fields to match, with [`relTaskRepeat`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskRepeat).</Step>
+  <Step lines="21">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 45 checks the groups, their order and counts, the empty lines and the fold.
+
+**Related.** Uses [`relTaskGroup`](#fn-relTaskGroup), [`rows`](#fn-rows) and [`typed`](#fn-typed). Called by [`load`](#fn-load).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="load" hash="083013a361">
+<Summary>Asks the site for the tasks of the chosen person and Event, and draws them.</Summary>
+
+**When it runs.** When the tab opens, when the Assigned to choice changes, and after every change.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the request, so a caller can wait for the redraw.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="load">
+  <Step lines="1-2">The name. Numbers this request, and builds the address: `rel/tasks?who={me, all, none or a user ID}` and `&event={id}` when filtered.</Step>
+  <Step lines="3-4">Asks the route. If a later request has been made since, this answer is dropped, so a slow answer can't draw over a newer one.</Step>
+  <Step lines="5-7">Keeps the open and done rows and draws them.</Step>
+  <Step lines="8-10">The first time only: when the address ends in `#task-{id}`...</Step>
+  <Step lines="11-18">...and that task is among the open ones, opens its edit form, scrolls to it and focuses its first field.</Step>
+  <Step lines="19">End of the address check.</Step>
+  <Step lines="20-23">A failure says "Something went wrong. Reload the page and try again." in the list and the live region.</Step>
+  <Step lines="24-25">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 45 opens the page with `#task-{id}` and checks the form is open.
+
+**Related.** Calls [`drawList`](#fn-drawList) and [`say`](#fn-say), and `cicRel.api` from [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api). Called by [`show`](#fn-show) and by every action.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="showErrors" hash="496171e705">
+<Summary>Puts each refusal under its field, and moves the focus to the first one.</Summary>
+
+**When it runs.** In [`send`](#fn-send), when the route answers 400 with `data.fields`.
+
+**What goes in / what comes out.** `form` and `fields`, the refusals by field name ("title": "Give the task a title."). Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="showErrors">
+  <Step lines="1-2">The name. The first field to focus.</Step>
+  <Step lines="3-4">For each refusal, the field's box (`data-name`) and its control.</Step>
+  <Step lines="5-9">A refusal with no field of its own goes at the form's end.</Step>
+  <Step lines="10-14">Otherwise a paragraph of the refusal, as text, under the field, with an ID.</Step>
+  <Step lines="15-16">Marks the control `aria-invalid` and points `aria-describedby` at the message, so a screen reader reads it.</Step>
+  <Step lines="17-18">Remembers the first one.</Step>
+  <Step lines="19-20">Focuses it. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 45 checks "Give the task a title." under Task.
+
+**Related.** Used by [`send`](#fn-send). The panel has its own copy for its forms.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="clearErrors" hash="9b58f2e80a">
+<Summary>Removes a form's refusals before it is sent again.</Summary>
+
+**When it runs.** In [`send`](#fn-send), before a request.
+
+**What goes in / what comes out.** `form`. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="clearErrors">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Removes the refusal paragraphs.</Step>
+  <Step lines="3">Takes `aria-invalid` and `aria-describedby` off the controls.</Step>
+  <Step lines="4">Empties the form-level refusal line.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, an old refusal would stay after the field was fixed.
+
+**Related.** Used by [`send`](#fn-send).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="send" hash="93a921832f">
+<Summary>Sends a change to a task route, with the form's buttons off until it is answered, and says what went wrong.</Summary>
+
+**When it runs.** From every action and from the add and edit forms.
+
+**What goes in / what comes out.** `scope`, the form (or null for a button), `path`, `method` and `body`. It hands back the answer, or null when it failed (which has been said).
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="send">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-5">The scope's buttons that are on, turned off; its old refusals cleared; "Saving…" said.</Step>
+  <Step lines="6-8">Sends the request through `cicRel.api`. An answer turns the buttons back on and is handed back.</Step>
+  <Step lines="9-11">A failure turns them on and reads the refusal fields.</Step>
+  <Step lines="12">A 400 with fields puts them under the form's fields and says "Not saved. Check the fields marked below."</Step>
+  <Step lines="13">A 404 says "That task isn’t there any more." and loads the list again.</Step>
+  <Step lines="14-16">Anything else says "Something went wrong. Reload the page and try again." and hands back null. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The buttons are off while a request is out, so a double click can't send twice. Spec 45 checks the refusals.
+
+**Related.** Uses [`showErrors`](#fn-showErrors), [`clearErrors`](#fn-clearErrors), [`say`](#fn-say) and [`load`](#fn-load). Called by the actions and the form handler.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="focusTask" hash="2e5f1fcf40">
+<Summary>Moves the focus to a task's button after a redraw, or to the Add task button when it is gone.</Summary>
+
+**When it runs.** After a task is saved, reopened or its edit cancelled.
+
+**What goes in / what comes out.** `id`, the task's ID, and `what`, which button (`edit`). Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="focusTask">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Finds the button, else Add task.</Step>
+  <Step lines="3">Focuses it.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it the focus would fall to the top of the page after each redraw.
+
+**Related.** Used by [`cancel`](#fn-cancel), [`reopen`](#fn-reopen) and the edit form handler.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="setUrl" hash="dc02e93f7d">
+<Summary>Keeps the Event filter in the address (`&event=12`), so a reload stays filtered.</Summary>
+
+**When it runs.** When "Show tasks for every Event" is chosen.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="setUrl">
+  <Step lines="1-2">The name. Tries, because an old browser has no `URL`.</Step>
+  <Step lines="3-4">Takes the current address and sets or removes `event`.</Step>
+  <Step lines="5">Changes the address without loading the page or adding to the Back list.</Step>
+  <Step lines="6-7">A browser that can't is left as it is. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else reads it back except [`show`](#fn-show) on the next load.
+
+**Related.** Used by [`all-events`](#fn-all-events).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="add" hash="919400a6cf">
+<Summary>Opens the add form and focuses its Task field.</Summary>
+
+**When it runs.** When "Add task" is chosen.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="add">
+  <Step lines="1">Marks the form open, draws it ([`drawAdd`](#fn-drawAdd)) and focuses Task.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 45 opens it with the Event already chosen when the tab was opened from an Event.
+
+**Related.** Calls [`drawAdd`](#fn-drawAdd).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="add-cancel" hash="d8bf6bb1b9">
+<Summary>Closes the add form and puts the focus back on "Add task".</Summary>
+
+**When it runs.** When Cancel on the add form is chosen.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="add-cancel">
+  <Step lines="1">Marks it closed, redraws, and focuses the button.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing sent, so what was typed is lost.
+
+**Related.** Calls [`drawAdd`](#fn-drawAdd).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="all-events" hash="f4d35722b6">
+<Summary>Clears the Event filter: shows the tasks of every Event again.</Summary>
+
+**When it runs.** When "Show tasks for every Event" is chosen.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="all-events">
+  <Step lines="1">Forgets the Event, takes it out of the address ([`setUrl`](#fn-setUrl)), redraws the controls and the add form, loads the list again, and focuses "Add task".</Step>
+</Walkthrough>
+
+**If you changed this.** The Assigned to choice stays as it was (Everyone after coming from an Event).
+
+**Related.** Calls [`setUrl`](#fn-setUrl), [`drawControls`](#fn-drawControls), [`drawAdd`](#fn-drawAdd) and [`load`](#fn-load).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="edit" hash="782fa0140f">
+<Summary>Opens a task's edit form in place and focuses its Task field.</Summary>
+
+**When it runs.** When a task's title is chosen.
+
+**What goes in / what comes out.** `id`, the task's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="edit">
+  <Step lines="1">Marks the task as the one being edited, redraws the list ([`drawList`](#fn-drawList)), and focuses the field.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 45 edits a task's title and saves it.
+
+**Related.** Calls [`drawList`](#fn-drawList).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="cancel" hash="a14339aedb">
+<Summary>Closes the edit form without saving, and puts the focus back on the task's title.</Summary>
+
+**When it runs.** When Cancel on an edit form is chosen.
+
+**What goes in / what comes out.** `id`, the task's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="cancel">
+  <Step lines="1">Forgets the edit, redraws, and focuses the title ([`focusTask`](#fn-focusTask)).</Step>
+</Walkthrough>
+
+**If you changed this.** What was typed is lost.
+
+**Related.** Calls [`drawList`](#fn-drawList) and [`focusTask`](#fn-focusTask).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="done" hash="2fb0e813a1">
+<Summary>Marks a task done, says when the next one is due if it repeats, and loads the list again.</Summary>
+
+**When it runs.** When "Mark done" is chosen.
+
+**What goes in / what comes out.** `id`, the task's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="done">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">Sends `status: done` to `POST rel/tasks/{id}`. A failure has been said; nothing more.</Step>
+  <Step lines="4">Says "Done." or, when the answer's `next` is the next task of a repeat, "Done. The next one is due \{date\}." with the AP date from [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate).</Step>
+  <Step lines="5">Loads the list again and focuses the next "Mark done", or "Add task" when none is left.</Step>
+  <Step lines="6">Refreshes the Organizations and Contacts lists, so the Open tasks counts are right.</Step>
+  <Step lines="7-8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The route makes the next task once however many times this is called; spec 45 checks the sentence.
+
+**Related.** Calls [`send`](#fn-send), [`say`](#fn-say) and [`load`](#fn-load), and `cicRel.refresh`.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="reopen" hash="2f99f46c59">
+<Summary>Puts a done task back to open.</Summary>
+
+**When it runs.** When "Reopen" is chosen in the Done fold.
+
+**What goes in / what comes out.** `id`, the task's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="reopen">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">Sends `status: open`.</Step>
+  <Step lines="4">Says "Reopened."</Step>
+  <Step lines="5">Loads the list again and focuses the task's title.</Step>
+  <Step lines="6">Refreshes the lists' counts.</Step>
+  <Step lines="7-8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Reopening never deletes the next task a repeat made.
+
+**Related.** Calls [`send`](#fn-send), [`say`](#fn-say), [`load`](#fn-load) and [`focusTask`](#fn-focusTask).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="delete" hash="a8f21a66ac">
+<Summary>Deletes a task, after a confirm.</Summary>
+
+**When it runs.** When "Delete task" is chosen on an edit form.
+
+**What goes in / what comes out.** `id`, the task's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="delete">
+  <Step lines="1-2">The name. Asks "Delete this task? This can’t be undone." and stops on Cancel.</Step>
+  <Step lines="3-4">Sends `DELETE rel/tasks/{id}`. A failure has been said.</Step>
+  <Step lines="5">Closes the form.</Step>
+  <Step lines="6">Says "Task deleted."</Step>
+  <Step lines="7-8">Loads the list again, focuses the next task's title or "Add task", and refreshes the lists' counts.</Step>
+  <Step lines="9-10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The site logs the deletion (`task_deleted`). Spec 45 accepts the confirm and checks the row is gone.
+
+**Related.** Calls [`send`](#fn-send), [`say`](#fn-say) and [`load`](#fn-load).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="show" hash="e8c3214d8c">
+<Summary>Opens the tab: draws its frame the first time, reads the Event the address names, and loads the tasks.</Summary>
+
+**When it runs.** When [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) opens My tasks, and once when this script loads if the tab is already open.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It is `cicRel.tasks.show`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="show">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">The first time only: draws the frame.</Step>
+  <Step lines="4-5">Reads `event` from the address (`&event=12`).</Step>
+  <Step lines="6">With an Event, filters to it and shows everyone's tasks for it, so the Event's other tasks aren't hidden.</Step>
+  <Step lines="7-8">Draws the controls to match.</Step>
+  <Step lines="9">Loads the tasks, every time the tab is opened.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The script loads after `relationships.js`, which may already have opened the tab from the address (`&tab=tasks`), so it shows itself when it finds its panel open.
+
+**Related.** Calls [`frame`](#fn-frame), [`drawControls`](#fn-drawControls) and [`load`](#fn-load).
+</Function>

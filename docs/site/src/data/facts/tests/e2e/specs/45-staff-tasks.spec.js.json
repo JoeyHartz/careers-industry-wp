@@ -48,9 +48,15 @@
  "ap": {},
  "openPanel": {
   "reads": [
-   { "kind": "dom", "name": "#cic-rel-panel and its heading" }
+   {
+    "kind": "dom",
+    "name": "#cic-rel-panel and its heading"
+   }
   ]
  },
  "taskRows": {},
- "addForm": {}
+ "addForm": {},
+ "openTasks": {},
+ "groupOf": {},
+ "box": {}
 }

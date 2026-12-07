@@ -12,7 +12,7 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-On the Relationships page, the third tab, "Import and export", lets staff with Manage relationships bring [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) in from a CSV file, and take them out as one. This <Term k="file">file</Term> draws that tab and talks to the three <Term k="route">routes</Term> behind it. The tab, top to bottom:
+On the Relationships page, the last tab, "Import and export", lets staff with Manage relationships bring [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) in from a CSV file, and take them out as one. This <Term k="file">file</Term> draws that tab and talks to the three <Term k="route">routes</Term> behind it. The tab, top to bottom:
 
 - **Import.** "What the file holds" (Organizations, Contacts or Touchpoints), "CSV file", the checkbox "Overwrite existing values", a line that says an import fills empty fields only, that Overwrite replaces whole lists (tags, domains, past Organizations), that an import never deletes a record and that empty cells change nothing, and the Preview button.
 - **Columns** for the chosen kind: "Download the template" (a header row only, such as `contacts-template.csv`) and a table of each column, what it holds and what it allows, with "(required)" on the ones a row can't do without.

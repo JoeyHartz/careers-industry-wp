@@ -1,6 +1,6 @@
 ---
 title: 45-staff-tasks.spec.js
-description: The end-to-end test of Staff tasks, on the routes and on the Relationships page. Finishing a repeating task, reopening it and finishing it again, or finishing it in two requests at once, makes the next task once, due after today; a monthly task on the 31st keeps its day when saved again; a task is on no public page, in no feed, search or /wp/v2 answer; an Erasure of a Contact deletes the tasks about it and keeps the Organization's other ones; and deleting a Contact for good deletes the tasks about it alone. The task routes refuse anyone without Manage relationships, add, change, finish and delete a task, answer a panel with its tasks and the index with their counts, and keep the tasks of a staff member who loses the permission. On the Relationships page, staff add, finish, reopen, change and delete a task in an Organization's panel, log a touchpoint with a follow-up task from a Contact's, find the Organization in the Open tasks segment, see markup in a title as text, and use the Tasks fold on a phone.
+description: The end-to-end test of Staff tasks, on the routes and on the Relationships page. Finishing a repeating task, reopening it and finishing it again, or finishing it in two requests at once, makes the next task once, due after today; a monthly task on the 31st keeps its day when saved again; a task is on no public page, in no feed, search or /wp/v2 answer; an Erasure of a Contact deletes the tasks about it and keeps the Organization's other ones; and deleting a Contact for good deletes the tasks about it alone. The task routes refuse anyone without Manage relationships, add, change, finish and delete a task, answer a panel with its tasks and the index with their counts, and keep the tasks of a staff member who loses the permission. On the Relationships page, staff add, finish, reopen, change and delete a task in an Organization's panel, log a touchpoint with a follow-up task from a Contact's, find the Organization in the Open tasks segment, see markup in a title as text, and use the Tasks fold on a phone. On the My tasks tab, staff see tasks grouped by due date, with another person's under Everyone, add, change and delete a task in place, add a task for an Event from the link in the Tasks box on its edit screen, find a task whose owner isn't staff any more under Needs a new owner, and use the tab on a phone.
 source: tests/e2e/specs/45-staff-tasks.spec.js
 ---
 
@@ -12,14 +12,15 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [Staff tasks](/domain-words/#staff-task), staff's private to-dos about an [Event](/domain-words/#event), an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact). It finishes a repeating task over and over, and twice at once, and checks it makes one next task, saves a monthly task again and checks it keeps its day, looks for a task everywhere a visitor could see one, and erases a Contact, and deletes one for good, and checks what goes with it. It also calls the four `ci/v1/rel/tasks` routes as a signed-out visitor, as an Administrator without the permission, and as staff. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [Staff tasks](/domain-words/#staff-task), staff's private to-dos about an [Event](/domain-words/#event), an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact). It finishes a repeating task over and over, and twice at once, and checks it makes one next task, saves a monthly task again and checks it keeps its day, looks for a task everywhere a visitor could see one, and erases a Contact, and deletes one for good, and checks what goes with it. It also calls the four `ci/v1/rel/tasks` routes as a signed-out visitor, as an Administrator without the permission, and as staff, and uses the My tasks tab and the Tasks box on an Event's edit screen. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
 - The post type, and the functions that add, change, finish and erase tasks, are in [`relationships/tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/).
 - The Erasure is the `cic-contacts` eraser in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
 - The routes it calls are in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): [`cic_rel_rest_tasks`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tasks), [`cic_rel_rest_task_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_add), [`cic_rel_rest_task_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_save) and [`cic_rel_rest_task_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_delete).
-- It uses the test site's helper routes `task-reset`, `task-make`, `task-done`, `task-update`, `task-get`, `task-staff` and `task-erase`, spec 43's `relp-seed`, `relp-mark`, `relp-log` and `relp-force-delete`, `rel-role`, and `event`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#staff-tasks)).
+- It uses the test site's helper routes `task-reset`, `task-make`, `task-done`, `task-update`, `task-get`, `task-staff`, `task-erase` and `task-event`, spec 43's `relp-seed`, `relp-mark`, `relp-log` and `relp-force-delete`, `rel-role`, and `event`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#staff-tasks)).
+- The tab is drawn by [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/), and the Tasks box on an Event by [`cic_task_event_box`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box).
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), `restNonce` and `day` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 
 ## Before reading this
@@ -28,7 +29,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`make`](#fn-make), and, below the first tests, the route address `REL` and [`rel`](#fn-rel) and [`relOk`](#fn-relOk), which call a task route as the signed-in person. Below the route tests, for the panel tests: the page's address `PAGE`, the month names `MONTHS`, [`ap`](#fn-ap), [`openPanel`](#fn-openPanel), [`taskRows`](#fn-taskRows) and [`addForm`](#fn-addForm).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`make`](#fn-make), and, below the first tests, the route address `REL` and [`rel`](#fn-rel) and [`relOk`](#fn-relOk), which call a task route as the signed-in person. Below the route tests, for the panel tests: the page's address `PAGE`, the month names `MONTHS`, [`ap`](#fn-ap), [`openPanel`](#fn-openPanel), [`taskRows`](#fn-taskRows) and [`addForm`](#fn-addForm). Last, for the My tasks tests: the tab's address `TASKS`, [`openTasks`](#fn-openTasks) and [`groupOf`](#fn-groupOf); the Event test has a small function of its own, [`box`](#fn-box).
 
 - **Before the tests**, `task-reset` deletes every task the tests made and the accounts `task-staff` made, then runs `relp-reset`, which deletes the seeded records, turns the module back on and takes Manage relationships from `admin`.
 - **After them**, `task-reset` again.
@@ -142,6 +143,42 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 1. With the permission, `seed` makes "E2E Task Redraw Co" and `make` an open task about it. Its panel opens, and "Add task" opens the fold.
 2. In the add form, Repeats Monthly and Every 3. Then "Mark done" on the other task, which redraws the panel.
 3. The add form still says Monthly, Every is visible with 3 in it, and the unit reads "months".
+
+**My tasks groups what's due.**
+
+1. With the permission, `task-staff` makes a second staff member, and `make` makes six tasks for `admin` and that person: due yesterday, today, in 3 days, in 20 days, with no due date, and one due tomorrow assigned to the other person.
+2. [`openTasks`](#fn-openTasks) opens the tab. It is the first of four tabs, in the order My tasks, Organizations, Contacts, Import and export.
+3. Each of the five tasks is under its group. The group for the task due in 3 days is worked out from today's weekday by [`groupOf`](#fn-groupOf): "This week" when the third day is by the coming Sunday, "Later" when it is not, so the test passes on any day. The groups come in the order Overdue, Today, This week, Later, No due date, and each heading has its count.
+4. The other person's task isn't under Me. Choosing Everyone in "Assigned to" shows it as "Assigned to E2E Task Staff …", without "no longer staff".
+5. Back on Me, "Mark “E2E Task group today” done" says "Done." and takes the task out of Today. The fold "Done in the last 30 days" has it, and "Reopen" puts it back under Today.
+
+**My tasks adds, changes and deletes in place.**
+
+1. With the permission, "Add task" opens the form, which has an Event select. Submitting it empty puts "Give the task a title." under Task.
+2. A task titled with `<img src=x onerror=alert(1)>`, due in 2 days and repeating weekly, is added: "Task added." The row shows the title as text, with no `img` element, and "Every week".
+3. Choosing the title opens the edit form in place. Renaming the task and "Save task" says "Saved."
+4. "Mark done" on the repeating task says "Done. The next one is due \{date\}." The next task is in the list; its edit form is opened, "Delete task" is chosen, and the dialog says "Delete this task? This can’t be undone." and is accepted. "Task deleted." and the row is gone.
+
+**Add a task for an Event from its edit screen's link.**
+
+1. With the permission, `task-event` makes the Event "E2E Task Event Portfolio night". [`box`](#fn-box) opens its edit screen in the block editor and finds the Tasks box, which says "No tasks for this Event yet."
+2. The link "Add and change tasks in My tasks" goes to `page=cic-relationships&tab=tasks&event={id}`. There the tab says "Showing tasks for E2E Task Event Portfolio night", and "Add task" opens a form whose Event select already has that Event.
+3. A task "E2E Task book the room" due in 4 days is added. Its row links the Event to its edit screen.
+4. Back on the edit screen the box lists "E2E Task book the room" and "Assigned to", and no longer says "No tasks for this Event yet."
+5. The address `&tab=tasks&event={id}#task-{task}` opens that task's edit form.
+6. `task-reset` takes the permission from `admin` and a second Event is made; its edit screen has no Tasks box.
+
+**A task whose owner isn't staff any more is under Needs a new owner.**
+
+1. With the permission, `task-staff` makes a second staff member and `make` a task assigned to them. `rel-role` makes that account a Subscriber.
+2. The task isn't under Me. Under "Needs a new owner" it says "(no longer staff)".
+3. Its edit form is opened and Assigned to is set to `admin`; "Save task" says "Saved." The task is gone from "Needs a new owner" and under Me.
+
+**The tasks tab at phone width.**
+
+1. The window is 390 by 844. With the permission, `make` makes a long-titled overdue task that repeats monthly from when it is done.
+2. The tab shows its "Mark done" button. "Add task" opens the form and Repeats Monthly shows the Every field.
+3. Nothing is wider than the screen: not the page, and no element in the tab ends past the right edge.
 
 ## Functions
 
@@ -301,4 +338,60 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **If you changed this.** The form's `data-form` renamed would leave the tests with nothing to fill.
 
 **Related.** Drawn by [`tasks`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-tasks).
+</Function>
+
+<Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="openTasks" hash="c1a2a9f779">
+<Summary>Opens the My tasks tab at its address and waits until it has drawn its list.</Summary>
+
+**When it runs.** Every My tasks test that opens the tab calls it.
+
+**What goes in / what comes out.** `page`, and `query`, more of the address (`&event=12`). It hands back the tab's locator, `#cic-rel-tasks`.
+
+<Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="openTasks">
+  <Step lines="1-2">The name, and the address: the Relationships page with `&tab=tasks`.</Step>
+  <Step lines="3-5">Waits for the heading "My tasks" and for "Loading…" to leave the list, so a test never looks for rows before the first answer.</Step>
+  <Step lines="6-7">Hands back the tab. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the waits a test would find an empty list.
+
+**Related.** The tab is drawn by [`show`](/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-show).
+</Function>
+
+<Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="groupOf" hash="70b3160830">
+<Summary>Says which group a task due some days from today falls in, from today's weekday.</Summary>
+
+**When it runs.** The My tasks groups test calls it for the task due in 3 days.
+
+**What goes in / what comes out.** `n`, days from today (negative for past). It hands back `overdue`, `today`, `week` or `later`.
+
+<Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="groupOf">
+  <Step lines="1-2">The name. Today's weekday, from the test's `day(0)`, with Sunday as 0.</Step>
+  <Step lines="3-4">Before today is overdue; today is today.</Step>
+  <Step lines="5">By the coming Sunday is this week, else later. This is the rule of [`relTaskGroup`](/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-relTaskGroup), written again so the test doesn't use the code it checks, and so it passes on any day of the week.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** If the tab's rule for "This week" changed, this must change with it.
+
+**Related.** Mirrors [`relTaskGroup`](/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-relTaskGroup).
+</Function>
+
+<Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="box" hash="8a61710525">
+<Summary>Opens the Event's edit screen in the block editor and hands back its Tasks box.</Summary>
+
+**When it runs.** Twice in the Event test: before a task is added and after.
+
+**What goes in / what comes out.** Nothing goes in (it uses the test's Event). It hands back the locator of `#cic-tasks`.
+
+<Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="box">
+  <Step lines="1-2">The name. Opens the Event's edit screen.</Step>
+  <Step lines="3">Waits until the editor has loaded the post.</Step>
+  <Step lines="4">Turns the welcome guide off, which would cover the screen.</Step>
+  <Step lines="5-6">Hands back the box. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The box's ID is the one [`cic_task_event_box_add`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box_add) gives it.
+
+**Related.** Added by [`cic_task_event_box_add`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box_add) and drawn by [`cic_task_event_box`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box).
 </Function>

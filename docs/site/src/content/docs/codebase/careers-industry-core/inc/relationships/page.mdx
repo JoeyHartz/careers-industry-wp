@@ -18,7 +18,7 @@ This <Term k="file">file</Term> is the part on the <Term k="server">server</Term
 
 ## Where it fits
 
-- The script that draws the lists is [`assets/relationships.js`](/codebase/careers-industry-core/assets/relationships-js/), the script that draws the side panel is [`assets/relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), the script that draws the Import and export tab is [`assets/relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/), and their styles are [`assets/relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
+- The script that draws the lists is [`assets/relationships.js`](/codebase/careers-industry-core/assets/relationships-js/), the script that draws the side panel is [`assets/relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), the script that draws the My tasks tab is [`assets/relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/), the script that draws the Import and export tab is [`assets/relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/), and their styles are [`assets/relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
 - The scripts read their data from the staff <Term k="route">routes</Term> in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): the lists from `GET ci/v1/rel/index`, a panel from `GET ci/v1/rel/org/{id}` or `GET ci/v1/rel/contact/{id}`, an export from `GET ci/v1/rel/export` and a preview or import from `POST ci/v1/rel/import/preview` and `POST ci/v1/rel/import`, and they send each save there too.
 - The capability `cic_manage_relationships` is granted only by [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap), to an Administrator given Manage relationships while the module is on.
 - [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) puts the menu item in its place, after Accounts and before Contacts.
@@ -85,8 +85,8 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** Called by [`cic_rel_page_assets`](#fn-cic_rel_page_assets).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_assets" hash="1be23ffa87">
-<Summary>Loads the page's styles and its three scripts (the lists, the side panel, then the Import and export tab), and the settings before them, on the Relationships page and nowhere else.</Summary>
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_assets" hash="7a6a747308">
+<Summary>Loads the page's styles and its four scripts (the lists, the side panel, My tasks, then the Import and export tab), and the settings before them, on the Relationships page and nowhere else.</Summary>
 
 **When it runs.** On `admin_enqueue_scripts`, on every staff screen. It stops at once on any screen but this one.
 
@@ -98,18 +98,19 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
   <Step lines="5">Loads [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/) as `cic-relationships`.</Step>
   <Step lines="6">Loads [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) as `cic-relationships`, at the end of the page. Both carry the plugin's version (`CIC_VERSION`), so a browser fetches the new copy after an update.</Step>
   <Step lines="7">Loads [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/) as `cic-relationships-panel`, with `cic-relationships` as what it needs first, so WordPress always prints it after the lists' script. The panel uses that script's helpers and `cicRel.api`.</Step>
-  <Step lines="8">Loads [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/) as `cic-relationships-import`, after the panel's script and also needing `cic-relationships`. It draws the Import and export tab.</Step>
-  <Step lines="9">Puts `window.cicRel = { … };` just before the first script, from [`cic_rel_page_config`](#fn-cic_rel_page_config). `JSON_HEX_TAG` writes `<` and `>` as codes, so nothing in the settings can end the `<script>` early. The other flags keep the slashes and letters as they are, as the theme does for its own settings.</Step>
-  <Step lines="10">The end of the function.</Step>
+  <Step lines="8">Loads [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/) as `cic-relationships-tasks`, after the panel's script and also needing `cic-relationships`. It draws the My tasks tab, with the panel script's task form.</Step>
+  <Step lines="9">Loads [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/) as `cic-relationships-import`, after the tasks script and also needing `cic-relationships`. It draws the Import and export tab.</Step>
+  <Step lines="10">Puts `window.cicRel = { … };` just before the first script, from [`cic_rel_page_config`](#fn-cic_rel_page_config). `JSON_HEX_TAG` writes `<` and `>` as codes, so nothing in the settings can end the `<script>` early. The other flags keep the slashes and letters as they are, as the theme does for its own settings.</Step>
+  <Step lines="11">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Loading on other screens would run the scripts there; they do nothing without `#cic-rel`, but it would cost a download. Loading the panel's script without its dependency could run it before the helpers it uses exist. `dev/checks.php` checks that the screen test comes before the scripts are loaded, that the panel's and the import script depend on `cic-relationships` and come in that order, and that the settings use `JSON_HEX_TAG`.
+**If you changed this.** Loading on other screens would run the scripts there; they do nothing without `#cic-rel`, but it would cost a download. Loading the panel's script without its dependency could run it before the helpers it uses exist. `dev/checks.php` checks that the screen test comes before the scripts are loaded, that the panel's, tasks and import scripts depend on `cic-relationships` and come in that order, and that the settings use `JSON_HEX_TAG`.
 
 **Related.** Uses [`cic_rel_page_config`](#fn-cic_rel_page_config).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page" hash="733a45022e">
-<Summary>Prints the page's frame: the heading, the three tabs, the search box, empty places for the segments, the count line and the list, and the empty side panel.</Summary>
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page" hash="96c28caf69">
+<Summary>Prints the page's frame: the heading, the four tabs, the search box, empty places for the segments, the count line and the list, the My tasks and Import and export panels, and the empty side panel.</Summary>
 
 **When it runs.** When someone opens Careers & Industry › Relationships. WordPress has already checked the capability by then.
 
@@ -119,16 +120,18 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
   <Step lines="1-4">The name. If the person doesn't have `cic_manage_relationships`, it stops with WordPress's own words, "Sorry, you are not allowed to access this page." WordPress checks this before calling it; this check is for any other way it could be called.</Step>
   <Step lines="5">The search box's words, used for its label and its placeholder.</Step>
   <Step lines="6-8">Leaves PHP to print HTML. The frame is a `.wrap` (WordPress's screen margin) with the class `cic-rel`, which every style in `relationships.css` starts with, and the heading "Relationships".</Step>
-  <Step lines="9-13">The tabs, "Organizations", "Contacts" and "Import and export" (`aria-controls="cic-rel-io"`). They are real buttons in a `role="tablist"`, styled as WordPress's own tabs (`nav-tab`). Organizations is chosen to start with; the script switches them.</Step>
-  <Step lines="14-18">The lists' tab panel. In it, the search box, with a label only <Term k="screen-reader">screen readers</Term> read (`screen-reader-text`), and the placeholder "Search Organizations and Contacts by name, email or employer".</Step>
-  <Step lines="19-20">Empty places for the segments and filters (`#cic-rel-bars`) and the count line (`#cic-rel-count`), which the script fills. The count line is `role="status"`, the list's live region (the panel has its own status line, `#cic-rel-p-status`): a screen reader says the new count ("2 matches for “acme”") after each search or click, without reading the whole list again.</Step>
-  <Step lines="21-24">The list's place, `#cic-rel-list`. It is not a live region, so a screen reader doesn't read every row again on each keystroke. Until the script has drawn it, it says "Loading…". A browser without JavaScript shows the `<noscript>` line instead.</Step>
-  <Step lines="25-26">The end of the lists' panel, then the Import and export panel (`#cic-rel-io`, `role="tabpanel"`, named by its tab, `hidden`), which [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/) draws when the tab opens.</Step>
-  <Step lines="27-28">An empty scrim and an empty side panel, both hidden. The panel is a modal dialog (`role="dialog"`, `aria-modal="true"`), named by its heading `#cic-rel-p-name`, which [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/) draws when it fills the panel.</Step>
-  <Step lines="29-31">The end of the frame, back to PHP, and the end of the function.</Step>
+  <Step lines="9-14">The tabs, "My tasks", "Organizations", "Contacts" and "Import and export", in that order. They are real buttons in a `role="tablist"`, styled as WordPress's own tabs (`nav-tab`). Each says which panel it controls (`aria-controls`: `cic-rel-tasks`, `cic-rel-body` for both lists, `cic-rel-io`). Organizations is chosen to start with, though it is not first; the script switches them, and `&tab=tasks` in the address opens My tasks.</Step>
+  <Step lines="15-19">The lists' tab panel. In it, the search box, with a label only <Term k="screen-reader">screen readers</Term> read (`screen-reader-text`), and the placeholder "Search Organizations and Contacts by name, email or employer".</Step>
+  <Step lines="20-21">Empty places for the segments and filters (`#cic-rel-bars`) and the count line (`#cic-rel-count`), which the script fills. The count line is `role="status"`, the list's live region (the panel has its own status line, `#cic-rel-p-status`): a screen reader says the new count ("2 matches for “acme”") after each search or click, without reading the whole list again.</Step>
+  <Step lines="22-25">The list's place, `#cic-rel-list`. It is not a live region, so a screen reader doesn't read every row again on each keystroke. Until the script has drawn it, it says "Loading…". A browser without JavaScript shows the `<noscript>` line instead.</Step>
+  <Step lines="26">The end of the lists' panel.</Step>
+  <Step lines="27-30">The My tasks panel (`#cic-rel-tasks`, `role="tabpanel"`, named by its tab, `hidden`). Inside it, `#cic-rel-tasks-main`, which [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/) draws when the tab opens, and `<section id="cic-rel-feed" hidden>`, an empty place kept for the calendar link a later change draws.</Step>
+  <Step lines="31">The Import and export panel (`#cic-rel-io`, `role="tabpanel"`, named by its tab, `hidden`), which [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/) draws when the tab opens.</Step>
+  <Step lines="32-33">An empty scrim and an empty side panel, both hidden. The panel is a modal dialog (`role="dialog"`, `aria-modal="true"`), named by its heading `#cic-rel-p-name`, which [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/) draws when it fills the panel.</Step>
+  <Step lines="34-36">The end of the frame, back to PHP, and the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The script finds these elements by their IDs, so renaming one breaks the page. `dev/checks.php` checks for the heading, the tab list and the Import and export tab and panel, the search words, the count line as the frame's only live region and the panel as a dialog named by its heading; spec 43 checks the heading, the tabs, the placeholder and the one live region on the page.
+**If you changed this.** The script finds these elements by their IDs, so renaming one breaks the page. `dev/checks.php` checks for the heading, the tab list, the My tasks tab (first) and panel with its hidden calendar section, the Import and export tab and panel, the search words, the count line as the frame's only live region and the panel as a dialog named by its heading; spec 43 checks the heading, the four tabs, the placeholder and the one live region on the page, and spec 45 opens My tasks.
 
 **Related.** Named as the menu item's screen by [`cic_rel_page_menu`](#fn-cic_rel_page_menu). Filled by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/).
 </Function>
