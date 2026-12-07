@@ -2,7 +2,7 @@
 // spec makes (titled "E2E Task …", or about a record relp-reset cleans), the accounts task-staff made, then runs
 // relp-reset, which takes Manage relationships from the admin.
 const { test, expect } = require('@playwright/test');
-const { login, restNonce, day } = require('../helpers');
+const { login, restNonce, day, mail, clearMail, runCron } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -832,4 +832,119 @@ test('a link to #task-{id} opens another person’s task', async ({ page, reques
   await expect(tab.locator('[data-form="task-edit"]')).toBeVisible();
   await expect(tab.locator('#cic-rel-t-who')).toHaveValue('all');
   await expect(tab.locator('[data-form="task-edit"]').getByLabel('Task', { exact: true })).toHaveValue('E2E Task theirs by link');
+});
+
+// ---------- The Monday email and the overdue email ----------
+
+/** The coming Monday (site time, America/Chicago): { ymd, n days from today, at: a Unix time a few hours into it, so the date holds in either season }. */
+function comingMonday() {
+  for (let n = 1; n <= 7; n++) {
+    const ymd = day(n);
+    const [y, m, d] = ymd.split('-').map(Number);
+    if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 1) return { ymd, n, at: Date.UTC(y, m - 1, d, 13) / 1000 };
+  }
+}
+/** Runs the daily task emails as at a time (now when none), then the mail queue; { weekly, overdue }. */
+async function tick(request, at) {
+  const r = await request.post(`${R}task-tick${at ? '?at=' + at : ''}`);
+  expect(r.ok(), await r.text()).toBeTruthy();
+  const out = await r.json();
+  await runCron(request, 'cic_acct_mailq');
+  return out;
+}
+const mailsTo = async (request, to) => (await mail(request)).filter((m) => m.to === to);
+
+test('the Monday email goes once, to the assigned person only', async ({ page, request }) => {
+  await request.post(R + 'task-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+  const mon = comingMonday();
+  await make(request, { title: 'E2E Task mine this week', due: day(mon.n + 2) });
+  await make(request, { title: 'E2E Task mine in three weeks', due: day(mon.n + 21) });
+  await make(request, { title: 'E2E Task theirs this week', due: day(mon.n + 3), owner: staff.id });
+  await clearMail(request);
+  expect((await tick(request, mon.at)).weekly).toBe(2);
+  const mine = (await mailsTo(request, 'admin@example.com')).filter((m) => m.subject === 'Your tasks this week');
+  const theirs = (await mailsTo(request, staff.email)).filter((m) => m.subject === 'Your tasks this week');
+  expect(mine).toHaveLength(1);
+  expect(theirs).toHaveLength(1);
+  expect(mine[0].message).toContain('E2E Task mine this week');
+  expect(mine[0].message).not.toContain('E2E Task theirs this week');
+  expect(mine[0].message).not.toContain('three weeks');
+  expect(theirs[0].message).toContain('E2E Task theirs this week');
+  expect(theirs[0].message).not.toContain('E2E Task mine');
+  // the same run again, and the next day: nothing new
+  await clearMail(request);
+  expect((await tick(request, mon.at)).weekly).toBe(0);
+  expect((await tick(request, mon.at + 86400)).weekly).toBe(0);
+  expect((await mail(request)).filter((m) => m.subject === 'Your tasks this week')).toHaveLength(0);
+});
+
+test('no email for someone who lost the permission', async ({ page, request }) => {
+  await request.post(R + 'task-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const gone = await (await request.post(R + 'task-staff', { data: {} })).json();
+  const mon = comingMonday();
+  await make(request, { title: 'E2E Task was theirs', due: day(mon.n + 1), owner: gone.id });
+  await make(request, { title: 'E2E Task was theirs and overdue', due: day(-1), owner: gone.id });
+  const revoked = await (await request.post(R + 'task-revoke', { data: { id: gone.id } })).json();
+  expect(revoked.ok).toBe(true);
+  await clearMail(request);
+  expect(await tick(request, mon.at)).toEqual({ weekly: 0, overdue: 0 });
+  expect(await tick(request)).toEqual({ weekly: 0, overdue: 0 });
+  expect(await mailsTo(request, gone.email)).toHaveLength(0);
+});
+
+test('the overdue email goes the morning after, once', async ({ page, request }) => {
+  await request.post(R + 'task-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+  const yesterday = await make(request, { title: 'E2E Task due yesterday', due: day(-1), owner: staff.id });
+  await make(request, { title: 'E2E Task due ten days ago', due: day(-10), owner: staff.id });
+  await clearMail(request);
+  expect((await tick(request)).overdue).toBe(1);
+  const sent = (await mail(request)).filter((m) => /^Overdue: /.test(m.subject));
+  expect(sent.map((m) => m.subject)).toEqual(['Overdue: E2E Task due yesterday']);
+  expect(sent[0].to).toBe(staff.email);
+  await clearMail(request);
+  expect((await tick(request)).overdue).toBe(0);
+  expect((await mail(request)).filter((m) => /^Overdue: /.test(m.subject))).toHaveLength(0);
+  // a new due date that is missed again sends again
+  const moved = await request.post(R + 'task-update', { data: { id: yesterday, due: day(-2) } });
+  expect(moved.ok(), await moved.text()).toBeTruthy();
+  expect((await tick(request)).overdue).toBe(1);
+  expect((await mail(request)).filter((m) => m.subject === 'Overdue: E2E Task due yesterday')).toHaveLength(1);
+});
+
+test('markup in a title is escaped in the email', async ({ page, request }) => {
+  await request.post(R + 'task-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const mon = comingMonday();
+  await make(request, { title: 'E2E Task <img src=x onerror=alert(1)>', due: day(mon.n + 1) });
+  await clearMail(request);
+  await tick(request, mon.at);
+  const m = (await mailsTo(request, 'admin@example.com')).find((x) => x.subject === 'Your tasks this week');
+  expect(m.message).toContain('&lt;img');
+  expect(m.message).not.toContain('<img src=x');
+});
+
+test('the module switched off sends nothing', async ({ page, request }) => {
+  await request.post(R + 'task-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const mon = comingMonday();
+  await make(request, { title: 'E2E Task while off', due: day(-1) });
+  await make(request, { title: 'E2E Task while off, this week', due: day(mon.n + 1) });
+  await request.post(R + 'relp-switch', { data: { on: false } });
+  try {
+    await clearMail(request);
+    expect(await tick(request, mon.at)).toEqual({ weekly: 0, overdue: 0 });
+    expect(await mail(request)).toHaveLength(0);
+  } finally {
+    await request.post(R + 'relp-switch', { data: { on: true } });
+  }
 });

@@ -4779,6 +4779,19 @@ add_action(
 				},
 			]
 		);
+		// task-revoke POST { id }: takes Manage relationships from a task-staff account (cic_rel_set_permission( id, false )); { ok }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-revoke',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					cic_rel_set_permission( (int) $r['id'], false );
+					return new WP_REST_Response( [ 'ok' => ! cic_rel_can( (int) $r['id'] ) ] );
+				},
+			]
+		);
 		// task-tick POST ?at=<unix time> (default now): cic_task_tick( at ), the daily run's task emails as at that time; { weekly, overdue }.
 		register_rest_route(
 			'ci-e2e/v1',
