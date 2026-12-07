@@ -62,7 +62,8 @@ Writes one entry of a calendar file, from `BEGIN:VEVENT` to `END:VEVENT`: its UI
   - `careers-industry-core/inc/events/calendar.php#cic_event_cal_utf8`
   - `careers-industry-core/inc/events/calendar.php#cic_event_cal_plain`
   - `careers-industry-core/inc/advising.php#cic_ics_escape`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve`
 - Assumes:
   - `$e['tz']` is a `DateTimeZone`; without it the days are Chicago's.
 
@@ -81,7 +82,8 @@ Writes a whole calendar file: its header, every entry's lines, each line cut to 
   - `careers-industry-core/inc/events/calendar.php#cic_event_cal_plain`
   - `careers-industry-core/inc/advising.php#cic_ics_escape`
   - `careers-industry-core/inc/advising.php#cic_ics_fold`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve`
 - Assumes:
   - Each entry's lines are already escaped (`cic_event_cal_entry`).
 
@@ -160,6 +162,7 @@ Gives the site's host name, like `careers.illinois.edu`, which every UID ends wi
 - Called by:
   - `careers-industry-core/inc/events/calendar.php#cic_event_cal_expo`
   - `careers-industry-core/inc/events/calendar.php#cic_event_cal_input`
+  - `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve`
 - Reads:
   - option `home`: through `home_url()`
 

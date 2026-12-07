@@ -1,0 +1,375 @@
+{
+  "relTaskGroup": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "lifted and run on the days around a Sunday"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/assets/relationships.js#relDays"
+    ]
+  },
+  "$": {},
+  "$$": {},
+  "say": {
+    "sends": [
+      {
+        "kind": "output",
+        "name": "#cic-rel-t-status",
+        "note": "role=\"status\""
+      }
+    ]
+  },
+  "eventById": {
+    "reads": [
+      {
+        "kind": "global",
+        "name": "window.cicRel.events"
+      }
+    ]
+  },
+  "frame": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "the My tasks tab opening for the first time",
+        "note": "through show"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "window.cicRel.staff"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the tab's controls and empty list",
+        "note": "into #cic-rel-tasks-main"
+      }
+    ]
+  },
+  "drawControls": {
+    "sends": [
+      {
+        "kind": "output",
+        "name": "#cic-rel-t-event",
+        "note": "the Event filter line"
+      }
+    ]
+  },
+  "drawAdd": {
+    "calls": [
+      "eventById"
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "window.cicRel.events"
+      },
+      {
+        "kind": "global",
+        "name": "window.cicRel.staff"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "#cic-rel-t-form",
+        "note": "the add form"
+      }
+    ]
+  },
+  "about": {
+    "sends": [
+      {
+        "kind": "output",
+        "name": "links and buttons to the task's Event, Organization and Contact"
+      }
+    ]
+  },
+  "row": {
+    "calls": [
+      "about"
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the task's row or edit form",
+        "note": "every value through relEsc"
+      }
+    ]
+  },
+  "rows": {},
+  "drawList": {
+    "calls": [
+      "relTaskGroup",
+      "rows",
+      "careers-industry-core/assets/relationships-panel.js#relFormValues"
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "#cic-rel-t-list",
+        "note": "the groups and the Done fold"
+      }
+    ]
+  },
+  "load": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "the tab opening, the Assigned to select changing, or a task saved, finished, reopened or deleted"
+      }
+    ],
+    "calls": [
+      "drawList",
+      "say"
+    ],
+    "reads": [
+      {
+        "kind": "request",
+        "name": "GET ci/v1/rel/tasks",
+        "note": "who and event; { open, done }"
+      }
+    ]
+  },
+  "send": {
+    "calls": [
+      "say",
+      "load",
+      "careers-industry-core/assets/relationships-panel.js#relShowErrors",
+      "careers-industry-core/assets/relationships-panel.js#relClearErrors"
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "POST ci/v1/rel/tasks, POST or DELETE ci/v1/rel/tasks/{id}",
+        "note": "through cicRel.api"
+      }
+    ]
+  },
+  "focusTask": {},
+  "setUrl": {
+    "writes": [
+      {
+        "kind": "other",
+        "name": "the page's address",
+        "note": "event, with history.replaceState"
+      }
+    ]
+  },
+  "add": {},
+  "add-cancel": {},
+  "all-events": {},
+  "edit": {},
+  "cancel": {},
+  "done": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "Mark done"
+      }
+    ],
+    "calls": [
+      "send",
+      "say",
+      "load"
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "POST ci/v1/rel/tasks/{id}",
+        "note": "status done"
+      }
+    ]
+  },
+  "reopen": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "Reopen"
+      }
+    ],
+    "calls": [
+      "send",
+      "say",
+      "load",
+      "focusTask"
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "POST ci/v1/rel/tasks/{id}",
+        "note": "status open"
+      }
+    ]
+  },
+  "delete": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "Delete task"
+      }
+    ],
+    "calls": [
+      "send",
+      "say",
+      "load"
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "DELETE ci/v1/rel/tasks/{id}"
+      }
+    ]
+  },
+  "show": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "the My tasks tab opening",
+        "note": "through setTab"
+      },
+      {
+        "kind": "page-load",
+        "name": "the Relationships page with &tab=tasks"
+      }
+    ],
+    "calls": [
+      "frame",
+      "drawControls",
+      "drawFeed",
+      "load"
+    ],
+    "reads": [
+      {
+        "kind": "request",
+        "name": "the address's event and #task-id",
+        "note": "&event=12, #task-12"
+      }
+    ]
+  },
+  "feedSay": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "the copy and reset buttons, and a failed fetch of the link",
+        "note": "through feedTell and drawFeed"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "a line in the calendar section's live region",
+        "note": "#cic-rel-feed-say"
+      }
+    ]
+  },
+  "drawFeed": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "the My tasks tab opening, or the Assigned to select changing",
+        "note": "through show"
+      }
+    ],
+    "calls": [
+      "feedUrl",
+      "feedSay"
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "window.cicRel.feed"
+      },
+      {
+        "kind": "request",
+        "name": "GET ci/v1/rel/tasks/feed",
+        "note": "{ url }, the first time the section shows"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the calendar section",
+        "note": "into #cic-rel-feed, shown only for Assigned to Me"
+      }
+    ]
+  },
+  "feedUrl": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "the link arriving, or a reset",
+        "note": "through drawFeed and the reset action"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the link in the Calendar link field, and the buttons turned on"
+      }
+    ]
+  },
+  "feedTell": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "Copy link or Reset the link",
+        "note": "through the copy and reset actions"
+      }
+    ],
+    "calls": [
+      "feedSay"
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "a line under the buttons, and in the live region"
+      }
+    ]
+  },
+  "feed-copy": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "Copy link"
+      }
+    ],
+    "calls": [
+      "feedTell"
+    ],
+    "sends": [
+      {
+        "kind": "other",
+        "name": "the link, to the clipboard"
+      }
+    ],
+    "assumes": [
+      "The link is only copied from its field, never written into a message or the address."
+    ]
+  },
+  "feed-reset": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "Reset the link"
+      }
+    ],
+    "calls": [
+      "feedUrl",
+      "feedTell"
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "POST ci/v1/rel/tasks/feed",
+        "note": "after a confirm; { url } is the new link"
+      }
+    ]
+  }
+}

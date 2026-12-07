@@ -112,7 +112,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 1. [`takePermission`](#fn-takePermission) takes the permission from `admin`. The Dashboard's menu then has no Relationships item, and the page's address shows "Sorry, you are not allowed to access this page." with no page frame.
 2. [`givePermission`](#fn-givePermission) gives it back. The item is there, named "Relationships", after Accounts and before Contacts in the Careers & Industry menu.
-3. The page ([`openPage`](#fn-openPage)) has the heading "Relationships", the search box's placeholder "Search Organizations and Contacts by name, email or employer", and the tabs "Organizations", "Contacts" and "Import and export". The count line is `role="status"` and is the list's live region (the panel has its own status line); the list is not one.
+3. The page ([`openPage`](#fn-openPage)) has the heading "Relationships", the search box's placeholder "Search Organizations and Contacts by name, email or employer", and the tabs "My tasks", "Organizations", "Contacts" and "Import and export". The count line is `role="status"` and is the list's live region (the panel has its own status line); the list is not one.
 
 **One search finds Organizations and Contacts by name, email or employer.** It uses the records the index test made.
 
@@ -125,8 +125,8 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **Segments and filters.**
 
 1. `seed` adds "E2E Relp Sam Ortiz", class of 2008 in ID, with another tag.
-2. The segments read Active, Partners, Prospects, Quiet 90+ days, Dormant and All, each with a number, and Active is pressed. The type buttons read All types, Employers and Community.
-3. For each segment, pressing it presses it, the count line reads "\{its number\} of … Organizations", and the rows number its count (up to 100). Acme is in Active and Quiet 90+ days; the Prospect is in Prospects and All, and in none of the others ([`listed`](#fn-listed)).
+2. The segments read Active, Partners, Prospects, Quiet 90+ days, Open tasks, Dormant and All, each with a number, and Active is pressed. The type buttons read All types, Employers and Community.
+3. For each segment, pressing it presses it, the count line reads "\{its number\} of … Organizations", and the rows number its count (up to 100). Acme is in Active and Quiet 90+ days; the Prospect is in Prospects and All, and in none of the others (Open tasks included) ([`listed`](#fn-listed)).
 4. Acme's row reads "Employer · Chicago, IL", with the chips "Engaged" and "90+ days quiet", "1 Contact" and "Last touchpoint 3 months ago". Community hides it.
 5. Contacts puts `tab=contacts` in the address, shows the segments All, Alumni and With an account, and "… of … Contacts". Dana's row reads "GD ’19" and "Design director at E2E Relp Acme Studio", with her tag. Dana's tag lists her and not Sam; the class year 2008 lists Sam and not her. Sam is under Alumni and not under With an account.
 6. Opening the page with `&tab=contacts` shows Contacts.

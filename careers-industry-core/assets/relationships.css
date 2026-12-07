@@ -131,6 +131,18 @@ html.cic-rel-locked { overflow: hidden; }
 .cic-rel .cic-rel-p__kept h4 { margin: 0 0 4px; }
 .cic-rel-p__kept p, .cic-rel-p__kept ul { margin: 0 0 4px; }
 
+/* Tasks: a row's title is a button; the due line sits under it; the repeat fields and the follow-up fields stay hidden until asked for */
+.cic-rel-p__two[hidden] { display: none; }
+.cic-rel-p__sh { margin: 16px 0 6px; font-size: 13px; color: #50575e; }
+.cic-rel-p__task .cic-rel__name { display: inline; max-width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.cic-rel-p__task .cic-rel-p__line { font-weight: 400; color: #3c434a; }
+.cic-rel-p__task.is-done .cic-rel-p__ttl { color: #50575e; text-decoration: line-through; }
+.cic-rel-p__chip { display: inline-block; padding: 0 8px; border-radius: 10px; background: #f0f0f1; color: #3c434a; font-size: 12px; line-height: 20px; }
+.cic-rel-p__chip.is-overdue { background: #fcf0f1; color: #8a2424; font-weight: 600; }
+.cic-rel-p__every { display: flex; align-items: center; gap: 8px; }
+.cic-rel-p__every input { max-width: 96px; }
+.cic-rel-p__tform { margin: 4px 0; }
+
 /* Phone width: the search fills the width, inputs are 16 px (smaller makes iOS zoom in), the segment bar scrolls sideways,
    and a row's side moves under it */
 @media screen and (max-width: 782px) {
@@ -169,3 +181,23 @@ html.cic-rel-locked { overflow: hidden; }
 .cic-rel__scroll td { overflow-wrap: anywhere; vertical-align: top; }
 .cic-rel__go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cic-rel__exports { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* My tasks */
+.cic-rel__tasks { max-width: 1000px; }
+.cic-rel-t__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 8px 0; }
+.cic-rel-t__bar p { margin: 0; }
+.cic-rel-t__who label { font-weight: 600; margin-right: 6px; }
+.cic-rel-t__event { margin: 0 0 8px; color: #50575e; }
+.cic-rel-t__form { margin: 0 0 16px; padding: 12px 16px; background: #fff; border: 1px solid #c3c4c7; border-radius: 4px; }
+.cic-rel-t__form:empty { display: none; }
+.cic-rel-t__group, .cic-rel-t__done { margin: 0 0 16px; background: #fff; border: 1px solid #c3c4c7; border-radius: 4px; padding: 4px 16px; }
+.cic-rel-t__group .cic-rel__h { margin: 12px 0 4px; }
+.cic-rel-t__n { color: #50575e; font-weight: 400; }
+.cic-rel-t__done summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+.cic-rel-t__rows { margin: 0; padding: 0; list-style: none; }
+.cic-rel-t__rows .cic-rel-p__item { min-width: 0; }
+.cic-rel-t__rows .cic-rel__link { display: inline; }
+@media (max-width: 782px) {
+	.cic-rel-t__bar select { font-size: 16px; min-height: 40px; }
+	.cic-rel-t__rows .cic-rel-p__btns .button, .cic-rel-t__add .button { min-height: 40px; }
+}

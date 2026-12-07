@@ -1,5 +1,5 @@
 /*! Careers & Industry Core: the Relationships page's side panel. It shows one Organization or Contact from
-    ci/v1/rel/org/{id} or ci/v1/rel/contact/{id} (inc/relationships/rest.php) and saves touchpoints, notes, Contacts and
+    ci/v1/rel/org/{id} or ci/v1/rel/contact/{id} (inc/relationships/rest.php) and saves touchpoints, notes, tasks, Contacts and
     details through the same routes. It runs after relationships.js and uses its helpers (relEsc, relDate, relSince,
     relClassLine) and cicRel.api, cicRel.open and cicRel.refresh. */
 
@@ -29,6 +29,12 @@ function relFoldSummary(fold, data) {
     tps.forEach(function (t) { if (String(t.date || '') > latest) latest = String(t.date || ''); });
     return n ? n + ', latest ' + relDate(latest) : 'None yet';
   }
+  if (fold === 'tasks') {
+    var open = list('tasks').filter(function (t) { return t.status !== 'done'; }), soon = '';
+    open.forEach(function (t) { if (t.due && (!soon || String(t.due) < soon)) soon = String(t.due); });
+    var count = open.length;
+    return !count ? 'None open' : count + ' open' + (soon ? ', next due ' + relDate(soon) : '');
+  }
   if (fold === 'notes') { var notes = list('notes').length; return notes ? String(notes) : 'None yet'; }
   if (fold === 'members') { var members = list('members').length; return members ? String(members) : 'None'; }
   if (fold === 'contacts') {
@@ -53,6 +59,108 @@ function relConnected(name, email, locked) {
   return list ? line + ' Their ' + list + ' come from their account and only they can change them.' : line;
 }
 
+/**
+ * A task's form as markup: Task, Due, Assigned to, Repeats (with Every and Counted from, hidden until one is chosen) and
+ * Notes, and an Event select when opts.events lists Events. task is a row of the task routes, or null for a new one.
+ * opts: form (the data-form: "task" or "task-edit"), id (the prefix of the field IDs, unique on the page), me (the
+ * signed-in user's ID, selected for a new task), staff ([ { id, name } ]), events ([ { id, title, date } ] or none),
+ * submit (the button's text) and extra (more buttons, as markup the caller made). relTaskBody() reads it and
+ * relTaskRepeat() shows and hides the repeat fields.
+ */
+function relTaskForm(task, opts) {
+  opts = opts || {};
+  var t = task || {}, id = String(opts.id || 'cic-rel-task'), rep = t.repeat || {}, unit = String(rep.unit || '');
+  var staff = (opts.staff || []).map(function (s) { return [s.id, s.name]; });
+  if (t.owner && !staff.some(function (s) { return String(s[0]) === String(t.owner); })) staff.unshift([t.owner, [t.ownerName || 'A former staff member', '(not staff)'].join(' ')]);
+  var owner = String(t.owner || opts.me || '');
+  function opt(v, label, on) { return '<option value="' + relEsc(v) + '"' + (on ? ' selected' : '') + '>' + relEsc(label) + '</option>'; }
+  function sel(name, list, value) {
+    var choices = list.map(function (o) { return opt(o[0], o[1], String(o[0]) === String(value)); }).join('');
+    return '<select id="' + relEsc([id, name].join('-')) + '" name="' + relEsc(name) + '">' + choices + '</select>';
+  }
+  function field(label, name, control, key) {
+    return '<div class="cic-rel-p__field" data-name="' + relEsc(key || name) + '"><label for="' + relEsc([id, name].join('-')) + '">' + relEsc(label) + '</label>' + control + '</div>';
+  }
+  function input(name, type, value, more) {
+    return '<input type="' + type + '" id="' + relEsc([id, name].join('-')) + '" name="' + relEsc(name) + '" value="' + relEsc(value) + '"' + (more || '') + '>';
+  }
+  var events = '';
+  if (Array.isArray(opts.events)) {
+    var list = [['0', 'No Event']].concat(opts.events.map(function (e) { return [e.id, e.date ? [e.title, relDate(e.date)].join(', ') : e.title]; }));
+    if (t.event && !opts.events.some(function (e) { return e.id === t.event; })) list.push([t.event, t.eventName]);
+    events = field('Event', 'event', sel('event', list, t.event || 0));
+  }
+  var every = '<div class="cic-rel-p__every">' + input('repeat_every', 'number', rep.every || 1, ' min="1" max="52" inputmode="numeric"') + '<span data-unit>' + (unit === 'month' ? 'months' : 'weeks') + '</span></div>';
+  var repeat = '<div class="cic-rel-p__two" data-repeat' + (unit ? '' : ' hidden') + '>' + field('Every', 'repeat_every', every, 'repeat_every') +
+    field('Counted from', 'repeat_from', sel('repeat_from', [['due', 'The due date'], ['done', 'When it’s done']], rep.from || 'due')) + '</div>';
+  var area = '<textarea id="' + relEsc([id, 'notes'].join('-')) + '" name="notes" rows="3">' + relEsc(t.notes) + '</textarea>';
+  return '<form class="cic-rel-p__form cic-rel-p__tform" data-form="' + relEsc(opts.form || 'task') + '"' + (t.id ? ' data-id="' + relEsc(t.id) + '"' : '') + ' novalidate>' +
+    field('Task', 'title', input('title', 'text', t.title || '', ' maxlength="200"')) +
+    '<div class="cic-rel-p__two">' + field('Due', 'due', input('due', 'date', t.due || '', ' min="1950-01-01" max="2100-12-31"')) + field('Assigned to', 'owner', sel('owner', staff, owner)) + '</div>' +
+    events + field('Repeats', 'repeat_unit', sel('repeat_unit', [['', 'Doesn’t repeat'], ['week', 'Weekly'], ['month', 'Monthly']], unit), 'repeat') + repeat +
+    field('Notes', 'notes', area) +
+    '<p class="cic-rel-p__formerr" hidden></p><p class="cic-rel-p__btns"><button type="submit" class="button button-primary">' + relEsc(opts.submit || 'Add task') + '</button>' + (opts.extra || '') + '</p></form>';
+}
+
+/** What a task form holds, as the task routes take it: title, due, owner, notes and the repeat; event too when the form has the select. */
+function relTaskBody(form) {
+  var g = function (n) { var f = form.elements[n]; return f ? String(f.value) : ''; };
+  var every = parseInt(g('repeat_every'), 10);
+  var body = { title: g('title'), due: g('due'), notes: g('notes'), repeat_unit: g('repeat_unit'), repeat_every: isNaN(every) ? 1 : Math.max(0, every), repeat_from: g('repeat_from') === 'done' ? 'done' : 'due' };
+  if (form.elements.owner) body.owner = parseInt(g('owner'), 10) || 0;
+  if (form.elements.event) body.event = parseInt(g('event'), 10) || 0;
+  return body;
+}
+
+/** Shows a task form's Every and Counted from when Repeats is Weekly or Monthly, and says weeks or months after Every. */
+function relTaskRepeat(form) {
+  var u = form.elements.repeat_unit, box = form.querySelector('[data-repeat]'), n = form.querySelector('[data-unit]');
+  if (box) box.hidden = !u || u.value === '';
+  if (n) n.textContent = u && u.value === 'month' ? 'months' : 'weeks';
+}
+
+/** Clears a form's (or field box's) refusals: the messages, aria-invalid, the messages' place in aria-describedby, and the form-level line. */
+function relClearErrors(scope) {
+  var all = function (sel) { return Array.prototype.slice.call(scope.querySelectorAll(sel)); };
+  all('.cic-rel-p__err').forEach(function (e) { e.parentNode.removeChild(e); });
+  all('[aria-invalid]').forEach(function (c) {
+    c.removeAttribute('aria-invalid');
+    var by = (c.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && !/-err$/.test(x); }).join(' ');
+    if (by) c.setAttribute('aria-describedby', by); else c.removeAttribute('aria-describedby');
+  });
+  all('.cic-rel-p__formerr').forEach(function (e) { e.textContent = ''; e.hidden = true; });
+}
+
+/** Puts each refusal (fields: name to message) under its field (aria-invalid, aria-describedby); one for no field goes at the form's end. The scope may be the field's own box, as the Relationship's is. Focuses the first field. */
+function relShowErrors(scope, fields) {
+  var first = null;
+  Object.keys(fields).forEach(function (k) {
+    var match = '[data-name="' + k + '"]', box = scope.matches(match) ? scope : scope.querySelector(match), c = box ? box.querySelector('input, select, textarea') : null, msg = String(fields[k]);
+    if (!c) {
+      var end = scope.querySelector('.cic-rel-p__formerr');
+      if (end) { end.textContent = [end.textContent, msg].filter(Boolean).join(' '); end.hidden = false; }
+      return;
+    }
+    var p = document.createElement('p'), eid = [c.id, 'err'].join('-');
+    p.className = 'cic-rel-p__err';
+    p.id = eid;
+    p.textContent = msg;
+    box.appendChild(p);
+    c.setAttribute('aria-invalid', 'true');
+    c.setAttribute('aria-describedby', ((c.getAttribute('aria-describedby') || '') + ' ' + eid).trim());
+    first = first || c;
+  });
+  if (first) first.focus();
+}
+
+/** What a form holds, as { id: its data-id, v: { field name: value } }, so a redraw can put it back; null for no form. */
+function relFormValues(form) {
+  if (!form) return null;
+  var out = { id: form.getAttribute('data-id'), v: {} };
+  Array.prototype.forEach.call(form.elements, function (c) { if (c.name) out.v[c.name] = c.value; });
+  return out;
+}
+
 (function () {
   'use strict';
   var R = window.cicRel = window.cicRel || {};
@@ -64,11 +172,11 @@ function relConnected(name, email, locked) {
   var GONE = 'That record isn’t there any more.';
   var BAD = 'Not saved. Check the fields marked below.';
   var KEY = 'cicRelFolds';
-  var FOLDS = { org: ['log', 'touchpoints', 'notes', 'contacts', 'members', 'details'], contact: ['log', 'touchpoints', 'notes', 'details'] };
-  var TITLES = { log: 'Log a touchpoint', touchpoints: 'Touchpoints', notes: 'Notes', contacts: 'Contacts', members: 'Members', details: 'Details' };
+  var FOLDS = { org: ['log', 'tasks', 'touchpoints', 'notes', 'contacts', 'members', 'details'], contact: ['log', 'tasks', 'touchpoints', 'notes', 'details'] };
+  var TITLES = { log: 'Log a touchpoint', tasks: 'Tasks', touchpoints: 'Touchpoints', notes: 'Notes', contacts: 'Contacts', members: 'Members', details: 'Details' };
   var LOSE = 'Close without saving? What you typed will be lost.';
   // the state: which record, its panel, which folds are open, the Contact form and the note being edited, and who opened it
-  var P = { kind: '', id: 0, data: null, open: {}, cform: null, nedit: 0, opener: null, back: null, seq: 0, busy: 0 };
+  var P = { kind: '', id: 0, data: null, open: {}, cform: null, nedit: 0, tedit: 0, fu: false, opener: null, back: null, seq: 0, busy: 0 };
 
   var $ = function (s, r) { return (r || el).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || el).querySelectorAll(s)); };
@@ -93,9 +201,10 @@ function relConnected(name, email, locked) {
     s[[P.kind, fold].join(':')] = on;
     try { window.localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* private browsing: not kept */ }
   }
-  /** Each fold's default: Log open with no touchpoints; Touchpoints, Notes and Contacts open when they have any. */
+  /** Each fold's default: Log open with no touchpoints; Tasks open with an open one; Touchpoints, Notes and Contacts open when they have any. */
   function dflt(fold, d) {
     if (fold === 'log') return !d.touchpoints.length;
+    if (fold === 'tasks') return (d.tasks || []).some(function (t) { return t.status !== 'done'; });
     if (fold === 'touchpoints') return d.touchpoints.length > 0;
     if (fold === 'notes') return d.notes.length > 0 || (d.kept || []).length > 0;
     if (fold === 'contacts') return (d.contacts || []).length > 0;
@@ -162,7 +271,7 @@ function relConnected(name, email, locked) {
       h += '</div>';
     }
     h += '<p class="cic-rel-p__last">' + relEsc(relSince(d.last, TODAY)) + '</p>';
-    h += '<p class="cic-rel-p__acts">' + btn('Log touchpoint', 'log', 0, 'button button-primary') + ' ' + btn('Add note', 'note') + '</p>';
+    h += '<p class="cic-rel-p__acts">' + btn('Log touchpoint', 'log', 0, 'button button-primary') + ' ' + btn('Add task', 'task') + ' ' + btn('Add note', 'note') + '</p>';
     return '<div class="cic-rel-p__head">' + h + '</div>';
   }
 
@@ -194,7 +303,17 @@ function relConnected(name, email, locked) {
         fld('Date', 'cic-rel-p-tp-date', 'date', inp('cic-rel-p-tp-date', 'date', TODAY, 'date', attr('max', TODAY))) +
         fld('Type', 'cic-rel-p-tp-kind', 'kind', sel('cic-rel-p-tp-kind', 'kind', kinds, kinds.length ? kinds[0][0] : '')) + '</div>' +
         with_ + fld('What happened', 'cic-rel-p-tp-summary', 'summary', area('cic-rel-p-tp-summary', 'summary', '', ph, 3)) +
+        '<p><button type="button" class="button" data-p="fu"' + attr('aria-expanded', P.fu) + attr('aria-controls', 'cic-rel-p-tp-fu') + '>' + relEsc(P.fu ? 'No follow-up' : 'Add a follow-up task') + '</button></p>' +
+        '<div class="cic-rel-p__two" id="cic-rel-p-tp-fu"' + (P.fu ? '' : ' hidden') + '>' +
+        fld('Follow-up task', 'cic-rel-p-tp-fu-title', 'task_title', inp('cic-rel-p-tp-fu-title', 'task_title', '', 'text', ' maxlength="200"')) +
+        fld('Due', 'cic-rel-p-tp-fu-due', 'task_due', inp('cic-rel-p-tp-fu-due', 'task_due', '', 'date', ' min="1950-01-01" max="2100-12-31"')) + '</div>' +
         formEnd(submit('Log touchpoint', 'cic-rel-p-tp-go')) + '</form>';
+    },
+    tasks: function (d) {
+      var all = d.tasks || [], open = all.filter(function (t) { return t.status !== 'done'; }), done = all.filter(function (t) { return t.status === 'done'; });
+      var h = open.length ? items(open, function (t) { return taskRow(t, d); }) : '<p class="cic-rel-p__empty">Nothing open.</p>';
+      if (done.length) h += '<h4 class="cic-rel-p__sh">Done in the last 30 days</h4>' + items(done, function (t) { return taskRow(t, d); });
+      return h + '<h4 class="cic-rel-p__sh">Add a task</h4>' + relTaskForm(null, { form: 'task', id: 'cic-rel-p-task', me: R.me, staff: R.staff, submit: 'Add task' });
     },
     touchpoints: function (d) {
       if (!d.touchpoints.length) return '<p class="cic-rel-p__empty">Nothing logged yet.</p>';
@@ -268,6 +387,28 @@ function relConnected(name, email, locked) {
     }).join('');
     return '<form class="cic-rel-p__form cic-rel-p__cform" data-form="contact"' + attr('data-id', c ? c.id : 0) + ' novalidate>' + f +
       formEnd(submit(c ? 'Save contact' : 'Add contact') + ' ' + btn('Cancel', 'c-cancel', c ? c.id : 0)) + '</form>';
+  }
+
+  /** One task in the Tasks fold: its due line, chips and buttons, or its edit form when staff are changing it. */
+  function taskRow(t, d) {
+    if (P.tedit === t.id) {
+      var more = ' ' + btn('Delete task', 't-del', t.id, 'button-link cic-rel-p__del') + ' ' + btn('Cancel', 't-cancel', t.id);
+      return '<li class="cic-rel-p__item cic-rel-p__task">' + relTaskForm(t, { form: 'task-edit', id: ['cic-rel-p-task', t.id].join('-'), me: R.me, staff: R.staff, submit: 'Save task', extra: more }) + '</li>';
+    }
+    var done = t.status === 'done', chips = '';
+    if (t.overdue) chips += ' <span class="cic-rel-p__chip is-overdue">Overdue</span>';
+    if (t.repeatLabel) chips += ' <span class="cic-rel-p__muted">' + relEsc(t.repeatLabel) + '</span>';
+    var who = t.owner !== (R.me | 0) ? ['Assigned to', t.ownerName].join(' ') + (t.ownerOk ? '' : ' (no longer staff)') : '';
+    var other = d.kind === 'org' ? t.contactName : t.orgName, about = [t.eventName, other].filter(Boolean).join(', ');
+    var title = done ? '<span class="cic-rel-p__ttl">' + relEsc(t.title) + '</span>' : btn(t.title, 't-edit', t.id, 'cic-rel__name');
+    var act = done ? btn('Reopen', 't-reopen', t.id, 'button button-small') :
+      '<button type="button" class="button button-small" data-p="t-done"' + attr('data-id', t.id) + attr('aria-label', ['Mark “', t.title, '” done'].join('')) + '>Mark done</button>';
+    return '<li class="cic-rel-p__item cic-rel-p__task' + (done ? ' is-done' : '') + '"><div class="cic-rel-p__what">' + title +
+      '<div class="cic-rel-p__line">' + relEsc(relDueLine(t, TODAY)) + chips + '</div>' +
+      (who ? '<div class="cic-rel-p__muted">' + relEsc(who) + '</div>' : '') +
+      (about ? '<div class="cic-rel-p__muted">' + relEsc(['About', about].join(' ')) + '</div>' : '') +
+      (t.notes ? '<div class="cic-rel-p__text">' + relEsc(t.notes) + '</div>' : '') +
+      '</div><div class="cic-rel-p__btns">' + act + '</div></li>';
   }
 
   function orgDetails(d) {
@@ -348,6 +489,9 @@ function relConnected(name, email, locked) {
       var f = document.getElementById(id);
       if (f && box.contains(f)) f.value = keep[id];
     });
+    $$('[data-form]', box).forEach(function (f) {
+      if (f.elements && f.elements.repeat_unit) relTaskRepeat(f);
+    });
     box.scrollTop = top;
     var back = fk ? $(fk, box) : null;
     if (back) back.focus({ preventScroll: true });
@@ -386,38 +530,9 @@ function relConnected(name, email, locked) {
 
   /* ---------- Saving ---------- */
 
-  function clearErrors(scope) {
-    $$('.cic-rel-p__err', scope).forEach(function (e) { e.parentNode.removeChild(e); });
-    $$('[aria-invalid]', scope).forEach(function (c) {
-      c.removeAttribute('aria-invalid');
-      var by = (c.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && !/-err$/.test(x); }).join(' ');
-      if (by) c.setAttribute('aria-describedby', by); else c.removeAttribute('aria-describedby');
-    });
-    $$('.cic-rel-p__formerr', scope).forEach(function (e) { e.textContent = ''; e.hidden = true; });
-  }
+  function clearErrors(scope) { relClearErrors(scope || el); }
 
-  /** Puts each refusal under its field (aria-invalid, aria-describedby); one for no field goes at the form's end. The scope
-      may be the field's own box, as the Relationship's is. */
-  function showErrors(scope, fields) {
-    var first = null;
-    Object.keys(fields).forEach(function (k) {
-      var match = '[data-name="' + k + '"]', box = scope.matches(match) ? scope : $(match, scope), c = box ? $('input, select, textarea', box) : null, msg = String(fields[k]);
-      if (!c) {
-        var end = $('.cic-rel-p__formerr', scope);
-        if (end) { end.textContent = [end.textContent, msg].filter(Boolean).join(' '); end.hidden = false; }
-        return;
-      }
-      var p = document.createElement('p'), eid = [c.id, 'err'].join('-');
-      p.className = 'cic-rel-p__err';
-      p.id = eid;
-      p.textContent = msg;
-      box.appendChild(p);
-      c.setAttribute('aria-invalid', 'true');
-      c.setAttribute('aria-describedby', ((c.getAttribute('aria-describedby') || '') + ' ' + eid).trim());
-      first = first || c;
-    });
-    if (first) first.focus();
-  }
+  function showErrors(scope, fields) { relShowErrors(scope || el, fields); }
 
   /**
    * Sends a save from a form (or the header): "Saving…", the buttons off until it is answered. A refusal goes under its
@@ -483,10 +598,14 @@ function relConnected(name, email, locked) {
     log: function (form) {
       var body = about({ date: val(form, 'date'), kind: val(form, 'kind'), summary: val(form, 'summary'), contact: parseInt(val(form, 'contact'), 10) || 0 });
       if (!body.summary.trim()) { clearErrors(form); showErrors(form, { summary: 'Add a line about what happened.' }); say(BAD); return; }
+      var title = P.fu ? val(form, 'task_title') : '', due = P.fu ? val(form, 'task_due') : '', follow = !!(title.trim() || due.trim());
+      if (follow) { body.task_title = title; body.task_due = due; }
       send(form, path('touchpoints'), body).then(function (panel) {
         if (!panel) return;
         P.open.touchpoints = true;
-        took(panel, ['log']).then(function () { say('Touchpoint logged.'); });
+        if (follow) P.open.tasks = true;
+        P.fu = false;
+        took(panel, ['log']).then(function () { say(follow ? 'Touchpoint logged, with a follow-up task.' : 'Touchpoint logged.'); });
         R.refresh();
       });
     },
@@ -509,6 +628,25 @@ function relConnected(name, email, locked) {
         drawBody(['note-edit']);
         focusOn('[data-p="n-edit"][data-id="' + id + '"]');
         say('Saved.');
+      });
+    },
+    task: function (form) {
+      send(form, path('tasks'), about(relTaskBody(form))).then(function (panel) {
+        if (!panel) return;
+        P.open.tasks = true;
+        took(panel, ['task']).then(function () { say('Task added.'); });
+        R.refresh();
+      });
+    },
+    'task-edit': function (form) {
+      var id = parseInt(form.getAttribute('data-id'), 10), body = relTaskBody(form);
+      body.from = P.kind;
+      body.from_id = P.id;
+      send(form, path('tasks', id), body).then(function (panel) {
+        if (!panel) return;
+        P.tedit = 0;
+        took(panel, ['task-edit']).then(function () { focusOn('[data-p="t-edit"][data-id="' + id + '"]'); say('Saved.'); });
+        R.refresh();
       });
     },
     contact: function (form) {
@@ -566,6 +704,42 @@ function relConnected(name, email, locked) {
     });
   }
 
+  /** The panel's task with this ID, as drawn. */
+  function taskById(id) {
+    return ((P.data && P.data.tasks) || []).filter(function (t) { return t.id === id; })[0] || null;
+  }
+
+  /**
+   * Finishes or reopens a task from its row ("done" or "open"), then redraws the panel from the answer. Finishing a task that
+   * repeats says when the next one is due, when this finish made it (the finished task's next is the new task's ID, and
+   * a task that already had a next one made no other).
+   */
+  function setTaskStatus(id, status, scope) {
+    var was = taskById(id), to = afterDelete('tasks', status === 'done' ? 't-done' : 't-reopen', id);
+    send(scope, path('tasks', id), { status: status, from: P.kind, from_id: P.id }).then(function (panel) {
+      if (!panel) return;
+      var line = status === 'done' ? 'Done.' : 'Reopened.';
+      if (status === 'done' && was && !was.next && panel.tasks) {
+        var now = panel.tasks.filter(function (t) { return t.id === id; })[0], next = now && now.next ? panel.tasks.filter(function (t) { return t.id === now.next; })[0] : null;
+        if (next && next.due) line = 'Done. The next one is due ' + relDate(next.due) + '.';
+      }
+      P.open.tasks = true;
+      took(panel).then(function () { focusOn(to); say(line); });
+      R.refresh();
+    });
+  }
+
+  /** Deletes a task after a confirm, then redraws the panel from the answer and keeps the focus in the Tasks fold. */
+  function removeTask(id, scope) {
+    if (!window.confirm('Delete this task? This can’t be undone.')) return;
+    send(scope, path('tasks', id), { from: P.kind, from_id: P.id }, 'DELETE').then(function (panel) {
+      if (!panel) return;
+      P.tedit = 0;
+      took(panel).then(function () { focusOn('[data-fold="tasks"] .cic-rel-p__ft'); say('Deleted.'); });
+      R.refresh();
+    });
+  }
+
   /* ---------- Opening and closing ---------- */
 
   /**
@@ -588,6 +762,8 @@ function relConnected(name, email, locked) {
     P.data = null;
     P.cform = null;
     P.nedit = 0;
+    P.tedit = 0;
+    P.fu = false;
     var n = ++P.seq;
     el.innerHTML = bar(kind);
     $('#cic-rel-p-scroll').innerHTML = '<h2 id="cic-rel-p-name" class="cic-rel-p__name" tabindex="-1">Loading…</h2>';
@@ -686,6 +862,26 @@ function relConnected(name, email, locked) {
     }
     if (p === 'log') return reveal('log', 'cic-rel-p-tp-summary');
     if (p === 'note') return reveal('notes', 'cic-rel-p-note');
+    if (p === 'task') return reveal('tasks', 'cic-rel-p-task-title');
+    if (p === 'fu') {
+      var box = $('#cic-rel-p-tp-fu'), form = t.closest('form'), on = box.hidden;
+      P.fu = on;
+      box.hidden = !on;
+      t.setAttribute('aria-expanded', String(on));
+      t.textContent = on ? 'No follow-up' : 'Add a follow-up task';
+      if (on) return focusOn('#cic-rel-p-tp-fu-title');
+      ['task_title', 'task_due'].forEach(function (k) { form.elements[k].value = ''; });
+      clearErrors(box);
+      return;
+    }
+    if (p === 't-edit' || p === 't-cancel') {
+      P.tedit = p === 't-edit' ? id : 0;
+      drawBody();
+      return focusOn(p === 't-edit' ? '#cic-rel-p-task-' + id + '-title' : '[data-p="t-edit"][data-id="' + id + '"]');
+    }
+    if (p === 't-done') return setTaskStatus(id, 'done', t.closest('li'));
+    if (p === 't-reopen') return setTaskStatus(id, 'open', t.closest('li'));
+    if (p === 't-del') return removeTask(id, t.closest('li'));
     if (p === 'open') return R.open('contact', id, t);
     if (p === 'tp-del') return remove('touchpoints', id, 'Delete this touchpoint? This can’t be undone.');
     if (p === 'n-del') return remove('notes', id, 'Delete this note? This can’t be undone.');
@@ -721,6 +917,7 @@ function relConnected(name, email, locked) {
 
   // the Relationship saves on change; Partner can't be chosen here
   el.addEventListener('change', function (ev) {
+    if (ev.target.name === 'repeat_unit' && ev.target.form) return relTaskRepeat(ev.target.form);
     if (ev.target.id !== 'cic-rel-p-rel' || !P.data) return;
     var s = ev.target, scope = s.closest('.cic-rel-p__rel');
     s.disabled = true; // off until it is answered, as the buttons are

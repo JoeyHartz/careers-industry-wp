@@ -2,9 +2,9 @@
 /**
  * Relationships: the Relationships page, its menu item and its assets. Staff-only.
  *
- * The page is a shell: a heading, the three tabs, the search box, the bars for segments and filters, a count line, the list
+ * The page is a shell: a heading, the four tabs, the search box, the bars for segments and filters, a count line, the list
  * region and an empty side panel. assets/relationships.js fills it from GET ci/v1/rel/index (inc/relationships/rest.php)
- * and assets/relationships-panel.js draws the panel and assets/relationships-import.js the Import and export tab. Only someone with cic_manage_relationships (an Administrator given
+ * and assets/relationships-panel.js draws the panel, assets/relationships-tasks.js the My tasks tab and assets/relationships-import.js the Import and export tab. Only someone with cic_manage_relationships (an Administrator given
  * Manage relationships, with the module on) sees the menu item or can open the page.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -17,7 +17,7 @@ function cic_rel_page_menu(): void {
 }
 add_action( 'admin_menu', 'cic_rel_page_menu' );
 
-/** What the script needs before it runs, as window.cicRel. */
+/** What the script needs before it runs, as window.cicRel: the routes, the vocabularies, and for tasks the signed-in person (me), who can be assigned (staff), the Events a task can be about (events), and feed, which is true: the calendar link route exists. */
 function cic_rel_page_config(): array {
 	return [
 		'rest'        => esc_url_raw( rest_url( 'ci/v1/' ) ),
@@ -32,6 +32,10 @@ function cic_rel_page_config(): array {
 		],
 		'editOrg'     => admin_url( 'post.php?action=edit&post=' ),
 		'editContact' => admin_url( 'post.php?action=edit&post=' ),
+		'me'          => get_current_user_id(),
+		'staff'       => cic_task_staff(),
+		'events'      => cic_task_events(),
+		'feed'        => true,
 		'io'          => [
 			'kinds'   => CIC_IMP_KINDS,
 			'columns' => cic_imp_columns(),
@@ -39,7 +43,7 @@ function cic_rel_page_config(): array {
 	];
 }
 
-/** Loads the page's scripts (the lists, the side panel, then the Import and export tab), style and config, on the Relationships page only. */
+/** Loads the page's scripts (the lists, the side panel, My tasks, then the Import and export tab), style and config, on the Relationships page only. */
 function cic_rel_page_assets( string $hook ): void {
 	if ( get_plugin_page_hook( 'cic-relationships', 'cic-collections' ) !== $hook ) {
 		return;
@@ -47,6 +51,7 @@ function cic_rel_page_assets( string $hook ): void {
 	wp_enqueue_style( 'cic-relationships', CIC_URL . 'assets/relationships.css', [], CIC_VERSION );
 	wp_enqueue_script( 'cic-relationships', CIC_URL . 'assets/relationships.js', [], CIC_VERSION, true );
 	wp_enqueue_script( 'cic-relationships-panel', CIC_URL . 'assets/relationships-panel.js', [ 'cic-relationships' ], CIC_VERSION, true );
+	wp_enqueue_script( 'cic-relationships-tasks', CIC_URL . 'assets/relationships-tasks.js', [ 'cic-relationships' ], CIC_VERSION, true );
 	wp_enqueue_script( 'cic-relationships-import', CIC_URL . 'assets/relationships-import.js', [ 'cic-relationships' ], CIC_VERSION, true );
 	wp_add_inline_script( 'cic-relationships', 'window.cicRel = ' . wp_json_encode( cic_rel_page_config(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
 }
@@ -62,6 +67,7 @@ function cic_rel_page(): void {
 	<div class="wrap cic-rel" id="cic-rel">
 		<h1>Relationships</h1>
 		<div class="nav-tab-wrapper cic-rel__tabs" role="tablist" aria-label="Lists">
+			<button type="button" class="nav-tab" role="tab" id="cic-rel-tab-tasks" data-tab="tasks" aria-selected="false" aria-controls="cic-rel-tasks" tabindex="-1">My tasks</button>
 			<button type="button" class="nav-tab nav-tab-active" role="tab" id="cic-rel-tab-orgs" data-tab="orgs" aria-selected="true" aria-controls="cic-rel-body">Organizations</button>
 			<button type="button" class="nav-tab" role="tab" id="cic-rel-tab-contacts" data-tab="contacts" aria-selected="false" aria-controls="cic-rel-body" tabindex="-1">Contacts</button>
 			<button type="button" class="nav-tab" role="tab" id="cic-rel-tab-io" data-tab="io" aria-selected="false" aria-controls="cic-rel-io" tabindex="-1">Import and export</button>
@@ -77,6 +83,10 @@ function cic_rel_page(): void {
 				<p class="cic-rel__empty" id="cic-rel-loading">Loading…</p>
 				<noscript><p>This page needs JavaScript. Turn it on in your browser, then reload the page.</p></noscript>
 			</div>
+		</div>
+		<div class="cic-rel__tasks" id="cic-rel-tasks" role="tabpanel" aria-labelledby="cic-rel-tab-tasks" hidden>
+			<div id="cic-rel-tasks-main"></div>
+			<section id="cic-rel-feed" hidden></section>
 		</div>
 		<div class="cic-rel__io" id="cic-rel-io" role="tabpanel" aria-labelledby="cic-rel-tab-io" hidden></div>
 		<div class="cic-rel__scrim" id="cic-rel-scrim" hidden></div>

@@ -11,6 +11,10 @@
   ]
  },
  "cic_rel_page_config": {
+  "calls": [
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_staff",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_events"
+  ],
   "reads": [
    {
     "kind": "other",
@@ -39,7 +43,7 @@
    },
    {
     "kind": "output",
-    "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact }",
+    "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, io }",
     "note": "an inline script before relationships.js, with JSON_HEX_TAG"
    }
   ],

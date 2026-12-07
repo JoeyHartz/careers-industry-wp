@@ -88,6 +88,37 @@ function cic_rel_box_add() {
 }
 add_action( 'add_meta_boxes_ci_org', 'cic_rel_box_add' );
 
+/** The Tasks box on the Event edit screen, for people with Manage relationships only. It only lists; tasks are added and changed in My tasks. */
+function cic_task_event_box_add() {
+	if ( ! cic_rel_can() ) {
+		return;
+	}
+	add_meta_box( 'cic-tasks', 'Tasks', 'cic_task_event_box', 'ci_event', 'side', 'default' );
+}
+add_action( 'add_meta_boxes_ci_event', 'cic_task_event_box_add' );
+
+/**
+ * What the Tasks box shows: the Event's open tasks (title, due line, who it is assigned to), or "No tasks for this Event yet.",
+ * and a link to My tasks filtered to this Event. Everything is escaped.
+ */
+function cic_task_event_box( $post ) {
+	$id    = (int) $post->ID;
+	$today = wp_date( 'Y-m-d' );
+	$open  = $id ? cic_task_list( [ 'event' => $id ] )['open'] : [];
+	if ( ! $open ) {
+		echo '<p>No tasks for this Event yet.</p>';
+	} else {
+		echo '<ul>';
+		foreach ( $open as $t ) {
+			echo '<li><strong>' . esc_html( $t['title'] ) . '</strong><br>' . esc_html( cic_task_due_line( $t['due'], 'open', '', $today ) . '. Assigned to ' . $t['ownerName'] ) . '</li>';
+		}
+		echo '</ul>';
+	}
+	if ( $id ) {
+		echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-relationships&tab=tasks&event=' . $id ) ) . '">Add and change tasks in My tasks</a></p>';
+	}
+}
+
 /** What the box shows: a select of Prospect, Engaged and Dormant, or the Partner line when there is a Partnership level. */
 function cic_rel_box( $post ) {
 	$oid     = (int) $post->ID;

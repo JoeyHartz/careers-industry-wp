@@ -1,6 +1,6 @@
 ---
 title: relationships-panel.js
-description: The side panel of the Relationships page. It shows one Organization or Contact beside the list, with folds for logging a touchpoint, the touchpoints, notes, an Organization's Contacts and Members, and Details, and saves each change through the staff routes.
+description: The side panel of the Relationships page. It shows one Organization or Contact beside the list, with folds for logging a touchpoint, the tasks, the touchpoints, notes, an Organization's Contacts and Members, and Details, and saves each change through the staff routes.
 source: careers-industry-core/assets/relationships-panel.js
 ---
 
@@ -17,10 +17,12 @@ On the Relationships page, pressing a name in the list opens a panel on the righ
 The panel, from top to bottom:
 
 - **A top bar** that stays put while the rest scrolls: "Organization" or "Contact", a status line ("Saving…", "Saved.", "Touchpoint logged.", "Not saved. Check the fields marked below."), and a Close button (×).
-- **The header**: the name; a sub line (an Organization's type and location; a Contact's class line, "\{Job title\} at \{Organization\}" with the Organization a link to its panel, and city); for an Organization, the Relationship select, which saves as soon as it changes; the last touchpoint line; and the buttons "Log touchpoint" and "Add note".
-- **Folds**, in this order: "Log a touchpoint", "Touchpoints", "Notes", then for an Organization "Contacts" and "Members", and last "Details". A fold is a button that opens or closes it. While closed it shows a summary on its right, such as "2, latest Dec. 4, 2026" or "Ana, Ben, Cy +2".
+- **The header**: the name; a sub line (an Organization's type and location; a Contact's class line, "\{Job title\} at \{Organization\}" with the Organization a link to its panel, and city); for an Organization, the Relationship select, which saves as soon as it changes; the last touchpoint line; and the buttons "Log touchpoint", "Add task" and "Add note".
+- **Folds**, in this order: "Log a touchpoint", "Tasks", "Touchpoints", "Notes", then for an Organization "Contacts" and "Members", and last "Details". A fold is a button that opens or closes it. While closed it shows a summary on its right, such as "2, latest Dec. 4, 2026", "2 open, next due Dec. 9, 2026" or "Ana, Ben, Cy +2".
 
-What is open is remembered in the browser, per kind of record, under `cicRelFolds` in `localStorage`. Without a choice, "Log a touchpoint" is open when there are no touchpoints yet, Touchpoints, Notes and Contacts are open when they have any, and Members and Details are closed.
+What is open is remembered in the browser, per kind of record, under `cicRelFolds` in `localStorage`. Without a choice, "Log a touchpoint" is open when there are no touchpoints yet, Tasks is open when any task is open, Touchpoints, Notes and Contacts are open when they have any, and Members and Details are closed.
+
+The Tasks fold lists the open tasks about this record (each with its due line, an "Overdue" chip, how it repeats, "Assigned to \{name\}" when it isn't the signed-in person's, and "Mark done"), then the ones done in the last 30 days (with "Reopen"), then a form to add one. The title of an open task is a button that turns its row into the same form, filled in, with "Save task", "Delete task" and "Cancel". The task form itself, [`relTaskForm`](#fn-relTaskForm), is a top-level function with no knowledge of the panel, so the My tasks tab (a later script, `relationships-tasks.js`) can draw the same form with an Event select. "Log a touchpoint" has a button, "Add a follow-up task", that shows "Follow-up task" and "Due" and sends them with the touchpoint, which adds the task for the person logging it.
 
 Everything is saved through the staff <Term k="route">routes</Term> in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/). Details save with a button, not as staff type, so a refusal can be shown under its field before anything changes. After each save the panel redraws from what the site answered, and the list behind it is loaded again ([`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh)) so its rows and counts follow, even when staff have opened another record before the answer came. When the list's Organizations arrive or change, the open panel is drawn again ([`redraw`](#fn-redraw)), so a Contact opened straight from its address lists every Organization in its select.
 
@@ -40,22 +42,23 @@ The panel is a modal dialog. While it is open, the page behind can't be scrolled
 
 Three ideas run through it:
 
-- **One state, `P`.** Which record is open (`kind`, `id`), its panel as the site sent it (`data`), which folds are open (`open`), which Contact form is open (`cform`: a Contact's ID, `'new'` or `null`), which note is being edited (`nedit`), who opened the panel (`opener`, and `back`, a selector to find that row again), and `seq`, a counter that goes up each time a different record opens.
+- **One state, `P`.** Which record is open (`kind`, `id`), its panel as the site sent it (`data`), which folds are open (`open`), which Contact form is open (`cform`: a Contact's ID, `'new'` or `null`), which note is being edited (`nedit`), which task (`tedit`), whether the follow-up fields are showing (`fu`), who opened the panel (`opener`, and `back`, a selector to find that row again), and `seq`, a counter that goes up each time a different record opens.
 - **Drawing again, keeping what was typed.** After a save, [`drawBody`](#fn-drawBody) draws the header and every fold again from `P.data`. Before it does, it notes every field's value, and puts them back after, except in the form just saved, so staff halfway through a note don't lose it when they change the Relationship.
 - **Late answers are ignored.** Each request remembers `P.seq` when it starts. If staff opened another record before the answer came, the numbers differ and the answer is dropped, so a slow answer can't draw the wrong record.
 
 ## What runs when the file loads
 
-The four pure helpers at the top, [`relFoldOpen`](#fn-relFoldOpen), [`relTpLine`](#fn-relTpLine), [`relFoldSummary`](#fn-relFoldSummary) and [`relConnected`](#fn-relConnected), are declared outside everything else so `dev/checks.php` can copy them out and run them.
+The pure helpers at the top, [`relFoldOpen`](#fn-relFoldOpen), [`relTpLine`](#fn-relTpLine), [`relFoldSummary`](#fn-relFoldSummary) and [`relConnected`](#fn-relConnected), and the task form's three, [`relTaskForm`](#fn-relTaskForm), [`relTaskBody`](#fn-relTaskBody) and [`relTaskRepeat`](#fn-relTaskRepeat), are declared outside everything else so `dev/checks.php` can copy them out and run them, and so a second screen can use the form.
 
 The rest is wrapped in a function that runs straight away:
 
 1. `R` is `window.cicRel`. It looks for the panel `#cic-rel-panel` and its scrim, and stops if there is no panel.
-2. It keeps the settings it uses (`KINDS`, `DEGREES`, `TYPE`, `REL`, `TODAY`); the three messages `FAIL` ("Something went wrong. Reload the page and try again."), `GONE` ("That record isn’t there any more.") and `BAD` ("Not saved. Check the fields marked below."); `KEY`, `cicRelFolds`; `FOLDS`, the folds of each kind in order; `TITLES`, their names; `LOSE`, the question asked before closing with something typed ("Close without saving? What you typed will be lost."); and the state `P`, which also counts the saves still out (`busy`). It declares the functions below, and the two tables `BODY` (each fold's body: [`log`](#fn-log), [`touchpoints`](#fn-touchpoints), [`notes`](#fn-notes), [`contacts`](#fn-contacts), [`members`](#fn-members), [`details`](#fn-details)) and `SUBMIT` (each form's save: [`log`](#fn-log~2), [`note`](#fn-note), [`note-edit`](#fn-note-edit), [`contact`](#fn-contact), [`details`](#fn-details~2)).
+2. It keeps the settings it uses (`KINDS`, `DEGREES`, `TYPE`, `REL`, `TODAY`); the three messages `FAIL` ("Something went wrong. Reload the page and try again."), `GONE` ("That record isn’t there any more.") and `BAD` ("Not saved. Check the fields marked below."); `KEY`, `cicRelFolds`; `FOLDS`, the folds of each kind in order; `TITLES`, their names; `LOSE`, the question asked before closing with something typed ("Close without saving? What you typed will be lost."); and the state `P`, which also counts the saves still out (`busy`). It declares the functions below, and the two tables `BODY` (each fold's body: [`log`](#fn-log), [`tasks`](#fn-tasks), [`touchpoints`](#fn-touchpoints), [`notes`](#fn-notes), [`contacts`](#fn-contacts), [`members`](#fn-members), [`details`](#fn-details)) and `SUBMIT` (each form's save: [`log`](#fn-log~2), [`note`](#fn-note), [`note-edit`](#fn-note-edit), [`task`](#fn-task), [`task-edit`](#fn-task-edit), [`contact`](#fn-contact), [`details`](#fn-details~2)).
 3. It sets `R.panel = { open: open, close: close, redraw: redraw }`.
 4. It adds the listeners:
-   - **A click in the panel** on anything with `data-p`. "close" closes, asking first when something is typed ([`leave`](#fn-leave)). With a record drawn, any other clears the status line first (its message was about the last save), then: "fold" opens or closes that fold and remembers the choice ([`setFold`](#fn-setFold), [`remember`](#fn-remember)); "log" and "note", the header's buttons, open their fold and put the focus in "What happened" or "New note" ([`reveal`](#fn-reveal)); "open", a Contact's name in the Contacts fold, opens its panel through [`R.open`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-open); "tp-del" and "n-del" delete after a confirm ([`remove`](#fn-remove)); "n-edit" and "n-cancel" open or close a note's edit box; "c-edit", "c-add" and "c-cancel" open or close the Contact form, one at a time, and move the focus into it or back to its button; "c-remove" asks "Remove \{name\} from \{Organization\}? They stay a Contact, with \{Organization\} under past organizations." and then sends `org` 0 for that Contact, reloads the panel and the list.
+   - **A click in the panel** on anything with `data-p`. "close" closes, asking first when something is typed ([`leave`](#fn-leave)). With a record drawn, any other clears the status line first (its message was about the last save), then: "fold" opens or closes that fold and remembers the choice ([`setFold`](#fn-setFold), [`remember`](#fn-remember)); "log", "task" and "note", the header's buttons, open their fold and put the focus in "What happened", "Task" or "New note" ([`reveal`](#fn-reveal)); "fu" shows or hides the follow-up fields, clearing them when they are hidden ("Add a follow-up task" and "No follow-up"); "t-edit" and "t-cancel" turn a task's row into its form and back; "t-done" and "t-reopen" finish or reopen a task ([`setTaskStatus`](#fn-setTaskStatus)); "t-del" deletes one after a confirm ([`removeTask`](#fn-removeTask)); "open", a Contact's name in the Contacts fold, opens its panel through [`R.open`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-open); "tp-del" and "n-del" delete after a confirm ([`remove`](#fn-remove)); "n-edit" and "n-cancel" open or close a note's edit box; "c-edit", "c-add" and "c-cancel" open or close the Contact form, one at a time, and move the focus into it or back to its button; "c-remove" asks "Remove \{name\} from \{Organization\}? They stay a Contact, with \{Organization\} under past organizations." and then sends `org` 0 for that Contact, reloads the panel and the list.
    - **A form sent** (Enter, or its submit button): stops the browser's own sending and calls the form's entry in `SUBMIT`.
+   - **A change of a task form's Repeats select** shows or hides Every and Counted from ([`relTaskRepeat`](#fn-relTaskRepeat)).
    - **A change of the Relationship select** turns the select off and sends `{ relationship }` to `POST rel/org/{id}`, so a second choice can't race the first. Refused, the select comes back on with its value before and the focus; saved, the header is drawn again from the answer, the focus goes back to the select, the status line says "Saved." and the list reloads.
    - **A key anywhere** while the panel is open. Escape closes it, asking first when something is typed ([`leave`](#fn-leave)). Tab and Shift+Tab wrap from the last control to the first and back, and a focus outside the panel is brought back in, so the keyboard can't reach the page behind a modal dialog.
    - **A click on the scrim** closes, asking first when something is typed ([`leave`](#fn-leave)).
@@ -101,7 +104,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** The names come from [`cic_tp_row`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_row), which writes "a deleted Contact" for one that is gone.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="relFoldSummary" hash="5f8c242b94">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relFoldSummary" hash="ae445a5084">
 <Summary>The text a closed fold shows on its right.</Summary>
 
 **When it runs.** For every fold, each time the panel is drawn ([`fold`](#fn-fold)).
@@ -112,9 +115,10 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="1-2">The name. `list` gives one of the panel's lists, or an empty one ([`relFoldSummary.list`](#fn-relFoldSummary-list)).</Step>
   <Step lines="3-4">"Log a touchpoint": "Date, type, what happened". Details: "Profile, work, contact and address" for a Contact, "Name, website, location and email domains" for an Organization.</Step>
   <Step lines="5-9">Touchpoints: how many and the latest date, "2, latest Dec. 4, 2026" (the date through [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate)), or "None yet". It finds the latest itself rather than trusting the order.</Step>
-  <Step lines="10-11">Notes: the count, or "None yet". Members: the count, or "None".</Step>
-  <Step lines="12-16">Contacts: the first three names joined with commas and " +\{n\}" for the rest, "Ana, Ben, Cy +2", or "None".</Step>
-  <Step lines="17-18">Anything else: nothing. The end of the function.</Step>
+  <Step lines="10-15">Tasks: only the open ones count (a done task is not "open"). With none, "None open"; else "\{n\} open", and when any open task has a due date, ", next due \{date\}" for the soonest one, "2 open, next due Dec. 9, 2026". The soonest is found by comparing the Y-m-d dates as text.</Step>
+  <Step lines="16-17">Notes: the count, or "None yet". Members: the count, or "None".</Step>
+  <Step lines="18-22">Contacts: the first three names joined with commas and " +\{n\}" for the rest, "Ana, Ben, Cy +2", or "None".</Step>
+  <Step lines="23-24">Anything else: nothing. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The summaries are fixed by the plan, and `dev/checks.php` checks every one.
@@ -156,6 +160,223 @@ The rest is wrapped in a function that runs straight away:
 
 **Related.** [`locked`](#fn-locked) draws the same fields as text.
 </Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm" hash="9d18b03450">
+<Summary>A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted from, Notes and, when asked, an Event select.</Summary>
+
+**When it runs.** In [`tasks`](#fn-tasks) for the add form, in [`taskRow`](#fn-taskRow) for a task being changed, and by the My tasks tab. It is a top-level <Term k="pure-function">pure function</Term>, so `dev/checks.php` runs it.
+
+**What goes in / what comes out.** `task`, a task row of the task routes, or `null` for a new one; `opts`: `form` (the `data-form`, `task` or `task-edit`), `id` (the prefix of the field IDs, unique on the page), `me` (the signed-in user, selected for a new task), `staff` (`[ { id, name } ]`), `events` (`[ { id, title, date } ]`, or nothing for no Event field), `submit` (the button's text) and `extra` (more buttons, as markup the caller made). It hands back the form.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm">
+  <Step lines="1-3">The name. `t` is the task or an empty object; `id` the prefix for every field ID; `rep` and `unit` the task's repeat.</Step>
+  <Step lines="4-6">The staff to choose from. A task whose owner isn't in the list (a former staff member) keeps them as the first option, "\{name\} (not staff)", so saving the form doesn't reassign it; a new task selects `opts.me`.</Step>
+  <Step lines="7-17">Four small helpers for the markup: an option, a select, a labelled field (its `data-name` is where a refusal goes) and an input. Every value goes through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc).</Step>
+  <Step lines="18-23">With a list of Events, an "Event" select: "No Event", each Event with its date, and the task's own Event at the end when it has passed out of the list.</Step>
+  <Step lines="24-26">"Every" (a number from 1 to 52, followed by "weeks" or "months") and "Counted from" ("The due date" or "When it’s done"). They sit in a box with `data-repeat`, hidden unless the task repeats; [`relTaskRepeat`](#fn-relTaskRepeat) shows it.</Step>
+  <Step lines="27">The notes box.</Step>
+  <Step lines="28-34">The form: "Task" (up to 200 characters), "Due" and "Assigned to" side by side, the Event, "Repeats" ("Doesn’t repeat", "Weekly", "Monthly"; its box is `data-name="repeat"`, where the route's repeat refusals go), the repeat box, "Notes", then the buttons: the submit and whatever the caller added. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A task's fields are named as the task routes read them. Spec 45 fills them by their labels, and `dev/checks.php` runs this function on a new task and a repeating one with markup in its title, owner name and notes.
+
+**Related.** [`relTaskBody`](#fn-relTaskBody) reads the form back; [`relTaskRepeat`](#fn-relTaskRepeat) follows the Repeats select.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm.opt" hash="824fee96e4">
+<Summary>One `<option>` of one of the task form's selects.</Summary>
+
+**When it runs.** In [`relTaskForm.sel`](#fn-relTaskForm-sel).
+
+**What goes in / what comes out.** `v`, the value; `label`; `on`, whether it is chosen. It hands back the option, both escaped.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm.opt">
+  <Step lines="1">The whole function.</Step>
+</Walkthrough>
+
+**If you changed this.** It is [`opt`](#fn-opt) over again, because the task form can't reach the panel's own helpers.
+
+**Related.** Used by [`relTaskForm.sel`](#fn-relTaskForm-sel).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm.sel" hash="bd67bedf1e">
+<Summary>One `<select>` of the task form from value and label pairs, with one chosen.</Summary>
+
+**When it runs.** For "Assigned to", "Event", "Repeats" and "Counted from".
+
+**What goes in / what comes out.** `name`, `list` (`[[value, label], …]`) and `value`, the chosen one. It hands back the select, with the ID prefix and the name.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm.sel">
+  <Step lines="1-2">The name. Each pair through [`relTaskForm.opt`](#fn-relTaskForm-opt); values compare as text, so `0` and `'0'` both choose "No Event".</Step>
+  <Step lines="3-4">The select, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The IDs are the prefix and the name, which spec 45 and the panel's focus code rely on (`cic-rel-p-task-title`).
+
+**Related.** Uses [`relTaskForm.opt`](#fn-relTaskForm-opt).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm.field" hash="b8678a6345">
+<Summary>A labelled field of the task form, in a box its refusal is added to.</Summary>
+
+**When it runs.** For every field of the task form.
+
+**What goes in / what comes out.** `label`, `name` (the control's name and ID suffix), `control` (markup) and `key` (the body name for a refusal, when it isn't `name`). It hands back the box.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm.field">
+  <Step lines="1-3">The name. The box carries `data-name`, which [`showErrors`](#fn-showErrors) looks for; the label points at the control by ID.</Step>
+</Walkthrough>
+
+**If you changed this.** "Every" has its own key, and "Repeats" is `repeat`, because that is where the route puts the repeat refusals.
+
+**Related.** Used by [`relTaskForm`](#fn-relTaskForm).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm.input" hash="f71dd78557">
+<Summary>One `<input>` of the task form.</Summary>
+
+**When it runs.** For "Task", "Due" and "Every".
+
+**What goes in / what comes out.** `name`, `type`, `value` and `more`, extra attributes written by this file. It hands back the input.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm.input">
+  <Step lines="1-3">The name, then the input with its ID, name and escaped value, and the extra attributes. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `more` is trusted markup: only this file passes it.
+
+**Related.** Used by [`relTaskForm`](#fn-relTaskForm).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskBody" hash="db343b70af">
+<Summary>What a task form holds, as the task routes take it.</Summary>
+
+**When it runs.** When a task is added ([`task`](#fn-task)) or saved ([`task-edit`](#fn-task-edit)). It is a top-level function, so My tasks uses it too.
+
+**What goes in / what comes out.** `form`, the form element. It hands back `{ title, due, notes, repeat_unit, repeat_every, repeat_from }`, with `owner` when the form has Assigned to and `event` when it has Event.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relTaskBody">
+  <Step lines="1-2">The name. `g` reads a control's value as text, `''` when the form has no such control.</Step>
+  <Step lines="3">"Every" as a number.</Step>
+  <Step lines="4">The body. An empty or unreadable "Every" is 1; a negative one is 0, which the route refuses with "Repeat every 1 to 52 weeks or months." "Counted from" is `done` or `due`.</Step>
+  <Step lines="5-6">The owner and the Event, as whole numbers, 0 for none, only when the form has them.</Step>
+  <Step lines="7-8">The body. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `repeat_every` is always sent, with `repeat_unit` empty when the task doesn't repeat: the route cleans the repeat only from those keys, and an empty unit clears it.
+
+**Related.** Reads what [`relTaskForm`](#fn-relTaskForm) drew.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskBody.g" hash="10c0791b49">
+<Summary>The text of one control of a form, or `''`.</Summary>
+
+**When it runs.** Inside [`relTaskBody`](#fn-relTaskBody), for each field.
+
+**What goes in / what comes out.** `n`, the control's name. It hands back its value as text.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relTaskBody.g">
+  <Step lines="1">The whole function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the `''`, a form with no Event select would send `undefined`.
+
+**Related.** Used by [`relTaskBody`](#fn-relTaskBody).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskRepeat" hash="65e1bbdd6c">
+<Summary>Shows a task form's Every and Counted from when Repeats is Weekly or Monthly, and says "weeks" or "months" after Every.</Summary>
+
+**When it runs.** On a change of the Repeats select, from the panel's change listener, and by My tasks.
+
+**What goes in / what comes out.** `form`, the form element. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relTaskRepeat">
+  <Step lines="1-2">The name. The Repeats select, the box with `data-repeat` and the unit text with `data-unit`.</Step>
+  <Step lines="3">The box is hidden when Repeats is "Doesn’t repeat".</Step>
+  <Step lines="4">The unit reads "months" for Monthly and "weeks" otherwise.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The server doesn't need the box to be hidden: it cleans the repeat from the keys sent. Hiding is only so staff aren't shown fields that do nothing.
+
+**Related.** Drawn hidden or not by [`relTaskForm`](#fn-relTaskForm).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relClearErrors" hash="2ecdf34a20">
+<Summary>Takes away the refusals shown in a form or field box, and their marks on the fields.</Summary>
+
+**When it runs.** From [`clearErrors`](#fn-clearErrors) in this script, and from `send` in [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-send). It is top-level so both scripts share it.
+
+**What goes in / what comes out.** `scope`, the form or box. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relClearErrors">
+  <Step lines="1-2">The name. A helper that finds every match inside the scope, as a list.</Step>
+  <Step lines="3">Removes each message under a field.</Step>
+  <Step lines="4-8">Takes `aria-invalid` off each field and its message's ID out of `aria-describedby`, keeping the help's.</Step>
+  <Step lines="9-10">Empties and hides the form's end message. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A field fixed and saved would still read as wrong, on the panel and on the My tasks tab.
+
+**Related.** The opposite of [`relShowErrors`](#fn-relShowErrors).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relClearErrors.all" hash="f76675ee8b">
+<Summary>Lists every element in the scope that matches a selector.</Summary>
+
+**When it runs.** Inside [`relClearErrors`](#fn-relClearErrors), three times.
+
+**What goes in / what comes out.** `sel`, a selector. It hands back an array.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relClearErrors.all">
+  <Step lines="1">`querySelectorAll` on the scope, turned into an array.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else to know.
+
+**Related.** Used by [`relClearErrors`](#fn-relClearErrors).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relShowErrors" hash="2d3920686d">
+<Summary>Puts each refusal under its field and marks the field, then puts the focus on the first.</Summary>
+
+**When it runs.** From [`showErrors`](#fn-showErrors) in this script, and from `send` in [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-send).
+
+**What goes in / what comes out.** `scope`, the form or box (the whole panel when it is left out), and `fields`, `{ name: message }` as `cic_bad` sends them. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relShowErrors">
+  <Step lines="1-4">The name. For each refusal, its field's box: the scope itself when it is that box (the Relationship's), or the `data-name` box inside it, and the control in it.</Step>
+  <Step lines="5-9">No such field: the message goes at the form's end, after any already there.</Step>
+  <Step lines="10-14">Otherwise a paragraph under the field, its ID the field's with `-err`.</Step>
+  <Step lines="15-17">The field gets `aria-invalid` and that ID in `aria-describedby`, after its help, so a screen reader reads both. The first such field is remembered.</Step>
+  <Step lines="18-20">The first such field takes the focus. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 43 checks the message, `aria-invalid` and `aria-describedby` on "What happened"; spec 45 checks "Give the task a title." on both screens.
+
+**Related.** [`relClearErrors`](#fn-relClearErrors) takes them away.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relFormValues" hash="03193e353a">
+<Summary>Reads what a form holds, field by field, so a redraw can put it back.</Summary>
+
+**When it runs.** In `drawList` in [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-drawList), before it replaces the list.
+
+**What goes in / what comes out.** `form`, the form element or nothing. It hands back `{ id, v }` (the form's `data-id` and each named field's value), or null for no form.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relFormValues">
+  <Step lines="1-2">The name. No form: null.</Step>
+  <Step lines="3">Keeps the form's `data-id`.</Step>
+  <Step lines="4">Each named field's value.</Step>
+  <Step lines="5-6">Hands it back. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, finishing another task would wipe a half-typed edit on My tasks.
+
+**Related.** Used by `drawList` in [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-drawList).
+</Function>
+
 
 <Function file="careers-industry-core/assets/relationships-panel.js" name="$" hash="27b60e29fd">
 <Summary>Finds the first element that matches a selector, in the panel unless told where.</Summary>
@@ -319,7 +540,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Read back through [`relFoldOpen`](#fn-relFoldOpen).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="dflt" hash="e7b610e156">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="dflt" hash="65a3011f44">
 <Summary>Each fold's default when staff haven't chosen.</Summary>
 
 **When it runs.** In [`open`](#fn-open), for each fold.
@@ -328,10 +549,11 @@ The rest is wrapped in a function that runs straight away:
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="dflt">
   <Step lines="1-2">The name. "Log a touchpoint" is open when there are none yet: the first thing to do with a new record.</Step>
-  <Step lines="3">Touchpoints, open when there are any.</Step>
-  <Step lines="4">Notes, open when there are any, or values to review from when the Contact connected, which are shown at the top of Notes.</Step>
-  <Step lines="5">Contacts, open when there are any.</Step>
-  <Step lines="6-7">Members and Details closed. The end of the function.</Step>
+  <Step lines="3">Tasks, open when any task is open. Done ones alone leave it closed.</Step>
+  <Step lines="4">Touchpoints, open when there are any.</Step>
+  <Step lines="5">Notes, open when there are any, or values to review from when the Contact connected, which are shown at the top of Notes.</Step>
+  <Step lines="6">Contacts, open when there are any.</Step>
+  <Step lines="7-8">Members and Details closed. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The defaults are fixed by the plan. Opening "To review" with Notes is this file's choice, so the values aren't missed.
@@ -473,8 +695,8 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Filled by [`say`](#fn-say).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="head" hash="5be03ec8e8">
-<Summary>The header: the name, the sub line, the Relationship (an Organization's), the last touchpoint and the two main buttons.</Summary>
+<Function file="careers-industry-core/assets/relationships-panel.js" name="head" hash="cf5287a3a5">
+<Summary>The header: the name, the sub line, the Relationship (an Organization's), the last touchpoint and the three main buttons.</Summary>
 
 **When it runs.** In [`drawBody`](#fn-drawBody).
 
@@ -490,11 +712,11 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="17-19">Otherwise Prospect, Engaged and Dormant, the current one chosen, and the current value kept in `data-was` to go back to if the change is refused.</Step>
   <Step lines="20-21">The end of the box.</Step>
   <Step lines="22">The last touchpoint line ([`relSince`](/codebase/careers-industry-core/assets/relationships-js/#fn-relSince)).</Step>
-  <Step lines="23">"Log touchpoint", the main button, and "Add note".</Step>
+  <Step lines="23">"Log touchpoint", the main button, then "Add task" and "Add note".</Step>
   <Step lines="24-25">The header, and the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 43 reads the sub lines of Acme and Dana, the Relationship's value, the Partner's help and the last touchpoint line.
+**If you changed this.** Spec 43 reads the sub lines of Acme and Dana, the Relationship's value, the Partner's help and the last touchpoint line; specs 43 and 45 press the three buttons by name.
 
 **Related.** The Relationship's choices follow [`cic_rel_clean_choice`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_clean_choice), which refuses Partner from staff.
 </Function>
@@ -551,8 +773,8 @@ The rest is wrapped in a function that runs straight away:
 **Related.** [`btn`](#fn-btn) for the others.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="log" hash="e54835c520">
-<Summary>The body of "Log a touchpoint": Date, Type, With (an Organization with Contacts) and What happened, and the button.</Summary>
+<Function file="careers-industry-core/assets/relationships-panel.js" name="log" hash="408861cf10">
+<Summary>The body of "Log a touchpoint": Date, Type, With (an Organization with Contacts), What happened, the follow-up task's button and fields, and the button.</Summary>
 
 **When it runs.** When the panel is drawn (`BODY.log`).
 
@@ -564,12 +786,33 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="7">The placeholder: "Talked through spring internship needs." on an Organization, "Agreed to do a portfolio review in March." on a Contact.</Step>
   <Step lines="8-10">The form, and "Date", a date box set to today, no later than today, beside "Type", with the first kind (Email) chosen.</Step>
   <Step lines="11">With, then "What happened".</Step>
-  <Step lines="12-13">The form's end, with "Log touchpoint". The end of the function.</Step>
+  <Step lines="12">A button, "Add a follow-up task" (or "No follow-up" while the fields show), with `aria-expanded` and `aria-controls` for the fields. `P.fu` says which, so a redraw keeps it.</Step>
+  <Step lines="13-15">The fields, hidden until asked for: "Follow-up task" (`task_title`) and "Due" (`task_due`), named as `POST rel/touchpoints` reads them.</Step>
+  <Step lines="16-17">The form's end, with "Log touchpoint". The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The fields are named as the route reads them (`date`, `kind`, `contact`, `summary`). Spec 43 fills them by their labels.
+**If you changed this.** The fields are named as the route reads them (`date`, `kind`, `contact`, `summary`, `task_title`, `task_due`). Specs 43 and 45 fill them by their labels.
 
-**Related.** Sent by [`log`](#fn-log~2) in `SUBMIT`.
+**Related.** Sent by [`log`](#fn-log~2) in `SUBMIT`; the "fu" click shows and hides the follow-up fields.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="tasks" hash="a30fe27862">
+<Summary>The body of the Tasks fold: the open tasks, the ones done in the last 30 days, and the form to add one.</Summary>
+
+**When it runs.** When the panel is drawn (`BODY.tasks`).
+
+**What goes in / what comes out.** `d`, the panel. It hands back the markup.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="tasks">
+  <Step lines="1-2">The name. The panel's `tasks` come open first, then done; they are split by `status`.</Step>
+  <Step lines="3">The open ones as a list, each through [`taskRow`](#fn-taskRow), or "Nothing open." when there are none.</Step>
+  <Step lines="4">When some are done, "Done in the last 30 days" and their rows, with "Reopen".</Step>
+  <Step lines="5-6">"Add a task" and the add form: [`relTaskForm`](#fn-relTaskForm) with no task, the signed-in person (`cicRel.me`) selected and the staff list from the settings. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The add form's field IDs start `cic-rel-p-task-`; the head's "Add task" button focuses `cic-rel-p-task-title`.
+
+**Related.** Rows by [`taskRow`](#fn-taskRow); saved by [`task`](#fn-task) in `SUBMIT`.
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-panel.js" name="touchpoints" hash="06485285cd">
@@ -688,6 +931,30 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Sent by [`contact`](#fn-contact).
 </Function>
 
+<Function file="careers-industry-core/assets/relationships-panel.js" name="taskRow" hash="9e1d24cb19">
+<Summary>One task in the Tasks fold: its title, due line, chips and buttons, or its form while staff are changing it.</Summary>
+
+**When it runs.** For each task in [`tasks`](#fn-tasks).
+
+**What goes in / what comes out.** `t`, the task row; `d`, the panel. It hands back the list item.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="taskRow">
+  <Step lines="1-2">The name. The task being changed (`P.tedit`) is drawn as a form.</Step>
+  <Step lines="3-5">That form: [`relTaskForm`](#fn-relTaskForm) with the task, "Save task", and after it "Delete task" and "Cancel". The IDs include the task's ID, so the add form's stay unique.</Step>
+  <Step lines="6">Otherwise a row. Whether it is done, and the chips so far.</Step>
+  <Step lines="7-8">An "Overdue" chip when it is, and the repeat label ("Every 2 weeks", "Every month, from when it’s done").</Step>
+  <Step lines="9">"Assigned to \{name\}" when it isn't the signed-in person's, with " (no longer staff)" when that person is no longer staff, worded as in My tasks.</Step>
+  <Step lines="10">What it is about, from the other side: the Contact on an Organization's panel, the Organization on a Contact's, and its Event.</Step>
+  <Step lines="11">The title: a button that opens the form for an open task, plain text for a done one.</Step>
+  <Step lines="12-13">"Reopen" for a done task. For an open one "Mark done", whose accessible name is "Mark “\{title\}” done".</Step>
+  <Step lines="14-20">The row: title, the due line from [`relDueLine`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDueLine), the lines above and the notes (all escaped), and the button. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The due line comes from `relDueLine`, which `dev/checks.php` compares with the site's own (`cic_task_due_line`), so the two can't drift. Spec 45 reads the lines, the chip and the button names.
+
+**Related.** The buttons are handled by the click listener ([`setTaskStatus`](#fn-setTaskStatus), [`removeTask`](#fn-removeTask), `t-edit`).
+</Function>
+
 <Function file="careers-industry-core/assets/relationships-panel.js" name="orgDetails" hash="b6f3b8b100">
 <Summary>An Organization's Details: Name, Website, Location and Email domains, Save details, and the link to the full edit screen.</Summary>
 
@@ -766,7 +1033,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`drawBody`](#fn-drawBody).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="drawBody" hash="86eff35482">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="drawBody" hash="de45925cdd">
 <Summary>Draws the header and the folds from `P.data`, keeping what staff typed (except in the form just saved), the scroll and the focus.</Summary>
 
 **When it runs.** When a panel arrives, after every save, and when a form opens or closes.
@@ -778,7 +1045,8 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="5-8">Notes how far the area is scrolled, what has the focus ([`focusKey`](#fn-focusKey)), and the value of every field with an ID in a form not in `fresh`.</Step>
   <Step lines="9">Draws the [`head`](#fn-head) and each [`fold`](#fn-fold) of this kind of record.</Step>
   <Step lines="10-13">Puts the noted values back into the fields that are still there.</Step>
-  <Step lines="14-17">Scrolls back and gives the focus back without scrolling to it. The end of the function.</Step>
+  <Step lines="14-16">Then, in each form with a Repeats select, [`relTaskRepeat`](#fn-relTaskRepeat) shows or hides Every and Counted from and sets the unit to match the restored value. The panel is drawn with the repeat box hidden for an add form, so without this a chosen Weekly or Monthly would come back with its fields hidden.</Step>
+  <Step lines="17-20">Scrolls back and gives the focus back without scrolling to it. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Changing the Relationship halfway through writing a note would empty the note. Spec 43 checks "What happened" is empty after logging and the note box after adding.
@@ -854,17 +1122,15 @@ The rest is wrapped in a function that runs straight away:
 **Related.** None.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="clearErrors" hash="e7647f58c3">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="clearErrors" hash="7d5a728008">
 <Summary>Takes away the refusals shown in part of the panel, and their marks on the fields.</Summary>
 
 **When it runs.** As a save starts, and before a refusal the panel makes itself.
 
-**What goes in / what comes out.** `scope`, the part. Nothing comes back.
+**What goes in / what comes out.** `scope`, the part; left out, it is the whole panel (`el`). Nothing comes back. It hands the work to [`relClearErrors`](#fn-relClearErrors), which My tasks uses too.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="clearErrors">
-  <Step lines="1-2">The name. Removes each message under a field.</Step>
-  <Step lines="3-7">Takes `aria-invalid` off each field and its message's ID out of `aria-describedby`, keeping the help's.</Step>
-  <Step lines="8-9">Empties and hides the form's end message. The end of the function.</Step>
+  <Step lines="1">The name and the one call, with the part it was given, or the whole panel when it was given none.</Step>
 </Walkthrough>
 
 **If you changed this.** A field fixed and saved would still read as wrong.
@@ -872,19 +1138,15 @@ The rest is wrapped in a function that runs straight away:
 **Related.** The opposite of [`showErrors`](#fn-showErrors).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="showErrors" hash="d0ab6e2e24">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="showErrors" hash="7d023e5338">
 <Summary>Puts each refusal under its field and marks the field, then puts the focus on the first.</Summary>
 
 **When it runs.** On a 400 from a route (from [`send`](#fn-send)), and for the refusals the panel makes itself (an empty "What happened" or note).
 
-**What goes in / what comes out.** `scope`, the form or box, and `fields`, `{ name: message }` as `cic_bad` sends them. Nothing comes back.
+**What goes in / what comes out.** `scope`, the form or box (the whole panel when it is left out), and `fields`, `{ name: message }` as `cic_bad` sends them. Nothing comes back. It hands the work to [`relShowErrors`](#fn-relShowErrors), which My tasks uses too.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="showErrors">
-  <Step lines="1-4">The name. For each refusal, its field's box: the scope itself when it is that box (the Relationship's), or the `data-name` box inside it, and the control in it.</Step>
-  <Step lines="5-9">No such field: the message goes at the form's end, after any already there.</Step>
-  <Step lines="10-14">Otherwise a paragraph under the field, its ID the field's with `-err`.</Step>
-  <Step lines="15-16">The field gets `aria-invalid` and that ID in `aria-describedby`, after its help, so a screen reader reads both.</Step>
-  <Step lines="17-20">The first such field takes the focus. The end of the function.</Step>
+  <Step lines="1">The name and the one call, with the part it was given, or the whole panel when it was given none.</Step>
 </Walkthrough>
 
 **If you changed this.** Spec 43 checks the message, `aria-invalid` and `aria-describedby` on "What happened", and the message under an empty Name.
@@ -984,8 +1246,8 @@ The rest is wrapped in a function that runs straight away:
 **Related.** None.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="log~2" hash="ecd0602782">
-<Summary>Logs a touchpoint from "Log a touchpoint", or says "Add a line about what happened." without sending.</Summary>
+<Function file="careers-industry-core/assets/relationships-panel.js" name="log~2" hash="23fa67951a">
+<Summary>Logs a touchpoint from "Log a touchpoint", with a follow-up task when one is asked for, or says "Add a line about what happened." without sending.</Summary>
 
 **When it runs.** When the form is sent (`SUBMIT.log`).
 
@@ -994,12 +1256,14 @@ The rest is wrapped in a function that runs straight away:
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="log~2">
   <Step lines="1-2">The name. The date, kind, summary and the With choice, filled in by [`about`](#fn-about).</Step>
   <Step lines="3">Nothing written: the refusal under the field and in the status line, and nothing sent.</Step>
-  <Step lines="4-5">Sends it to `POST rel/touchpoints`. A failure was already shown by [`send`](#fn-send).</Step>
-  <Step lines="6-7">Touchpoints opens, and the answer is drawn with the form emptied ([`took`](#fn-took) with `log` fresh); then "Touchpoint logged."</Step>
-  <Step lines="8-10">The list reloads, so the row's last touchpoint and "90+ days quiet" follow. The end of the function.</Step>
+  <Step lines="4-5">The follow-up task's title and due date, only while the fields show. When either has text, they go in the body as `task_title` and `task_due`; with both empty, no task is sent, even with the fields open.</Step>
+  <Step lines="6">Sends it to `POST rel/touchpoints`. A failure was already shown by [`send`](#fn-send); a refused follow-up shows under "Follow-up task" or "Due" and nothing is logged.</Step>
+  <Step lines="7-10">Touchpoints opens (Tasks too with a follow-up), and the fields hide again.</Step>
+  <Step lines="11">The answer is drawn with the form emptied ([`took`](#fn-took) with `log` fresh); then "Touchpoint logged." or, with a follow-up, "Touchpoint logged, with a follow-up task."</Step>
+  <Step lines="12-14">The list reloads, so the row's last touchpoint and "90+ days quiet" follow. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 43's first panel test does all of this, on a desktop and on a phone.
+**If you changed this.** Spec 43's first panel test does all of this, on a desktop and on a phone; spec 45's follow-up test covers the task, the empty title, the refused date and the line.
 
 **Related.** The route is [`cic_rel_rest_tp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_add).
 </Function>
@@ -1039,6 +1303,45 @@ The rest is wrapped in a function that runs straight away:
 **If you changed this.** Spec 43 edits a note and expects ", edited" in its line.
 
 **Related.** The route is [`cic_rel_rest_note_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_save).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="task" hash="d49fd8f25c">
+<Summary>Adds a task from the Tasks fold's form.</Summary>
+
+**When it runs.** When the add form is sent (`SUBMIT.task`).
+
+**What goes in / what comes out.** `form`. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="task">
+  <Step lines="1-2">The name. The form is read by [`relTaskBody`](#fn-relTaskBody) and filled with where the task is about by [`about`](#fn-about): this record, as `org` or `contact`. From a Contact's panel that is the Contact alone, as a note is. Sent to `POST rel/tasks`; a refusal was already shown under its field by [`send`](#fn-send).</Step>
+  <Step lines="3-4">Tasks opens.</Step>
+  <Step lines="5">The answer, the record's panel, is drawn with the form emptied ([`took`](#fn-took) with `task` fresh), and the status line says "Task added."</Step>
+  <Step lines="6-8">The list reloads, so the row's "Open tasks" count follows. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 45's panel tests add tasks, with and without a repeat, and see the refusals under Task and Repeats.
+
+**Related.** The route is [`cic_rel_rest_task_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_add).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="task-edit" hash="0020c6d74e">
+<Summary>Saves a task's form, in its row.</Summary>
+
+**When it runs.** When a task's edit form is sent (`SUBMIT['task-edit']`).
+
+**What goes in / what comes out.** `form`. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="task-edit">
+  <Step lines="1-2">The name. The task's ID from the form, and its fields from [`relTaskBody`](#fn-relTaskBody).</Step>
+  <Step lines="3-4">The body also says where the panel is from (`from`, `from_id`), so the route answers with the panel. It does not use [`about`](#fn-about): that would send `org` and `contact` and could clear a task's other record (a Contact's task that also names its Organization).</Step>
+  <Step lines="5">Sends it to `POST rel/tasks/{id}`. A refusal shows under its field.</Step>
+  <Step lines="6-8">The form closes, the answer is drawn, the focus goes back to the task's title, and the status line says "Saved."</Step>
+  <Step lines="9-11">The list reloads. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Changing the assignee here is the only place the panel changes who a task belongs to; the route refuses someone who is not staff.
+
+**Related.** The route is [`cic_rel_rest_task_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_save).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-panel.js" name="contact" hash="d23b211a4a">
@@ -1133,7 +1436,63 @@ The rest is wrapped in a function that runs straight away:
 **Related.** The routes are [`cic_rel_rest_tp_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_delete) and [`cic_rel_rest_note_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_delete).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="open" hash="cb1b648b3c">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="taskById" hash="081fe91ff1">
+<Summary>The panel's task with this ID, as drawn, or `null`.</Summary>
+
+**When it runs.** In [`setTaskStatus`](#fn-setTaskStatus), before a save changes the panel.
+
+**What goes in / what comes out.** `id`. It hands back the task row, or `null`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="taskById">
+  <Step lines="1-3">The panel's `tasks` filtered by ID; the first, or `null`. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads what is on screen, which is why it is called before the save.
+
+**Related.** Used by [`setTaskStatus`](#fn-setTaskStatus).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="setTaskStatus" hash="70f9dcf7ae">
+<Summary>Finishes or reopens a task from its row, and says when the next one is due.</Summary>
+
+**When it runs.** On "Mark done" and "Reopen".
+
+**What goes in / what comes out.** `id`; `status`, `done` or `open`; `scope`, the row, whose buttons go off while it saves. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="setTaskStatus">
+  <Step lines="1-2">The name. The task as it is now, and where the focus goes after (the next row's button, else the fold's: [`afterDelete`](#fn-afterDelete)), worked out while the row is there.</Step>
+  <Step lines="3">Sends `{ status, from, from_id }` to `POST rel/tasks/{id}`. It does not send `org` or `contact`, so what the task is about stays. A failure was shown by [`send`](#fn-send).</Step>
+  <Step lines="4-5">The message: "Done." or "Reopened."</Step>
+  <Step lines="6-9">Finishing a task that had no next one: its new row in the answer says which task is next (`next`), and that task's due date goes in "Done. The next one is due Dec. 9, 2026." A task that already had a next one (finished, reopened, finished again) makes no other, so it only says "Done.".</Step>
+  <Step lines="10-12">Tasks opens, the panel is drawn from the answer, the focus and message follow, and the list reloads.</Step>
+  <Step lines="13-14">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The line is worked out from the answer's rows, not a route's `next`: the panel's answer has no `next`, and the finished task's own `next` is enough. Spec 45's first panel test finishes a weekly task twice.
+
+**Related.** The route is [`cic_rel_rest_task_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_save); the writer is [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="removeTask" hash="85fbf943c6">
+<Summary>Deletes a task for good, after a confirm, and keeps the focus in the Tasks fold.</Summary>
+
+**When it runs.** On "Delete task" in a task's form.
+
+**What goes in / what comes out.** `id` and `scope`, the row. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="removeTask">
+  <Step lines="1-2">The name. Asks the browser's confirm, "Delete this task? This can’t be undone.", and stops on Cancel.</Step>
+  <Step lines="3">Sends `DELETE rel/tasks/{id}` with `from` and `from_id` in the body, so the route answers with the panel.</Step>
+  <Step lines="4-7">The form closes, the panel is drawn from the answer, the focus goes to the fold's button and the status line says "Deleted."; the list reloads.</Step>
+  <Step lines="8-9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Deleting is permanent and logged by the route (`task_deleted`); the confirm is the only guard. Spec 45 dismisses it once and accepts it.
+
+**Related.** The route is [`cic_rel_rest_task_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_delete).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="open" hash="6877b22012">
 <Summary>Opens a record's panel: shows it, says "Loading…", fetches it and draws it with the remembered folds.</Summary>
 
 **When it runs.** From [`fromHash`](/codebase/careers-industry-core/assets/relationships-js/#fn-fromHash) in `relationships.js`, when the address names a record: a name pressed in the list, a link in the panel, or a page opened at `#org-12`.
@@ -1144,13 +1503,13 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="1-4">The name. Tidies the kind and ID, and notes whether the panel was already open.</Step>
   <Step lines="5-9">An opener outside the panel (a row's button) is kept, with a selector to find its row again after the list is drawn anew. One inside the panel (a link to another record) is not: closing should still go back to the row that started it. A fresh open with no opener forgets the old one.</Step>
   <Step lines="10">The same record already showing: nothing to do.</Step>
-  <Step lines="11-16">Keeps the record, forgets the old data and open forms, and counts a new `P.seq`, so a late answer for the record before is dropped.</Step>
-  <Step lines="17-18">Draws the [`bar`](#fn-bar) and "Loading…" as the heading.</Step>
-  <Step lines="19-24">If it was closed: shows the panel and scrim, stops the page behind scrolling, and on the next frame adds `is-in`, which slides it in.</Step>
-  <Step lines="25">Puts the focus on Close while it loads, so it is in the dialog straight away.</Step>
-  <Step lines="26-31">Asks `GET rel/{kind}/{id}`. For the same record still: keeps it, and works out each fold's state ([`relFoldOpen`](#fn-relFoldOpen) over [`saved`](#fn-saved) and [`dflt`](#fn-dflt)).</Step>
-  <Step lines="32-33">Draws it and moves the focus to the name, so a screen reader starts with whose panel this is.</Step>
-  <Step lines="34-37">A failure: "That record isn’t there any more." for a 404, else the general message ([`sorry`](#fn-sorry)). The end of the function.</Step>
+  <Step lines="11-17">Keeps the record, forgets the old data and the open forms (the Contact form, the note and the task being edited, the follow-up fields), and counts a new `P.seq`, so a late answer for the record before is dropped.</Step>
+  <Step lines="18-20">Draws the [`bar`](#fn-bar) and "Loading…" as the heading.</Step>
+  <Step lines="21-26">If it was closed: shows the panel and scrim, stops the page behind scrolling, and on the next frame adds `is-in`, which slides it in.</Step>
+  <Step lines="27">Puts the focus on Close while it loads, so it is in the dialog straight away.</Step>
+  <Step lines="28-33">Asks `GET rel/{kind}/{id}`. For the same record still: keeps it, and works out each fold's state ([`relFoldOpen`](#fn-relFoldOpen) over [`saved`](#fn-saved) and [`dflt`](#fn-dflt)).</Step>
+  <Step lines="34-35">Draws it and moves the focus to the name, so a screen reader starts with whose panel this is.</Step>
+  <Step lines="36-39">A failure: "That record isn’t there any more." for a 404, else the general message ([`sorry`](#fn-sorry)). The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Spec 43 opens panels from a row, from an address and from a link, and checks the heading has the focus.

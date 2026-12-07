@@ -1,6 +1,6 @@
 ---
 title: admin.php
-description: The Relationships module's staff screens, the switch on Settings › Relationships, the Manage relationships section on Settings › Permissions, the Relationship box on the Organization screen, and the forms that save them.
+description: The Relationships module's staff screens, the switch on Settings › Relationships, the Manage relationships section on Settings › Permissions, the Relationship box on the Organization screen, the Tasks box on the Event screen, and the forms that save them.
 source: careers-industry-core/inc/relationships/admin.php
 ---
 
@@ -42,7 +42,7 @@ The Settings tab is listed by [`cic_settings_hub`](/codebase/careers-industry-co
 
 ## What runs when the file loads
 
-The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks</Term> on `admin_init`: [`cic_rel_settings_save`](#fn-cic_rel_settings_save) and [`cic_rel_perm_save`](#fn-cic_rel_perm_save). Each does nothing unless its own marker field was posted. It also adds [`cic_rel_box_add`](#fn-cic_rel_box_add) on `add_meta_boxes_ci_org` and [`cic_rel_box_save`](#fn-cic_rel_box_save) on `save_post_ci_org` at priority 5, before the Organization box's own save at 10. Everything else is a <Term k="function">function</Term>, run when other code calls it.
+The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks</Term> on `admin_init`: [`cic_rel_settings_save`](#fn-cic_rel_settings_save) and [`cic_rel_perm_save`](#fn-cic_rel_perm_save). Each does nothing unless its own marker field was posted. It also adds [`cic_rel_box_add`](#fn-cic_rel_box_add) on `add_meta_boxes_ci_org` and [`cic_rel_box_save`](#fn-cic_rel_box_save) on `save_post_ci_org` at priority 5, before the Organization box's own save at 10. It adds [`cic_task_event_box_add`](#fn-cic_task_event_box_add) on `add_meta_boxes_ci_event`. Everything else is a <Term k="function">function</Term>, run when other code calls it.
 
 ## Functions
 
@@ -151,6 +151,45 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **If you changed this.** Staff would see a different section. Renaming the checkbox's name would break [`cic_rel_perm_save`](#fn-cic_rel_perm_save), which reads `cic_rel_manage`. Its form is its own, so Save permissions and Reset to defaults above it don't send it.
 
 **Related.** Uses [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on) and [`cic_rel_admins`](#fn-cic_rel_admins). Called by [`cic_accounts_perms`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms). The form goes to [`cic_rel_perm_save`](#fn-cic_rel_perm_save).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_task_event_box_add" hash="afc137181c">
+<Summary>Adds the Tasks box to the Event edit screen, for people with Manage relationships only.</Summary>
+
+**When it runs.** When WordPress builds the boxes for an Event's edit screen or the Add event screen, from `add_meta_boxes_ci_event`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back nothing; it registers the box.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_task_event_box_add">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-4">Stops, adding nothing, unless [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) says yes. An Administrator who isn't ticked, a ticked one with the module off, and everyone else never get the box.</Step>
+  <Step lines="5">Adds the box `cic-tasks`, titled "Tasks", in the side column of the `ci_event` screen, which the block editor shows with the other boxes. [`cic_task_event_box`](#fn-cic_task_event_box) draws it.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Someone without the permission could see the Event's tasks. Spec 45 checks that the box is on an Event's edit screen with the permission and gone without it.
+
+**Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can). Draws with [`cic_task_event_box`](#fn-cic_task_event_box).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_task_event_box" hash="23f7ddc748">
+<Summary>Prints the Tasks box: the Event's open tasks, or "No tasks for this Event yet.", and a link to My tasks for this Event.</Summary>
+
+**When it runs.** When an Event's edit screen draws its boxes.
+
+**What goes in / what comes out.** `$post`, the Event. It prints <Term k="html">HTML</Term> and hands back nothing. The box only lists: tasks are added, changed and finished in My tasks, so there is one editor for them.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_task_event_box">
+  <Step lines="1-4">The name. Takes the Event's ID, today's date as the site keeps it, and the Event's open tasks from [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), whoever they are assigned to. An Event not saved yet (ID 0) has none.</Step>
+  <Step lines="5-6">With no open task, says "No tasks for this Event yet."</Step>
+  <Step lines="7-13">Otherwise a list: each task's title in bold, then its due line ("Due Dec. 20", "Overdue since Dec. 3", "No due date") and "Assigned to \{name\}". Every value is escaped with `esc_html`, so a title with markup shows as text.</Step>
+  <Step lines="14-16">For a saved Event, the link "Add and change tasks in My tasks" to `admin.php?page=cic-relationships&tab=tasks&event={id}`, the tab filtered to this Event with the add form's Event already chosen. The address is escaped with `esc_url`.</Step>
+  <Step lines="17">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 45 opens an Event's edit screen, reads "No tasks for this Event yet.", follows the link, adds a task, and checks the box lists it afterwards.
+
+**Related.** Added by [`cic_task_event_box_add`](#fn-cic_task_event_box_add). Uses [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) and [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line). The tab it links to is drawn by [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_box_add" hash="edf0480b03">

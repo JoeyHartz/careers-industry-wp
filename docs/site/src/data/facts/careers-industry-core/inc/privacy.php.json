@@ -148,7 +148,8 @@
    "careers-industry-core/inc/expo/survey.php#cic_expo_erase_after",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
-   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact"
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_erase_for_contact"
   ],
   "reads": [
    {

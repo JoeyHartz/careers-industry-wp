@@ -1,0 +1,102 @@
+---
+title: task-mail.php
+description: The two emails about Staff tasks, both sent by the daily run. The Monday email lists a staff member's tasks due by Sunday and any overdue, once a week; the overdue email goes the morning after a due date, once per due date. The wording, the list in the Monday email, and the function the daily run calls.
+source: careers-industry-core/inc/relationships/task-mail.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+A [Staff task](/domain-words/#staff-task) with a due date is easy to forget. This <Term k="file">file</Term> sends two <Term k="email">emails</Term> about them, to the staff member the task is assigned to and nobody else:
+
+- **The Monday email**, "Your tasks this week": every open task of theirs due by that Sunday, and any that are overdue, in one list. It goes once a week, on a Monday, and only when they have at least one such task. No tasks, no email.
+- **The overdue email**, "Overdue: \{task\}": one email the first morning after a task's due date has passed. It goes once per due date. A task whose due date is more than 7 days past isn't mailed, so importing old tasks, or a run that was missed for a week, doesn't send a pile of emails.
+
+Both go only to staff: accounts with **Manage relationships**, as [`cic_task_owner_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_owner_ok) says. A person who lost the permission keeps their tasks (nothing reassigns them) but gets neither email. The site has no per-person opt-out to reuse, so there is none; staff can edit both emails' wording under Settings › Email.
+
+## Where it fits
+
+- The daily run, the anonymous function on `cic_acct_daily` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), calls [`cic_task_tick`](#fn-cic_task_tick) with `time()` after the Review reminders, asking `function_exists` first. The event is set for 7:00 in the morning, Chicago time.
+- The tasks and their rows come from [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), the staff from [`cic_task_staff`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_staff), and the due words from [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line) and [`cic_task_ap_date`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_ap_date), the same ones the screens use.
+- Each email goes into the mail queue with `cic_email_queue` in [`inc/emails.php`](/codebase/careers-industry-core/inc/emails/), and [`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run) sends it a few at a time.
+- [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) clears `cic_task_overdue_mailed` when a task's due date changes, so a task moved to a new date and missed again is mailed again.
+- The test route `task-tick` in `tests/e2e/mu-plugins/ci-e2e.php` calls [`cic_task_tick`](#fn-cic_task_tick) at a time the test chooses, for spec `45-staff-tasks`.
+
+## Before reading this
+
+[`seniors.php`](/codebase/careers-industry-core/inc/accounts/seniors/) sends a monthly email from the same daily run, and marks the month only when the email was queued; this file marks things the same way. [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/) explains the tasks.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined. Then it defines two emails with `cic_email_def`, so they are listed under Settings › Email in the group **Staff tasks** and staff can change their wording:
+
+- **"Tasks this week"** (`task_weekly`), to a staff member with open tasks due this week. Subject "Your tasks this week". It greets them, says what's due by Sunday and anything overdue, shows the list, and has an "Open My tasks" button. The quiet line says they get it on Mondays when they have tasks due, and that their calendar link on My tasks puts them in Outlook too. The placeholders are `name`, `sunday` (that week's Sunday, such as "Dec. 13"), `tasks` (the list, a prepared block) and `link`; `tasks` and `link` must stay in the wording.
+- **"Task overdue"** (`task_overdue`), to the person the task is assigned to. Subject "Overdue: \{task\}". The heading says the task is overdue, the text says when it was due and what it is about, and the button opens the task. The placeholders are `name`, `task`, `due`, `about`, and `link`; `task` and `link` must stay.
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/task-mail.php" name="cic_task_about_line" hash="1a6204e765">
+<Summary>Says what a task is about as a sentence for the overdue email, or nothing for a task about nothing.</Summary>
+
+**When it runs.** [`cic_task_tick`](#fn-cic_task_tick) calls it for each overdue email.
+
+**What goes in / what comes out.** `$row`, a task row from [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row). It hands back text such as " It’s about Fall Fair, Acme, Dana." (with its leading space, so the email's "\{due\}.\{about\}" reads on), or an empty string.
+
+<Walkthrough file="careers-industry-core/inc/relationships/task-mail.php" name="cic_task_about_line">
+  <Step lines="1-2">Takes the names of the Event, the Organization and the Contact, in that order, and drops the empty ones.</Step>
+  <Step lines="3">With any left, joins them with ", " into the sentence; with none, an empty string. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The email puts the result in as a value, and the email escapes its own values, so this doesn't. Escaping here would show `&quot;` in the email. A check in `dev/checks.php` runs it with quotes in a name.
+
+**Related.** Called by [`cic_task_tick`](#fn-cic_task_tick).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/task-mail.php" name="cic_task_mail_list" hash="1a9f00c96e">
+<Summary>Builds the Monday email's list of tasks as HTML: overdue first, each with its due words and what it is about.</Summary>
+
+**When it runs.** [`cic_task_tick`](#fn-cic_task_tick) calls it once for each person who gets a Monday email.
+
+**What goes in / what comes out.** `$rows`, task rows, and `$today`, today's date as `Y-m-d`. It hands back a `<ul>` with one `<li>` per task, "Title · Due Dec. 10 · Fall Fair, Acme". It touches nothing else.
+
+<Walkthrough file="careers-industry-core/inc/relationships/task-mail.php" name="cic_task_mail_list">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Puts the tasks due before today first, each group by due date.</Step>
+  <Step lines="3">Starts the list.</Step>
+  <Step lines="4-7">For each task, the names it is about (Event, Organization, Contact), then the line: the title, the due words from [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line) ("Overdue since Dec. 3", "Due tomorrow"), and the names when there are any. Each piece goes through `esc_html`, so a title like `<img src=x onerror=alert(1)>` arrives as text.</Step>
+  <Step lines="8-9">Closes the list and hands it back. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The list is passed to the email as a prepared block (`cic_email_block`), which the email puts in as it is, so everything in it must be escaped here. A check and spec 45 look for a title with markup.
+
+**Related.** Called by [`cic_task_tick`](#fn-cic_task_tick).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/task-mail.php" name="cic_task_tick" hash="689f7bb327">
+<Summary>The daily run's task emails: on a Monday, each staff member's week; every morning, the tasks that just became overdue.</Summary>
+
+**When it runs.** Every morning from the daily task on the cron event `cic_acct_daily` (7:00, Chicago time), with `time()`. The test route `task-tick` calls it with a time the test picks.
+
+**What goes in / what comes out.** `$now`, a Unix time. It hands back `[ 'weekly' => n, 'overdue' => n ]`, how many emails the mail queue took.
+
+<Walkthrough file="careers-industry-core/inc/relationships/task-mail.php" name="cic_task_tick">
+  <Step lines="1-5">The name, and the counts, both 0.</Step>
+  <Step lines="6-8">Does nothing unless Relationships is switched on ([`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on)): it hands back the zeros before anything is read or sent.</Step>
+  <Step lines="9-14">Works out today (in the site's time zone), the Sunday six days on, and the earliest due date that still gets an overdue email, 7 days ago. Then lists every open task that has a due date, once, from [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list).</Step>
+  <Step lines="15-21">Only on a Monday (`wp_date( 'N' )` is 1): takes this week's label (the ISO year and week, like `2026-W50`) and goes through the staff. It skips someone with no email address, and someone whose `cic_task_week_mailed` already has this week.</Step>
+  <Step lines="22-25">Their tasks are the open ones assigned to them due by Sunday, which includes every overdue one, however old. With none, they get nothing.</Step>
+  <Step lines="26-35">Queues "Your tasks this week" to their address with their first name (or the first word of their display name), the Sunday as an AP date, the list from [`cic_task_mail_list`](#fn-cic_task_mail_list) as a block, and the link to My tasks.</Step>
+  <Step lines="36-41">Only when the queue took it, writes this week's label to their `cic_task_week_mailed` and counts it. A run that couldn't queue leaves it unmarked, so a rerun the same day tries again; a second run after a good one, or one on a Tuesday, sends nothing.</Step>
+  <Step lines="42-48">Then, every day, for each of those tasks: it skips a task due before the 7 days, or not before today, or whose owner isn't staff, or whose `cic_task_overdue_mailed` already holds this due date.</Step>
+  <Step lines="49-70">Queues "Overdue: \{title\}" to the owner (a title that is only markup, which the email engine strips from a subject, is sent as "Untitled task", so the subject is never empty), with the due date as an AP date, what it is about, and a link to that task (`#task-{id}`). Only when the queue took it, writes the due date to the task's `cic_task_overdue_mailed` and counts it. Then hands back the counts.</Step>
+</Walkthrough>
+
+**If you changed this.** A change to when the emails go is a change to rulings 10 and 11 of phase 6: the Monday email once per ISO week, only to staff with tasks due by Sunday or overdue; the overdue email once per due date, only for a due date in the last 7 days. The marks are written only after the queue says yes, which a check in `dev/checks.php` reads in the source, and the end-to-end test sends twice and on a Tuesday. A task's mark is the due date it was sent for, so [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) clearing it on a new due date is what lets a task missed twice be mailed twice. On a Monday a task that became overdue the day before is in both emails.
+
+**Related.** Called by the daily task in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/). Uses [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), [`cic_task_staff`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_staff), [`cic_task_owner_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_owner_ok), [`cic_task_ap_date`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_ap_date), [`cic_task_mail_list`](#fn-cic_task_mail_list) and [`cic_task_about_line`](#fn-cic_task_about_line).
+</Function>

@@ -1,6 +1,6 @@
 ---
 title: rest.php
-description: The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, and the CSV export, import preview and import.
+description: The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, the Staff task routes, and the CSV export, import preview and import.
 source: careers-industry-core/inc/relationships/rest.php
 ---
 
@@ -14,13 +14,14 @@ import Step from '../../../../../../components/Step.astro';
 
 The Relationships page is a staff screen built in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This <Term k="file">file</Term> holds the addresses it asks, called <Term k="route">routes</Term>, and the functions that answer them.
 
-There are eleven routes, all under `ci/v1/rel/`. One gives the page its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. One exports every record of a kind as a CSV file, one previews what importing a file would do, and one imports it. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note.
+There are fourteen routes, all under `ci/v1/rel/`. One gives the page its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. One exports every record of a kind as a CSV file, one previews what importing a file would do, and one imports it. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note. Four more list, add, change and delete [Staff tasks](/domain-words/#staff-task), and the panels and lists carry each record's tasks. One more gives a staff member their private calendar link and, when asked with `POST`, replaces it.
 
 Everything here is staff-only. Only an Administrator given **Manage relationships**, with the module on, gets an answer. Everyone else gets a refusal with nothing in it.
 
 ## Where it fits
 
 - Every route asks [`cic_rel_rest_can`](#fn-cic_rel_rest_can), which asks [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
+- The lists and panels read tasks through [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/): [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) for a panel and [`cic_task_open_counts`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_open_counts) for the index, and the task routes write through its [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add), [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) and [`cic_task_delete`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_delete), which hold every rule about a task.
 - The lists and panels read touchpoints and notes through [`touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/), Contacts through [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/), and Organizations and their [Members](/domain-words/#member) through `accounts/orgs.php`.
 - An Organization's [Relationship](/domain-words/#relationship) is saved through [`cic_rel_clean_choice`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_clean_choice) and [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set), as the Relationship box on the edit screen does. Its website and location go through `cic_org_clean_details` and `cic_org_save_details` in [`accounts/org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/), as a Member's own form does.
 - A Contact is saved in the order the Contact box uses ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)), so a Contact connected to an account keeps the account's name, email, phone, job title, class year and degree.
@@ -34,11 +35,11 @@ Everything here is staff-only. Only an Administrator given **Manage relationship
 
 ## What runs when the file loads
 
-The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. It sets the <Term k="constant">constant</Term> `CIC_REL_CONTACT_KEYS`: the names a Contact edit can send. Then it adds one hook:
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. It sets the <Term k="constant">constant</Term>s `CIC_REL_CONTACT_KEYS`, the names a Contact edit can send, and `CIC_REL_TASK_KEYS`, the text and repeat names a task add or change can send. Then it adds one hook:
 
 | Hook | Function | Why |
 |---|---|---|
-| `rest_api_init` | [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes) | Registers the eleven routes. |
+| `rest_api_init` | [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes) | Registers the fourteen routes. |
 
 ## The routes
 
@@ -50,11 +51,17 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 | `GET /ci/v1/rel/contact/{id}` | [`cic_rel_rest_contact`](#fn-cic_rel_rest_contact) | A Contact's panel. |
 | `POST /ci/v1/rel/contact/{id}` | [`cic_rel_rest_contact_save`](#fn-cic_rel_rest_contact_save) | Saves the edit, then the panel. |
 | `POST /ci/v1/rel/contacts` | [`cic_rel_rest_contact_add`](#fn-cic_rel_rest_contact_add) | Makes a Contact: its ID and panel, status 201. |
-| `POST /ci/v1/rel/touchpoints` | [`cic_rel_rest_tp_add`](#fn-cic_rel_rest_tp_add) | Logs a touchpoint: the panel it was logged from, status 201. |
+| `POST /ci/v1/rel/touchpoints` | [`cic_rel_rest_tp_add`](#fn-cic_rel_rest_tp_add) | Logs a touchpoint, and a follow-up task when `task_title` or `task_due` is sent: the panel it was logged from, status 201. |
 | `DELETE /ci/v1/rel/touchpoints/{id}` | [`cic_rel_rest_tp_delete`](#fn-cic_rel_rest_tp_delete) | `{ deleted: true }`, or a 500 when WordPress couldn't delete it. |
 | `POST /ci/v1/rel/notes` | [`cic_rel_rest_note_add`](#fn-cic_rel_rest_note_add) | Adds a note: the panel it was added from, status 201. |
 | `POST /ci/v1/rel/notes/{id}` | [`cic_rel_rest_note_save`](#fn-cic_rel_rest_note_save) | Changes a note's text: `{ note }`. |
 | `DELETE /ci/v1/rel/notes/{id}` | [`cic_rel_rest_note_delete`](#fn-cic_rel_rest_note_delete) | `{ deleted: true }`, or a 500 when WordPress couldn't delete it. |
+| `GET /ci/v1/rel/tasks` | [`cic_rel_rest_tasks`](#fn-cic_rel_rest_tasks) | `{ open, done }`: one person's tasks, everyone's, or those that need a new owner. |
+| `POST /ci/v1/rel/tasks` | [`cic_rel_rest_task_add`](#fn-cic_rel_rest_task_add) | Adds a task: the panel it was added from, else `{ task }`, status 201. |
+| `GET /ci/v1/rel/tasks/feed` | [`cic_rel_rest_task_feed`](#fn-cic_rel_rest_task_feed) | `{ url }`: the signed-in person's private calendar link, made the first time. |
+| `POST /ci/v1/rel/tasks/feed` | [`cic_rel_rest_task_feed`](#fn-cic_rel_rest_task_feed) | `{ url }` with a new token: the old link stops working. |
+| `POST /ci/v1/rel/tasks/{id}` | [`cic_rel_rest_task_save`](#fn-cic_rel_rest_task_save) | Changes or finishes a task: the panel, else `{ task, next }`. |
+| `DELETE /ci/v1/rel/tasks/{id}` | [`cic_rel_rest_task_delete`](#fn-cic_rel_rest_task_delete) | The panel, else `{ deleted: true }`, or a 500 when WordPress couldn't delete it. |
 | `GET /ci/v1/rel/export?kind=` | [`cic_rel_rest_export`](#fn-cic_rel_rest_export) | Every record of the kind as a CSV file: `{ kind, filename, rows, csv }`. |
 | `POST /ci/v1/rel/import/preview` | [`cic_rel_rest_import_preview`](#fn-cic_rel_rest_import_preview) | What importing the file would do, row by row, writing nothing: the plan. |
 | `POST /ci/v1/rel/import` | [`cic_rel_rest_import`](#fn-cic_rel_rest_import) | Imports the file if the plan is still the preview's: the result, or a 409 when something changed. |
@@ -178,33 +185,33 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_index_data" hash="ec4d2b1fb0">
-<Summary>Builds the page's two lists, every Organization and every Contact, each with the line search matches against, plus every tag and class year.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_index_data" hash="bbccc9e853">
+<Summary>Builds the page's two lists, every Organization and every Contact, each with the line search matches against and its count of open tasks, plus every tag and class year.</Summary>
 
 **When it runs.** [`cic_rel_rest_index`](#fn-cic_rel_rest_index) calls it for `GET /ci/v1/rel/index`, once each time the page loads.
 
-**What goes in / what comes out.** Nothing goes in. It hands back `orgs`, `contacts`, `tags` (sorted, ignoring case) and `years` (newest first).
+**What goes in / what comes out.** Nothing goes in. It hands back `orgs` and `contacts` (each row with `tasks`, the count of open tasks about it), `tags` (sorted, ignoring case) and `years` (newest first).
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_index_data">
-  <Step lines="1-2">The name. Each record's latest touchpoint comes from [`cic_tp_last_dates`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates), one query for all of them.</Step>
-  <Step lines="3-14">Every account with an Organization (<Term k="user-meta">user meta</Term> `cic_org`), from one `get_users`. Each one's name, email and job title are kept under its Organization's ID, for the count and the search line.</Step>
-  <Step lines="15-27">Every Contact outside the Trash, by name, and four empty lists to fill.</Step>
-  <Step lines="28-33">For each Contact, a short way to read its <Term k="post-meta">post meta</Term>, its Organization, its tags and its Organization's name. `get_the_terms` reads the tags WordPress loaded with the posts, so this doesn't ask the database once per Contact.</Step>
-  <Step lines="34-46">The row: the fields the Contacts list shows, `connected` when an account is connected, and `last`, its latest touchpoint's day or `''`.</Step>
-  <Step lines="47-48">Its search line, from [`cic_rel_find`](#fn-cic_rel_find): its name, email, job title, its Organization's name, its class year and its tags.</Step>
-  <Step lines="49-56">Keeps its name, email and job title under its Organization, for that Organization's count and search line, and collects its tags and class year.</Step>
-  <Step lines="57-62">Every Organization `cic_orgs_all` lists, Prospects and drafts included, with its website, location, and the people of its Contacts and Members together.</Step>
-  <Step lines="63-77">The row: its type, its Relationship as staff see it ([`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship)), its Partnership level, its latest touchpoint's day, how many Contacts and Members it has, and its search line: its name, domains, website and location, then each person's name, email and job title.</Step>
-  <Step lines="78-88">Each tag once, sorted ignoring case; each class year once, newest first. Hands back the four lists.</Step>
+  <Step lines="1-3">The name. Each record's latest touchpoint comes from [`cic_tp_last_dates`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates), one query for all of them, and how many open tasks each has from [`cic_task_open_counts`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_open_counts), one query too.</Step>
+  <Step lines="4-15">Every account with an Organization (<Term k="user-meta">user meta</Term> `cic_org`), from one `get_users`. Each one's name, email and job title are kept under its Organization's ID, for the count and the search line.</Step>
+  <Step lines="16-28">Every Contact outside the Trash, by name, and four empty lists to fill.</Step>
+  <Step lines="29-34">For each Contact, a short way to read its <Term k="post-meta">post meta</Term>, its Organization, its tags and its Organization's name. `get_the_terms` reads the tags WordPress loaded with the posts, so this doesn't ask the database once per Contact.</Step>
+  <Step lines="35-48">The row: the fields the Contacts list shows, `connected` when an account is connected, `last`, its latest touchpoint's day or `''`, and `tasks`, its open tasks (0 when none).</Step>
+  <Step lines="49-50">Its search line, from [`cic_rel_find`](#fn-cic_rel_find): its name, email, job title, its Organization's name, its class year and its tags.</Step>
+  <Step lines="51-58">Keeps its name, email and job title under its Organization, for that Organization's count and search line, and collects its tags and class year.</Step>
+  <Step lines="59-64">Every Organization `cic_orgs_all` lists, Prospects and drafts included, with its website, location, and the people of its Contacts and Members together.</Step>
+  <Step lines="65-79">The row: its type, its Relationship as staff see it ([`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship)), its Partnership level, its latest touchpoint's day, how many Contacts and Members it has, its open tasks, and its search line: its name, domains, website and location, then each person's name, email and job title.</Step>
+  <Step lines="80-91">Each tag once, sorted ignoring case; each class year once, newest first. Hands back the four lists.</Step>
 </Walkthrough>
 
 **If you changed this.** The page searches and filters only what this sends. A Contact's search line without its Organization's name couldn't be found by employer, and an Organization's without its people couldn't be found by a Contact's email. Spec `43-relationships-page` reads a seeded Organization, Prospect and Contact from it.
 
-**Related.** Calls [`cic_tp_last_dates`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates), [`cic_tp_name`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_name), [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship) and [`cic_rel_find`](#fn-cic_rel_find).
+**Related.** Calls [`cic_tp_last_dates`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates), [`cic_task_open_counts`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_open_counts), [`cic_tp_name`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_name), [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship) and [`cic_rel_find`](#fn-cic_rel_find).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_panel" hash="eed7faae32">
-<Summary>Builds an Organization's panel: its details, Members, Contacts, touchpoints and notes.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_panel" hash="59d31ffc4f">
+<Summary>Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes and tasks.</Summary>
 
 **When it runs.** The Organization routes, and the touchpoint and note routes when they answer with the panel they were sent from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)).
 
@@ -215,16 +222,16 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="6-15">Its Members: each one's name, email, job title and account status, from `cic_org_members`.</Step>
   <Step lines="16-28">Every Contact outside the Trash whose current Organization is this one, by name.</Step>
   <Step lines="29-39">For each, the fields the panel's Contacts fold shows, and `locked`: the fields its account owns ([`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked)), which the panel shows as text.</Step>
-  <Step lines="40-58">Its touchpoints and notes, newest first, and the panel: its Relationship, Partnership level, location, website, domains, the address of its edit screen, and `last`, its latest touchpoint's day.</Step>
+  <Step lines="40-60">Its touchpoints and its tasks ([`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list)), and the panel: its Relationship, Partnership level, location, website, domains, the address of its edit screen, its notes (newest first), `tasks` (the open ones, then those done in the last 30 days), and `last`, its latest touchpoint's day.</Step>
 </Walkthrough>
 
 **If you changed this.** The panel shows only what this sends. Spec `43-relationships-page` reads it after each change.
 
-**Related.** Calls [`cic_rel_is`](#fn-cic_rel_is), [`cic_tp_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_list) and [`cic_note_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_list).
+**Related.** Calls [`cic_rel_is`](#fn-cic_rel_is), [`cic_tp_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_list), [`cic_note_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_list) and [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_contact_panel" hash="f0d44be9df">
-<Summary>Builds a Contact's panel: its fields, what its account locks, the values kept when it connected, its touchpoints and notes.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_contact_panel" hash="eba153672e">
+<Summary>Builds a Contact's panel: its fields, what its account locks, the values kept when it connected, its touchpoints, notes and tasks.</Summary>
 
 **When it runs.** The Contact routes, and the touchpoint and note routes when they answer with the panel they were sent from.
 
@@ -234,12 +241,12 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="1-5">The name. Anything that isn't a live Contact gets `[]`. Then everything stored about it, from [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get).</Step>
   <Step lines="6-15">When it is connected to an account that still exists: the account's name and email, how it connected (`invitation`, `email` or `confirmed`) and the day.</Step>
   <Step lines="16-26">The values kept "to review" when it connected, one row per field: the day, the field's label from `CIC_CONTACT_FIELD_LABELS`, staff's value and the account's.</Step>
-  <Step lines="27-57">Its touchpoints, and the panel: its fields, its Organization's name, each past Organization's ID and name (a deleted one reads "a deleted Organization"), its address and tags, `locked`, the account, the kept values, the address of its edit screen, its notes, and its latest touchpoint's day.</Step>
+  <Step lines="27-59">Its touchpoints and its tasks ([`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list)), and the panel: its fields, its Organization's name, each past Organization's ID and name (a deleted one reads "a deleted Organization"), its address and tags, `locked`, the account, the kept values, the address of its edit screen, its notes, `tasks` (the open ones, then those done in the last 30 days), and its latest touchpoint's day.</Step>
 </Walkthrough>
 
 **If you changed this.** The panel shows only what this sends. Showing `locked` wrong would offer staff inputs for fields the save then ignores.
 
-**Related.** Calls [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get), [`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked), [`cic_tp_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_list) and [`cic_note_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_list).
+**Related.** Calls [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get), [`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked), [`cic_tp_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_list), [`cic_note_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_list) and [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_save" hash="9e95be2b59">
@@ -457,23 +464,28 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** The panel's `from_id` is not read: the panel to answer with comes from what this hands back ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_add" hash="6903472d8e">
-<Summary>Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff member and answers with the panel it was logged from, status 201, or the refusal.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_add" hash="a03dd6ffc7">
+<Summary>Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff member, with a follow-up task when one is asked for, and answers with the panel it was logged from, status 201, or the refusal.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
 
-**What goes in / what comes out.** `$r`, the request, with `date`, `kind`, `summary`, `org`, `contact`, `from` and `from_id`. It hands back the response.
+**What goes in / what comes out.** `$r`, the request, with `date`, `kind`, `summary`, `org`, `contact`, `from` and `from_id`, and optionally `task_title` and `task_due`. It hands back the response.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_add">
   <Step lines="1-3">The name. The date, kind and summary go through [`cic_tp_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_clean) against today in the site's time zone. What it is about goes through [`cic_rel_about`](#fn-cic_rel_about) with `$fill` true, so a touchpoint from a Contact's panel is about its current Organization too.</Step>
-  <Step lines="4-9">A record that was sent and is gone: the 404. About nothing: refused with "Choose an Organization or a Contact for this." as the message and under `org`, plus any field refusals. A field refused: each under its field.</Step>
-  <Step lines="10-13">Logs it through [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add), with the signed-in staff member as the one who logged it.</Step>
-  <Step lines="14-15">The panel it was logged from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)), status 201.</Step>
+  <Step lines="4-6">A record that was sent and is gone: the 404.</Step>
+  <Step lines="7-10">The follow-up: the title and due date sent, trimmed. With neither, there is no task. With either, there is one.</Step>
+  <Step lines="11-15">Its title is the one sent, or "Follow up with \{name\}", the Contact's name when the touchpoint is about one, else the Organization's. Its due date is the one sent, which may be empty.</Step>
+  <Step lines="16-22">The task is checked now, before anything is added, with [`cic_task_clean`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean): a bad title or date is a refusal under `task_title` or `task_due`, added to the touchpoint's own.</Step>
+  <Step lines="23-25">Any refusal (a field, the touchpoint's or the task's, or about nothing: "Choose an Organization or a Contact for this.") refuses both, with "Not saved. Check the fields marked below." and nothing is added.</Step>
+  <Step lines="26-29">Logs the touchpoint through [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add), with the signed-in staff member as the one who logged it.</Step>
+  <Step lines="30-43">Then the task, noted in a comment: if it fails after the touchpoint is written, only the follow-up is lost, since [`cic_task_clean`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean) checked it first. The task, through [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add): owned by the signed-in person and about the touchpoint's own Organization and Contact, so it shows on both panels. A failure here (the records were checked first, so only a database failure) is answered as it is.</Step>
+  <Step lines="44-45">The panel it was logged from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)), status 201, which includes the new task. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec `43-relationships-page` logs one from a Contact's panel and finds it on both panels, sends an empty summary, tomorrow, a date before 1950, an unknown kind and no record, and checks nothing was saved. It also sends one for a Contact and for an Organization in the Trash (404), and one from a Contact whose Organization is in the Trash, which lands on the Contact only (201).
+**If you changed this.** Spec `43-relationships-page` logs one from a Contact's panel and finds it on both panels, sends an empty summary, tomorrow, a date before 1950, an unknown kind and no record, and checks nothing was saved. It also sends one for a Contact and for an Organization in the Trash (404), and one from a Contact whose Organization is in the Trash, which lands on the Contact only (201). Spec `45-staff-tasks` logs one with a follow-up (the title left empty, one of its own, and a date) and sends `2026-02-30` as `task_due`: 400, and the number of touchpoints is the same.
 
-**Related.** Logging a touchpoint never changes a Relationship.
+**Related.** Logging a touchpoint never changes a Relationship. The panel's form is [`log`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-log~2).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_deleted" hash="df6f18e4f5">
@@ -561,12 +573,137 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_valid_who" hash="6a62f2120b">
+<Summary>Says whether a `who` is one the task list takes: `me`, `all`, `none`, or a user ID as digits.</Summary>
+
+**When it runs.** WordPress calls it as the `validate_callback` of `who` on `GET /ci/v1/rel/tasks`, before the route runs.
+
+**What goes in / what comes out.** `$v`, what was sent. It hands back true or false; false makes WordPress refuse the request with a 400. A list or a number is false, because only a string is one of these.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_valid_who">
+  <Step lines="1-3">The whole function: a string that is one of the three words, or only digits.</Step>
+</Walkthrough>
+
+**If you changed this.** A `who` of anything else would reach [`cic_rel_rest_tasks`](#fn-cic_rel_rest_tasks), which reads an unknown word as someone's ID. Spec `45-staff-tasks` sends `who=nobody` and expects the 400.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_task_answer" hash="1c30c1487b">
+<Summary>Picks what a task route answers: the panel of the record the staff member was on, or the task's own answer.</Summary>
+
+**When it runs.** [`cic_rel_rest_task_add`](#fn-cic_rel_rest_task_add), [`cic_rel_rest_task_save`](#fn-cic_rel_rest_task_save) and [`cic_rel_rest_task_delete`](#fn-cic_rel_rest_task_delete) call it last.
+
+**What goes in / what comes out.** `$r`, the request, `$about`, the task's `org` and `contact`, and `$plain`, the answer when there is no panel. It hands back the panel as an array, or `$plain`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_task_answer">
+  <Step lines="1-2">The name. Only a `from` of `org` or `contact` asks for a panel.</Step>
+  <Step lines="3-9">Asks [`cic_rel_from_panel`](#fn-cic_rel_from_panel) for it, with the task's own Organization and Contact. A task made from a Contact's panel about the Contact alone answers the Contact's; one from an Organization's panel answers the Organization's. When the task isn't about the record the body names, it answers the panel of the side `from` names, else the other side, whichever the task is about, whatever `from_id` says.</Step>
+  <Step lines="10-14">A panel with something in it is the answer. Nothing is, when the task is about neither (or its record is in the Trash): `$plain`.</Step>
+</Walkthrough>
+
+**If you changed this.** A task saved from a panel that then answers with the wrong one would redraw the wrong record. Spec `45-staff-tasks` sends a task from a Contact's panel that is about the Organization, and one about no record.
+
+**Related.** Touchpoints and notes use [`cic_rel_from_panel`](#fn-cic_rel_from_panel) the same way.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tasks" hash="e83f87fc6f">
+<Summary>Answers `GET /ci/v1/rel/tasks`: the open tasks, and those done in the last 30 days, of one person, of everyone, or of nobody who is staff any more.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+
+**What goes in / what comes out.** `$r`, the request, with `who` (`me`, the default, `all`, `none`, or a user ID) and `event`. It hands back `{ open, done }`, task rows.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tasks">
+  <Step lines="1-3">The name, who was asked for, and the filter, starting with the Event (0 for any).</Step>
+  <Step lines="4-5">`none`: only open tasks whose owner no longer has Manage relationships.</Step>
+  <Step lines="6-8">Anything but `all`: tasks assigned to that person, the signed-in one for `me`.</Step>
+  <Step lines="9-10">[`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) finds and sorts them. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The My tasks screen reads this. Everyone with the permission sees every task, so `all` and another person's ID are open to every staff member. Spec `45-staff-tasks` lists a task whose owner lost the permission under `none` and `all` but not `me`.
+
+**Related.** Calls [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_feed" hash="b81ebc0ed4">
+<Summary>Answers `GET` and `POST /ci/v1/rel/tasks/feed`: the signed-in staff member's private calendar link, and with `POST` a new one.</Summary>
+
+**When it runs.** On a request to either route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. The My tasks tab's calendar section asks once when it first shows, and again when "Reset the link" is pressed.
+
+**What goes in / what comes out.** `$r`, the request. It hands back `{ url }`, the link, never cached. There is nothing to send: the link is always the signed-in person's own.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_feed">
+  <Step lines="1-2">The name, and who is signed in.</Step>
+  <Step lines="3-5">On `POST` only, replaces their token through [`cic_task_feed_token`](/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_token), so the old link stops working at once.</Step>
+  <Step lines="6">Answers `{ url }` from [`cic_task_feed_url`](/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_url), which makes the token on first use.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A person can only ever read or replace their own link. A `GET` that replaced it, or a route that took a user ID, would let one staff member read another's tasks. Spec `45-staff-tasks` checks that a signed-out request gets 401 and one without the permission gets 403.
+
+**Related.** Calls [`cic_task_feed_token`](/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_token) and [`cic_task_feed_url`](/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_url). The link is served by [`cic_task_feed_serve`](/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_serve).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_add" hash="a8fc3745e3">
+<Summary>Answers `POST /ci/v1/rel/tasks`: adds a task as the signed-in staff member, assigned to them unless the body names an owner.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+
+**What goes in / what comes out.** `$r`, the request, with `title`, `due`, `owner`, `notes`, `repeat_unit`, `repeat_every`, `repeat_from`, `event`, `org`, `contact`, and optionally `from` and `from_id`. It hands back the panel the task was added from, else `{ task }`, status 201; or a refusal.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_add">
+  <Step lines="1-6">The name, and the three records the task is about (0 for none).</Step>
+  <Step lines="7-10">[`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add) checks and saves it, with the signed-in staff member as who made it. Its refusals pass on: 404 for a record that is gone, 400 with each field's message (a missing title, a date, a repeat, an owner who isn't staff).</Step>
+  <Step lines="11-12">The answer from [`cic_rel_task_answer`](#fn-cic_rel_task_answer), status 201.</Step>
+</Walkthrough>
+
+**If you changed this.** The route keeps no rule of its own; every rule is in `tasks.php`. Spec `45-staff-tasks` sends no title, an owner without the permission, an unknown `repeat_unit` and a list as the title, and a good one.
+
+**Related.** Calls [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_save" hash="fff16b411b">
+<Summary>Answers `POST /ci/v1/rel/tasks/{id}`: changes each field of a task the body has, finishes or reopens it, and answers with the panel or the task.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+
+**What goes in / what comes out.** `$r`, the request, with the ID and any of the add route's keys, `status` (`open` or `done`), and `from`. It hands back the panel, else `{ task, next }` (`next` the task a finish of a repeating one made, or null).
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_save">
+  <Step lines="1-3">The name. [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) changes what the body has, as the signed-in staff member.</Step>
+  <Step lines="4-6">A refusal passes on: 404 for anything that isn't a task, 400 with the fields.</Step>
+  <Step lines="7-17">The task as it is now, and the answer from [`cic_rel_task_answer`](#fn-cic_rel_task_answer), `next` read as a row.</Step>
+</Walkthrough>
+
+**If you changed this.** Finishing twice, in two tabs or two requests, makes one next task; that guard is in `tasks.php`. Spec `45-staff-tasks` finishes a repeating task over the route twice and expects `next` once.
+
+**Related.** Calls [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) and [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_delete" hash="53e03bd112">
+<Summary>Answers `DELETE /ci/v1/rel/tasks/{id}`: deletes the task for good and logs it.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. The screens send it after staff confirm.
+
+**What goes in / what comes out.** `$r`, the request, with the ID and optionally `from`. It hands back the panel the task was in, else `{ deleted: true }`, the 404, or a 500 when WordPress couldn't delete it.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_delete">
+  <Step lines="1-3">The name. The task's row is read first, to know what it was about, then [`cic_task_delete`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_delete) deletes it and writes `task_deleted` in the activity log, as the signed-in staff member. [`cic_rel_deleted`](#fn-cic_rel_deleted) turns what it handed back into the answer.</Step>
+  <Step lines="4-5">An error is the answer. Otherwise [`cic_rel_task_answer`](#fn-cic_rel_task_answer) answers with the panel, or `{ deleted: true }`.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `45-staff-tasks` deletes one and checks the log's "Staff task deleted" row, and deletes it again for the 404.
+
+**Related.** Calls [`cic_task_delete`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_delete).
+</Function>
+
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_export" hash="29caf3245a">
 <Summary>Answers `GET /ci/v1/rel/export`: every Organization, Contact or touchpoint as a CSV file, logged.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. Nothing on the Relationships page sends it yet; spec `44-relationships-import` does.
 
-**What goes in / what comes out.** `$r`, the request, with `kind`: `orgs`, `contacts` or `touchpoints`. It hands back `{ kind, filename, rows, csv }`: the kind, a file name such as `organizations-2026-12-07.csv`, the number of records, and the file's text. A missing or unknown kind is a 400 with "Not exported. Check the fields marked below." and, under `kind`, "Choose what the file holds: Organizations, Contacts or Touchpoints."
+**What goes in / what comes out.** `$r`, the request, with `kind`: `orgs`, `contacts`, `touchpoints` or `tasks`. It hands back `{ kind, filename, rows, csv }`: the kind, a file name such as `organizations-2026-12-07.csv`, the number of records, and the file's text. A missing or unknown kind is a 400 with "Not exported. Check the fields marked below." and, under `kind`, "Choose what the file holds: Organizations, Contacts, Touchpoints or Staff tasks."
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_export">
   <Step lines="1-2">The name, and the kind the request sent (empty when it sent none).</Step>
@@ -584,7 +721,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 
 **When it runs.** When the Import tab, or anything else signed in with Manage relationships, posts to the route.
 
-**What goes in / what comes out.** `$r`, the request, with `kind` (`orgs`, `contacts` or `touchpoints`), `csv` (the file's text) and `overwrite` (0 or 1). It hands back the plan from [`cic_imp_plan`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan): `{ kind, overwrite, token, counts, notes, rows }`. A missing or unknown kind is a 400 with "Not imported. Check the fields marked below." and the message under `kind`; a file that can't be used is a 400 with its reason under `csv`.
+**What goes in / what comes out.** `$r`, the request, with `kind` (`orgs`, `contacts`, `touchpoints` or `tasks`), `csv` (the file's text) and `overwrite` (0 or 1). It hands back the plan from [`cic_imp_plan`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan): `{ kind, overwrite, token, counts, notes, rows }`. A missing or unknown kind is a 400 with "Not imported. Check the fields marked below." and the message under `kind`; a file that can't be used is a 400 with its reason under `csv`.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_import_preview">
   <Step lines="1-2">The name, and the kind the request sent.</Step>
@@ -631,8 +768,8 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="265f5e427f">
-<Summary>Registers the eleven `ci/v1/rel/` routes, each with the one permission check.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="73e321fd01">
+<Summary>Registers the fourteen `ci/v1/rel/` routes, each with the one permission check.</Summary>
 
 **When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.
 
@@ -645,15 +782,19 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="22-39">`/rel/org/{id}`: GET for the panel, POST for the edit, with its five fields.</Step>
   <Step lines="40-57">`/rel/contact/{id}`: GET for the panel, POST for the edit.</Step>
   <Step lines="58-67">`POST /rel/contacts`, a new Contact.</Step>
-  <Step lines="68-87">`POST /rel/touchpoints` with its fields, and `DELETE /rel/touchpoints/{id}`.</Step>
+  <Step lines="68-87">`POST /rel/touchpoints` with its fields, including the follow-up task's `task_title` and `task_due`, and `DELETE /rel/touchpoints/{id}`.</Step>
   <Step lines="88-97">`POST /rel/notes` with its fields.</Step>
   <Step lines="98-115">`/rel/notes/{id}`: POST for new text, DELETE to delete.</Step>
-  <Step lines="116-125">`GET /rel/export` with its one field, `kind`.</Step>
-  <Step lines="126-135">`POST /rel/import/preview` with `kind` and `csv` as text and `overwrite` as 0 or 1.</Step>
-  <Step lines="136-146">`POST /rel/import` with the same, plus the preview's `token` and the file's `name`. The end of the function.</Step>
+  <Step lines="116-124">The fields of a task: the text ones as strings, `owner`, `repeat_every`, the three records and `from_id` as whole numbers, `repeat_unit` limited to nothing, `week` or `month`, `repeat_from` to `due` or `done`, and, for a change, `status` to `open` or `done`.</Step>
+  <Step lines="125-151">`/rel/tasks`: GET for the lists, with `who` checked by [`cic_rel_valid_who`](#fn-cic_rel_valid_who) and `event`, and POST to add one.</Step>
+  <Step lines="152-169">`/rel/tasks/feed`: GET for the calendar link and POST for a new one, both to [`cic_rel_rest_task_feed`](#fn-cic_rel_rest_task_feed), with no fields. It is its own path, not an ID, so it can't be read as `/rel/tasks/{id}`.</Step>
+  <Step lines="170-187">`/rel/tasks/{id}`: POST to change or finish one, DELETE to delete it.</Step>
+  <Step lines="188-197">`GET /rel/export` with its one field, `kind`.</Step>
+  <Step lines="198-207">`POST /rel/import/preview` with `kind` and `csv` as text and `overwrite` as 0 or 1.</Step>
+  <Step lines="208-218">`POST /rel/import` with the same, plus the preview's `token` and the file's `name`. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** A route registered without `cic_rel_rest_can` would answer anyone. `dev/checks.php` checks every method of every route has it, and that no other file registers a `/rel/` route.
 
-**Related.** Each route's function is in [The routes](#the-routes).
+**Related.** Each route's function is in [The routes](#the-routes). A forged array for a task's title or a `repeat_unit` that isn't one of the choices is refused with a 400, as spec `45-staff-tasks` checks.
 </Function>

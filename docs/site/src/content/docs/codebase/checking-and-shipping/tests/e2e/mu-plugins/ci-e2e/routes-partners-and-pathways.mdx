@@ -1,6 +1,6 @@
 ---
 title: "Routes: Organizations, Pathways and Career Interests"
-description: The sixth part of ci-e2e.php. The test routes that reset and inspect Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests, and put the Relationships switch and permission back and stage Organizations to test the Relationship rules, and make and clear Contacts, and seed, read, erase and clear touchpoints and notes, and clear and count what the import and export tests make.
+description: The sixth part of ci-e2e.php. The test routes that reset and inspect Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests, and put the Relationships switch and permission back and stage Organizations to test the Relationship rules, and make and clear Contacts, and seed, read, erase and clear touchpoints and notes, and clear and count what the import and export tests make, and make, finish, read and clear staff tasks.
 source: tests/e2e/mu-plugins/ci-e2e.php
 sidebar:
   label: "Routes: organizations, Pathways"
@@ -11,7 +11,7 @@ import Term from '../../../../../../../../components/Term.astro';
 
 ## What this part is for
 
-This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve nine groups of <Term k="end-to-end-test">end-to-end tests</Term>:
+This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve ten groups of <Term k="end-to-end-test">end-to-end tests</Term>:
 
 - [Organizations](/domain-words/#organization): reset an organization's public details, change its status, add dated activity, and stage the old Employers, Community Partners and Alumni entries the organizations replaced.
 - [Pathways](/domain-words/#pathway): put the site back as it was before a Pathway was a record of its own, so a test can watch the <Term k="plugin">plugin</Term>'s one-time move run.
@@ -22,12 +22,13 @@ This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e
 - [Contacts](/domain-words/#contact): making one the way the site saves one, reading it back, making the accounts that connect to it, and clearing every one a test made.
 - [Touchpoints](/domain-words/#touchpoint) and notes: seeding Organizations, Contacts, touchpoints and notes through the site's own writers, reading a record's lists, running a Contact's Erasure, and clearing every one a test made.
 - Import and export: clearing every record an import or export test made, counting records, and reading the activity log's lines for one action.
+- [Staff tasks](/domain-words/#staff-task): making, finishing and reading tasks the way the site does, making staff accounts, running a Contact's Erasure, and clearing every task a test made.
 
 Many of these routes save a copy of what they change first, so a matching "clean" or "reset" route can put it back. How a route is added, and why every one is open to anyone, is on [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/#how-a-route-is-added).
 
 ## Where it fits
 
-Spec `32-partner-orgs` calls the organization routes, `40-job-pay` the job pay routes, `37-pathways` the Pathways routes, `38-career-interests` the Career Interests routes, `39-pathway-pages` the `pp-` routes, `41-relationships` the `rel-` routes, `42-contacts` the `contact-` routes, `43-relationships-page` the `relp-` routes and `44-relationships-import` the `imp-` routes (and `relp-seed`). The code they reach is mostly in `careers-industry-core/inc/`: [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) (the public data, and `cic_bust_site_data`, which forgets its cached copy), [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`accounts/org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/), [`accounts/career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) and [`accounts/submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
+Spec `32-partner-orgs` calls the organization routes, `40-job-pay` the job pay routes, `37-pathways` the Pathways routes, `38-career-interests` the Career Interests routes, `39-pathway-pages` the `pp-` routes, `41-relationships` the `rel-` routes, `42-contacts` the `contact-` routes, `43-relationships-page` the `relp-` routes, `44-relationships-import` the `imp-` routes (and `relp-seed`) and `45-staff-tasks` the `task-` routes (and `relp-seed`). The code they reach is mostly in `careers-industry-core/inc/`: [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) (the public data, and `cic_bust_site_data`, which forgets its cached copy), [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`accounts/org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/), [`accounts/career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) and [`accounts/submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
 
 ## Before reading this
 
@@ -129,6 +130,23 @@ Spec `44-relationships-import` seeds its records through `relp-seed`, naming eve
 | `/imp-reset` | POST | Runs `relp-reset` first (through `rest_do_request`), which deletes the seeded records, turns the module back on and takes Manage relationships from `admin`. Then deletes for good every Organization and Contact, in any status, whose title starts "E2E Imp", every touchpoint about one of them (by `cic_tp_org` or `cic_tp_contact`), every touchpoint whose summary starts "E2E Imp", and every Contact tag whose name starts "E2E Imp". Answers `{ deleted }`, the number of posts it deleted. |
 | `/imp-count` | GET | Answers `{ orgs, contacts, touchpoints }`: how many posts of `ci_org`, `ci_contact` and `ci_touchpoint` there are, in every status, the Trash included, counted straight in the database. |
 | `/imp-log` | GET | For `?action=`, answers the activity log's newest 5 rows of that action, each `{ action, detail, actor }`, `actor` being the login of who did it (`''` for the System or a deleted account). |
+
+### Staff tasks
+
+Spec `45-staff-tasks` makes its tasks the way the site does, through [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/), as `admin`. Its tasks are titled "E2E Task …", its records come from `relp-seed`, and the accounts `task-staff` makes are marked with the user meta `cic_e2e_task`.
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/task-reset` | POST | Deletes for good every `ci_task`, in any status, titled "E2E Task…", assigned to a marked account, or about an Organization, Contact or Event marked `cic_e2e_relp`. Then deletes for good the Events marked `cic_e2e_relp` (the ones `task-event` made). Deletes the user meta `cic_task_week_mailed` and `cic_task_feed` of `admin` and the marked accounts, then deletes those accounts. Then runs `relp-reset` (through `rest_do_request`), which deletes the seeded records, turns the module back on and takes Manage relationships from `admin`. Answers `{ deleted }`, the number of tasks. |
+| `/task-event` | POST | Makes a published Event titled "E2E Task Event" and `title` (or six random letters), marked `cic_e2e_relp` so `task-reset` removes it, with `cic_ev_start` set to `start` (a Unix time) or ten days from now. Answers `{ id }`. |
+| `/task-make` | POST | Makes a task with [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add) as `admin`: `title`, `due`, `notes`, `owner` (when sent; else `admin`), `repeat` `{ every, unit, from }` (sent as the routes' `repeat_unit`, `repeat_every` and `repeat_from`), and `event`, `org` and `contact`. With `status` `done`, it then finishes it with [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update). Answers `{ id }`, or the refusal. |
+| `/task-done` | POST | Finishes the task `id` with `cic_task_update` as `admin`, `times` times (1 by default), reopening it between finishes when `reopen` is truthy. Answers `{ next }`: the IDs, in order, of the other tasks in its series (`cic_task_series`). |
+| `/task-update` | POST | Changes the task `id` with [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) as `admin`, with the other keys sent as its fields (`due`, `repeat_unit`, `repeat_every`, `repeat_from`, `status` and the rest), as the staff routes will. Answers `{ id, next }`, or the refusal. |
+| `/task-get` | GET | For `?id=`, answers `{ meta, row }`: the task's `cic_task_*` meta as stored, and its row from [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row). Anything that isn't a task answers 404. |
+| `/task-staff` | POST | Makes an Administrator named "E2E Task Staff" and six random letters, marked `cic_e2e_task`, and gives it Manage relationships unless `manage` is `false`. Answers `{ id, email }`. |
+| `/task-revoke` | POST | Takes Manage relationships from the account `id` (`cic_rel_set_permission( id, false )`), as staff can on Settings › Permissions. Answers `{ ok }`, true once [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) says no. |
+| `/task-tick` | POST | Runs [`cic_task_tick`](/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_tick) as at `?at=` (a Unix time; now when it is missing): the Monday and overdue task emails the daily run sends. Answers `{ weekly, overdue }`, how many emails it queued. |
+| `/task-erase` | POST | Runs `relp-erase` for `email`: the `cic-contacts` eraser, which deletes the Contact's tasks with [`cic_task_erase_for_contact`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_erase_for_contact). Answers its result. |
 
 ### The old entries organizations replaced
 

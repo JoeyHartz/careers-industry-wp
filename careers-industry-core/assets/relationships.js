@@ -40,6 +40,26 @@ function relDate(ymd) {
   return m && p[2] ? m + ' ' + parseInt(p[2], 10) + ', ' + p[0] : '';
 }
 
+/** A Y-m-d as a task line writes it: relDate() without the year when it is the year of today ("Dec. 20"), with it otherwise ("Jan. 2, 2027"). */
+function relTaskDate(ymd, today) {
+  var s = relDate(ymd);
+  return s && String(ymd).slice(0, 4) === String(today).slice(0, 4) ? s.replace(/, \d+$/, '') : s;
+}
+
+/**
+ * A task's due line, as cic_task_due_line() writes it: "Done Dec. 5" when done, else "No due date", "Due today", "Due tomorrow",
+ * "Overdue since Dec. 3" or "Due Dec. 20". The task is a row ({ due, status, doneOn }) of the task routes.
+ */
+function relDueLine(task, today) {
+  var due = String(task.due || '');
+  if (task.status === 'done') return ('Done ' + relTaskDate(task.doneOn, today)).trim();
+  if (!due) return 'No due date';
+  var n = relDays(today, due);
+  if (n === 0) return 'Due today';
+  if (n === 1) return 'Due tomorrow';
+  return (n < 0 ? 'Overdue since ' : 'Due ') + relTaskDate(due, today);
+}
+
 /** Whether an Organization is quiet: Partner or Engaged, with no touchpoint in the last 90 days, or none at all. */
 function relQuiet(org, today) {
   return (org.rel === 'partner' || org.rel === 'engaged') && (!org.last || relDays(org.last, today) >= 90);
@@ -84,7 +104,7 @@ function relClassLine(c) {
   var TYPE = R.types || { employer: 'Employer', community: 'Community' };
   var PAGE = 100;
   var SEGS = {
-    orgs: [['active', 'Active'], ['partners', 'Partners'], ['prospects', 'Prospects'], ['quiet', 'Quiet 90+ days'], ['dormant', 'Dormant'], ['all', 'All']],
+    orgs: [['active', 'Active'], ['partners', 'Partners'], ['prospects', 'Prospects'], ['quiet', 'Quiet 90+ days'], ['tasks', 'Open tasks'], ['dormant', 'Dormant'], ['all', 'All']],
     contacts: [['all', 'All'], ['alumni', 'Alumni'], ['account', 'With an account']]
   };
   var TYPES = [['all', 'All types'], ['employer', 'Employers'], ['community', 'Community']];
@@ -95,8 +115,8 @@ function relClassLine(c) {
   };
   var FAIL = 'Something went wrong. Reload the page and try again.';
   var S = { tab: 'orgs', q: '', seg: { orgs: 'active', contacts: 'all' }, type: 'all', tag: '', year: '', shown: PAGE, data: null, byOrg: {} };
-  var qEl = $('#cic-rel-q'), barsEl = $('#cic-rel-bars'), countEl = $('#cic-rel-count'), listEl = $('#cic-rel-list'), bodyEl = $('#cic-rel-body'), ioEl = $('#cic-rel-io');
-  var TABS = ['orgs', 'contacts', 'io'];
+  var qEl = $('#cic-rel-q'), barsEl = $('#cic-rel-bars'), countEl = $('#cic-rel-count'), listEl = $('#cic-rel-list'), bodyEl = $('#cic-rel-body'), ioEl = $('#cic-rel-io'), tasksEl = $('#cic-rel-tasks');
+  var TABS = ['tasks', 'orgs', 'contacts', 'io'];
 
   /** Whether a record is in a segment. */
   function inSeg(kind, seg, x) {
@@ -104,6 +124,7 @@ function relClassLine(c) {
     if (kind === 'contacts') return seg === 'alumni' ? !!x.classYear : seg === 'account' ? !!x.connected : false;
     if (seg === 'active') return x.rel === 'partner' || x.rel === 'engaged';
     if (seg === 'quiet') return relQuiet(x, TODAY);
+    if (seg === 'tasks') return (x.tasks || 0) > 0;
     return { partners: 'partner', prospects: 'prospect', dormant: 'dormant' }[seg] === x.rel;
   }
 
@@ -156,7 +177,7 @@ function relClassLine(c) {
 
   /** The segment bar and filters of the open tab, drawn again when the tab or the data changes. */
   function drawBars() {
-    if (S.tab === 'io') return;
+    if (S.tab === 'io' || S.tab === 'tasks') return;
     var kind = S.tab, d = S.data || { tags: [], years: [] };
     if (S.tag && d.tags.indexOf(S.tag) === -1) S.tag = '';
     if (S.year && d.years.indexOf(S.year) === -1) S.year = '';
@@ -194,7 +215,7 @@ function relClassLine(c) {
 
   /** Draws the count line and the list from the state: one search over both lists, or the open tab's segment and filters. */
   function render() {
-    if (!S.data || S.tab === 'io') return;
+    if (!S.data || S.tab === 'io' || S.tab === 'tasks') return;
     syncBars();
     var q = S.q.trim(), html, count;
     if (q) {
@@ -214,21 +235,23 @@ function relClassLine(c) {
   }
 
   /**
-   * Shows a tab: the Organizations list, the Contacts list or Import and export (which hides the list and calls cicRel.io.show()).
-   * Keeps it in the address (&tab=contacts, &tab=io) so a reload stays there.
+   * Shows a tab: My tasks (which hides the list and calls cicRel.tasks.show()), the Organizations list, the Contacts list or
+   * Import and export (which hides the list and calls cicRel.io.show()). Keeps it in the address (&tab=tasks, &tab=contacts,
+   * &tab=io) so a reload stays there.
    */
   function setTab(tab, focus) {
     S.tab = TABS.indexOf(tab) === -1 ? 'orgs' : tab;
-    var io = S.tab === 'io';
-    bodyEl.hidden = io;
+    var io = S.tab === 'io', tasks = S.tab === 'tasks', lists = !io && !tasks;
+    bodyEl.hidden = !lists;
     ioEl.hidden = !io;
+    tasksEl.hidden = !tasks;
     S.shown = PAGE;
     $$('[role="tab"]', root).forEach(function (t) {
       var on = t.getAttribute('data-tab') === S.tab;
       t.setAttribute('aria-selected', String(on));
       t.setAttribute('tabindex', on ? '0' : '-1');
       t.classList.toggle('nav-tab-active', on);
-      if (on) { if (!io) bodyEl.setAttribute('aria-labelledby', t.id); if (focus) t.focus(); }
+      if (on) { if (lists) bodyEl.setAttribute('aria-labelledby', t.id); if (focus) t.focus(); }
     });
     try {
       var u = new URL(location.href);
@@ -236,6 +259,7 @@ function relClassLine(c) {
       history.replaceState(history.state, '', u.toString());
     } catch (e) { /* an old browser keeps the address as it was */ }
     if (io) { if (R.io && typeof R.io.show === 'function') R.io.show(); return; }
+    if (tasks) { if (R.tasks && typeof R.tasks.show === 'function') R.tasks.show(); return; }
     drawBars();
     render();
   }

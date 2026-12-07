@@ -57,10 +57,11 @@ function cic_rel_day( int $ts ): string {
 /**
  * The lists the page loads once: every Organization cic_orgs_all() returns (Prospects included) and every Contact not
  * in the Trash, each with a lowercase find string, and the Contacts' tags and class years. Members come from one
- * get_users() and the last touchpoints from one query.
+ * get_users(), the last touchpoints from one query, and each one's open tasks from one more.
  */
 function cic_rel_index_data(): array {
 	$last  = cic_tp_last_dates();
+	$open  = cic_task_open_counts();
 	$users = get_users(
 		[
 			'meta_key' => 'cic_org', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
@@ -104,6 +105,7 @@ function cic_rel_index_data(): array {
 			'tags'      => $names,
 			'connected' => (int) $m( 'user' ) > 0,
 			'last'      => $last['contact'][ (int) $p->ID ] ?? '',
+			'tasks'     => $open['contact'][ (int) $p->ID ] ?? 0,
 		];
 		$row['find'] = cic_rel_find( array_merge( [ $row['name'], $row['email'], $row['title'], $oname, $row['classYear'] ], $names ) );
 		$contacts[]  = $row;
@@ -133,6 +135,7 @@ function cic_rel_index_data(): array {
 			'last'     => $last['org'][ $oid ] ?? '',
 			'contacts' => count( $by_org[ $oid ] ?? [] ),
 			'members'  => count( $mem[ $oid ] ?? [] ),
+			'tasks'    => $open['org'][ $oid ] ?? 0,
 			'find'     => cic_rel_find( array_merge( [ $o['name'] ], $o['domains'], [ $site, $loc ], ...$people ) ),
 		];
 	}
@@ -148,7 +151,7 @@ function cic_rel_index_data(): array {
 	];
 }
 
-/** The Organization panel: its details, Members, Contacts, touchpoints and notes; [] when it isn't an Organization or is in the Trash. */
+/** The Organization panel: its details, Members, Contacts, touchpoints, notes and tasks (open, then done in the last 30 days); [] when it isn't an Organization or is in the Trash. */
 function cic_rel_org_panel( int $oid ): array {
 	if ( ! cic_rel_is( $oid, 'ci_org' ) ) {
 		return [];
@@ -188,7 +191,8 @@ function cic_rel_org_panel( int $oid ): array {
 			'locked'    => cic_contact_locked( (int) $cid ),
 		];
 	}
-	$tps = cic_tp_list( 'org', $oid );
+	$tps   = cic_tp_list( 'org', $oid );
+	$tasks = cic_task_list( [ 'org' => $oid ] );
 	return [
 		'kind'        => 'org',
 		'id'          => $oid,
@@ -204,11 +208,12 @@ function cic_rel_org_panel( int $oid ): array {
 		'contacts'    => $contacts,
 		'touchpoints' => $tps,
 		'notes'       => cic_note_list( 'org', $oid ),
+		'tasks'       => array_merge( $tasks['open'], $tasks['done'] ),
 		'last'        => $tps ? $tps[0]['date'] : '',
 	];
 }
 
-/** The Contact panel: its fields, what its account locks, the values kept at connecting, touchpoints and notes; [] when it isn't a Contact or is in the Trash. */
+/** The Contact panel: its fields, what its account locks, the values kept at connecting, touchpoints, notes and tasks (open, then done in the last 30 days); [] when it isn't a Contact or is in the Trash. */
 function cic_rel_contact_panel( int $cid ): array {
 	if ( ! cic_rel_is( $cid, 'ci_contact' ) ) {
 		return [];
@@ -235,7 +240,8 @@ function cic_rel_contact_panel( int $cid ): array {
 			];
 		}
 	}
-	$tps = cic_tp_list( 'contact', $cid );
+	$tps   = cic_tp_list( 'contact', $cid );
+	$tasks = cic_task_list( [ 'contact' => $cid ] );
 	return [
 		'kind'        => 'contact',
 		'id'          => $cid,
@@ -263,6 +269,7 @@ function cic_rel_contact_panel( int $cid ): array {
 		'edit'        => admin_url( 'post.php?post=' . $cid . '&action=edit' ),
 		'touchpoints' => $tps,
 		'notes'       => cic_note_list( 'contact', $cid ),
+		'tasks'       => array_merge( $tasks['open'], $tasks['done'] ),
 		'last'        => $tps ? $tps[0]['date'] : '',
 	];
 }
@@ -508,12 +515,33 @@ function cic_rel_about( WP_REST_Request $r, bool $fill, array $errors ) {
 	return $about;
 }
 
-/** POST /rel/touchpoints: logs one as the signed-in staff member; the panel it was logged from, 201. */
+/**
+ * POST /rel/touchpoints: logs one as the signed-in staff member; the panel it was logged from, 201. With task_title or
+ * task_due it also adds a follow-up task for the signed-in person, about the touchpoint's own records, titled "Follow up
+ * with {name}" (the Contact's, else the Organization's) when task_title is empty. The task is checked first, so a refused
+ * follow-up (fields task_title, task_due) refuses both and nothing is added.
+ */
 function cic_rel_rest_tp_add( WP_REST_Request $r ) {
 	[ $fields, $errors ] = cic_tp_clean( cic_rel_body( $r, [ 'date', 'kind', 'summary' ] ), wp_date( 'Y-m-d' ) );
 	$about               = cic_rel_about( $r, true, $errors );
 	if ( is_wp_error( $about ) ) {
 		return cic_rel_private( $about );
+	}
+	$task  = null;
+	$title = trim( (string) $r['task_title'] );
+	$due   = trim( (string) $r['task_due'] );
+	if ( '' !== $title || '' !== $due ) {
+		$name              = $about['contact'] ? cic_tp_name( (int) $about['contact'], 'ci_contact' ) : cic_tp_name( (int) $about['org'], 'ci_org' );
+		$task              = [
+			'title' => '' !== $title ? $title : 'Follow up with ' . $name,
+			'due'   => $due,
+		];
+		[ , $task_errors ] = cic_task_clean( $task, true );
+		foreach ( [ 'title', 'due' ] as $k ) {
+			if ( isset( $task_errors[ $k ] ) ) {
+				$errors[ 'task_' . $k ] = $task_errors[ $k ];
+			}
+		}
 	}
 	if ( $errors ) {
 		return cic_rel_private( cic_bad( 'Not saved. Check the fields marked below.', $errors ) );
@@ -521,6 +549,20 @@ function cic_rel_rest_tp_add( WP_REST_Request $r ) {
 	$id = cic_tp_add( $fields, $about, get_current_user_id() );
 	if ( is_wp_error( $id ) ) {
 		return cic_rel_private( $id );
+	}
+	if ( $task ) {
+		// If this fails after the touchpoint is written, only the follow-up is lost: cic_task_clean() already checked it.
+		$made = cic_task_add(
+			$task,
+			[
+				'org'     => (int) $about['org'],
+				'contact' => (int) $about['contact'],
+			],
+			get_current_user_id()
+		);
+		if ( is_wp_error( $made ) ) {
+			return cic_rel_private( $made );
+		}
 	}
 	return cic_rel_private( cic_rel_from_panel( (string) $r['from'], $about ), 201 );
 }
@@ -581,6 +623,97 @@ function cic_rel_rest_note_save( WP_REST_Request $r ) {
 /** DELETE /rel/notes/{id}: deleted for good and logged. */
 function cic_rel_rest_note_delete( WP_REST_Request $r ) {
 	return cic_rel_private( cic_rel_deleted( cic_note_delete( (int) $r['id'], get_current_user_id() ) ) );
+}
+
+/** Whether a who is me, all, none or a user ID as digits: the filter of GET /rel/tasks. */
+function cic_rel_valid_who( $v ): bool {
+	return is_string( $v ) && ( in_array( $v, [ 'me', 'all', 'none' ], true ) || ctype_digit( $v ) );
+}
+
+/** The body names of a task's text fields and repeat, as cic_task_add() and cic_task_update() take them. */
+const CIC_REL_TASK_KEYS = [ 'title', 'due', 'owner', 'notes', 'repeat_unit', 'repeat_every', 'repeat_from' ];
+
+/**
+ * What a task route answers: the panel of the side the body's from names (org or contact), else the other side, of the
+ * records the task is about, as touchpoints and notes do, even when the body's from_id isn't one of the task's records;
+ * else $plain, the task's own answer. $about is the task's { org, contact }.
+ */
+function cic_rel_task_answer( WP_REST_Request $r, array $about, array $plain ): array {
+	if ( in_array( (string) $r['from'], [ 'org', 'contact' ], true ) ) {
+		$panel = cic_rel_from_panel(
+			(string) $r['from'],
+			[
+				'org'     => (int) ( $about['org'] ?? 0 ),
+				'contact' => (int) ( $about['contact'] ?? 0 ),
+			]
+		);
+		if ( $panel ) {
+			return $panel;
+		}
+	}
+	return $plain;
+}
+
+/** GET /rel/tasks: { open, done } of tasks assigned to who (me, all, none for owners who aren't staff, or a user ID), about event when it is given. */
+function cic_rel_rest_tasks( WP_REST_Request $r ) {
+	$who = (string) ( $r['who'] ?? 'me' );
+	$q   = [ 'event' => (int) $r['event'] ];
+	if ( 'none' === $who ) {
+		$q['none'] = true;
+	} elseif ( 'all' !== $who ) {
+		$q['owner'] = 'me' === $who || '' === $who ? get_current_user_id() : (int) $who;
+	}
+	return cic_rel_private( cic_task_list( $q ) );
+}
+
+/** GET /rel/tasks/feed: { url } of the signed-in staff member's private calendar link, making the token on first use. POST: the same with a new token, so the old link stops working. */
+function cic_rel_rest_task_feed( WP_REST_Request $r ) {
+	$uid = get_current_user_id();
+	if ( 'POST' === $r->get_method() ) {
+		cic_task_feed_token( $uid, true );
+	}
+	return cic_rel_private( [ 'url' => cic_task_feed_url( $uid ) ] );
+}
+
+/** POST /rel/tasks: adds one as the signed-in staff member; the panel it was added from, else { task }, 201. */
+function cic_rel_rest_task_add( WP_REST_Request $r ) {
+	$about = [
+		'event'   => (int) $r['event'],
+		'org'     => (int) $r['org'],
+		'contact' => (int) $r['contact'],
+	];
+	$id    = cic_task_add( cic_rel_body( $r, CIC_REL_TASK_KEYS ), $about, get_current_user_id() );
+	if ( is_wp_error( $id ) ) {
+		return cic_rel_private( $id );
+	}
+	return cic_rel_private( cic_rel_task_answer( $r, $about, [ 'task' => cic_task_row( $id ) ] ), 201 );
+}
+
+/** POST /rel/tasks/{id}: each key present changes; the panel it was changed from, else { task, next } (next the task a finish made, or null). */
+function cic_rel_rest_task_save( WP_REST_Request $r ) {
+	$id   = (int) $r['id'];
+	$done = cic_task_update( $id, cic_rel_body( $r, array_merge( CIC_REL_TASK_KEYS, [ 'status', 'event', 'org', 'contact' ] ) ), get_current_user_id() );
+	if ( is_wp_error( $done ) ) {
+		return cic_rel_private( $done );
+	}
+	$row = cic_task_row( $id );
+	return cic_rel_private(
+		cic_rel_task_answer(
+			$r,
+			$row,
+			[
+				'task' => $row,
+				'next' => $done['next'] ? cic_task_row( (int) $done['next'] ) : null,
+			]
+		)
+	);
+}
+
+/** DELETE /rel/tasks/{id}: deleted for good and logged; the panel it was in, else { deleted: true }. */
+function cic_rel_rest_task_delete( WP_REST_Request $r ) {
+	$row  = cic_task_row( (int) $r['id'] );
+	$done = cic_rel_deleted( cic_task_delete( (int) $r['id'], get_current_user_id() ) );
+	return cic_rel_private( is_wp_error( $done ) ? $done : cic_rel_task_answer( $r, $row, $done ) );
 }
 
 /** GET /rel/export: every record of the kind as a CSV file, logged as the signed-in staff member; { kind, filename, rows, csv }. */
@@ -700,7 +833,7 @@ function cic_rel_rest_routes(): void {
 			'methods'             => 'POST',
 			'permission_callback' => 'cic_rel_rest_can',
 			'callback'            => 'cic_rel_rest_tp_add',
-			'args'                => cic_rel_args( [ 'date', 'kind', 'summary', 'from' ], [ 'org', 'contact', 'from_id' ] ),
+			'args'                => cic_rel_args( [ 'date', 'kind', 'summary', 'from', 'task_title', 'task_due' ], [ 'org', 'contact', 'from_id' ] ),
 		]
 	);
 	register_rest_route(
@@ -738,6 +871,78 @@ function cic_rel_rest_routes(): void {
 				'permission_callback' => 'cic_rel_rest_can',
 				'callback'            => 'cic_rel_rest_note_delete',
 				'args'                => $id,
+			],
+		]
+	);
+	$task_in                 = cic_rel_args( [ 'title', 'due', 'notes', 'repeat_unit', 'repeat_from', 'from' ], [ 'owner', 'repeat_every', 'event', 'org', 'contact', 'from_id' ] );
+	$task_in['repeat_unit'] += [ 'enum' => [ '', 'week', 'month' ] ];
+	$task_in['repeat_from'] += [ 'enum' => [ 'due', 'done' ] ];
+	$task_status             = [
+		'status' => [
+			'type' => 'string',
+			'enum' => [ 'open', 'done' ],
+		],
+	];
+	register_rest_route(
+		$ns,
+		'/rel/tasks',
+		[
+			[
+				'methods'             => 'GET',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_tasks',
+				'args'                => [
+					'who'   => [
+						'type'              => 'string',
+						'validate_callback' => 'cic_rel_valid_who',
+					],
+					'event' => [
+						'type'    => 'integer',
+						'minimum' => 0,
+					],
+				],
+			],
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_task_add',
+				'args'                => $task_in,
+			],
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/tasks/feed',
+		[
+			[
+				'methods'             => 'GET',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_task_feed',
+				'args'                => [],
+			],
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_task_feed',
+				'args'                => [],
+			],
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/tasks/(?P<id>\d+)',
+		[
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_task_save',
+				'args'                => $id + $task_in + $task_status,
+			],
+			[
+				'methods'             => 'DELETE',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_task_delete',
+				'args'                => $id + cic_rel_args( [ 'from' ], [ 'from_id' ] ),
 			],
 		]
 	);

@@ -1,12 +1,12 @@
 # careers-industry-core/assets/relationships-panel.js
 
-The side panel of the Relationships page. It shows one Organization or Contact beside the list, with folds for logging a touchpoint, the touchpoints, notes, an Organization's Contacts and Members, and Details, and saves each change through the staff routes.
+The side panel of the Relationships page. It shows one Organization or Contact beside the list, with folds for logging a touchpoint, the tasks, the touchpoints, notes, an Organization's Contacts and Members, and Details, and saves each change through the staff routes.
 
 On the Relationships page, pressing a name in the list opens a panel on the right for that record: an Organization or a Contact. This file draws that panel and does everything in it. It is the screen staff use most: logging a touchpoint should take a few seconds, a refusal should say exactly what to fix, and it has to work on a phone.
 
 Page: `/codebase/careers-industry-core/assets/relationships-panel-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Documented: 64. With facts: 26.
+Documented: 83. With facts: 45.
 
 ## `relFoldOpen`
 
@@ -72,6 +72,155 @@ The line a connected Contact's Details open with, naming only the fields its acc
   - `locked` is cic_contact_locked(): name, email, phone and title always; org when the account has an Organization; class_year and degree for an alumni account.
   - The caller escapes what it hands back.
 
+## `relTaskForm`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relTaskForm`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted from, Notes and, when asked, an Event select.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the rel tasks checks
+- Calls:
+  - `careers-industry-core/assets/relationships.js#relEsc`
+  - `careers-industry-core/assets/relationships.js#relDate`
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#taskRow`
+  - `careers-industry-core/assets/relationships-panel.js#tasks`
+- Assumes:
+  - `opts.extra` is markup the caller made; everything else is escaped.
+
+## `relTaskForm.opt`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relTaskForm.opt`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm-opt` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+One `<option>` of one of the task form's selects.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#relTaskForm.sel`
+- Facts: checked, nothing to record.
+
+## `relTaskForm.sel`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relTaskForm.sel`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm-sel` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+One `<select>` of the task form from value and label pairs, with one chosen.
+
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#relTaskForm.opt`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `relTaskForm.field`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relTaskForm.field`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm-field` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+A labelled field of the task form, in a box its refusal is added to.
+
+- Calls:
+  - `careers-industry-core/assets/relationships.js#relEsc`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `relTaskForm.input`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relTaskForm.input`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm-input` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+One `<input>` of the task form.
+
+- Calls:
+  - `careers-industry-core/assets/relationships.js#relEsc`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `relTaskBody`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relTaskBody`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskBody` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+What a task form holds, as the task routes take it.
+
+- Runs when:
+  - test `dev/checks.php`: lifted by the rel tasks checks
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#relTaskBody.g`
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#task`
+  - `careers-industry-core/assets/relationships-panel.js#task-edit`
+- Reads:
+  - dom `the task form's controls`
+
+## `relTaskBody.g`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relTaskBody.g`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskBody-g` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The text of one control of a form, or `''`.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#relTaskBody`
+- Facts: checked, nothing to record.
+
+## `relTaskRepeat`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relTaskRepeat`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskRepeat` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Shows a task form's Every and Counted from when Repeats is Weekly or Monthly, and says "weeks" or "months" after Every.
+
+- Runs when:
+  - js-event `change of a task form's Repeats select`
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#drawBody`
+- Reads:
+  - dom `the Repeats select`
+- Writes:
+  - dom `the repeat box's hidden and the unit text`
+
+## `relClearErrors`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relClearErrors`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Takes away the refusals shown in a form or field box, and their marks on the fields.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-tasks.js#send`
+- Facts: checked, nothing to record.
+
+## `relClearErrors.all`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relClearErrors.all`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors-all` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Lists every element in the scope that matches a selector.
+
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Facts: checked, nothing to record.
+
+## `relShowErrors`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relShowErrors`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Puts each refusal under its field and marks the field, then puts the focus on the first.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-tasks.js#send`
+- Facts: checked, nothing to record.
+
+## `relFormValues`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relFormValues`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFormValues` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Reads what a form holds, field by field, so a redraw can put it back.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-tasks.js#drawList`
+- Facts: checked, nothing to record.
+
 ## `$`
 
 - Id: `careers-industry-core/assets/relationships-panel.js#$`
@@ -97,6 +246,11 @@ Finds every element that matches a selector, as a plain list.
 
 Builds a route's path from its parts: `path('org', 12)` is `rel/org/12`.
 
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#removeTask`
+  - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
+  - `careers-industry-core/assets/relationships-panel.js#task`
+  - `careers-industry-core/assets/relationships-panel.js#task-edit`
 - Facts: none recorded yet.
 
 ## `isOpen`
@@ -124,6 +278,8 @@ How to scroll: smoothly, or at once when the person asked their computer for red
 
 Writes one HTML attribute with its value escaped: ` name="value"`.
 
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#taskRow`
 - Facts: none recorded yet.
 
 ## `items`
@@ -133,6 +289,8 @@ Writes one HTML attribute with its value escaped: ` name="value"`.
 
 Builds a list of rows, each drawn by a function.
 
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#tasks`
 - Facts: none recorded yet.
 
 ## `link`
@@ -254,6 +412,8 @@ A field its account owns: its label and its value as text, not an input.
 
 A button the click listener acts on: its text, its `data-p` action and, when given, a record's `data-id`.
 
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#taskRow`
 - Facts: none recorded yet.
 
 ## `bar`
@@ -272,7 +432,7 @@ The top bar (the kind of record, the status line and Close) and the empty place 
 - Id: `careers-industry-core/assets/relationships-panel.js#head`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-head` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-The header: the name, the sub line, the Relationship (an Organization's), the last touchpoint and the two main buttons.
+The header: the name, the sub line, the Relationship (an Organization's), the last touchpoint and the three main buttons.
 
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#drawBody`
@@ -316,9 +476,24 @@ A form's main button, the one that sends it.
 - Id: `careers-industry-core/assets/relationships-panel.js#log`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-log` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-The body of "Log a touchpoint": Date, Type, With (an Organization with Contacts) and What happened, and the button.
+The body of "Log a touchpoint": Date, Type, With (an Organization with Contacts), What happened, the follow-up task's button and fields, and the button.
 
 - Facts: none recorded yet.
+
+## `tasks`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#tasks`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-tasks` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The body of the Tasks fold: the open tasks, the ones done in the last 30 days, and the form to add one.
+
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#taskRow`
+  - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
+  - `careers-industry-core/assets/relationships-panel.js#items`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `window.cicRel.me and window.cicRel.staff`
 
 ## `touchpoints`
 
@@ -373,6 +548,24 @@ The body of "Details": the Organization's form or the Contact's.
 The Contacts fold's form, editing a Contact in place or adding one: Name, Job title, Email and Phone.
 
 - Facts: none recorded yet.
+
+## `taskRow`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#taskRow`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-taskRow` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+One task in the Tasks fold: its title, due line, chips and buttons, or its form while staff are changing it.
+
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
+  - `careers-industry-core/assets/relationships-panel.js#btn`
+  - `careers-industry-core/assets/relationships-panel.js#attr`
+  - `careers-industry-core/assets/relationships.js#relDueLine`
+  - `careers-industry-core/assets/relationships.js#relEsc`
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#tasks`
+- Reads:
+  - global `P.tedit and window.cicRel.me`
 
 ## `orgDetails`
 
@@ -437,6 +630,7 @@ Draws the header and the folds from `P.data`, keeping what staff typed (except i
   - `careers-industry-core/assets/relationships-panel.js#head`
   - `careers-industry-core/assets/relationships-panel.js#fold`
   - `careers-industry-core/assets/relationships-panel.js#focusKey`
+  - `careers-industry-core/assets/relationships-panel.js#relTaskRepeat`
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#note-edit`
   - `careers-industry-core/assets/relationships-panel.js#open`
@@ -457,6 +651,7 @@ Puts a message in the status line.
 
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#send`
+  - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
 - Writes:
   - dom `#cic-rel-p-status`: the panel's only live region
 
@@ -535,6 +730,10 @@ Sends a save and handles a failure: "Saving…", the part's buttons off until th
   - `careers-industry-core/assets/relationships-panel.js#note`
   - `careers-industry-core/assets/relationships-panel.js#note-edit`
   - `careers-industry-core/assets/relationships-panel.js#remove`
+  - `careers-industry-core/assets/relationships-panel.js#removeTask`
+  - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
+  - `careers-industry-core/assets/relationships-panel.js#task`
+  - `careers-industry-core/assets/relationships-panel.js#task-edit`
 - Writes:
   - other `P.busy`: counts saves still out, for redraw
 - Assumes:
@@ -574,6 +773,10 @@ Uses a panel a save answered with when it is the record on screen; otherwise fet
   - `careers-industry-core/assets/relationships-panel.js#details~2`
   - `careers-industry-core/assets/relationships-panel.js#log~2`
   - `careers-industry-core/assets/relationships-panel.js#note`
+  - `careers-industry-core/assets/relationships-panel.js#removeTask`
+  - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
+  - `careers-industry-core/assets/relationships-panel.js#task`
+  - `careers-industry-core/assets/relationships-panel.js#task-edit`
 
 ## `about`
 
@@ -585,6 +788,7 @@ Fills in what a new touchpoint or note is about: this record, as `org` or `conta
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#log~2`
   - `careers-industry-core/assets/relationships-panel.js#note`
+  - `careers-industry-core/assets/relationships-panel.js#task`
 - Facts: none recorded yet.
 
 ## `val`
@@ -601,7 +805,7 @@ The value of one of a form's fields, as text, or `''` when the form has no such 
 - Id: `careers-industry-core/assets/relationships-panel.js#log~2`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-log~2` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Logs a touchpoint from "Log a touchpoint", or says "Add a line about what happened." without sending.
+Logs a touchpoint from "Log a touchpoint", with a follow-up task when one is asked for, or says "Add a line about what happened." without sending.
 
 - Runs when:
   - js-event `submit of the Log a touchpoint form`
@@ -647,6 +851,46 @@ Saves a note edited in place.
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `POST /wp-json/ci/v1/rel/notes/{id}`
+
+## `task`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#task`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-task` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Adds a task from the Tasks fold's form.
+
+- Runs when:
+  - js-event `submit of the Tasks fold's add form`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#relTaskBody`
+  - `careers-industry-core/assets/relationships-panel.js#about`
+  - `careers-industry-core/assets/relationships-panel.js#send`
+  - `careers-industry-core/assets/relationships-panel.js#took`
+  - `careers-industry-core/assets/relationships-panel.js#path`
+  - `careers-industry-core/assets/relationships.js#R.refresh`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci/v1/rel/tasks`
+
+## `task-edit`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#task-edit`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-task-edit` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Saves a task's form, in its row.
+
+- Runs when:
+  - js-event `submit of a task's edit form`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#relTaskBody`
+  - `careers-industry-core/assets/relationships-panel.js#send`
+  - `careers-industry-core/assets/relationships-panel.js#took`
+  - `careers-industry-core/assets/relationships-panel.js#focusOn`
+  - `careers-industry-core/assets/relationships-panel.js#path`
+  - `careers-industry-core/assets/relationships.js#R.refresh`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci/v1/rel/tasks/{id}`
 
 ## `contact`
 
@@ -694,6 +938,9 @@ Puts the focus on the panel's element matching a selector, when there is one.
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#note-edit`
   - `careers-industry-core/assets/relationships-panel.js#remove`
+  - `careers-industry-core/assets/relationships-panel.js#removeTask`
+  - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
+  - `careers-industry-core/assets/relationships-panel.js#task-edit`
 - Facts: none recorded yet.
 
 ## `afterDelete`
@@ -705,6 +952,7 @@ Works out where the focus goes once a touchpoint or note is deleted: the next ro
 
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#remove`
+  - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
 - Assumes:
   - Each touchpoint or note row is an li in one list, with its Delete button carrying data-p and data-id.
 
@@ -726,6 +974,62 @@ Deletes a touchpoint or a note for good, after a confirm, and keeps the focus in
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `DELETE /wp-json/ci/v1/rel/{touchpoints|notes}/{id}`: after window.confirm
+
+## `taskById`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#taskById`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-taskById` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The panel's task with this ID, as drawn, or `null`.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
+- Reads:
+  - global `P.data.tasks`
+
+## `setTaskStatus`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-setTaskStatus` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Finishes or reopens a task from its row, and says when the next one is due.
+
+- Runs when:
+  - js-event `click on Mark done or Reopen`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#taskById`
+  - `careers-industry-core/assets/relationships-panel.js#afterDelete`
+  - `careers-industry-core/assets/relationships-panel.js#send`
+  - `careers-industry-core/assets/relationships-panel.js#took`
+  - `careers-industry-core/assets/relationships-panel.js#focusOn`
+  - `careers-industry-core/assets/relationships-panel.js#say`
+  - `careers-industry-core/assets/relationships-panel.js#path`
+  - `careers-industry-core/assets/relationships.js#relDate`
+  - `careers-industry-core/assets/relationships.js#R.refresh`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci/v1/rel/tasks/{id}`: status done or open, with from and from_id
+- Assumes:
+  - A finished task's own `next`, in the panel the route answers with, is the ID of the task the finish made.
+
+## `removeTask`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#removeTask`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-removeTask` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Deletes a task for good, after a confirm, and keeps the focus in the Tasks fold.
+
+- Runs when:
+  - js-event `click on Delete task`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#send`
+  - `careers-industry-core/assets/relationships-panel.js#took`
+  - `careers-industry-core/assets/relationships-panel.js#focusOn`
+  - `careers-industry-core/assets/relationships-panel.js#path`
+  - `careers-industry-core/assets/relationships.js#R.refresh`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `DELETE /wp-json/ci/v1/rel/tasks/{id}`: after window.confirm
 
 ## `open`
 

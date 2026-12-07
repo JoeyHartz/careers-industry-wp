@@ -1,0 +1,141 @@
+---
+title: task-feed.php
+description: Each staff member's private calendar link of their open tasks with due dates. The token kept in their user meta, the link made from it, what each task becomes in the calendar, and the answer to the link's address, which is never cached and is a plain 404 for anything that isn't right.
+source: careers-industry-core/inc/relationships/task-feed.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+A [Staff task](/domain-words/#staff-task) with a due date belongs on a calendar. This <Term k="file">file</Term> gives each staff member one private link they can subscribe to in Outlook, or any calendar app, to see their open tasks with due dates as all-day entries. Outlook checks the link every few hours, so the calendar follows My tasks.
+
+The link is the home page with a query, `?cic_tasks={user ID}-{token}`. It isn't a rewrite rule, which would need the site's rules flushed, and it isn't a <Term k="route">route</Term>, which answers JSON. Outlook can't sign in, so the token is the whole credential:
+
+- The token is 32 letters and digits from `wp_generate_password`, kept as it is in the user meta `cic_task_feed`, as Reviewer tokens are. The person can copy the link again, and the page shows it in a field.
+- It is compared with `hash_equals`, which takes the same time however much of it is right.
+- **A wrong token, a person who isn't staff (any more), and the module switched off all answer the same 404**, "Not found.", as plain text. Someone who guesses can't tell which it was.
+- Nothing is cached: the answer says `Cache-Control: no-store, private`, and is marked `noindex`.
+- "Reset the link" on My tasks replaces the token, and the old link stops working at once.
+
+The calendar lists only the person's own open tasks that have a due date. A task without a due date, and a finished task, aren't in it.
+
+## Where it fits
+
+- The entries are built with the Site calendar's own builders in [`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/): [`cic_event_cal_entry`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_entry) writes each entry's lines, with the commas, semicolons and line breaks of a title or notes escaped, and [`cic_event_cal_text`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_text) writes the whole calendar. The Site calendar's sender, `cic_event_cal_send`, is not used, because it says `Cache-Control: public`.
+- The tasks come from [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), and who counts as staff from [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) and [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on). The "It’s about …" line of each description is [`cic_task_about_line`](/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_about_line), the same one the overdue email uses.
+- The page's link comes from the route [`cic_rel_rest_task_feed`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_feed), which calls [`cic_task_feed_url`](#fn-cic_task_feed_url) and, to reset, [`cic_task_feed_token`](#fn-cic_task_feed_token). The tab's calendar section is drawn by [`drawFeed`](/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-drawFeed).
+- [`task-mail.php`](/codebase/careers-industry-core/inc/relationships/task-mail/)'s Monday email says the calendar link puts the tasks in Outlook.
+- Uninstalling removes the token with the other `cic_` user meta.
+
+## Before reading this
+
+[`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/) explains the Site calendar and the entry builders. A <Term k="hook">hook</Term> is how this file asks <Term k="wordpress">WordPress</Term> to run a function when something happens. `parse_request` is the first moment WordPress knows what address was asked for, before it looks for a page.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined. Then it adds one hook: [`cic_task_feed_serve`](#fn-cic_task_feed_serve) on `parse_request`, at priority 1, so it answers before WordPress looks for a page or sends its own headers.
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/task-feed.php" name="cic_task_feed_token" hash="67f73c8d15">
+<Summary>Gives a person their calendar token, making it the first time, or replacing it on request.</Summary>
+
+**When it runs.** [`cic_task_feed_url`](#fn-cic_task_feed_url) calls it to build the link, and the route calls it with `$reset` true on `POST`.
+
+**What goes in / what comes out.** `$uid`, the user, and `$reset`, true to replace the token. It hands back the 32 letters and digits, and writes the user meta `cic_task_feed` when it makes one.
+
+<Walkthrough file="careers-industry-core/inc/relationships/task-feed.php" name="cic_task_feed_token">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Reads the token kept for the person.</Step>
+  <Step lines="3">Makes a new one when it was asked to reset, or when there is none or the one kept isn't 32 letters and digits.</Step>
+  <Step lines="4-5">A new token is `wp_generate_password( 32, false )` (no special characters, so it is safe in an address), and is kept.</Step>
+  <Step lines="6-8">Hands back the token. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The token is kept as it is, not hashed, so the person can see their link again; that is ruling 13 of phase 6. The parser in [`cic_task_feed_parse`](#fn-cic_task_feed_parse) only accepts 32 letters and digits, so a different length here would make every link answer 404.
+
+**Related.** Called by [`cic_task_feed_url`](#fn-cic_task_feed_url) and [`cic_rel_rest_task_feed`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_feed).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/task-feed.php" name="cic_task_feed_url" hash="afe4e3e0a1">
+<Summary>Gives a person their calendar link, making their token the first time.</Summary>
+
+**When it runs.** On `GET` and `POST /rel/tasks/feed`.
+
+**What goes in / what comes out.** `$uid`, the user. It hands back the home page address with `/?cic_tasks={user ID}-{token}`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/task-feed.php" name="cic_task_feed_url">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The home address, the user ID, a hyphen and the token from [`cic_task_feed_token`](#fn-cic_task_feed_token).</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The link is the whole credential. It must go only to the person it is for, which the route makes sure of by taking no user ID: it is always the signed-in person's.
+
+**Related.** Calls [`cic_task_feed_token`](#fn-cic_task_feed_token).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/task-feed.php" name="cic_task_feed_parse" hash="3fb5d500c6">
+<Summary>Reads the `cic_tasks` value into a user ID and a token, or into nothing when it isn't the right shape.</Summary>
+
+**When it runs.** [`cic_task_feed_serve`](#fn-cic_task_feed_serve) calls it for every request that has `?cic_tasks=`.
+
+**What goes in / what comes out.** `$q`, the text. It hands back `[ user ID, token ]`, or `[ 0, '' ]` unless the whole text is digits, a hyphen and exactly 32 letters and digits. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/task-feed.php" name="cic_task_feed_parse">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-4">Anything but `{digits}-{32 letters and digits}` (a short or long token, an extra part, a user that isn't a number, a line break at the end, or nothing) hands back `[ 0, '' ]`. The pattern ends with `D`, so a trailing line break doesn't count as the end.</Step>
+  <Step lines="5">Hands back the user ID as a number and the token. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `dev/checks.php` runs it with each wrong shape.
+
+**Related.** Called by [`cic_task_feed_serve`](#fn-cic_task_feed_serve).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/task-feed.php" name="cic_task_feed_entries" hash="863876609b">
+<Summary>Turns task rows into calendar entries: one all-day entry for each open task that has a due date.</Summary>
+
+**When it runs.** [`cic_task_feed_serve`](#fn-cic_task_feed_serve) calls it with the person's open tasks.
+
+**What goes in / what comes out.** `$rows`, rows from [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), and `$site`, the host the UIDs end with. It hands back a list of entries for [`cic_event_cal_entry`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_entry). It reads no record and writes none.
+
+<Walkthrough file="careers-industry-core/inc/relationships/task-feed.php" name="cic_task_feed_entries">
+  <Step lines="1-3">The name, the site's time zone (Chicago, as Events use) and the empty list.</Step>
+  <Step lines="4-8">For each row: skips it unless it is open and its due date is a `Y-m-d`.</Step>
+  <Step lines="9">The day is noon on the due date in the site's zone, so a clock change can't move it to another day. Start and end are the same moment, which the entry builder turns into a one-day, all-day entry.</Step>
+  <Step lines="10-20">The entry: the UID `task-{id}@{host}`, the task's title, all day, the row's `modified` time (so the entry's DTSTAMP and LAST-MODIFIED are when the task last changed, not its due date), the description (the "It’s about …" line without its leading space, a blank line, and the notes, trimmed), the task's address in My tasks (`#task-{id}`) and the zone. The entry builder adds that address to the end of the description itself.</Step>
+  <Step lines="21-24">Hands back the entries. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Titles and notes go in as written; [`cic_event_cal_entry`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_entry) removes tags and escapes commas, semicolons and line breaks, so tags in a title are removed from the calendar entry. The builder also cuts a description (the about line and the notes together) at 300 characters. A check builds the calendar text from a title with a comma, quotes and a semicolon and notes with a line break.
+
+**Related.** Calls [`cic_task_about_line`](/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_about_line). Called by [`cic_task_feed_serve`](#fn-cic_task_feed_serve).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/task-feed.php" name="cic_task_feed_serve" hash="7853a28ecd">
+<Summary>Answers the calendar link's address with the person's calendar, or a plain 404 for anything that isn't right.</Summary>
+
+**When it runs.** On WordPress's `parse_request` hook, first in line, for every request. It does nothing unless the address has `?cic_tasks=`.
+
+**What goes in / what comes out.** `$wp`, the request, which it doesn't use. It answers and stops the request (`exit`); a request without `cic_tasks` carries on untouched.
+
+<Walkthrough file="careers-industry-core/inc/relationships/task-feed.php" name="cic_task_feed_serve">
+  <Step lines="1-4">The name. Without `cic_tasks` in the address it returns, and WordPress goes on as usual.</Step>
+  <Step lines="5-7">Reads the value as text (an array in its place is nothing) and splits it with [`cic_task_feed_parse`](#fn-cic_task_feed_parse).</Step>
+  <Step lines="8">Reads the token kept for that user, when there is one.</Step>
+  <Step lines="9-17">Answers 404 unless there is a token and it matches the kept one by `hash_equals`, Relationships is on ([`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on)) and the person still has Manage relationships ([`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can)). The answer is "Not found." as plain text, never cached and not indexed, and the request ends.</Step>
+  <Step lines="18-19">Lists their open tasks ([`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) with `owner`) and builds the calendar named "My tasks · Careers & Industry" from [`cic_task_feed_entries`](#fn-cic_task_feed_entries) with the Site calendar's builders.</Step>
+  <Step lines="20-26">Answers 200 as `text/calendar; charset=utf-8` with `Cache-Control: no-store, private`, `X-Robots-Tag: noindex` and the length, and prints the calendar.</Step>
+  <Step lines="27-28">The request ends. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every reason for a 404 answers the same, so a guess can't tell a wrong token from a person who lost the permission. A task's person losing Manage relationships, or the module being switched off, must stop the link: spec 45 takes the permission away from `admin` and turns the module off and checks both answer 404. Never use `cic_event_cal_send` here: it caches publicly for 15 minutes. A check reads this function for `hash_equals` and for `no-store` and for the lack of that sender.
+
+**Related.** Calls [`cic_task_feed_parse`](#fn-cic_task_feed_parse) and [`cic_task_feed_entries`](#fn-cic_task_feed_entries), and [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), [`cic_event_cal_entry`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_entry), [`cic_event_cal_text`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_text) and [`cic_event_cal_host`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_host).
+</Function>

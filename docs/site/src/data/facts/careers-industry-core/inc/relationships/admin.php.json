@@ -280,5 +280,65 @@
     "assumes": [
       "Checks the `cic_rel_save` nonce, `cic_rel_can()`, autosave and revision before it stores."
     ]
+  },
+  "cic_task_event_box_add": {
+    "triggers": [
+      {
+        "kind": "hook",
+        "name": "add_meta_boxes_ci_event"
+      },
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+        "note": "the box is there with the permission and gone without it"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the Tasks box",
+        "note": "id cic-tasks, in the side column of the Event screen, drawn by cic_task_event_box"
+      }
+    ]
+  },
+  "cic_task_event_box": {
+    "triggers": [
+      {
+        "kind": "hook",
+        "name": "the Event edit screen's boxes",
+        "note": "the callback of the cic-tasks box"
+      },
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+        "note": "empty box, then a task added from the link"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
+      "careers-industry-core/inc/relationships/tasks.php#cic_task_due_line"
+    ],
+    "reads": [
+      {
+        "kind": "post",
+        "name": "the Event's open tasks",
+        "note": "every owner; through cic_task_list"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the Event's open tasks, or \"No tasks for this Event yet.\"",
+        "note": "each title, due line and owner escaped"
+      },
+      {
+        "kind": "output",
+        "name": "the link \"Add and change tasks in My tasks\"",
+        "note": "to admin.php?page=cic-relationships&tab=tasks&event={id}"
+      }
+    ]
   }
 }

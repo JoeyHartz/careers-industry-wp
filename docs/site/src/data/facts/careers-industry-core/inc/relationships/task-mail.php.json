@@ -1,0 +1,104 @@
+{
+ "cic_task_about_line": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff tasks\" checks; called by `cic_task_tick` for each overdue email"
+   }
+  ],
+  "assumes": [
+   "Plain text with a leading space: the email escapes its own values, so a name with quotes is not escaped here."
+  ]
+ },
+ "cic_task_mail_list": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff tasks\" checks; called by `cic_task_tick` for each Monday email"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_due_line"
+  ],
+  "assumes": [
+   "Every value goes through `esc_html`: the list is passed to the email as a prepared block, which the email puts in as it is."
+  ]
+ },
+ "cic_task_tick": {
+  "triggers": [
+   {
+    "kind": "cron",
+    "name": "cic_acct_daily",
+    "note": "through a closure in `accounts/core.php`, each morning at 7:00 Chicago time, after the Review reminders"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+    "note": "the test route `task-tick` calls it at a time the test picks"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its body: it returns before anything else unless the module is on, and each mark is written only after a true `cic_email_queue`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_on",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_staff",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_ap_date",
+   "cic_task_mail_list",
+   "cic_task_about_line",
+   "careers-industry-core/inc/emails.php#cic_email_block",
+   "careers-industry-core/inc/emails.php#cic_email_queue"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "every open task with a due date, through `cic_task_list`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_task_week_mailed",
+    "note": "the ISO week a person last had a Monday email for"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_overdue_mailed",
+    "note": "the due date an overdue email was last sent for"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_task_week_mailed",
+    "note": "this week as `2026-W50`, only when the email was queued"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_overdue_mailed",
+    "note": "the task's due date, only when the email was queued"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Tasks this week",
+    "note": "`task_weekly`, through the mail queue, to each staff member with open tasks due by Sunday or overdue, on a Monday, once per ISO week"
+   },
+   {
+    "kind": "email",
+    "name": "Task overdue",
+    "note": "`task_overdue`, through the mail queue, to the owner (when staff) of an open task whose due date was in the last 7 days, once per due date"
+   }
+  ],
+  "assumes": [
+   "Today, the Monday and the week are in WordPress's time zone setting (`wp_date`). When `cic_email_queue` hands back false, nothing is marked, so the next run tries again.",
+   "The overdue email also goes on a Monday, so a task that became overdue the day before is in both emails."
+  ]
+ }
+}

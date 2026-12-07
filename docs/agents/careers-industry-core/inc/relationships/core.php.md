@@ -23,6 +23,8 @@ Says whether the Relationships module's screens are on.
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve`
+  - `careers-industry-core/inc/relationships/task-mail.php#cic_task_tick`
 - Reads:
   - option `cic_rel_on`: `'1'` or `'0'`; a site that never saved the switch has no value, which reads as on
 - Assumes:
@@ -43,10 +45,14 @@ Says whether a person has Manage relationships: the module is on, they are an Ad
   - `careers-industry-core/inc/accounts/core.php#cic_log_detail`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_add`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
+  - `careers-industry-core/inc/relationships/admin.php#cic_task_event_box_add`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can`
+  - `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_staff`
 - Reads:
   - user-meta `cic_rel_manage`: `'1'` when the person was given Manage relationships
 - Assumes:

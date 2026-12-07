@@ -485,7 +485,7 @@ test('the page is in the menu only with Manage relationships', async ({ page }) 
   await openPage(page);
   await expect(page.locator('#cic-rel h1')).toHaveText('Relationships');
   await expect(page.locator('#cic-rel-q')).toHaveAttribute('placeholder', 'Search Organizations and Contacts by name, email or employer');
-  await expect(page.locator('[role="tab"]')).toHaveText(['Organizations', 'Contacts', 'Import and export']);
+  await expect(page.locator('[role="tab"]')).toHaveText(['My tasks', 'Organizations', 'Contacts', 'Import and export']);
   // only the count line is announced; the list is not read again on each keystroke
   await expect(page.locator('#cic-rel-count')).toHaveAttribute('role', 'status');
   expect(await page.locator('#cic-rel [aria-live], #cic-rel [role="status"]').count()).toBe(1);
@@ -529,11 +529,11 @@ test('segments and filters', async ({ page, request }) => {
   await login(page, 'admin');
   await openPage(page);
   const segs = page.locator('#cic-rel-bars [data-seg]');
-  await expect(segs).toHaveText([/^Active \d+$/, /^Partners \d+$/, /^Prospects \d+$/, /^Quiet 90\+ days \d+$/, /^Dormant \d+$/, /^All \d+$/]);
+  await expect(segs).toHaveText([/^Active \d+$/, /^Partners \d+$/, /^Prospects \d+$/, /^Quiet 90\+ days \d+$/, /^Open tasks \d+$/, /^Dormant \d+$/, /^All \d+$/]);
   await expect(page.locator('#cic-rel-bars [aria-label="Relationship"] [aria-pressed="true"]')).toHaveText(/^Active/);
   await expect(page.locator('#cic-rel-bars [data-type]')).toHaveText(['All types', 'Employers', 'Community']);
   const where = {};
-  for (const label of ['Active', 'Partners', 'Prospects', 'Quiet 90+ days', 'Dormant', 'All']) {
+  for (const label of ['Active', 'Partners', 'Prospects', 'Quiet 90+ days', 'Open tasks', 'Dormant', 'All']) {
     const b = page.locator(`#cic-rel-bars [data-seg]:has-text("${label}")`).first();
     await b.click();
     await expect(b).toHaveAttribute('aria-pressed', 'true');

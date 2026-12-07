@@ -4545,6 +4545,338 @@ add_action(
 				},
 			]
 		);
+		// Spec 45 (staff tasks). Test tasks are titled "E2E Task …"; the accounts task-staff makes are marked cic_e2e_task.
+		// task-reset POST: deletes every ci_task titled "E2E Task…", owned by a marked account or about a record relp-reset
+		// cleans (cic_e2e_relp), the Events task-event made (cic_e2e_relp), the cic_task_week_mailed and cic_task_feed user
+		// meta of the admin and the marked accounts, and those accounts; then runs relp-reset; { deleted }. task-make POST { title, due?, owner? (default the admin),
+		// notes?, repeat? { every, unit, from }, event?, org?, contact?, status? }: cic_task_add() as the admin, then
+		// cic_task_update() to done when status is done; { id }, or the refusal. task-done POST { id, times? (1), reopen? }:
+		// cic_task_update( id, [ status done ] ) times times as the admin, reopening between them with reopen; { next: the
+		// IDs of the other tasks in its series (cic_task_series) }. task-update POST { id, …the keys to change }:
+		// cic_task_update() as the admin; { id, next }, or the refusal. task-get GET ?id=: { meta: its cic_task_* meta, row:
+		// cic_task_row() }, 404 when it isn't a task. task-staff POST { manage? (true) }: an Administrator "E2E Task Staff
+		// {n}", with Manage relationships unless manage is false; { id, email }. task-erase POST { email }: the cic-contacts
+		// eraser, as relp-erase. task-event POST { title?, start? (Unix time, default in 10 days) }: a published Event titled
+		// "E2E Task Event …" (marked cic_e2e_relp, so task-reset removes it); { id }. task-event-trash POST { id, delete? }: moves that
+		// Event to the Trash, or deletes it for good with delete (as staff do); { id }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					$staff   = get_users(
+						[
+							'meta_key' => 'cic_e2e_task', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+							'fields'   => 'ID',
+						]
+					);
+					$staff   = array_map( 'intval', $staff );
+					$records = get_posts(
+						[
+							'post_type'   => [ 'ci_org', 'ci_contact', 'ci_event' ],
+							'post_status' => array_keys( get_post_stati() ),
+							'numberposts' => -1,
+							'fields'      => 'ids',
+							'meta_key'    => 'cic_e2e_relp', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+						]
+					);
+					$tasks   = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'ci_task' AND post_title LIKE %s", $wpdb->esc_like( 'E2E Task' ) . '%' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$or      = [ 'relation' => 'OR' ];
+					if ( $staff ) {
+						$or[] = [
+							'key'     => 'cic_task_owner',
+							'value'   => $staff,
+							'compare' => 'IN',
+						];
+					}
+					foreach ( [ 'cic_task_org', 'cic_task_contact', 'cic_task_event' ] as $k ) {
+						if ( $records ) {
+							$or[] = [
+								'key'     => $k,
+								'value'   => $records,
+								'compare' => 'IN',
+							];
+						}
+					}
+					if ( count( $or ) > 1 ) {
+						$tasks = array_merge(
+							$tasks,
+							get_posts(
+								[
+									'post_type'   => 'ci_task',
+									'post_status' => array_keys( get_post_stati() ),
+									'numberposts' => -1,
+									'fields'      => 'ids',
+									'meta_query'  => $or, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+								]
+							)
+						);
+					}
+					$tasks = array_values( array_unique( $tasks ) );
+					foreach ( $tasks as $id ) {
+						wp_delete_post( $id, true );
+					}
+					foreach ( $records as $id ) { // relp-reset removes the marked Organizations and Contacts; task-event's Events go here
+						if ( 'ci_event' === get_post_type( $id ) ) {
+							wp_delete_post( $id, true );
+						}
+					}
+					$admin = get_user_by( 'login', 'admin' );
+					foreach ( array_merge( $staff, $admin ? [ (int) $admin->ID ] : [] ) as $uid ) {
+						delete_user_meta( $uid, 'cic_task_week_mailed' );
+						delete_user_meta( $uid, 'cic_task_feed' );
+					}
+					require_once ABSPATH . 'wp-admin/includes/user.php';
+					foreach ( $staff as $uid ) {
+						wp_delete_user( $uid );
+					}
+					rest_do_request( new WP_REST_Request( 'POST', '/ci-e2e/v1/relp-reset' ) );
+					return new WP_REST_Response( [ 'deleted' => count( $tasks ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-event',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$title = trim( (string) $r['title'] );
+					$id    = wp_insert_post(
+						[
+							'post_type'   => 'ci_event',
+							'post_status' => 'publish',
+							'post_title'  => 'E2E Task Event ' . ( '' === $title ? wp_generate_password( 6, false ) : $title ),
+						],
+						true
+					);
+					if ( is_wp_error( $id ) ) {
+						return $id;
+					}
+					update_post_meta( $id, 'cic_e2e_relp', 1 );
+					update_post_meta( $id, 'cic_ev_start', $r['start'] ? (int) $r['start'] : time() + 10 * DAY_IN_SECONDS );
+					return new WP_REST_Response( [ 'id' => (int) $id ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-event-trash',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					if ( 'ci_event' !== get_post_type( $id ) ) {
+						return new WP_REST_Response( [ 'error' => 'not an Event' ], 404 );
+					}
+					if ( $r['delete'] ) {
+						wp_delete_post( $id, true );
+					} else {
+						wp_trash_post( $id );
+					}
+					return new WP_REST_Response( [ 'id' => $id ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-make',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$admin  = get_user_by( 'login', 'admin' );
+					$by     = $admin ? (int) $admin->ID : 0;
+					$repeat = (array) $r['repeat'];
+					$in     = [
+						'title' => (string) $r['title'],
+						'due'   => (string) $r['due'],
+						'notes' => (string) $r['notes'],
+					];
+					if ( null !== $r['owner'] ) {
+						$in['owner'] = (int) $r['owner'];
+					}
+					if ( ! empty( $repeat['unit'] ) ) {
+						$in['repeat_unit']  = (string) $repeat['unit'];
+						$in['repeat_every'] = (string) ( $repeat['every'] ?? '1' );
+						$in['repeat_from']  = (string) ( $repeat['from'] ?? 'due' );
+					}
+					$id = cic_task_add(
+						$in,
+						[
+							'event'   => (int) $r['event'],
+							'org'     => (int) $r['org'],
+							'contact' => (int) $r['contact'],
+						],
+						$by
+					);
+					if ( is_wp_error( $id ) ) {
+						return $id;
+					}
+					if ( 'done' === $r['status'] ) {
+						cic_task_update( $id, [ 'status' => 'done' ], $by );
+					}
+					return new WP_REST_Response( [ 'id' => $id ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-done',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$admin = get_user_by( 'login', 'admin' );
+					$by    = $admin ? (int) $admin->ID : 0;
+					$id    = (int) $r['id'];
+					$times = max( 1, (int) ( $r['times'] ?? 1 ) );
+					for ( $i = 0; $i < $times; $i++ ) {
+						if ( $i && ! empty( $r['reopen'] ) ) {
+							cic_task_update( $id, [ 'status' => 'open' ], $by );
+						}
+						$done = cic_task_update( $id, [ 'status' => 'done' ], $by );
+						if ( is_wp_error( $done ) ) {
+							return $done;
+						}
+					}
+					$series = (int) get_post_meta( $id, 'cic_task_series', true );
+					$next   = get_posts(
+						[
+							'post_type'    => 'ci_task',
+							'post_status'  => array_keys( get_post_stati() ),
+							'numberposts'  => -1,
+							'fields'       => 'ids',
+							'orderby'      => 'ID',
+							'order'        => 'ASC',
+							'post__not_in' => [ $id ],
+							'meta_key'     => 'cic_task_series', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+							'meta_value'   => $series, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+						]
+					);
+					return new WP_REST_Response( [ 'next' => array_map( 'intval', $next ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-update',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$admin = get_user_by( 'login', 'admin' );
+					$in    = (array) $r->get_json_params();
+					$id    = (int) ( $in['id'] ?? 0 );
+					unset( $in['id'] );
+					$done = cic_task_update( $id, $in, $admin ? (int) $admin->ID : 0 );
+					return is_wp_error( $done ) ? $done : new WP_REST_Response( $done );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-get',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					if ( 'ci_task' !== get_post_type( $id ) ) {
+						return new WP_Error( 'e2e_no_task', 'No such task.', [ 'status' => 404 ] );
+					}
+					$meta = [];
+					foreach ( get_post_meta( $id ) as $k => $v ) {
+						if ( 0 === strpos( $k, 'cic_task_' ) ) {
+							$meta[ $k ] = maybe_unserialize( $v[0] );
+						}
+					}
+					return new WP_REST_Response(
+						[
+							'meta' => $meta,
+							'row'  => cic_task_row( $id ),
+						]
+					);
+				},
+			]
+		);
+		// task-revoke POST { id }: takes Manage relationships from a task-staff account (cic_rel_set_permission( id, false )); { ok }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-revoke',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					cic_rel_set_permission( (int) $r['id'], false );
+					return new WP_REST_Response( [ 'ok' => ! cic_rel_can( (int) $r['id'] ) ] );
+				},
+			]
+		);
+		// task-tick POST ?at=<unix time> (default now): cic_task_tick( at ), the daily run's task emails as at that time; { weekly, overdue }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-tick',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					return new WP_REST_Response( cic_task_tick( $r['at'] ? (int) $r['at'] : time() ) );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-staff',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$n     = wp_generate_password( 6, false );
+					$email = 'e2e-task-staff-' . strtolower( $n ) . '@example.com';
+					$id    = wp_insert_user(
+						[
+							'user_login'   => 'e2e-task-staff-' . strtolower( $n ),
+							'user_pass'    => wp_generate_password( 20 ),
+							'user_email'   => $email,
+							'display_name' => 'E2E Task Staff ' . $n,
+							'role'         => 'administrator',
+						]
+					);
+					if ( is_wp_error( $id ) ) {
+						return $id;
+					}
+					update_user_meta( $id, 'cic_e2e_task', 1 );
+					if ( false !== $r['manage'] ) {
+						cic_rel_set_permission( $id, true );
+					}
+					return new WP_REST_Response(
+						[
+							'id'    => $id,
+							'email' => $email,
+						]
+					);
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-erase',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$req = new WP_REST_Request( 'POST', '/ci-e2e/v1/relp-erase' );
+					$req->set_param( 'email', (string) $r['email'] );
+					return rest_do_request( $req );
+				},
+			]
+		);
 		// Remove a partner from their organization, the way staff or a colleague does: ?login=<login>
 		register_rest_route(
 			'ci-e2e/v1',

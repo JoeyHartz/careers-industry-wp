@@ -245,5 +245,51 @@
     "name": "the kind select and the file input"
    }
   ]
+ },
+ "makeTask": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/44-relationships-import.spec.js",
+    "note": "the staff task round-trip test, once per task, and the repeat test"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/task-make",
+    "note": "spec 45's helper route; makes the task through cic_task_add"
+   }
+  ]
+ },
+ "getTask": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/44-relationships-import.spec.js",
+    "note": "the staff task tests, after an import"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/task-get",
+    "note": "spec 45's helper route; the task's meta and row"
+   }
+  ]
+ },
+ "exportTasks": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/44-relationships-import.spec.js",
+    "note": "the three staff task tests"
+   }
+  ],
+  "calls": [
+   "exportKind",
+   "parseCsv",
+   "toCsv"
+  ]
  }
 }

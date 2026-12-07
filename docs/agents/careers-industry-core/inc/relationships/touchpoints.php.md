@@ -33,6 +33,7 @@ Keeps staff's text as they wrote it: it only drops broken characters, evens out 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the "Relationships: touchpoints and notes" checks
 - Called by:
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_clean`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean`
 - Assumes:
@@ -100,6 +101,9 @@ Works out what a touchpoint or note is about: an Organization, a Contact or both
 Saves a touchpoint or note post, new or changed, with its text exactly as cleaned.
 
 - Called by:
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_add`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_spawn`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_update`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_add`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_update`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`
@@ -176,6 +180,7 @@ Changes a note's text. What it is about and who wrote it stay the same.
 The name of the staff member who wrote a touchpoint or note, or "A former staff member" when their account is gone.
 
 - Called by:
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_row`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`
 - Reads:
@@ -193,6 +198,8 @@ An Organization's or Contact's name for a row, or "a deleted Organization" or "a
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`
 
 ## `cic_tp_row`
@@ -297,6 +304,7 @@ The day of each Organization's and Contact's latest touchpoint, from one databas
 Which record a deleted touchpoint or note is logged against: its Organization, or else its Contact.
 
 - Called by:
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_delete`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`
 - Reads:
@@ -355,6 +363,7 @@ The error a touchpoint or note delete hands back when WordPress didn't delete it
 - Runs when:
   - test `dev/checks.php`: lifted and run by the touchpoints checks
 - Called by:
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_delete`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`
 - Sends:

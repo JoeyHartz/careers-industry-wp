@@ -1,0 +1,525 @@
+{
+ "cic_task_register": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "init"
+   }
+  ],
+  "assumes": [
+   "Every capability of the post type, `read` included, maps to `cic_manage_relationships`, which only `cic_contact_grant_cap` grants.",
+   "Not public, not queryable, not in search, REST, menus or sitemaps, no rewrite or query variable, and no screens (`show_ui` false).",
+   "`delete_with_user` false and `can_export` false: deleting a staff account keeps its tasks, and Tools › Export leaves them out."
+  ]
+ },
+ "cic_task_clean": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff tasks\" checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text"
+  ],
+  "assumes": [
+   "When only the repeat is sent, the caller passes the task's current due date in `$in['due']`.",
+   "Every place that shows the title or notes escapes them: nothing but invalid UTF-8 is taken out."
+  ]
+ },
+ "cic_task_next_due": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff tasks\" checks"
+   }
+  ],
+  "assumes": [
+   "`$today` is today's date as `Y-m-d` in the site's time zone."
+  ]
+ },
+ "cic_task_repeat_label": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff tasks\" checks"
+   }
+  ]
+ },
+ "cic_task_repeat_cell": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff tasks\" checks"
+   }
+  ]
+ },
+ "cic_task_repeat_parse": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff tasks\" checks"
+   }
+  ],
+  "assumes": [
+   "The caller treats an empty cell as no change before it asks: an empty cell is `null` here, never \"none\"."
+  ]
+ },
+ "cic_task_ap_date": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff tasks\" checks"
+   }
+  ],
+  "assumes": [
+   "The month names match `relDate()` in `assets/relationships.js`."
+  ]
+ },
+ "cic_task_due_line": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff tasks\" checks; nothing in the plugin calls it yet"
+   }
+  ],
+  "calls": [
+   "cic_task_ap_date"
+  ]
+ },
+ "cic_task_staff": {
+  "calls": [
+   "careers-industry-core/inc/relationships/admin.php#cic_rel_admins",
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+  ],
+  "assumes": [
+   "`admin.php` has loaded: it is called while a request runs, never as the file loads."
+  ]
+ },
+ "cic_task_owner_ok": {
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+  ]
+ },
+ "cic_task_events": {
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "any status but the Trash and `auto-draft`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_start"
+   }
+  ]
+ },
+ "cic_task_about_ok": {
+  "calls": [
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org"
+   },
+   {
+    "kind": "post",
+    "name": "ci_contact"
+   }
+  ]
+ },
+ "cic_task_with_day": {
+  "assumes": [
+   "`$due` is a cleaned `Y-m-d` or `''`.",
+   "`$old` and `$old_due` are the repeat and due date as stored, so an unchanged save keeps the stored day."
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+    "note": "through the `task-update` route: a task made from a Jan. 31 one keeps day 31"
+   }
+  ]
+ },
+ "cic_task_add": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the helper route `task-make`"
+   }
+  ],
+  "calls": [
+   "cic_task_about_ok",
+   "cic_task_clean",
+   "cic_task_owner_ok",
+   "cic_task_with_day",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "published, the title as title, the notes as content, `$by` as author"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_owner"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_status",
+    "note": "`open`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_due",
+    "note": "only when there is one"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_repeat",
+    "note": "only when it repeats, with `day`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_event",
+    "note": "only when there is one"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_org",
+    "note": "only when there is one"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_contact",
+    "note": "only when there is one"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_series",
+    "note": "its own ID"
+   }
+  ]
+ },
+ "cic_task_update": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the helper routes `task-make` and `task-done`"
+   }
+  ],
+  "calls": [
+   "cic_task_about_ok",
+   "cic_task_clean",
+   "cic_task_owner_ok",
+   "cic_task_with_day",
+   "cic_task_spawn",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_task_due"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_repeat"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_owner"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_status"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "the title and notes, when sent"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_due"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_overdue_mailed",
+    "note": "removed when the due date changes"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_repeat"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_owner"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_org"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_contact"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_done_on",
+    "note": "set on finishing, removed on reopening"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_done_by",
+    "note": "set on finishing, removed on reopening"
+   }
+  ],
+  "assumes": [
+   "An Event, Organization or Contact is checked only when its ID differs from the one stored, so a task about an Event since trashed or deleted can still be edited."
+  ]
+ },
+ "cic_task_spawn": {
+  "calls": [
+   "cic_task_next_due",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_task_repeat"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_due"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_done_on"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_series"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_next",
+    "note": "read again from the database, under the claim: there already means no copy"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_task_spawn_{id}",
+    "note": "the claim: added with `add_option( …, '1', '', false )` before anything else, deleted again on every path after it was taken"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_next",
+    "note": "the copy's ID, once it is saved"
+   },
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "the copy: published, open, the same author, title, notes, owner, records, repeat and series"
+   }
+  ],
+  "assumes": [
+   "add_option() inserts with ON DUPLICATE KEY UPDATE: a second insert of the same value reports failure, which is why the claim's value is always '1'.",
+   "If PHP stops between the claim and letting it go, the option stays, and that task makes no next one until it is deleted."
+  ]
+ },
+ "cic_task_row": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the helper route `task-get`"
+   }
+  ],
+  "calls": [
+   "cic_task_repeat_label",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_by",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
+   "cic_task_owner_ok",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_task"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_due"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_owner"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_repeat"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_done_on"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_next"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_start"
+   }
+  ],
+  "assumes": [
+   "Whatever shows the row escapes its title, notes and names: they are as written."
+  ]
+ },
+ "cic_task_list": {
+  "calls": [
+   "cic_task_row"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "published, open or done in the last 30 days"
+   }
+  ]
+ },
+ "cic_task_open_counts": {
+  "reads": [
+   {
+    "kind": "table",
+    "name": "postmeta",
+    "note": "`cic_task_org`, `cic_task_contact` and `cic_task_status` of published `ci_task` posts"
+   }
+  ]
+ },
+ "cic_task_delete": {
+  "calls": [
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "deleted for good"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "task_deleted",
+    "note": "the title as detail, against the Organization, else the Contact, else 0"
+   }
+  ]
+ },
+ "cic_task_ids_for_contact": {
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_task_contact"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_org",
+    "note": "with `$alone`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_event",
+    "note": "with `$alone`"
+   }
+  ]
+ },
+ "cic_task_erase_for_contact": {
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "every one whose `cic_task_contact` is the Contact, deleted for good"
+   }
+  ],
+  "calls": [
+   "cic_task_ids_for_contact"
+  ]
+ },
+ "cic_task_contact_deleting": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "before_delete_post"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+    "note": "through the `relp-force-delete` route"
+   }
+  ],
+  "calls": [
+   "cic_task_ids_for_contact"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_contact_erasing']",
+    "note": "set by the cic-contacts eraser; then it does nothing"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "deleted for good, only those about the Contact and no Organization or Event"
+   }
+  ],
+  "assumes": [
+   "It runs only when a Contact is deleted for good: trashing doesn't fire before_delete_post.",
+   "The Contact's contact_deleted log line, from cic_contact_deleting, stands for these deletes."
+  ]
+ }
+}

@@ -1,7 +1,8 @@
-// Import and export on the Relationships page: Organizations, Contacts and touchpoints as CSV files, for staff with
-// Manage relationships only. Serial; the helper route imp-reset deletes every record this spec makes (seeded through
-// spec 43's relp-seed, or named "E2E Imp …"), takes Manage relationships from the admin and turns the module back on.
-// Spec 42's contact-reset runs too, for the connected Contact the import tests make with its contact-account.
+// Import and export on the Relationships page: Organizations, Contacts, touchpoints and staff tasks as CSV files, for
+// staff with Manage relationships only. Serial; the helper route imp-reset deletes every record this spec makes (seeded
+// through spec 43's relp-seed, or named "E2E Imp …"), takes Manage relationships from the admin and turns the module back
+// on. Spec 42's contact-reset runs too, for the connected Contact the import tests make with its contact-account, and
+// spec 45's task-reset, for the tasks ("E2E Task …"), Events and staff accounts the staff task tests make.
 const { test, expect } = require('@playwright/test');
 const { login, restNonce, day } = require('../helpers');
 
@@ -12,10 +13,12 @@ const REL = '/wp-json/ci/v1/rel/';
 const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=perms';
 
 test.beforeAll(async ({ request }) => {
+  await request.post(R + 'task-reset');
   await request.post(R + 'imp-reset');
   await request.post(R + 'contact-reset');
 });
 test.afterAll(async ({ request }) => {
+  await request.post(R + 'task-reset');
   await request.post(R + 'imp-reset');
   await request.post(R + 'contact-reset');
 });
@@ -84,8 +87,9 @@ const COLUMNS = {
   orgs: ['id', 'name', 'type', 'relationship', 'website', 'location', 'domains'],
   contacts: ['id', 'name', 'email', 'phone', 'linkedin', 'title', 'organization', 'past_organizations', 'tags', 'alumni', 'class_year', 'degree', 'street', 'city', 'region', 'postcode', 'country'],
   touchpoints: ['id', 'date', 'kind', 'summary', 'organization', 'contact'],
+  tasks: ['id', 'title', 'due', 'assigned_to', 'status', 'repeat', 'notes', 'event', 'organization', 'contact'],
 };
-const FILES = { orgs: 'organizations', contacts: 'contacts', touchpoints: 'touchpoints' };
+const FILES = { orgs: 'organizations', contacts: 'contacts', touchpoints: 'touchpoints', tasks: 'staff-tasks' };
 
 test('export refuses anyone without Manage relationships', async ({ page, request }) => {
   await seed(request, { orgs: [{ name: 'E2E Imp Secret Org' }] });
@@ -108,7 +112,7 @@ test('export refuses anyone without Manage relationships', async ({ page, reques
     expect(bad.status(), q).toBe(400);
     const body = await bad.json();
     expect(body.message).toBe('Not exported. Check the fields marked below.');
-    expect(body.data.fields.kind).toBe('Choose what the file holds: Organizations, Contacts or Touchpoints.');
+    expect(body.data.fields.kind).toBe('Choose what the file holds: Organizations, Contacts, Touchpoints or Staff tasks.');
   }
   // a refused kind exports nothing, so it logs nothing
   expect(await (await request.get(R + 'imp-log?action=rel_export')).json()).toEqual(logBefore);
@@ -279,7 +283,7 @@ test('preview and import refuse anyone without Manage relationships', async ({ p
       expect(bad.status(), path + ' ' + kind).toBe(400);
       const body = await bad.json();
       expect(body.message).toBe('Not imported. Check the fields marked below.');
-      expect(body.data.fields.kind).toBe('Choose what the file holds: Organizations, Contacts or Touchpoints.');
+      expect(body.data.fields.kind).toBe('Choose what the file holds: Organizations, Contacts, Touchpoints or Staff tasks.');
     }
   }
   // a file the import can't use is refused under fields.csv
@@ -860,6 +864,12 @@ test('the tab shows each kind\'s columns and a template', async ({ page }) => {
   expect(download.suggestedFilename()).toBe('contacts-template.csv');
   const text = fs.readFileSync(await download.path(), 'utf8');
   expect(text).toBe('﻿' + COLUMNS.contacts.join(',') + '\r\n');
+  // a kind whose name has a space gets a hyphen in the file name
+  await page.selectOption('#cic-io-kind', 'tasks');
+  await expect(rows).toHaveCount(COLUMNS.tasks.length);
+  await expect(rows.nth(1).locator('td').first()).toContainText('(required)');
+  const [tasks] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the template' }).click()]);
+  expect(tasks.suggestedFilename()).toBe('staff-tasks-template.csv');
 });
 
 test('preview, then import, from the screen', async ({ page, request }) => {
@@ -975,7 +985,7 @@ test('export from the screen downloads a CSV', async ({ page }) => {
   await login(page, 'admin');
   await givePermission(page);
   await openIo(page);
-  for (const [kind, button] of [['orgs', 'Export Organizations'], ['contacts', 'Export Contacts'], ['touchpoints', 'Export touchpoints']]) {
+  for (const [kind, button] of [['orgs', 'Export Organizations'], ['contacts', 'Export Contacts'], ['touchpoints', 'Export touchpoints'], ['tasks', 'Export staff tasks']]) {
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: button }).click()]);
     expect(download.suggestedFilename()).toBe(FILES[kind] + '-' + day(0) + '.csv');
     const text = fs.readFileSync(await download.path(), 'utf8');
@@ -1001,4 +1011,197 @@ test('the tab works at phone width', async ({ page }) => {
   const box = await page.locator('#cic-io-out .cic-rel__scroll').boundingBox();
   expect(box.x + box.width).toBeLessThanOrEqual(390);
   await expect(page.getByRole('button', { name: 'Import 1 change' })).toBeVisible();
+});
+
+// ---------- Staff tasks (phase 6) ----------
+
+/** Makes a task through spec 45's task-make; its ID. */
+async function makeTask(request, data) {
+  const r = await request.post(R + 'task-make', { data });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  return (await r.json()).id;
+}
+
+/** A task's stored meta and row, through spec 45's task-get. */
+async function getTask(request, id) {
+  return (await request.get(`${R}task-get?id=${id}`)).json();
+}
+
+/** Exports staff tasks and checks the file name and header: [ a CSV file of only this spec's tasks ("E2E Task …"), their rows by id, how many tasks the whole export has ]. */
+async function exportTasks(page) {
+  const out = await exportKind(page, 'tasks');
+  expect(out.filename).toBe(`staff-tasks-${day(0)}.csv`);
+  const rows = parseCsv(out.csv.slice(1));
+  expect(rows[0]).toEqual(COLUMNS.tasks);
+  const ours = rows.slice(1).filter((r) => r[1].startsWith('E2E Task'));
+  return [toCsv([rows[0], ...ours]), Object.fromEntries(ours.map((r) => [Number(r[0]), r])), rows.length - 1];
+}
+
+test('staff tasks export and re-import with zero changes', async ({ page, request }) => {
+  await request.post(R + 'task-reset');
+  await request.post(R + 'imp-reset');
+  const made = await seed(request, {
+    orgs: [{ name: 'E2E Imp Task Org' }],
+    contacts: [{ name: 'E2E Imp Task Person', email: 'e2e.imp.task@example.com', org: 0 }, { name: 'E2E Imp Task Nomail' }],
+  });
+  const [org] = made.orgs;
+  const [person, nomail] = made.contacts;
+  const event = (await (await request.post(R + 'task-event', { data: { title: 'Import & Export' } })).json()).id;
+  await login(page, 'admin');
+  await givePermission(page);
+  const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+
+  const repeating = await makeTask(request, { title: 'E2E Task Imp repeating', due: day(3), repeat: { every: 2, unit: 'week', from: 'due' }, notes: 'Call Dana, re: "portfolio"; then\nfollow up' });
+  const done = await makeTask(request, { title: 'E2E Task Imp done', due: day(-2), status: 'done' });
+  const about = await makeTask(request, { title: 'E2E Task Imp about', due: day(10), repeat: { every: 3, unit: 'month', from: 'done' }, event, org, contact: person });
+  const plain = await makeTask(request, { title: 'E2E Task Imp no due <b>bold</b>', contact: nomail, owner: staff.id });
+  // the owner stops being staff: the task stays theirs, and their email still round-trips
+  expect((await (await request.post(R + 'task-revoke', { data: { id: staff.id } })).json()).ok).toBe(true);
+
+  const [csv, rows, total] = await exportTasks(page);
+  expect(Object.keys(rows).map(Number).sort((a, b) => a - b)).toEqual([repeating, done, about, plain]);
+  expect(rows[repeating]).toEqual([String(repeating), 'E2E Task Imp repeating', day(3), 'admin@example.com', 'open', 'every 2 weeks', 'Call Dana, re: "portfolio"; then\nfollow up', '', '', '']);
+  expect(rows[done]).toEqual([String(done), 'E2E Task Imp done', day(-2), 'admin@example.com', 'done', '', '', '', '', '']);
+  expect(rows[about]).toEqual([String(about), 'E2E Task Imp about', day(10), 'admin@example.com', 'open', 'every 3 months from completion', '', 'E2E Task Event Import & Export', 'E2E Imp Task Org', 'e2e.imp.task@example.com']);
+  expect(rows[plain]).toEqual([String(plain), 'E2E Task Imp no due <b>bold</b>', '', staff.email, 'open', '', '', '', '', 'E2E Imp Task Nomail']);
+  const log = (await (await request.get(R + 'imp-log?action=rel_export')).json())[0];
+  expect(log.detail).toBe(`Staff tasks: ${total} rows`);
+
+  const before = (await getTask(request, done)).meta;
+  for (const overwrite of [0, 1]) {
+    const plan = await preview(page, 'tasks', csv, overwrite);
+    expect(plan.counts, JSON.stringify(plan.rows.filter((r) => r.status !== 'skipped'))).toEqual({ added: 0, updated: 0, skipped: 4, problems: 0 });
+    expect(plan.rows.every((r) => r.matched === 'id' && r.changes.length === 0 && r.kept.length === 0)).toBe(true);
+  }
+  // without the id column, each row is the same task (title, due date, Event, Organization and Contact), in any case
+  const noIds = toCsv(parseCsv(csv.replace(/E2E Task Imp about/, 'e2e task imp ABOUT')).map((r) => r.slice(1)));
+  const same = await preview(page, 'tasks', noIds, 1);
+  expect(same.counts, JSON.stringify(same.rows)).toEqual({ added: 0, updated: 0, skipped: 4, problems: 0 });
+  expect(same.rows.map((r) => [r.matched, r.id])).toEqual([[ 'same', repeating ], [ 'same', done ], [ 'same', about ], [ 'same', plain ]]);
+  // the whole export, everything on the site, adds and changes nothing; and nothing was written
+  const all = await preview(page, 'tasks', (await exportKind(page, 'tasks')).csv, 1);
+  expect([all.counts.added, all.counts.updated]).toEqual([0, 0]);
+  expect((await getTask(request, done)).meta).toEqual(before);
+});
+
+test('a tasks file adds tasks, and the same file again changes nothing', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+  const file = toCsv([
+    ['title', 'due', 'assigned_to', 'status', 'repeat', 'notes'],
+    ['E2E Task Imp new plain', '', '', '', '', 'Bring the <script>alert(1)</script> list'],
+    ['E2E Task Imp new repeat', day(5), staff.email.toUpperCase(), '', 'Every 2 Weeks', ''],
+    ['E2E Task Imp new done', day(-1), '', 'Done', 'every month', ''],
+  ]);
+  const [plan, result] = await importFile(page, 'tasks', file);
+  expect(plan.counts, JSON.stringify(plan.rows)).toEqual({ added: 3, updated: 0, skipped: 0, problems: 0 });
+  expect(result.counts).toEqual(plan.counts);
+  const [plainId, repeatId, doneId] = result.rows.map((r) => r.id);
+  expect(result.rows.every((r) => r.id > 0)).toBe(true);
+
+  const admin = (await getTask(request, plainId)).row.owner;
+  const plain = await getTask(request, plainId);
+  expect(plain.row).toMatchObject({ title: 'E2E Task Imp new plain', due: '', status: 'open', notes: 'Bring the <script>alert(1)</script> list', repeat: null });
+  expect(plain.row.ownerName).not.toBe('A former staff member');
+  const repeat = await getTask(request, repeatId);
+  expect(repeat.row).toMatchObject({ due: day(5), owner: staff.id, status: 'open', repeat: { every: 2, unit: 'week', from: 'due' } });
+  const finished = await getTask(request, doneId);
+  expect(finished.row).toMatchObject({ status: 'done', doneOn: day(0), owner: admin, repeat: { every: 1, unit: 'month', from: 'due' } });
+  // an imported row marked done is history: no next task
+  expect(finished.meta.cic_task_next).toBeUndefined();
+  expect(finished.row.next).toBe(0);
+
+  // the same file again: every row is the same task, and skipped
+  const [again] = await importFile(page, 'tasks', file);
+  expect(again.counts, JSON.stringify(again.rows)).toEqual({ added: 0, updated: 0, skipped: 3, problems: 0 });
+  expect(again.rows.map((r) => r.matched)).toEqual(['same', 'same', 'same']);
+  const [, rows] = await exportTasks(page);
+  expect(Object.values(rows).filter((r) => r[1] === 'E2E Task Imp new done')).toHaveLength(1);
+
+  // finishing a repeating task from a file needs Overwrite, and still makes no next task; none takes the repeat off
+  const finish = toCsv([['id', 'title', 'status', 'repeat'], [String(repeatId), '', 'done', ''], [String(doneId), '', '', 'none']]);
+  const kept = await preview(page, 'tasks', finish);
+  expect(kept.counts).toEqual({ added: 0, updated: 0, skipped: 2, problems: 0 });
+  expect(kept.rows.map((r) => r.kept)).toEqual([['status'], ['repeat']]);
+  const [over, done] = await importFile(page, 'tasks', finish, 1);
+  expect(over.rows.map((r) => r.changes)).toEqual([[{ column: 'status', from: 'open', to: 'done' }], [{ column: 'repeat', from: 'every month', to: 'none' }]]);
+  expect(done.counts).toEqual({ added: 0, updated: 2, skipped: 0, problems: 0 });
+  const nowDone = await getTask(request, repeatId);
+  expect(nowDone.row).toMatchObject({ status: 'done', doneOn: day(0), next: 0 });
+  expect(nowDone.meta.cic_task_next).toBeUndefined();
+  expect((await getTask(request, doneId)).row.repeat).toBeNull();
+  expect((await importFile(page, 'tasks', finish, 1))[0].counts.skipped).toBe(2);
+});
+
+test('a repeat in a row with no due cell is judged against the task\'s due date', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const id = await makeTask(request, { title: 'E2E Task Imp repeat only', due: day(4) });
+
+  // the task doesn't repeat, so a repeat fills without Overwrite
+  const fill = toCsv([['id', 'title', 'repeat'], [String(id), '', 'every 2 weeks']]);
+  const [plan, result] = await importFile(page, 'tasks', fill);
+  expect(plan.rows[0].changes, JSON.stringify(plan.rows)).toEqual([{ column: 'repeat', from: '', to: 'every 2 weeks' }]);
+  expect(plan.rows[0].problems).toEqual([]);
+  expect(result.counts).toEqual({ added: 0, updated: 1, skipped: 0, problems: 0 });
+  expect((await getTask(request, id)).row).toMatchObject({ due: day(4), repeat: { every: 2, unit: 'week', from: 'due' } });
+
+  // now it repeats: a different repeat is kept without Overwrite, and replaces it with Overwrite
+  const change = toCsv([['id', 'title', 'repeat'], [String(id), '', 'every month from completion']]);
+  const kept = await preview(page, 'tasks', change);
+  expect(kept.counts).toEqual({ added: 0, updated: 0, skipped: 1, problems: 0 });
+  expect(kept.rows[0].kept).toEqual(['repeat']);
+  const [over, done] = await importFile(page, 'tasks', change, 1);
+  expect(over.rows[0].changes).toEqual([{ column: 'repeat', from: 'every 2 weeks', to: 'every month from completion' }]);
+  expect(done.counts).toEqual({ added: 0, updated: 1, skipped: 0, problems: 0 });
+  expect((await getTask(request, id)).row.repeat).toEqual({ every: 1, unit: 'month', from: 'done' });
+
+  // a task with no due date still can't repeat
+  const undated = await makeTask(request, { title: 'E2E Task Imp repeat undated' });
+  const refused = await preview(page, 'tasks', toCsv([['id', 'title', 'repeat'], [String(undated), '', 'every week']]));
+  expect(refused.rows[0].problems).toEqual(['A repeating task needs a due date.']);
+});
+
+test('a task row\'s problems', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const outsider = await (await request.post(R + 'task-staff', { data: { manage: false } })).json();
+  const [, , totalBefore] = await exportTasks(page);
+  const file = toCsv([
+    ['title', 'due', 'assigned_to', 'status', 'repeat', 'event'],
+    ['E2E Task Imp not staff', '', outsider.email, '', '', ''],
+    ['E2E Task Imp no due', '', '', '', 'every 2 weeks', ''],
+    ['E2E Task Imp no event', '', '', '', '', 'E2E Task Event Nowhere'],
+    ['E2E Task Imp fortnightly', day(3), '', '', 'fortnightly', ''],
+    ['E2E Task Imp finished', '', '', 'finished', '', ''],
+    ['E2E Task Imp too often', day(3), '', '', 'every 60 weeks', ''],
+    ['', day(3), '', '', '', ''],
+    ['E2E Task Imp fine', '', '', '', '', ''],
+  ]);
+  const [plan, result] = await importFile(page, 'tasks', file);
+  expect(plan.counts).toEqual({ added: 1, updated: 0, skipped: 0, problems: 7 });
+  expect(plan.rows.map((r) => r.problems)).toEqual([
+    [`assigned_to: ${outsider.email} isn't a staff account with Manage relationships.`],
+    ['A repeating task needs a due date.'],
+    ['No Event named "E2E Task Event Nowhere" here. Use its exact title.'],
+    ['repeat: use every 2 weeks, every month, or none.'],
+    ['status: use open or done.'],
+    ['Repeat every 1 to 52 weeks or months.'],
+    ['Give the task a title.'],
+    [],
+  ]);
+  expect(result.counts).toEqual(plan.counts);
+  const [, rows, totalAfter] = await exportTasks(page);
+  expect(totalAfter).toBe(totalBefore + 1);
+  expect(Object.values(rows).map((r) => r[1])).toContain('E2E Task Imp fine');
+  expect(Object.values(rows).map((r) => r[1])).not.toContain('E2E Task Imp not staff');
+  // an Event two Events share is a problem too, and an id that isn't a task
+  await request.post(R + 'task-event', { data: { title: 'Twin' } });
+  await request.post(R + 'task-event', { data: { title: 'Twin' } });
+  const twin = await preview(page, 'tasks', toCsv([['id', 'title', 'event'], ['', 'E2E Task Imp twin', 'e2e task event twin'], ['999999999', 'E2E Task Imp gone', '']]));
+  expect(twin.rows.map((r) => r.problems)).toEqual([
+    ['"e2e task event twin" matches 2 Events. Use one that\'s unique.'],
+    ['No task has id 999999999 here. Leave id empty to add it.'],
+  ]);
 });

@@ -1,0 +1,113 @@
+{
+ "cic_task_feed_token": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its body for wp_generate_password( 32, false ) and the user meta"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_task_feed"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_task_feed",
+    "note": "on first use, or when reset"
+   }
+  ],
+  "assumes": [
+   "The token is kept as it is, as Reviewer tokens are, so the person can copy the link again."
+  ]
+ },
+ "cic_task_feed_url": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads that the function exists; the end-to-end spec follows the link it makes"
+   }
+  ],
+  "calls": [
+   "cic_task_feed_token"
+  ]
+ },
+ "cic_task_feed_parse": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run: 12- and 32 letters and digits, and every shape it must refuse"
+   }
+  ]
+ },
+ "cic_task_feed_entries": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run, then built into calendar text with the Site calendar's builders"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/task-mail.php#cic_task_about_line",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "assumes": [
+   "The rows are cic_task_list() rows. The calendar builder adds the link to the end of each description and cuts it (the about line and the notes together) at 300 characters, so nothing here adds it. The rows carry `modified` (Unix time), which becomes the entry's DTSTAMP and LAST-MODIFIED."
+  ]
+ },
+ "cic_task_feed_serve": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "parse_request",
+    "note": "priority 1, for any address with ?cic_tasks="
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+    "note": "signed out, with a wrong token, with the permission taken away and with the module off"
+   }
+  ],
+  "calls": [
+   "cic_task_feed_parse",
+   "careers-industry-core/inc/relationships/core.php#cic_rel_on",
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
+   "cic_task_feed_entries",
+   "careers-industry-core/inc/events/calendar.php#cic_event_cal_entry",
+   "careers-industry-core/inc/events/calendar.php#cic_event_cal_text",
+   "careers-industry-core/inc/events/calendar.php#cic_event_cal_host"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "cic_tasks",
+    "note": "{user ID}-{token}"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_task_feed"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "404 \"Not found.\" as text/plain, or 200 the calendar as text/calendar; charset=utf-8"
+   },
+   {
+    "kind": "header",
+    "name": "Cache-Control: no-store, private",
+    "note": "on both answers, with X-Robots-Tag: noindex"
+   }
+  ],
+  "assumes": [
+   "The token is the credential: the address needs no sign-in, so the answer is the same 404 for a wrong token, a person who isn't staff and the module switched off."
+  ]
+ }
+}

@@ -72,6 +72,11 @@
   "sends": [
    {
     "kind": "output",
+    "name": "an Export button for each kind",
+    "note": "\"Export Organizations\", \"Export Contacts\", \"Export touchpoints\", \"Export staff tasks\""
+   },
+   {
+    "kind": "output",
     "name": "the tab's form and buttons",
     "note": "into #cic-rel-io"
    },

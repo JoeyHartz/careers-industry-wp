@@ -1,6 +1,6 @@
 ---
 title: relationships-import.js
-description: The Import and export tab of the Relationships page. It previews and imports a CSV file of Organizations, Contacts or touchpoints, shows each kind's columns and a template, and downloads exports.
+description: The Import and export tab of the Relationships page. It previews and imports a CSV file of Organizations, Contacts, touchpoints or staff tasks, shows each kind's columns and a template, and downloads exports.
 source: careers-industry-core/assets/relationships-import.js
 ---
 
@@ -12,13 +12,13 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-On the Relationships page, the third tab, "Import and export", lets staff with Manage relationships bring [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) in from a CSV file, and take them out as one. This <Term k="file">file</Term> draws that tab and talks to the three <Term k="route">routes</Term> behind it. The tab, top to bottom:
+On the Relationships page, the last tab, "Import and export", lets staff with Manage relationships bring [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) in from a CSV file, and take them out as one. This <Term k="file">file</Term> draws that tab and talks to the three <Term k="route">routes</Term> behind it. The tab, top to bottom:
 
-- **Import.** "What the file holds" (Organizations, Contacts or Touchpoints), "CSV file", the checkbox "Overwrite existing values", a line that says an import fills empty fields only, that Overwrite replaces whole lists (tags, domains, past Organizations), that an import never deletes a record and that empty cells change nothing, and the Preview button.
-- **Columns** for the chosen kind: "Download the template" (a header row only, such as `contacts-template.csv`) and a table of each column, what it holds and what it allows, with "(required)" on the ones a row can't do without.
+- **Import.** "What the file holds" (Organizations, Contacts, Touchpoints or Staff tasks), "CSV file", the checkbox "Overwrite existing values", a line that says an import fills empty fields only, that Overwrite replaces whole lists (tags, domains, past Organizations), that an import never deletes a record and that empty cells change nothing, and the Preview button.
+- **Columns** for the chosen kind: "Download the template" (a header row only, such as `contacts-template.csv` or `staff-tasks-template.csv`: the kind's label in lower case, each space a hyphen) and a table of each column, what it holds and what it allows, with "(required)" on the ones a row can't do without.
 - **The preview**: a notes line when the file needed help (an unknown column was ignored, the encoding was fixed), the counts ("2 to add, 0 to update, 0 to skip, 0 with problems"), which a screen reader announces and which takes the focus, a table of the rows that matter (row, result, record, details), "Show the N skipped rows", and the buttons "Import N changes" and Cancel.
 - **After the import**: the counts in their done form, "Logged in the activity log.", and any row with a problem; the lists behind the tab load again so they show the new records.
-- **Export.** "Export Organizations", "Export Contacts" and "Export touchpoints" each download the whole kind as a CSV file. The line above them says an import takes up to 2,000 rows, so a bigger export has to be split before it goes back in.
+- **Export.** "Export Organizations", "Export Contacts", "Export touchpoints" and "Export staff tasks" each download the whole kind as a CSV file. The line above them says an import takes up to 2,000 rows, so a bigger export has to be split before it goes back in.
 
 ## Where it fits
 
@@ -43,7 +43,7 @@ The rest is wrapped in a function that runs straight away:
 
 1. `R` is `window.cicRel`. It looks for `#cic-rel-io` and stops if there is none.
 2. It keeps `KINDS` and `COLUMNS` from `cicRel.io`, the messages `FAIL` and `ENCODING`, the words for a result (`DONE`, `TODO`) and the state `S`: the chosen kind, what was sent (`sent`: kind, text, Overwrite, file name, whether it fell back), the plan or result on show (`plan`, `done`), whether skipped rows show (`skipped`), a message above the preview (`lead`), and whether a request is out (`busy`).
-3. It declares the functions below and adds two listeners on the panel: a **click** (Preview, Import, Cancel, Download the template, Show or Hide the skipped rows, and the Export buttons; ignored while a request is out) and a **change** (a new kind draws its columns; a new kind, file or Overwrite choice clears the preview).
+3. It declares the functions below and adds two listeners on the panel: a **click** (Preview, Import, Cancel, Download the template (named from the kind's label in lower case with each space a hyphen, such as `staff-tasks-template.csv`), Show or Hide the skipped rows, and the Export buttons; ignored while a request is out) and a **change** (a new kind draws its columns; a new kind, file or Overwrite choice clears the preview).
 4. It sets `R.io = { kinds, columns, show }`, and if the panel is already open (the address said `&tab=io`, and `relationships.js` ran first) it draws the tab at once.
 
 ## Functions
@@ -176,11 +176,11 @@ The rest is wrapped in a function that runs straight away:
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-import.js" name="label" hash="c78f4863aa">
-<Summary>Gives a kind's words: "Organizations", "Contacts", "Touchpoints".</Summary>
+<Summary>Gives a kind's words: "Organizations", "Contacts", "Touchpoints", "Staff tasks".</Summary>
 
 **When it runs.** When the tab draws its select and buttons, and names the template file.
 
-**What goes in / what comes out.** `k`, a kind (`orgs`, `contacts`, `touchpoints`). It hands back its label from `cicRel.io.kinds`, or the kind itself when it has none.
+**What goes in / what comes out.** `k`, a kind (`orgs`, `contacts`, `touchpoints`, `tasks`). It hands back its label from `cicRel.io.kinds`, or the kind itself when it has none.
 
 <Walkthrough file="careers-industry-core/assets/relationships-import.js" name="label">
   <Step lines="1">The label, or the kind.</Step>
@@ -226,7 +226,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`drawColumns`](#fn-drawColumns) and [`drawOut`](#fn-drawOut).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-import.js" name="draw" hash="fbdc7386a1">
+<Function file="careers-industry-core/assets/relationships-import.js" name="draw" hash="9679d9f120">
 <Summary>Draws the whole tab once: the Import form, empty places for the columns and the preview, and the Export buttons.</Summary>
 
 **When it runs.** The first time [`show`](#fn-show) runs.
@@ -236,7 +236,7 @@ The rest is wrapped in a function that runs straight away:
 <Walkthrough file="careers-industry-core/assets/relationships-import.js" name="draw">
   <Step lines="1">The name.</Step>
   <Step lines="2">An option for each kind of file.</Step>
-  <Step lines="3-6">A button for each kind to export: "Export Organizations", "Export Contacts", "Export touchpoints" (the last in lower case, as the screen words it).</Step>
+  <Step lines="3-6">A button for each kind to export, made from the kinds the page was given: "Export Organizations", "Export Contacts", "Export touchpoints" and "Export staff tasks" (the last two in lower case, as the screen words them: Organizations and Contacts keep their capitals as names of records).</Step>
   <Step lines="7-9">The "Import" heading and the form.</Step>
   <Step lines="10-13">The select "What the file holds" and the file input "CSV file" (`.csv`), each with a place for a message from the site beside it.</Step>
   <Step lines="14">The checkbox "Overwrite existing values".</Step>
