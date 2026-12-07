@@ -4,7 +4,7 @@ The seventh part of checks.php. The checks added by the audit of accounts, Event
 
 Page: `/codebase/checking-and-shipping/dev/checks/audit/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
 
-Documented: 33. With facts: 29.
+Documented: 34. With facts: 30.
 
 ## `fn_body`
 
@@ -130,6 +130,19 @@ A stand-in for WordPress's `user_can`. It says an account can only when a check 
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
   - Always `false`, for every later check too; `wp_shim.php` has no `user_can`.
+
+## `wp_doing_cron`
+
+- Id: `dev/checks.php#wp_doing_cron`
+- Page: `/codebase/checking-and-shipping/dev/checks/audit/#fn-wp_doing_cron` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
+
+A stand-in for WordPress's `wp_doing_cron`, which says whether the request is a cron run. It says yes while a check has set `$GLOBALS['__cron']`.
+
+- Runs when:
+  - call `dev/checks.php`: stand-in for WordPress's `wp_doing_cron`, called by the lifted `cic_contact_keep_trash` in the Contacts checks
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `__cron`
 
 ## `cic_adv_opts`
 

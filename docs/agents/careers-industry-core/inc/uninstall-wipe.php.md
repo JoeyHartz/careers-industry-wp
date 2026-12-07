@@ -1,6 +1,6 @@
 # careers-industry-core/inc/uninstall-wipe.php
 
-Removes everything the plugin stored, when staff delete the plugin with "Also delete all of its data" on. Its tables, posts, majors, roles, settings, scheduled tasks, private files folder and .htaccess rules.
+Removes everything the plugin stored, when staff delete the plugin with "Also delete all of its data" on. Its tables, posts, majors and Contact tags, roles, settings, scheduled tasks, private files folder and .htaccess rules.
 
 This file removes the plugin's data from a site for good. It runs only when staff delete the plugin on the Plugins screen after ticking Also delete all of its data in Settings › Personal data.
 
@@ -82,7 +82,7 @@ Removes all of the plugin's data, part by part. With `$dry` set, it removes noth
   - table `SHOW TABLES`: which of `CIC_WIPE_TABLES` (with the site's prefix) exist
   - option `cic_policy_pages`: the IDs of the Privacy Notice and Terms of Use pages
   - table `wp_posts`: how many posts of `CIC_WIPE_POST_TYPES` there are
-  - table `wp_term_taxonomy`: the `ci_major` rows
+  - table `wp_term_taxonomy`: the `ci_major` and `ci_contact_tag` rows
   - other `roles`: which of `CIC_WIPE_ROLES` exist (`get_role`), and the users with each
   - table `wp_usermeta`: how many keys start with `cic_`
   - table `wp_options`: how many rows match `cic_wipe_option_where`
@@ -92,7 +92,7 @@ Removes all of the plugin's data, part by part. With `$dry` set, it removes noth
   - table `wp_posts, wp_postmeta, wp_term_relationships`: every post of `CIC_WIPE_POST_TYPES` and every revision of one, with their meta and term links, deleted with SQL; attachments stay
   - post-meta `_ci_snapshot_info, _ci_snapshot, _ci_conv_before`: deleted from every post (`CIC_WIPE_PAGE_META`)
   - post `page`: each page in `cic_policy_pages` without the mark `_cic_policy_adopted`, deleted for good with `wp_delete_post`
-  - table `wp_term_relationships, wp_term_taxonomy, wp_terms, wp_termmeta`: the `ci_major` taxonomy; a term or its meta only when no other taxonomy uses the term
+  - table `wp_term_relationships, wp_term_taxonomy, wp_terms, wp_termmeta`: the `ci_major` and `ci_contact_tag` taxonomies; a term or its meta only when no other taxonomy uses the term
   - user-meta `wp_capabilities`: the plugin's roles taken off each user, 200 at a time; a user left with no role becomes a Subscriber
   - option `wp_user_roles`: the plugin's roles removed, and `CIC_WIPE_CAPS` taken from the Administrator role
   - user-meta `cic_%`: every key starting with `cic_`, deleted
@@ -101,7 +101,7 @@ Removes all of the plugin's data, part by part. With `$dry` set, it removes noth
   - file `the private files folder`: only this site's, by its mark, through `cic_wipe_rmdir`
   - file `.htaccess`: the `Careers & Industry` block emptied with `insert_with_markers`, when the file exists and can be written
 - Assumes:
-  - The plugin's other files are not loaded: its post types and the `ci_major` taxonomy are not registered, so posts and terms are deleted with direct SQL.
+  - The plugin's other files are not loaded: its post types and the `ci_major` and `ci_contact_tag` taxonomies are not registered, so posts and terms are deleted with direct SQL.
   - With `$dry` true nothing changes: it gives back what would go (`tables`, `posts`, `post_types`, `pages`, `terms`, `roles`, `user_meta`, `options`, `folders`).
   - The table prefix is the current site's (`$wpdb->prefix`); a multisite network's other sites are not visited.
 

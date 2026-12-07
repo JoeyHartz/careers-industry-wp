@@ -1,6 +1,6 @@
 ---
 title: "Routes: Organizations, Pathways and Career Interests"
-description: The sixth part of ci-e2e.php. The test routes that reset and inspect Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests, and put the Relationships switch and permission back and stage Organizations to test the Relationship rules.
+description: The sixth part of ci-e2e.php. The test routes that reset and inspect Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests, and put the Relationships switch and permission back and stage Organizations to test the Relationship rules, and make and clear Contacts.
 source: tests/e2e/mu-plugins/ci-e2e.php
 sidebar:
   label: "Routes: organizations, Pathways"
@@ -11,7 +11,7 @@ import Term from '../../../../../../../../components/Term.astro';
 
 ## What this part is for
 
-This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve six groups of <Term k="end-to-end-test">end-to-end tests</Term>:
+This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve seven groups of <Term k="end-to-end-test">end-to-end tests</Term>:
 
 - [Organizations](/domain-words/#organization): reset an organization's public details, change its status, add dated activity, and stage the old Employers, Community Partners and Alumni entries the organizations replaced.
 - [Pathways](/domain-words/#pathway): put the site back as it was before a Pathway was a record of its own, so a test can watch the <Term k="plugin">plugin</Term>'s one-time move run.
@@ -19,12 +19,13 @@ This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e
 - Pathway and [Industry](/domain-words/#industry) pages, and the <Term k="theme">theme</Term>'s page snapshots.
 - Pay on the jobs partners send: an old-style job, approving a job, and clearing the jobs away.
 - Relationships: putting the switch and Manage relationships back as a fresh site has them, reading what a save stored, and making Organizations, Partnership levels, Members and the upgrade happen the way the site does, so the Relationship rules run.
+- [Contacts](/domain-words/#contact): making one the way the site saves one, reading it back, making the accounts that connect to it, and clearing every one a test made.
 
 Many of these routes save a copy of what they change first, so a matching "clean" or "reset" route can put it back. How a route is added, and why every one is open to anyone, is on [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/#how-a-route-is-added).
 
 ## Where it fits
 
-Spec `32-partner-orgs` calls the organization routes, `40-job-pay` the job pay routes, `37-pathways` the Pathways routes, `38-career-interests` the Career Interests routes and `39-pathway-pages` the `pp-` routes. The code they reach is mostly in `careers-industry-core/inc/`: [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) (the public data, and `cic_bust_site_data`, which forgets its cached copy), [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`accounts/org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/), [`accounts/career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) and [`accounts/submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
+Spec `32-partner-orgs` calls the organization routes, `40-job-pay` the job pay routes, `37-pathways` the Pathways routes, `38-career-interests` the Career Interests routes, `39-pathway-pages` the `pp-` routes, `41-relationships` the `rel-` routes and `42-contacts` the `contact-` routes. The code they reach is mostly in `careers-industry-core/inc/`: [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) (the public data, and `cic_bust_site_data`, which forgets its cached copy), [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`accounts/org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/), [`accounts/career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) and [`accounts/submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
 
 ## Before reading this
 
@@ -81,6 +82,24 @@ Spec `41-relationships` needs the Relationships switch and Manage relationships 
 | `/rel-mark` | POST | Marks the post `id`, an Organization made on the Add organization screen, so `rel-reset` deletes it. Answers `{ ok: true }`. |
 | `/rel-link` | POST | Makes the account with the login `user` a Member of Organization `id` through `cic_org_link`. With no `user` it makes a new employer account (marked, so `rel-reset` deletes it), so no fixture account leaves its own Organization. Answers `{ user }`, the login, or 404 for no such account. |
 | `/rel-upgrade` | POST | Deletes the stored Relationship of each Organization in `ids`, deletes the option `cic_rel_v` (or, with `again`, sets it to 1), and runs [`cic_rel_upgrade`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_upgrade). Answers `{ v, logged }`: `cic_rel_v` afterwards, and how many `rel_upgrade` rows the activity log has. |
+
+### Contacts
+
+Spec `42-contacts` needs a Contact made the way the site saves one, accounts that approval, the June conversion and a profile change connect to it ([`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/)), and everything it changed put back after ([`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/)). Every Contact and account these routes make carries the mark `cic_e2e_contact` (post meta on a Contact, user meta on an account).
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/contact-reset` | POST | Deletes for good every Contact of any status marked `cic_e2e_contact`, or with "E2E Contact" in its name (one made through the screen isn't marked), and then each Tag it had, and every Organization `contact-org` made, the trashed ones too. Deletes every invitation row to an address beginning `e2e.invitee`, and every account `contact-account` or `contact-join-approve` marked (`wp_delete_user`), the option `cic_contact_told`, the option `cic_rel_on` (the module goes back on, so a failed run can't leave it off for the other specs) and the `admin` account's `cic_rel_manage`. Answers `{ deleted }`, how many Contacts went. |
+| `/contact-org` | POST | Makes a published Organization titled `title`, marks it with `cic_e2e_contact_org` for `contact-reset`, and answers `{ id }`. |
+| `/contact-make` | POST | Cleans `email`, `phone`, `class_year` and `org`, those given, through [`cic_contact_clean`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_clean), and answers 400 with `{ errors }` when it refuses one. Otherwise makes a Contact named `name`, published (or `draft`, `pending` or `private` with `status`), marks it, saves the fields through [`cic_contact_save_fields`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_save_fields) and gives it the Tags in `tags` with `wp_set_object_terms`. Answers `{ id }`. |
+| `/contact` | GET | For `?id=`, answers [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get): everything stored about that Contact, or `[]` for a post that isn't one. |
+| `/contact-account` | POST | Makes an account with `email`, `name` (the display name), `password` (a random one when not given) and the login `e2e-contact-` and a hash of the email, marked `cic_e2e_contact`. It writes the account's meta first: `cic_onboarded` and the agreement (so it signs in straight to its dashboard, like `alum2`; it has no `cic_ext`, so the `wp-login.php` form signs it in), `cic_title` and the phone in `cic_profile` when given, `cic_alum_year` (`class_year`) and `cic_alum_program` (`program`, `gd` when not given) for `alumni`, and a graduation year and major for `student`. Its role comes last, so `set_user_role` runs as approval does: `ci_<kind>` (`alumni`, `employer` or `student`) with `cic_status` approved, or, with `status` `pending`, `ci_pending` with `cic_req_role` (`req_role`, else the kind). Answers `{ id, login }`. |
+| `/contact-convert` | POST | For the account `id`, stores its `user_email` as its personal email and marks it confirmed (`cic_pemail_ok`), then runs the June conversion, [`cic_convert_to_alumni`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_to_alumni). Answers `{ ok }`, or its error. |
+| `/contact-profile` | POST | Changes the account `id` as the profile route does: `title` (`cic_title`) and `phone` (in `cic_profile`) with `update_user_meta`, and `email` with `wp_update_user`. Only the ones given. Answers `{ ok }`, or `wp_update_user`'s error. |
+| `/contact-delete-user` | POST | Deletes the account `id` with `wp_delete_user`. Answers `{ ok }`. |
+| `/contact-meta` | POST | Sets one `cic_contact_*` meta key `key` of the Contact `id` to `value` directly, to build a state the screens can't (a Contact's own email that differs from its account's). Refuses any other key. Answers `{ ok }`. |
+| `/contact-privacy` | POST | Runs the `cic-contacts` exporter (`what` `export`) or eraser (`what` `erase`) that WordPress's personal-data tools run, found through the filters `wp_privacy_personal_data_exporters` and `wp_privacy_personal_data_erasers`, for `email`, page 1. Answers what the callback returns. |
+| `/contact-join-approve` | POST | For the account with `email` that joined by invitation: marks it `cic_e2e_contact`, sets `cic_email_ok` and the status `pending` (past `unverified`, as confirming the email and setting up two-step verification would be), and approves it with [`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide), which fires `set_user_role`. Answers `{ ok }`, or the error. |
 
 ### The old entries organizations replaced
 

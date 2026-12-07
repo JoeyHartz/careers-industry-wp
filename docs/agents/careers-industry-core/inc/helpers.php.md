@@ -447,6 +447,11 @@ Saves a notice for the staff member signed in, to show once on the next screen t
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_not_post`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post`
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 - Writes:
   - transient `cic_flash_<user ID>`: [ success|error|warning, text, html ] for 5 minutes
@@ -464,6 +469,10 @@ Sends the browser back to the screen the form came from, and stops.
 - Called by:
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_not_post`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post`
 - Reads:
   - request `HTTP referer`: through `wp_get_referer`
 - Sends:

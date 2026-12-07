@@ -1,0 +1,373 @@
+{
+  "cic_contact_register": {
+    "triggers": [
+      {
+        "kind": "hook",
+        "name": "init"
+      }
+    ],
+    "assumes": [
+      "Every capability of the post type and the taxonomy, `read` included, maps to `cic_manage_relationships`, which only `cic_contact_grant_cap` grants.",
+      "Not public, not queryable, not in search, REST, menus or sitemaps, and no rewrite or query variable: WordPress gives a Contact no public address.",
+      "`can_export` false: Tools › Export leaves Contacts out."
+    ]
+  },
+  "cic_contact_grant_cap": {
+    "triggers": [
+      {
+        "kind": "filter",
+        "name": "user_has_cap",
+        "note": "with all four arguments"
+      },
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "lifted and run by the \"Relationships: Contacts\" checks"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+    ],
+    "assumes": [
+      "It acts only when `cic_manage_relationships` is being checked, so `cic_rel_can`'s own `manage_options` check doesn't loop back into it.",
+      "It sets the capability to `cic_rel_can`'s answer even when a role holds it, so nothing else grants it."
+    ]
+  },
+  "cic_contact_email_key": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "lifted and run by the \"Relationships: Contacts\" checks"
+      }
+    ]
+  },
+  "cic_contact_year_ok": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "lifted and run by the \"Relationships: Contacts\" checks"
+      }
+    ],
+    "assumes": [
+      "The caller passes the current year as `$now`; 1950 to `$now` is the window alumni accounts use."
+    ]
+  },
+  "cic_contact_past": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "lifted and run by the \"Relationships: Contacts\" checks"
+      }
+    ],
+    "assumes": [
+      "An unchanged Organization hands the list back as it is, even if it holds the current one."
+    ]
+  },
+  "cic_contact_clean": {
+    "triggers": [
+      {
+        "kind": "call",
+        "name": "tests/e2e/mu-plugins/ci-e2e.php",
+        "note": "the helper route `contact-make`"
+      },
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "lifted and run by the \"Relationships: Contacts\" checks"
+      }
+    ],
+    "calls": [
+      "cic_contact_email_key",
+      "cic_contact_year_ok"
+    ],
+    "assumes": [
+      "Shape only: the student-email, duplicate-email and Organization checks are `cic_contact_validate`'s.",
+      "A refused field is left out of `$fields`; the caller refuses the whole save when `$errors` isn't empty."
+    ]
+  },
+  "cic_contact_is_student_user": {
+    "calls": [
+      "careers-industry-core/inc/accounts/core.php#cic_user_kind"
+    ],
+    "reads": [
+      {
+        "kind": "user-meta",
+        "name": "cic_req_role",
+        "note": "for a pending account"
+      }
+    ]
+  },
+  "cic_contact_by_email": {
+    "calls": [
+      "cic_contact_email_key"
+    ],
+    "reads": [
+      {
+        "kind": "post",
+        "name": "ci_contact",
+        "note": "any status but `trash` (unless `$trashed`) and `auto-draft`"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_email"
+      }
+    ]
+  },
+  "cic_contact_for_user": {
+    "reads": [
+      {
+        "kind": "post",
+        "name": "ci_contact",
+        "note": "any status but `trash` and `auto-draft`"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_user"
+      }
+    ],
+    "triggers": [
+      {
+        "kind": "call",
+        "name": "careers-industry-core/inc/relationships/connect.php",
+        "note": "syncing on a role, profile or user meta change"
+      }
+    ]
+  },
+  "cic_contact_get": {
+    "triggers": [
+      {
+        "kind": "call",
+        "name": "tests/e2e/mu-plugins/ci-e2e.php",
+        "note": "the helper route `contact`"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "post",
+        "name": "ci_contact"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_email"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_phone"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_linkedin"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_title"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_org"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_past_orgs"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_class_year"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_degree"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_address"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_user"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_connected"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_kept"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_maybe"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_not"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_invite"
+      },
+      {
+        "kind": "other",
+        "name": "ci_contact_tag",
+        "note": "the Tags' names"
+      }
+    ]
+  },
+  "cic_contact_save_fields": {
+    "triggers": [
+      {
+        "kind": "call",
+        "name": "tests/e2e/mu-plugins/ci-e2e.php",
+        "note": "the helper route `contact-make`"
+      }
+    ],
+    "calls": [
+      "cic_contact_past"
+    ],
+    "reads": [
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_org"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_past_orgs"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_email"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_phone"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_linkedin"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_title"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_class_year"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_degree"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_org",
+        "note": "deleted for none"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_past_orgs",
+        "note": "only when the Organization changes"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_address",
+        "note": "deleted when every part is empty"
+      }
+    ],
+    "assumes": [
+      "`$fields` came from `cic_contact_clean` (and passed `cic_contact_validate`).",
+      "It deletes a meta key only when its new value is empty, and never the post."
+    ]
+  },
+  "cic_contact_validate": {
+    "calls": [
+      "cic_contact_is_student_user",
+      "cic_contact_by_email",
+      "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_users",
+        "note": "the account with that email"
+      },
+      {
+        "kind": "post",
+        "name": "ci_org",
+        "note": "the Organization given"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_org",
+        "note": "the stored Organization, accepted even in the trash"
+      }
+    ],
+    "assumes": [
+      "The email is already cleaned (lowercase and trimmed).",
+      "An Organization in the trash is refused unless it is the one already stored."
+    ]
+  },
+  "cic_contact_deleting": {
+    "triggers": [
+      {
+        "kind": "hook",
+        "name": "before_delete_post"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/accounts/core.php#cic_log",
+      "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+    ],
+    "reads": [
+      {
+        "kind": "global",
+        "name": "cic_contact_erasing",
+        "note": "set by the Erasure (a later part of the module)"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "option",
+        "name": "cic_contact_told",
+        "note": "the Contact's ID taken out, not autoloaded"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "log",
+        "name": "contact_deleted",
+        "note": "subject the Contact's post ID, detail its name"
+      },
+      {
+        "kind": "log",
+        "name": "contact_erased",
+        "note": "subject the Contact's post ID, no detail, during an Erasure"
+      }
+    ],
+    "assumes": [
+      "An `auto-draft` is skipped: WordPress clears those away by itself."
+    ]
+  },
+  "cic_contact_keep_trash": {
+    "triggers": [
+      {
+        "kind": "filter",
+        "name": "pre_delete_post",
+        "note": "with both arguments"
+      },
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "lifted and run by the \"Relationships: Contacts\" checks"
+      }
+    ],
+    "assumes": [
+      "Only cron empties the Trash on its own (`wp_scheduled_delete`); a staff delete is not a cron run, so it goes ahead.",
+      "Trashed Contacts stay until staff delete them for good."
+    ]
+  }
+}

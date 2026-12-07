@@ -1,0 +1,275 @@
+{
+ "cic_contact_boxes": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "add_meta_boxes_ci_contact"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_user"
+   }
+  ],
+  "assumes": [
+   "A connected Contact loses the title support for this screen only, so there is no Name input."
+  ]
+ },
+ "cic_contact_box": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "add_meta_box callback",
+    "note": "the Contact box"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "adds and edits Contacts through the screen"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_locked"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_*",
+    "note": "through cic_contact_get"
+   }
+  ],
+  "assumes": [
+   "An unconnected Contact's account fields are inputs; a connected one shows the fields its account supplies as text.",
+   "The Organization select lists every ci_org but the trash, Prospects included, plus the stored one when it is in the trash, marked \"(in the trash)\"."
+  ]
+ },
+ "cic_contact_account_box": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "add_meta_box callback",
+    "note": "the Account box"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ],
+  "assumes": [
+   "It runs the action cic_contact_account_box_after: the near matches (cic_contact_maybe_list) and the invitation form (cic_contact_invite_form)."
+  ]
+ },
+ "cic_contact_maybe_list": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "cic_contact_account_box_after"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "Connect and Not this person on a near match"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_maybe",
+    "note": "through cic_contact_get"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the near-match list",
+    "note": "links to admin-post.php?action=cic_contact_connect and cic_contact_not, each with its nonce"
+   }
+  ],
+  "assumes": [
+   "Nothing for a connected Contact or one with no near matches."
+  ]
+ },
+ "cic_contact_kept_box": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "add_meta_box callback",
+    "note": "the To review box, only with kept values"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ]
+ },
+ "cic_contact_box_save": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "save_post_ci_contact",
+    "note": "priority 10"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "adds and edits Contacts through the screen"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_clean",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields",
+   "careers-industry-core/inc/helpers.php#cic_flash"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_user",
+    "note": "through cic_contact_locked"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_*",
+    "note": "through cic_contact_save_fields, only when nothing is refused"
+   }
+  ],
+  "assumes": [
+   "Saves that don't carry the nonce leave the fields alone.",
+   "The title is saved by WordPress even when the box is refused.",
+   "It runs the action cic_contact_saved with the Contact's ID, where cic_contact_match_contact looks for its account."
+  ]
+ },
+ "cic_contact_keep_title": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp_insert_post_data",
+    "note": "filter, with both arguments"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_user"
+   },
+   {
+    "kind": "global",
+    "name": "cic_contact_syncing",
+    "note": "set by cic_contact_copy while it writes the account's name"
+   }
+  ],
+  "assumes": [
+   "Only a ci_contact with an account keeps its stored title, and only when cic_contact_syncing isn't set."
+  ]
+ },
+ "cic_contact_columns": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "manage_ci_contact_posts_columns",
+    "note": "filter"
+   }
+  ]
+ },
+ "cic_contact_column": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "manage_ci_contact_posts_custom_column",
+    "note": "both arguments"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ]
+ },
+ "cic_contact_told_notice": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_notices"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_contact_told"
+   }
+  ],
+  "assumes": [
+   "The Got it form posts to admin-post action cic_contact_told_seen with nonce cic_contact_told; its handler comes in a later part of the module."
+  ]
+ },
+ "cic_contact_invite_form": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "cic_contact_account_box_after"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "the invite button, and the has-an-account line"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the wording and the nonce"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_email",
+    "note": "through cic_contact_get"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the invite controls",
+    "note": "a role select, the nonce cic_contact_invite_<id> and the Invite to sign up button, joined to the footer form; or {email} has an account."
+   }
+  ],
+  "assumes": [
+   "Nothing for a connected Contact or one with no email.",
+   "The roles are Alumni, Employer Partner and Community Partner (CIC_INVITE_ROLE_LABELS without student)."
+  ]
+ },
+ "cic_contact_invite_form_footer": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_footer"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the empty form cic-contact-invite-form",
+    "note": "posting to admin-post.php?action=cic_contact_invite, printed only when the invite controls were"
+   }
+  ],
+  "assumes": [
+   "The controls name this form with their form attribute, because the Account box sits inside the post's own form and a form can't hold another."
+  ]
+ }
+}

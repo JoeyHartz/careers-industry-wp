@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /** The plugin's post types (and the theme's page snapshots and content from before conversion), roles, tables and cron hooks. */
-const CIC_WIPE_POST_TYPES = [ 'ci_adv_request', 'ci_inquiry', 'ci_org', 'ci_job_sub', 'ci_proposal', 'ci_portfolio', 'ci_employer', 'ci_community', 'ci_alumni', 'ci_pathway', 'ci_role', 'ci_industry', 'ci_event', 'ci_snap', 'ci_conv_before' ];
+const CIC_WIPE_POST_TYPES = [ 'ci_adv_request', 'ci_inquiry', 'ci_org', 'ci_job_sub', 'ci_proposal', 'ci_portfolio', 'ci_employer', 'ci_community', 'ci_alumni', 'ci_pathway', 'ci_role', 'ci_industry', 'ci_event', 'ci_snap', 'ci_conv_before', 'ci_contact' ];
 const CIC_WIPE_ROLES      = [ 'ci_pending', 'ci_student', 'ci_faculty', 'ci_employer', 'ci_community', 'ci_alumni' ];
 const CIC_WIPE_CAPS       = [ 'cic_manage_accounts', 'cic_events', 'cic_track_jobs', 'cic_submit_jobs', 'cic_propose', 'cic_directory', 'cic_invite' ];
 const CIC_WIPE_TABLES     = [ 'cic_log', 'cic_consent', 'cic_signups', 'cic_mailq', 'cic_invites', 'cic_rev_events', 'cic_rev_reviewers', 'cic_rev_sessions', 'cic_rev_waitlist', 'cic_rev_answers', 'cic_expo_expos', 'cic_expo_packages', 'cic_expo_regs', 'cic_expo_reps', 'cic_expo_attendees', 'cic_expo_spaces', 'cic_expo_entries', 'cic_expo_items', 'cic_expo_people', 'cic_expo_pitches', 'cic_expo_choices', 'cic_expo_surveys', 'cic_expo_answers', 'cic_expo_returns' ];
@@ -118,8 +118,8 @@ function cic_uninstall_wipe( $dry = false ) {
 		clean_post_cache( 0 );
 	}
 
-	// Majors (taxonomy ci_major: not registered while uninstalling, so removed directly)
-	$tt           = $wpdb->get_results( $wpdb->prepare( "SELECT term_taxonomy_id, term_id FROM {$wpdb->term_taxonomy} WHERE taxonomy = %s", 'ci_major' ) );
+	// Majors and Contact tags (taxonomies ci_major and ci_contact_tag: not registered while uninstalling, so removed directly)
+	$tt           = $wpdb->get_results( $wpdb->prepare( "SELECT term_taxonomy_id, term_id FROM {$wpdb->term_taxonomy} WHERE taxonomy IN ( %s, %s )", 'ci_major', 'ci_contact_tag' ) );
 	$out['terms'] = count( $tt );
 	if ( ! $dry && $tt ) {
 		$ttids = implode( ',', array_map( fn( $r ) => (int) $r->term_taxonomy_id, $tt ) );

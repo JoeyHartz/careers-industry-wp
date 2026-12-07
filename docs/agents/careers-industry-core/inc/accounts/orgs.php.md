@@ -170,6 +170,7 @@ Says which Organization a person belongs to, or 0.
   - `careers-industry-core/inc/expo/rest.php#cic_expo_rest_my_reg`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_member`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values`
 - Reads:
   - user-meta `cic_org`
   - post `ci_org`: only its post type, to check the record still is an organization

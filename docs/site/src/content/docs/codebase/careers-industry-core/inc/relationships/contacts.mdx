@@ -1,0 +1,322 @@
+---
+title: contacts.php
+description: Contacts, staff's private record of a person. The post type and its Tags, the one grant of their capability, the rules that clean a Contact's fields, the functions that read and write them, and the log line when one is deleted.
+source: careers-industry-core/inc/relationships/contacts.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+A [Contact](/domain-words/#contact) is staff's record of a person the program has a relationship with: an alumnus, a recruiter, an advisory board member. It is staff-only. It is never on a public page, in a feed, in search, in the site's data for the theme, in a REST answer or in an email.
+
+This <Term k="file">file</Term> sets up the record. Each Contact is a <Term k="post">post</Term> of the private <Term k="post-type">post type</Term> `ci_contact`, with private Tags. Only an Administrator given **Manage relationships**, with the module on, can list or open one. The file also holds the rules that clean a Contact's fields, the functions that read a Contact and write its fields, and the activity log line written when one is deleted.
+
+Like the Relationship's rules beside it, these run whether the module is on or off. Turning the module off takes the capability away, and with it the screens. It doesn't change any data.
+
+## Where it fits
+
+- [`core.php`](/codebase/careers-industry-core/inc/relationships/core/) beside it says who has Manage relationships ([`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can)). [`cic_contact_grant_cap`](#fn-cic_contact_grant_cap) asks it before it grants the Contacts <Term k="capability">capability</Term>.
+- The name is the post's title. Everything else is <Term k="post-meta">post meta</Term> whose name starts `cic_contact_`, written by [`cic_contact_save_fields`](#fn-cic_contact_save_fields) and read by [`cic_contact_get`](#fn-cic_contact_get).
+- The staff screens that call the cleaning and saving functions are in [`contacts-admin.php`](/codebase/careers-industry-core/inc/relationships/contacts-admin/). The code that connects a Contact to an account is in [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/): it reads Contacts with [`cic_contact_get`](#fn-cic_contact_get), [`cic_contact_by_email`](#fn-cic_contact_by_email) and [`cic_contact_for_user`](#fn-cic_contact_for_user), refuses students with [`cic_contact_is_student_user`](#fn-cic_contact_is_student_user), and copies an account's values in through [`cic_contact_save_fields`](#fn-cic_contact_save_fields). The test helper routes in `tests/e2e/mu-plugins/ci-e2e.php` call them too, for spec `42-contacts`.
+- The activity log's four Contact actions are listed in `CIC_LOG_ORG_ACTIONS` and `CIC_LOG_REL_ACTIONS` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), which hide their details from staff without Manage relationships and keep them out of a privacy export.
+
+## Before reading this
+
+[`core.php`](/codebase/careers-industry-core/inc/relationships/core/) explains Manage relationships. A <Term k="hook">hook</Term> is how this file asks <Term k="wordpress">WordPress</Term> to run its functions when something happens. A <Term k="filter">filter</Term> is a hook that hands a value through each function and uses what comes back.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets the <Term k="constant">constant</Term> `CIC_CONTACT_ACCOUNT_FIELDS`: the seven profile fields an account owns once a Contact is connected to it (`name`, `email`, `phone`, `title`, `org`, `class_year` and `degree`). [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/) reads it to say which fields are locked.
+
+It adds these hooks:
+
+| Hook | Function | Why |
+|---|---|---|
+| `init` | [`cic_contact_register`](#fn-cic_contact_register) | Registers the post type and its Tags. |
+| `user_has_cap` (a filter), with all four <Term k="argument">arguments</Term> | [`cic_contact_grant_cap`](#fn-cic_contact_grant_cap) | Grants the Contacts capability to people with Manage relationships, and to no one else. |
+| `before_delete_post` | [`cic_contact_deleting`](#fn-cic_contact_deleting) | Logs a Contact deleted for good. |
+| `pre_delete_post` (a filter), with both arguments | [`cic_contact_keep_trash`](#fn-cic_contact_keep_trash) | Stops WordPress's daily emptying of the Trash from deleting a Contact. |
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_register" hash="588ee8c9ad">
+<Summary>Registers the post type `ci_contact` and its taxonomy `ci_contact_tag`, both private, and both only for people with the Contacts capability.</Summary>
+
+**When it runs.** On WordPress's `init` hook, on every request.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_register">
+  <Step lines="1-5">Builds `$caps`: every capability a post type uses (editing, publishing, reading private posts, deleting, creating, and plain `read`) maps to the one capability `cic_manage_relationships`. Only [`cic_contact_grant_cap`](#fn-cic_contact_grant_cap) grants it. Mapping `read` too means even a published Contact can't be read by an account that only has WordPress's everyday `read`.</Step>
+  <Step lines="6-18">Registers `ci_contact` with its labels: "Contacts", "Contact", and "Add Contact" on the add screen.</Step>
+  <Step lines="19-26">Never public. `public`, `publicly_queryable`, `show_in_rest`, `show_in_nav_menus` and `has_archive` are all false and `exclude_from_search` is true. With no rewrite and no query variable there is no address for a Contact, `?post_type=ci_contact` is ignored, and WordPress leaves it out of search, feeds, menus, its own <Term k="rest-api">REST API</Term> (`/wp/v2`) and its sitemaps.</Step>
+  <Step lines="27-29">Shown on the staff screens, as Contacts under the Careers & Industry menu (`cic-collections`). The only field WordPress shows is the title, which is the name.</Step>
+  <Step lines="30-34">`delete_with_user` false: deleting the account that made a Contact doesn't delete it. `can_export` false: Tools › Export, which any Administrator can use, leaves Contacts and their meta out of the file it makes. `map_meta_cap` lets WordPress turn "edit this Contact" into the capabilities in `$caps`, under the type names `cic_contact` and `cic_contacts`.</Step>
+  <Step lines="35-37">`cic_title_placeholder` is read by the plugin's `enter_title_here` filter in [`collections.php`](/codebase/careers-industry-core/inc/collections/): the title box on the edit screen says "Name".</Step>
+  <Step lines="38-55">Registers the taxonomy `ci_contact_tag` on Contacts, labeled "Tags", with the same privacy: not public or queryable, not in REST, the tag cloud or menus, no address. `show_admin_column` adds a Tags column to the Contacts list, and `hierarchical` false makes them tags, not categories.</Step>
+  <Step lines="56-64">Managing, editing, deleting and assigning Tags all need `cic_manage_relationships` too.</Step>
+</Walkthrough>
+
+**If you changed this.** Turning any of the privacy settings on could put a Contact's name on a public address, in search, in a feed, in a sitemap or in `/wp/v2`, and letting it be exported would hand every Contact to any Administrator through Tools › Export. Spec `42-contacts` looks for it in each of those, and the Contacts checks in `dev/checks.php` read each setting from this function.
+
+**Related.** The capability is granted by [`cic_contact_grant_cap`](#fn-cic_contact_grant_cap).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_grant_cap" hash="dc3d0a3f9f">
+<Summary>The only grant of the Contacts capability, `cic_manage_relationships`: a person has it exactly when [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) says they have Manage relationships.</Summary>
+
+**When it runs.** On WordPress's `user_has_cap` filter, each time WordPress checks one of anyone's capabilities: opening the Contacts list, drawing the menu, editing a Contact.
+
+**What goes in / what comes out.** `$allcaps`, every capability the person has; `$caps`, the capabilities being checked; `$args`, what was asked; and `$user`, the person. It hands back `$allcaps`, changed only when `cic_manage_relationships` is being checked.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_grant_cap">
+  <Step lines="1">The name and the four inputs.</Step>
+  <Step lines="2-4">Only when `cic_manage_relationships` is being checked, sets it to whether the person has Manage relationships. That also sets it to false for someone whose role was given it some other way, so nothing else can grant it. Checking for the capability first also keeps the filter from asking about itself: [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) checks `manage_options`, which runs this filter again, but without `cic_manage_relationships` in `$caps`.</Step>
+  <Step lines="5-6">Hands the list back.</Step>
+</Walkthrough>
+
+**If you changed this.** An Administrator without Manage relationships, an Editor, or anyone with the module off could list and open Contacts. The Contacts checks in `dev/checks.php` run this function four ways, and spec `42-contacts` checks the screens.
+
+**Related.** Calls [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_email_key" hash="871ac36ea9">
+<Summary>An email as Contacts store and match it: lowercased and trimmed, or `''` when it isn't an email.</Summary>
+
+**When it runs.** From [`cic_contact_clean`](#fn-cic_contact_clean) and [`cic_contact_by_email`](#fn-cic_contact_by_email). It is a <Term k="pure-function">pure function</Term>.
+
+**What goes in / what comes out.** `$email`, any text. It hands back the email in lowercase with no spaces around it, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_email_key">
+  <Step lines="1">The name and the email.</Step>
+  <Step lines="2">Takes the spaces off both ends and lowercases it.</Step>
+  <Step lines="3">Hands it back when WordPress's `is_email` accepts it, otherwise `''`. The checks give it `' Ada@Example.COM '` and get `ada@example.com`, and give it `nope` and get `''`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Two Contacts could hold the same person's email in different cases, and matching a Contact to an account by email would miss.
+
+**Related.** Called by [`cic_contact_clean`](#fn-cic_contact_clean) and [`cic_contact_by_email`](#fn-cic_contact_by_email).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_year_ok" hash="24fad64b60">
+<Summary>Checks a class year: `''` when it is allowed, otherwise the refusal staff see.</Summary>
+
+**When it runs.** From [`cic_contact_clean`](#fn-cic_contact_clean). It is a pure function.
+
+**What goes in / what comes out.** `$year`, the year typed, and `$now`, the current year. It hands back `''` for an empty year or a year from 1950 to `$now`, the same window alumni accounts use. Otherwise it hands back the refusal.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_year_ok">
+  <Step lines="1-2">The name and the two inputs. The year's spaces come off.</Step>
+  <Step lines="3-5">No year is allowed.</Step>
+  <Step lines="6-8">Anything that isn't four digits, or is before 1950, gets "Class year: use a four-digit year from 1950." (`1949`, `26` and `abcd` all do.)</Step>
+  <Step lines="9-11">A year after `$now` gets "Class year: use a year no later than 2026. Current students can’t be Contacts.", with the current year in it. A later year would be a current student's.</Step>
+  <Step lines="12-13">Otherwise allowed.</Step>
+</Walkthrough>
+
+**If you changed this.** A current student could be saved as a Contact by giving their graduation year. The Contacts checks in `dev/checks.php` run seven years against 2026.
+
+**Related.** Called by [`cic_contact_clean`](#fn-cic_contact_clean).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_past" hash="d0ee1fc047">
+<Summary>The past Organizations rule: works out a Contact's list of past Organizations when its current one changes.</Summary>
+
+**When it runs.** From [`cic_contact_save_fields`](#fn-cic_contact_save_fields), when the Organization changes. It is a pure function.
+
+**What goes in / what comes out.** `$past`, the list of past Organizations' post IDs, most recent first; `$old`, the current Organization (0 for none); and `$new`, the one it becomes. It hands back the new list.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_past">
+  <Step lines="1-2">The name and the three inputs. Every ID becomes a whole number.</Step>
+  <Step lines="3-5">No change: the list stays as it is.</Step>
+  <Step lines="6-11">Builds the new list from the old Organization (when there was one) followed by the old list, skipping 0, the new Organization and any ID already taken, so there are no repeats.</Step>
+  <Step lines="12-13">Hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would lose where a Contact worked before, or see their current Organization listed as a past one. The checks run five cases: `[3]` moving from 5 to 7 gives `[5, 3]`; `[5, 3]` moving from 7 to 5 gives `[7, 3]`; `[]` moving from none to 4 stays `[]`; `[4]` with no change stays `[4]`; and `[9]` moving from 5 to 9 gives `[5]`.
+
+**Related.** Called by [`cic_contact_save_fields`](#fn-cic_contact_save_fields).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_clean" hash="80264b0e22">
+<Summary>Cleans a Contact's fields as staff typed them, and lists the refusals. It checks shape only.</Summary>
+
+**When it runs.** The helper route `contact-make` in `tests/e2e/mu-plugins/ci-e2e.php` calls it, and the Contact's edit box does ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)). It is a pure function.
+
+**What goes in / what comes out.** `$in`, the fields typed, under the keys `email`, `phone`, `linkedin`, `title`, `org`, `class_year`, `degree`, `street`, `city`, `region`, `postcode` and `country`; `$locked`, keys to leave alone (an account's own fields, once a Contact is connected); and `$now`, the current year. It hands back `[ $fields, $errors ]`: the cleaned fields, only for the keys given and not locked, with the five address keys together under `address`; and the refusals, as the lines of a notice. A refused field is left out of `$fields`. The checks that need the database (a student's email, another Contact's email, an Organization that exists) are [`cic_contact_validate`](#fn-cic_contact_validate)'s.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_clean">
+  <Step lines="1-3">The name, the three inputs, and the two lists it fills.</Step>
+  <Step lines="4-5">Two small helpers. `$has` says whether a key was given and isn't locked. `$text` cleans a key's text with WordPress's `sanitize_text_field` and cuts it to a number of characters.</Step>
+  <Step lines="6-14">**Email.** Something that isn't an email gets "Email: that isn’t an email address." An empty email is kept as `''`, and a real one through [`cic_contact_email_key`](#fn-cic_contact_email_key), lowercase and trimmed.</Step>
+  <Step lines="15-17">**Phone**, at most 40 characters.</Step>
+  <Step lines="18-28">**LinkedIn.** Empty is fine. Otherwise the address must start `https` and its host must be `linkedin.com` or end in `.linkedin.com`, or it gets "LinkedIn: use a linkedin.com address." So `http://linkedin.com/in/x`, `https://evil.com/linkedin.com` and `https://notlinkedin.com/in/x` are all refused, and `https://www.linkedin.com/in/ada` is kept, cleaned with `esc_url_raw`.</Step>
+  <Step lines="29-31">**Job title**, at most 120 characters.</Step>
+  <Step lines="32-34">**Organization**, as a whole number. Whether it is one is checked later.</Step>
+  <Step lines="35-43">**Class year**, through [`cic_contact_year_ok`](#fn-cic_contact_year_ok): its refusal, or the year.</Step>
+  <Step lines="44-47">**Degree**: a key of `CIC_ACCT_MAJORS` (`gd`, `id` or `other`), the program alumni accounts store, or `''` for anything else, with no refusal.</Step>
+  <Step lines="48-56">**Address.** Each of the five parts given is cleaned to at most 120 characters. When any is given, all five come back together under `address`, the missing ones empty.</Step>
+  <Step lines="57-58">Hands back the fields and the refusals.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could save an address that isn't LinkedIn's, a phone or title of any length, or a degree alumni accounts don't use. The Contacts checks in `dev/checks.php` run each field, and check that locked fields are left out and never refused.
+
+**Related.** Calls [`cic_contact_email_key`](#fn-cic_contact_email_key) and [`cic_contact_year_ok`](#fn-cic_contact_year_ok). [`cic_contact_save_fields`](#fn-cic_contact_save_fields) writes what it hands back.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_is_student_user" hash="42ceb787de">
+<Summary>Says whether an account is a current student's: a Student, or a pending account that asked to be one.</Summary>
+
+**When it runs.** From [`cic_contact_validate`](#fn-cic_contact_validate), to refuse a student's email on a Contact, and from [`cic_contact_can_connect`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_can_connect) and [`cic_contact_match_account`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_match_account), so a student's account is never connected or suggested.
+
+**What goes in / what comes out.** `$u`, an account or its ID. It hands back `true` or `false`; `false` for no such account.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_is_student_user">
+  <Step lines="1-5">The name and the account. An ID is turned into the account, and none means `false`.</Step>
+  <Step lines="6-7">Asks [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind). Yes for a `student`, and for a `pending` account whose user meta `cic_req_role` is `student`. An Administrator is never one, because `cic_user_kind` calls them `admin`.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A current student could become a Contact. No current student can be one.
+
+**Related.** Calls [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind). Called by [`cic_contact_validate`](#fn-cic_contact_validate).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_by_email" hash="61fdb4c446">
+<Summary>Finds the Contact with an email, so no two Contacts share one.</Summary>
+
+**When it runs.** From [`cic_contact_validate`](#fn-cic_contact_validate), and from [`cic_contact_match_account`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_match_account) to find the exact match for an account's email.
+
+**What goes in / what comes out.** `$email`; `$except`, a Contact to leave out (the one being saved; 0 for none); and `$trashed`, whether to look in the Trash too (false unless given). It hands back that Contact's post ID, or 0 when there is none or the email isn't one.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_by_email">
+  <Step lines="1-5">The name and the three inputs. The email goes through [`cic_contact_email_key`](#fn-cic_contact_email_key), so `Ada@Example.com ` finds `ada@example.com`; an email that isn't one finds nothing.</Step>
+  <Step lines="6-18">Asks WordPress for one Contact whose `cic_contact_email` is that key, of any status but an unsaved draft (`auto-draft`) and, unless `$trashed`, the Trash, oldest first, leaving out `$except`.</Step>
+  <Step lines="19-20">Its ID, or 0.</Step>
+</Walkthrough>
+
+**If you changed this.** Two Contacts could share an email, and matching a Contact to an account by email would no longer find one Contact.
+
+**Related.** Calls [`cic_contact_email_key`](#fn-cic_contact_email_key). Called by [`cic_contact_validate`](#fn-cic_contact_validate), which includes the Trash so restoring a trashed Contact can't leave two with one email.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_for_user" hash="bc826a097a">
+<Summary>Finds the Contact connected to an account.</Summary>
+
+**When it runs.** In [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/), to find the Contact to sync when an account's role, profile or copied user meta changes. Refusing a second connection and disconnecting a deleted account use [`cic_contact_ids_for_user`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_ids_for_user) instead, which includes the Trash.
+
+**What goes in / what comes out.** `$uid`, the account's ID. It hands back the post ID of the Contact whose `cic_contact_user` is that account, or 0.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_for_user">
+  <Step lines="1-4">The name and the ID. No account means 0.</Step>
+  <Step lines="5-16">Asks WordPress for one Contact whose `cic_contact_user` is that ID, of any status but the Trash and an unsaved draft, oldest first.</Step>
+  <Step lines="17-18">Its ID, or 0.</Step>
+</Walkthrough>
+
+**If you changed this.** An account's changes would stop reaching its Contact. A Contact in the Trash isn't synced until it is restored, when the next change to the account reaches it.
+
+**Related.** Nothing calls it yet.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_get" hash="e2ec21dc80">
+<Summary>Reads everything stored about a Contact, in one place.</Summary>
+
+**When it runs.** The staff screens in [`contacts-admin.php`](/codebase/careers-industry-core/inc/relationships/contacts-admin/), the connecting code in [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/), and the helper route `contact` in `tests/e2e/mu-plugins/ci-e2e.php` call it.
+
+**What goes in / what comes out.** `$cid`, the post ID. It hands back `[]` for anything that isn't a Contact. Otherwise an <Term k="array">array</Term> with `id`, `name` (the title), `email`, `phone`, `linkedin`, `title`, `org`, `past_orgs`, `class_year`, `degree`, `address` (the five parts), `tags` (their names), `user`, `connected`, `kept`, `maybe`, `not` and `invite`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_get">
+  <Step lines="1-5">The name and the ID. A post that isn't a `ci_contact`, or none, gives `[]`.</Step>
+  <Step lines="6-9">Three small helpers: `$m` reads one of the Contact's post meta, `$ints` reads a list of IDs as whole numbers (an empty list when there is none). Then it reads the address and the Tags' names.</Step>
+  <Step lines="10-20">The fields: the ID, the title as the name, and the text fields from their `cic_contact_` meta, with the Organization as a whole number and the past Organizations as a list.</Step>
+  <Step lines="21">The address, always with all five parts (`street`, `city`, `region`, `postcode` and `country`) as text, empty when not stored. Any other key stored in it is dropped.</Step>
+  <Step lines="22">The Tags' names, or an empty list if WordPress couldn't read them.</Step>
+  <Step lines="23-30">What [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/) stores: the connected account's ID (`cic_contact_user`), how and when it was connected, the values staff kept "to review", the near matches waiting for staff and the accounts staff said aren't this person; and the last invitation's row ([`cic_contact_invite_post`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_invite_post) stores it).</Step>
+</Walkthrough>
+
+**If you changed this.** What the staff screens and the test routes read would change with it.
+
+**Related.** Nothing in the plugin calls it yet.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_save_fields" hash="2eb6d3ea2e">
+<Summary>Writes a Contact's cleaned fields to its post meta. A changed Organization moves the old one to the past Organizations. It never deletes the Contact.</Summary>
+
+**When it runs.** The helper route `contact-make` in `tests/e2e/mu-plugins/ci-e2e.php` calls it. The Contact's edit box calls it too ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)), and so does [`cic_contact_copy`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_copy) when it copies a connected account's values in.
+
+**What goes in / what comes out.** `$cid`, the Contact's post ID, and `$fields`, what [`cic_contact_clean`](#fn-cic_contact_clean) handed back. Only the keys given are written. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_save_fields">
+  <Step lines="1-4">The name and the two inputs. A post that isn't a `ci_contact` is left alone.</Step>
+  <Step lines="5-11">`$put` writes one meta key, or deletes it when the value is empty (`''`, 0 or an empty list), so nothing empty is stored.</Step>
+  <Step lines="12-16">The text fields, each into its `cic_contact_` meta: email, phone, LinkedIn, job title, class year and degree.</Step>
+  <Step lines="17-24">The Organization. When it changes, the past Organizations are worked out by [`cic_contact_past`](#fn-cic_contact_past) and written first, then the new Organization (0 deletes it).</Step>
+  <Step lines="25-29">The address, as one meta holding its five parts, or deleted when every part is empty.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff's saves of a Contact would change. A value deleted here can't come back: the only meta it ever deletes is a key whose new value is empty.
+
+**Related.** Calls [`cic_contact_past`](#fn-cic_contact_past).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_validate" hash="e1970d2d5f">
+<Summary>The checks on a Contact's fields that need the database: a student account's email, another Contact's email, and an Organization that isn't one or is newly chosen from the Trash.</Summary>
+
+**When it runs.** The Contact's edit box ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)) calls it, after [`cic_contact_clean`](#fn-cic_contact_clean).
+
+**What goes in / what comes out.** `$cid`, the Contact being saved, and `$fields`, the cleaned fields. It hands back the refusals as the lines of a notice, or an empty list.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_validate">
+  <Step lines="1-4">The name, the two inputs, and the email, when one was given.</Step>
+  <Step lines="5-8">An account with that email that [`cic_contact_is_student_user`](#fn-cic_contact_is_student_user) calls a student's gets "Email: ada@example.com belongs to a student account. Current students can’t be Contacts.", with the email in it.</Step>
+  <Step lines="9-12">Another Contact with that email, in the Trash or not, found by [`cic_contact_by_email`](#fn-cic_contact_by_email) leaving this one out, gets "Email: the Contact Ada Lovelace already has this email.", with that Contact's name (`cic_ptitle`).</Step>
+  <Step lines="13-18">An Organization that isn't a `ci_org` gets "Organization: choose one from the list.", and so does one in the Trash, unless it is the Organization already stored. That one went to the Trash after staff chose it; the Contact box still lists it, so saving the box keeps it rather than refusing.</Step>
+  <Step lines="19-20">Hands back the refusals.</Step>
+</Walkthrough>
+
+**If you changed this.** A current student could become a Contact, two Contacts could share an email, or a Contact could point at a post that isn't an Organization. Refusing the stored Organization in the Trash would refuse every later save of that Contact's box.
+
+**Related.** Calls [`cic_contact_is_student_user`](#fn-cic_contact_is_student_user), [`cic_contact_by_email`](#fn-cic_contact_by_email) and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_deleting" hash="6ae5a98a92">
+<Summary>Writes a line in the activity log when a Contact is deleted for good: `contact_deleted` with its name, or `contact_erased` when a privacy Erasure is deleting it.</Summary>
+
+**When it runs.** On WordPress's `before_delete_post` hook, for every post deleted for good (moving one to the Trash isn't deleting it).
+
+**What goes in / what comes out.** `$id`, the post's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_deleting">
+  <Step lines="1-4">The name and the ID. It stops for a post that isn't a Contact, and for an unsaved draft (`auto-draft`), which WordPress clears away by itself.</Step>
+  <Step lines="5-9">Takes the Contact's ID out of the option `cic_contact_told` when it is listed there, so the told list only names Contacts that exist (an erased Contact's ID doesn't stay behind).</Step>
+  <Step lines="10-13">While the global `$GLOBALS['cic_contact_erasing']` is set, it writes `contact_erased` with no detail, so the log doesn't keep the name of a person whose data was erased. The Erasure of a Contact (`privacy.php`) sets it.</Step>
+  <Step lines="14">Otherwise it writes `contact_deleted` with the Contact's name (`cic_ptitle`). The subject is the Contact's post ID, which is why both actions are in `CIC_LOG_ORG_ACTIONS`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would lose the record of who deleted which Contact. The detail is shown only to people with Manage relationships ([`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail)).
+
+**Related.** Calls `cic_log` and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle) in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_keep_trash" hash="b3403b790e">
+<Summary>Keeps trashed Contacts until staff delete them for good: WordPress's daily emptying of the Trash is refused for a Contact.</Summary>
+
+**When it runs.** On WordPress's `pre_delete_post` filter, before any post is deleted for good. WordPress's <Term k="cron">cron</Term> task `wp_scheduled_delete` deletes posts that have been in the Trash longer than `EMPTY_TRASH_DAYS` (30 days unless the site sets it), and that is what this stops.
+
+**What goes in / what comes out.** `$delete`, what earlier filters decided (`null` to go ahead), and `$post`, the post about to be deleted. It hands back `false`, which makes WordPress keep the post, for a Contact while cron is running, unless it is an `auto-draft`; otherwise `$delete` unchanged.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_keep_trash">
+  <Step lines="1">The name and the two inputs.</Step>
+  <Step lines="2-4">A Contact, while the request is a cron run (`wp_doing_cron`): refused. Nothing deletes a Contact on its own. An `auto-draft` Contact is let through: WordPress's own cron cleanup (`wp_delete_auto_drafts`) clears the unsaved drafts that each visit to Add Contact leaves, and they hold no data.</Step>
+  <Step lines="5-6">Anything else, including staff pressing Delete Permanently, goes ahead as before.</Step>
+</Walkthrough>
+
+**If you changed this.** A Contact staff moved to the Trash would be deleted for good about a month later, with no one choosing to. The Contacts checks in `dev/checks.php` run it with and without cron, for a Contact (saved, trashed and auto-draft) and for another post.
+
+**Related.** [`cic_contact_deleting`](#fn-cic_contact_deleting) logs the deletes it lets through.
+</Function>

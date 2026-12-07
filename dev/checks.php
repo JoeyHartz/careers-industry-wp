@@ -3701,7 +3701,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, then admin', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'admin' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, admin, then contacts-admin', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'admin', 'contacts-admin' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -3758,7 +3758,7 @@ check( 'relationships: the log table and the dashboard print the detail through 
 check( 'relationships: a line logged as the System (actor 0) doesn\'t ask who is acting for whom', 0 === strpos( trim( block( fn_body( "$core/accounts/core.php", 'cic_log' ), 'if ( 0 !== $actor_id', '(' ) ), 'if ( 0 !== $actor_id && function_exists( \'cic_acting_admin\' )' ) && false !== strpos( fn_body( $relFile, 'cic_rel_upgrade' ), ' organizations\' ), 0 );' ) );
 check( 'relationships: the Relationship rules never ask the switch (they run with the module off)', '' !== $relSrc && false === strpos( $relSrc, 'cic_rel_on(' ) && false === strpos( $relSrc, 'cic_rel_can(' ) );
 $relPriv = block( (string) file_get_contents( "$core/privacy.php" ), "'Account activity',", '{' );
-check( 'relationships: the privacy export leaves Relationship changes out entirely', in_order( strpos( $relPriv, 'SELECT id, at, action, detail' ), strpos( $relPriv, "if ( 'org_relationship' === \$r->action ) {\n\t\t\t\t\tcontinue;" ), strpos( $relPriv, "'group_id'    => 'cic-log'," ) ) && false === strpos( $relPriv, "'Detail' => 'org_relationship'" ) );
+check( 'relationships: the privacy export leaves every Relationships action (CIC_LOG_REL_ACTIONS) out entirely', in_order( strpos( $relPriv, 'SELECT id, at, action, detail' ), strpos( $relPriv, "if ( in_array( \$r->action, CIC_LOG_REL_ACTIONS, true ) ) {\n\t\t\t\t\tcontinue;" ), strpos( $relPriv, "'group_id'    => 'cic-log'," ) ) && false === strpos( $relPriv, "'org_relationship' === \$r->action" ) );
 $relNoLeak = [];
 foreach ( [ 'site-data.php', 'accounts/rest.php', 'accounts/org-public.php', 'accounts/orgs.php', 'privacy.php', 'emails.php' ] as $rf ) {
 	if ( false !== strpos( (string) file_get_contents( "$core/$rf" ), 'cic_relationship' ) ) $relNoLeak[] = $rf;
@@ -3797,11 +3797,22 @@ $relUp = fn_body( $relFile, 'cic_rel_upgrade' );
 check( 'relationships: the upgrade runs once (version guard first, version written last)', before( $relUp, "get_option( 'cic_rel_v', 0 ) >= 1", 'update_post_meta(' ) && before( $relUp, 'update_post_meta(', "update_option( 'cic_rel_v', 1 )" ) && false !== strpos( $relSrc, "add_action( 'plugins_loaded', 'cic_rel_upgrade', 8 );" ) );
 check( 'relationships: the upgrade gives Partner with a level, else Engaged, and logs one rel_upgrade', false !== strpos( $relUp, "? 'partner' : 'engaged'" ) && 1 === substr_count( $relUp, 'cic_log(' ) && false !== strpos( $relUp, "cic_log( 'rel_upgrade', 0," ) && false === strpos( $relUp, 'cic_rel_set(' ) );
 check( 'relationships: the upgrade takes Organizations of every status', false === strpos( $relUp, 'post_status' ) && false !== strpos( $relUp, "post_type = 'ci_org'" ) );
+if ( ! defined( 'CIC_LOG_REL_ACTIONS' ) && preg_match( '/^const CIC_LOG_REL_ACTIONS = (\[.*?\]);/m', $core1, $crm ) ) {
+	define( 'CIC_LOG_REL_ACTIONS', eval( 'return ' . $crm[1] . ';' ) );
+}
+check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change and the four Contact actions', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased' ] === CIC_LOG_REL_ACTIONS );
+$conPriv = block( (string) file_get_contents( "$core/privacy.php" ), "cic-contacts'] =", '[' );
+check( 'relationships: cic_priv_groups has the cic-contacts group, labelled Contacts', false !== strpos( (string) file_get_contents( "$core/privacy.php" ), "\$g['cic-contacts'] = [\n\t\t'Contacts'," ) );
+check( 'relationships: the Contacts export names no staff-only field (tags, kept, maybe, not, invitation)', '' !== $conPriv && 0 === count( array_filter( [ 'cic_contact_kept', 'cic_contact_maybe', 'cic_contact_not', 'cic_contact_invite', 'ci_contact_tag', "'tags'", "'kept'", "'maybe'", "'not'", "'invite'", "'connected'" ], fn( $n ) => false !== strpos( $conPriv, $n ) ) ) );
+check( 'relationships: the Contacts eraser deletes for good, marked as an Erasure, and finds the trash too', false !== strpos( $conPriv, 'wp_delete_post( $p->ID, true )' ) && in_order( strpos( $conPriv, "\$GLOBALS['cic_contact_erasing'] = true;" ), strpos( $conPriv, 'wp_delete_post(' ), strpos( $conPriv, "\$GLOBALS['cic_contact_erasing'] = false;" ) ) && false !== strpos( $conPriv, "cic_priv_posts( 'ci_contact'" ) );
+check( 'relationships: deleting an account doesn\'t run the cic-contacts eraser', false === strpos( block( (string) file_get_contents( "$core/privacy.php" ), "foreach ( [ 'cic-advising', 'cic-inquiries'", '[' ), 'cic-contacts' ) );
+check( 'relationships: cic_log_detail hides the details of CIC_LOG_REL_ACTIONS, not just org_relationship', false !== strpos( fn_body( "$core/accounts/core.php", 'cic_log_detail' ), 'in_array( $r->action, CIC_LOG_REL_ACTIONS, true )' ) && false === strpos( fn_body( "$core/accounts/core.php", 'cic_log_detail' ), "'org_relationship' ===" ) );
 lift( "$core/accounts/core.php", 'cic_log_detail' );
 $relRow = (object) [ 'action' => 'org_relationship', 'detail' => 'prospect → engaged' ];
 $GLOBALS['__opt']['cic_rel_on'] = '1'; $GLOBALS['__um'][5]['cic_rel_manage'] = '1'; $GLOBALS['__um'][9] = []; $GLOBALS['__admins'] = [ 5, 9 ];
 check( 'relationships: a Relationship change\'s detail is hidden without the permission', '' === cic_log_detail( $relRow, 9 ) && 'x' === cic_log_detail( (object) [ 'action' => 'org_created', 'detail' => 'x' ], 9 ) );
 check( 'relationships: a Relationship change\'s detail shows with the permission', 'prospect → engaged' === cic_log_detail( $relRow, 5 ) );
+check( 'relationships: a Contact action\'s detail is hidden without the permission and shows with it', '' === cic_log_detail( (object) [ 'action' => 'contact_deleted', 'detail' => 'Ada' ], 9 ) && 'Ada' === cic_log_detail( (object) [ 'action' => 'contact_deleted', 'detail' => 'Ada' ], 5 ) );
 // Relationships: the box and the column on the staff screens
 $relAdm = "$core/relationships/admin.php";
 $relAdmSrc = (string) file_get_contents( $relAdm );
@@ -3815,6 +3826,259 @@ check( 'relationships: the save checks the nonce, cic_rel_can(), autosave and re
 check( 'relationships: the save judges the level the main box is about to save, else the stored one', false !== strpos( $relBoxSave, 'cic_org_nonce' ) && false !== strpos( $relBoxSave, 'CIC_ORG_LEVELS' ) && false !== strpos( $relBoxSave, "'cic_org_level'" ) && false !== strpos( $relBoxSave, 'count( cic_org_members(' ) );
 $relCol = fn_body( "$core/accounts/admin.php", 'cic_accounts_orgs' );
 check( 'relationships: the Organizations list prints the Relationship column only behind cic_rel_can()', false !== strpos( $relCol, '<th>Relationship</th>' ) && false !== strpos( $relCol, 'cic_rel_can()' ) && before( $relCol, 'cic_rel_can()', '<th>Relationship</th>' ) && false !== strpos( $relCol, 'cic_org_relationship(' ) && false !== strpos( $relCol, 'esc_html( CIC_REL_VALUES[' ) );
+
+// ---------- Relationships: Contacts ----------
+$ctFile = "$core/relationships/contacts.php";
+$ctSrc  = (string) @file_get_contents( $ctFile );
+check( 'contacts: inc/relationships/contacts.php exists', '' !== $ctSrc );
+if ( '' !== $ctSrc ) {
+	if ( ! defined( 'CIC_ACCT_MAJORS' ) && preg_match( '/^const CIC_ACCT_MAJORS = (\[.*?\]);/ms', $core1, $cmj ) ) {
+		define( 'CIC_ACCT_MAJORS', eval( 'return ' . $cmj[1] . ';' ) );
+	}
+	if ( ! defined( 'CIC_CONTACT_ACCOUNT_FIELDS' ) && preg_match( '/^const CIC_CONTACT_ACCOUNT_FIELDS = (\[.*?\]);/m', $ctSrc, $caf ) ) {
+		define( 'CIC_CONTACT_ACCOUNT_FIELDS', eval( 'return ' . $caf[1] . ';' ) );
+	}
+	check( 'contacts: CIC_CONTACT_ACCOUNT_FIELDS is the seven profile fields an account owns', defined( 'CIC_CONTACT_ACCOUNT_FIELDS' ) && [ 'name', 'email', 'phone', 'title', 'org', 'class_year', 'degree' ] === CIC_CONTACT_ACCOUNT_FIELDS );
+	foreach ( [ 'cic_contact_email_key', 'cic_contact_year_ok', 'cic_contact_past', 'cic_contact_clean', 'cic_contact_grant_cap' ] as $ctFn ) {
+		lift( $ctFile, $ctFn );
+	}
+	// the email key
+	check( 'contacts: an email key is lowercased and trimmed', 'ada@example.com' === cic_contact_email_key( ' Ada@Example.COM ' ) );
+	check( 'contacts: something that isn\'t an email has no key', '' === cic_contact_email_key( 'nope' ) && '' === cic_contact_email_key( '' ) );
+	// the class year
+	$ctLate = 'Class year: use a year no later than 2026. Current students can’t be Contacts.';
+	$ctFour = 'Class year: use a four-digit year from 1950.';
+	foreach ( [ [ '', '' ], [ '2026', '' ], [ '1950', '' ], [ '2027', $ctLate ], [ '1949', $ctFour ], [ '26', $ctFour ], [ 'abcd', $ctFour ] ] as [ $cy, $cw ] ) {
+		check( "contacts: class year \"$cy\" in 2026 gives \"$cw\"", $cw === cic_contact_year_ok( $cy, 2026 ) );
+	}
+	// past Organizations
+	foreach ( [ [ [ 3 ], 5, 7, [ 5, 3 ] ], [ [ 5, 3 ], 7, 5, [ 7, 3 ] ], [ [], 0, 4, [] ], [ [ 4 ], 4, 4, [ 4 ] ], [ [ 9 ], 5, 9, [ 5 ] ] ] as [ $cp, $co, $cn, $cw ] ) {
+		check( 'contacts: past ' . json_encode( $cp ) . " moving $co → $cn gives " . json_encode( $cw ), $cw === cic_contact_past( $cp, $co, $cn ) );
+	}
+	// cleaning the edit box's fields
+	$ctAll = [ 'email' => ' Ada@Example.com ', 'phone' => str_repeat( '5', 50 ), 'linkedin' => 'https://www.linkedin.com/in/ada', 'title' => 'Head of Design', 'org' => '12', 'class_year' => '2010', 'degree' => 'gd', 'street' => '1 Main St', 'city' => 'Urbana', 'region' => 'IL', 'postcode' => '61801', 'country' => 'USA' ];
+	[ $ctF, $ctE ] = cic_contact_clean( $ctAll, [], 2026 );
+	check( 'contacts: a clean form gives no errors', [] === $ctE );
+	check( 'contacts: the email is stored lowercased and trimmed', 'ada@example.com' === ( $ctF['email'] ?? null ) );
+	check( 'contacts: a linkedin.com address is kept', 'https://www.linkedin.com/in/ada' === ( $ctF['linkedin'] ?? null ) );
+	check( 'contacts: the phone is cut to 40 characters', 40 === mb_strlen( (string) ( $ctF['phone'] ?? '' ) ) );
+	check( 'contacts: the Organization is an integer, the year and degree kept', 12 === ( $ctF['org'] ?? null ) && '2010' === ( $ctF['class_year'] ?? null ) && 'gd' === ( $ctF['degree'] ?? null ) );
+	check( 'contacts: the address keys come back under address', [ 'street' => '1 Main St', 'city' => 'Urbana', 'region' => 'IL', 'postcode' => '61801', 'country' => 'USA' ] === ( $ctF['address'] ?? null ) && ! isset( $ctF['street'] ) && ! isset( $ctF['city'] ) );
+	foreach ( [ 'http://linkedin.com/in/x', 'https://evil.com/linkedin.com', 'https://notlinkedin.com/in/x' ] as $cl ) {
+		[ , $ctE ] = cic_contact_clean( [ 'linkedin' => $cl ], [], 2026 );
+		check( "contacts: LinkedIn \"$cl\" is refused", [ 'LinkedIn: use a linkedin.com address.' ] === $ctE );
+	}
+	[ $ctF, $ctE ] = cic_contact_clean( [ 'degree' => 'phd' ], [], 2026 );
+	check( 'contacts: an unknown degree is stored empty, with no error', '' === ( $ctF['degree'] ?? null ) && [] === $ctE );
+	[ , $ctE ] = cic_contact_clean( [ 'email' => 'nope' ], [], 2026 );
+	check( 'contacts: an email that isn\'t one is refused', [ 'Email: that isn’t an email address.' ] === $ctE );
+	[ $ctF, $ctE ] = cic_contact_clean( [ 'email' => 'nope', 'class_year' => '2099', 'phone' => '555' ], [ 'email', 'class_year' ], 2026 );
+	check( 'contacts: locked fields are left out and never give errors', [] === $ctE && ! array_key_exists( 'email', $ctF ) && ! array_key_exists( 'class_year', $ctF ) && '555' === ( $ctF['phone'] ?? null ) );
+	// the capability
+	$GLOBALS['__opt']['cic_rel_on'] = '1'; $GLOBALS['__um'][5]['cic_rel_manage'] = '1'; $GLOBALS['__um'][9] = []; $GLOBALS['__admins'] = [ 5, 9 ];
+	$ctCap = fn( $uid, $caps = [ 'cic_manage_relationships' ] ) => ! empty( cic_contact_grant_cap( [ 'read' => true ], $caps, [ $caps[0], $uid ], (object) [ 'ID' => $uid ] )['cic_manage_relationships'] );
+	check( 'contacts: an Administrator with Manage relationships gets cic_manage_relationships', $ctCap( 5 ) );
+	check( 'contacts: an Administrator without it doesn\'t', ! $ctCap( 9 ) );
+	$GLOBALS['__opt']['cic_rel_on'] = '0';
+	check( 'contacts: nobody gets it with the module off', ! $ctCap( 5 ) );
+	$GLOBALS['__opt']['cic_rel_on'] = '1';
+	check( 'contacts: a role that has it is still refused without Manage relationships', empty( cic_contact_grant_cap( [ 'cic_manage_relationships' => true ], [ 'cic_manage_relationships' ], [], (object) [ 'ID' => 9 ] )['cic_manage_relationships'] ) );
+	check( 'contacts: other capabilities are left alone', [ 'read' => true ] === cic_contact_grant_cap( [ 'read' => true ], [ 'manage_options' ], [], (object) [ 'ID' => 5 ] ) );
+	check( 'contacts: the grant asks cic_rel_can', false !== strpos( fn_body( $ctFile, 'cic_contact_grant_cap' ), 'cic_rel_can(' ) && false !== strpos( $ctSrc, "add_filter( 'user_has_cap', 'cic_contact_grant_cap', 10, 4 );" ) );
+	// WordPress's daily Trash emptying (cron) never deletes a Contact for good; staff still can
+	lift( $ctFile, 'cic_contact_keep_trash' );
+	if ( ! function_exists( 'wp_doing_cron' ) ) {
+		function wp_doing_cron() { return ! empty( $GLOBALS['__cron'] ); } // a stand-in: a check sets $GLOBALS['__cron']
+	}
+	$GLOBALS['__cron'] = true;
+	check( 'contacts: cron can\'t delete a Contact for good (the Trash emptying)', false === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_contact' ] ) );
+	check( 'contacts: cron still deletes other posts', null === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_event' ] ) );
+	$GLOBALS['__cron'] = false;
+	$GLOBALS['__cron'] = true;
+	check( 'contacts: cron still deletes an auto-draft Contact (WordPress\'s own cleanup)', null === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_contact', 'post_status' => 'auto-draft' ] ) );
+	check( 'contacts: cron can\'t delete a trashed Contact either', false === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_contact', 'post_status' => 'trash' ] ) );
+	$GLOBALS['__cron'] = false;
+	check( 'contacts: staff deleting a Contact for good is left alone', null === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_contact' ] ) );
+	unset( $GLOBALS['__cron'] );
+	check( 'contacts: the Trash guard is on pre_delete_post with both arguments', false !== strpos( $ctSrc, "add_filter( 'pre_delete_post', 'cic_contact_keep_trash', 10, 2 );" ) );
+	// the post type and taxonomy
+	$ctReg = fn_body( $ctFile, 'cic_contact_register' );
+	$ctPt  = preg_replace( "/\s+/", " ", block( $ctReg, "register_post_type(\n\t\t'ci_contact'", "(" ) );
+	$ctTx  = preg_replace( "/\s+/", " ", block( $ctReg, "register_taxonomy(\n\t\t'ci_contact_tag'", "(" ) );
+	foreach ( [ "'public'              => false", "'publicly_queryable'  => false", "'exclude_from_search' => true", "'show_in_rest'        => false", "'show_in_nav_menus'   => false", "'has_archive'         => false", "'rewrite'             => false", "'query_var'           => false", "'show_ui'             => true", "'show_in_menu'        => 'cic-collections'", "'supports'            => [ 'title' ]", "'delete_with_user'    => false", "'can_export'          => false", "'map_meta_cap'        => true", "'capability_type'     => [ 'cic_contact', 'cic_contacts' ]", "'name'          => 'Contacts'", "'singular_name' => 'Contact'", "'add_new_item'  => 'Add Contact'", "'cic_title_placeholder' => 'Name'" ] as $ctNeed ) {
+		check( "contacts: ci_contact is registered with $ctNeed", false !== strpos( $ctPt, preg_replace( "/\s+/", " ", $ctNeed ) ) );
+	}
+	foreach ( [ "'public'             => false", "'publicly_queryable' => false", "'show_ui'            => true", "'show_in_rest'       => false", "'show_tagcloud'      => false", "'show_in_nav_menus'  => false", "'show_admin_column'  => true", "'rewrite'            => false", "'query_var'          => false", "'hierarchical'       => false", "'name'          => 'Tags'", "'singular_name' => 'Tag'" ] as $ctNeed ) {
+		check( "contacts: ci_contact_tag is registered with $ctNeed", false !== strpos( $ctTx, preg_replace( "/\s+/", " ", $ctNeed ) ) );
+	}
+	check( 'contacts: every primitive capability of ci_contact is cic_manage_relationships', 11 === count( array_filter( [ 'edit_posts', 'edit_others_posts', 'edit_private_posts', 'edit_published_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_others_posts', 'delete_private_posts', 'delete_published_posts', 'create_posts' ], fn( $c ) => false !== strpos( $ctReg, "'$c'" ) ) ) && false !== strpos( $ctReg, "= 'cic_manage_relationships';" ) && false !== strpos( $ctPt, "'capabilities' => \$caps" ) );
+	check( 'contacts: every capability of ci_contact_tag is cic_manage_relationships', 4 === count( array_filter( [ 'manage_terms', 'edit_terms', 'delete_terms', 'assign_terms' ], fn( $c ) => false !== strpos( $ctTx, "'$c' => 'cic_manage_relationships'" ) ) ) );
+	check( 'contacts: uninstalling removes Contacts and their Tags', false !== strpos( (string) file_get_contents( "$core/uninstall-wipe.php" ), "WHERE taxonomy IN ( %s, %s )\", 'ci_major', 'ci_contact_tag' )" ) );
+	check( 'contacts: the post type and taxonomy are registered on init', false !== strpos( $ctSrc, "add_action( 'init', 'cic_contact_register' );" ) );
+	// cic_manage_relationships: only the grant and the registration name it
+	$ctCapIn = [];
+	foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( "$ROOT/careers-industry-core", FilesystemIterator::SKIP_DOTS ) ) as $cf ) {
+		if ( 'php' === $cf->getExtension() && false !== strpos( (string) file_get_contents( (string) $cf ), 'cic_manage_relationships' ) ) {
+			$ctCapIn[] = basename( (string) $cf );
+		}
+	}
+	foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( "$ROOT/careers-industry", FilesystemIterator::SKIP_DOTS ) ) as $cf ) {
+		if ( in_array( $cf->getExtension(), [ 'php', 'js' ], true ) && false !== strpos( (string) file_get_contents( (string) $cf ), 'cic_manage_relationships' ) ) {
+			$ctCapIn[] = basename( (string) $cf );
+		}
+	}
+	check( 'contacts: cic_manage_relationships is named only in contacts.php and the Tags menu item in admin-menu.php (' . implode( ', ', $ctCapIn ) . ')', [ 'admin-menu.php', 'contacts.php' ] === ( sort( $ctCapIn ) ? $ctCapIn : [] ) );
+	check( 'contacts: in contacts.php only the registration and the grant name cic_manage_relationships', substr_count( $ctSrc, 'cic_manage_relationships' ) === substr_count( $ctReg, 'cic_manage_relationships' ) + substr_count( fn_body( $ctFile, 'cic_contact_grant_cap' ), 'cic_manage_relationships' ) );
+	// the log
+	foreach ( [ 'contact_connected' => 'Contact connected to an account', 'contact_invited' => 'Contact invited to sign up', 'contact_deleted' => 'Contact deleted', 'contact_erased' => 'Contact erased' ] as $ca => $cl ) {
+		check( "contacts: $ca is in CIC_LOG_ORG_ACTIONS and CIC_LOG_REL_ACTIONS", in_array( $ca, $org_log, true ) && defined( 'CIC_LOG_REL_ACTIONS' ) && in_array( $ca, CIC_LOG_REL_ACTIONS, true ) );
+		check( "contacts: $ca is labelled \"$cl\"", $cl === cic_log_label( $ca ) );
+		check( "contacts: the activity log's Filter list has $ca", false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_activity' ), "'$ca'" ) );
+	}
+	check( 'contacts: CIC_LOG_ORG_ACTIONS says its subject is an Organization or a Contact', false !== strpos( $core1, "/** Activity log actions whose subject is a post ID: an Organization or a Contact. */\nconst CIC_LOG_ORG_ACTIONS" ) );
+	// deleting
+	$ctDel = fn_body( $ctFile, 'cic_contact_deleting' );
+	check( 'contacts: deleting a Contact logs contact_deleted with its name, or contact_erased during an Erasure', false !== strpos( $ctSrc, "add_action( 'before_delete_post', 'cic_contact_deleting' );" ) && false !== strpos( $ctDel, "'ci_contact' !== get_post_type( \$id )" ) && before( $ctDel, "\$GLOBALS['cic_contact_erasing']", "cic_log( 'contact_erased', \$id, '' )" ) && false !== strpos( $ctDel, "cic_log( 'contact_deleted', \$id, cic_ptitle( \$id ) )" ) );
+	// readers and the writer
+	$ctSave = fn_body( $ctFile, 'cic_contact_save_fields' );
+	check( 'contacts: saving the Organization applies the past-Organizations rule', false !== strpos( $ctSave, 'cic_contact_past(' ) && false !== strpos( $ctSave, "'cic_contact_past_orgs'" ) );
+	check( 'contacts: saving never deletes the post', false === strpos( $ctSave, 'wp_delete_post' ) && false === strpos( $ctSrc, 'wp_delete_post' ) );
+	$ctVal = fn_body( $ctFile, 'cic_contact_validate' );
+	check( 'contacts: the duplicate-email check includes the trash, so restoring can\'t make two', false !== strpos( fn_body( $ctFile, 'cic_contact_validate' ), 'cic_contact_by_email( $email, $cid, true )' ) && false !== strpos( fn_body( $ctFile, 'cic_contact_by_email' ), 'bool $trashed' ) && false !== strpos( fn_body( $ctFile, 'cic_contact_by_email' ), '$trashed ? [ \'auto-draft\' ]' ) );
+	check( 'contacts: deleting or erasing a Contact drops its ID from the told list', false !== strpos( fn_body( $ctFile, 'cic_contact_deleting' ), "'cic_contact_told'" ) && before( fn_body( $ctFile, 'cic_contact_deleting' ), "'cic_contact_told'", "\$GLOBALS['cic_contact_erasing']" ) );
+	check( 'contacts: the context checks refuse a student\'s email, another Contact\'s and an Organization that isn\'t one', false !== strpos( $ctVal, 'cic_contact_is_student_user(' ) && false !== strpos( $ctVal, 'cic_contact_by_email(' ) && false !== strpos( $ctVal, "'ci_org' !== get_post_type(" ) && false !== strpos( $ctVal, 'belongs to a student account. Current students can’t be Contacts.' ) && false !== strpos( $ctVal, 'Email: the Contact ' ) && false !== strpos( $ctVal, 'Organization: choose one from the list.' ) );
+	$ctStu = fn_body( $ctFile, 'cic_contact_is_student_user' );
+	check( 'contacts: a student account is a student, or pending having asked for student', false !== strpos( $ctStu, '$k = cic_user_kind( $u );' ) && false !== strpos( $ctStu, "'student' === \$k" ) && false !== strpos( $ctStu, "'cic_req_role'" ) && false !== strpos( $ctStu, "'pending'" ) );
+	check( 'contacts: finding a Contact by email uses the email key and skips the trash', false !== strpos( fn_body( $ctFile, 'cic_contact_by_email' ), 'cic_contact_email_key(' ) && false !== strpos( fn_body( $ctFile, 'cic_contact_by_email' ), "'trash'" ) );
+	check( 'contacts: cic_contact_get answers only for a ci_contact', false !== strpos( fn_body( $ctFile, 'cic_contact_get' ), "'ci_contact' !== " ) );
+	foreach ( [ 'id', 'name', 'email', 'phone', 'linkedin', 'title', 'org', 'past_orgs', 'class_year', 'degree', 'address', 'tags', 'user', 'connected', 'kept', 'maybe', 'not', 'invite' ] as $ck ) {
+		check( "contacts: cic_contact_get gives $ck", false !== strpos( fn_body( $ctFile, 'cic_contact_get' ), "'$ck'" ) );
+	}
+}
+// ---------- Relationships: the Contacts screens ----------
+$caFile = "$core/relationships/contacts-admin.php";
+$caSrc  = (string) @file_get_contents( $caFile );
+check( 'contacts screens: inc/relationships/contacts-admin.php exists', '' !== $caSrc );
+if ( '' !== $caSrc ) {
+	$caSave = fn_body( $caFile, 'cic_contact_box_save' );
+	check( 'contacts screens: the box save checks the nonce, edit_post, autosave and revisions before writing', before( $caSave, "'cic_contact_nonce'", 'cic_contact_save_fields(' ) && before( $caSave, "'cic_contact_save'", 'cic_contact_save_fields(' ) && before( $caSave, "current_user_can( 'edit_post'", 'cic_contact_save_fields(' ) && before( $caSave, 'DOING_AUTOSAVE', 'cic_contact_save_fields(' ) && false !== strpos( $caSave, 'wp_is_post_revision(' ) );
+	check( 'contacts screens: a connected Contact locks the fields its account supplies (cic_contact_locked), otherwise nothing', false !== strpos( $caSave, 'cic_contact_locked( $post_id )' ) && false !== strpos( fn_body( "$core/relationships/connect.php", 'cic_contact_locked' ), "'cic_contact_user'" ) && before( $caSave, 'cic_contact_clean(', 'cic_contact_validate(' ) );
+	check( 'contacts screens: errors save nothing from the box and flash them joined by a space', before( $caSave, 'cic_flash( false', 'cic_contact_save_fields(' ) && false !== strpos( $caSave, "implode( ' '," ) && false !== strpos( $caSave, "do_action( 'cic_contact_saved', \$post_id )" ) );
+	check( 'contacts screens: the hooks are on', false !== strpos( $caSrc, "add_action( 'save_post_ci_contact', 'cic_contact_box_save', 10 );" ) && false !== strpos( $caSrc, "add_action( 'add_meta_boxes_ci_contact', 'cic_contact_boxes' );" ) && false !== strpos( $caSrc, "add_filter( 'wp_insert_post_data', 'cic_contact_keep_title', 10, 2 );" ) && false !== strpos( $caSrc, "add_action( 'admin_notices', 'cic_contact_told_notice' );" ) );
+	check( 'contacts screens: the Account box offers the action Task 3 hooks', false !== strpos( fn_body( $caFile, 'cic_contact_account_box' ), "do_action( 'cic_contact_account_box_after', \$post )" ) );
+	check( 'contacts screens: the told notice is on the Contacts list for people with Manage relationships only', false !== strpos( fn_body( $caFile, 'cic_contact_told_notice' ), "'edit-ci_contact'" ) && false !== strpos( fn_body( $caFile, 'cic_contact_told_notice' ), 'cic_rel_can()' ) && false !== strpos( fn_body( $caFile, 'cic_contact_told_notice' ), 'cic_contact_told_seen' ) );
+	check( 'contacts screens: the told notice prints nothing when none of the listed Contacts still exist', false !== strpos( fn_body( $caFile, 'cic_contact_told_notice' ), 'ob_start()' ) && false !== strpos( fn_body( $caFile, 'cic_contact_told_notice' ), 'if ( ! $items )' ) );
+	check( 'privacy: the wipe description names Contacts', false !== strpos( file_get_contents( __DIR__ . '/../careers-industry-core/inc/privacy.php' ), 'the partner and alumni lists, Contacts and their Tags, the policy pages' ) );
+	check( 'contacts screens: the title of a connected Contact is kept', false !== strpos( fn_body( $caFile, 'cic_contact_keep_title' ), "'cic_contact_user'" ) );
+	$caRaw = [];
+	foreach ( preg_split( '/\R/', $caSrc ) as $caLn => $caL ) {
+		if ( preg_match( '/\becho\s+\$|\bprint\s+\$|<\?=/', $caL ) ) {
+			$caRaw[] = $caLn + 1;
+		}
+	}
+	check( 'contacts screens: no echo of a raw variable (lines ' . implode( ',', $caRaw ) . ')', ! $caRaw );
+	check( 'contacts screens: every echo that holds a variable has an escaper on it', 0 === count( array_filter( preg_split( '/\R/', $caSrc ), fn( $l ) => preg_match( '/^\s*echo\s.*\$/', $l ) && ! preg_match( '/esc_html\(|esc_attr\(|esc_url\(|wp_kses/', $l ) && false === strpos( $l, 'phpcs:ignore' ) ) ) );
+}
+// ---------- Relationships: connecting a Contact and an account ----------
+$cnFile = "$core/relationships/connect.php";
+$cnSrc  = (string) @file_get_contents( $cnFile );
+check( 'connect: inc/relationships/connect.php exists', '' !== $cnSrc );
+if ( '' !== $cnSrc ) {
+	lift( $cnFile, 'cic_contact_differs' );
+	lift( $cnFile, 'cic_contact_is_near' );
+	// what differs: staff's non-empty values the account has differently
+	check( 'connect: only a differing name is kept (the email differs only in case, the phone is empty on staff\'s side)', [ 'name' => [ 'staff' => 'Ada L', 'account' => 'Ada Lovelace' ] ] === cic_contact_differs( [ 'name' => 'Ada L', 'email' => 'ada@x.com', 'phone' => '' ], [ 'name' => 'Ada Lovelace', 'email' => 'ADA@x.com', 'phone' => '555' ] ) );
+	check( 'connect: an empty staff value never differs', [] === cic_contact_differs( [ 'title' => '', 'phone' => '  ' ], [ 'title' => 'Director', 'phone' => '555' ] ) );
+	check( 'connect: a field the account doesn\'t supply never differs', [] === cic_contact_differs( [ 'class_year' => '2010', 'org' => '12' ], [ 'name' => 'Ada' ] ) );
+	check( 'connect: values are compared trimmed', [] === cic_contact_differs( [ 'phone' => ' 555 ' ], [ 'phone' => '555' ] ) );
+	// the near-match rule
+	$cnNear = fn( $cn, $ce, $an, $ae ) => cic_contact_is_near( [ 'name' => $cn, 'email' => $ce ], [ 'name' => $an, 'email' => $ae ] );
+	check( 'connect: dots and a +tag in the local part, different domains, are near', $cnNear( 'Ada', 'a.da+cic@gmail.com', 'Bob', 'ada@illinois.edu' ) );
+	check( 'connect: the same name with different emails is near', $cnNear( 'Ada  Lovelace', 'ada@x.com', ' ada lovelace', 'bob@y.com' ) );
+	check( 'connect: emails within two edits are near', $cnNear( 'A', 'ada@exmaple.com', 'B', 'ada@example.com' ) );
+	check( 'connect: different names and emails are not near', ! $cnNear( 'Bob', 'bob@x.com', 'Ada', 'ada@y.com' ) );
+	check( 'connect: equal emails are not near (that is the exact match)', ! $cnNear( 'Ada', 'Ada@X.com ', 'Ada', 'ada@x.com' ) );
+	check( 'connect: empty names don\'t count as equal', ! $cnNear( '', 'bob@x.com', ' ', 'ada@y.com' ) );
+	check( 'connect: the same local part after dots and a +tag on the same domain is near', $cnNear( 'A', 'ada.l@gmail.com', 'B', 'adal+work@gmail.com' ) );
+	// connecting
+	$cnConn = fn_body( $cnFile, 'cic_contact_connect' );
+	check( 'connect: connecting asks cic_contact_can_connect before any write', before( $cnConn, 'cic_contact_can_connect(', 'update_post_meta(' ) && before( $cnConn, 'cic_contact_can_connect(', 'cic_contact_copy(' ) && before( $cnConn, 'cic_contact_can_connect(', 'cic_log(' ) );
+	check( 'connect: connecting never deletes a Contact or a kept value', false === strpos( $cnConn, 'wp_delete_post' ) && ! preg_match( "/delete_post_meta\(\s*\\\$cid,\s*'cic_contact_kept'/", $cnSrc ) && false === strpos( $cnSrc, 'wp_delete_post' ) );
+	check( 'connect: connecting appends to the kept values, sets the account and logs contact_connected with the actor', false !== strpos( $cnConn, 'cic_contact_differs(' ) && false !== strpos( $cnConn, "'cic_contact_kept'" ) && false !== strpos( $cnConn, "'cic_contact_user'" ) && false !== strpos( $cnConn, "'cic_contact_connected'" ) && false !== strpos( $cnConn, "delete_post_meta( \$cid, 'cic_contact_maybe' )" ) && false !== strpos( $cnConn, "cic_log( 'contact_connected', \$cid," ) && false !== strpos( $cnConn, ', $by )' ) );
+	$cnCan = fn_body( $cnFile, 'cic_contact_can_connect' );
+	check( 'connect: eligibility refuses students and Administrators', false !== strpos( $cnCan, 'cic_contact_is_student_user(' ) && false !== strpos( $cnCan, "'manage_options'" ) && false !== strpos( $cnCan, "cic_user_status( \$u )" ) );
+	foreach ( [ 'Students can’t be connected to a Contact.', 'That account is already connected to the Contact ', 'This Contact is already connected to an account.', 'That account isn’t approved yet.' ] as $cnMsg ) {
+		check( "connect: eligibility can refuse with \"$cnMsg\"", false !== strpos( $cnCan, $cnMsg ) );
+	}
+	// matching
+	foreach ( [ "add_action( 'set_user_role', 'cic_contact_role_set' );", "add_action( 'profile_update', 'cic_contact_profile_updated', 10, 2 );", "add_action( 'updated_user_meta', 'cic_contact_meta_changed', 10, 3 );", "add_action( 'added_user_meta', 'cic_contact_meta_changed', 10, 3 );", "add_action( 'cic_contact_saved', 'cic_contact_match_contact' );", "add_action( 'deleted_user', 'cic_contact_user_deleted' );", "add_action( 'admin_post_cic_contact_connect', 'cic_contact_connect_post' );", "add_action( 'admin_post_cic_contact_not', 'cic_contact_not_post' );", "add_action( 'admin_post_cic_contact_told_seen', 'cic_contact_told_seen_post' );" ] as $cnHook ) {
+		check( "connect: $cnHook", false !== strpos( $cnSrc, $cnHook ) );
+	}
+	check( 'connect: a role change matches the account (or syncs a connected one)', false !== strpos( fn_body( $cnFile, 'cic_contact_role_set' ), 'cic_contact_match_account(' ) && false !== strpos( fn_body( $cnFile, 'cic_contact_role_set' ), 'cic_contact_sync(' ) );
+	check( 'connect: a profile update matches only when the email changed', before( fn_body( $cnFile, 'cic_contact_profile_updated' ), 'user_email', 'cic_contact_match_account(' ) );
+	$cnMA = fn_body( $cnFile, 'cic_contact_match_account' );
+	check( 'connect: matching an account tries the invitation, then the exact email, then near', in_order( strpos( $cnMA, 'cic_contact_for_invite(' ), strpos( $cnMA, "'invitation'" ), strpos( $cnMA, 'cic_contact_by_email(' ), strpos( $cnMA, "'email'" ), strpos( $cnMA, 'cic_contact_is_near(' ) ) );
+	// invite from a Contact
+	$cnInv = fn_body( $cnFile, 'cic_contact_invite_post' );
+	check( 'connect: the invite handler is hooked and checks the nonce, then the permission, before cic_invite_send', false !== strpos( $cnSrc, "add_action( 'admin_post_cic_contact_invite', 'cic_contact_invite_post' );" ) && in_order( strpos( $cnInv, "check_admin_referer( 'cic_contact_invite_'" ), strpos( $cnInv, "current_user_can( 'edit_post'" ), strpos( $cnInv, 'cic_invite_send(' ) ) );
+	check( 'connect: the invite role is one of alumni, employer or community', false !== strpos( $cnInv, "[ 'alumni', 'employer', 'community' ]" ) );
+	check( 'connect: the invite handler refuses a Contact or an email that has an account, and stores and logs the invitation', false !== strpos( $cnInv, "get_user_by( 'email'" ) && false !== strpos( $cnInv, "'cic_contact_invite'" ) && false !== strpos( $cnInv, "'contact_invited'" ) && before( $cnInv, "get_user_by( 'email'", 'cic_invite_send(' ) );
+	check( 'connect: cic_contact_for_invite reads the invites table by user_id', false !== strpos( fn_body( $cnFile, 'cic_contact_for_invite' ), "cic_acct_tables()['invites']" ) && false !== strpos( fn_body( $cnFile, 'cic_contact_for_invite' ), "'cic_contact_invite'" ) );
+	$cnForm = fn_body( "$core/relationships/contacts-admin.php", 'cic_contact_invite_form' );
+	check( 'contacts admin: the invite form is on the Account box with the three roles, "Invite to sign up" and the has-an-account line', false !== strpos( $cnForm, 'Invite to sign up' ) && false !== strpos( $cnForm, 'has an account.' ) && false !== strpos( $cnForm, "'cic_contact_invite_'" ) && false !== strpos( file_get_contents( "$core/relationships/contacts-admin.php" ), "add_action( 'cic_contact_account_box_after', 'cic_contact_invite_form' );" ) );
+	check( 'connect: an automatic email connection tells staff', false !== strpos( $cnMA, 'cic_contact_tell(' ) && false !== strpos( fn_body( $cnFile, 'cic_contact_match_contact' ), 'cic_contact_tell(' ) && false !== strpos( fn_body( $cnFile, 'cic_contact_tell' ), "'cic_contact_told'" ) );
+	check( 'connect: a near match skips the accounts staff said aren\'t this person', false !== strpos( fn_body( $cnFile, 'cic_contact_add_maybe' ), "['not']" ) );
+	$cnMeta = fn_body( $cnFile, 'cic_contact_meta_changed' );
+	foreach ( [ 'cic_title', 'cic_profile', 'cic_org', 'cic_alum_year', 'cic_alum_program' ] as $cnK ) {
+		check( "connect: a change to $cnK syncs the connected Contact", false !== strpos( $cnMeta, "'$cnK'" ) );
+	}
+	check( 'connect: the sync writes the title through the keep-title bypass', in_order( strpos( fn_body( $cnFile, 'cic_contact_copy' ), "\$GLOBALS['cic_contact_syncing'] = true;" ), strpos( fn_body( $cnFile, 'cic_contact_copy' ), 'wp_update_post(' ), strpos( fn_body( $cnFile, 'cic_contact_copy' ), "unset( \$GLOBALS['cic_contact_syncing'] );" ) ) && false !== strpos( fn_body( $caFile, 'cic_contact_keep_title' ), "\$GLOBALS['cic_contact_syncing']" ) );
+	$cnDel = fn_body( $cnFile, 'cic_contact_disconnect' );
+	check( 'connect: deleting an account keeps its Contact and takes away the connection', false !== strpos( fn_body( $cnFile, 'cic_contact_user_deleted' ), 'cic_contact_disconnect(' ) && false === strpos( $cnDel, 'wp_delete_post' ) && false !== strpos( $cnDel, "'cic_contact_user'" ) && false !== strpos( $cnDel, "'cic_contact_connected'" ) && false === strpos( $cnDel, 'cic_log(' ) );
+	// the trash: a trashed Contact still holds its account (restoring it must not give the account two Contacts)
+	$cnAny = fn_body( $cnFile, 'cic_contact_ids_for_user' );
+	check( 'connect: the Contacts holding an account are found in every status, the trash included', false !== strpos( $cnAny, "'post_status' => array_keys( get_post_stati() )" ) && false !== strpos( $cnAny, "'cic_contact_user'" ) );
+	check( 'connect: disconnecting reaches trashed Contacts too', false !== strpos( $cnDel, 'cic_contact_ids_for_user(' ) && false === strpos( $cnDel, 'cic_contact_for_user(' ) );
+	check( 'connect: eligibility refuses an account a trashed Contact holds', false !== strpos( $cnCan, 'cic_contact_ids_for_user(' ) && false === strpos( $cnCan, 'cic_contact_for_user(' ) );
+	check( 'connect: matching skips an account a trashed Contact holds', false !== strpos( $cnMA, 'cic_contact_ids_for_user( $uid )' ) && false === strpos( $cnMA, 'cic_contact_for_user(' ) );
+	// an account that becomes an Administrator is disconnected
+	$cnRole = fn_body( $cnFile, 'cic_contact_role_set' );
+	check( 'connect: a role change that makes the account an Administrator disconnects it, before any sync or match', in_order( strpos( $cnRole, "user_can( \$uid, 'manage_options' )" ), strpos( $cnRole, 'cic_contact_disconnect( $uid )' ), strpos( $cnRole, 'cic_contact_sync(' ) ) );
+	// a removed value syncs
+	check( 'connect: deleting one of the synced user meta keys syncs the Contact', false !== strpos( $cnSrc, "add_action( 'deleted_user_meta', 'cic_contact_meta_changed', 10, 3 );" ) );
+	check( 'connect: a deleted account is disconnected on delete_user, before its meta goes (so the emptied values never sync)', false !== strpos( $cnSrc, "add_action( 'delete_user', 'cic_contact_user_deleted' );" ) );
+	// the handlers
+	foreach ( [ 'cic_contact_connect_post' => "'cic_contact_connect_' . \$cid", 'cic_contact_not_post' => "'cic_contact_not_' . \$cid" ] as $cnH => $cnN ) {
+		$cnB = fn_body( $cnFile, $cnH );
+		check( "connect: $cnH checks its nonce and edit_post first", in_order( strpos( $cnB, "check_admin_referer( $cnN )" ), strpos( $cnB, "current_user_can( 'edit_post', \$cid )" ), strpos( $cnB, 'cic_flash(' ), strpos( $cnB, 'cic_flash_back()' ) ) );
+	}
+	check( 'connect: the Connect handler checks before it connects, as staff (confirmed)', in_order( strpos( fn_body( $cnFile, 'cic_contact_connect_post' ), 'check_admin_referer(' ), strpos( fn_body( $cnFile, 'cic_contact_connect_post' ), "cic_contact_connect( \$cid, \$uid, 'confirmed', get_current_user_id() )" ) ) );
+	$cnT = fn_body( $cnFile, 'cic_contact_told_seen_post' );
+	check( 'connect: Got it checks its nonce and Manage relationships, then clears the told list', in_order( strpos( $cnT, "check_admin_referer( 'cic_contact_told' )" ), strpos( $cnT, 'cic_rel_can()' ), strpos( $cnT, "delete_option( 'cic_contact_told' )" ), strpos( $cnT, 'cic_flash_back()' ) ) );
+	// the screens use the fields the account supplies
+	check( 'connect: the locked fields are the ones the account supplies', false !== strpos( fn_body( $cnFile, 'cic_contact_locked' ), 'cic_contact_account_values(' ) && false !== strpos( fn_body( $caFile, 'cic_contact_box_save' ), 'cic_contact_locked( $post_id )' ) && false !== strpos( fn_body( $caFile, 'cic_contact_box' ), 'cic_contact_locked(' ) );
+	$cnAV = fn_body( $cnFile, 'cic_contact_account_values' );
+	check( 'connect: the account supplies org only when it has one, and class year and degree only for alumni', false !== strpos( $cnAV, 'cic_user_org(' ) && false !== strpos( $cnAV, "'alumni' === cic_user_kind( \$u )" ) && false !== strpos( $cnAV, "'cic_alum_year'" ) && false !== strpos( $cnAV, "'cic_alum_program'" ) && false !== strpos( $cnAV, "'cic_title'" ) && false !== strpos( $cnAV, "cic_profile( \$u->ID )['phone']" ) );
+	// the near-match list on the Account box
+	$cnML = fn_body( $caFile, 'cic_contact_maybe_list' );
+	check( 'contacts screens: the Account box lists near matches with Connect and Not this person', false !== strpos( $caSrc, "add_action( 'cic_contact_account_box_after', 'cic_contact_maybe_list' );" ) && false !== strpos( $cnML, "'cic_contact_connect_' . " ) && false !== strpos( $cnML, "'cic_contact_not_' . " ) && false !== strpos( $cnML, '>Connect<' ) && false !== strpos( $cnML, '>Not this person<' ) );
+	check( 'contacts screens: a connected Contact\'s edit screen has no Name input', false !== strpos( fn_body( $caFile, 'cic_contact_boxes' ), "remove_post_type_support( 'ci_contact', 'title' )" ) && before( fn_body( $caFile, 'cic_contact_boxes' ), "'cic_contact_user'", 'remove_post_type_support(' ) );
+}
+// The Organization select keeps a stored Organization that is now in the trash, and the save accepts it unchanged
+$cnBox = fn_body( $caFile, 'cic_contact_box' );
+check( 'contacts screens: a stored Organization in the trash stays in the select, chosen, marked "(in the trash)"', false !== strpos( $cnBox, "'trash' === get_post_status(" ) && false !== strpos( $cnBox, ' (in the trash)' ) );
+check( 'contacts: the context checks accept the stored Organization even when it is in the trash', false !== strpos( fn_body( $ctFile, 'cic_contact_validate' ), "(int) get_post_meta( \$cid, 'cic_contact_org', true )" ) );
+$caMenu = (string) file_get_contents( "$core/admin-menu.php" );
+check( 'contacts screens: the menu order has Contacts then Tags after Accounts', (bool) preg_match( "/'cic-accounts', 'edit\.php\?post_type=ci_contact', 'edit-tags\.php\?taxonomy=ci_contact_tag&post_type=ci_contact', 'cic-advising'/", $caMenu ) );
+check( 'contacts screens: Tags is a submenu under Collections for Manage relationships', false !== strpos( $caMenu, "'cic_manage_relationships', 'edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact'" ) );
+check( 'contacts screens: the Tags screen opens the Collections menu', false !== strpos( $caMenu, "'ci_contact_tag'" ) );
+// No Contact data in the site's data, the REST routes, the directory, the Alumni page or emails
+$ctNoLeak = [];
+foreach ( [ 'site-data.php', 'accounts/rest.php', 'accounts/directory.php', 'accounts/alumni.php', 'emails.php' ] as $cf ) {
+	$cs = (string) file_get_contents( "$core/$cf" );
+	if ( false !== strpos( $cs, 'cic_contact' ) || false !== strpos( $cs, 'ci_contact' ) ) $ctNoLeak[] = $cf;
+}
+check( 'contacts: no Contact in the site data, REST, directory, Alumni or email files (' . implode( ', ', $ctNoLeak ) . ')', ! $ctNoLeak );
 $GLOBALS['__admins'] = [];
 
 $summary = true;

@@ -147,3 +147,130 @@ Each entry has:
 - Contacts (phase 3) are a new word already in `CONTEXT.md`. Member's Avoid line now separates Member (an account) from Contact (the staff record).
 - Settings › Relationships is the tab for later phases' settings. The Permissions section is `cic_rel_perm_section()`.
 - End-to-end on this container: start Docker with `dockerd &`, then run `npm run e2e:start` from the worktree. The full suite takes about 23 minutes; specs share one site, so clean up what you make. Run the docs site's `npm run build` before each commit.
+
+### Phase 3: Contacts (2026-12-07)
+
+**Pull request:** [JoeyHartz/careers-industry-wp#58](https://github.com/JoeyHartz/careers-industry-wp/pull/58) (ready, not merged; `VERSION` unchanged). Plan: [`2026-12-07-relationships-phase-3-contacts.md`](../plans/2026-12-07-relationships-phase-3-contacts.md). Built in the worktree branch `worktree-relationships-phase-3-contacts` and pushed to the session's branch `claude/elegant-johnson-k000cv`.
+
+**Shipped:**
+
+- Three new files in `careers-industry-core/inc/relationships/`. The module loop is now `[ 'core', 'relationship', 'contacts', 'connect', 'admin', 'contacts-admin' ]`.
+  - `contacts.php`: the record and its rules.
+  - `connect.php`: matching, connecting, syncing and invitations.
+  - `contacts-admin.php`: the staff screens.
+- The record is the post type `ci_contact`, and its Tags are the taxonomy `ci_contact_tag`. Both are private, with `can_export` false.
+  - One capability, `cic_manage_relationships`, opens them. Only `cic_contact_grant_cap()` grants it, on `user_has_cap`, when `cic_rel_can()` is true.
+  - The name is the post title. Post meta: `cic_contact_email`, `_phone`, `_linkedin`, `_title`, `_org`, `_past_orgs`, `_class_year`, `_degree` (a `CIC_ACCT_MAJORS` key), `_address` (array), `_user`, `_connected`, `_kept`, `_maybe`, `_not` and `_invite`.
+  - The option `cic_contact_told` lists Contacts connected by email that staff haven't seen.
+- The rules are pure functions run for real in `dev/checks.php`:
+  - `cic_contact_email_key()`, `cic_contact_year_ok()` (1950 to this year), `cic_contact_past()` and `cic_contact_clean()`;
+  - `cic_contact_differs()` and `cic_contact_is_near()`.
+- Readers: `cic_contact_get()`, `cic_contact_by_email( $email, $except, $trashed )`, `cic_contact_for_user()`, and `cic_contact_ids_for_user()` (every status). The writer is `cic_contact_save_fields()`, which keeps past Organizations.
+- Connecting:
+  - `cic_contact_can_connect()` checks eligibility, then `cic_contact_connect()` connects. Values that differed go to `cic_contact_kept`.
+  - `cic_contact_sync()` copies the account's values. `cic_contact_locked()` names the fields the account supplies.
+  - Matching runs in `cic_contact_match_account()` (invitation, then exact, then near) and `cic_contact_match_contact()`. The hooks are on `set_user_role`, `profile_update`, the user meta changes and `cic_contact_saved`.
+  - `cic_contact_disconnect()` runs on `delete_user` and `deleted_user`, and when an account gains `manage_options`.
+- Staff screens are under Careers & Industry › Contacts and Tags:
+  - the boxes "Contact", "Account" and "To review";
+  - list columns;
+  - the told notice;
+  - admin-post handlers `cic_contact_connect`, `cic_contact_not`, `cic_contact_told_seen` and `cic_contact_invite`.
+- The privacy group `cic-contacts` exports and erases by the Contact's email or connected account, Trash included. It isn't in the `delete_user` erasers.
+- Log actions `contact_connected`, `contact_invited`, `contact_deleted` and `contact_erased`. All four are in `CIC_LOG_ORG_ACTIONS` (subject a post ID) and in the new `CIC_LOG_REL_ACTIONS`, which hides details without the permission and keeps rows out of the privacy export. It replaces phase 2's `org_relationship` special case.
+- `cic_contact_keep_trash` refuses cron deletes of Contacts (WordPress's Trash emptying), except `auto-draft`s. The uninstall wipe removes the new type and taxonomy.
+- Tests:
+  - `dev/checks.php`: 2115 checks.
+  - End-to-end spec `42-contacts` (17 tests), with helper routes `contact-reset`, `contact-make`, `contact-org`, `contact-account`, `contact-convert`, `contact-profile`, `contact-meta`, `contact-delete-user`, `contact-join-approve` and `contact-privacy`.
+- Docs:
+  - Codebase pages and facts;
+  - "Relationships: Contacts (phase 3)" in `docs/developing.md`, with Known limits;
+  - "Contacts" in `docs/editing.md`;
+  - the READMEs;
+  - the `CONTEXT.md` Contact entry;
+  - `docs/agents/`.
+
+**Rulings:**
+
+1. A Contact is a private post type, `ci_contact`, with a private tag taxonomy. One primitive capability, `cic_manage_relationships`, is granted only through `cic_rel_can()`. It also covers `read`, so no signed-in account can read a published Contact.
+2. Profile fields are the ones an account has:
+   - name, email, phone and job title;
+   - class year and degree, for alumni;
+   - the Organization, for a Member.
+
+   Only the fields the account actually supplies are locked (`cic_contact_locked()`). LinkedIn, address, tags and past Organizations stay staff's.
+3. Degree is the program (`gd`, `id`, `other`), as alumni accounts store it.
+4. A connected Contact keeps a copy of the account's values, updated whenever the account changes, including removed values (`deleted_user_meta`). A `wp_insert_post_data` filter keeps a connected Contact's title from staff posts, and the sync bypasses it.
+5. "Staff told" is a notice on the Contacts list and an activity log row, not an email. Contacts have no assigned staff member.
+6. Staff values that differed at connecting are kept on the Contact as "To review" (`cic_contact_kept`). Phase 4's notes can take them over.
+7. A future class year is one later than the current calendar year, the window alumni accounts use (1950 to this year).
+8. A student account is a `student` kind, or a pending account that asked for `student`. Its email can't be a Contact's, and it can't be connected. After the June conversion, matching runs on `set_user_role`.
+9. Administrators' accounts are never matched or connected. A connected account that becomes an Administrator is disconnected, and the Contact and its values are kept.
+10. Deleting an account disconnects its Contact and keeps it. The disconnect runs on `delete_user`, before the account's meta goes, so its values aren't emptied. Only an Erasure or a staff delete removes a Contact, and both are logged. Disconnects aren't logged.
+11. Contact log actions join `CIC_LOG_ORG_ACTIONS`. The new `CIC_LOG_REL_ACTIONS` hides their details and keeps them out of the privacy export. Every Administrator still sees the rows' label, time and actor (phase 2's pattern).
+12. The export of a Contact holds its profile (including staff-entered LinkedIn, address and past Organizations), not staff's record about the person: tags, values to review, matches and invitations. Flagged for Joey.
+13. Inviting uses `cic_invite_send()` unchanged, as the signed-in staff member. The Contact stores the newest `cic_invites` row for that email. A concurrent invite to the same email by someone else could be stored instead.
+14. An email can belong to only one Contact. The check includes the Trash.
+15. The Contacts screens are WordPress's list and edit screens under Careers & Industry. Phase 4 builds the Relationships page.
+16. The plan went straight to execution without a plan-review pause, as phase 2 did. Joey reviews the plan in the pull request.
+17. Staff refusal texts use the curly apostrophe (can’t), as every other staff string does.
+18. The uninstall wipe removes `ci_contact` and `ci_contact_tag`, because an existing check requires every post type to be wiped.
+19. Spec 42 gives the admin Manage relationships through Settings › Permissions.
+20. The directory check runs as a viewer who has the directory and asserts a 200 first. A student's request was refused, so it proved nothing.
+21. Trashed Contacts aren't removed by WordPress's daily Trash emptying (`cic_contact_keep_trash`), so staff empty the Trash themselves. Unsaved `auto-draft`s are still cleaned up.
+22. The check that only two files name the capability allows `admin-menu.php`, because the Tags submenu needs it.
+23. `contact-reset` also deletes Contacts named "E2E Contact…" and the Organizations `contact-org` makes. Test-only.
+24. The Tags submenu sits right after Contacts. The told notice's "Got it" form posts to a handler added in Task 3. The Organization select lists every Organization not in the Trash, Prospects included.
+25. A stored Organization that is now in the Trash stays selectable as "{title} (in the trash)", so a staff save doesn't clear it.
+26. Near matches ignore the domain. Equal local parts after removing dots and a `+tag` are near, and so are equal names and emails within two edits. The plan's own example contradicted "while the domains differ".
+27. The account-side near search compares every unconnected Contact in PHP, because a prefix query missed dotted, tagged and mistyped emails. The cost grows with the number of Contacts; it is noted in Known limits.
+28. When a connected account changes its email to another Contact's, the connected Contact follows the account. Two Contacts then share an email, and staff can't save the other one until they change it. The person owns their profile. Flagged.
+29. Wording the plan didn't fix was added, such as "Administrators can’t be connected to a Contact." and some flash texts.
+30. A Contact in the Trash still holds its account. Connecting a second Contact is refused, and deleting the account disconnects trashed Contacts too.
+31. `cic_invite_send()`'s own refusals ("Someone already invited that person today.", the daily limit) are shown as they are. Inviting is also refused for a connected Contact and for one with no email.
+32. No spec followed an invite link, so the invitation test reads the token from the `invite_join` email and posts it to `ci/v1/auth/join`.
+33. The privacy export and Erasure find Contacts of any status, Trash included, by their own email or their connected account.
+34. The privacy policy guide got a "Contacts." paragraph, because it has no list of groups.
+35. The final review's six small fixes went in one wave:
+    - auto-drafts can be cleaned up;
+    - the duplicate-email check counts the Trash;
+    - the wipe text names Contacts;
+    - the `docs/editing.md` log wording;
+    - a Known limits line;
+    - the told list drops deleted Contacts, and an empty notice isn't shown.
+36. The final review set these aside, and so did this session. Each is unchanged:
+    - a connected account later becoming a student, which has no flow;
+    - a student's personal email typed into a Contact, which isn't caught, because students are known only by their account email (flagged);
+    - Administrators' emails skip Erasure, which is existing policy;
+    - the kses title rewrite on sync, which is harmless.
+37. Minor findings were triaged by the final review as safe to ship and left as they are:
+    - the refusal test doesn't prove a valid field in the same save stays unsaved;
+    - there's no lock against a truly concurrent double connect;
+    - the connect nonce isn't bound to the suggested account (eligibility is still checked);
+    - the Contact-side search is capped at 50 per term, and name equality doesn't collapse spaces in SQL;
+    - the forged-post test could also post email, title, Organization and degree;
+    - the export shows empty titles for deleted past Organizations;
+    - the erasing flag isn't reset on an exception;
+    - multisite super admins bypass the grant (single-site install);
+    - a staff-deleted Contact's name stays in its log row until the 90-day cleanup.
+38. The full end-to-end run after the final fixes had 4 failures:
+    - `07-accessibility` ×2, contrast on an `/events/` card;
+    - `15-convert`;
+    - `22-portfolio-reviews`, series dates.
+
+    On a freshly built test site those specs pass, 69 of 69. The causes are rows left by earlier runs on the shared site, and the branch changes no theme, Events or review code. The run before the final fixes passed 615.
+
+**Parked or left over:**
+
+- The minor findings in ruling 37, and the Known limits in `docs/developing.md`.
+- Docker on this container: a `run_in_background` daemon is killed at its time limit, and the test site is lost with it. Start it detached instead: `setsid -f sh -c 'dockerd > <log> 2>&1'`. The flag `--log-file` doesn't exist.
+
+**For the next phase:**
+
+- Phase 4 (touchpoints and the Relationships page):
+  - Read Contacts through `cic_contact_get()` and change them through `cic_contact_save_fields()`. Never write a connected Contact's locked fields; check `cic_contact_locked()`.
+  - The Account box has the action `cic_contact_account_box_after`, and a staff save fires `cic_contact_saved`.
+  - `cic_contact_kept` ("To review") is waiting to become notes.
+- Every new staff-only screen or route should check `current_user_can( 'cic_manage_relationships' )` (or `cic_rel_can()`). Give any new post type the same capability, `can_export` false and `rewrite`/`query_var` false. Add its actions to `CIC_LOG_REL_ACTIONS`.
+- Spec 42's helper routes make Contacts and accounts. `contact-account` applies the role last, so `set_user_role` runs as it does on approval.
+- The shared test site accumulates rows across full runs. Rebuild it (`npm run e2e:stop && npm run e2e:start`) before judging a failure in a spec the branch doesn't touch.

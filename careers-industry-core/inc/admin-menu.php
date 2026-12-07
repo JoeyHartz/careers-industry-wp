@@ -5,6 +5,8 @@
  *  Careers & Industry   (running the program)
  *    Dashboard        what needs attention, and whether the feeds and email are working
  *    Accounts         review queue, all accounts, organizations, jobs & proposals, invitations, graduating, Administrators
+ *    Contacts         people the program knows (needs Manage relationships)
+ *    Tags             the Contacts' tags (needs Manage relationships)
  *    Advising         requests and appointments
  *    Inquiries        messages from the contact form
  *    Events           all events · sign-ups and check-in · portfolio reviews · the Illinois Design Expo
@@ -82,7 +84,7 @@ add_action(
 	function () {
 		global $submenu;
 		$order = [
-			'cic-collections' => [ 'cic-collections', 'cic-accounts', 'cic-advising', 'edit.php?post_type=ci_inquiry', 'cic-events', 'cic-reports', 'cic-settings' ],
+			'cic-collections' => [ 'cic-collections', 'cic-accounts', 'edit.php?post_type=ci_contact', 'edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact', 'cic-advising', 'edit.php?post_type=ci_inquiry', 'cic-events', 'cic-reports', 'cic-settings' ],
 			'cic-content'     => [ 'cic-content', 'edit.php?post_type=page', 'edit.php?post_type=ci_portfolio', 'edit.php?post_type=ci_pathway', 'edit.php?post_type=ci_role', 'edit.php?post_type=ci_industry', 'edit-tags.php?taxonomy=ci_major', 'nav-menus.php', 'ci-footer' ],
 		];
 		foreach ( $order as $parent => $slugs ) {
@@ -103,6 +105,21 @@ add_action(
 	999
 );
 
+/* Tags for Contacts: WordPress doesn't list a taxonomy under a post type that sits in a custom menu, so staff get it here. */
+add_action(
+	'admin_menu',
+	function () {
+		add_submenu_page( 'cic-collections', 'Tags', 'Tags', 'cic_manage_relationships', 'edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact' );
+	}
+);
+add_filter(
+	'submenu_file',
+	function ( $file ) {
+		$s = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		return $s && $s->taxonomy === 'ci_contact_tag' ? 'edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact' : $file;
+	}
+);
+
 /* Keep the right menu open on the core screens that belong to Site Content. */
 add_filter(
 	'parent_file',
@@ -113,6 +130,9 @@ add_filter(
 		}
 		if ( $s->id === 'nav-menus' && isset( $_GET['ci'] ) ) {
 			return 'cic-content';
+		}
+		if ( $s->taxonomy === 'ci_contact_tag' ) {
+			return 'cic-collections';
 		}
 		if ( $s->taxonomy === 'ci_major' ) {
 			return 'cic-content';

@@ -504,6 +504,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
+- `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
 - `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`
 - `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
 - `careers-industry-core/inc/relationships/relationship.php#cic_rel_set`
@@ -558,6 +561,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/reports.php#cic_report`
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
 - `careers-industry-core/inc/accounts/seniors.php#cic_seniors_missing_email`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values`
 
 ## `careers-industry-core/inc/accounts/core.php#cic_ptitle`
 
@@ -583,6 +587,13 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`
 - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
 - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_copy`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column`
+- `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
+- `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
 
 ## `careers-industry-core/inc/accounts/core.php#cic_umeta_arr`
 
@@ -630,6 +641,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/contact.php#cic_inquiry_allowed`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_kind`
 - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values`
+- `careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student`
 - `careers-industry/inc/chrome.php#ci_account_button`
@@ -680,6 +693,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_can`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_can`
 - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student`
 
@@ -924,6 +939,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/invites.php#cic_invite_send`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
 
 ## `careers-industry-core/inc/accounts/invites.php#cic_invites_by`
 
@@ -1240,6 +1256,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/rest.php#cic_expo_rest_my_reg`
 - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
 - `careers-industry-core/inc/expo/returns.php#cic_expo_return_member`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values`
 
 ## `careers-industry-core/inc/accounts/perms.php#cic_account_perms_section`
 
@@ -5169,12 +5186,21 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_not_post`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 
 ## `careers-industry-core/inc/helpers.php#cic_flash_back`
 
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_not_post`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post`
 
 ## `careers-industry-core/inc/helpers.php#cic_http_get`
 
@@ -5529,11 +5555,155 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_locked`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_sync`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_copy`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_sync`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_differs`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_role_set`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_for_invite`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_is_near`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_locked`
+
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_role_set`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_sync`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_meta_changed`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_role_set`
+
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_tell`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
+
+## `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+- `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
+
+## `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean`
+
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
+
+## `careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key`
+
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
+- `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`
+- `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean`
+
+## `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_meta_changed`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_role_set`
+
+## `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_not_post`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_account_box`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_invite_form`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
+
+## `careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+- `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
+
+## `careers-industry-core/inc/relationships/contacts.php#cic_contact_past`
+
+- `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields`
+
+## `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_copy`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
+
+## `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
+
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
+
+## `careers-industry-core/inc/relationships/contacts.php#cic_contact_year_ok`
+
+- `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean`
+
 ## `careers-industry-core/inc/relationships/core.php#cic_rel_can`
 
 - `careers-industry-core/inc/accounts/core.php#cic_log_detail`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_add`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
+- `careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap`
 
 ## `careers-industry-core/inc/relationships/core.php#cic_rel_on`
 
@@ -12210,6 +12380,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `tests/e2e/specs/38-career-interests.spec.js#me`
 - `tests/e2e/specs/38-career-interests.spec.js#save`
 - `tests/e2e/specs/40-job-pay.spec.js#submit`
+- `tests/e2e/specs/42-contacts.spec.js#formNonce`
 
 ## `tests/e2e/helpers.js#runCron`
 
@@ -12560,6 +12731,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `tests/e2e/specs/39-pathway-pages.spec.js#firstIndustry`
 - `tests/e2e/specs/39-pathway-pages.spec.js#row`
+
+## `tests/e2e/specs/42-contacts.spec.js#formNonce`
+
+- `tests/e2e/specs/42-contacts.spec.js#postAction`
 
 ## `tools/fonts/brotli.py#_run`
 

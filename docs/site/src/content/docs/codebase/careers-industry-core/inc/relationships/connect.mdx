@@ -1,0 +1,515 @@
+---
+title: connect.php
+description: Connecting a Contact and an account. The invitation, exact and near matches, the rules for who can connect, the copy of the account's values the Contact keeps, and the buttons staff press.
+source: careers-industry-core/inc/relationships/connect.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> connects a [Contact](/domain-words/#contact), staff's private record of a person, to that person's account on the site. Once they are connected, the person owns their profile: the Contact keeps a copy of the account's name, email, phone, job title and, when the account has them, its Organization, class year and degree, and staff can no longer change those.
+
+- **An invitation** is sent from the Contact's Account box ([`cic_contact_invite_post`](#fn-cic_contact_invite_post)). It is the site's ordinary invitation email, and the Contact remembers it. When the person signs up and is approved, the account connects to that Contact ([`cic_contact_for_invite`](#fn-cic_contact_for_invite)), before any email match.
+- **An exact match** connects on its own. When an account's email is a Contact's email (ignoring case and spaces), the account is approved, isn't a student's or an Administrator's, and neither side is connected yet, the two connect and staff see a notice on the Contacts list.
+- **A near match** waits for staff. An account with a similar email or the same name is listed on the Contact's Account box, with "Connect" and "Not this person".
+- **While connected**, every change to the account's name, email, phone, job title, Organization, class year or degree is copied to the Contact.
+- **When the account is deleted or becomes an Administrator**, its Contacts are disconnected, one in the trash included, and keep every value. An account with a Contact in the trash can't connect to another.
+- **Staff's own values that differed** when the Contact connected are kept on it, "to review". Connecting never deletes a Contact, a value, a tag or a past Organization, and nothing here is shown or sent to the person.
+
+The rules run whether the Relationships module is on or off; the switch only takes away the screens.
+
+## Where it fits
+
+- [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/) holds the Contact itself. This file reads it with [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get), finds Contacts with [`cic_contact_by_email`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_by_email) and [`cic_contact_for_user`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_for_user), and writes with [`cic_contact_save_fields`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_save_fields), so a changed Organization follows the past-Organizations rule.
+- [`contacts-admin.php`](/codebase/careers-industry-core/inc/relationships/contacts-admin/) draws the screens. It asks [`cic_contact_locked`](#fn-cic_contact_locked) which fields to show as text, lists the near matches ([`cic_contact_maybe_list`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_maybe_list)) with links to the handlers here, and runs the action `cic_contact_saved` that [`cic_contact_match_contact`](#fn-cic_contact_match_contact) listens to. Its title filter [`cic_contact_keep_title`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_keep_title) lets the account's name through only while [`cic_contact_copy`](#fn-cic_contact_copy) writes it.
+- The account side is in the accounts folder: [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile) and `cic_user_org()`. Approval and the June conversion ([`cic_convert_to_alumni`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_to_alumni)) both change the account's role, which is the moment matching runs.
+- The end-to-end test [`42-contacts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/) connects accounts made by the helper route `contact-account`.
+
+## Before reading this
+
+A <Term k="hook">hook</Term> is how this file asks <Term k="wordpress">WordPress</Term> to run its functions when something happens. A <Term k="nonce">nonce</Term> is the one-time token that proves a link or form came from the site's own screen. A <Term k="user-meta">user meta</Term> value is stored against an account, a <Term k="post-meta">post meta</Term> value against a post such as a Contact.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined. It adds these hooks:
+
+| Hook | Function | Why |
+|---|---|---|
+| `cic_contact_saved` | [`cic_contact_match_contact`](#fn-cic_contact_match_contact) | Looks for the Contact's account after a staff save. |
+| `set_user_role` | [`cic_contact_role_set`](#fn-cic_contact_role_set) | Approval, the June conversion and staff role changes. |
+| `profile_update`, with both arguments | [`cic_contact_profile_updated`](#fn-cic_contact_profile_updated) | A changed account. |
+| `updated_user_meta`, `added_user_meta` and `deleted_user_meta`, three arguments | [`cic_contact_meta_changed`](#fn-cic_contact_meta_changed) | A changed or removed job title, phone, Organization, class year or degree. |
+| `delete_user` and `deleted_user` | [`cic_contact_user_deleted`](#fn-cic_contact_user_deleted) | An account being deleted, before its user meta goes, and once it is gone. |
+| `admin_post_cic_contact_connect` | [`cic_contact_connect_post`](#fn-cic_contact_connect_post) | The "Connect" link. |
+| `admin_post_cic_contact_not` | [`cic_contact_not_post`](#fn-cic_contact_not_post) | The "Not this person" link. |
+| `admin_post_cic_contact_invite` | [`cic_contact_invite_post`](#fn-cic_contact_invite_post) | The "Invite to sign up" button. |
+| `admin_post_cic_contact_told_seen` | [`cic_contact_told_seen_post`](#fn-cic_contact_told_seen_post) | The "Got it" button. |
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_account_values" hash="a98e42d66a">
+<Summary>The profile fields an account supplies to its Contact, as the Contact stores them.</Summary>
+
+**When it runs.** When a Contact connects, each time it syncs, and when the edit screen asks which fields are locked.
+
+**What goes in / what comes out.** `$u`, the account. It hands back `name`, `email`, `phone` and `title`, plus `org` when the account has an Organization and `class_year` and `degree` when it is an alumni account.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_account_values">
+  <Step lines="1">The name and the account.</Step>
+  <Step lines="2-7">The name is `display_name`, the email `user_email` lowercased and trimmed, the phone from [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile) cut to 40 characters, and the job title the user meta `cic_title` cut to 120, as the Contact box allows.</Step>
+  <Step lines="8-11">The Organization only when `cic_user_org()` finds one. Without one, the Contact's Organization stays staff's.</Step>
+  <Step lines="12-17">For an alumni account, the class year from `cic_alum_year` and the degree from `cic_alum_program` (a key of `CIC_ACCT_MAJORS`). Other accounts leave both to staff.</Step>
+  <Step lines="18-19">Hands them back.</Step>
+</Walkthrough>
+
+**If you changed this.** A field added here becomes the account's on every connected Contact and is locked on the screen. A field taken out goes back to staff.
+
+**Related.** Copied in by [`cic_contact_copy`](#fn-cic_contact_copy); compared by [`cic_contact_differs`](#fn-cic_contact_differs).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_differs" hash="0dda8aaa9f">
+<Summary>Staff's values that differ from the account's, for the fields the account supplies.</Summary>
+
+**When it runs.** When a Contact connects. The checks in `dev/checks.php` run it on fixed values.
+
+**What goes in / what comes out.** `$staff` and `$account`, each a list of field to value. It hands back `[ field => [ 'staff' => …, 'account' => … ] ]` for each field where staff's value isn't empty and differs. It reads nothing stored.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_differs">
+  <Step lines="1-2">The name, the two inputs and an empty result.</Step>
+  <Step lines="3-6">For each field the account supplies; one staff doesn't have is skipped.</Step>
+  <Step lines="7-11">Both values are trimmed. An empty staff value is skipped: nothing was lost.</Step>
+  <Step lines="12-17">Different values are recorded. The email is compared without case, so `Ada@Example.com` and `ada@example.com` are the same.</Step>
+  <Step lines="18-20">Hands back what differs.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would lose a value they typed without seeing it in "To review", or see values that only differ in case.
+
+**Related.** Its result is stored by [`cic_contact_connect`](#fn-cic_contact_connect) as `cic_contact_kept`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_is_near" hash="dc4dc4ad99">
+<Summary>The near-match rule: whether a Contact and an account might be the same person, without being an exact match.</Summary>
+
+**When it runs.** When matching from either side. The checks in `dev/checks.php` run it on fixed values.
+
+**What goes in / what comes out.** `$c` and `$a`, each with `name` and `email`. It hands back true or false, reading nothing stored.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_is_near">
+  <Step lines="1-3">The two emails, lowercased and trimmed.</Step>
+  <Step lines="4-6">Equal emails are not near: that is the exact match, which connects on its own.</Step>
+  <Step lines="7-11">The same name is near, compared in lower case with spaces trimmed and runs of spaces made one. An empty name never counts.</Step>
+  <Step lines="12-14">Without both emails nothing else can match.</Step>
+  <Step lines="15-18">The same local part (before the `@`) once dots and any `+tag` are taken out is near, so `a.da+cic@gmail.com` is near `ada@illinois.edu`, and `ada.l@gmail.com` near `adal+work@gmail.com`.</Step>
+  <Step lines="19-20">Otherwise, emails within two edits of each other (`levenshtein`), such as a mistyped domain, are near.</Step>
+</Walkthrough>
+
+**If you changed this.** Looser rules would fill Account boxes with strangers; tighter ones would miss people with a second address. Every case is checked in `dev/checks.php`.
+
+**Related.** Used by [`cic_contact_match_account`](#fn-cic_contact_match_account) and [`cic_contact_match_contact`](#fn-cic_contact_match_contact).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_can_connect" hash="d7cb7e8e89">
+<Summary>The eligibility rule: whether this account can connect to this Contact, or why not.</Summary>
+
+**When it runs.** Before every connection, and for each near-match candidate found after a staff save.
+
+**What goes in / what comes out.** `$cid`, the Contact, and `$u`, the account. It hands back true, or a `WP_Error` whose message staff see in the notice.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_can_connect">
+  <Step lines="1-5">Reads the Contact; "That Contact doesn't exist." when it isn't one.</Step>
+  <Step lines="6-8">A student's account ([`cic_contact_is_student_user`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_is_student_user): a student, or pending having asked to be one): "Students can't be connected to a Contact."</Step>
+  <Step lines="9-11">An Administrator (`manage_options`): "Administrators can't be connected to a Contact." Staff aren't Contacts of their own program.</Step>
+  <Step lines="12-14">An account that isn't approved: "That account isn't approved yet."</Step>
+  <Step lines="15-17">A Contact that already has an account: "This Contact is already connected to an account."</Step>
+  <Step lines="18-22">An account that already has another Contact, one in the trash included ([`cic_contact_ids_for_user`](#fn-cic_contact_ids_for_user)): `That account is already connected to the Contact {name}.` Restoring a trashed one would otherwise give the account two Contacts.</Step>
+  <Step lines="23-24">Otherwise true.</Step>
+</Walkthrough>
+
+**If you changed this.** A student or an Administrator could become a Contact, or one person could have two connections. The checks in `dev/checks.php` look for each refusal.
+
+**Related.** Called by [`cic_contact_connect`](#fn-cic_contact_connect).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_copy" hash="d0ec8549e5">
+<Summary>Copies the account's values into the Contact: the fields as meta and the name as the post's title.</Summary>
+
+**When it runs.** When a Contact connects, and each time it syncs.
+
+**What goes in / what comes out.** `$cid`, the Contact, and `$acct`, the values from [`cic_contact_account_values`](#fn-cic_contact_account_values). Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_copy">
+  <Step lines="1-2">Writes every field but the name through [`cic_contact_save_fields`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_save_fields), so a changed Organization moves the old one to the past Organizations.</Step>
+  <Step lines="3-4">Goes on only when the name differs from the title.</Step>
+  <Step lines="5-14">Sets the global `$GLOBALS['cic_contact_syncing']`, updates the title with `wp_update_post`, and unsets it. While it is set, [`cic_contact_keep_title`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_keep_title) lets the new title through; any other save of a connected Contact keeps the stored one.</Step>
+  <Step lines="15-16">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the flag the Contact would keep its old name forever; with it left set, a staff save could rename the person.
+
+**Related.** Called by [`cic_contact_connect`](#fn-cic_contact_connect) and [`cic_contact_sync`](#fn-cic_contact_sync).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_connect" hash="9ab7886d6e">
+<Summary>Connects a Contact and an account: keeps staff's differing values to review, copies the account's in, and logs it.</Summary>
+
+**When it runs.** From an exact match (`email`), a staff confirmation (`confirmed`) and, once invitations exist, an accepted invitation (`invitation`).
+
+**What goes in / what comes out.** `$cid`, the Contact; `$uid`, the account; `$how`; and `$by`, who did it (0 for the site). It hands back true, or a `WP_Error` and changes nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_connect">
+  <Step lines="1-5">Reads the account; "That account doesn't exist." when there is none.</Step>
+  <Step lines="6-9">Asks [`cic_contact_can_connect`](#fn-cic_contact_can_connect) before writing anything, and hands back its refusal.</Step>
+  <Step lines="10-17">The words each way of connecting has in the log; any other `$how` is refused.</Step>
+  <Step lines="18-24">Reads the Contact and the account's values, and compares staff's values for the account's fields with [`cic_contact_differs`](#fn-cic_contact_differs). An Organization of 0 counts as empty.</Step>
+  <Step lines="25-34">So the "To review" box can print them, an Organization is kept as its name and a degree as its label.</Step>
+  <Step lines="35-42">When anything differs, appends `[ at, values ]` to `cic_contact_kept`. Earlier entries stay.</Step>
+  <Step lines="43-44">Stores the account in `cic_contact_user` and copies its values in ([`cic_contact_copy`](#fn-cic_contact_copy)).</Step>
+  <Step lines="45-53">Stores `cic_contact_connected`: when, how and by whom.</Step>
+  <Step lines="54-55">Clears this Contact's near matches, and takes the account out of every other Contact's ([`cic_contact_drop_maybe`](#fn-cic_contact_drop_maybe)).</Step>
+  <Step lines="56">Logs `contact_connected` with the Contact's name as staff had it, the account's email and the way, for example `Ada Staff → ada@example.com (by email)`, with `$by` as the actor.</Step>
+  <Step lines="57-58">Hands back true.</Step>
+</Walkthrough>
+
+**If you changed this.** It is the only place a connection is made. It never deletes a Contact, a kept value, a tag or a past Organization, and sends nothing to the person; the checks in `dev/checks.php` look for that, and spec `42-contacts` checks the person's dashboard, `/me` and the mailbox.
+
+**Related.** The result shows in the Account box ([`cic_contact_account_box`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_account_box)) and the "To review" box.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_sync" hash="e394cfb2e9">
+<Summary>Brings a connected Contact's copy of the account's values up to date.</Summary>
+
+**When it runs.** After the account changes: its role, its profile, or one of the user meta values the Contact copies.
+
+**What goes in / what comes out.** `$cid`, the Contact. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_sync">
+  <Step lines="1-6">Reads the connected account, and stops when there is none or the post isn't a Contact.</Step>
+  <Step lines="7-8">Copies the account's values in with [`cic_contact_copy`](#fn-cic_contact_copy).</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read old details for a person who updated their profile.
+
+**Related.** Called by [`cic_contact_role_set`](#fn-cic_contact_role_set), [`cic_contact_profile_updated`](#fn-cic_contact_profile_updated) and [`cic_contact_meta_changed`](#fn-cic_contact_meta_changed).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_locked" hash="78b582087b">
+<Summary>The fields staff can't change on a Contact: the ones its account supplies.</Summary>
+
+**When it runs.** When the Contact box draws, and when it saves.
+
+**What goes in / what comes out.** `$cid`, the Contact. It hands back the list of field keys: none when it isn't connected.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_locked">
+  <Step lines="1-5">No account: nothing is locked.</Step>
+  <Step lines="6-8">The keys [`cic_contact_account_values`](#fn-cic_contact_account_values) hands back for the account. If the account no longer exists, all seven of `CIC_CONTACT_ACCOUNT_FIELDS`, to be safe.</Step>
+</Walkthrough>
+
+**If you changed this.** Locking all seven always would freeze an Organization, class year or degree that no account supplies, which staff then couldn't change and the account never updates.
+
+**Related.** Used by [`cic_contact_box`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box) and [`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_tell" hash="3a519b697d">
+<Summary>Adds a Contact connected by matching email to the list staff are told about.</Summary>
+
+**When it runs.** After an automatic email connection.
+
+**What goes in / what comes out.** `$cid`, the Contact. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_tell">
+  <Step lines="1-2">Reads the option `cic_contact_told` as a list of IDs.</Step>
+  <Step lines="3-7">Adds the Contact once and saves the option, not autoloaded.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff wouldn't see the notice on the Contacts list. The notice is the only way they are told; there is no email.
+
+**Related.** Shown by [`cic_contact_told_notice`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_told_notice); cleared by [`cic_contact_told_seen_post`](#fn-cic_contact_told_seen_post).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_add_maybe" hash="d1a03d8af5">
+<Summary>Suggests an account on an unconnected Contact, unless staff already said it isn't this person.</Summary>
+
+**When it runs.** For each near match found.
+
+**What goes in / what comes out.** `$cid`, the Contact, and `$uid`, the account. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_add_maybe">
+  <Step lines="1-5">Stops when the Contact is connected, the account is in `cic_contact_not`, or it is already suggested.</Step>
+  <Step lines="6-9">Adds the account to `cic_contact_maybe`.</Step>
+</Walkthrough>
+
+**If you changed this.** An account staff dismissed could come back on its next profile change; spec `42-contacts` checks it doesn't.
+
+**Related.** Listed by [`cic_contact_maybe_list`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_maybe_list).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_drop_maybe" hash="1381bb914c">
+<Summary>Takes an account out of every Contact's suggestions.</Summary>
+
+**When it runs.** When the account connects to a Contact, and when it is deleted.
+
+**What goes in / what comes out.** `$uid`, the account. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_drop_maybe">
+  <Step lines="1-10">Finds every Contact with suggestions.</Step>
+  <Step lines="11-21">Takes the account out of each one that has it, deleting the key when none are left.</Step>
+  <Step lines="22">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Another Contact would go on showing "To confirm" for an account that can't connect to it any more.
+
+**Related.** Called by [`cic_contact_connect`](#fn-cic_contact_connect) and [`cic_contact_disconnect`](#fn-cic_contact_disconnect).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_for_invite" hash="339f39c8c7">
+<Summary>The Contact that invited this account: the one holding the invitation the account joined with.</Summary>
+
+**When it runs.** When [`cic_contact_match_account`](#fn-cic_contact_match_account) looks for an account's Contact, before it tries the email.
+
+**What goes in / what comes out.** `$uid`, the account. The Contact's ID, or 0.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_for_invite">
+  <Step lines="1-5">Nothing for an account ID below 1.</Step>
+  <Step lines="6-10">Reads the IDs of the invitation rows (`cic_invites`) whose `user_id` is this account, which the join sets when the person signs up with the invitation's link. None means 0.</Step>
+  <Step lines="11-32">Finds the first Contact, by ID, whose `cic_contact_invite` is one of those rows, that isn't connected and isn't in the trash.</Step>
+  <Step lines="33">Its ID, or 0.</Step>
+  <Step lines="34">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A person who signed up from a Contact's invitation would connect only if their email matched too, and one Contact in the trash would take the account.
+
+**Related.** The invitation is stored by [`cic_contact_invite_post`](#fn-cic_contact_invite_post).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_match_account" hash="18f41f7009">
+<Summary>Looks for an account's Contact: by its invitation, then by exact email, then near matches.</Summary>
+
+**When it runs.** When the account's role changes, and when its email changes, unless it is already connected.
+
+**What goes in / what comes out.** `$uid`, the account. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_match_account">
+  <Step lines="1-5">Stops for an account that is already connected (to any Contact, one in the trash included), a student's, an Administrator's or one that isn't approved.</Step>
+  <Step lines="6-9">Connects the Contact that invited this account ([`cic_contact_for_invite`](#fn-cic_contact_for_invite)), `invitation`, by the site. This comes first, so an invited person connects to the Contact that invited them even when another Contact has their email.</Step>
+  <Step lines="10-14">Otherwise the Contact with the account's email ([`cic_contact_by_email`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_by_email)) connects, `email`, by the site, and staff are told ([`cic_contact_tell`](#fn-cic_contact_tell)).</Step>
+  <Step lines="15-28">Otherwise reads every unconnected Contact not in the trash. A database search for the email's start would miss dots, `+tag`s and typos, so they are compared here instead.</Step>
+  <Step lines="29-41">Each one that [`cic_contact_is_near`](#fn-cic_contact_is_near) the account's name and email gets it as a suggestion ([`cic_contact_add_maybe`](#fn-cic_contact_add_maybe)).</Step>
+  <Step lines="42">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Accounts would stop connecting at approval or at the June conversion. Spec `42-contacts` covers the exact match, a near match, a student before and after conversion, and an account changing its email to another Contact's.
+
+**Related.** Called by [`cic_contact_role_set`](#fn-cic_contact_role_set) and [`cic_contact_profile_updated`](#fn-cic_contact_profile_updated).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_match_contact" hash="579eb08b04">
+<Summary>After a staff save, looks for the Contact's account: the one with its email connects, near ones are suggested.</Summary>
+
+**When it runs.** On the action `cic_contact_saved`, which [`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save) runs after a save it accepted.
+
+**What goes in / what comes out.** `$cid`, the Contact. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_match_contact">
+  <Step lines="1-6">Stops for a Contact that is connected or in the trash.</Step>
+  <Step lines="7-13">The account with exactly this email connects, `email`, by the site, and staff are told.</Step>
+  <Step lines="14-29">Finds accounts whose email holds the Contact's local part, as typed and without its dots, up to 50 each (the `+tag` is dropped first).</Step>
+  <Step lines="30-42">Adds the accounts whose display name is the Contact's name.</Step>
+  <Step lines="43-55">Suggests each one that is near and could connect ([`cic_contact_can_connect`](#fn-cic_contact_can_connect)), so a student or an Administrator never appears.</Step>
+  <Step lines="56">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Typing a known person's email into a Contact would no longer connect them.
+
+**Related.** The account-side match is [`cic_contact_match_account`](#fn-cic_contact_match_account).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_role_set" hash="08c84fc529">
+<Summary>When an account's role changes: an Administrator is disconnected, a connected account syncs its Contact, any other is matched.</Summary>
+
+**When it runs.** On `set_user_role`: approval, the June conversion to alumni, and staff changing a role. Neither approval nor the conversion has an action of its own.
+
+**What goes in / what comes out.** `$uid`. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_role_set">
+  <Step lines="1-2">The account.</Step>
+  <Step lines="3-6">An account that is now an Administrator (`manage_options`) is disconnected as a deleted one is ([`cic_contact_disconnect`](#fn-cic_contact_disconnect)): its Contacts keep their values and nothing is logged.</Step>
+  <Step lines="7-11">A connected account syncs its Contact ([`cic_contact_sync`](#fn-cic_contact_sync)): the class year and degree come and go with the alumni role.</Step>
+  <Step lines="12-13">Any other is matched ([`cic_contact_match_account`](#fn-cic_contact_match_account)).</Step>
+</Walkthrough>
+
+**If you changed this.** A newly approved account, or a student converted to alumni, would never connect. Without the first branch, an account made an Administrator would stay connected, which [`cic_contact_can_connect`](#fn-cic_contact_can_connect) never allows.
+
+**Related.** [`cic_convert_to_alumni`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_to_alumni) sets the alumni year and program just after the role, which [`cic_contact_meta_changed`](#fn-cic_contact_meta_changed) then copies.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_profile_updated" hash="93b5674e22">
+<Summary>When an account is updated: a connected one syncs, any other is matched again if its email changed.</Summary>
+
+**When it runs.** On `profile_update`, after `wp_update_user` and WordPress's own profile screen.
+
+**What goes in / what comes out.** `$uid` and `$old`, the account before the update. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_profile_updated">
+  <Step lines="1-7">A connected account syncs its Contact: name and email included.</Step>
+  <Step lines="8-11">Any other is matched only when its email changed, ignoring case.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A connected account that changes its email to another Contact's stays with its first Contact: it is connected, so it is synced, never matched. Spec `42-contacts` checks that.
+
+**Related.** The same account change on the meta side is [`cic_contact_meta_changed`](#fn-cic_contact_meta_changed).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_meta_changed" hash="80ebfad074">
+<Summary>When one of the account's copied user meta values changes, its Contact syncs.</Summary>
+
+**When it runs.** On `updated_user_meta`, `added_user_meta` and `deleted_user_meta`, for every user meta write or removal; it acts on five keys. A removed value syncs as empty.
+
+**What goes in / what comes out.** The meta ID, `$uid` and `$key`. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_meta_changed">
+  <Step lines="1-4">Stops unless the key is `cic_title`, `cic_profile` (the phone), `cic_org`, `cic_alum_year` or `cic_alum_program`.</Step>
+  <Step lines="5-9">Syncs the account's Contact, if it has one.</Step>
+</Walkthrough>
+
+**If you changed this.** A new job title or phone wouldn't reach the Contact. Spec `42-contacts` changes the job title.
+
+**Related.** Calls [`cic_contact_sync`](#fn-cic_contact_sync).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_ids_for_user" hash="2615656a36">
+<Summary>Every Contact connected to an account, whatever its status, the trash included.</Summary>
+
+**When it runs.** When [`cic_contact_can_connect`](#fn-cic_contact_can_connect) and [`cic_contact_match_account`](#fn-cic_contact_match_account) ask whether an account already has a Contact, and when [`cic_contact_disconnect`](#fn-cic_contact_disconnect) finds the Contacts to disconnect.
+
+**What goes in / what comes out.** `$uid`, the account. A list of Contact IDs, oldest first; empty for no account.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_ids_for_user">
+  <Step lines="1-4">No account: an empty list.</Step>
+  <Step lines="5-20">Every `ci_contact` whose `cic_contact_user` is the account, in every registered status (`get_post_stati()`), since `any` leaves out the trash.</Step>
+</Walkthrough>
+
+**If you changed this.** [`cic_contact_for_user`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_for_user) leaves out the trash. Used here, an account could connect to a second Contact while its first was in the trash, and a deleted account would leave a trashed Contact connected to it when restored. Spec `42-contacts` covers both.
+
+**Related.** [`cic_contact_by_email`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_by_email) still leaves out the trash: a trashed Contact never connects by email.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_disconnect" hash="fee133630c">
+<Summary>Disconnects an account from its Contacts, the trash included. The Contacts keep every value.</Summary>
+
+**When it runs.** When an account is deleted ([`cic_contact_user_deleted`](#fn-cic_contact_user_deleted)) and when it becomes an Administrator ([`cic_contact_role_set`](#fn-cic_contact_role_set)).
+
+**What goes in / what comes out.** `$uid`, the account. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_disconnect">
+  <Step lines="1-5">Deletes `cic_contact_user` and `cic_contact_connected` from each of the account's Contacts ([`cic_contact_ids_for_user`](#fn-cic_contact_ids_for_user)). The Contacts and their values stay.</Step>
+  <Step lines="6-7">Takes the account out of every Contact's suggestions ([`cic_contact_drop_maybe`](#fn-cic_contact_drop_maybe)).</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing is logged and nothing is deleted: a Contact is removed only by staff or an Erasure, and both are logged.
+
+**Related.** The opposite of [`cic_contact_connect`](#fn-cic_contact_connect)'s two keys.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_user_deleted" hash="6ab08a7e07">
+<Summary>When an account is deleted, its Contacts keep every value and are no longer connected.</Summary>
+
+**When it runs.** On `delete_user`, before WordPress deletes the account's user meta one key at a time, and again on `deleted_user`, when it finds nothing left to do. Still connected while the meta went, each `deleted_user_meta` would sync the emptied values into the Contact.
+
+**What goes in / what comes out.** `$uid`. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_user_deleted">
+  <Step lines="1-3">Disconnects the account ([`cic_contact_disconnect`](#fn-cic_contact_disconnect)).</Step>
+</Walkthrough>
+
+**If you changed this.** Hooked on `deleted_user` alone, the Contact would lose its phone, job title and the rest before it was disconnected. Spec `42-contacts` checks the values stay, the Contact in the trash included.
+
+**Related.** [`cic_contact_role_set`](#fn-cic_contact_role_set) disconnects the same way.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_connect_post" hash="9852c60e46">
+<Summary>The "Connect" link on a near match: staff confirm the account.</Summary>
+
+**When it runs.** When staff follow the link in the Account box, through `admin-post.php?action=cic_contact_connect`.
+
+**What goes in / what comes out.** `cid` and `uid` in the request, and the nonce. It sends staff back to the screen with a notice.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_connect_post">
+  <Step lines="1-3">The Contact and the account from the request.</Step>
+  <Step lines="4">Checks the nonce `cic_contact_connect_<Contact ID>` before anything else.</Step>
+  <Step lines="5-7">Refuses unless the person can edit this Contact.</Step>
+  <Step lines="8-14">Connects, `confirmed`, with the signed-in person as the actor. A refusal shows its message; otherwise `Connected to {name}’s account.`</Step>
+  <Step lines="15-16">Back to the edit screen.</Step>
+</Walkthrough>
+
+**If you changed this.** A link without the nonce or the capability check would let anyone connect accounts.
+
+**Related.** The link is drawn by [`cic_contact_maybe_list`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_maybe_list).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_not_post" hash="214df58a8a">
+<Summary>The "Not this person" link: the account is no longer suggested for this Contact, and never will be again.</Summary>
+
+**When it runs.** When staff follow the link in the Account box, through `admin-post.php?action=cic_contact_not`.
+
+**What goes in / what comes out.** `cid` and `uid` in the request, and the nonce. It sends staff back with a notice.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_not_post">
+  <Step lines="1-3">The Contact and the account from the request.</Step>
+  <Step lines="4-7">Checks the nonce `cic_contact_not_<Contact ID>`, then that the person can edit this Contact.</Step>
+  <Step lines="8-13">Adds the account to `cic_contact_not` once.</Step>
+  <Step lines="14-19">Takes it out of `cic_contact_maybe`.</Step>
+  <Step lines="20-22">"That account won't be suggested for this Contact again." and back to the screen.</Step>
+</Walkthrough>
+
+**If you changed this.** A dismissed account would come back each time it changed.
+
+**Related.** [`cic_contact_add_maybe`](#fn-cic_contact_add_maybe) reads `cic_contact_not`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_invite_post" hash="8cc1b5ec59">
+<Summary>The "Invite to sign up" button: sends the Contact the site's invitation email and remembers the invitation on the Contact.</Summary>
+
+**When it runs.** When staff press the button in the Account box, through `admin-post.php?action=cic_contact_invite`.
+
+**What goes in / what comes out.** `cid` and `role` in the request, and the nonce. It sends staff back to the screen with a notice, and the person invited gets the `invite_join` email.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_invite_post">
+  <Step lines="2">The Contact from the request.</Step>
+  <Step lines="3">Checks the nonce `cic_contact_invite_<Contact ID>` before anything else.</Step>
+  <Step lines="4-6">Refuses unless the person can edit this Contact.</Step>
+  <Step lines="7-9">Reads the Contact, its email and the role.</Step>
+  <Step lines="10-17">Refuses, with a notice, a Contact that is already connected, one with no email, an email that already has an account (`{email} already has an account.`) and a role other than `alumni`, `employer` or `community`. [`cic_invite_send`](/codebase/careers-industry-core/inc/accounts/invites/#fn-cic_invite_send) would return true without sending to an address with an account, which would look like success.</Step>
+  <Step lines="18-21">Otherwise sends the invitation as the signed-in person. A refusal from it (its message) is shown as it is.</Step>
+  <Step lines="22-29">On success, reads the newest `cic_invites` row for that email, because `cic_invite_send` doesn't say which row it wrote, and stores its ID in `cic_contact_invite`.</Step>
+  <Step lines="30-31">Logs `contact_invited` with the email, and shows `Invitation sent to {email}.`</Step>
+  <Step lines="34">Back to the edit screen.</Step>
+</Walkthrough>
+
+**If you changed this.** A button without the nonce or the capability check would let anyone send invitations in the site's name. The only email sent is the existing invitation, to the person invited, with its existing wording; it never names the Contact. Spec `42-contacts` presses the button, reads the mailbox, joins with the link and approves the account.
+
+**Related.** The button is drawn by [`cic_contact_invite_form`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_invite_form); the account connects through [`cic_contact_for_invite`](#fn-cic_contact_for_invite).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_told_seen_post" hash="806c9a4cdb">
+<Summary>The "Got it" button: staff have seen the Contacts connected by matching email.</Summary>
+
+**When it runs.** When staff press "Got it" in the notice on the Contacts list.
+
+**What goes in / what comes out.** The form's nonce. It sends staff back with a notice.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_told_seen_post">
+  <Step lines="1-2">Checks the nonce `cic_contact_told`.</Step>
+  <Step lines="3-5">Refuses unless the person has Manage relationships ([`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can)).</Step>
+  <Step lines="6-9">Deletes the option `cic_contact_told`, shows "Saved." and goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** The notice would stay for good. The list is the same for every staff member with the permission, so one "Got it" clears it for all.
+
+**Related.** The notice is [`cic_contact_told_notice`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_told_notice).
+</Function>
