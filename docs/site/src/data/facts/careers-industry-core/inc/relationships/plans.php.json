@@ -1,0 +1,235 @@
+{
+ "cic_plan_register": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "init"
+   }
+  ],
+  "assumes": [
+   "Every capability of the post type, `read` included, maps to `cic_manage_relationships`, which only `cic_contact_grant_cap` grants.",
+   "Not public, not queryable, not in search, REST, menus or sitemaps, no rewrite or query variable, and no screens (`show_ui` false).",
+   "`delete_with_user` false and `can_export` false: deleting a staff account keeps its templates, and Tools › Export leaves them out."
+  ]
+ },
+ "cic_plan_clean_title": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: plan templates\" checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text"
+  ],
+  "assumes": [
+   "Every place that shows the name escapes it: nothing but invalid UTF-8 is taken out."
+  ]
+ },
+ "cic_plan_clean_steps": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: plan templates\" checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_clean_checklist",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_clean_links"
+  ],
+  "assumes": [
+   "The caller checks each step's owner: this function doesn't.",
+   "Every place that shows a step's title, notes, checklist item or link label escapes it, and every place that links a link escapes its address."
+  ]
+ },
+ "cic_plan_ymd": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted for `cic_plan_shift` and `cic_plan_day_delta` by the \"Relationships: plan templates\" checks"
+   }
+  ]
+ },
+ "cic_plan_due": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: plan templates\" checks; nothing in the plugin calls it yet"
+   }
+  ],
+  "calls": [
+   "cic_plan_shift"
+  ]
+ },
+ "cic_plan_shift": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: plan templates\" checks"
+   }
+  ],
+  "calls": [
+   "cic_plan_ymd"
+  ]
+ },
+ "cic_plan_day_delta": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: plan templates\" checks; nothing in the plugin calls it yet"
+   }
+  ],
+  "calls": [
+   "cic_plan_ymd"
+  ]
+ },
+ "cic_plan_template": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the helper route `plan-tpl` (GET)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_tpl_steps"
+   }
+  ]
+ },
+ "cic_plan_templates": {
+  "calls": [
+   "cic_plan_template"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_plan_tpl",
+    "note": "every published one, by title, then ID"
+   }
+  ]
+ },
+ "cic_plan_event_day": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_start"
+   },
+   {
+    "kind": "table",
+    "name": "cic_expo_expos",
+    "note": "`start_ts`, through `cic_expo_get()`"
+   }
+  ]
+ },
+ "cic_plan_upcoming": {
+  "calls": [
+   "cic_plan_event_day",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_cancelled"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_start"
+   },
+   {
+    "kind": "table",
+    "name": "cic_expo_expos",
+    "note": "`status`, through `cic_expo_get()`"
+   }
+  ]
+ },
+ "cic_plan_uses": {
+  "calls": [
+   "cic_plan_upcoming"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_task_tpl",
+    "note": "the tasks whose template is this one"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_expo"
+   }
+  ]
+ },
+ "cic_plan_save": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the helper route `plan-tpl` (POST)"
+   }
+  ],
+  "calls": [
+   "cic_plan_template",
+   "cic_plan_clean_title",
+   "cic_plan_clean_steps",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_plan_tpl",
+    "note": "published, the name as title, `$by` as author of a new one; a change writes only the title"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_tpl_steps",
+    "note": "the cleaned steps, slashed for the meta writer, only when steps were sent (always for a new template)"
+   }
+  ]
+ },
+ "cic_plan_delete": {
+  "calls": [
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_plan_tpl",
+    "note": "deleted for good"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "plan_template_deleted",
+    "note": "the name as detail, against 0"
+   }
+  ]
+ }
+}

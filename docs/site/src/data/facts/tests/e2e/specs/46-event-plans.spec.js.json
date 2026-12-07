@@ -57,5 +57,20 @@
     "name": "POST /wp-json/ci-e2e/v1/plan-expo"
    }
   ]
+ },
+ "makeTemplate": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the templates of the refusals test and the never-public test"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/plan-tpl"
+   }
+  ]
  }
 }

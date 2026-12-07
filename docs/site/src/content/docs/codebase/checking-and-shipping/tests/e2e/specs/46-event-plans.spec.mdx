@@ -1,6 +1,6 @@
 ---
 title: 46-event-plans.spec.js
-description: The end-to-end test of Event plans and templates. So far, one test of tasks about an Expo with a checklist and links, through the staff routes. A new task about an Expo names the Expo, its day and its screen, and has its checklist items unticked and its link; a ticked item saves; text with a backslash and markup is kept as written; a javascript link is refused under links; the task list filters by Expo; emptying the checklist and links removes them; an Expo that isn't there answers 404; and the Relationships page knows the Expos a task can be about.
+description: The end-to-end tests of Event plans and templates. So far, a test of tasks about an Expo with a checklist and links, and three of Plan templates, through the staff routes. A new task about an Expo names the Expo, its day and its screen, and has its checklist items unticked and its link; a ticked item saves; text with a backslash and markup is kept as written; a javascript link is refused under links; the task list filters by Expo; emptying the checklist and links removes them; an Expo that isn't there answers 404; and the Relationships page knows the Expos a task can be about. The template routes refuse anyone without Manage relationships; a template is made, reordered with its step keys kept, renamed, refused an owner who isn't staff, listed by name and deleted, with the delete logged; and no template's name, step or checklist item is in search, a feed, /wp/v2 or a sitemap.
 source: tests/e2e/specs/46-event-plans.spec.js
 ---
 
@@ -12,14 +12,15 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of Event plans: [Staff tasks](/domain-words/#staff-task) about an [Event](/domain-words/#event) or an [Expo](/domain-words/#expo), made from a plan template. For now it has one test, of the ground the plans are built on: a task can be about an Expo, and any task can carry a checklist and links. It calls the `ci/v1/rel/tasks` routes as staff and reads the Relationships page's settings. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of Event plans: [Staff tasks](/domain-words/#staff-task) about an [Event](/domain-words/#event) or an [Expo](/domain-words/#expo), made from a plan template. For now it has four tests. The first is of the ground the plans are built on: a task can be about an Expo, and any task can carry a checklist and links. The other three are of [Plan templates](/domain-words/#plan-template): who may use their routes, making, changing and deleting one, and that they are never public. It calls the `ci/v1/rel/tasks` and `ci/v1/rel/templates` routes as staff, reads the Relationships page's settings, and reads public addresses signed out. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
 - The functions that clean, save and read a task's Expo, checklist and links are in [`relationships/tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/): [`cic_task_clean_checklist`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_checklist), [`cic_task_clean_links`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_links), [`cic_task_about_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_about_ok), [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row), [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) and [`cic_task_expos`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_expos).
 - The routes it calls are in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): [`cic_rel_rest_tasks`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tasks), [`cic_rel_rest_task_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_add) and [`cic_rel_rest_task_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_save).
+- The template rules are in [`relationships/plans.php`](/codebase/careers-industry-core/inc/relationships/plans/): [`cic_plan_register`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_register), [`cic_plan_clean_steps`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_clean_steps), [`cic_plan_save`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_save) and [`cic_plan_delete`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_delete); their routes are [`cic_rel_rest_templates`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_templates), [`cic_rel_rest_template_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_add), [`cic_rel_rest_template_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_save) and [`cic_rel_rest_template_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_delete).
 - `window.cicRel.expos` comes from [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config).
-- It uses the test site's helper routes `plan-reset` and `plan-expo`, defined in `ci-e2e.php` with `plan-event` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#event-plans)). `plan-reset` runs spec 45's `task-reset`.
+- It uses the test site's helper routes `plan-reset`, `plan-expo` and `plan-tpl`, defined in `ci-e2e.php` with `plan-event` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#event-plans)). `plan-reset` runs spec 45's `task-reset`. It borrows spec 45's `task-staff`, which makes a staff account (or, with `manage: false`, an Administrator without the permission), and `relp-log`, which reads the activity log.
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 
 ## Before reading this
@@ -28,7 +29,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`relOk`](#fn-relOk) and [`makeExpo`](#fn-makeExpo).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`relOk`](#fn-relOk), [`makeExpo`](#fn-makeExpo) and, after the first test, [`makeTemplate`](#fn-makeTemplate).
 
 - **Before the tests**, `plan-reset` deletes every task, Event, Expo and plan template the tests made, then runs `task-reset`, which takes Manage relationships from `admin`.
 - **After them**, `plan-reset` again.
@@ -46,6 +47,29 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 7. A change with an empty checklist and no links answers with both empty.
 8. Adding a task about Expo 999999, and moving this task to it, both answer 404 `cic_rel_missing`.
 9. On the Relationships page, `window.cicRel.expos` has the first Expo, with its title and day.
+
+**Template routes refuse anyone without Manage relationships.**
+
+1. `task-reset` takes the permission from `admin`. [`makeTemplate`](#fn-makeTemplate) makes "E2E Plan secret route" with one step.
+2. Signed out, `GET` and `POST rel/templates`, and `POST` and `DELETE rel/templates/{id}`, each answer 401.
+3. Signed in as `admin`, who has no permission now, each answers 403 `cic_rel_forbidden`.
+4. `plan-tpl` reads the template back, name unchanged: the refused change and delete did nothing.
+
+**Make, change and delete a template.**
+
+1. `plan-reset` clears the earlier test's template; `admin` signs in and gets the permission.
+2. Refusals, each 400: a name of spaces ("Give the template a name." under `fields.title`); a step with the link `javascript:alert(1)` ("Use web addresses that start with http:// or https://." under `fields.steps`); a step with `'1.5'` days and a step with no title (both messages, in that order, under `fields.steps`); and a name sent as a list, which WordPress refuses.
+3. `POST rel/templates` makes "E2E Plan Workshop" with three steps, 201: "Book room" with `'-14'` days, a checklist as one string with an empty line, and a link as one string "url label"; a step whose title holds `<img src=x onerror=alert(1)>` and whose notes hold quotes, with the check `reg_open`; and a step with no days and the check `nope`. The answer has `uses` 0 and the steps cleaned: -14 as a number, the checklist `[ 'Call', 'Confirm' ]`, the link with its label, the markup and quotes kept as written, `null` days, `nope` dropped to `''`, and every key 8 lowercase letters and digits.
+4. `POST rel/templates/{id}` with the steps in a new order keeps each step's key; a change of name alone keeps the steps and their keys.
+5. A step owned by an Administrator without the permission (`task-staff` with `manage: false`) is refused with "Choose a staff member with Manage relationships." under `fields.steps`, and the template still has its three steps. A staff owner is taken, as a fourth step.
+6. After "E2E Plan Alpha" is made, `GET rel/templates` lists the two by name, Alpha first, the Workshop with `uses` 0 and its four steps.
+7. `DELETE rel/templates/{id}` answers `{ deleted: true }`; `plan-tpl` answers 404 for it; the activity log has `plan_template_deleted` labelled "Plan template deleted" with the name; and deleting or changing it again answers 404. Alpha is deleted too.
+
+**Templates are never public.**
+
+1. `plan-tpl` makes "E2E Plan secret wombatquill", with the step "E2E Plan step numbatglade" and the checklist item "E2E Plan item quollmarsh". Each search word is in one place only, so a hit on any of them would show.
+2. Signed out, a search for each word, `?post_type=ci_plan_tpl`, the feed (with and without that post type) and `?p=` the template's ID (with and without the post type) show none of the three texts.
+3. `/wp/v2/search` finds nothing for the name's word or the step's, `/wp/v2/ci_plan_tpl` is 404, and so is the sitemap of the post type.
 
 ## Functions
 
@@ -122,4 +146,22 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **If you changed this.** The test would fail at its start. `plan-reset` deletes the Expos it made, by their title.
 
 **Related.** `plan-expo` calls [`cic_expo_save`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_save).
+</Function>
+
+<Function file="tests/e2e/specs/46-event-plans.spec.js" name="makeTemplate" hash="f6e36cbad8">
+<Summary>Makes a Plan template through the helper route `plan-tpl`, which saves it with [`cic_plan_save`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_save), and hands back its ID.</Summary>
+
+**When it runs.** The tests of the template routes' refusals and of templates never being public call it, for a template made without the staff routes.
+
+**What goes in / what comes out.** `request`, Playwright's request maker, and `data`: `title` (added after "E2E Plan ") and `steps`. It hands back the new template's ID.
+
+<Walkthrough file="tests/e2e/specs/46-event-plans.spec.js" name="makeTemplate">
+  <Step lines="1-2">The name, and the request to `plan-tpl` with `data` as its body.</Step>
+  <Step lines="3">Expects it to succeed. On a failure, the route's answer (such as `cic_plan_save`'s refusal) is the message.</Step>
+  <Step lines="4-5">Hands back the `id` from the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** Those tests would fail at their start. `plan-reset` deletes the templates it made, by their name.
+
+**Related.** [`makeExpo`](#fn-makeExpo) does the same for an Expo.
 </Function>

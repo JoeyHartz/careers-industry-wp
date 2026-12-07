@@ -256,6 +256,23 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first, f
 **Related.** Used by the lifted [`cic_tp_text`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text).
 </Function>
 
+<Function file="dev/checks.php" name="wp_generate_password" hash="f653b2712d">
+<Summary>A stand-in for WordPress's `wp_generate_password`, which makes a random string. This one uses letters and digits only, whatever `$special` says.</Summary>
+
+**When it runs.** When [`cic_plan_clean_steps`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_clean_steps), lifted from `relationships/plans.php`, gives a new step its key, in the plan templates checks. It is declared inside `if ( ! function_exists( 'wp_generate_password' ) )`, after the lifts, because `wp_shim.php` has none.
+
+**What goes in / what comes out.** `$length`, how many characters, and `$special`, which it ignores. It hands back that many characters drawn from a-z, A-Z and 0-9 with PHP's `random_int`.
+
+<Walkthrough file="dev/checks.php" name="wp_generate_password">
+  <Step lines="1-3">The name, the 62 characters to draw from, and the empty result.</Step>
+  <Step lines="4-6">Adds one random character `$length` times, and hands back the result.</Step>
+</Walkthrough>
+
+**If you changed this.** The checks that a new key is 8 lowercase letters and digits read what `cic_plan_clean_steps` makes of these characters (lowercased), as it does with WordPress's, called with `$special` false.
+
+**Related.** Used by the lifted [`cic_plan_clean_steps`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_clean_steps).
+</Function>
+
 <Function file="dev/checks.php" name="cic_adv_opts" hash="a7a53e0885">
 <Summary>A stand-in for the advising settings. It hands back only the blocked dates, as the check set them.</Summary>
 
