@@ -39,8 +39,8 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
    - The search page `/?s=Zebedee`, `/?post_type=ci_contact`, `/?ci_contact_tag=e2e-advisory`, the feed `/feed/?post_type=ci_contact` and the sitemap `/wp-sitemap.xml` don't contain the Contact's name. The search page repeats the word searched for, so the test looks for the whole name.
    - `/wp-sitemap.xml` doesn't mention `ci_contact`, and the sitemaps a public post type and taxonomy would have, `/wp-sitemap-posts-ci_contact-1.xml` and `/wp-sitemap-taxonomies-ci_contact_tag-1.xml`, answer 404 without the name.
    - `/wp-json/wp/v2/ci_contact` answers 404, and `/wp-json/wp/v2/search?search=Zebedee` answers an empty list.
-3. Signed in as `student`: `GET /wp-json/ci/v1/directory` and the Alumni page don't contain "Zebedee".
-4. Signed in as `admin`, an Administrator without Manage relationships: [`refused`](#fn-refused).
+3. Signed in as `student`: the Alumni page doesn't contain "Zebedee".
+4. Signed in as `admin`, an Administrator without Manage relationships: `GET /wp-json/ci/v1/directory` answers 200 (an Administrator can use the directory, unlike a student, so the check isn't empty) and doesn't contain "Zebedee"; then [`refused`](#fn-refused).
 5. Given Manage relationships ([`givePermission`](#fn-givePermission)): the menu has a "Contacts" link to the list, and the list's row for the Contact shows its name and its Tag.
 6. With "Turn on relationships" unticked and saved on Settings › Relationships: `refused` again.
 7. After `contact-reset` (the module back on) and a new Contact, signed in as `editor`: `refused`.

@@ -3827,6 +3827,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
 
+### `__cron`
+
+- Read by: `dev/checks.php#wp_doing_cron`
+
 ### `activeCh`
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setupPath`

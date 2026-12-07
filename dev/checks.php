@@ -3880,11 +3880,23 @@ if ( '' !== $ctSrc ) {
 	check( 'contacts: a role that has it is still refused without Manage relationships', empty( cic_contact_grant_cap( [ 'cic_manage_relationships' => true ], [ 'cic_manage_relationships' ], [], (object) [ 'ID' => 9 ] )['cic_manage_relationships'] ) );
 	check( 'contacts: other capabilities are left alone', [ 'read' => true ] === cic_contact_grant_cap( [ 'read' => true ], [ 'manage_options' ], [], (object) [ 'ID' => 5 ] ) );
 	check( 'contacts: the grant asks cic_rel_can', false !== strpos( fn_body( $ctFile, 'cic_contact_grant_cap' ), 'cic_rel_can(' ) && false !== strpos( $ctSrc, "add_filter( 'user_has_cap', 'cic_contact_grant_cap', 10, 4 );" ) );
+	// WordPress's daily Trash emptying (cron) never deletes a Contact for good; staff still can
+	lift( $ctFile, 'cic_contact_keep_trash' );
+	if ( ! function_exists( 'wp_doing_cron' ) ) {
+		function wp_doing_cron() { return ! empty( $GLOBALS['__cron'] ); } // a stand-in: a check sets $GLOBALS['__cron']
+	}
+	$GLOBALS['__cron'] = true;
+	check( 'contacts: cron can\'t delete a Contact for good (the Trash emptying)', false === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_contact' ] ) );
+	check( 'contacts: cron still deletes other posts', null === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_event' ] ) );
+	$GLOBALS['__cron'] = false;
+	check( 'contacts: staff deleting a Contact for good is left alone', null === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_contact' ] ) );
+	unset( $GLOBALS['__cron'] );
+	check( 'contacts: the Trash guard is on pre_delete_post with both arguments', false !== strpos( $ctSrc, "add_filter( 'pre_delete_post', 'cic_contact_keep_trash', 10, 2 );" ) );
 	// the post type and taxonomy
 	$ctReg = fn_body( $ctFile, 'cic_contact_register' );
 	$ctPt  = preg_replace( "/\s+/", " ", block( $ctReg, "register_post_type(\n\t\t'ci_contact'", "(" ) );
 	$ctTx  = preg_replace( "/\s+/", " ", block( $ctReg, "register_taxonomy(\n\t\t'ci_contact_tag'", "(" ) );
-	foreach ( [ "'public'              => false", "'publicly_queryable'  => false", "'exclude_from_search' => true", "'show_in_rest'        => false", "'show_in_nav_menus'   => false", "'has_archive'         => false", "'rewrite'             => false", "'query_var'           => false", "'show_ui'             => true", "'show_in_menu'        => 'cic-collections'", "'supports'            => [ 'title' ]", "'delete_with_user'    => false", "'map_meta_cap'        => true", "'capability_type'     => [ 'cic_contact', 'cic_contacts' ]", "'name'          => 'Contacts'", "'singular_name' => 'Contact'", "'add_new_item'  => 'Add Contact'", "'cic_title_placeholder' => 'Name'" ] as $ctNeed ) {
+	foreach ( [ "'public'              => false", "'publicly_queryable'  => false", "'exclude_from_search' => true", "'show_in_rest'        => false", "'show_in_nav_menus'   => false", "'has_archive'         => false", "'rewrite'             => false", "'query_var'           => false", "'show_ui'             => true", "'show_in_menu'        => 'cic-collections'", "'supports'            => [ 'title' ]", "'delete_with_user'    => false", "'can_export'          => false", "'map_meta_cap'        => true", "'capability_type'     => [ 'cic_contact', 'cic_contacts' ]", "'name'          => 'Contacts'", "'singular_name' => 'Contact'", "'add_new_item'  => 'Add Contact'", "'cic_title_placeholder' => 'Name'" ] as $ctNeed ) {
 		check( "contacts: ci_contact is registered with $ctNeed", false !== strpos( $ctPt, preg_replace( "/\s+/", " ", $ctNeed ) ) );
 	}
 	foreach ( [ "'public'             => false", "'publicly_queryable' => false", "'show_ui'            => true", "'show_in_rest'       => false", "'show_tagcloud'      => false", "'show_in_nav_menus'  => false", "'show_admin_column'  => true", "'rewrite'            => false", "'query_var'          => false", "'hierarchical'       => false", "'name'          => 'Tags'", "'singular_name' => 'Tag'" ] as $ctNeed ) {

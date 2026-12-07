@@ -46,6 +46,7 @@ function cic_contact_register(): void {
 			'show_in_menu'          => 'cic-collections',
 			'supports'              => [ 'title' ],
 			'delete_with_user'      => false,
+			'can_export'            => false,
 			'map_meta_cap'          => true,
 			'capability_type'       => [ 'cic_contact', 'cic_contacts' ],
 			'capabilities'          => $caps,
@@ -352,3 +353,15 @@ function cic_contact_deleting( int $id ): void {
 	cic_log( 'contact_deleted', $id, cic_ptitle( $id ) );
 }
 add_action( 'before_delete_post', 'cic_contact_deleting' );
+
+/**
+ * Nothing deletes on its own: WordPress's daily emptying of the Trash (wp_scheduled_delete, run by cron) would delete
+ * a trashed Contact for good. Refused for a Contact during cron; trashed Contacts stay until staff delete them.
+ */
+function cic_contact_keep_trash( $delete, $post ) {
+	if ( $post && 'ci_contact' === $post->post_type && wp_doing_cron() ) {
+		return false;
+	}
+	return $delete;
+}
+add_filter( 'pre_delete_post', 'cic_contact_keep_trash', 10, 2 );

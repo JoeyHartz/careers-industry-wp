@@ -40,10 +40,11 @@ It adds these hooks:
 | `init` | [`cic_contact_register`](#fn-cic_contact_register) | Registers the post type and its Tags. |
 | `user_has_cap` (a filter), with all four <Term k="argument">arguments</Term> | [`cic_contact_grant_cap`](#fn-cic_contact_grant_cap) | Grants the Contacts capability to people with Manage relationships, and to no one else. |
 | `before_delete_post` | [`cic_contact_deleting`](#fn-cic_contact_deleting) | Logs a Contact deleted for good. |
+| `pre_delete_post` (a filter), with both arguments | [`cic_contact_keep_trash`](#fn-cic_contact_keep_trash) | Stops WordPress's daily emptying of the Trash from deleting a Contact. |
 
 ## Functions
 
-<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_register" hash="d3b3c4b3f2">
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_register" hash="588ee8c9ad">
 <Summary>Registers the post type `ci_contact` and its taxonomy `ci_contact_tag`, both private, and both only for people with the Contacts capability.</Summary>
 
 **When it runs.** On WordPress's `init` hook, on every request.
@@ -55,13 +56,13 @@ It adds these hooks:
   <Step lines="6-18">Registers `ci_contact` with its labels: "Contacts", "Contact", and "Add Contact" on the add screen.</Step>
   <Step lines="19-26">Never public. `public`, `publicly_queryable`, `show_in_rest`, `show_in_nav_menus` and `has_archive` are all false and `exclude_from_search` is true. With no rewrite and no query variable there is no address for a Contact, `?post_type=ci_contact` is ignored, and WordPress leaves it out of search, feeds, menus, its own <Term k="rest-api">REST API</Term> (`/wp/v2`) and its sitemaps.</Step>
   <Step lines="27-29">Shown on the staff screens, as Contacts under the Careers & Industry menu (`cic-collections`). The only field WordPress shows is the title, which is the name.</Step>
-  <Step lines="30-33">`delete_with_user` false: deleting the account that made a Contact doesn't delete it. `map_meta_cap` lets WordPress turn "edit this Contact" into the capabilities in `$caps`, under the type names `cic_contact` and `cic_contacts`.</Step>
-  <Step lines="34-36">`cic_title_placeholder` is read by the plugin's `enter_title_here` filter in [`collections.php`](/codebase/careers-industry-core/inc/collections/): the title box on the edit screen says "Name".</Step>
-  <Step lines="37-54">Registers the taxonomy `ci_contact_tag` on Contacts, labeled "Tags", with the same privacy: not public or queryable, not in REST, the tag cloud or menus, no address. `show_admin_column` adds a Tags column to the Contacts list, and `hierarchical` false makes them tags, not categories.</Step>
-  <Step lines="55-63">Managing, editing, deleting and assigning Tags all need `cic_manage_relationships` too.</Step>
+  <Step lines="30-34">`delete_with_user` false: deleting the account that made a Contact doesn't delete it. `can_export` false: Tools › Export, which any Administrator can use, leaves Contacts and their meta out of the file it makes. `map_meta_cap` lets WordPress turn "edit this Contact" into the capabilities in `$caps`, under the type names `cic_contact` and `cic_contacts`.</Step>
+  <Step lines="35-37">`cic_title_placeholder` is read by the plugin's `enter_title_here` filter in [`collections.php`](/codebase/careers-industry-core/inc/collections/): the title box on the edit screen says "Name".</Step>
+  <Step lines="38-55">Registers the taxonomy `ci_contact_tag` on Contacts, labeled "Tags", with the same privacy: not public or queryable, not in REST, the tag cloud or menus, no address. `show_admin_column` adds a Tags column to the Contacts list, and `hierarchical` false makes them tags, not categories.</Step>
+  <Step lines="56-64">Managing, editing, deleting and assigning Tags all need `cic_manage_relationships` too.</Step>
 </Walkthrough>
 
-**If you changed this.** Turning any of the privacy settings on could put a Contact's name on a public address, in search, in a feed, in a sitemap or in `/wp/v2`. Spec `42-contacts` looks for it in each of those, and the Contacts checks in `dev/checks.php` read each setting from this function.
+**If you changed this.** Turning any of the privacy settings on could put a Contact's name on a public address, in search, in a feed, in a sitemap or in `/wp/v2`, and letting it be exported would hand every Contact to any Administrator through Tools › Export. Spec `42-contacts` looks for it in each of those, and the Contacts checks in `dev/checks.php` read each setting from this function.
 
 **Related.** The capability is granted by [`cic_contact_grant_cap`](#fn-cic_contact_grant_cap).
 </Function>
@@ -299,4 +300,22 @@ It adds these hooks:
 **If you changed this.** Staff would lose the record of who deleted which Contact. The detail is shown only to people with Manage relationships ([`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail)).
 
 **Related.** Calls `cic_log` and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle) in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_keep_trash" hash="d057cdf6ef">
+<Summary>Keeps trashed Contacts until staff delete them for good: WordPress's daily emptying of the Trash is refused for a Contact.</Summary>
+
+**When it runs.** On WordPress's `pre_delete_post` filter, before any post is deleted for good. WordPress's <Term k="cron">cron</Term> task `wp_scheduled_delete` deletes posts that have been in the Trash longer than `EMPTY_TRASH_DAYS` (30 days unless the site sets it), and that is what this stops.
+
+**What goes in / what comes out.** `$delete`, what earlier filters decided (`null` to go ahead), and `$post`, the post about to be deleted. It hands back `false`, which makes WordPress keep the post, for a Contact while cron is running; otherwise `$delete` unchanged.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_keep_trash">
+  <Step lines="1">The name and the two inputs.</Step>
+  <Step lines="2-4">A Contact, while the request is a cron run (`wp_doing_cron`): refused. Nothing deletes a Contact on its own.</Step>
+  <Step lines="5-6">Anything else, including staff pressing Delete Permanently, goes ahead as before.</Step>
+</Walkthrough>
+
+**If you changed this.** A Contact staff moved to the Trash would be deleted for good about a month later, with no one choosing to. The Contacts checks in `dev/checks.php` run it with and without cron, for a Contact and for another post.
+
+**Related.** [`cic_contact_deleting`](#fn-cic_contact_deleting) logs the deletes it lets through.
 </Function>

@@ -64,15 +64,17 @@ test('a Contact is on no public page and only staff with Manage relationships se
   const search = await request.get('/wp-json/wp/v2/search?search=Zebedee');
   expect(await search.json()).toEqual([]);
 
-  // a student: not in the directory route or on the Alumni page
+  // a student: not on the Alumni page
   await login(page, 'student');
-  const dir = await page.request.get('/wp-json/ci/v1/directory', { headers: { 'X-WP-Nonce': await restNonce(page) } });
-  expect(await dir.text()).not.toContain('Zebedee');
   await page.goto('/alumni/');
   await expect(page.locator('body')).not.toContainText('Zebedee');
 
-  // an Administrator without Manage relationships is refused
+  // an Administrator without Manage relationships: the directory answers them (cic_dir_viewer lets an Administrator
+  // in) but holds no Contact, and the Contacts screens refuse them
   await login(page, 'admin');
+  const dir = await page.request.get('/wp-json/ci/v1/directory', { headers: { 'X-WP-Nonce': await restNonce(page) } });
+  expect(dir.status()).toBe(200);
+  expect(await dir.text()).not.toContain('Zebedee');
   await refused(page, id);
 
   // given it: the menu has Contacts, and the list shows the Contact with its Tag

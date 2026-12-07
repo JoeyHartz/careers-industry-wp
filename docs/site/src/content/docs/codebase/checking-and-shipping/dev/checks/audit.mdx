@@ -224,6 +224,22 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first, f
 **Related.** One of the stand-ins listed under [`cic_expo_verified_email`](#fn-cic_expo_verified_email). `wp_shim.php` has `current_user_can`, which is a different function.
 </Function>
 
+<Function file="dev/checks.php" name="wp_doing_cron" hash="955fe99835">
+<Summary>A stand-in for WordPress's `wp_doing_cron`, which says whether the request is a cron run. It says yes while a check has set `$GLOBALS['__cron']`.</Summary>
+
+**When it runs.** When `cic_contact_keep_trash`, lifted from `relationships/contacts.php`, asks whether cron is emptying the Trash, in the Contacts checks. It is declared inside `if ( ! function_exists( 'wp_doing_cron' ) )`, because `wp_shim.php` has none.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` when `$GLOBALS['__cron']` is set and not empty, otherwise `false`.
+
+<Walkthrough file="dev/checks.php" name="wp_doing_cron">
+  <Step lines="1">Reads `$GLOBALS['__cron']`. The Contacts checks set it to `true`, then `false`, then remove it.</Step>
+</Walkthrough>
+
+**If you changed this.** The Contacts checks of the Trash guard would test the wrong case.
+
+**Related.** Used by the lifted [`cic_contact_keep_trash`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_keep_trash).
+</Function>
+
 <Function file="dev/checks.php" name="cic_adv_opts" hash="a7a53e0885">
 <Summary>A stand-in for the advising settings. It hands back only the blocked dates, as the check set them.</Summary>
 

@@ -6,7 +6,7 @@ A Contact is staff's record of a person the program has a relationship with: an 
 
 Page: `/codebase/careers-industry-core/inc/relationships/contacts/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/contacts.mdx`)
 
-Documented: 13. With facts: 13.
+Documented: 14. With facts: 14.
 
 ## `cic_contact_register`
 
@@ -21,6 +21,7 @@ Registers the post type `ci_contact` and its taxonomy `ci_contact_tag`, both pri
 - Assumes:
   - Every capability of the post type and the taxonomy, `read` included, maps to `cic_manage_relationships`, which only `cic_contact_grant_cap` grants.
   - Not public, not queryable, not in search, REST, menus or sitemaps, and no rewrite or query variable: WordPress gives a Contact no public address.
+  - `can_export` false: Tools › Export leaves Contacts out.
 
 ## `cic_contact_grant_cap`
 
@@ -235,3 +236,18 @@ Writes a line in the activity log when a Contact is deleted for good: `contact_d
   - log `contact_erased`: subject the Contact's post ID, no detail, during an Erasure
 - Assumes:
   - An `auto-draft` is skipped: WordPress clears those away by itself.
+
+## `cic_contact_keep_trash`
+
+- Id: `careers-industry-core/inc/relationships/contacts.php#cic_contact_keep_trash`
+- Page: `/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_keep_trash` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/contacts.mdx`)
+
+Keeps trashed Contacts until staff delete them for good: WordPress's daily emptying of the Trash is refused for a Contact.
+
+- Runs when:
+  - filter `pre_delete_post`: with both arguments
+  - test `dev/checks.php`: lifted and run by the "Relationships: Contacts" checks
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - Only cron empties the Trash on its own (`wp_scheduled_delete`); a staff delete is not a cron run, so it goes ahead.
+  - Trashed Contacts stay until staff delete them for good.

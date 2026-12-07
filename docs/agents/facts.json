@@ -41938,6 +41938,30 @@
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate"
    ]
   },
+  "careers-industry-core/inc/relationships/contacts.php#cic_contact_keep_trash": {
+   "file": "careers-industry-core/inc/relationships/contacts.php",
+   "name": "cic_contact_keep_trash",
+   "page": "/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_keep_trash",
+   "pageHash": "d057cdf6ef",
+   "summary": "Keeps trashed Contacts until staff delete them for good: WordPress's daily emptying of the Trash is refused for a Contact.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "filter",
+     "name": "pre_delete_post",
+     "note": "with both arguments"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: Contacts\" checks"
+    }
+   ],
+   "assumes": [
+    "Only cron empties the Trash on its own (`wp_scheduled_delete`); a staff delete is not a cron run, so it goes ahead.",
+    "Trashed Contacts stay until staff delete them for good."
+   ]
+  },
   "careers-industry-core/inc/relationships/contacts.php#cic_contact_past": {
    "file": "careers-industry-core/inc/relationships/contacts.php",
    "name": "cic_contact_past",
@@ -41963,7 +41987,7 @@
    "file": "careers-industry-core/inc/relationships/contacts.php",
    "name": "cic_contact_register",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_register",
-   "pageHash": "d3b3c4b3f2",
+   "pageHash": "588ee8c9ad",
    "summary": "Registers the post type `ci_contact` and its taxonomy `ci_contact_tag`, both private, and both only for people with the Contacts capability.",
    "hasFacts": true,
    "triggers": [
@@ -41974,7 +41998,8 @@
    ],
    "assumes": [
     "Every capability of the post type and the taxonomy, `read` included, maps to `cic_manage_relationships`, which only `cic_contact_grant_cap` grants.",
-    "Not public, not queryable, not in search, REST, menus or sitemaps, and no rewrite or query variable: WordPress gives a Contact no public address."
+    "Not public, not queryable, not in search, REST, menus or sitemaps, and no rewrite or query variable: WordPress gives a Contact no public address.",
+    "`can_export` false: Tools › Export leaves Contacts out."
    ]
   },
   "careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields": {
@@ -86157,6 +86182,27 @@
      "kind": "global",
      "name": "$wpdb",
      "note": "removes the post from the P3 stand-in's `rows`"
+    }
+   ]
+  },
+  "dev/checks.php#wp_doing_cron": {
+   "file": "dev/checks.php",
+   "name": "wp_doing_cron",
+   "page": "/codebase/checking-and-shipping/dev/checks/audit/#fn-wp_doing_cron",
+   "pageHash": "955fe99835",
+   "summary": "A stand-in for WordPress's `wp_doing_cron`, which says whether the request is a cron run. It says yes while a check has set `$GLOBALS['__cron']`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "dev/checks.php",
+     "note": "stand-in for WordPress's `wp_doing_cron`, called by the lifted `cic_contact_keep_trash` in the Contacts checks"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "__cron"
     }
    ]
   },
