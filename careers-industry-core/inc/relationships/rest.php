@@ -1016,11 +1016,11 @@ function cic_rel_rest_routes(): void {
 				],
 				'notes'     => [ 'type' => 'string' ],
 				'checklist' => [
-					'type'  => [ 'array', 'string' ],
+					'type'  => [ 'string', 'array' ], // string first: WordPress would split a string into a list at spaces and commas
 					'items' => [ 'type' => [ 'string', 'object' ] ],
 				],
 				'links'     => [
-					'type'  => [ 'array', 'string' ],
+					'type'  => [ 'string', 'array' ],
 					'items' => [
 						'type'       => [ 'object', 'string' ],
 						'properties' => [

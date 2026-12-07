@@ -97,3 +97,117 @@ test('a task can be about an Expo, with a checklist and links', async ({ page, r
   const expos = await page.evaluate(() => window.cicRel.expos);
   expect(expos).toEqual(expect.arrayContaining([{ id: expo, title: 'E2E Plan Expo Spring', date: '2027-03-04' }]));
 });
+
+/** Makes a Plan template "E2E Plan {title}" through plan-tpl; its ID. */
+async function makeTemplate(request, data) {
+  const r = await request.post(R + 'plan-tpl', { data });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  return (await r.json()).id;
+}
+
+test('template routes refuse anyone without Manage relationships', async ({ page, request }) => {
+  await request.post(R + 'task-reset'); // the earlier test gave the admin the permission; this takes it away
+  const id = await makeTemplate(request, { title: 'secret route', steps: [{ title: 'E2E Plan step' }] });
+  const calls = [
+    ['GET', 'templates'],
+    ['POST', 'templates', { title: 'E2E Plan nope', steps: [] }],
+    ['POST', 'templates/' + id, { title: 'E2E Plan nope' }],
+    ['DELETE', 'templates/' + id],
+  ];
+  for (const [method, path, data] of calls) {
+    const out = await request.fetch(REL + path, { method, data, failOnStatusCode: false });
+    expect(out.status(), method + ' ' + path + ' signed out').toBe(401);
+  }
+  await login(page, 'admin'); // an Administrator, but not given the permission
+  for (const [method, path, data] of calls) {
+    const out = await rel(page, method, path, data);
+    expect(out.status(), method + ' ' + path + ' without the permission').toBe(403);
+    expect((await out.json()).code).toBe('cic_rel_forbidden');
+  }
+  expect((await (await request.get(R + 'plan-tpl?id=' + id)).json()).title).toBe('E2E Plan secret route');
+});
+
+test('make, change and delete a template', async ({ page, request }) => {
+  await request.post(R + 'plan-reset'); // no template from an earlier test in the list
+  await login(page, 'admin');
+  await givePermission(page);
+
+  const nameless = await rel(page, 'POST', 'templates', { title: '  ', steps: [] });
+  expect(nameless.status()).toBe(400);
+  expect((await nameless.json()).data.fields.title).toBe('Give the template a name.');
+  const badLink = await rel(page, 'POST', 'templates', { title: 'E2E Plan bad link', steps: [{ title: 'Form', links: [{ url: 'javascript:alert(1)' }] }] });
+  expect(badLink.status()).toBe(400);
+  expect((await badLink.json()).data.fields.steps).toBe('Use web addresses that start with http:// or https://.');
+  const badDays = await rel(page, 'POST', 'templates', { title: 'E2E Plan bad days', steps: [{ title: 'A', offset: '1.5' }, { title: '' }] });
+  expect(badDays.status()).toBe(400);
+  expect((await badDays.json()).data.fields.steps).toBe('Days from the event must be a whole number from -730 to 730. Give every step a title.');
+  const forged = await rel(page, 'POST', 'templates', { title: ['E2E Plan array'], steps: [] }); // refused by WordPress, never "Array"
+  expect(forged.status()).toBe(400);
+
+  const made = await relOk(page, 'POST', 'templates', {
+    title: 'E2E Plan Workshop',
+    steps: [
+      { title: 'Book room', offset: '-14', checklist: 'Call\n\nConfirm', links: 'https://a.example/f Room form' },
+      { title: 'Send <img src=x onerror=alert(1)> invite', offset: -7, check: 'reg_open', notes: 'Use the "short" list' },
+      { title: 'Thank the speakers', offset: null, check: 'nope' },
+    ],
+  }, 201);
+  const t = made.template;
+  expect(t).toMatchObject({ title: 'E2E Plan Workshop', uses: 0 });
+  expect(t.steps).toHaveLength(3);
+  expect(t.steps[0]).toMatchObject({ title: 'Book room', offset: -14, owner: 0, checklist: ['Call', 'Confirm'], links: [{ url: 'https://a.example/f', label: 'Room form' }], check: '' });
+  expect(t.steps[1]).toMatchObject({ title: 'Send <img src=x onerror=alert(1)> invite', offset: -7, check: 'reg_open', notes: 'Use the "short" list' });
+  expect(t.steps[2]).toMatchObject({ offset: null, check: '' });
+  for (const s of t.steps) expect(s.key).toMatch(/^[a-z0-9]{8}$/);
+
+  // a second save that reorders the steps keeps their keys
+  const keys = t.steps.map((s) => s.key);
+  const reordered = await relOk(page, 'POST', 'templates/' + t.id, { steps: [t.steps[2], t.steps[0], t.steps[1]] });
+  expect(reordered.template.steps.map((s) => s.key)).toEqual([keys[2], keys[0], keys[1]]);
+  expect(reordered.template.title).toBe('E2E Plan Workshop');
+  const renamed = await relOk(page, 'POST', 'templates/' + t.id, { title: 'E2E Plan Workshop (renamed)' });
+  expect(renamed.template.title).toBe('E2E Plan Workshop (renamed)');
+  expect(renamed.template.steps.map((s) => s.key)).toEqual([keys[2], keys[0], keys[1]]);
+
+  // a step owner without the permission is refused, and nothing changes; staff are taken
+  const noStaff = await (await request.post(R + 'task-staff', { data: { manage: false } })).json();
+  const stranger = await rel(page, 'POST', 'templates/' + t.id, { steps: [{ title: 'Owned', owner: noStaff.id }] });
+  expect(stranger.status()).toBe(400);
+  expect((await stranger.json()).data.fields.steps).toBe('Choose a staff member with Manage relationships.');
+  expect((await (await request.get(R + 'plan-tpl?id=' + t.id)).json()).steps).toHaveLength(3);
+  const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+  const owned = await relOk(page, 'POST', 'templates/' + t.id, { steps: [...renamed.template.steps, { title: 'Owned', owner: staff.id }] });
+  expect(owned.template.steps).toHaveLength(4);
+  expect(owned.template.steps[3].owner).toBe(staff.id);
+
+  // the list is by name
+  const other = await relOk(page, 'POST', 'templates', { title: 'E2E Plan Alpha', steps: [] }, 201);
+  const list = (await relOk(page, 'GET', 'templates')).templates.filter((x) => x.title.startsWith('E2E Plan'));
+  expect(list.map((x) => x.title)).toEqual(['E2E Plan Alpha', 'E2E Plan Workshop (renamed)']);
+  expect(list[1]).toMatchObject({ id: t.id, uses: 0 });
+  expect(list[1].steps).toHaveLength(4);
+
+  // deleting is logged; then the template is 404
+  expect(await relOk(page, 'DELETE', 'templates/' + t.id)).toEqual({ deleted: true });
+  expect((await request.get(R + 'plan-tpl?id=' + t.id)).status()).toBe(404);
+  const log = await (await request.get(R + 'relp-log?subject=0')).json();
+  expect(log.some((l) => l.action === 'plan_template_deleted' && l.label === 'Plan template deleted' && l.detail === 'E2E Plan Workshop (renamed)')).toBeTruthy();
+  expect((await rel(page, 'DELETE', 'templates/' + t.id)).status()).toBe(404);
+  expect((await rel(page, 'POST', 'templates/' + t.id, { title: 'E2E Plan ghost' })).status()).toBe(404);
+  expect(await relOk(page, 'DELETE', 'templates/' + other.template.id)).toEqual({ deleted: true });
+});
+
+test('templates are never public', async ({ request }) => {
+  // each search word is in one place only (the name, a step's title, a checklist item), so a hit on any of them shows
+  const id = await makeTemplate(request, { title: 'secret wombatquill', steps: [{ title: 'E2E Plan step numbatglade', checklist: ['E2E Plan item quollmarsh'] }] });
+  for (const url of ['/?s=wombatquill', '/?s=numbatglade', '/?s=quollmarsh', '/?post_type=ci_plan_tpl', '/feed/', '/feed/?post_type=ci_plan_tpl', `/?p=${id}`, `/?post_type=ci_plan_tpl&p=${id}`]) {
+    const text = await (await request.get(url)).text();
+    expect(text, url).not.toContain('E2E Plan secret wombatquill');
+    expect(text, url).not.toContain('E2E Plan step numbatglade');
+    expect(text, url).not.toContain('E2E Plan item quollmarsh');
+  }
+  expect(await (await request.get('/wp-json/wp/v2/search?search=wombatquill')).json()).toEqual([]);
+  expect(await (await request.get('/wp-json/wp/v2/search?search=numbatglade')).json()).toEqual([]);
+  expect((await request.get('/wp-json/wp/v2/ci_plan_tpl')).status()).toBe(404);
+  expect((await request.get('/wp-sitemap-posts-ci_plan_tpl-1.xml')).status()).toBe(404);
+});

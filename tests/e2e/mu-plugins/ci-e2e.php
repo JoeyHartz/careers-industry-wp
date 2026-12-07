@@ -5018,6 +5018,39 @@ add_action(
 				},
 			]
 		);
+		// plan-tpl POST { title?, steps? }: a Plan template "E2E Plan {title}" made through cic_plan_save() as the admin;
+		// { id }, or its refusal. GET ?id=: cic_plan_template( id ), or 404 when it isn't there.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-tpl',
+			[
+				[
+					'methods'             => 'POST',
+					'permission_callback' => $open,
+					'callback'            => function ( WP_REST_Request $r ) {
+						$admin = get_user_by( 'login', 'admin' );
+						$title = trim( (string) $r['title'] );
+						$id    = cic_plan_save(
+							0,
+							[
+								'title' => 'E2E Plan ' . ( '' === $title ? wp_generate_password( 6, false ) : $title ),
+								'steps' => is_array( $r['steps'] ) ? $r['steps'] : [],
+							],
+							$admin ? (int) $admin->ID : 0
+						);
+						return is_wp_error( $id ) ? $id : new WP_REST_Response( [ 'id' => (int) $id ] );
+					},
+				],
+				[
+					'methods'             => 'GET',
+					'permission_callback' => $open,
+					'callback'            => function ( WP_REST_Request $r ) {
+						$tpl = cic_plan_template( (int) $r['id'] );
+						return $tpl ? new WP_REST_Response( $tpl ) : new WP_Error( 'e2e_none', 'No such template.', [ 'status' => 404 ] );
+					},
+				],
+			]
+		);
 		// Remove a partner from their organization, the way staff or a colleague does: ?login=<login>
 		register_rest_route(
 			'ci-e2e/v1',
