@@ -948,3 +948,107 @@ test('the module switched off sends nothing', async ({ page, request }) => {
     await request.post(R + 'relp-switch', { data: { on: true } });
   }
 });
+
+// ---------- The private calendar link ----------
+
+/** The calendar link shown under My tasks, as the page's field holds it. */
+async function feedLink(page) {
+  await page.goto(TASKS);
+  await expect(page.locator('#cic-rel-feed')).toBeVisible();
+  const field = page.locator('#cic-rel-feed-url');
+  await expect(field).not.toHaveValue('Loading…');
+  return field.inputValue();
+}
+
+test('the calendar link works signed out and can be reset', async ({ page, request, playwright }) => {
+  await request.post(R + 'task-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const other = await (await request.post(R + 'task-staff', { data: {} })).json();
+  const due = day(5);
+  await make(request, { title: 'E2E Task Call Dana, re: "portfolio"; then', due, notes: 'one\ntwo' });
+  await make(request, { title: 'E2E Task finished one', due, status: 'done' });
+  await make(request, { title: 'E2E Task someone else', due, owner: other.id });
+  await make(request, { title: 'E2E Task no date' });
+
+  await page.goto(TASKS);
+  await expect(page.locator('#cic-rel-feed h3')).toHaveText('Your calendar link');
+  await expect(page.locator('#cic-rel-feed')).toContainText('Anyone with the link can see your tasks, so keep it to yourself.');
+  const link = await feedLink(page);
+  expect(link).toMatch(/\?cic_tasks=\d+-[A-Za-z0-9]{32}$/);
+  await page.locator('#cic-rel-t-who').selectOption('all');
+  await expect(page.locator('#cic-rel-feed')).toBeHidden();
+  await page.locator('#cic-rel-t-who').selectOption('me');
+  await expect(page.locator('#cic-rel-feed')).toBeVisible();
+
+  const anon = await playwright.request.newContext();
+  try {
+    const res = await anon.get(link);
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('text/calendar');
+    expect(res.headers()['cache-control']).toContain('no-store');
+    const body = (await res.text()).replace(/\r\n /g, '');
+    expect(body).toContain('SUMMARY:E2E Task Call Dana\\, re: "portfolio"\\; then');
+    expect(body).toMatch(/DTSTART;VALUE=DATE:\d{8}/);
+    expect(body).toContain('one\\ntwo');
+    expect(body).not.toContain('finished one');
+    expect(body).not.toContain('someone else');
+    expect(body).not.toContain('no date');
+
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: 'Reset the link' }).click();
+    await expect(page.locator('#cic-rel-feed-say')).toHaveText('Reset. Subscribe to the new link in Outlook.');
+    const fresh = await page.locator('#cic-rel-feed-url').inputValue();
+    expect(fresh).not.toBe(link);
+    expect((await anon.get(link, { failOnStatusCode: false })).status()).toBe(404);
+    expect((await anon.get(fresh)).status()).toBe(200);
+  } finally {
+    await anon.dispose();
+  }
+});
+
+test('a wrong token, a removed permission or the module off answers 404', async ({ page, request, playwright }) => {
+  await request.post(R + 'task-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const link = await feedLink(page);
+  const anon = await playwright.request.newContext();
+  try {
+    const bad = link.slice(0, -1) + (link.endsWith('a') ? 'b' : 'a');
+    const miss = await anon.get(bad, { failOnStatusCode: false });
+    expect(miss.status()).toBe(404);
+    expect(await miss.text()).toBe('Not found.');
+    expect(miss.headers()['content-type']).toContain('text/plain');
+    expect(miss.headers()['cache-control']).toContain('no-store');
+    expect((await anon.get(link.replace(/-[A-Za-z0-9]{32}$/, '-short'), { failOnStatusCode: false })).status()).toBe(404);
+
+    await request.post(R + 'relp-switch', { data: { on: false } });
+    try {
+      expect((await anon.get(link, { failOnStatusCode: false })).status()).toBe(404);
+    } finally {
+      await request.post(R + 'relp-switch', { data: { on: true } });
+    }
+    expect((await anon.get(link)).status()).toBe(200);
+
+    // the permission taken away: the same link answers 404
+    await page.goto(PERMS);
+    await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').uncheck();
+    await Promise.all([page.waitForNavigation(), page.locator('form:has(input[name="cic_rel_perm_do"]) button').click()]);
+    expect((await anon.get(link, { failOnStatusCode: false })).status()).toBe(404);
+  } finally {
+    await anon.dispose();
+  }
+});
+
+test('the link is staff-only to make', async ({ page, request }) => {
+  await request.post(R + 'task-reset');
+  for (const method of ['GET', 'POST']) {
+    const out = await request.fetch(REL + 'tasks/feed', { method, failOnStatusCode: false });
+    expect(out.status(), method + ' signed out').toBe(401);
+  }
+  await login(page, 'admin'); // an Administrator, but not given the permission
+  for (const method of ['GET', 'POST']) {
+    const out = await rel(page, method, 'tasks/feed');
+    expect(out.status(), method + ' without the permission').toBe(403);
+  }
+});
