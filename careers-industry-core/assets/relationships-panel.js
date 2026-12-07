@@ -609,6 +609,7 @@ function relFoldSummary(fold, data) {
     var p = t.getAttribute('data-p'), id = parseInt(t.getAttribute('data-id'), 10) || 0, d = P.data;
     if (p === 'close') return close();
     if (!d) return;
+    if (p !== 'fold') say(''); // the last save's message is about that save, not what staff do next
     if (p === 'fold') {
       var f = t.closest('[data-fold]').getAttribute('data-fold'), on = !P.open[f];
       setFold(f, on);

@@ -70,8 +70,8 @@ html.cic-rel-locked { overflow: hidden; }
 
 /* The header */
 .cic-rel .cic-rel-p__name { margin: 0; padding: 0; font-size: 20px; line-height: 1.3; }
-.cic-rel-p__name:focus { outline: none; }
-.cic-rel-p__name:focus-visible { outline: 2px solid #2271b1; outline-offset: 2px; }
+/* the heading takes the focus when the panel opens, so a screen reader starts there; it is not a control, so no ring */
+.cic-rel-p__name:focus, .cic-rel-p__name:focus-visible { outline: none; box-shadow: none; }
 .cic-rel-p__sub { margin: 6px 0 0; color: #50575e; font-size: 14px; }
 .cic-rel-p__rel { margin-top: 12px; }
 .cic-rel-p__rel select { min-width: 160px; }
@@ -80,7 +80,7 @@ html.cic-rel-locked { overflow: hidden; }
 .cic-rel-p__head { padding-bottom: 18px; }
 
 /* Folds: a full-width button, the summary on the right while closed */
-.cic-rel-p__fold { border-top: 1px solid #dcdcde; }
+.cic-rel-p__fold { border-top: 1px solid #dcdcde; scroll-margin-top: 8px; }
 .cic-rel .cic-rel-p__fh { margin: 0; font-size: 14px; }
 .cic-rel-p__ft { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 0; border: 0; background: none; color: #1d2327; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .cic-rel-p__ft:hover .cic-rel-p__fl { color: #135e96; }
@@ -111,6 +111,7 @@ html.cic-rel-locked { overflow: hidden; }
 
 /* Rows in a fold: touchpoints, notes, Contacts, Members */
 .cic-rel-p__items { margin: 0 0 12px; padding: 0; list-style: none; }
+.cic-rel-p__items:last-child { margin-bottom: 0; }
 .cic-rel-p__item { display: flex; gap: 12px; margin: 0; padding: 12px 0; border-top: 1px solid #f0f0f1; }
 .cic-rel-p__item:first-child { border-top: 0; }
 .cic-rel-p__item > form { flex: 1; }
