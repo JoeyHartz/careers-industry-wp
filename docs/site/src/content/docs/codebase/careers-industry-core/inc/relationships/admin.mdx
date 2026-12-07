@@ -1,0 +1,221 @@
+---
+title: admin.php
+description: The Relationships module's staff screens, the switch on Settings › Relationships, the Manage relationships section on Settings › Permissions, the Relationship box on the Organization screen, and the forms that save them.
+source: careers-industry-core/inc/relationships/admin.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> draws and saves the three places staff control Relationships:
+
+- **Settings › Relationships**, one checkbox, "Turn on relationships", that switches the module's screens on or off.
+- **Settings › Permissions › Manage relationships**, a section at the bottom of the Permissions tab with a checkbox for each Administrator. Only the Administrators ticked there have the permission; being an Administrator isn't enough.
+- **The Relationship box** on each Organization's edit screen (and on Add organization), for people with the permission only: a select of Prospect, Engaged and Dormant, or the line "Partner, because it has a Partnership level." when the Organization has a level. The Organizations list in Accounts has a matching Relationship column, drawn by [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs).
+
+Each form has its own <Term k="nonce">nonce</Term> and its own save function, run on every dashboard request before the screen is drawn, which then sends staff back to the page they came from with a one-time "Saved." notice.
+
+## Where it fits
+
+Choose Next to follow staff giving someone Manage relationships.
+
+<Flow title="Staff give an Administrator Manage relationships">
+  <Stage label="See" who="plugin">[`cic_accounts_perms`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms) ends by calling [`cic_rel_perm_section`](#fn-cic_rel_perm_section), which lists every Administrator with a box, ticked for those who have it.</Stage>
+  <Stage label="Send" who="browser">Staff tick a box and press Save. The <Term k="browser">browser</Term> sends the <Term k="form">form</Term> with the `cic_rel_perm` nonce and the IDs of the ticked people.</Stage>
+  <Stage label="Check" who="plugin">On `admin_init`, [`cic_rel_perm_save`](#fn-cic_rel_perm_save) sees its marker field, checks the person is an Administrator and the nonce, and that the module is on.</Stage>
+  <Stage label="Write" who="database">For every Administrator, [`cic_rel_set_permission`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_set_permission) in `core.php` sets or deletes the <Term k="user-meta">user meta</Term> `cic_rel_manage` and, when it changed, logs "Manage relationships changed".</Stage>
+  <Stage label="Back" who="plugin">[`cic_flash_back`](/codebase/careers-industry-core/inc/helpers/#fn-cic_flash_back) sends the browser back to Settings › Permissions, where "Saved." shows once.</Stage>
+</Flow>
+
+The Settings tab is listed by [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) in `admin-menu.php`, after Permissions. The questions the screens ask, [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on) and the permission, are in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/). The end-to-end test [`41-relationships.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/) follows both forms.
+
+## Before reading this
+
+[`accounts/perms.php`](/codebase/careers-industry-core/inc/accounts/perms/) explains the Permissions tab this section sits on. `cic_flash` and `cic_flash_back` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/) keep a notice for the next page and send the browser back. Their other Settings tabs follow the same pattern: save first, on `admin_init`, then redirect, so refreshing the page can't send the form again.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks</Term> on `admin_init`: [`cic_rel_settings_save`](#fn-cic_rel_settings_save) and [`cic_rel_perm_save`](#fn-cic_rel_perm_save). Each does nothing unless its own marker field was posted. It also adds [`cic_rel_box_add`](#fn-cic_rel_box_add) on `add_meta_boxes_ci_org` and [`cic_rel_box_save`](#fn-cic_rel_box_save) on `save_post_ci_org` at priority 5, before the Organization box's own save at 10. Everything else is a <Term k="function">function</Term>, run when other code calls it.
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_settings_save" hash="bf18ffb25e">
+<Summary>Saves the switch on Settings › Relationships, logs a change, and sends staff back with "Saved."</Summary>
+
+**When it runs.** On every dashboard request, from `admin_init`. It does something only when the posted form has `cic_rel_settings_do`.
+
+**What goes in / what comes out.** Nothing goes in. It reads the posted `cic_rel_on` checkbox. It hands back nothing; after a save it redirects and stops.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_settings_save">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-4">Stops unless the marker field was posted and the person is an Administrator (`manage_options`).</Step>
+  <Step lines="5">Checks the nonce `cic_rel_settings`. A form without it, or with an old one, ends the request with WordPress's "link has expired" screen, before anything is written.</Step>
+  <Step lines="6">`$on` is whether the checkbox was ticked. An unticked box sends nothing, which means off.</Step>
+  <Step lines="7-10">Only when the switch would change: saves the option `cic_rel_on` as `'1'` or `'0'`, and writes `rel_switch` to the activity log with the detail `on` or `off`, about nobody (subject 0).</Step>
+  <Step lines="11-12">Keeps "Saved." for the next page and sends the browser back to where it came from. This happens even when nothing changed.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Turning the switch off would stop working. Renaming the checkbox or the marker field needs [`cic_rel_settings_page`](#fn-cic_rel_settings_page) changed with it. The end-to-end test [`41-relationships.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/) turns the switch off and expects the Permissions section to go; `dev/checks.php` checks the order of the permission check, the nonce check and the write.
+
+**Related.** Uses [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on), `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), and `cic_flash` and `cic_flash_back` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/). The form is drawn by [`cic_rel_settings_page`](#fn-cic_rel_settings_page).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_perm_save" hash="9aa4108915">
+<Summary>Saves the Manage relationships boxes on Settings › Permissions: gives it to every Administrator who is ticked and takes it from every one who isn't.</Summary>
+
+**When it runs.** On every dashboard request, from `admin_init`. It does something only when the posted form has `cic_rel_perm_do`.
+
+**What goes in / what comes out.** Nothing goes in. It reads the posted list `cic_rel_manage`, the IDs of the ticked people. It hands back nothing; after a save it redirects and stops.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_perm_save">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-4">Stops unless the marker field was posted and the person is an Administrator.</Step>
+  <Step lines="5">Checks the nonce `cic_rel_perm` before anything is written.</Step>
+  <Step lines="6-8">Does nothing while the module is off, since the section isn't shown then: a posted form is ignored without a redirect.</Step>
+  <Step lines="9">The ticked IDs, each made a whole number.</Step>
+  <Step lines="10-12">For every Administrator ([`cic_rel_admins`](#fn-cic_rel_admins)), calls [`cic_rel_set_permission`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_set_permission) with whether their ID was ticked. A forged ID that belongs to no Administrator is never looked at, so it can't give the permission to anyone else.</Step>
+  <Step lines="13-14">Keeps "Saved." and sends the browser back.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would give or take the permission differently. If the loop went over the posted IDs rather than the Administrators, a forged ID could try to give it to someone who isn't one (`cic_rel_set_permission` would still refuse). Saving twice in a row logs nothing the second time, because `cic_rel_set_permission` writes only a change.
+
+**Related.** Uses [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on), [`cic_rel_admins`](#fn-cic_rel_admins), [`cic_rel_set_permission`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_set_permission), `cic_flash` and `cic_flash_back`. The form is drawn by [`cic_rel_perm_section`](#fn-cic_rel_perm_section).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_admins" hash="439ddd7e81">
+<Summary>Lists every Administrator, by display name.</Summary>
+
+**When it runs.** When the Manage relationships section is drawn and when its form is saved.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the list of WordPress accounts that can `manage_options`, ordered by display name from A to Z.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_admins">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-8">Asks WordPress for the accounts with the capability `manage_options`, ordered by display name, ascending, and hands them back.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The section would list different people, and the save would treat different people as unticked, so a change here changes who can lose the permission. The save and the section share this function so they always agree on who is listed.
+
+**Related.** Called by [`cic_rel_perm_save`](#fn-cic_rel_perm_save) and [`cic_rel_perm_section`](#fn-cic_rel_perm_section).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_settings_page" hash="0746c8c1cc">
+<Summary>Draws Settings › Relationships: the "Turn on relationships" checkbox, its hint and a Save button.</Summary>
+
+**When it runs.** When an Administrator opens the Relationships tab of Careers & Industry › Settings. [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) lists it as that tab.
+
+**What goes in / what comes out.** Nothing goes in. It prints <Term k="html">HTML</Term> and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_settings_page">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Opens the <Term k="form">form</Term> and a one-row table headed "Relationships".</Step>
+  <Step lines="3-4">The `cic_rel_settings` nonce, and the hidden marker field `cic_rel_settings_do` that [`cic_rel_settings_save`](#fn-cic_rel_settings_save) looks for.</Step>
+  <Step lines="5">The checkbox `cic_rel_on`, "Turn on relationships", ticked when the module is on.</Step>
+  <Step lines="6">The hint: "Relationship on Organizations, and everything later phases add. Only people given Manage relationships in Permissions see it."</Step>
+  <Step lines="7-9">Closes the table, adds a Save button and closes the form.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different screen. The form posts to the page it is on, with no `action`, so [`cic_rel_settings_save`](#fn-cic_rel_settings_save) can send them back to the same tab. The end-to-end test finds the checkbox by its label "Turn on relationships" and the Save button by its name.
+
+**Related.** Uses [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on). The form goes to [`cic_rel_settings_save`](#fn-cic_rel_settings_save).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_perm_section" hash="b65b65263f">
+<Summary>Draws the Manage relationships section at the end of Settings › Permissions: a box for each Administrator, ticked for those who have it. Draws nothing while the module is off.</Summary>
+
+**When it runs.** At the end of [`cic_accounts_perms`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms), each time an Administrator opens the Permissions tab.
+
+**What goes in / what comes out.** Nothing goes in. It prints <Term k="html">HTML</Term> and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_perm_section">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-4">Stops, printing nothing, when the module is off.</Step>
+  <Step lines="5-6">The heading "Manage relationships" and its intro: "Who sees each Organization's Relationship. Only the Administrators checked here have it; being an Administrator isn't enough."</Step>
+  <Step lines="7-9">Opens its own <Term k="form">form</Term>, separate from the permissions table's, with the `cic_rel_perm` nonce and the hidden marker `cic_rel_perm_do`.</Step>
+  <Step lines="10-12">One list item for each Administrator: a checkbox `cic_rel_manage[]` whose value is their ID, ticked when their user meta `cic_rel_manage` is `'1'`, with their display name and their email, both escaped.</Step>
+  <Step lines="13">The Save button and the end of the form.</Step>
+  <Step lines="14">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different section. Renaming the checkbox's name would break [`cic_rel_perm_save`](#fn-cic_rel_perm_save), which reads `cic_rel_manage`. Its form is its own, so Save permissions and Reset to defaults above it don't send it.
+
+**Related.** Uses [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on) and [`cic_rel_admins`](#fn-cic_rel_admins). Called by [`cic_accounts_perms`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms). The form goes to [`cic_rel_perm_save`](#fn-cic_rel_perm_save).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_box_add" hash="edf0480b03">
+<Summary>Adds the Relationship box to the Organization edit screen, for people with Manage relationships only.</Summary>
+
+**When it runs.** When WordPress builds the boxes for an Organization's edit screen or the Add organization screen, from `add_meta_boxes_ci_org`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back nothing; it registers the box.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_box_add">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-4">Stops, adding nothing, unless [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) says yes. An Administrator who isn't ticked, a ticked one with the module off, and everyone else never get the box.</Step>
+  <Step lines="5">Adds the box `cic-rel`, titled "Relationship", in the side column of the `ci_org` screen. [`cic_rel_box`](#fn-cic_rel_box) draws it.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Someone without the permission could see the box. The end-to-end test `41-relationships` checks that an unticked Administrator, and a ticked one with the module off, have no box.
+
+**Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can). Draws with [`cic_rel_box`](#fn-cic_rel_box); the form it adds is saved by [`cic_rel_box_save`](#fn-cic_rel_box_save).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_box" hash="d55c252905">
+<Summary>Draws the Relationship box: a select of Prospect, Engaged and Dormant, or the Partner line when the Organization has a Partnership level.</Summary>
+
+**When it runs.** When the Organization edit screen is drawn, for a person who has the box.
+
+**What goes in / what comes out.** The Organization's post (on Add organization, a new auto-draft). It prints <Term k="html">HTML</Term> and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_box">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-4">The Organization's ID, its Partnership level, and how many Members it has (none for a new one).</Step>
+  <Step lines="5">The nonce field `cic_rel_nonce` for the action `cic_rel_save`, which [`cic_rel_box_save`](#fn-cic_rel_box_save) checks.</Step>
+  <Step lines="6-9">With a level, prints "Partner, because it has a Partnership level." and no select, so there is nothing to post.</Step>
+  <Step lines="10">What the Organization reads as now, from [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship). A new Organization reads Engaged, so the select starts there.</Step>
+  <Step lines="11">The select `cic_relationship`, with a label only screen readers hear.</Step>
+  <Step lines="12-17">One option for each value of `CIC_REL_VALUES`, escaped, with the current one marked by `selected()`. Partner is never offered, and Prospect is left out when the Organization has Members.</Step>
+  <Step lines="18">Closes the select and prints the help: "Prospects are never shown on the site, even when Listed or In the Strip."</Step>
+  <Step lines="19-21">With Members, adds "It has Members, so it can’t be a Prospect."</Step>
+  <Step lines="22-23">Closes the help and the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different box. Renaming `cic_relationship` or the nonce needs [`cic_rel_box_save`](#fn-cic_rel_box_save) changed with it, and the end-to-end test finds the select by its name.
+
+**Related.** Uses [`cic_org_members`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_members) and [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship). Added by [`cic_rel_box_add`](#fn-cic_rel_box_add); saved by [`cic_rel_box_save`](#fn-cic_rel_box_save).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_box_save" hash="770c3530f3">
+<Summary>Saves the Relationship box when the Organization is saved: only with the box's nonce and the permission, and only a choice the rules allow.</Summary>
+
+**When it runs.** Whenever an Organization is saved, from `save_post_ci_org` at priority 5, before the Organization box's own save at priority 10. It does something only when the form carries a valid `cic_rel_nonce`.
+
+**What goes in / what comes out.** The post's ID. It reads `cic_relationship`, `cic_org_level`, `cic_type` and the two nonces from the posted form. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_box_save">
+  <Step lines="1-2">The name, and the ID made a whole number.</Step>
+  <Step lines="3-5">Stops for an autosave or a revision.</Step>
+  <Step lines="6-8">Stops unless the form has a valid `cic_rel_nonce` (action `cic_rel_save`) and the person has Manage relationships. A form without the nonce, with a wrong one, or from someone without the permission changes nothing.</Step>
+  <Step lines="9">The level as stored now.</Step>
+  <Step lines="10-14">When the Organization box's own nonce is also valid, its save will run next at priority 10, so the level it is about to store is worked out here: the posted one, if the type isn't community and it is one of `CIC_ORG_LEVELS`, otherwise none. That way a level and a Relationship posted together agree.</Step>
+  <Step lines="15">Cleans the posted choice with [`cic_rel_clean_choice`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_clean_choice) against that level and the number of Members: Partner when there is a level; nothing for Partner, an unknown value, or Prospect with Members.</Step>
+  <Step lines="16-18">Stores a non-empty result through [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set), which logs the change. A refused choice leaves what is stored. On Add organization the default at priority 20, [`cic_rel_default`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_default), then finds a value stored and leaves it.</Step>
+  <Step lines="19">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A forged form could store a value the rules forbid, or someone without the permission could change a Relationship. Running after priority 10 would judge against the level before the save. The end-to-end test `41-relationships` posts forged forms: Partner, an unknown value, no nonce, a wrong nonce, Prospect with a Member, and a valid nonce from someone without the permission.
+
+**Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can), [`cic_rel_clean_choice`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_clean_choice), [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set) and [`cic_org_members`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_members). The form is drawn by [`cic_rel_box`](#fn-cic_rel_box).
+</Function>

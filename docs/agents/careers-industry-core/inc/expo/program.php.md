@@ -1052,6 +1052,7 @@ Builds the public Program of an Expo: its published Program Items, with their sh
   - `careers-industry-core/inc/expo/rules.php#cic_expo_person_email`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_org_name`
   - `careers-industry-core/inc/expo/program.php#cic_expo_person_org`
+  - `careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect`
 - Called by:
   - `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
 - Reads:
@@ -1064,3 +1065,4 @@ Builds the public Program of an Expo: its published Program Items, with their sh
 - Assumes:
   - Never a time, a Space or an email address.
   - `left` is null except for a Workshop with a capacity.
+  - A Representative of a Prospect's registration is shown with no organization name.

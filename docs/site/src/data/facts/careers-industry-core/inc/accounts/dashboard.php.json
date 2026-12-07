@@ -221,6 +221,7 @@
    "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
    "careers-industry-core/inc/accounts/core.php#cic_log_subject",
    "careers-industry-core/inc/accounts/core.php#cic_log_label",
+   "careers-industry-core/inc/accounts/core.php#cic_log_detail",
    "careers-industry-core/inc/accounts/admin.php#cic_acct_url"
   ],
   "reads": [

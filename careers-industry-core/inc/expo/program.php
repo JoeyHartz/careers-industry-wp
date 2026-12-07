@@ -589,6 +589,9 @@ function cic_expo_program_front( int $expo_id ): array {
 	if ( $emails ) {
 		$in = implode( ',', array_fill( 0, count( $emails ), '%s' ) );
 		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.email, g.org_id FROM {$t['reps']} r JOIN {$t['regs']} g ON g.id = r.reg_id WHERE g.expo_id = %d AND g.status = 'confirmed' AND r.email IN ($in) ORDER BY r.id", array_merge( [ $expo_id ], $emails ) ), ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own tables; one %s per email
+			if ( cic_org_is_prospect( (int) $r['org_id'] ) ) { // a Prospect is never named publicly; its Representative gets no Exhibitor name
+				continue;
+			}
 			$rep_of[ cic_expo_person_email( $r['email'] ) ] = $rep_of[ cic_expo_person_email( $r['email'] ) ] ?? cic_expo_org_name( (int) $r['org_id'] );
 		}
 	}

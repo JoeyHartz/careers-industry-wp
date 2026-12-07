@@ -456,7 +456,7 @@ function cic_report( $key, $a, $b ) {
 				[
 					[ 'ID and GD students with a complete profile', $pct( $complete, count( $idgd ) ) ],
 					[ 'ID and GD students sharing their profile', $pct( $sharing, count( $idgd ) ) ],
-					[ 'Partner organizations with an approved member', $orgs ],
+					[ 'Organizations with an approved member', $orgs ],
 					[ 'Partner and faculty jobs approved', $jobs . ' (' . round( $jobs / $months, 1 ) . ' a month)' ],
 					[ 'Average days from sign-up to approval', $d ? round( array_sum( $d ) / count( $d ), 1 ) : '—' ],
 					[ 'Event sign-ups and attendance', (int) ( $sg->c ?? 0 ) . ' signed up, ' . (int) ( $sg->a ?? 0 ) . ' checked in' ],

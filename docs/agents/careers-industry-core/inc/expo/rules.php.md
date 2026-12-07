@@ -197,7 +197,7 @@ Works out which Return Invitation one person gets: `exhibitor`, `student`, `facu
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
 - Assumes:
   - PURE. `$f` has `kind`, `status`, `opted_out`, `member`, `attendee_kind` and `already`. Never for an account not approved, opted out, already taking part, or staff (`admin`).
-  - A member of a Partner Organization is `exhibitor`; someone who attended is invited by their account's kind now, if that is student, faculty or alumni.
+  - A member of an Organization is `exhibitor`; someone who attended is invited by their account's kind now, if that is student, faculty or alumni.
 
 ## `cic_expo_early_blocks`
 

@@ -469,7 +469,7 @@
    {
     "kind": "post-meta",
     "name": "cic_org_listed",
-    "note": "after a confirm, whether the Partner Organization is Listed"
+    "note": "after a confirm, whether the Organization is Listed"
    }
   ],
   "writes": [

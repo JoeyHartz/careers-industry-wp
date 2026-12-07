@@ -209,7 +209,8 @@
    "cic_perm_features",
    "cic_perm_locked",
    "cic_perm_overrides",
-   "careers-industry-core/inc/accounts/admin.php#cic_acct_url"
+   "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
+   "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section"
   ],
   "reads": [
    {

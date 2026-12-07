@@ -16,6 +16,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `Careers & Industry › Settings › Guides`: `careers-industry/inc/guide-layout.php#ci_guide_settings_form` (the plugin's `cic_settings_hub` lists it as the Guides tab when this theme's function exists)
 - `Careers & Industry › Settings › Inquiries`: `careers-industry-core/inc/contact.php#cic_inquiry_settings_form` (the `inquiries` tab listed in `cic_settings_hub`)
 - `Careers & Industry › Settings, Permissions tab`: `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms` (the `perms` tab of `cic_settings_hub` in admin-menu.php)
+- `Careers & Industry › Settings, Relationships tab`: `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page` (the `relationships` tab of `cic_settings_hub` in admin-menu.php)
 - `Details meta box (`cic_fields`)`: `careers-industry-core/inc/collections.php#cic_render_field` (on the edit screen of a Student Portfolio, Pathway, Role Title or Industry: the box's anonymous callback calls it once per field)
 - `Events › All events`: `careers-industry-core/inc/events/admin.php#cic_events_admin_page` (the `events` tab of the `cic-events` hub (`cic_events_hub` in `admin-menu.php`))
 - `Events › Illinois Design Expo`: `careers-industry-core/inc/expo/admin.php#cic_expo_admin_page` (the `expo` tab of the `cic-events` screen, set up in `careers-industry-core/inc/admin-menu.php`)
@@ -102,6 +103,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `careers-industry-core/inc/accounts/manage.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
 - `careers-industry-core/inc/accounts/org-public.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
 - `careers-industry-core/inc/accounts/orgs.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
+- `careers-industry-core/inc/accounts/perms.php`: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section` (the end of `cic_accounts_perms`)
 - `careers-industry-core/inc/accounts/reports.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
 - `careers-industry-core/inc/accounts/seniors.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
 - `careers-industry-core/inc/accounts/signups.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
@@ -125,6 +127,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `careers-industry-core/inc/expo/reps.php`: `careers-industry-core/inc/expo/notify.php#cic_expo_page` (the `template_redirect` code that marks the Expo page `no-store` when it carries a token or signature)
 - `careers-industry-core/inc/expo/reps.php`: `careers-industry-core/inc/expo/rest.php#cic_expo_private` (the Representative's signed-link route)
 - `careers-industry-core/inc/privacy.php`: `careers-industry-core/inc/accounts/files.php#cic_files_delete_all` (the `cic-files` eraser that `cic_priv_groups` sets up, run by WordPress's Erase Personal Data tool (`wp_privacy_personal_data_erasers`) for anyone but an Administrator; it removes the alum's photo with `cic_photo_remove` first)
+- `careers-industry-core/inc/relationships/admin.php`: `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission` (`cic_rel_perm_save` calls it once for each Administrator)
 - `careers-industry-core/inc/reviews/admin.php`: `careers-industry-core/inc/events.php#cic_ev_tz` (the `admin_post_cic_rev_csv` download's file name)
 - `careers-industry-core/inc/reviews/notify.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
 - `careers-industry-core/uninstall.php`: `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe` (when staff delete the plugin and `cic_uninstall_wipe` is on)
@@ -485,8 +488,12 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 - `activate_careers-industry-core/careers-industry-core.php`: `careers-industry-core/careers-industry-core.php#cic_activate` (`register_activation_hook`: staff press Activate on the Plugins screen, or `wp plugin activate careers-industry-core` (as `tests/e2e/setup.sh` does). Never on a one-click update.)
 - `add_meta_boxes`: `careers-industry-core/inc/collections.php#cic_fields` (this file's anonymous function, to find the fields of the Details box for the post type)
+- `add_meta_boxes_ci_org`: `careers-industry-core/inc/relationships/admin.php#cic_rel_box` (as the callback of the `cic-rel` box)
+- `add_meta_boxes_ci_org`: `careers-industry-core/inc/relationships/admin.php#cic_rel_box_add`
 - `added_post_meta`: `careers-industry-core/inc/events.php#cic_ev_site_bust` (only `_thumbnail_id` of a `ci_event` post (its photo))
+- `added_post_meta`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_level_changed`
 - `added_user_meta`: `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust` (through an anonymous function, only when the key is `cic_org`)
+- `added_user_meta`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined`
 - `admin_action_delete`: `careers-industry-core/inc/events/lifecycle.php#cic_event_delete_count` (from a hook in `lifecycle.php`)
 - `admin_action_delete`: `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal` (from a hook in `lifecycle.php`)
 - `admin_action_trash`: `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal` (from a hook in `lifecycle.php`)
@@ -508,6 +515,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `admin_init`: `careers-industry-core/inc/events/admin.php#cic_event_flash` (a refused trash, on the way to All events (from a hook in `admin.php`))
 - `admin_init`: `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal` (All events after a trash, to say why an Event was kept (from a hook in `admin.php`))
 - `admin_init`: `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions` (every admin request; it acts only when `$_POST['cic_expo_do']` is set)
+- `admin_init`: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
+- `admin_init`: `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
 - `admin_init`: `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions` (every admin request; it acts only when `$_POST['cic_rev_do']` is set)
 - `admin_init`: `careers-industry-core/inc/security.php#cic_htaccess_apply` (a closure, once per `CIC_HTACCESS_REV`, for `manage_options` and not during AJAX; when the recorded state is `off` it only records the new revision)
 - `admin_init`: `careers-industry-core/inc/security.php#cic_security_headers`
@@ -531,6 +540,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `after_switch_theme`: `careers-industry/inc/pages.php#ci_create_pages` (when the theme is activated)
 - `all_admin_notices`: `careers-industry-core/inc/contact.php#cic_inquiry_recipients` (the "Sent to" note on the Inquiries list, from the anonymous function in this file)
 - `before_delete_post`: `careers-industry-core/inc/events/booking.php#cic_event_rev_delete` (an Event deleted permanently (from a hook in `lifecycle.php`))
+- `before_delete_post`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_deleting` (an anonymous function marks a `ci_org` being deleted for good)
 - `before_delete_post`: `careers-industry/inc/convert-admin.php#ci_conv_before_delete` (this file's anonymous function, for a page only)
 - `before_delete_post`: `careers-industry/inc/snapshot.php#ci_snapshot_delete` (this file's anonymous function, for a page only (deleted for good, not moved to the Trash))
 - `cic_rev_booked`: `careers-industry-core/inc/expo/review.php#cic_expo_review_booked` (fired by `cic_rev_book` after the Review Event's lock, with the session id, the student and the Review Event's id)
@@ -554,6 +564,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `deleted_post`: `careers-industry-core/inc/collections.php#cic_is_collection_post` (this file's anonymous function, given the deleted post when WordPress passes it)
 - `deleted_post`: `careers-industry-core/inc/events.php#cic_ev_site_bust` (only for a `ci_event` post)
 - `deleted_post_meta`: `careers-industry-core/inc/events.php#cic_ev_site_bust` (only `_thumbnail_id` of a `ci_event` post)
+- `deleted_post_meta`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_level_deleted`
 - `deleted_user`: `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust`
 - `deleted_user_meta`: `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust` (through an anonymous function, only when the key is `cic_org`)
 - `edit_form_after_title`: `careers-industry-core/inc/pathway-pages.php#cic_pp_staff_link` (this file's anonymous function, on a Pathway's or Industry's edit screen)
@@ -616,8 +627,10 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `plugins_loaded`: `careers-industry-core/inc/events/store.php#cic_events_v2_clear` (priority 6; does nothing once the option `cic_events_v` is 2 or more)
 - `plugins_loaded`: `careers-industry-core/inc/events/store.php#cic_events_v3_reslug` (priority 7; runs only while the option `cic_events_v` is 2)
 - `plugins_loaded`: `careers-industry-core/inc/expo/schema.php#cic_expo_install_tables` (priority 5, through a closure in this file, only while the option `cic_expo_db` is below `CIC_EXPO_DB` (6))
+- `plugins_loaded`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade` (priority 8)
 - `plugins_loaded`: `careers-industry-core/inc/reviews/schema.php#cic_rev_install_tables` (priority 5, through a closure in this file, only while the option `cic_rev_db` is below `CIC_REV_DB` (7))
 - `profile_update`: `careers-industry-core/inc/accounts/external.php#cic_is_external` (in `careers-industry-core/inc/accounts/manage.php`)
+- `remove_user_role`: `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed` (a role was removed from an account)
 - `rest_api_init`: `careers-industry-core/inc/accounts/rest.php#cic_rest_user` (called while the routes are registered, once for each of this file's eleven routes and once for `/me/career-interests` in `career-interests.php`; the closure it hands back is each route's `permission_callback`)
 - `save_post`: `careers-industry-core/inc/collections.php#cic_clean_field` (this file's anonymous function (priority 10), once per field, after the nonce and permission checks)
 - `save_post`: `careers-industry-core/inc/collections.php#cic_fields` (this file's anonymous function (priority 10), to know which fields to clean and store)
@@ -632,8 +645,11 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `save_post_ci_org`: `careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields` (after the nonce `cic_org_save` and `manage_options` are checked)
 - `save_post_ci_org`: `careers-industry-core/inc/accounts/orgs.php#cic_user_org` (to check the person being removed belongs to this organization)
 - `save_post_ci_org`: `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust` (an organization was saved)
+- `save_post_ci_org`: `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save` (priority 5, before the Organization box's save at 10)
+- `save_post_ci_org`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_default` (priority 20, after the edit screen's own save at 10)
 - `send_headers`: `careers-industry-core/inc/security.php#cic_security_headers`
 - `set_user_role`: `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust` (an account changed kind)
+- `set_user_role`: `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed` (an account's role was set)
 - `template_redirect`: `careers-industry-core/inc/accounts/alumni.php#cic_alum_is_public` (the photo server in this file: whether anyone may see the photo, and its `Cache-Control`)
 - `template_redirect`: `careers-industry-core/inc/accounts/alumni.php#cic_photo` (the photo server in this file, for `?cic_photo=`)
 - `template_redirect`: `careers-industry-core/inc/accounts/convert.php#cic_pemail_link_matches` (through a closure in this file, when the address has `cic_pemail`: on opening and on Confirm)
@@ -676,7 +692,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `untrashed_post`: `careers-industry-core/inc/collections.php#cic_is_collection_post` (this file's anonymous function)
 - `untrashed_post`: `careers-industry-core/inc/events.php#cic_ev_site_bust` (only for a `ci_event` post)
 - `updated_post_meta`: `careers-industry-core/inc/events.php#cic_ev_site_bust` (only `_thumbnail_id` of a `ci_event` post)
+- `updated_post_meta`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_level_changed`
 - `updated_user_meta`: `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust` (through an anonymous function, only when the key is `cic_org`)
+- `updated_user_meta`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined`
 - `wp`: `careers-industry/inc/convert-admin.php#ci_conv_can` (the Preview's anonymous function, priority 1)
 - `wp`: `careers-industry/inc/convert-admin.php#ci_conv_preview_request` (this file's anonymous function, priority 1)
 - `wp`: `careers-industry/inc/convert.php#ci_conv_page` (the Preview: an anonymous function in `convert-admin.php`, priority 1)
@@ -1472,6 +1490,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/accounts/career-interests.php#cic_ci_tally` (lifted and run by the checks: the report's rows)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/convert.php#cic_pemail_link_matches` (checks the closure asks it twice)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/convert.php#cic_pemail_request` (reads its body: the link keeps its address, a refused send removes the old link, and it answers whether it sent)
+- `dev/checks.php`: `careers-industry-core/inc/accounts/core.php#cic_log_detail` (lifted and run by the "Relationships: the rules" checks)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/core.php#cic_log_label` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/core.php#cic_mailq_wait` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/external.php#cic_current_pw_check` (reads its body and both routes)
@@ -1486,7 +1505,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/accounts/invites.php#cic_invite_send` (reads its body: counted before any other check, no "already has an account", and the duplicate check counts `student` rows)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/org-move.php#cic_org_move_cuts` (lifted and run by the checks (`move cuts: …`))
 - `dev/checks.php`: `careers-industry-core/inc/accounts/org-move.php#cic_org_move_plan` (lifted and run by the checks (`move: …`))
-- `dev/checks.php`: `careers-industry-core/inc/accounts/org-public.php#cic_org_clean_details` (lifted and run by the checks (Partner Organizations: public details, and T6))
+- `dev/checks.php`: `careers-industry-core/inc/accounts/org-public.php#cic_org_clean_details` (lifted and run by the checks (Organizations: public details, and T6))
 - `dev/checks.php`: `careers-industry-core/inc/accounts/org-public.php#cic_org_compare` (lifted and run with `usort` (`org order: level then name`))
 - `dev/checks.php`: `careers-industry-core/inc/accounts/org-public.php#cic_org_match` (lifted and run by the checks (`match: …`))
 - `dev/checks.php`: `careers-industry-core/inc/accounts/org-public.php#cic_org_ways_labels` (lifted and run by the checks (`ways labels: order`))
@@ -1733,6 +1752,10 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/pathways.php#cic_pathway_name` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/pathways.php#cic_pathway_plan` (lifted and run by the checks, on made-up Role Titles and on `data/pathways.json`)
 - `dev/checks.php`: `careers-industry-core/inc/pathways.php#cic_pathway_similar` (lifted and run by the checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/core.php#cic_rel_can` (lifted and run by the Relationships checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/core.php#cic_rel_on` (lifted and run by the Relationships checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice` (lifted and run by the "Relationships: the rules" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_resolve` (lifted and run by the "Relationships: the rules" checks)
 - `dev/checks.php`: `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_refusal` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/reviews/admin.php#cic_rev_settings_clean` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/reviews/change.php#cic_rev_change_plan` (lifted and run by the checks)
@@ -2239,7 +2262,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/32-partner-orgs.spec.js`: `tests/e2e/specs/32-partner-orgs.spec.js#api` (the tests that call the plugin's `ci/v1` routes: `me`, `me/org`, `me/org/logo` (to remove a logo), `me/org/listing`, `me/admin`, `me/profile`, `me/public` and `expo/registration`)
 - `tests/e2e/specs/32-partner-orgs.spec.js`: `tests/e2e/specs/32-partner-orgs.spec.js#cardNames` ("only Listed organizations show", "the strip lists In the Strip organizations" and both draft tests)
 - `tests/e2e/specs/32-partner-orgs.spec.js`: `tests/e2e/specs/32-partner-orgs.spec.js#latest` ("the move proposes matches", "moving twice does nothing the second time" and "the Move button needs the alumni box")
-- `tests/e2e/specs/32-partner-orgs.spec.js`: `tests/e2e/specs/32-partner-orgs.spec.js#legacySeed` (every test of the move to Partner Organizations)
+- `tests/e2e/specs/32-partner-orgs.spec.js`: `tests/e2e/specs/32-partner-orgs.spec.js#legacySeed` (every test of the move to Organizations)
 - `tests/e2e/specs/32-partner-orgs.spec.js`: `tests/e2e/specs/32-partner-orgs.spec.js#meta` ("a removed Member gets 403", before and after the refused saves)
 - `tests/e2e/specs/32-partner-orgs.spec.js`: `tests/e2e/specs/32-partner-orgs.spec.js#meta~2` ("legacy-clean puts back every organization a move touched")
 - `tests/e2e/specs/32-partner-orgs.spec.js`: `tests/e2e/specs/32-partner-orgs.spec.js#moveButton` (the move tests, on the move screen)
@@ -2412,6 +2435,18 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/40-job-pay.spec.js`: `tests/e2e/specs/40-job-pay.spec.js#openForm` (the two tests that use the form)
 - `tests/e2e/specs/40-job-pay.spec.js`: `tests/e2e/specs/40-job-pay.spec.js#queued` (tests 4 to 6, on the review queue)
 - `tests/e2e/specs/40-job-pay.spec.js`: `tests/e2e/specs/40-job-pay.spec.js#submit` (tests 1, 2, 4 and 5)
+- `tests/e2e/specs/41-relationships.spec.js`: `careers-industry-core/inc/relationships/admin.php#cic_rel_box` (Add organization, a level, a Member)
+- `tests/e2e/specs/41-relationships.spec.js`: `careers-industry-core/inc/relationships/admin.php#cic_rel_box_add` (with and without the permission)
+- `tests/e2e/specs/41-relationships.spec.js`: `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save` (saves and forged saves)
+- `tests/e2e/specs/41-relationships.spec.js`: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save` (ticks the admin and saves)
+- `tests/e2e/specs/41-relationships.spec.js`: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`
+- `tests/e2e/specs/41-relationships.spec.js`: `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page`
+- `tests/e2e/specs/41-relationships.spec.js`: `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save` (turns the switch off)
+- `tests/e2e/specs/41-relationships.spec.js`: `tests/e2e/specs/41-relationships.spec.js#givePermission` (the fifth, sixth and seventh tests)
+- `tests/e2e/specs/41-relationships.spec.js`: `tests/e2e/specs/41-relationships.spec.js#postOrgForm` (the seventh test, for each forged save)
+- `tests/e2e/specs/41-relationships.spec.js`: `tests/e2e/specs/41-relationships.spec.js#postOrgForm.nonce` (inside `postOrgForm`)
+- `tests/e2e/specs/41-relationships.spec.js`: `tests/e2e/specs/41-relationships.spec.js#relOf` (the second, third and fourth tests, after each change)
+- `tests/e2e/specs/41-relationships.spec.js`: `tests/e2e/specs/41-relationships.spec.js#relOrg` (the second, third and fourth tests, once for each Organization they make)
 
 ## timer
 

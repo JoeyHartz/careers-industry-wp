@@ -1,7 +1,7 @@
 <?php
 /**
  * The one-time move from the old Employers, Community Partners and Alumni lists (post types no longer registered) to
- * Partner Organizations: Accounts › Organizations › Move, its handler, and the alumni CSV staff keep first. Once every
+ * Organizations: Accounts › Organizations › Move, its handler, and the alumni CSV staff keep first. Once every
  * site has moved, this file can be deleted (with its require in careers-industry-core.php and its checks).
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -135,7 +135,7 @@ add_action(
 		if ( ! $ours || ( 'cic-accounts' === $page && ! empty( $_GET['move'] ) ) || ! cic_org_move_pending() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return;
 		}
-		echo '<div class="notice notice-warning" id="cic-move-notice"><p><strong>Move the old partner lists.</strong> The Employers, Community and Alumni pages show Partner Organizations and Public Alumni Profiles now, and won’t show the entries in the old Employers, Community Partners and Alumni lists until you move them. <a href="' . esc_url( admin_url( 'admin.php?page=cic-accounts&tab=orgs&move=1' ) ) . '">Move them to Partner Organizations</a></p></div>';
+		echo '<div class="notice notice-warning" id="cic-move-notice"><p><strong>Move the old partner lists.</strong> The Employers, Community and Alumni pages show Organizations and Public Alumni Profiles now, and won’t show the entries in the old Employers, Community Partners and Alumni lists until you move them. <a href="' . esc_url( admin_url( 'admin.php?page=cic-accounts&tab=orgs&move=1' ) ) . '">Move them to Organizations</a></p></div>';
 	}
 );
 
@@ -330,7 +330,7 @@ function cic_org_move_page(): void {
 		return;
 	}
 	$orgs = cic_org_move_orgs();
-	echo '<p style="max-width:820px">The public pages now show Partner Organizations. Choose the organization each entry from the old Employers, Community Partners and Alumni lists belongs to, then Move. Moving never takes anything away from an organization: an entry fills only the details it doesn’t have yet, a published entry makes it Listed, the entry’s Partnership level applies if it’s stronger, an entry in the old strip puts it In the Strip, and the entry’s image becomes the logo if there’s none. The old entries are then deleted. This happens once.</p>';
+	echo '<p style="max-width:820px">The public pages now show Organizations. Choose the organization each entry from the old Employers, Community Partners and Alumni lists belongs to, then Move. Moving never takes anything away from an organization: an entry fills only the details it doesn’t have yet, a published entry makes it Listed, the entry’s Partnership level applies if it’s stronger, an entry in the old strip puts it In the Strip, and the entry’s image becomes the logo if there’s none. The old entries are then deleted. This happens once.</p>';
 	echo '<form method="post" id="cic-move-form">';
 	wp_nonce_field( 'cic_acct_do' );
 	echo '<input type="hidden" name="cic_acct_do" value="orgs_move">';

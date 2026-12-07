@@ -1,6 +1,6 @@
 ---
 title: Partners, inquiries and the job board, a guided tour
-description: Follow the partner side of the site through the code, from a Partner Organization's public listing and a Start an inquiry message to the Jobs & Internships board and the collections staff keep, and know where to read each part in full.
+description: Follow the partner side of the site through the code, from an Organization's public listing and a Start an inquiry message to the Jobs & Internships board and the collections staff keep, and know where to read each part in full.
 ---
 
 import Term from '../../../../components/Term.astro';
@@ -13,18 +13,18 @@ import Quiz from '../../../../components/Quiz.astro';
 import Choice from '../../../../components/Choice.astro';
 import Playground from '../../../../components/Playground.astro';
 
-The [accounts tour](/learn/05-features/04-accounts/) showed how a partner gets an account and joins a [Partner Organization](/domain-words/#partner-organization). This tour follows what the site shows about partners, a message sent through Start an inquiry, and the Jobs & Internships board, and ends with the lists staff keep by hand. Each stop names the real <Term k="function">functions</Term> and links to their entries in the Codebase section.
+The [accounts tour](/learn/05-features/04-accounts/) showed how a partner gets an account and joins an [Organization](/domain-words/#organization). This tour follows what the site shows about partners, a message sent through Start an inquiry, and the Jobs & Internships board, and ends with the lists staff keep by hand. Each stop names the real <Term k="function">functions</Term> and links to their entries in the Codebase section.
 
 ## What you'll learn
 
-- Say where the public lists of Partner Organizations come from, and what decides their order.
+- Say where the public lists of Organizations come from, and what decides their order.
 - Follow an inquiry from the <Term k="form">form</Term> to Industry Relations' inbox and the staff list, naming the function at each step.
 - Explain how the job board keeps working when the place it reads jobs from is down, and how a partner's own job joins it.
 - Find the Student Portfolios, Role Titles and Industries collections in the Codebase section.
 
-## Partner Organizations on the public pages
+## Organizations on the public pages
 
-A Partner Organization is a <Term k="post">post</Term> of the <Term k="post-type">post type</Term> `ci_org`, set up in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/). The accounts tour covered its [Members](/domain-words/#member), invitations and asking to be [Listed](/domain-words/#listed).
+An Organization is a <Term k="post">post</Term> of the <Term k="post-type">post type</Term> `ci_org`, set up in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/). The accounts tour covered its [Members](/domain-words/#member), invitations and asking to be [Listed](/domain-words/#listed).
 
 [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists) builds three lists from every organization. It skips any whose <Term k="post-status">post status</Term> isn't `publish`: a draft or private organization never goes public.
 
@@ -34,7 +34,7 @@ A Partner Organization is a <Term k="post">post</Term> of the <Term k="post-type
 
 These lists reach the <Term k="browser">browser</Term> through [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data), which gathers everything the <Term k="theme">theme</Term>'s pages need. The Alumni page shows each [Public Alumni Profile](/domain-words/#public-alumni-profile), which comes from accounts instead.
 
-Before Partner Organizations, the site kept separate Employers, Community Partners and Alumni lists. [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/) is the one-time move from those lists, and never takes anything away from an organization.
+Before Organizations, the site kept separate Employers, Community Partners and Alumni lists. [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/) is the one-time move from those lists, and never takes anything away from an organization.
 
 ## Who may send an inquiry
 
@@ -141,7 +141,7 @@ Some lists on the site are kept by staff alone, under Site Content in the <Term 
 - **One plain form each.** [`cic_fields`](/codebase/careers-industry-core/inc/collections/#fn-cic_fields) lists each collection's fields, like a Student Portfolio's graduation year and link. A Details box draws them, in place of the <Term k="block-editor">block editor</Term>.
 - **One cleaner.** [`cic_clean_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_clean_field) cleans each value by its type, whether it arrives from the Details box or from the REST API. A Role Title's Pathway choice is kept only if it is a Pathway of the right major that isn't in the trash.
 - **Majors follow Pathways.** A Role Title has one Pathway box for Industrial Design and one for Graphic Design. [`cic_role_sync_majors`](/codebase/careers-industry-core/inc/collections/#fn-cic_role_sync_majors) sets its majors from the boxes that are filled.
-- **The saved copy.** `cic_site_data` keeps what it gathers as a <Term k="cache">saved copy</Term> for 12 hours. Publishing, unpublishing, trashing or deleting a collection's entry or a Partner Organization clears it.
+- **The saved copy.** `cic_site_data` keeps what it gathers as a <Term k="cache">saved copy</Term> for 12 hours. Publishing, unpublishing, trashing or deleting a collection's entry or an Organization clears it.
 
 ## Try it: Start an inquiry
 

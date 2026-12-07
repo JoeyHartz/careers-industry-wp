@@ -358,7 +358,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
 <Function file="careers-industry-core/inc/helpers.php" name="cic_csv_safe" hash="e015a64458">
 <Summary>Makes one cell of a CSV download safe to open in a spreadsheet: text that starts like a formula gets a `'` in front, so the spreadsheet shows it instead of running it.</Summary>
 
-**When it runs.** For each cell of each CSV download on the staff screens: the Portfolio reviews list in `reviews/admin.php`, Reports (`accounts/reports.php`), the accounts list (`accounts/admin.php`), the Partner Organization move (`accounts/org-move.php`), and the Expo's downloads ([`cic_expo_csv`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_csv), [`cic_expo_survey_csv`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_csv), and those in `expo/schedule.php` and `expo/day.php`).
+**When it runs.** For each cell of each CSV download on the staff screens: the Portfolio reviews list in `reviews/admin.php`, Reports (`accounts/reports.php`), the accounts list (`accounts/admin.php`), the Organization move (`accounts/org-move.php`), and the Expo's downloads ([`cic_expo_csv`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_csv), [`cic_expo_survey_csv`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_csv), and those in `expo/schedule.php` and `expo/day.php`).
 
 **What goes in / what comes out.** `$c`, one cell's value. It hands back the value to write.
 
@@ -439,7 +439,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
 <Function file="careers-industry-core/inc/helpers.php" name="cic_admin_only_caps" hash="f386c2a330">
 <Summary>Gives the permissions for a private post type that only Administrators may read or change: every permission WordPress asks for becomes `manage_options`.</Summary>
 
-**When it runs.** When the plugin registers two private post types on `init`: Inquiries (`ci_inquiry`, in `contact.php`), where nobody may make one in the staff screens, and Partner Organizations (`ci_org`, in `accounts/orgs.php`).
+**When it runs.** When the plugin registers two private post types on `init`: Inquiries (`ci_inquiry`, in `contact.php`), where nobody may make one in the staff screens, and Organizations (`ci_org`, in `accounts/orgs.php`).
 
 **What goes in / what comes out.** `$create`, the permission needed to make a new one, `manage_options` unless told. It hands back an array that maps each of WordPress's post permissions to the one needed here.
 

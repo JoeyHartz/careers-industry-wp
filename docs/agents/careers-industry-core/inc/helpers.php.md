@@ -445,6 +445,8 @@ Saves a notice for the staff member signed in, to show once on the next screen t
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 - Writes:
   - transient `cic_flash_<user ID>`: [ success|error|warning, text, html ] for 5 minutes
@@ -459,7 +461,9 @@ Saves a notice for the staff member signed in, to show once on the next screen t
 
 Sends the browser back to the screen the form came from, and stops.
 
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
 - Reads:
   - request `HTTP referer`: through `wp_get_referer`
 - Sends:

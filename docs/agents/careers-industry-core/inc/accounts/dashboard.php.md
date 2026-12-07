@@ -161,6 +161,7 @@ Reads the ten newest lines of the activity log, leaving out sign-ins and views, 
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
   - `careers-industry-core/inc/accounts/core.php#cic_log_subject`
   - `careers-industry-core/inc/accounts/core.php#cic_log_label`
+  - `careers-industry-core/inc/accounts/core.php#cic_log_detail`
   - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:

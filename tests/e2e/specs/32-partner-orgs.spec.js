@@ -1,4 +1,4 @@
-// Partner Organizations on the public pages: what staff set on the edit screen (details, Partnership level, Listed,
+// Organizations on the public pages: what staff set on the edit screen (details, Partnership level, Listed,
 // In the Strip, ticks) and the Ways engaged line. Serial; every test sets its own organization state first.
 const { test, expect } = require('@playwright/test');
 const path = require('path');
@@ -307,7 +307,7 @@ test('asking to be removed unlists at once and tells staff', async ({ browser, r
   expect(me.body.org.details.listed).toBe(false);
 });
 
-/* ---------- the public pages read Partner Organizations ---------- */
+/* ---------- the public pages read Organizations ---------- */
 
 /** Staff set an organization's public state on its edit screen: { level, listed, strip, ticks }. */
 async function staffSet(browser, id, o) {
@@ -812,7 +812,7 @@ test('Site Content no longer lists Employers, Community Partners or Alumni', asy
   const table = admin.locator('#wpbody-content table.widefat');
   await expect(table).toContainText('Student Portfolios');
   for (const t of ['Employers', 'Community Partners', 'Alumni']) await expect(table).not.toContainText(t);
-  await expect(table.getByRole('link', { name: 'Partner organizations' })).toHaveAttribute('href', /page=cic-accounts&tab=orgs/);
+  await expect(table.getByRole('link', { name: 'Organizations' })).toHaveAttribute('href', /page=cic-accounts&tab=orgs/);
   await expect(table).toContainText('Logos and details are managed in Organizations');
   for (const pt of ['ci_employer', 'ci_community', 'ci_alumni']) await expect(admin.locator(`#adminmenu a[href*="post_type=${pt}"]`)).toHaveCount(0);
   await expect(admin.locator('#wpbody-content .description').first()).not.toContainText(/partner logos|alumni cards/i);

@@ -1,0 +1,134 @@
+{
+  "cic_rel_resolve": {
+    "triggers": [
+      { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the \"Relationships: the rules\" checks" }
+    ],
+    "assumes": [
+      "With a Partnership level the answer is `partner`, whatever is stored; without one, a stored `partner` or an unknown value reads as `engaged`."
+    ]
+  },
+  "cic_rel_clean_choice": {
+    "triggers": [
+      { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the \"Relationships: the rules\" checks" }
+    ],
+    "assumes": [
+      "Only the exact keys of `CIC_REL_VALUES` count; the caller passes the posted value unchanged.",
+      "`''` means refused: the caller keeps what is stored."
+    ]
+  },
+  "cic_org_relationship": {
+    "calls": [
+      "cic_rel_resolve"
+    ],
+    "reads": [
+      { "kind": "post-meta", "name": "cic_relationship" },
+      { "kind": "post-meta", "name": "cic_org_level" }
+    ]
+  },
+  "cic_org_is_prospect": {
+    "calls": [
+      "cic_org_relationship"
+    ]
+  },
+  "cic_rel_set": {
+    "calls": [
+      "careers-industry-core/inc/accounts/core.php#cic_log",
+      "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+    ],
+    "reads": [
+      { "kind": "post-meta", "name": "cic_relationship" }
+    ],
+    "writes": [
+      { "kind": "post-meta", "name": "cic_relationship", "note": "only on a `ci_org`, only one of the four values, only when it changes" }
+    ],
+    "sends": [
+      { "kind": "log", "name": "org_relationship", "note": "subject the Organization's post ID, detail `Name: old → new` (the Organization's name first, an empty old as `none`)" },
+      { "kind": "event", "name": "cic_snapshots_stale", "note": "with `employers`, `community`, `home` and `pathways`, when Prospect is entered or left" }
+    ],
+    "assumes": [
+      "It stores `partner` when asked: refusing staff's choice of Partner is `cic_rel_clean_choice`'s job."
+    ]
+  },
+  "cic_rel_deleting": {
+    "triggers": [
+      { "kind": "hook", "name": "before_delete_post", "note": "an anonymous function marks a `ci_org` being deleted for good" }
+    ],
+    "assumes": [
+      "The list lasts only for the request."
+    ]
+  },
+  "cic_rel_level_changed": {
+    "triggers": [
+      { "kind": "hook", "name": "added_post_meta" },
+      { "kind": "hook", "name": "updated_post_meta" }
+    ],
+    "calls": [
+      "cic_rel_set"
+    ],
+    "reads": [
+      { "kind": "post-meta", "name": "cic_relationship" }
+    ],
+    "assumes": [
+      "It acts only on `cic_org_level` on a `ci_org`; WordPress fires these hooks for every post meta."
+    ]
+  },
+  "cic_rel_level_deleted": {
+    "triggers": [
+      { "kind": "hook", "name": "deleted_post_meta" }
+    ],
+    "calls": [
+      "cic_rel_deleting",
+      "cic_rel_set"
+    ],
+    "reads": [
+      { "kind": "post-meta", "name": "cic_relationship" }
+    ]
+  },
+  "cic_rel_member_joined": {
+    "triggers": [
+      { "kind": "hook", "name": "added_user_meta" },
+      { "kind": "hook", "name": "updated_user_meta" }
+    ],
+    "calls": [
+      "cic_org_relationship",
+      "cic_rel_set"
+    ],
+    "assumes": [
+      "It acts only on `cic_org`, whose value is the Organization's post ID. A Dormant Organization stays Dormant."
+    ]
+  },
+  "cic_rel_default": {
+    "triggers": [
+      { "kind": "hook", "name": "save_post_ci_org", "note": "priority 20, after the edit screen's own save at 10" }
+    ],
+    "calls": [
+      "cic_rel_set"
+    ],
+    "reads": [
+      { "kind": "post-meta", "name": "cic_relationship" }
+    ],
+    "assumes": [
+      "An `auto-draft` is skipped; it gets its Relationship at its first real save."
+    ]
+  },
+  "cic_rel_upgrade": {
+    "triggers": [
+      { "kind": "hook", "name": "plugins_loaded", "note": "priority 8" }
+    ],
+    "calls": [
+      "careers-industry-core/inc/accounts/core.php#cic_log"
+    ],
+    "reads": [
+      { "kind": "option", "name": "cic_rel_v" },
+      { "kind": "table", "name": "wp_posts", "note": "every `ci_org` of any status with no `cic_relationship` row" },
+      { "kind": "post-meta", "name": "cic_org_level" }
+    ],
+    "writes": [
+      { "kind": "post-meta", "name": "cic_relationship", "note": "`partner` with a level, else `engaged`; not logged one by one" },
+      { "kind": "option", "name": "cic_rel_v", "note": "set to 1 at the end" }
+    ],
+    "sends": [
+      { "kind": "log", "name": "rel_upgrade", "note": "one row, subject 0 and actor 0, detail `N organizations`, only when it gave any a Relationship" }
+    ]
+  }
+}

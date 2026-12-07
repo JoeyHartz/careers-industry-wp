@@ -51,6 +51,9 @@ require_once CIC_DIR . 'inc/privacy.php';
 foreach ( [ 'core', 'policies', 'signin', 'files', 'signups', 'seniors', 'external', 'orgs', 'org-public', 'org-move', 'perms', 'invites', 'submissions', 'directory', 'career-interests', 'alumni', 'convert', 'actas', 'reports', 'rest', 'manage', 'admin', 'dashboard' ] as $cic_part ) {
 	require_once CIC_DIR . 'inc/accounts/' . $cic_part . '.php';
 }
+foreach ( [ 'core', 'relationship', 'admin' ] as $cic_part ) {
+	require_once CIC_DIR . 'inc/relationships/' . $cic_part . '.php';
+}
 foreach ( [ 'schema', 'events', 'sessions', 'notify', 'reviewers', 'change', 'lifecycle', 'survey', 'rest', 'admin' ] as $cic_part ) {
 	require_once CIC_DIR . 'inc/reviews/' . $cic_part . '.php';
 }
@@ -68,8 +71,9 @@ register_deactivation_hook( __FILE__, 'cic_deactivate' );
 function cic_activate() {
 	$fresh = ! get_option( 'cic_seeded' );
 	cic_register_collections();
-	cic_acct_install_tables(); // before seeding: creating the partner organizations writes to the activity log
+	cic_acct_install_tables(); // before seeding: creating the organizations writes to the activity log
 	cic_seed_all();
+	cic_rel_upgrade(); // every Organization has a Relationship (the seed's are Engaged already)
 	if ( $fresh ) {
 		update_option( 'cic_adv_v', '2', true ); // a new site starts with blank advising settings (see advising.php)
 	}

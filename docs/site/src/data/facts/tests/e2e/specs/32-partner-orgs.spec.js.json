@@ -256,7 +256,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/32-partner-orgs.spec.js",
-    "note": "every test of the move to Partner Organizations"
+    "note": "every test of the move to Organizations"
    }
   ],
   "sends": [

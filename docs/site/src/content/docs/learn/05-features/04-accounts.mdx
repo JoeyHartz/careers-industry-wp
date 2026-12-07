@@ -1,6 +1,6 @@
 ---
 title: Accounts, a guided tour
-description: Follow accounts through the code, from a student's first NetID sign-in and a partner's sign-up with two-step verification to staff approval, Partner Organizations, permissions and the account page, and know where to read each part in full.
+description: Follow accounts through the code, from a student's first NetID sign-in and a partner's sign-up with two-step verification to staff approval, Organizations, permissions and the account page, and know where to read each part in full.
 ---
 
 import Term from '../../../../components/Term.astro';
@@ -19,7 +19,7 @@ The earlier tours kept meeting people who were "signed in" or "approved". This t
 - Say which kinds of account the site has, and how the code tells whether one is approved.
 - Follow a student's first sign-in and a partner's or alum's sign-up through the <Term k="plugin">plugin</Term>, naming the function at each step.
 - Explain how two-step sign-in, lockouts and invitations keep accounts safe.
-- Find the account page, [Partner Organizations](/domain-words/#partner-organization), permissions and the June change from student to alum in the Codebase section.
+- Find the account page, [Organizations](/domain-words/#organization), permissions and the June change from student to alum in the Codebase section.
 
 ## Who has an account
 
@@ -66,7 +66,7 @@ Partners and alumni start on the Join page. Until staff tick "Partner and alumni
   <Stage label="Tell" who="plugin">Industry Relations gets a "New account to approve" email. If someone invited the person, the inviter is told the invitation was accepted.</Stage>
 </Flow>
 
-Staff then decide in the same review queue. For a partner, `cic_acct_decide` also needs the Partner Organization they belong to: one staff choose, or a new one made from the name the person typed. A partner who signed up with a free personal address, such as a Gmail one, is flagged in the email, so staff link them to the right organization by hand.
+Staff then decide in the same review queue. For a partner, `cic_acct_decide` also needs the Organization they belong to: one staff choose, or a new one made from the name the person typed. A partner who signed up with a free personal address, such as a Gmail one, is flagged in the email, so staff link them to the right organization by hand.
 
 ## Signing in with two steps
 
@@ -81,9 +81,9 @@ Partners and alumni sign in on the site's Sign In page. A filter on WordPress's 
 
 When the code is right, [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done) signs them in and sends them to their account page. Someone who lost their phone can, after their password, ask for a reset link that works once for 30 minutes. Opening it only shows a button, so an email scanner that follows links can't reset anything.
 
-## Partner Organizations and their Members
+## Organizations and their Members
 
-A Partner Organization is one record for a company or community group, whether or not anyone from it has an account. In the code it is a <Term k="post">post</Term> of the <Term k="post-type">post type</Term> `ci_org`, which only Administrators edit in the dashboard, set up in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/). Each one keeps a list of its email domains, the part of an address after the `@`.
+An Organization is one record for a company or community group, whether or not anyone from it has an account. In the code it is a <Term k="post">post</Term> of the <Term k="post-type">post type</Term> `ci_org`, which only Administrators edit in the dashboard, set up in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/). Each one keeps a list of its email domains, the part of an address after the `@`.
 
 - **Linking.** [`cic_org_link`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link) stores the organization's number on the person's account, and every [Member](/domain-words/#member) manages it equally.
 - **Inviting colleagues.** A Member can invite a colleague, but [`cic_invite_send`](/codebase/careers-industry-core/inc/accounts/invites/#fn-cic_invite_send) only accepts an address at one of the organization's domains. [`cic_invite_allows`](/codebase/careers-industry-core/inc/accounts/invites/#fn-cic_invite_allows) checks the same when the colleague signs up. An invitation works for 30 days and one account, and never skips confirmation or approval.

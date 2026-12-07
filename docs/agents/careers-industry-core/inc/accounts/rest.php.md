@@ -99,7 +99,7 @@ Builds everything the account page needs for one person: their tabs, who they ar
   - user-meta `cic_onboarded`
   - user-meta `cic_decision_note`: the note staff wrote with their last decision on the account (approve, decline, suspend or reactivate)
   - user-meta `cic_title`
-  - user-meta `cic_alum_company`: only when the person belongs to no Partner Organization
+  - user-meta `cic_alum_company`: only when the person belongs to no Organization
   - user-meta `cic_alum_program`
   - user-meta `cic_alum_year`
   - user-meta `cic_org_name`

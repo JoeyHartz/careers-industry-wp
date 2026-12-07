@@ -4,7 +4,7 @@ The seventh part of checks.php. The checks added by the audit of accounts, Event
 
 Page: `/codebase/checking-and-shipping/dev/checks/audit/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
 
-Documented: 29. With facts: 29.
+Documented: 33. With facts: 29.
 
 ## `fn_body`
 
@@ -123,7 +123,7 @@ A stand-in for whether a person is a Reviewer at the Expo. It always answers no.
 - Id: `dev/checks.php#user_can`
 - Page: `/codebase/checking-and-shipping/dev/checks/audit/#fn-user_can` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
 
-A stand-in for WordPress's `user_can`. It always answers that the account can't.
+A stand-in for WordPress's `user_can`. It says an account can only when a check listed it in `$GLOBALS['__admins']`; otherwise it says it can't.
 
 - Runs when:
   - call `dev/checks.php`: stand-in for WordPress's `user_can`, called by the lifted `cic_expo_who` in the P13 checks
@@ -266,6 +266,42 @@ A stand-in for WordPress's `get_userdata`: it finds an account in a list the che
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - global `$GLOBALS['__users']`: accounts by ID, set by the check
+
+## `cic_org_is_prospect`
+
+- Id: `dev/checks.php#cic_org_is_prospect`
+- Page: `/codebase/checking-and-shipping/dev/checks/expo-and-partners/#fn-cic_org_is_prospect` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/expo-and-partners.mdx`)
+
+A stand-in for the Relationship rule: an Organization is a Prospect when its ID is in `$GLOBALS['__prospects']`.
+
+- Facts: none recorded yet.
+
+## `cic_org_ways_all`
+
+- Id: `dev/checks.php#cic_org_ways_all`
+- Page: `/codebase/checking-and-shipping/dev/checks/expo-and-partners/#fn-cic_org_ways_all` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/expo-and-partners.mdx`)
+
+A stand-in for the Ways engaged tags of every Organization. It hands back none.
+
+- Facts: none recorded yet.
+
+## `cic_orgs_all`
+
+- Id: `dev/checks.php#cic_orgs_all`
+- Page: `/codebase/checking-and-shipping/dev/checks/expo-and-partners/#fn-cic_orgs_all` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/expo-and-partners.mdx`)
+
+A stand-in for the list of every Organization: five, with IDs 1 to 5 (an employer, a community one, a Prospect, an unlisted one and a draft).
+
+- Facts: none recorded yet.
+
+## `cic_org_details`
+
+- Id: `dev/checks.php#cic_org_details`
+- Page: `/codebase/checking-and-shipping/dev/checks/expo-and-partners/#fn-cic_org_details` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/expo-and-partners.mdx`)
+
+A stand-in for an Organization's public details: Listed unless it is 4, In the Strip for 1, 3 and 4.
+
+- Facts: none recorded yet.
 
 ## `check`
 

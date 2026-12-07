@@ -1,6 +1,6 @@
 ---
 title: Counts and small helpers
-description: The first part of accounts/admin.php. The lists of what waits for a decision, counts per Partner Organization, the roles an account may be given, the Accounts screen's address and two date formats.
+description: The first part of accounts/admin.php. The lists of what waits for a decision, counts per Organization, the roles an account may be given, the Accounts screen's address and two date formats.
 source: careers-industry-core/inc/accounts/admin.php
 sidebar:
   label: Counts and helpers
@@ -18,7 +18,7 @@ import Step from '../../../../../../../components/Step.astro';
 This is the first part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/), the <Term k="file">file</Term> behind the staff screens of accounts. It holds the small <Term k="function">functions</Term> the screens lean on:
 
 - **What waits for a decision.** [`cic_pending_users`](#fn-cic_pending_users), [`cic_emp_requests`](#fn-cic_emp_requests) and [`cic_pending_subs`](#fn-cic_pending_subs) each read one kind of request from the <Term k="database">database</Term>, and [`cic_pending_count`](#fn-cic_pending_count) adds them up.
-- **Counts per [Partner Organization](/domain-words/#partner-organization)**, for the Organizations tab and the Reports screen, each read with one <Term k="query">query</Term>.
+- **Counts per [Organization](/domain-words/#organization)**, for the Organizations tab and the Reports screen, each read with one <Term k="query">query</Term>.
 - **Which <Term k="role">roles</Term> an account may be given**, the address of the Accounts screen, and two ways of printing a date.
 
 Between the counts and the roles, the file also tells <Term k="wordpress">WordPress</Term> about the Settings › Accounts and sign-in <Term k="option">option</Term>. [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/#what-runs-when-the-file-loads) explains that code.
@@ -109,7 +109,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_members_by_org" hash="28a2dfd881">
-<Summary>Lists every account linked to a Partner Organization, grouped by organization, with one query.</Summary>
+<Summary>Lists every account linked to an Organization, grouped by organization, with one query.</Summary>
 
 **When it runs.** On the Organizations tab, from [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs), and on the Reports screen in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/), whose measures count the organizations that have accounts linked to them.
 
@@ -128,7 +128,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_count_by_org" hash="fc3d7c481c">
-<Summary>Counts how many posts of one type each Partner Organization has, with one query.</Summary>
+<Summary>Counts how many posts of one type each Organization has, with one query.</Summary>
 
 **When it runs.** Twice from [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs): once for jobs and once for proposals.
 

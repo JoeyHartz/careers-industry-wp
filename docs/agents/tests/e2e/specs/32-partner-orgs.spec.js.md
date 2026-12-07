@@ -176,7 +176,7 @@ Reads everything stored about Gamma Studio, its details and its logo, through th
 Adds the old Employers, Community Partners and Alumni entries through the test site's `legacy-seed` route, after cleaning up any from before, and hands back their IDs.
 
 - Runs when:
-  - test `tests/e2e/specs/32-partner-orgs.spec.js`: every test of the move to Partner Organizations
+  - test `tests/e2e/specs/32-partner-orgs.spec.js`: every test of the move to Organizations
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - request `the IDs of the old entries it made`

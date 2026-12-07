@@ -1,8 +1,8 @@
 # careers-industry-core/inc/accounts/org-move.php
 
-The one-time move from the old Employers, Community Partners and Alumni lists to Partner Organizations. The rules for what an old entry adds to an organization, the staff screen and its handler, and the CSV copies staff keep first.
+The one-time move from the old Employers, Community Partners and Alumni lists to Organizations. The rules for what an old entry adds to an organization, the staff screen and its handler, and the CSV copies staff keep first.
 
-Before Partner Organizations, staff kept three separate lists on the site: Employers, Community Partners and Alumni. Each entry was a post of its own post type: `ci_employer`, `ci_community` and `ci_alumni`. Those post types are no longer registered, so WordPress doesn't show them anywhere, but their rows are still in the database until someone moves them.
+Before Organizations, staff kept three separate lists on the site: Employers, Community Partners and Alumni. Each entry was a post of its own post type: `ci_employer`, `ci_community` and `ci_alumni`. Those post types are no longer registered, so WordPress doesn't show them anywhere, but their rows are still in the database until someone moves them.
 
 Page: `/codebase/careers-industry-core/inc/accounts/org-move/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/org-move.mdx`)
 

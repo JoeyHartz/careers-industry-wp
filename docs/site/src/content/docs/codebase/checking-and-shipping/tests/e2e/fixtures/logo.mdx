@@ -1,6 +1,6 @@
 ---
 title: logo.png
-description: A tiny made-up logo, 64 by 64 pixels, that the end-to-end tests upload as a Partner Organization's logo and the test helpers copy in as an Event's photo.
+description: A tiny made-up logo, 64 by 64 pixels, that the end-to-end tests upload as an Organization's logo and the test helpers copy in as an Event's photo.
 covers:
   - tests/e2e/fixtures/logo.png
 ---
@@ -9,14 +9,14 @@ import Term from '../../../../../../../components/Term.astro';
 
 ## What this file is for
 
-Some features need a picture: a [Partner Organization](/domain-words/#partner-organization)'s logo, an [Event](/domain-words/#event)'s photo. To test them, the <Term k="end-to-end-test">end-to-end tests</Term> need a real picture <Term k="file">file</Term> to upload. This is that picture: a PNG of 64 by 64 pixels, small enough to upload quickly.
+Some features need a picture: an [Organization](/domain-words/#organization)'s logo, an [Event](/domain-words/#event)'s photo. To test them, the <Term k="end-to-end-test">end-to-end tests</Term> need a real picture <Term k="file">file</Term> to upload. This is that picture: a PNG of 64 by 64 pixels, small enough to upload quickly.
 
 It is a <Term k="fixture">fixture</Term>: material kept with the tests so they always start from the same thing. It is a picture, not code, so the page has nothing to walk through.
 
 ## Where it fits
 
 - [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) mounts the `fixtures/` <Term k="folder">folder</Term> into the test site, read-only, as `wp-content/ci-e2e-fixtures/`.
-- Spec 32 (Partner Organizations) reads the file and uploads it as an organization's logo, through the <Term k="plugin">plugin</Term>'s own upload routes.
+- Spec 32 (Organizations) reads the file and uploads it as an organization's logo, through the <Term k="plugin">plugin</Term>'s own upload routes.
 - The test site's <Term k="must-use-plugin">must-use plugin</Term>, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), copies it into the uploads folder when a test asks its Event route for an Event with a photo, and sets it as the Event's picture.
 - Spec 24 ([Expo](/domain-words/#expo) registrations) uploads a logo too, but from a tiny PNG written into the spec itself, not from this file.
 

@@ -420,7 +420,7 @@ To find which stand-ins the checks really use, every call was counted during a f
   <Step lines="17">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Both stand-ins change with it, and so do the checks of anything that cleans an address, such as a [Partner Organization](/domain-words/#partner-organization)'s website. The comment says these rules copy WordPress's, so change them only to follow WordPress. Run `php dev/checks.php`.
+**If you changed this.** Both stand-ins change with it, and so do the checks of anything that cleans an address, such as an [Organization](/domain-words/#organization)'s website. The comment says these rules copy WordPress's, so change them only to follow WordPress. Run `php dev/checks.php`.
 
 **Related.** Called by [`esc_url`](#fn-esc_url) and [`esc_url_raw`](#fn-esc_url_raw).
 </Function>
@@ -900,15 +900,15 @@ To find which stand-ins the checks really use, every call was counted during a f
 **Related.** [`update_post_meta`](#fn-update_post_meta) writes nothing it can read.
 </Function>
 
-<Function file="dev/wp_shim.php" name="get_post_status" hash="a03213c4b1">
-<Summary>Stands in for WordPress's `get_post_status`. It always says there is no such post.</Summary>
+<Function file="dev/wp_shim.php" name="get_post_status" hash="7f92e71cb1">
+<Summary>Stands in for WordPress's `get_post_status`. It says there is no such post, unless a check has set a status for that ID in `$GLOBALS['__post_status']`.</Summary>
 
-**When it runs.** When code the checks run asks a post's <Term k="post-status">status</Term>. A full run of the checks never called it when this page was written.
+**When it runs.** When code the checks run asks a post's <Term k="post-status">status</Term>. The Prospect checks call it through the lifted `cic_org_public_lists`.
 
-**What goes in / what comes out.** Any arguments are ignored. It hands back `false`, as WordPress does for a missing post.
+**What goes in / what comes out.** The post's ID (default 0). It hands back the status a check set for it in `$GLOBALS['__post_status']`, else `false`, as WordPress does for a missing post.
 
 <Walkthrough file="dev/wp_shim.php" name="get_post_status">
-  <Step lines="1">`return false;`.</Step>
+  <Step lines="1">Looks the ID up in `$GLOBALS['__post_status']` and hands back its status, or `false`.</Step>
 </Walkthrough>
 
 **If you changed this.** Only the checks would notice. Run `php dev/checks.php`.

@@ -1,6 +1,6 @@
 ---
 title: seed.php
-description: The starter content the plugin adds the first time it is turned on. The majors' descriptions, the Pathways with their Role Titles, the Industries, five Partner Organizations and sample Student Portfolio Drafts.
+description: The starter content the plugin adds the first time it is turned on. The majors' descriptions, the Pathways with their Role Titles, the Industries, five Organizations and sample Student Portfolio Drafts.
 source: careers-industry-core/inc/seed.php
 ---
 
@@ -18,7 +18,7 @@ It adds four parts, each once per site:
 
 - **majors**: a description and degree for Graphic Design and Industrial Design.
 - **pathways**: the [Industries](/domain-words/#industry), the Pathways and the Role Titles, read from `careers-industry-core/data/pathways.json`.
-- **employers**: five employer [Partner Organizations](/domain-words/#partner-organization), each [Listed](/domain-words/#listed) and [In the Strip](/domain-words/#in-the-strip), with no [Members](/domain-words/#member).
+- **employers**: five employer [Organizations](/domain-words/#organization), each [Listed](/domain-words/#listed) and [In the Strip](/domain-words/#in-the-strip), with no [Members](/domain-words/#member).
 - **samples**: a few sample Student Portfolios, as [Drafts](/domain-words/#draft) titled "Sample student 1 (replace)" and so on, for staff to replace with real ones.
 
 The <Term k="option">option</Term> `cic_seeded` remembers which parts have run. A part that has run never runs again on that site, even if staff delete what it made.
@@ -31,7 +31,7 @@ The <Term k="option">option</Term> `cic_seeded` remembers which parts have run. 
 
 ## Before reading this
 
-[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="post">posts</Term> and <Term k="post-type">post types</Term>. In <Term k="wordpress">WordPress</Term>, each Pathway, Role Title, Industry, Student Portfolio and Partner Organization is a post of its own type: `ci_pathway`, `ci_role`, `ci_industry`, `ci_portfolio` and `ci_org`.
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="post">posts</Term> and <Term k="post-type">post types</Term>. In <Term k="wordpress">WordPress</Term>, each Pathway, Role Title, Industry, Student Portfolio and Organization is a post of its own type: `ci_pathway`, `ci_role`, `ci_industry`, `ci_portfolio` and `ci_org`.
 
 The majors are kept in a <Term k="taxonomy">taxonomy</Term> called `ci_major`, with one term for each major: `gd` for Graphic Design and `id` for Industrial Design. A post is "in" a major when it is linked to that term.
 
@@ -148,7 +148,7 @@ Only the usual first lines: the file stops if `ABSPATH` isn't set, which means W
 </Function>
 
 <Function file="careers-industry-core/inc/seed.php" name="cic_seed_employers" hash="d1fd5154cc">
-<Summary>Adds the five partners the program started with as employer Partner Organizations, each Listed and In the Strip.</Summary>
+<Summary>Adds the five partners the program started with as employer Organizations, each Listed and In the Strip.</Summary>
 
 **When it runs.** From [`cic_seed_all`](#fn-cic_seed_all), as the part `employers`, once per site.
 

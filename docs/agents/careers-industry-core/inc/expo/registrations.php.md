@@ -2,7 +2,7 @@
 
 Table Registrations and their Representatives. The Expo's lock, who may register, registering, changing and moving a registration, payment and tables, and the Exhibitors.
 
-A Partner Organization takes part in the Expo by making a Table Registration: it chooses a Sponsorship Package and names the Representatives who will staff its table. Any Member of the organization may make it and change it. Staff then confirm or decline it, mark it invoiced or paid, and give it a table.
+An Organization takes part in the Expo by making a Table Registration: it chooses a Sponsorship Package and names the Representatives who will staff its table. Any Member of the organization may make it and change it. Staff then confirm or decline it, mark it invoiced or paid, and give it a table.
 
 Page: `/codebase/careers-industry-core/inc/expo/registrations/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/expo/registrations.mdx`)
 
@@ -290,7 +290,7 @@ Reads an organization's Table Registration for one Expo, whatever its status, or
 - Id: `careers-industry-core/inc/expo/registrations.php#cic_expo_org_name`
 - Page: `/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_org_name` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/expo/registrations.mdx`)
 
-Reads a Partner Organization's name, or `''`.
+Reads an Organization's name, or `''`.
 
 - Runs when:
   - rest `GET /ci/v1/expo/me`: the person's own organization's name
@@ -319,7 +319,7 @@ Reads a Partner Organization's name, or `''`.
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
-  - post `ci_org`: the title, through `cic_org_get`; `''` for anything that isn't a Partner Organization
+  - post `ci_org`: the title, through `cic_org_get`; `''` for anything that isn't an Organization
 
 ## `cic_expo_reps_save`
 
@@ -632,7 +632,7 @@ Turns the disciplines' short keys, like `gd`, into their names.
 - Id: `careers-industry-core/inc/expo/registrations.php#cic_expo_exhibitors`
 - Page: `/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_exhibitors` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/expo/registrations.mdx`)
 
-Lists an Expo's Exhibitors: its confirmed Table Registrations, by organization name, with logo, website, what they are looking for and disciplines. Table labels only when asked for.
+Lists an Expo's Exhibitors: its confirmed Table Registrations (not a Prospect's), by organization name, with logo, website, what they are looking for and disciplines. Table labels only when asked for.
 
 - Runs when:
   - rest `GET /ci/v1/expo/me`: with table labels, for staff and Exhibitors (`tables`)
@@ -641,6 +641,7 @@ Lists an Expo's Exhibitors: its confirmed Table Registrations, by organization n
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_org_name`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_logo`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_discipline_labels`
+  - `careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect`
 - Called by:
   - `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
 - Reads:
@@ -649,6 +650,7 @@ Lists an Expo's Exhibitors: its confirmed Table Registrations, by organization n
   - post-meta `_thumbnail_id`: each organization's logo, through `cic_org_logo`
 - Assumes:
   - Sorted by organization name, ignoring case. Table labels only with `$with_tables`.
+  - A Prospect's confirmed registration is not listed.
 
 ## `cic_expo_is_exhibitor`
 

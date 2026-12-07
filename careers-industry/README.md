@@ -11,7 +11,7 @@ All live data comes from the companion plugin, **Careers & Industry Core**: jobs
 1. **Plugins › Add New › Upload:** `careers-industry-core.zip`, then Activate.
    Activation does three things:
    - Creates the content collections and loads the Pathways roles and industries.
-   - Adds the five current partners as Partner Organizations (Listed, In the Strip), plus a sample Student Portfolios draft.
+   - Adds the five current partners as Organizations (Listed, In the Strip), plus a sample Student Portfolios draft.
    - Loads the jobs feed and your published Outlook calendar once. Events are made on the site (Careers & Industry › Events › All events), so there is nothing to load for them.
 2. **Appearance › Themes › Add New › Upload:** `careers-industry.zip`, then Activate.
    Activation creates all 19 pages and sets Home as the front page. It also sets permalinks to *Post name* and the time zone to Chicago.
@@ -41,7 +41,7 @@ Every page starts out made of *Careers & Industry section* blocks that draw it; 
 | Career Advising | `/advising/` | advising scheduler |
 | Pathways | `/pathways/` | Roles + Industries |
 | Partner With Us | `/partners/` | sections |
-| Employers / Community / Alumni | `/employers/`, `/community/`, `/alumni/` | Partner Organizations, Public Alumni Profiles + events |
+| Employers / Community / Alumni | `/employers/`, `/community/`, `/alumni/` | Organizations, Public Alumni Profiles + events |
 | Start an Inquiry | `/contact/` | inquiry form |
 | Fairs & Events | `/events/` | Events made on the site (every upcoming Published Event; a Series as one entry with its dates; the current Expo), then Subscribe to the Site calendar |
 | Sign In / Your Account / Create an Account | `/sign-in/`, `/account/`, `/join/` | Core plugin accounts (never cached) |

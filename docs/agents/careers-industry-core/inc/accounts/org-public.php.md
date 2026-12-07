@@ -1,8 +1,8 @@
 # careers-industry-core/inc/accounts/org-public.php
 
-The public side of Partner Organizations. The details a Member keeps (website, location, summary, focus, Industries, majors, logo), the Ways engaged tags, the lists the Employers and Community pages show, and asking to be Listed or removed.
+The public side of Organizations. The details a Member keeps (website, location, summary, focus, Industries, majors, logo), the Ways engaged tags, the lists the Employers and Community pages show, and asking to be Listed or removed.
 
-The site's Employers and Community pages show the Partner Organizations the program works with. This file decides what those pages show, and lets an organization's Members look after their own entry. It does four jobs:
+The site's Employers and Community pages show the Organizations the program works with. This file decides what those pages show, and lets an organization's Members look after their own entry. It does four jobs:
 
 Page: `/codebase/careers-industry-core/inc/accounts/org-public/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/org-public.mdx`)
 
@@ -17,7 +17,7 @@ Checks and tidies the details a Member may change, and says which fields have mi
 
 - Runs when:
   - rest `POST /ci/v1/me/org`: from the callback, with every request parameter
-  - test `dev/checks.php`: lifted and run by the checks (Partner Organizations: public details, and T6)
+  - test `dev/checks.php`: lifted and run by the checks (Organizations: public details, and T6)
 - Called by:
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_apply`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_cuts`
@@ -86,7 +86,7 @@ Says which of two organizations comes first on the public pages: the stronger Pa
 - Id: `careers-industry-core/inc/accounts/org-public.php#cic_org_match`
 - Page: `/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_match` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/org-public.mdx`)
 
-Finds the Partner Organization an old Employers or Community entry belongs to, or hands back 0 when a new organization should be made for it.
+Finds the Organization an old Employers or Community entry belongs to, or hands back 0 when a new organization should be made for it.
 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the checks (`match: …`)
@@ -102,7 +102,7 @@ Finds the Partner Organization an old Employers or Community entry belongs to, o
 - Id: `careers-industry-core/inc/accounts/org-public.php#cic_org_logo`
 - Page: `/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_logo` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/org-public.mdx`)
 
-Gives the address of a Partner Organization's logo at WordPress's medium size, or an empty string when it has none.
+Gives the address of an Organization's logo at WordPress's medium size, or an empty string when it has none.
 
 - Runs when:
   - rest `GET /ci/v1/expo/me`: from the callback in `expo/rest.php`, for the caller's own organization
@@ -277,13 +277,14 @@ Gives every organization's Ways engaged tags at once, with three database querie
 - Id: `careers-industry-core/inc/accounts/org-public.php#cic_org_public_lists`
 - Page: `/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/org-public.mdx`)
 
-Builds what the public pages show: the Listed employers and the Listed community organizations, each strongest Partnership level first and then by name, and the names In the Strip.
+Builds what the public pages show: the Listed employers and the Listed community organizations (never a Prospect), each strongest Partnership level first and then by name, and the names In the Strip.
 
 - Calls:
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_ways_all`
   - `careers-industry-core/inc/accounts/orgs.php#cic_orgs_all`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_details`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_compare`
+  - `careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect`
 - Called by:
   - `careers-industry-core/inc/site-data.php#cic_site_data`
 - Reads:
@@ -292,6 +293,7 @@ Builds what the public pages show: the Listed employers and the Listed community
 - Assumes:
   - In the Strip is independent of Listed; neither shows an organization that is not published.
   - Employer entries carry `majors` and `engaged`; community entries carry `focus` and `summary` instead.
+  - A Prospect is in neither the strip nor either list, whatever Listed and In the Strip say, whether or not the Relationships module is on.
 
 ## `cic_org_can_edit`
 

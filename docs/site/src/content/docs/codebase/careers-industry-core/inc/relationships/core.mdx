@@ -1,0 +1,112 @@
+---
+title: core.php
+description: The Relationships module's switch and the Manage relationships permission, meaning whether the module is on, whether a person has the permission, and giving or taking it away.
+source: careers-industry-core/inc/relationships/core.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+Relationships is staff's own record of how the School stands with each Organization. This <Term k="file">file</Term> holds the two questions every part of it asks first: is the module on, and may this person use it? It also holds the function that gives or takes away the permission, **Manage relationships**, and the one that takes it away when someone stops being an Administrator.
+
+Staff are Administrators, and the plugin's usual permission check, `cic_can()`, says yes to every Administrator. So Manage relationships can't be one of those permissions: it is a <Term k="user-meta">user meta</Term> of its own, `cic_rel_manage`, and being an Administrator is not enough to have it.
+
+## Where it fits
+
+- The screens that draw the switch and the permission, and the forms that save them, are in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/) beside it. They call [`cic_rel_on`](#fn-cic_rel_on) and [`cic_rel_set_permission`](#fn-cic_rel_set_permission).
+- The activity log's words for the two things it records here, `rel_switch` and `rel_permission`, are in [`cic_log_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label).
+- An erased account keeps `cic_rel_manage`, because it is staff's own setting and not the person's data: `CIC_PRIV_KEEP_META` in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/) lists it beside `cic_perm_over`.
+
+## Before reading this
+
+[`accounts/perms.php`](/codebase/careers-industry-core/inc/accounts/perms/) explains the plugin's other permissions and why every Administrator has them. `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/) writes the activity log.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>. It sets no <Term k="constant">constants</Term>. It adds two <Term k="hook">hooks</Term>, `set_user_role` and `remove_user_role`, both run by [`cic_rel_role_changed`](#fn-cic_rel_role_changed). Everything else is a <Term k="function">function</Term>, run when other code calls it.
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/core.php" name="cic_rel_on" hash="a5cd0d336e">
+<Summary>Says whether the Relationships module's screens are on.</Summary>
+
+**When it runs.** Each time code needs to know: [`cic_rel_can`](#fn-cic_rel_can), the Settings tab and the Manage relationships section and its form in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/core.php" name="cic_rel_on">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Reads the <Term k="option">option</Term> `cic_rel_on`, with `'1'` when it has never been saved, and says yes unless it is `'0'`. So a site that has never opened the switch has the module on.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the module's screens appear or vanish. The switch hides screens, not data rules, so a rule that must hold either way (a later phase's Prospect filter on the public pages, for one) must not ask this function.
+
+**Related.** Called by [`cic_rel_can`](#fn-cic_rel_can) and, in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/), by [`cic_rel_settings_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_save), [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save), [`cic_rel_settings_page`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page) and [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/core.php" name="cic_rel_can" hash="a4b0b1f3c6">
+<Summary>Says whether a person has Manage relationships: the module is on, they are an Administrator, and someone gave it to them.</Summary>
+
+**When it runs.** Whenever a screen or rule needs to know whether to show or change anything staff-only about relationships. So far [`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail) asks it before the activity log shows a Relationship change's detail; later parts of the module will ask it too.
+
+**What goes in / what comes out.** `$uid`, the account's ID, or `0` for whoever is signed in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/core.php" name="cic_rel_can">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2">A `0` becomes the signed-in person's ID. Nobody signed in is also `0`.</Step>
+  <Step lines="3">Says yes only when all four hold: there is an account, the module is on ([`cic_rel_on`](#fn-cic_rel_on)), WordPress says the account can `manage_options` (it is an Administrator), and its user meta `cic_rel_manage` is `'1'`. It never asks `cic_can()`, which says yes to every Administrator.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An Administrator who isn't ticked on Settings › Permissions must still be told no, and someone ticked who has since stopped being an Administrator must too. The Relationships checks in `dev/checks.php` run the six cases (no switch saved, switch off, ticked, ticked with the module off, not ticked, ticked without `manage_options`).
+
+**Related.** Uses [`cic_rel_on`](#fn-cic_rel_on). Called by [`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail). The Manage relationships section in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/) ticks its boxes from the same user meta, [`cic_rel_set_permission`](#fn-cic_rel_set_permission) writes it, and `cic_perm_over` in [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/) is the other permission data an erased account keeps.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/core.php" name="cic_rel_set_permission" hash="b967a53730">
+<Summary>Gives or takes away Manage relationships for one Administrator, and records it in the activity log when it changed something.</Summary>
+
+**When it runs.** From [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save), once for each Administrator, when staff press Save on Settings › Permissions.
+
+**What goes in / what comes out.** `$uid`, the account's ID, and `$give`, `true` to give it or `false` to take it away. It hands back `true` when it changed something and `false` when it did not, including when it refused.
+
+<Walkthrough file="careers-industry-core/inc/relationships/core.php" name="cic_rel_set_permission">
+  <Step lines="1-2">The name, and the ID made a whole number.</Step>
+  <Step lines="3-5">Refuses (`false`) for an ID below 1 and for anyone WordPress says can't `manage_options`: only Administrators can hold the permission.</Step>
+  <Step lines="6">`$has` is whether the user meta `cic_rel_manage` is `'1'` now.</Step>
+  <Step lines="7-9">If what was asked is what already is, it stops with `false`, so saving the form with nothing changed writes and logs nothing.</Step>
+  <Step lines="10-14">Giving it sets the meta to `'1'`. Taking it away deletes the key, so a person without the permission has no key at all.</Step>
+  <Step lines="15">Writes `rel_permission` to the activity log, about that person, with the detail `given` or `taken away`.</Step>
+  <Step lines="16-17">Hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** The Permissions screen would show different ticks, and the activity log would show or miss "Manage relationships changed". The caller has already checked the <Term k="nonce">nonce</Term> and that the person saving is an Administrator; this function checks only that the person receiving it is one.
+
+**Related.** Calls `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save). A permission left on someone who stopped being an Administrator is taken away by [`cic_rel_role_changed`](#fn-cic_rel_role_changed), since this function refuses them.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/core.php" name="cic_rel_role_changed" hash="31ab82d676">
+<Summary>Takes Manage relationships away from someone who has stopped being an Administrator, so making them one again doesn't hand it back.</Summary>
+
+**When it runs.** WordPress runs it when an account's role is set (`set_user_role`) or removed (`remove_user_role`), however that happens: the Users screen, a profile, the Accounts screens or code.
+
+**What goes in / what comes out.** `$uid`, the account's ID, handed in by the hook. Nothing comes out.
+
+<Walkthrough file="careers-industry-core/inc/relationships/core.php" name="cic_rel_role_changed">
+  <Step lines="1-2">The name, and the ID made a whole number.</Step>
+  <Step lines="3-5">Stops for an ID below 1, for someone whose `cic_rel_manage` is not `'1'` (nothing to take away, so a role change for anyone else writes and logs nothing), and for someone WordPress still says can `manage_options` (still an Administrator, so they keep it).</Step>
+  <Step lines="6">Deletes the user meta, so a person without the permission has no key.</Step>
+  <Step lines="7">Writes `rel_permission` to the activity log, about that person, with the detail `taken away`.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An Administrator demoted and later promoted again could come back with the permission, which staff gave to a person in a different role. It deletes the meta itself rather than calling [`cic_rel_set_permission`](#fn-cic_rel_set_permission), which refuses anyone who is not an Administrator. The end-to-end test "demoting an Administrator takes Manage relationships away" and a Relationships check cover it.
+
+**Related.** Calls `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Run by the `set_user_role` and `remove_user_role` hooks added at the end of this file.
+</Function>

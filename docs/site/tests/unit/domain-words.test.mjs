@@ -110,6 +110,7 @@ describe('the real CONTEXT.md', () => {
 
   it('has the words the pages link to most, at stable anchors', () => {
     expect(domainWordHref('Event')).toBe('/domain-words/#event');
+    expect(domainWordHref('Organization')).toBe('/domain-words/#organization');
     expect(domainWordHref('Partner Organization')).toBe('/domain-words/#partner-organization');
     expect(domainWordHref('Events')).toBe('/domain-words/#event');
     expect(domainWordHref('Review Sessions')).toBe('/domain-words/#review-session');

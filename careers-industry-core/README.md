@@ -14,7 +14,7 @@ Everything is under **Careers & Industry** in the WordPress admin menu.
 - **Inquiries**: messages from the contact form.
 - **Events**: All events (make and change Events: see Events below) · Sign-ups and check-in · Portfolio reviews · Illinois Design Expo (each year's Expo, its Sponsorship Packages and Table Registrations: confirm or decline, payment, table, CSV; the logo shows from the organization).
 - **Reports**: Reports (with CSV) · Activity log.
-- **Settings**: Accounts and sign-in · Permissions · Advising (hours, calendar link, booking rules) · Inquiries (recipients, topics, confirmation email) · Email · Job board feed.
+- **Settings**: Accounts and sign-in · Permissions · Relationships (the switch for the Relationships module) · Advising (hours, calendar link, booking rules) · Inquiries (recipients, topics, confirmation email) · Email · Job board feed.
 
 **Site Content** (what the pages show): Overview · Pages · Student Portfolios · Pathways · Role Titles · Industries · Majors · Menus · Footer.
 
@@ -99,11 +99,11 @@ Each collection uses a simple form, not the block editor.
 
 - Pathways, Role Titles and Industries come pre-filled with those from the site.
 - A Pathway that still has Role Titles can't be moved to the trash or deleted: move its Role Titles to another Pathway first.
-- **Pathway and Industry pages:** each can have a public page under the Pathways page, shown once "Show its page" is on. It adds the Role Titles, the linked Industries or Pathways (from each Role Title's Related industries) and, for an Industry, the Listed organizations in it. Names link to the page wherever they appear, and students can tick "I'm interested" on it.
-- The five current partners are added as Partner Organizations that are Listed and In the Strip, with no Members.
+- **Pathway and Industry pages:** each can have a public page under the Pathways page, shown once "Show its page" is on. It adds the Role Titles, the linked Industries or Pathways (from each Role Title's Related industries) and, for an Industry, the Listed organizations in it (a Prospect is skipped). Names link to the page wherever they appear, and students can tick "I'm interested" on it.
+- The five current partners are added as Organizations that are Listed and In the Strip, with no Members.
 - A sample draft is added for Student Portfolios. Drafts never appear on the site: replace its details, then publish once you have the person's consent by email.
 
-Employers, Community Partners and Alumni are no longer collections. Those pages are built from **Partner Organizations** (Accounts › Organizations) and Public Alumni Profiles. See "Partner Organizations on the public pages" below.
+Employers, Community Partners and Alumni are no longer collections. Those pages are built from **Organizations** (Accounts › Organizations) and Public Alumni Profiles. See "Organizations on the public pages" below.
 
 ## Other
 
@@ -179,6 +179,10 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 
 **Settings › Permissions** sets what each group (Faculty, Employer Partners, Community Partners, Alumni, Students) can do: sign up for events, save and track jobs, post jobs, submit events, propose event ideas and sponsored projects, see the student directory, and whom they can invite. Each account page has a Permissions section to allow or block a feature for one person. Every change is logged. Fixed in code and not switchable: only Administrators reach the dashboard; student information needs the student's opt-in and the viewer's agreement to the terms, and views are logged; students can't be given the directory; partners and alumni use 2FA; every account and submission needs approval.
 
+**Manage relationships** is a permission of its own at the end of Settings › Permissions: one checkbox for each Administrator. Being an Administrator is not enough to have it; only the people ticked there will see the Relationship on Organizations, and every change is logged (the activity log shows a Relationship change's detail only to them). Settings › Relationships turns the module on or off (on unless switched off; the section above is hidden while it is off). The switch hides screens, not rules: an Organization with a Partnership level is always Partner, and a Prospect that gets a Member becomes Engaged, either way.
+
+**Relationships module** (`inc/relationships/`: `core.php` the switch and permission, `relationship.php` the rules and the upgrade, `admin.php` the Settings tab, the Permissions section, the edit-screen box and the list column). See [Relationship and Prospects](../docs/editing.md#relationship-and-prospects).
+
 ## Alumni, conversion and reporting (stage 3)
 
 - **Public alumni profiles:** alumni upload a photo (cropped square, stored privately) and switch on "Show my profile on the Alumni page" once name, program, graduation year and photo are in. They choose whether to show job title and company, about, and a portfolio link, plus ways they can help. Public profiles appear on the Alumni page. An alum who is a Member of an organization shows the organization's name as their company, and can't change it; the photo is served only while the profile is public.
@@ -199,11 +203,11 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 - **All events** (Events) shows 50 Events a page: Upcoming, Past, Drafts or All, narrowed to one Event Type.
 - **Activity log** (Reports) shows 100 entries a page.
 
-## Partner Organizations on the public pages
+## Organizations on the public pages
 
-The Employers page, the Community page and the partner strip come from Partner Organizations (Accounts › Organizations). There is no separate collection to keep in step.
+The Employers page, the Community page and the partner strip come from Organizations (Accounts › Organizations). There is no separate collection to keep in step.
 
-- **Listed:** a Partner Organization appears on its page only when staff tick **Listed**. A draft or private organization never shows.
+- **Listed:** an Organization appears on its page only when staff tick **Listed**. A draft or private organization never shows, and neither does a Prospect, even when Listed or In the Strip.
 - **In the Strip:** tick it to add the organization's name to the strip on the home and Pathways pages (names, not logos).
 - **Partnership level:** Program Partner, Studio Partner, Supporter or none. Pages show Program Partners first, then Studio Partners, Supporters and the rest, each group by name.
 - **Details:** website, location, summary, logo, focus area (community), industries and majors (employers). Staff and Members can edit them.
@@ -218,7 +222,7 @@ The Employers page, the Community page and the partner strip come from Partner O
   - **Remove us** takes the organization off the pages at once. Staff get the email `org_unlisted` for information.
 - **Table Registrations:** confirming one for an organization that isn't Listed suggests listing it. Nothing else changes.
 
-**One-time move (Accounts › Organizations › move screen, `admin.php?page=cic-accounts&tab=orgs&move=1`):** moves the old Employers, Community Partners and Alumni entries to Partner Organizations, then deletes them.
+**One-time move (Accounts › Organizations › move screen, `admin.php?page=cic-accounts&tab=orgs&move=1`):** moves the old Employers, Community Partners and Alumni entries to Organizations, then deletes them.
 
 - Download the alumni list (CSV) first. The Move button waits for you to tick that you have.
 - Staff confirm each match (or choose Create new). The move never takes anything away from an organization: a published entry makes it Listed (a draft never unlists it), the level is only raised, In the Strip is only added, and empty fields are filled but nothing is overwritten.

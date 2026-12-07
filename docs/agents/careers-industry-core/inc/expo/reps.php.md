@@ -83,7 +83,7 @@ Builds what a Representative's link shows: their name, the organization, the tab
 - Reads:
   - table `wp_cic_expo_regs`: through `cic_expo_rep_context`
   - table `wp_cic_expo_expos`: through `cic_expo_rep_context`
-  - other `Partner Organization`: its name, through `cic_expo_org_name`
+  - other `Organization`: its name, through `cic_expo_org_name`
   - table `wp_cic_expo_entries`: the read-only My Expo, through `cic_expo_my_for`
   - table `wp_cic_expo_people`: the Program Items they present or accepted a Panel on, matched by account or email, through `cic_expo_rep_who`
   - table `wp_cic_expo_items`: published items, through `cic_expo_rep_who` and `cic_expo_my_for`

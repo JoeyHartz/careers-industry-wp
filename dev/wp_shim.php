@@ -88,7 +88,7 @@ function wp_mail( $to, $subj, $body, $h = [] ) { $GLOBALS['__mail'][] = compact(
 function get_posts( $a = [] ) { return []; }
 function get_post( $id ) { return null; }
 function get_post_meta( $id = 0, $k = '', $single = false ) { return $GLOBALS['__meta'][ (int) $id ][ $k ] ?? ''; } // a check may put meta in $GLOBALS['__meta']
-function get_post_status() { return false; }
+function get_post_status( $id = 0 ) { return $GLOBALS['__post_status'][ (int) $id ] ?? false; } // a check sets $GLOBALS['__post_status'] = [ id => status ]
 function get_permalink() { return ''; }
 function wp_list_pluck( $l, $k ) { return array_column( $l, $k ); }
 function wp_trim_words( $t, $n = 55, $m = '…' ) { $w = preg_split( '/\s+/', trim( $t ) ); return count( $w ) > $n ? implode( ' ', array_slice( $w, 0, $n ) ) . $m : implode( ' ', $w ); }

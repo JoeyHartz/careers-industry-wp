@@ -9,7 +9,7 @@
    {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "lifted and run by the checks (Partner Organizations: public details, and T6)"
+    "note": "lifted and run by the checks (Organizations: public details, and T6)"
    }
   ],
   "reads": [
@@ -353,7 +353,8 @@
    "cic_org_ways_all",
    "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
    "cic_org_details",
-   "cic_org_compare"
+   "cic_org_compare",
+   "careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect"
   ],
   "reads": [
    {
@@ -369,7 +370,8 @@
   ],
   "assumes": [
    "In the Strip is independent of Listed; neither shows an organization that is not published.",
-   "Employer entries carry `majors` and `engaged`; community entries carry `focus` and `summary` instead."
+   "Employer entries carry `majors` and `engaged`; community entries carry `focus` and `summary` instead.",
+   "A Prospect is in neither the strip nor either list, whatever Listed and In the Strip say, whether or not the Relationships module is on."
   ]
  },
  "cic_org_can_edit": {

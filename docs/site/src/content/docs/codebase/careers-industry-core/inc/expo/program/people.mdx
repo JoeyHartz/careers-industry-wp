@@ -256,7 +256,7 @@ Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and 
 **Related.** Uses `cic_user_org` and `cic_org_get` in `inc/accounts/orgs.php`, and `cic_expo_kind` in `registrations.php`. Called by [`cic_expo_program_front`](#fn-cic_expo_program_front).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_program_front" hash="3c0e5f16bc">
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_program_front" hash="7c428d9fef">
 <Summary>Builds the public Program of an Expo: its published Program Items, with their shown people and a Workshop's places left. Never a time, a Space or an email address.</Summary>
 
 **When it runs.** When the Expo's public data is built, in `cic_expo_front_build` in `expos.php`. That data is cached in the <Term k="transient">transient</Term> `cic_expo_front` for up to 10 minutes, and every change in this file clears it.
@@ -266,15 +266,15 @@ Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and 
 <Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_program_front">
   <Step lines="1-6">It reads the published items with [`cic_expo_items`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_items). None: an empty list.</Step>
   <Step lines="7-9">All the items' people in one query, by their IDs joined with commas, sorted the same way as [`cic_expo_item_people`](#fn-cic_expo_item_people). Only the shown ones are kept. The IDs are whole numbers, so they can go into the SQL without `prepare`.</Step>
-  <Step lines="10-19">A Representative without an account is labeled with their Exhibitor's name. The addresses of all such people go into one query that finds their Representative rows on this Expo's confirmed Table Registrations. The first organization found for each address wins.</Step>
-  <Step lines="20-27">The places taken of every Workshop with a capacity, in one count: choices whose status is `place`, grouped by item. `dev/checks.php` checks it is one query, before the loop over items.</Step>
-  <Step lines="28-34">Each shown person under their item: their name, their label ([`cic_expo_person_org`](#fn-cic_expo_person_org) for an account, the Exhibitor's name for a Representative without one, else `''`), and their role.</Step>
-  <Step lines="35-44">Each item: the fields people may see, the image's medium-size address from the Media Library, and its people.</Step>
-  <Step lines="45-47">A Workshop's `capacity`, and `left`: places still free, never below 0. Anything that isn't a capped Workshop has `left` as `null`, so the page knows it has no places.</Step>
-  <Step lines="48-51">It hands back the list.</Step>
+  <Step lines="10-22">A Representative without an account is labeled with their Exhibitor's name. The addresses of all such people go into one query that finds their Representative rows on this Expo's confirmed Table Registrations. A registration of a Prospect ([`cic_org_is_prospect`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_is_prospect)) is skipped, so that Representative gets no Exhibitor name. Otherwise the first organization found for each address wins.</Step>
+  <Step lines="23-30">The places taken of every Workshop with a capacity, in one count: choices whose status is `place`, grouped by item. `dev/checks.php` checks it is one query, before the loop over items.</Step>
+  <Step lines="31-37">Each shown person under their item: their name, their label ([`cic_expo_person_org`](#fn-cic_expo_person_org) for an account, the Exhibitor's name for a Representative without one (never a Prospect's), else `''`), and their role.</Step>
+  <Step lines="38-47">Each item: the fields people may see, the image's medium-size address from the Media Library, and its people.</Step>
+  <Step lines="48-50">A Workshop's `capacity`, and `left`: places still free, never below 0. Anything that isn't a capped Workshop has `left` as `null`, so the page knows it has no places.</Step>
+  <Step lines="51-54">It hands back the list.</Step>
 </Walkthrough>
 
-**If you changed this.** Everything here is shown to anyone, signed in or not, so a field added here is public. The end-to-end test `28-expo-program`, "GET /expo lists the published Workshop with its presenters, and no time or Space", checks what comes out.
+**If you changed this.** Everything here is shown to anyone, signed in or not, so a field added here is public. The end-to-end test `28-expo-program`, "GET /expo lists the published Workshop with its presenters, and no time or Space", checks what comes out. `41-relationships.spec.js` checks a Prospect's Representative is shown with no organization.
 
-**Related.** Uses [`cic_expo_items`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_items), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_person_row`](#fn-cic_expo_person_row), [`cic_expo_person_shown`](#fn-cic_expo_person_shown), `cic_expo_person_email` in `rules.php`, `cic_expo_org_name` in `registrations.php` and [`cic_expo_person_org`](#fn-cic_expo_person_org). Called by `cic_expo_front_build` in `expos.php`.
+**Related.** Uses [`cic_org_is_prospect`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_is_prospect), [`cic_expo_items`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_items), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_person_row`](#fn-cic_expo_person_row), [`cic_expo_person_shown`](#fn-cic_expo_person_shown), `cic_expo_person_email` in `rules.php`, `cic_expo_org_name` in `registrations.php` and [`cic_expo_person_org`](#fn-cic_expo_person_org). Called by `cic_expo_front_build` in `expos.php`.
 </Function>

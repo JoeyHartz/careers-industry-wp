@@ -1,6 +1,6 @@
 ---
-title: "Routes: Partner Organizations, Pathways and Career Interests"
-description: The sixth part of ci-e2e.php. The test routes that reset and inspect Partner Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests.
+title: "Routes: Organizations, Pathways and Career Interests"
+description: The sixth part of ci-e2e.php. The test routes that reset and inspect Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests, and put the Relationships switch and permission back and stage Organizations to test the Relationship rules.
 source: tests/e2e/mu-plugins/ci-e2e.php
 sidebar:
   label: "Routes: organizations, Pathways"
@@ -11,13 +11,14 @@ import Term from '../../../../../../../../components/Term.astro';
 
 ## What this part is for
 
-This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve five groups of <Term k="end-to-end-test">end-to-end tests</Term>:
+This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve six groups of <Term k="end-to-end-test">end-to-end tests</Term>:
 
-- [Partner Organizations](/domain-words/#partner-organization): reset an organization's public details, change its status, add dated activity, and stage the old Employers, Community Partners and Alumni entries the organizations replaced.
+- [Organizations](/domain-words/#organization): reset an organization's public details, change its status, add dated activity, and stage the old Employers, Community Partners and Alumni entries the organizations replaced.
 - [Pathways](/domain-words/#pathway): put the site back as it was before a Pathway was a record of its own, so a test can watch the <Term k="plugin">plugin</Term>'s one-time move run.
 - [Career Interests](/domain-words/#career-interests): make or change a person, including throwaway accounts, and say what the site holds for them.
 - Pathway and [Industry](/domain-words/#industry) pages, and the <Term k="theme">theme</Term>'s page snapshots.
 - Pay on the jobs partners send: an old-style job, approving a job, and clearing the jobs away.
+- Relationships: putting the switch and Manage relationships back as a fresh site has them, reading what a save stored, and making Organizations, Partnership levels, Members and the upgrade happen the way the site does, so the Relationship rules run.
 
 Many of these routes save a copy of what they change first, so a matching "clean" or "reset" route can put it back. How a route is added, and why every one is open to anyone, is on [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/#how-a-route-is-added).
 
@@ -33,7 +34,7 @@ Read [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-
 
 The address of each is `/wp-json/ci-e2e/v1` and the path shown. Organizations are found by their exact name, `?name=`.
 
-### Partner Organizations
+### Organizations
 
 | Path | Methods | What it does |
 |---|---|---|
@@ -63,9 +64,27 @@ Spec `40-job-pay` sends jobs as `employer2` of Acme Labs through the site's own 
 | `/job-pay-approve` | POST | Approves the waiting job `?id=` with `cic_sub_decide`, as the review queue does, with no note and no edits, after marking it for `job-pay-reset`. Answers its ID, 404 for no such job, or the error `cic_sub_decide` gives (one already reviewed). |
 | `/job-pay-reset` | POST | Deletes every job with the mark `cic_e2e_job_pay`, and every job whose title starts `E2E job pay ` (one a failed run sent but never approved), then forgets the job board's kept list, the transient `cic_jobsub_public`. Answers how many it deleted. |
 
+### Relationships
+
+Spec `41-relationships` needs the Relationships switch and Manage relationships put back as a fresh site has them, a way to see what a save stored, and Organizations to test the Relationship rules on ([`relationship.php`](/codebase/careers-industry-core/inc/relationships/relationship/)). The routes write meta with `update_post_meta`, `delete_post_meta` and `cic_org_link`, as the site does, so the Relationship hooks run. Every Organization and account they make carries the mark `cic_e2e_rel`.
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/rel-reset` | POST | Deletes the option `cic_rel_on` (the switch goes back to its default, on) and the user meta `cic_rel_manage` from every account. Then deletes for good every Table Registration made for them by `rel-reg`, and every Organization of any status, and every account, marked `cic_e2e_rel`. Answers `{ ok: true }`. |
+| `/rel-state` | GET | Answers `{ on, managers }`: `on` is [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on), and `managers` the sorted logins of every account whose `cic_rel_manage` is `'1'`. |
+| `/rel-org` | POST | Makes an employer Organization (a community one with `type` set to `community`) named `name`, published, or `draft` or `trash` with `status`, and marks it. Then, with `update_post_meta`, writes any of `relationship` (stored as given), `level` (the Partnership level), `listed`, `strip` and `industry` (one Industry's ID), and clears the cached site data. Answers `{ id }`. |
+| `/rel-org` | GET | For `?id=`, answers `{ stored, relationship, level }`: the stored `cic_relationship`, what [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship) reads, and `cic_org_level`. |
+| `/rel-set` | POST | Sets Organization `id` to the Relationship `value` through [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set), as staff's save does, so the log row is written and the site data and the Expo's front cache are cleared when Prospect is entered or left. Answers `{ changed }`. |
+| `/rel-reg` | POST | Inserts a confirmed Table Registration for Organization `id` at the current Expo. With `rep`, it also adds a Representative with no account (`rel-rep@example.com`) and a published Talk, "E2E Rel Talk", with that person presenting (`rel-reset` deletes them). Clears the Expo's front cache. Answers `{ reg }`, the row's ID, or 404 when there is no Expo. `rel-reset` deletes it. |
+| `/rel-level` | POST | Writes `level` as the Partnership level of Organization `id`, or deletes the level when `level` is empty. Answers `{ ok: true }`. |
+| `/rel-role` | POST | With no `id`, makes an Administrator (marked `cic_e2e_rel`, so `rel-reset` deletes it) and gives it Manage relationships; answers `{ id }`. With `id` and `role` (`administrator` or `subscriber`), sets that account's role with `set_role()`, which runs the `set_user_role` hook, and answers `{ manage, can }`: its `cic_rel_manage` and [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can). |
+| `/rel-mark` | POST | Marks the post `id`, an Organization made on the Add organization screen, so `rel-reset` deletes it. Answers `{ ok: true }`. |
+| `/rel-link` | POST | Makes the account with the login `user` a Member of Organization `id` through `cic_org_link`. With no `user` it makes a new employer account (marked, so `rel-reset` deletes it), so no fixture account leaves its own Organization. Answers `{ user }`, the login, or 404 for no such account. |
+| `/rel-upgrade` | POST | Deletes the stored Relationship of each Organization in `ids`, deletes the option `cic_rel_v` (or, with `again`, sets it to 1), and runs [`cic_rel_upgrade`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_upgrade). Answers `{ v, logged }`: `cic_rel_v` afterwards, and how many `rel_upgrade` rows the activity log has. |
+
 ### The old entries organizations replaced
 
-Before Partner Organizations, the site had three separate post types: Employers (`ci_employer`), Community Partners (`ci_community`) and Alumni (`ci_alumni`). The plugin moves them into organizations once, in `accounts/org-move.php`. Those post types aren't registered any more, so a test can't make old entries through the screens. Two routes stage them, with three small inner functions:
+Before Organizations, the site had three separate post types: Employers (`ci_employer`), Community Partners (`ci_community`) and Alumni (`ci_alumni`). The plugin moves them into organizations once, in `accounts/org-move.php`. Those post types aren't registered any more, so a test can't make old entries through the screens. Two routes stage them, with three small inner functions:
 
 - `$org_meta` reads every `cic_org_` detail and the logo of one organization.
 - `$legacy_clean` puts everything back. It restores the details of the organizations a move can reach from a saved copy, deletes every old entry, deletes the organizations a move made from them (those with one of the old entries' names and a higher ID than the mark saved at the start), puts back Acme Labs' <Term k="email">email</Term> domains, deletes its own bookkeeping options and `cic_orgs_moved`, forgets the cached public data, and asks `cic_org_legacy_forget` to check again whether a move is waiting.
@@ -114,7 +133,7 @@ Three inner values help: `$pp_type` maps `pathways` and `industries` to their po
 | `/pp-state` | GET | `$pp_row` for every Pathway and Industry. |
 | `/pp-set` | POST | Saves one Pathway or Industry the way its edit screen does, making it when the name is new: each field through `cic_clean_field`, then a new title or status, then the plugin's address step (`cic_pp_settle`) and its "links changed" step. A new one is marked `ci_e2e_pp`. |
 | `/pp-link` | POST | Gives every Role Title with the name `role` its Related industries (by name) and level, which the shipped data leaves empty. |
-| `/pp-orgs` | POST | Makes five Partner Organizations around the Industry `industry`: two that belong on its page, and three that must not appear there (not Listed, a draft, and one in another Industry). With `clear`, it only deletes them. |
+| `/pp-orgs` | POST | Makes five Organizations around the Industry `industry`: two that belong on its page, and three that must not appear there (not Listed, a draft, and one in another Industry). With `clear`, it only deletes them. |
 | `/pp-reset` | POST | Deletes the `pp-orgs` organizations and every record `pp-set` made, turns every other page off and clears what the tests wrote, Publishes any that were drafted or trashed, and clears every Role Title's Related industries and level. |
 
 ### Page snapshots

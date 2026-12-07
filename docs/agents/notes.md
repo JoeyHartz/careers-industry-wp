@@ -79,7 +79,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   An account approved this way is missing from the Reports measures and from the dashboard's "new accounts" count, and a partner can hold `ci_employer` with no organization. A suspended or removed account moved back this way also keeps its `cic_prev_role`, which Reactivate (`cic_acct_suspend`) deletes and `cic_expo_kind` still reads. The screen says the change sends no email, so the silence is intended. The missing facts may not be.
 
   Evidence: careers-industry-core/inc/accounts/admin.php:212-219; careers-industry-core/inc/accounts/core.php:742-754 (cic_acct_decide requires an organization for partner roles and sets cic_approved_at); careers-industry-core/inc/accounts/reports.php:422 and careers-industry-core/inc/accounts/dashboard.php:211 (count by cic_approved_at).
-- `cic_accounts_activity`, **question, open** (`activity-filter-misses-actions`, found batch 3 (Accounts)): The Activity log's filter lists 40 actions by hand. It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.
+- `cic_accounts_activity`, **question, open** (`activity-filter-misses-actions`, found batch 3 (Accounts)): The Activity log's filter lists 44 actions by hand (the four Relationships ones were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.
 
   Building the list from `cic_log_label`'s keys would keep it complete.
 
@@ -342,7 +342,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   A job submitted before the range and approved inside it is not counted; one submitted at the end of the range and approved later is. `cic_live_at` holds the approval time and could be compared instead. Alumni approved as Employer Partners can also submit jobs (`CIC_ALUM_EMPLOYER_FEATURES`), so the count isn't only partners and faculty.
 
   Evidence: careers-industry-core/inc/accounts/reports.php:395-413: `ci_job_sub` posts with `cic_live_at` EXISTS and a `date_query` on `post_date` (the submission date); reports.php:460 labels it "Partner and faculty jobs approved" with a per-month rate over the range; submissions.php:634-636 sets `cic_live_at` to the approval time.
-- `cic_report`, **text-mismatch, open** (`report-org-member-not-approved`, found batch 3 (Accounts)): The measure "Partner organizations with an approved member" counts organizations with any linked account, approved or not.
+- `cic_report`, **text-mismatch, open** (`report-org-member-not-approved`, found batch 3 (Accounts)): The measure "Organizations with an approved member" counts organizations with any linked account, approved or not.
 
   An organization whose only linked account is suspended or still Pending is counted. The label promises an approved member.
 
@@ -2179,7 +2179,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Only the "no organization" branch and `cic_org_remove_member` drop the request ("nobody to tell any more"). `cic_org_link` only writes `cic_org` and the log. `cic_org_list_req_drop`'s docblock says a request for an organization they left is removed "so nobody should be emailed about it on their behalf", and `cic_org_list_decide` emails the request's `by`. Calling `cic_org_list_req_drop( (int) $uid, $was )` in the move branch too (when `$was`) would match the stated rule. The e2e test "a Member who leaves takes their waiting request with them" unlinks rather than moves, so it doesn't catch this.
 
   Evidence: careers-industry-core/inc/accounts/admin.php:230-238 (`if ( $org && $org !== $was … ) { cic_org_link( $uid, $org ); } elseif ( ! $org && $was ) { …; cic_org_list_req_drop( (int) $uid, $was ); … }`); orgs.php:126-129 (cic_org_link), orgs.php:138-139 (cic_org_remove_member drops it); org-public.php:461-464 (cic_org_list_req_drop docblock), org-public.php:671-684 (cic_org_list_decide emails `by`).
-- `cic_accounts_one`, **bug, fixed** (`account-activity-mixes-org-log-rows`, found batch 3 (Accounts)): An account's Activity section picks log rows by subject_id, but several actions log a Partner Organization's post ID as subject_id. So an account whose user ID equals an organization's post ID shows that organization's log lines, and cic_log_table labels them with that account.
+- `cic_accounts_one`, **bug, fixed** (`account-activity-mixes-org-log-rows`, found batch 3 (Accounts)): An account's Activity section picks log rows by subject_id, but several actions log an Organization's post ID as subject_id. So an account whose user ID equals an organization's post ID shows that organization's log lines, and cic_log_table labels them with that account.
 
   User IDs and post IDs are separate sequences, so small numbers collide routinely. On Reports › Activity log the same rows show the colliding account's name, or "Deleted account", in the Account column.
 

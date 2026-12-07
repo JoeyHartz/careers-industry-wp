@@ -148,7 +148,7 @@ Builds one report for a range of dates: its title, a sentence saying what it cou
 
 Known quirks:
 
-- **text-mismatch, open** (`report-org-member-not-approved`, found batch 3 (Accounts)): The measure "Partner organizations with an approved member" counts organizations with any linked account, approved or not.
+- **text-mismatch, open** (`report-org-member-not-approved`, found batch 3 (Accounts)): The measure "Organizations with an approved member" counts organizations with any linked account, approved or not.
 
   An organization whose only linked account is suspended or still Pending is counted. The label promises an approved member.
 

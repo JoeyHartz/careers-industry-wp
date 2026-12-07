@@ -1325,7 +1325,7 @@
   "hash": "15dec52fe3",
   "kind": "bug",
   "status": "fixed",
-  "summary": "An account's Activity section picks log rows by subject_id, but several actions log a Partner Organization's post ID as subject_id. So an account whose user ID equals an organization's post ID shows that organization's log lines, and cic_log_table labels them with that account.",
+  "summary": "An account's Activity section picks log rows by subject_id, but several actions log an Organization's post ID as subject_id. So an account whose user ID equals an organization's post ID shows that organization's log lines, and cic_log_table labels them with that account.",
   "detail": "User IDs and post IDs are separate sequences, so small numbers collide routinely. On Reports › Activity log the same rows show the colliding account's name, or \"Deleted account\", in the Account column.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:825 (WHERE subject_id = %d), :842-844 (cic_log_table reads subject_id as a user); careers-industry-core/inc/accounts/org-public.php:582, :631, :670, :726; careers-industry-core/inc/accounts/orgs.php:354; careers-industry-core/inc/accounts/org-move.php:270 (cic_log with $oid or $id as subject_id).",
   "found": "batch 3 (Accounts)"
  },
@@ -1342,10 +1342,10 @@
  {
   "id": "activity-filter-misses-actions",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
-  "hash": "d41ec01283",
+  "hash": "ae38093a68",
   "kind": "question",
   "status": "open",
-  "summary": "The Activity log's filter lists 40 actions by hand. It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
+  "summary": "The Activity log's filter lists 44 actions by hand (the four Relationships ones were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
   "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:860 (the list); :218, :237, :243, :299 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:772 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
   "found": "batch 3 (Accounts)"
  },
@@ -1442,7 +1442,7 @@
  {
   "id": "log-detail-encoded-twice",
   "unit": "careers-industry-core/inc/accounts/core.php#cic_log",
-  "hash": "1e80f65ff1",
+  "hash": "f8ddb44739",
   "kind": "dead-code",
   "status": "open",
   "summary": "The first line of the function already turns `$detail` into a string, so the second `is_string( $detail ) ? $detail : wp_json_encode( $detail )` in the insert always takes its first branch.",
@@ -1452,7 +1452,7 @@
  {
   "id": "log-actions-without-labels",
   "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-  "hash": "eb121f4dec",
+  "hash": "b21034106c",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
@@ -1842,7 +1842,7 @@
  {
   "id": "perm-overrides-list-capped-200",
   "unit": "careers-industry-core/inc/accounts/perms.php#cic_accounts_perms",
-  "hash": "57d5f1ef53",
+  "hash": "7c170b94ad",
   "kind": "bug",
   "status": "fixed",
   "summary": "\"People with their own permissions\" can leave people out: it reads only 200 accounts that have the key cic_perm_over, and the key is saved even when a person has no overrides.",
@@ -1852,17 +1852,17 @@
  {
   "id": "report-org-member-not-approved",
   "unit": "careers-industry-core/inc/accounts/reports.php#cic_report",
-  "hash": "842a3efae0",
+  "hash": "36f8e88232",
   "kind": "text-mismatch",
   "status": "open",
-  "summary": "The measure \"Partner organizations with an approved member\" counts organizations with any linked account, approved or not.",
+  "summary": "The measure \"Organizations with an approved member\" counts organizations with any linked account, approved or not.",
   "detail": "An organization whose only linked account is suspended or still Pending is counted. The label promises an approved member.\n\nEvidence: careers-industry-core/inc/accounts/reports.php:394 counts `cic_members_by_org()` keys that are organizations; admin.php:65-73 `cic_members_by_org` reads every `cic_org` user meta with no status or role check; core.php:758-759 suspending sets the role to `ci_pending` and status `suspended` but keeps `cic_org`; admin.php:230-233 staff can link any account, a Pending one too, to an organization; reports.php:459 (the label).",
   "found": "batch 3 (Accounts)"
  },
  {
   "id": "report-jobs-approved-by-submission-date",
   "unit": "careers-industry-core/inc/accounts/reports.php#cic_report",
-  "hash": "842a3efae0",
+  "hash": "36f8e88232",
   "kind": "question",
   "status": "open",
   "summary": "\"Partner and faculty jobs approved\" counts jobs submitted in the range that later went live, not jobs approved in the range, and includes jobs from any submitter.",
@@ -1872,7 +1872,7 @@
  {
   "id": "profile-views-report-capped-5000",
   "unit": "careers-industry-core/inc/accounts/reports.php#cic_report",
-  "hash": "842a3efae0",
+  "hash": "36f8e88232",
   "kind": "question",
   "status": "open",
   "summary": "The \"Who viewed student profiles\" report and its CSV stop at the newest 5000 views without saying so.",
@@ -1882,7 +1882,7 @@
  {
   "id": "approval-time-negative-waits",
   "unit": "careers-industry-core/inc/accounts/reports.php#cic_report",
-  "hash": "842a3efae0",
+  "hash": "36f8e88232",
   "kind": "question",
   "status": "open",
   "summary": "The two approval-time figures differ: `accounts` floors each wait at 0 days, `measures` does not, so the measure can average in negative waits.",
@@ -2242,7 +2242,7 @@
  {
   "id": "priv-expo-erasers-ignore-ownership-guard",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "bbf3469263",
+  "hash": "6a9920684f",
   "kind": "bug",
   "status": "fixed",
   "summary": "When an account that never proved it owns its address is deleted, the delete_user closure passes an empty address to the erasers on purpose. But the Expo's Program and Expo Survey erasers look up the account's own email anyway, so data matched by that address (Program roles, co-presenter entries, Expo Survey rows) is erased even though it may belong to the real owner of the address.",
@@ -2252,7 +2252,7 @@
  {
   "id": "priv-secret-meta-constant-unused",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "bbf3469263",
+  "hash": "6a9920684f",
   "kind": "dead-code",
   "status": "open",
   "summary": "Nothing reads CIC_PRIV_SECRET_META. Its comment (\"erased, never exported\") is only half true: cic_2fa, cic_2fa_secret, cic_2fa_step and cic_fails are also in CIC_PRIV_KEEP_META, so the account eraser keeps them.",
@@ -2272,7 +2272,7 @@
  {
   "id": "priv-export-mixes-utc-and-local-times",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "bbf3469263",
+  "hash": "6a9920684f",
   "kind": "question",
   "status": "open",
   "summary": "Several export groups print stored UTC datetimes as they are, with no zone named (consent When, Event sign-up Signed up, invitation Sent, Reviewer sign-up Signed up, Review Session Booked, waitlist Joined, email Queued and Sent, activity When). The Expo group converts its UTC times to Chicago or the site's zone, so one export mixes clocks.",
@@ -2282,7 +2282,7 @@
  {
   "id": "priv-rev-erasers-count-failures-as-busy",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "bbf3469263",
+  "hash": "6a9920684f",
   "kind": "question",
   "status": "open",
   "summary": "The rev_reviewers and rev_sessions erasers count any cic_rev_change error other than cic_rev_none as busy. So a failed write (cic_rev_save) or a data-rule error is reported to staff as CIC_PRIV_REV_BUSY. During account deletion ($must), rev_sessions then returns early and leaves the student's sessions in place, pointing at an account that is about to be deleted.",
@@ -2292,7 +2292,7 @@
  {
   "id": "priv-log-eraser-matches-substring",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "bbf3469263",
+  "hash": "6a9920684f",
   "kind": "question",
   "status": "open",
   "summary": "The cic-log eraser blanks the detail of every activity log row whose detail contains the address anywhere, so erasing one address also empties rows about longer addresses that contain it (erasing `ann@…` also matches `joann@…`).",
@@ -2382,7 +2382,7 @@
  {
   "id": "activated-at-option-unread",
   "unit": "careers-industry-core/careers-industry-core.php#cic_activate",
-  "hash": "b64b0a73a6",
+  "hash": "6f8df50ce5",
   "kind": "dead-code",
   "status": "open",
   "summary": "`cic_activate` writes the option `cic_activated_at` on every activation, but nothing in the repository reads it.",
@@ -2392,7 +2392,7 @@
  {
   "id": "activate-flush-drops-plugin-rewrites",
   "unit": "careers-industry-core/careers-industry-core.php#cic_activate",
-  "hash": "b64b0a73a6",
+  "hash": "6f8df50ce5",
   "kind": "question",
   "status": "open",
   "summary": "`flush_rewrite_rules()` in `cic_activate` saves WordPress's address rules without the plugin's own (Event pages, Pathway and Industry pages, Review Event pages, `/site-calendar.ics`), and on a re-activation nothing in the plugin saves them again, so those addresses appear to stop working until a permalink save or a base change.",
@@ -2462,7 +2462,7 @@
  {
   "id": "admin-menu-header-misses-tabs",
   "unit": "careers-industry-core/inc/admin-menu.php#cic_settings_hub",
-  "hash": "1cf119ce47",
+  "hash": "81ddf79973",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The file's header comment lists the Settings tabs without Expertise Areas, Session Survey and Guides.",
@@ -3182,7 +3182,7 @@
  {
   "id": "site-content-card-says-header-footer",
   "unit": "careers-industry-core/inc/admin-menu.php#cic_content_page",
-  "hash": "66c0fe1dec",
+  "hash": "a130724187",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Site Content's card that links to the theme's `ci-footer` screen is titled \"Header & footer\" and says \"Header buttons, the footer, the page-not-found page and the site’s messages\", but that screen is \"Site messages\" and edits only the page-not-found page and the messages; the header and footer are edited in the Site Editor.",

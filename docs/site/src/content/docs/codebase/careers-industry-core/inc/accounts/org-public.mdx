@@ -1,6 +1,6 @@
 ---
 title: org-public.php
-description: The public side of Partner Organizations. The details a Member keeps (website, location, summary, focus, Industries, majors, logo), the Ways engaged tags, the lists the Employers and Community pages show, and asking to be Listed or removed.
+description: The public side of Organizations. The details a Member keeps (website, location, summary, focus, Industries, majors, logo), the Ways engaged tags, the lists the Employers and Community pages show, and asking to be Listed or removed.
 source: careers-industry-core/inc/accounts/org-public.php
 ---
 
@@ -14,7 +14,7 @@ import Stage from '../../../../../../components/Stage.astro';
 
 ## What this file is for
 
-The site's Employers and Community pages show the [Partner Organizations](/domain-words/#partner-organization) the program works with. This <Term k="file">file</Term> decides what those pages show, and lets an organization's [Members](/domain-words/#member) look after their own entry. It does four jobs:
+The site's Employers and Community pages show the [Organizations](/domain-words/#organization) the program works with. This <Term k="file">file</Term> decides what those pages show, and lets an organization's [Members](/domain-words/#member) look after their own entry. It does four jobs:
 
 - **The details.** It checks and saves what a Member may change: the website, location, summary, a community organization's focus, an employer's [Industries](/domain-words/#industry) and majors, and the logo.
 - **Ways engaged.** On the Employers page, each organization shows tags for how it has worked with the program lately: Hiring, Illinois Design Expo, Portfolio reviews, and two that staff tick by hand, Sponsored studio and Field trip.
@@ -47,7 +47,7 @@ The rest of the file is used from several places:
 
 [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, <Term k="post">posts</Term> and <Term k="post-meta">post meta</Term>. Part 3, PHP basics, covers the <Term k="php">PHP</Term> in more depth, starting with [PHP files and functions](/learn/03-php-basics/01-php-files-and-functions/).
 
-Each Partner Organization is a post of the <Term k="post-type">post type</Term> `ci_org`. Its public details are post meta whose names start `cic_org_`: `cic_org_site`, `cic_org_loc`, `cic_org_summary`, `cic_org_focus`, `cic_org_industries`, `cic_org_majors`, `cic_org_level`, `cic_org_listed`, `cic_org_strip`, `cic_org_ticks` and `cic_org_list_req`. Its logo is its featured image: the post meta `_thumbnail_id`, the ID of a picture in <Term k="wordpress">WordPress</Term>'s media library.
+Each Organization is a post of the <Term k="post-type">post type</Term> `ci_org`. Its public details are post meta whose names start `cic_org_`: `cic_org_site`, `cic_org_loc`, `cic_org_summary`, `cic_org_focus`, `cic_org_industries`, `cic_org_majors`, `cic_org_level`, `cic_org_listed`, `cic_org_strip`, `cic_org_ticks` and `cic_org_list_req`. Its logo is its featured image: the post meta `_thumbnail_id`, the ID of a picture in <Term k="wordpress">WordPress</Term>'s media library.
 
 ## What runs when the file loads
 
@@ -162,7 +162,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_match" hash="5e6d645e80">
-<Summary>Finds the Partner Organization an old Employers or Community entry belongs to, or hands back 0 when a new organization should be made for it.</Summary>
+<Summary>Finds the Organization an old Employers or Community entry belongs to, or hands back 0 when a new organization should be made for it.</Summary>
 
 **When it runs.** When staff move the old entries onto organizations, in `accounts/org-move.php`: `cic_org_move_page` shows its guess for each entry, and `cic_org_move_run` uses it for any entry staff didn't choose for. `dev/checks.php` tests it.
 
@@ -185,7 +185,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_logo" hash="f66744fbe9">
-<Summary>Gives the address of a Partner Organization's logo at WordPress's medium size, or an empty string when it has none.</Summary>
+<Summary>Gives the address of an Organization's logo at WordPress's medium size, or an empty string when it has none.</Summary>
 
 **When it runs.** [`cic_org_details`](#fn-cic_org_details) asks it for every organization, and [`cic_org_logo_store`](#fn-cic_org_logo_store) for the logo it saved. The Expo asks it too: the GET `expo/me` address in [`expo/rest.php`](/codebase/careers-industry-core/inc/expo/rest/), [`cic_expo_exhibitors`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_exhibitors), [`cic_expo_reg_front`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_front) and the staff list of registrations, [`cic_expo_admin_regs`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_regs).
 
@@ -351,8 +351,8 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **Related.** Uses [`cic_org_ways_hits`](#fn-cic_org_ways_hits), [`cic_org_ways_labels`](#fn-cic_org_ways_labels) and [`cic_org_details`](#fn-cic_org_details). Called by [`cic_org_public_lists`](#fn-cic_org_public_lists).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_public_lists" hash="d67f8a27fa">
-<Summary>Builds what the public pages show: the Listed employers and the Listed community organizations, each strongest Partnership level first and then by name, and the names In the Strip.</Summary>
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_public_lists" hash="303e42274c">
+<Summary>Builds what the public pages show: the Listed employers and the Listed community organizations (never a Prospect), each strongest Partnership level first and then by name, and the names In the Strip.</Summary>
 
 **When it runs.** When the site's public data is built, by `cic_site_data` in `site-data.php`. That happens when the stored copy, the transient `cic_site_data`, is missing, more than 12 hours old, or from an older version of the plugin.
 
@@ -363,19 +363,20 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="2-5">Every organization's Ways engaged tags from [`cic_org_ways_all`](#fn-cic_org_ways_all), and three empty lists.</Step>
   <Step lines="6">For each organization, from `cic_orgs_all` in `accounts/orgs.php`.</Step>
   <Step lines="7-9">An organization that isn't published (a draft, pending or private) never goes public, whatever staff ticked.</Step>
-  <Step lines="10">Its details, from [`cic_org_details`](#fn-cic_org_details).</Step>
-  <Step lines="11-13">In the Strip: its name goes on the strip, whether or not it is Listed.</Step>
-  <Step lines="14-16">Not Listed: nothing more.</Step>
-  <Step lines="17-26">A community organization's entry: name, website, logo, Partnership level, focus, location and summary.</Step>
-  <Step lines="27-36">Any other organization's, an employer's: name, website, logo, Partnership level, location, majors and its Ways engaged tags.</Step>
-  <Step lines="37-38">The end of the choice and of the loop.</Step>
-  <Step lines="39-41">Both lists are sorted with [`cic_org_compare`](#fn-cic_org_compare), and the strip by name with `strnatcasecmp`.</Step>
-  <Step lines="42-47">It hands back the three lists.</Step>
+  <Step lines="10-12">A Prospect is skipped before anything else, so neither the strip nor either list can show it, whatever staff ticked ([`cic_org_is_prospect`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_is_prospect)). It is skipped whether or not the Relationships module is on.</Step>
+  <Step lines="13">Its details, from [`cic_org_details`](#fn-cic_org_details).</Step>
+  <Step lines="14-16">In the Strip: its name goes on the strip, whether or not it is Listed.</Step>
+  <Step lines="17-19">Not Listed: nothing more.</Step>
+  <Step lines="20-29">A community organization's entry: name, website, logo, Partnership level, focus, location and summary.</Step>
+  <Step lines="30-39">Any other organization's, an employer's: name, website, logo, Partnership level, location, majors and its Ways engaged tags.</Step>
+  <Step lines="40-41">The end of the choice and of the loop.</Step>
+  <Step lines="42-44">Both lists are sorted with [`cic_org_compare`](#fn-cic_org_compare), and the strip by name with `strnatcasecmp`.</Step>
+  <Step lines="45-50">It hands back the three lists.</Step>
 </Walkthrough>
 
-**If you changed this.** The Employers and Community pages and the strip would change after the next rebuild. The saves in this file clear the stored copy, so their changes show at once. A Ways engaged tag that comes from elsewhere, such as a job posting going live, shows once the stored copy is next rebuilt. The end-to-end tests "only Listed organizations show, strongest level first", "the strip lists In the Strip organizations, Listed or not" and "a draft organization that is Listed and In the Strip does not go public" check the pages. `dev/checks.php` checks that `site-data.php` asks this function rather than the old post types.
+**If you changed this.** The Employers and Community pages and the strip would change after the next rebuild. The saves in this file clear the stored copy, so their changes show at once. A Ways engaged tag that comes from elsewhere, such as a job posting going live, shows once the stored copy is next rebuilt. The end-to-end tests "only Listed organizations show, strongest level first", "the strip lists In the Strip organizations, Listed or not" and "a draft organization that is Listed and In the Strip does not go public" check the pages, and the end-to-end test "a Prospect is on no public page" in [`41-relationships.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/) checks that a Prospect that is Listed and In the Strip is on neither, and shows again once Engaged. `dev/checks.php` checks that `site-data.php` asks this function rather than the old post types.
 
-**Related.** Uses [`cic_org_ways_all`](#fn-cic_org_ways_all), `cic_orgs_all` in `accounts/orgs.php`, [`cic_org_details`](#fn-cic_org_details) and [`cic_org_compare`](#fn-cic_org_compare). Called by `cic_site_data` in `site-data.php`.
+**Related.** Uses [`cic_org_is_prospect`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_is_prospect), [`cic_org_ways_all`](#fn-cic_org_ways_all), `cic_orgs_all` in `accounts/orgs.php`, [`cic_org_details`](#fn-cic_org_details) and [`cic_org_compare`](#fn-cic_org_compare). Called by `cic_site_data` in `site-data.php`.
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_can_edit" hash="553f8eb244">

@@ -15,7 +15,7 @@ import Step from '../../../../../../../../components/Step.astro';
 
 ## What this part is for
 
-This is the first part of [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/). It holds the <Term k="file">file</Term>'s first helpers and the <Term k="end-to-end-test">end-to-end tests</Term> of what a [Partner Organization](/domain-words/#partner-organization) keeps: what staff save on its edit screen, what its [Members](/domain-words/#member) may change themselves, and how a Member asks to be [Listed](/domain-words/#listed) or taken off. Most tests use Beta Co, whose only Member is Bea Four, the test account `employer4`.
+This is the first part of [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/). It holds the <Term k="file">file</Term>'s first helpers and the <Term k="end-to-end-test">end-to-end tests</Term> of what an [Organization](/domain-words/#organization) keeps: what staff save on its edit screen, what its [Members](/domain-words/#member) may change themselves, and how a Member asks to be [Listed](/domain-words/#listed) or taken off. Most tests use Beta Co, whose only Member is Bea Four, the test account `employer4`.
 
 ## Where it fits
 
@@ -237,7 +237,7 @@ The Member asks, and [`staffList`](#fn-staffList) ticks Listed on the edit scree
 
 **If you changed this.** The route clears every detail stored under `cic_org_`, the logo, and the activity [`activity`](#fn-activity) made. A test that skipped it would start from whatever the test before it left.
 
-**Related.** The route is on [the Partner Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/).
+**Related.** The route is on [the Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/).
 </Function>
 
 <Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="activity" hash="8080204bd1">
@@ -256,7 +256,7 @@ The Member asks, and [`staffList`](#fn-staffList) ticks Listed on the edit scree
 
 **If you changed this.** A `reviewer` needs an approved Member to stand as the Reviewer, which Beta Co has. With no approved Member the route answers 400, and this check stops the test.
 
-**Related.** The route is on [the Partner Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/). The rows it writes are what [`cic_org_ways_hits`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_ways_hits) reads.
+**Related.** The route is on [the Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/). The rows it writes are what [`cic_org_ways_hits`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_ways_hits) reads.
 </Function>
 
 <Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="save" hash="da6f6d6b10">
@@ -292,5 +292,5 @@ The Member asks, and [`staffList`](#fn-staffList) ticks Listed on the edit scree
 
 **If you changed this.** The two answers are compared whole, so a refused request that still changed anything, a new place, a waiting request or a new logo, fails the test. A 403 alone wouldn't prove that.
 
-**Related.** The route is on [the Partner Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/). The move part has its own [`meta`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/moving-old-lists/#fn-meta~2), which takes a name.
+**Related.** The route is on [the Organizations and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/). The move part has its own [`meta`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/moving-old-lists/#fn-meta~2), which takes a name.
 </Function>

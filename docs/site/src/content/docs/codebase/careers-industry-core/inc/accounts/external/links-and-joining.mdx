@@ -162,7 +162,7 @@ The comment above it explains the queue: the resend route answers the same wheth
 <Function file="careers-industry-core/inc/accounts/external.php" name="cic_email_domain" hash="56a3d8a47b">
 <Summary>Takes the part of an email address after the `@`, in lowercase.</Summary>
 
-**When it runs.** In [`cic_is_free_email`](#fn-cic_is_free_email), and in many places that match an address to a [Partner Organization](/domain-words/#partner-organization) by its domains: `cic_invite_allows` and `cic_invite_send` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/), [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) and the Accounts screens in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/). `dev/checks.php` runs it as part of the invitation checks.
+**When it runs.** In [`cic_is_free_email`](#fn-cic_is_free_email), and in many places that match an address to an [Organization](/domain-words/#organization) by its domains: `cic_invite_allows` and `cic_invite_send` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/), [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) and the Accounts screens in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/). `dev/checks.php` runs it as part of the invitation checks.
 
 **What goes in / what comes out.** An email address. It hands back the domain, like `example.com`, or `''` when there is no `@`.
 

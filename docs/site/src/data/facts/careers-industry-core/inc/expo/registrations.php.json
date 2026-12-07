@@ -259,7 +259,7 @@
    {
     "kind": "post",
     "name": "ci_org",
-    "note": "the title, through `cic_org_get`; `''` for anything that isn't a Partner Organization"
+    "note": "the title, through `cic_org_get`; `''` for anything that isn't an Organization"
    }
   ]
  },
@@ -788,7 +788,8 @@
    "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
    "cic_expo_org_name",
    "careers-industry-core/inc/accounts/org-public.php#cic_org_logo",
-   "cic_expo_discipline_labels"
+   "cic_expo_discipline_labels",
+   "careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect"
   ],
   "reads": [
    {
@@ -808,7 +809,8 @@
    }
   ],
   "assumes": [
-   "Sorted by organization name, ignoring case. Table labels only with `$with_tables`."
+   "Sorted by organization name, ignoring case. Table labels only with `$with_tables`.",
+   "A Prospect's confirmed registration is not listed."
   ]
  },
  "cic_expo_is_exhibitor": {

@@ -23,6 +23,7 @@ const CIC_PRIV_KEEP_META = [
 	'cic_ext',
 	'cic_org',
 	'cic_perm_over',
+	'cic_rel_manage', // staff's own setting; erasing keeps it like cic_perm_over
 	'cic_prev_role',
 	'cic_req_role',
 	'cic_converted',
@@ -1063,6 +1064,9 @@ function cic_priv_groups() {
 			}
 			$items = [];
 			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, at, action, detail FROM {$t['log']} WHERE ( subject_id = %d AND " . cic_log_acct_sql() . ' ) OR actor_id = %d ORDER BY id', $u->ID, $u->ID ) ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				if ( 'org_relationship' === $r->action ) {
+					continue; // a Relationship is staff-only: a change to one isn't exported, not even that it happened
+				}
 				$items[] = [
 					'group_id'    => 'cic-log',
 					'group_label' => 'Account activity',

@@ -2,26 +2,46 @@
 
 The website of Industry Relations & Careers, School of Art & Design, University of Illinois Urbana-Champaign: events, jobs, advising and accounts for students, faculty, partners and alumni.
 
-## Partners and alumni
+## Organizations, partners and alumni
+
+**Organization**:
+A company (employer) or nonprofit or public body (community) the program has any relationship with, from first contact on, kept as one record for life whether or not anyone from it holds an account. Its Members manage it equally.
+_Avoid_: company, employer (on its own), org, partner logo, Employers entry, partner (for every Organization)
+
+**Relationship**:
+Where things stand with an Organization: Prospect, Engaged, Partner or Dormant. Staff choose it, except Partner, which an Organization is exactly while it has a Partnership level. It also changes on its own: Partner while a Partnership level is set and Engaged when the level is removed, and a Prospect becomes Engaged when a Member joins. Seen only by staff given Manage relationships.
+_Avoid_: status, stage, tier
+
+**Prospect**:
+An Organization the program hopes to work with but hasn't yet. Never shown on the site, and never has Members: a Member joining makes it Engaged.
+_Avoid_: lead
 
 **Partner Organization**:
-A company (employer) or nonprofit or public body (community) the program works with, kept as one record whether or not anyone from it holds an account. Its Members manage it equally.
-_Avoid_: company, employer (on its own), org, partner logo, Employers entry
+An Organization whose Relationship is Partner, which it is exactly while it has a Partnership level.
+_Avoid_: partner (for every Organization)
 
 **Member**:
-A person with an account who belongs to a Partner Organization.
-_Avoid_: rep, contact, employee
+A person with an account who belongs to an Organization.
+_Avoid_: rep, contact (a Contact is the staff record about a person; a Member is a kind of account), employee
+
+**Contact**:
+A person the program has a relationship with, who may or may not have an account. Staff-only.
+_Avoid_: lead, person record
+
+**Touchpoint**:
+One logged interaction with an Organization or Contact: date, kind, summary. Staff-only.
+_Avoid_: interaction, activity
 
 **Partnership level**:
-Supporter, Studio Partner or Program Partner: a Partner Organization's year-round relationship with the program, set by staff.
+Supporter, Studio Partner or Program Partner: an Organization's year-round partnership with the program, set by staff. Having one makes it a Partner Organization.
 _Avoid_: tier, sponsorship level
 
 **Listed**:
-A Partner Organization staff have chosen to show on the site's Employers or Community page. Members may ask to be listed or removed; only staff decide.
+An Organization staff have chosen to show on the site's Employers or Community page. Members may ask to be listed or removed; only staff decide. A Prospect is never shown, even when Listed or In the Strip.
 _Avoid_: public, featured, published
 
 **In the Strip**:
-A Partner Organization staff have marked as somewhere students and alumni have gone to work, shown in the "Students and alumni have joined" strip of names. It is separate from Listed.
+An Organization staff have marked as somewhere students and alumni have gone to work, shown in the "Students and alumni have joined" strip of names. It is separate from Listed. A Prospect is never shown, even when Listed or In the Strip.
 _Avoid_: marquee, featured
 
 **Public Alumni Profile**:
@@ -66,6 +86,18 @@ _Avoid_: feed, ICS, full calendar
 The university calendar (calendars.illinois.edu). The site neither reads from it nor sends to it; staff may enter an Event there by hand when they want campus reach.
 _Avoid_: feed, source, calendar (on its own)
 
+**Staff task**:
+A to-do for a staff member, optionally attached to an Event, Organization or Contact, with a due date and reminders.
+_Avoid_: todo, reminder
+
+**Event plan**:
+An Event's or Expo's editable list of steps, copied from a Plan template.
+_Avoid_: checklist, runbook
+
+**Plan template**:
+The reusable list of steps an Event plan is copied from.
+_Avoid_: checklist, runbook
+
 ## Illinois Design Expo
 
 **Expo**:
@@ -77,11 +109,11 @@ A priced, staff-defined option for taking part in one Expo, listing its benefits
 _Avoid_: tier, partnership level, sponsorship (on its own)
 
 **Table Registration**:
-A Partner Organization's registration for one Expo, made by choosing a Sponsorship Package. Any member of the organization may make and manage it. It is pending until staff confirm it; only a confirmed one is listed publicly and lets the organization see Expo Attendees.
+An Organization's registration for one Expo, made by choosing a Sponsorship Package. Any member of the organization may make and manage it. It is pending until staff confirm it; only a confirmed one is listed publicly and lets the organization see Expo Attendees.
 _Avoid_: booth, exhibitor sign-up, booking
 
 **Exhibitor**:
-A Partner Organization with a confirmed Table Registration for an Expo.
+An Organization with a confirmed Table Registration for an Expo.
 _Avoid_: vendor, sponsor (on its own)
 
 **Representative**:
@@ -211,7 +243,7 @@ A job title a graduate may hold (e.g. "UX designer"). It sits in one Pathway for
 _Avoid_: role (on its own), job, position
 
 **Industry**:
-A sector that hires designers (e.g. "Consumer electronics"), maintained by staff. Role Titles and Partner Organizations are linked to the Industries they work in.
+A sector that hires designers (e.g. "Consumer electronics"), maintained by staff. Role Titles and Organizations are linked to the Industries they work in.
 _Avoid_: sector, field, market
 
 **Has a page**:
@@ -280,9 +312,11 @@ _Avoid_: expiry (that is Expired), archiving, clean-up (on its own)
 
 - The **Expo** is not the **spring fair** (the FAA Spring Career & Internship Fair at the Illini Union, with its own countdown on the events page). The Expo is in Chicago and is run on the site.
 
-- **Listed** means "we work with them"; **In the Strip** means "our graduates work there". An Exhibitor is shown on the Expo page whether or not it is Listed.
+- **Listed** means "we work with them"; **In the Strip** means "our graduates work there". An Exhibitor is shown on the Expo page whether or not it is Listed, unless it is a Prospect.
 
-- A **Sponsorship Package** belongs to one Expo. A **Partnership level** (Supporter, Studio Partner, Program Partner) describes a partner's year-round relationship and is unrelated.
+- A **Sponsorship Package** belongs to one Expo. A **Partnership level** (Supporter, Studio Partner, Program Partner) describes an Organization's year-round partnership and is unrelated.
+
+- **Relationship** is staff's view of where things stand with an Organization; **Partnership level** is the year-round partnership it has. Partner is the Relationship of exactly the Organizations with a level.
 
 - **Review Notes** are for the student. **Session Survey** answers are for staff.
 

@@ -1,0 +1,270 @@
+---
+title: relationship.php
+description: Each Organization's Relationship (Prospect, Engaged, Partner or Dormant), meaning the rules that read it, the one function that writes it, the hooks that keep it right, and the one-time upgrade that gave every Organization one.
+source: careers-industry-core/inc/relationships/relationship.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+Each Organization has a **Relationship**: how the School stands with it. There are four: **Prospect** (an Organization staff hope to work with), **Engaged**, **Partner** and **Dormant**. It is staff-only: it is never on a public page, in the site's data for the theme, in a REST answer, in an email or in a privacy export.
+
+This <Term k="file">file</Term> holds the rules for it. Partner is never chosen by hand: an Organization is Partner exactly when it has a Partnership level. A Prospect becomes Engaged as soon as someone becomes its Member. Every Organization made in code starts Engaged. And every change of the stored value goes through one function, [`cic_rel_set`](#fn-cic_rel_set), which records it in the activity log.
+
+These rules run whether the module's switch is on or off. The switch hides the module's screens, not its data, so turning the module off can never make a Prospect public.
+
+## Where it fits
+
+- The Relationship is stored as <Term k="post-meta">post meta</Term> `cic_relationship` on the Organization's `ci_org` <Term k="post">post</Term>. The Partnership level it depends on is the post meta `cic_org_level`, saved on the Organization's edit screen by `cic_org_save_public_fields` in [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) and by the old-list move in [`accounts/org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/).
+- Membership is the <Term k="user-meta">user meta</Term> `cic_org`, written by `cic_org_link` in [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) and by staff changing an account's Organization.
+- [`core.php`](/codebase/careers-industry-core/inc/relationships/core/) beside it says who may see a Relationship ([`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can)). The activity log shows a Relationship change's detail only to them, through [`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail).
+- [`cic_activate`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate) runs the upgrade, [`cic_rel_upgrade`](#fn-cic_rel_upgrade), after it seeds the site.
+
+## Before reading this
+
+[`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) explains Organizations and their Members. `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/) writes the activity log. A <Term k="hook">hook</Term> is how this file asks <Term k="wordpress">WordPress</Term> to run its functions when something happens.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets the <Term k="constant">constant</Term> `CIC_REL_VALUES`, the four Relationships in the order staff see them, each with its word: `prospect` (Prospect), `engaged` (Engaged), `partner` (Partner) and `dormant` (Dormant).
+
+It adds these hooks:
+
+| Hook | Function | Why |
+|---|---|---|
+| `before_delete_post` | an <Term k="anonymous-function">anonymous function</Term> | Marks an Organization being deleted for good with [`cic_rel_deleting`](#fn-cic_rel_deleting). |
+| `added_post_meta`, `updated_post_meta` | [`cic_rel_level_changed`](#fn-cic_rel_level_changed) | A Partnership level added or changed. |
+| `deleted_post_meta` | [`cic_rel_level_deleted`](#fn-cic_rel_level_deleted) | A Partnership level deleted. |
+| `added_user_meta`, `updated_user_meta` | [`cic_rel_member_joined`](#fn-cic_rel_member_joined) | Someone became a Member. |
+| `save_post_ci_org`, <Term k="priority">priority</Term> 20 | [`cic_rel_default`](#fn-cic_rel_default) | An Organization saved with nothing stored. |
+| `plugins_loaded`, priority 8 | [`cic_rel_upgrade`](#fn-cic_rel_upgrade) | The one-time upgrade. |
+
+The meta hooks run for every piece of meta the site writes, so each function first checks the key and stops for any other.
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_resolve" hash="6cd78696ec">
+<Summary>The rule for reading a Relationship: works out what an Organization's Relationship is from what is stored and its Partnership level.</Summary>
+
+**When it runs.** From [`cic_org_relationship`](#fn-cic_org_relationship), each time code asks for an Organization's Relationship. It is a <Term k="pure-function">pure function</Term>: it reads nothing but its two inputs.
+
+**What goes in / what comes out.** `$stored`, the stored value (`''` when there is none), and `$level`, the Partnership level (`''` when there is none). It hands back one of `prospect`, `engaged`, `partner` or `dormant`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_resolve">
+  <Step lines="1">The name and the two inputs.</Step>
+  <Step lines="2-4">With a Partnership level it is Partner, whatever is stored.</Step>
+  <Step lines="5">Without one, the stored value counts when it is one of the four in `CIC_REL_VALUES` and isn't `partner`. A stored `partner` (left over when a level went), nothing stored, or anything unknown reads as `engaged`.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every place that shows or filters by a Relationship would change with it, including which Organizations count as Prospects and are kept off the public pages. The Relationships checks in `dev/checks.php` run eight cases.
+
+**Related.** Called by [`cic_org_relationship`](#fn-cic_org_relationship). Uses the constant `CIC_REL_VALUES`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_clean_choice" hash="c10535005e">
+<Summary>The rule for a staff choice: works out what to store when staff pick a Relationship, or refuses the choice.</Summary>
+
+**When it runs.** When staff save a Relationship they chose. Nothing calls it yet outside the checks; the module's edit-screen box will. It is a pure function.
+
+**What goes in / what comes out.** `$choice`, the value posted; `$level`, the Organization's Partnership level (`''` for none); and `$members`, how many Members it has. It hands back the value to store, or `''` to refuse and keep what is stored.
+
+<Walkthrough file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_clean_choice">
+  <Step lines="1">The name and the three inputs.</Step>
+  <Step lines="2-4">With a Partnership level the answer is `partner`, whatever was chosen: the level decides.</Step>
+  <Step lines="5-7">Refuses (`''`) a choice of `partner` (staff can't choose Partner), anything not exactly one of the four keys of `CIC_REL_VALUES` (so `PROSPECT ` with a capital and a space is refused too), and `prospect` for an Organization with Members.</Step>
+  <Step lines="8">Otherwise the choice stands.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A forged form could store a value the rules forbid. The Relationships checks in `dev/checks.php` run six cases.
+
+**Related.** [`cic_rel_set`](#fn-cic_rel_set) stores what it hands back.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_org_relationship" hash="5f95bfdc9b">
+<Summary>Hands back an Organization's Relationship, as staff see it.</Summary>
+
+**When it runs.** Whenever code needs an Organization's Relationship: [`cic_org_is_prospect`](#fn-cic_org_is_prospect) and [`cic_rel_member_joined`](#fn-cic_rel_member_joined) ask it.
+
+**What goes in / what comes out.** `$oid`, the Organization's post ID. It hands back `prospect`, `engaged`, `partner` or `dormant`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/relationship.php" name="cic_org_relationship">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2">Reads the post meta `cic_relationship` and `cic_org_level` and hands both to [`cic_rel_resolve`](#fn-cic_rel_resolve).</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Everything that reads a Relationship goes through here, so the rule must stay in [`cic_rel_resolve`](#fn-cic_rel_resolve), where the checks run it.
+
+**Related.** Calls [`cic_rel_resolve`](#fn-cic_rel_resolve). Called by [`cic_org_is_prospect`](#fn-cic_org_is_prospect) and [`cic_rel_member_joined`](#fn-cic_rel_member_joined).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_org_is_prospect" hash="121b48fa53">
+<Summary>Says whether an Organization is a Prospect, which keeps it off every public page.</Summary>
+
+**When it runs.** Nothing calls it yet; the public pages will ask it before they show an Organization.
+
+**What goes in / what comes out.** `$oid`, the Organization's post ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/relationship.php" name="cic_org_is_prospect">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2">Asks [`cic_org_relationship`](#fn-cic_org_relationship) and says yes when it is `prospect`. An Organization with a Partnership level is never a Prospect.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Prospects could show on the public pages.
+
+**Related.** Calls [`cic_org_relationship`](#fn-cic_org_relationship).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_set" hash="988fc45330">
+<Summary>Stores an Organization's Relationship, records the change in the activity log, and, when it enters or leaves Prospect, clears the copies of the site's pages that list Organizations.</Summary>
+
+**When it runs.** Every change of the stored value goes through it: from [`cic_rel_level_changed`](#fn-cic_rel_level_changed), [`cic_rel_level_deleted`](#fn-cic_rel_level_deleted), [`cic_rel_member_joined`](#fn-cic_rel_member_joined) and [`cic_rel_default`](#fn-cic_rel_default). The one exception is the upgrade, [`cic_rel_upgrade`](#fn-cic_rel_upgrade), which writes directly.
+
+**What goes in / what comes out.** `$oid`, the Organization's post ID, and `$value`, the Relationship to store. It hands back `true` when it stored something and `false` when it did nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_set">
+  <Step lines="1">The name and the two inputs.</Step>
+  <Step lines="2-4">Does nothing (`false`) for a post that isn't a `ci_org`, and for a value that isn't one of the four in `CIC_REL_VALUES`. It stores `partner` when asked: refusing staff's choice of Partner is [`cic_rel_clean_choice`](#fn-cic_rel_clean_choice)'s job, not this one's.</Step>
+  <Step lines="5">`$old` is what is stored now, `''` when nothing is.</Step>
+  <Step lines="6-8">The same value again does nothing, so nothing is logged twice.</Step>
+  <Step lines="9">Stores the new value.</Step>
+  <Step lines="10">Writes `org_relationship` to the activity log, with the Organization's post ID as the subject and the detail `Name: old → new` (the Organization's name from `cic_ptitle`, so the log says which Organization changed, as the other Organization actions do); an empty old value is written as `none` (`Name: none → engaged`).</Step>
+  <Step lines="11-14">When the old or the new value is `prospect`, the Organization is going onto or coming off the public pages, so it clears the cached site data (`cic_bust_site_data`, which also clears the Expo's front cache) and fires `cic_snapshots_stale` for the Employers, Community, home and Pathways page snapshots.</Step>
+  <Step lines="15-16">Hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see different rows in the activity log, and a Prospect could stay on a cached public page after it was made one. The Relationships checks in `dev/checks.php` look for the refusals, the log and the clearing.
+
+**Related.** Calls `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) and [`cic_bust_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_bust_site_data). Called by [`cic_rel_level_changed`](#fn-cic_rel_level_changed), [`cic_rel_level_deleted`](#fn-cic_rel_level_deleted), [`cic_rel_member_joined`](#fn-cic_rel_member_joined) and [`cic_rel_default`](#fn-cic_rel_default).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_deleting" hash="50ec66d938">
+<Summary>Remembers which Organizations are being deleted for good in this request, so deleting their Partnership level then doesn't write a Relationship back.</Summary>
+
+**When it runs.** The `before_delete_post` hook marks an Organization with it; [`cic_rel_level_deleted`](#fn-cic_rel_level_deleted) asks it.
+
+**What goes in / what comes out.** `$oid`, the post ID, and `$mark`, `true` to mark it. It hands back whether that post is marked.
+
+<Walkthrough file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_deleting">
+  <Step lines="1">The name and the two inputs.</Step>
+  <Step lines="2">A `static` list keeps its contents between calls, for the rest of the request.</Step>
+  <Step lines="3-5">With `$mark`, adds the ID to the list.</Step>
+  <Step lines="6">Says whether the ID is on the list.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Deleting an Organization with a Partnership level for good deletes its meta one row at a time. Without the mark, deleting the level could write `engaged` back on a post that is about to go, and log it.
+
+**Related.** Asked by [`cic_rel_level_deleted`](#fn-cic_rel_level_deleted).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_level_changed" hash="25266c24d1">
+<Summary>When an Organization's Partnership level is added or changed, makes it Partner; when the level is emptied, turns a stored Partner into Engaged.</Summary>
+
+**When it runs.** On the `added_post_meta` and `updated_post_meta` hooks, after WordPress writes any post meta. So it runs however the level is written: the edit screen, the old-list move or a test.
+
+**What goes in / what comes out.** What the hooks pass: the meta row's ID, the post ID, the meta key and the new value. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_level_changed">
+  <Step lines="1">The name and the four inputs.</Step>
+  <Step lines="2">The post ID made a whole number.</Step>
+  <Step lines="3-5">Stops for any key but `cic_org_level`, and for a post that isn't a `ci_org`.</Step>
+  <Step lines="6-7">A level that isn't empty makes it Partner through [`cic_rel_set`](#fn-cic_rel_set).</Step>
+  <Step lines="8-10">An empty level, when the stored value is `partner`, makes it Engaged. Any other stored value stays.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An Organization given a Partnership level would keep its old stored value. It would still read as Partner while the level is there, but Prospect or Dormant would come back when the level went. The Relationships end-to-end test "Partner follows the Partnership level" covers it.
+
+**Related.** Calls [`cic_rel_set`](#fn-cic_rel_set).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_level_deleted" hash="51f6a95770">
+<Summary>When an Organization's Partnership level is deleted, turns a stored Partner into Engaged.</Summary>
+
+**When it runs.** On the `deleted_post_meta` hook, after WordPress deletes any post meta. The edit screen deletes the level when staff choose None, and for a community Organization.
+
+**What goes in / what comes out.** What the hook passes: the deleted rows' IDs, the post ID, the meta key and the old value. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_level_deleted">
+  <Step lines="1">The name and the four inputs.</Step>
+  <Step lines="2">The post ID made a whole number.</Step>
+  <Step lines="3-5">Stops for any key but `cic_org_level`, for a post that isn't a `ci_org`, and for an Organization being deleted for good ([`cic_rel_deleting`](#fn-cic_rel_deleting)).</Step>
+  <Step lines="6-8">When the stored value is `partner`, makes it Engaged through [`cic_rel_set`](#fn-cic_rel_set). Leaving Partner always goes to Engaged; staff can then choose Dormant.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An Organization whose level was taken away would keep `partner` stored. It would read as Engaged anyway ([`cic_rel_resolve`](#fn-cic_rel_resolve)), but the activity log wouldn't record the change.
+
+**Related.** Calls [`cic_rel_deleting`](#fn-cic_rel_deleting) and [`cic_rel_set`](#fn-cic_rel_set).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_member_joined" hash="da61074bc0">
+<Summary>When someone becomes a Member of a Prospect, makes the Organization Engaged.</Summary>
+
+**When it runs.** On the `added_user_meta` and `updated_user_meta` hooks, after WordPress writes any user meta. So it runs however the Member is linked: an approval, an Employer Partner request, staff changing an account's Organization, or the old-list move.
+
+**What goes in / what comes out.** What the hooks pass: the meta row's ID, the account's ID, the meta key and the new value (for `cic_org`, the Organization's post ID). It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_member_joined">
+  <Step lines="1">The name and the four inputs.</Step>
+  <Step lines="2">The value, made a whole number, is the Organization's post ID.</Step>
+  <Step lines="3-5">Stops for any key but `cic_org`, for no Organization, and for a post that isn't a `ci_org`.</Step>
+  <Step lines="6-8">When the Organization reads as a Prospect ([`cic_org_relationship`](#fn-cic_org_relationship)), makes it Engaged. A Dormant Organization stays Dormant.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A Prospect could have Members, and the pages that show Members' Organizations (Public Alumni Profiles, the Expo) don't check for Prospects: they rely on a Prospect having none. The end-to-end test "a Member joining a Prospect makes it Engaged" covers it.
+
+**Related.** Calls [`cic_org_relationship`](#fn-cic_org_relationship) and [`cic_rel_set`](#fn-cic_rel_set).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_default" hash="c5cd59731a">
+<Summary>Makes an Organization saved with no Relationship stored Engaged.</Summary>
+
+**When it runs.** On the `save_post_ci_org` hook at priority 20, after the edit screen's own save at 10. So it covers Organizations made in code (`cic_org_create`: approvals, Employer Partner requests, the old-list move, the seed) and ones saved on the Add organization screen by someone without Manage relationships.
+
+**What goes in / what comes out.** What the hook passes: the post ID and the post. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_default">
+  <Step lines="1">The name and the two inputs.</Step>
+  <Step lines="2">The post ID made a whole number.</Step>
+  <Step lines="3-5">Stops for an `auto-draft`: the empty post WordPress makes when someone opens Add organization. It gets its Relationship at its first real save.</Step>
+  <Step lines="6-8">When nothing is stored, stores `engaged` through [`cic_rel_set`](#fn-cic_rel_set), which logs `Name: none → engaged`. A level saved at priority 10 has already made it Partner, so this leaves it.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** New Organizations would have nothing stored. They would still read as Engaged, but the activity log would have no row for them.
+
+**Related.** Calls [`cic_rel_set`](#fn-cic_rel_set).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_upgrade" hash="fdc6cb6927">
+<Summary>Once per site: gives every Organization that has no Relationship stored one, Partner if it has a Partnership level and Engaged if not.</Summary>
+
+**When it runs.** On `plugins_loaded` at priority 8, early in every request, and from [`cic_activate`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate) after the seed. The option `cic_rel_v` makes it stop at once after its first run.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_upgrade">
+  <Step lines="1-2">The name, and `$wpdb`, WordPress's connection to the <Term k="database">database</Term>.</Step>
+  <Step lines="3-5">Stops when the <Term k="option">option</Term> `cic_rel_v` is 1 or more: the upgrade has run.</Step>
+  <Step lines="6-7">One <Term k="sql">SQL</Term> <Term k="query">query</Term> finds the ID of every `ci_org` post, of any <Term k="post-status">post status</Term> (drafts and the trash too), that has no `cic_relationship` row. It asks the database directly because this runs before WordPress has registered its post statuses.</Step>
+  <Step lines="8-10">For each, stores `partner` when it has a Partnership level and `engaged` when it doesn't. It writes with `update_post_meta`, not [`cic_rel_set`](#fn-cic_rel_set), so it logs nothing for each one.</Step>
+  <Step lines="11-13">When it gave any a Relationship, writes one `rel_upgrade` row to the activity log, about no one (subject 0) and by the System (actor 0), with the detail `1 organization` or, for any other number, `N organizations`.</Step>
+  <Step lines="14">Sets `cic_rel_v` to 1, so it never runs again.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An existing site upgrading would leave some Organizations without a stored value (they would still read as Engaged or Partner). The end-to-end test "the upgrade gives every Organization a Relationship once" runs it on one Organization with a level, one without and one in the trash, then again.
+
+**Related.** Calls `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_activate`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate).
+</Function>

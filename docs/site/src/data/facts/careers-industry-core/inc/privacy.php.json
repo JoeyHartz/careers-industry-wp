@@ -212,7 +212,7 @@
    {
     "kind": "table",
     "name": "wp_cic_log",
-    "note": "`subject_id` or `actor_id`"
+    "note": "`subject_id` or `actor_id`; `org_relationship` rows are left out of the export (a Relationship is staff-only)"
    },
    {
     "kind": "table",

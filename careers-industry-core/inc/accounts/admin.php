@@ -864,7 +864,7 @@ function cic_log_table( $rows ) {
 		$s   = cic_log_subject( $r );
 		$a   = $r->actor_id ? get_userdata( $r->actor_id ) : null;
 		$org = in_array( $r->action, CIC_LOG_ORG_ACTIONS, true ); // subject_id is the organization's, not an account's
-		echo '<tr><td>' . esc_html( cic_fmt_mysql( $r->at ) ) . '</td><td>' . esc_html( cic_log_label( $r->action ) ) . '</td><td>' . ( $s ? '<a href="' . esc_url( cic_acct_url( [ 'user' => $s->ID ] ) ) . '">' . esc_html( $s->display_name ) . '</a>' : ( $r->subject_id && ! $org ? 'Deleted account' : '—' ) ) . '</td><td>' . esc_html( $r->detail ) . '</td><td>' . esc_html( $a ? ( $s && $a->ID === $s->ID ? 'Themselves' : $a->display_name ) : 'System' ) . '</td></tr>';
+		echo '<tr><td>' . esc_html( cic_fmt_mysql( $r->at ) ) . '</td><td>' . esc_html( cic_log_label( $r->action ) ) . '</td><td>' . ( $s ? '<a href="' . esc_url( cic_acct_url( [ 'user' => $s->ID ] ) ) . '">' . esc_html( $s->display_name ) . '</a>' : ( $r->subject_id && ! $org ? 'Deleted account' : '—' ) ) . '</td><td>' . esc_html( cic_log_detail( $r ) ) . '</td><td>' . esc_html( $a ? ( $s && $a->ID === $s->ID ? 'Themselves' : $a->display_name ) : 'System' ) . '</td></tr>';
 	}
 	echo '</tbody></table>';
 }
@@ -880,7 +880,7 @@ function cic_accounts_activity() {
 	$total     = (int) ( $act ? $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE action = %s", $act ) ) : $wpdb->get_var( "SELECT COUNT(*) FROM $t" ) );
 	$rows      = $act ? $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE action = %s ORDER BY id DESC LIMIT %d OFFSET %d", $act, $per, $off ) ) : $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t ORDER BY id DESC LIMIT %d OFFSET %d", $per, $off ) );
 	echo '<p>Everything that happened to accounts in the last 90 days (older entries are deleted automatically).</p><form method="get"><input type="hidden" name="page" value="cic-reports"><input type="hidden" name="tab" value="activity"><select name="act"><option value="">All activity</option>';
-	foreach ( [ 'account_created', 'onboarded', 'email_confirmed', 'approved', 'declined', 'role_changed', 'sharing', 'file_uploaded', 'file_viewed', 'profile_viewed', 'student_terms', 'signup', 'signup_cancel', 'checked_in', 'job_submitted', 'job_decided', 'proposal_submitted', 'proposal_decided', 'invite_sent', 'invite_accepted', 'emp_request', 'signed_in', 'locked', '2fa_setup', '2fa_reset', 'password_changed', 'suspended', 'permissions', 'permissions_user', 'acting_start', 'acting_end', 'converted', 'conversion_run', 'public_on', 'public_off', 'admin_created', 'admin_removed', 'report_export', 'deleted', 'settings' ] as $a ) {
+	foreach ( [ 'account_created', 'onboarded', 'email_confirmed', 'approved', 'declined', 'role_changed', 'sharing', 'file_uploaded', 'file_viewed', 'profile_viewed', 'student_terms', 'signup', 'signup_cancel', 'checked_in', 'job_submitted', 'job_decided', 'proposal_submitted', 'proposal_decided', 'invite_sent', 'invite_accepted', 'emp_request', 'signed_in', 'locked', '2fa_setup', '2fa_reset', 'password_changed', 'suspended', 'permissions', 'permissions_user', 'acting_start', 'acting_end', 'converted', 'conversion_run', 'public_on', 'public_off', 'admin_created', 'admin_removed', 'report_export', 'deleted', 'settings', 'rel_switch', 'rel_permission', 'rel_upgrade', 'org_relationship' ] as $a ) {
 		echo '<option value="' . esc_attr( $a ) . '"' . selected( $act, $a, false ) . '>' . esc_html( cic_log_label( $a ) ) . '</option>';
 	}
 	echo '</select> <button class="button">Filter</button></form>';
@@ -941,7 +941,8 @@ function cic_accounts_orgs() {
 	if ( ! $orgs ) {
 		echo '<div class="cic-empty"><p>No organizations yet. They’re created when you approve a partner’s account.</p></div>';
 		return; }
-	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th>Organization</th><th>Type</th><th>Domains</th><th>Members</th><th>Jobs</th><th>Proposals</th><th>Listed</th><th>In the Strip</th></tr></thead><tbody>';
+	$rel = cic_rel_can(); // the Relationship column is for people with Manage relationships only
+	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th>Organization</th><th>Type</th>' . ( $rel ? '<th>Relationship</th>' : '' ) . '<th>Domains</th><th>Members</th><th>Jobs</th><th>Proposals</th><th>Listed</th><th>In the Strip</th></tr></thead><tbody>';
 	$jobs_by  = cic_count_by_org( 'ci_job_sub' );
 	$props_by = cic_count_by_org( 'ci_proposal' ); // two queries for the whole table
 	$mem_by   = cic_members_by_org(); // and one for the members
@@ -949,7 +950,7 @@ function cic_accounts_orgs() {
 		$m     = $mem_by[ $o['id'] ] ?? [];
 		$jobs  = $jobs_by[ $o['id'] ] ?? 0;
 		$props = $props_by[ $o['id'] ] ?? 0;
-		echo '<tr><td><strong><a href="' . esc_url( get_edit_post_link( $o['id'] ) ) . '">' . esc_html( $o['name'] ) . '</a></strong></td><td>' . ( $o['type'] === 'community' ? 'Community' : 'Employer' ) . '</td><td>' . esc_html( $o['domains'] ? implode( ', ', $o['domains'] ) : '— (add one so colleagues can join)' ) . '</td>';
+		echo '<tr><td><strong><a href="' . esc_url( get_edit_post_link( $o['id'] ) ) . '">' . esc_html( $o['name'] ) . '</a></strong></td><td>' . ( $o['type'] === 'community' ? 'Community' : 'Employer' ) . '</td>' . ( $rel ? '<td>' . esc_html( CIC_REL_VALUES[ cic_org_relationship( (int) $o['id'] ) ] ) . '</td>' : '' ) . '<td>' . esc_html( $o['domains'] ? implode( ', ', $o['domains'] ) : '— (add one so colleagues can join)' ) . '</td>';
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every link and name is escaped inside the map
 		echo '<td>' . implode( ', ', array_map( fn( $u ) => '<a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a>', $m ) ) . '</td><td>' . (int) $jobs . '</td><td>' . (int) $props . '</td><td>' . esc_html( (int) get_post_meta( $o['id'], 'cic_org_listed', true ) ? 'Listed' : ( get_post_meta( $o['id'], 'cic_org_list_req', true ) ? 'Asked' : '—' ) ) . '</td><td>' . ( get_post_meta( $o['id'], 'cic_org_strip', true ) ? '✓' : '—' ) . '</td></tr>';
 	}

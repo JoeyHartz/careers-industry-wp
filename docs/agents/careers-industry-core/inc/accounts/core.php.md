@@ -6,7 +6,7 @@ Everyone who uses the site's accounts passes through this file. It makes the dat
 
 Page: `/codebase/careers-industry-core/inc/accounts/core/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/core.mdx`)
 
-Documented: 27. With facts: 27.
+Documented: 28. With facts: 28.
 
 ## `cic_acct_tables`
 
@@ -427,7 +427,7 @@ Reads an account's profile (about, experience, education, portfolio link, phone 
 - Id: `careers-industry-core/inc/accounts/core.php#cic_log_acct_sql`
 - Page: `/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_acct_sql` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/core.mdx`)
 
-Gives the piece of a database query that keeps only the activity log lines about an account, leaving out the lines about a Partner Organization.
+Gives the piece of a database query that keeps only the activity log lines about an account, leaving out the lines about an Organization.
 
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
@@ -439,13 +439,30 @@ Gives the piece of a database query that keeps only the activity log lines about
 - Id: `careers-industry-core/inc/accounts/core.php#cic_log_subject`
 - Page: `/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_subject` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/core.mdx`)
 
-Gives the account one activity log line is about, or nothing when it is about no account, a deleted one, or a Partner Organization.
+Gives the account one activity log line is about, or nothing when it is about no account, a deleted one, or an Organization.
 
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_log_table`
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_activity`
 - Reads:
   - other `the account in `subject_id``: `get_userdata`, unless the action is in `CIC_LOG_ORG_ACTIONS`
+
+## `cic_log_detail`
+
+- Id: `careers-industry-core/inc/accounts/core.php#cic_log_detail`
+- Page: `/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/core.mdx`)
+
+Gives an activity log line's detail as a staff screen shows it. A Relationship change's detail shows only to people with Manage relationships; everyone else sees it empty.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the "Relationships: the rules" checks
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+- Called by:
+  - `careers-industry-core/inc/accounts/admin.php#cic_log_table`
+  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_activity`
+- Assumes:
+  - The row's label is still shown; only an `org_relationship` row's detail is emptied, for anyone without Manage relationships.
 
 ## `cic_log`
 
@@ -519,6 +536,11 @@ Writes one line in the activity log: what happened, to whom, by whom and the det
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
+  - `careers-industry-core/inc/relationships/relationship.php#cic_rel_set`
+  - `careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change_tell`
   - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_agree_terms`
@@ -717,7 +739,7 @@ Emails a person staff's decision on their account: "Account approved", with what
 - Id: `careers-industry-core/inc/accounts/core.php#cic_acct_decide`
 - Page: `/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/core.mdx`)
 
-Staff approve or decline an account. Approving gives it its role (linking a partner to their Partner Organization first); declining moves it to Pending. Either way it is logged, the person is emailed, and whoever invited them is told.
+Staff approve or decline an account. Approving gives it its role (linking a partner to their Organization first); declining moves it to Pending. Either way it is logged, the person is emailed, and whoever invited them is told.
 
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_is_admin_user`

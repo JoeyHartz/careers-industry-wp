@@ -256,7 +256,7 @@ function cic_lock_name( $name ) {
 }
 
 /**
- * Capabilities for a private post type only Administrators may see or change (inquiries, partner organizations):
+ * Capabilities for a private post type only Administrators may see or change (inquiries, organizations):
  * every capability maps to manage_options, so Editors and Authors can't read them in the admin or through the API.
  */
 function cic_admin_only_caps( $create = 'manage_options' ) {

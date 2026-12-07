@@ -1,8 +1,8 @@
 # careers-industry-core/inc/accounts/orgs.php
 
-Partner Organizations as records. Their post type and staff edit screen, linking and removing Members, the data Members see on their account page, and alumni asking to be Employer Partners.
+Organizations as records. Their post type and staff edit screen, linking and removing Members, the data Members see on their account page, and alumni asking to be Employer Partners.
 
-People from the same company or nonprofit share one record: a Partner Organization. This file makes that record exist. It says what an organization is in WordPress, which email domains belong to it, and who its Members are. It also handles what happens when someone leaves: they lose access, and what the organization sent in stays.
+People from the same company or nonprofit share one record: an Organization. This file makes that record exist. It says what an organization is in WordPress, which email domains belong to it, and who its Members are. It also handles what happens when someone leaves: they lose access, and what the organization sent in stays.
 
 Page: `/codebase/careers-industry-core/inc/accounts/orgs/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/orgs.mdx`)
 
@@ -13,7 +13,7 @@ Documented: 16. With facts: 16.
 - Id: `careers-industry-core/inc/accounts/orgs.php#cic_org_get`
 - Page: `/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_get` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/orgs.mdx`)
 
-Reads one Partner Organization: its ID, name, type and email domains. Anything that isn't an organization gives nothing.
+Reads one Organization: its ID, name, type and email domains. Anything that isn't an organization gives nothing.
 
 - Runs when:
   - admin `Organization meta box (add_meta_boxes_ci_org)`: the box on a `ci_org` edit screen reads the type and domains to show
@@ -40,7 +40,7 @@ Reads one Partner Organization: its ID, name, type and email domains. Anything t
 - Id: `careers-industry-core/inc/accounts/orgs.php#cic_orgs_all`
 - Page: `/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/orgs.mdx`)
 
-Reads every Partner Organization, A to Z by name.
+Reads every Organization, A to Z by name.
 
 - Calls:
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_get`
@@ -82,7 +82,7 @@ Tidies a list of email domains: takes off a leading `https://`, `www.` or `@` an
 - Id: `careers-industry-core/inc/accounts/orgs.php#cic_org_create`
 - Page: `/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/orgs.mdx`)
 
-Makes a new, published Partner Organization with a name, a type and, if given, one email domain.
+Makes a new, published Organization with a name, a type and, if given, one email domain.
 
 - Runs when:
   - call `tests/e2e/setup.sh`: `wp eval` makes Acme Labs, Beta Co and Gamma Studio
@@ -100,6 +100,8 @@ Makes a new, published Partner Organization with a name, a type and, if given, o
   - post-meta `cic_type`: `community` or `employer` (anything else)
   - post-meta `cic_domains`: the one domain, cleaned; an empty list when there is none or it isn't allowed
   - table `wp_cic_log`: an `org_created` line, subject 0, with the name
+- Sends:
+  - event `save_post_ci_org`: through `wp_insert_post`: `cic_rel_default` stores `engaged` and logs `org_relationship` (`Name: none → engaged`)
 - Assumes:
   - The caller has checked the person is staff (or is a test).
   - It does not look for an organization that already has the name or the domain.
@@ -109,7 +111,7 @@ Makes a new, published Partner Organization with a name, a type and, if given, o
 - Id: `careers-industry-core/inc/accounts/orgs.php#cic_org_for_email`
 - Page: `/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_for_email` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/orgs.mdx`)
 
-Finds the Partner Organization an email belongs to: the first one whose domains include the email's domain.
+Finds the Organization an email belongs to: the first one whose domains include the email's domain.
 
 - Calls:
   - `careers-industry-core/inc/accounts/external.php#cic_email_domain`
@@ -131,7 +133,7 @@ Finds the Partner Organization an email belongs to: the first one whose domains 
 - Id: `careers-industry-core/inc/accounts/orgs.php#cic_user_org`
 - Page: `/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/orgs.mdx`)
 
-Says which Partner Organization a person belongs to, or 0.
+Says which Organization a person belongs to, or 0.
 
 - Runs when:
   - hook `save_post_ci_org`: to check the person being removed belongs to this organization
@@ -179,7 +181,7 @@ Says which Partner Organization a person belongs to, or 0.
 - Id: `careers-industry-core/inc/accounts/orgs.php#cic_org_members`
 - Page: `/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_members` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/orgs.mdx`)
 
-Lists the accounts that belong to a Partner Organization, by name.
+Lists the accounts that belong to an Organization, by name.
 
 - Runs when:
   - admin `Organization meta box (add_meta_boxes_ci_org)`: the Members table
@@ -189,6 +191,8 @@ Lists the accounts that belong to a Partner Organization, by name.
   - `careers-industry-core/inc/expo/day.php#cic_expo_people`
   - `careers-industry-core/inc/expo/notify.php#cic_expo_mail`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_box`
+  - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
 - Reads:
   - user-meta `cic_org`: the accounts whose `cic_org` is this ID, at most 500, by display name
 - Assumes:
@@ -199,7 +203,7 @@ Lists the accounts that belong to a Partner Organization, by name.
 - Id: `careers-industry-core/inc/accounts/orgs.php#cic_org_link`
 - Page: `/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/orgs.mdx`)
 
-Makes a person a Member of a Partner Organization, drops their waiting request to list one they left, and logs it.
+Makes a person a Member of an Organization, drops their waiting request to list one they left, and logs it.
 
 - Runs when:
   - call `tests/e2e/setup.sh`: `wp eval` links the test partners
@@ -218,6 +222,8 @@ Makes a person a Member of a Partner Organization, drops their waiting request t
   - user-meta `cic_org`: the organization's ID, replacing any earlier one
   - post-meta `cic_org_list_req`: the old organization's, when it was theirs and they were moved, through `cic_org_list_req_drop`
   - table `wp_cic_log`: an `org_linked` line about the person, with the organization's title
+- Sends:
+  - event `added_user_meta / updated_user_meta`: for `cic_org`: `cic_rel_member_joined` makes a Prospect Engaged
 - Assumes:
   - The caller has checked `$oid` is a `ci_org`.
 

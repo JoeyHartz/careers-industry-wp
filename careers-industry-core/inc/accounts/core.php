@@ -330,8 +330,8 @@ function cic_profile( $uid ) {
 }
 
 /* ---------- Audit log ---------- */
-/** Activity the Partner Organization code logs with the organization's post ID as subject_id, not an account's ID. */
-const CIC_LOG_ORG_ACTIONS = [ 'org_list_asked', 'org_unlisted', 'org_list_approved', 'org_list_declined', 'org_details_saved', 'org_public_saved', 'org_move_cut' ];
+/** Activity the Organization code logs with the organization's post ID as subject_id, not an account's ID. */
+const CIC_LOG_ORG_ACTIONS = [ 'org_list_asked', 'org_unlisted', 'org_list_approved', 'org_list_declined', 'org_details_saved', 'org_public_saved', 'org_move_cut', 'org_relationship' ];
 /** SQL that keeps only the activity log rows whose subject_id is an account (the names are constants, so they're safe inline). */
 function cic_log_acct_sql() {
 	return "action NOT IN ('" . implode( "','", CIC_LOG_ORG_ACTIONS ) . "')";
@@ -340,12 +340,19 @@ function cic_log_acct_sql() {
 function cic_log_subject( $r ) {
 	return $r->subject_id && ! in_array( $r->action, CIC_LOG_ORG_ACTIONS, true ) ? get_userdata( $r->subject_id ) : null;
 }
+/** An activity log row's detail as a staff screen shows it: a Relationship change's only to people with Manage relationships (0 is whoever is signed in). */
+function cic_log_detail( $r, $uid = 0 ) {
+	if ( 'org_relationship' === $r->action && ! ( function_exists( 'cic_rel_can' ) && cic_rel_can( $uid ) ) ) {
+		return '';
+	}
+	return (string) $r->detail;
+}
 
 function cic_log( $action, $subject_id = 0, $detail = '', $actor_id = null ) {
 	global $wpdb;
-	// Acting on someone's behalf: record the Administrator as the one who did it, and say so.
+	// Acting on someone's behalf: record the Administrator as the one who did it, and say so. A line logged as the System (actor 0) never is, and doesn't ask who is signed in.
 	$detail = is_string( $detail ) ? $detail : wp_json_encode( $detail );
-	if ( function_exists( 'cic_acting_admin' ) && ! in_array( $action, [ 'acting_start', 'acting_end' ], true ) && ( $a = cic_acting_admin() ) && ( $actor_id === null || (int) $actor_id === get_current_user_id() ) ) {
+	if ( 0 !== $actor_id && function_exists( 'cic_acting_admin' ) && ! in_array( $action, [ 'acting_start', 'acting_end' ], true ) && ( $a = cic_acting_admin() ) && ( $actor_id === null || (int) $actor_id === get_current_user_id() ) ) {
 		$detail   = trim( $detail . ' (done by ' . get_userdata( $a )->display_name . ' on behalf of ' . wp_get_current_user()->display_name . ')' );
 		$actor_id = $a;
 	}
@@ -427,6 +434,10 @@ function cic_log_label( $action ) {
 		'reactivated'         => 'Reactivated',
 		'permissions'         => 'Group permissions changed',
 		'permissions_user'    => 'Permissions changed for this person',
+		'rel_switch'          => 'Relationships module switched',
+		'rel_permission'      => 'Manage relationships changed',
+		'org_relationship'    => 'Relationship changed',
+		'rel_upgrade'         => 'Relationships added to Organizations',
 		'acting_start'        => 'Administrator started acting for them',
 		'acting_end'          => 'Administrator stopped acting for them',
 		'converted'           => 'Became an Alumni account',

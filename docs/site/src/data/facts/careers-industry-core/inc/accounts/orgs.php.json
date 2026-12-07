@@ -115,6 +115,13 @@
   "assumes": [
    "The caller has checked the person is staff (or is a test).",
    "It does not look for an organization that already has the name or the domain."
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "save_post_ci_org",
+    "note": "through `wp_insert_post`: `cic_rel_default` stores `engaged` and logs `org_relationship` (`Name: none → engaged`)"
+   }
   ]
  },
  "cic_org_for_email": {
@@ -264,6 +271,13 @@
     "kind": "user-meta",
     "name": "cic_org",
     "note": "the organization before"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "added_user_meta / updated_user_meta",
+    "note": "for `cic_org`: `cic_rel_member_joined` makes a Prospect Engaged"
    }
   ]
  },

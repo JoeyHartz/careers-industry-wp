@@ -302,7 +302,7 @@ function cic_expo_can_message( string $code, int $until = 0 ): string {
 	$m = [
 		'signin'      => 'Sign in to register a table.',
 		'inactive'    => 'Your account isn’t active.',
-		'not_partner' => 'Table registration is for partner organizations.',
+		'not_partner' => 'Table registration is for employers and community organizations.',
 		'no_org'      => 'Your account isn’t linked to an organization yet. Contact us and we’ll set it up.',
 		'closed'      => 'Table registration is closed.',
 	];
@@ -546,6 +546,9 @@ function cic_expo_exhibitors( int $expo_id, bool $with_tables = false ): array {
 	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT org_id, website, looking, disciplines, tbl FROM $t WHERE expo_id = %d AND status = 'confirmed'", $expo_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
 	$out  = [];
 	foreach ( $rows as $r ) {
+		if ( cic_org_is_prospect( (int) $r['org_id'] ) ) { // a Prospect is never public, even with a confirmed registration
+			continue;
+		}
 		$e = [
 			'org'         => cic_expo_org_name( (int) $r['org_id'] ),
 			'logo'        => cic_org_logo( (int) $r['org_id'] ),

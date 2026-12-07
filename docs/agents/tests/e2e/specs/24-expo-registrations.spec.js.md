@@ -2,7 +2,7 @@
 
 The end-to-end tests of Table Registrations. One registration per organization, a limited Sponsorship Package never oversold, only an organization's active Members see its registration, logos are checked, and staff confirm, decline, invoice and seat partners on the Expo's screens.
 
-A Partner Organization takes part in the Expo by making a Table Registration: it picks a Sponsorship Package and names the Representatives who staff its table. Staff then confirm it, and a confirmed one makes the organization an Exhibitor. This file holds the end-to-end tests of that, mostly through the plugin's REST API and the staff screens in the WordPress dashboard. The tests on the Expo page itself are in `25-expo-pages.spec.js`.
+An Organization takes part in the Expo by making a Table Registration: it picks a Sponsorship Package and names the Representatives who staff its table. Staff then confirm it, and a confirmed one makes the organization an Exhibitor. This file holds the end-to-end tests of that, mostly through the plugin's REST API and the staff screens in the WordPress dashboard. The tests on the Expo page itself are in `25-expo-pages.spec.js`.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrations.spec.mdx`)
 

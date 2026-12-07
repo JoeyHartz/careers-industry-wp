@@ -237,7 +237,7 @@ function cic_dash_activity() {
 			return [
 				'what'   => cic_log_label( $r->action ),
 				'who'    => $s ? $s->display_name : '',
-				'detail' => (string) $r->detail,
+				'detail' => cic_log_detail( $r ),
 				'by'     => $a && ( ! $s || $a->ID !== $s->ID ) ? $a->display_name : '',
 				'at'     => strtotime( $r->at . ' UTC' ),
 				'url'    => $s ? cic_acct_url( [ 'user' => $s->ID ] ) : '',

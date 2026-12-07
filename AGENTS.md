@@ -4,7 +4,7 @@ The Careers & Industry website: a WordPress block theme (`careers-industry/`) an
 
 ## Where to look
 
-- **Domain words** (Event, Published, Partner Organization, Review Session…): `CONTEXT.md`. Use its words and spellings in code, comments and docs.
+- **Domain words** (Event, Published, Organization, Review Session…): `CONTEXT.md`. Use its words and spellings in code, comments and docs.
 - **Code reference**: `docs/agents/`. Start at `docs/agents/README.md`; open `docs/agents/<source path>.md` for a file's functions (summary, what triggers each, calls, callers, data read and written, emails and responses sent, known quirks). `hooks.md`, `data.md`, `callers.md` and `notes.md` index them. Coverage is **partial**: a function or caller missing there may still exist, so confirm with grep before relying on an absence.
 - **Words visitors read** (page sections, guides, messages, account screens, emails): `docs/voice.md`. Follow it for every new or changed string a visitor sees.
 - **Running and testing**: `docs/developing.md` (layout, conventions, `dev/checks.php`, PHPCS, the end-to-end suite).

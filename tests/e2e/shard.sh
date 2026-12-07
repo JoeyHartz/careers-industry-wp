@@ -3,7 +3,7 @@
 # on its own test site. Shards 1 to 3 list their specs; shard 4 is every other spec, so a new spec is always run.
 #
 # The lists are balanced by how long each spec's tests took on a CI runner, one site to a runner (run 45440110466,
-# WordPress 7.1): about 460 seconds each, of about 1,840 in all. The slow specs: Review Events on Events (35: about 140), partner organizations (32: about
+# WordPress 7.1): about 460 seconds each, of about 1,840 in all. The slow specs: Review Events on Events (35: about 140), organizations (32: about
 # 130), Portfolio reviews (22: about 130), Event sign-ups (34: about 120), Expo Attendees (26) and Expo after (30: about
 # 105 each), the Expo's site (27: about 85), the Expo Program (28: about 80), Series and the Site calendar (36: about
 # 75), accessibility (07: about 70) and Career Interests (38: about 65).

@@ -1,6 +1,6 @@
 <?php
 /**
- * Content collections: Student Portfolios, Pathways, Role Titles, Industries (Partner Organizations are in accounts/orgs.php)
+ * Content collections: Student Portfolios, Pathways, Role Titles, Industries (Organizations are in accounts/orgs.php)
  * (+ private Advising Requests, see advising.php). Each has a simple edit form (no block editor).
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -418,7 +418,7 @@ function cic_role_sync_majors( $post_id ) {
 	wp_set_object_terms( $post_id, $terms, 'ci_major' );
 }
 
-/* Any change to a collection or a Partner Organization (publishing, unpublishing, a rename or Quick Edit while
+/* Any change to a collection or an Organization (publishing, unpublishing, a rename or Quick Edit while
 	published, trash, untrash, delete) clears the cached site data. Other post types (pages, revisions, autosaves,
 	advising requests, inquiries, job submissions) don't feed it, so saving them leaves the cache alone. */
 function cic_is_collection_post( $post ) {

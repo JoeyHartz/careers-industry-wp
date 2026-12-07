@@ -1,6 +1,6 @@
 ---
 title: org-move.php
-description: The one-time move from the old Employers, Community Partners and Alumni lists to Partner Organizations. The rules for what an old entry adds to an organization, the staff screen and its handler, and the CSV copies staff keep first.
+description: The one-time move from the old Employers, Community Partners and Alumni lists to Organizations. The rules for what an old entry adds to an organization, the staff screen and its handler, and the CSV copies staff keep first.
 source: careers-industry-core/inc/accounts/org-move.php
 ---
 
@@ -14,7 +14,7 @@ import Stage from '../../../../../../components/Stage.astro';
 
 ## What this file is for
 
-Before [Partner Organizations](/domain-words/#partner-organization), staff kept three separate lists on the site: Employers, Community Partners and Alumni. Each entry was a <Term k="post">post</Term> of its own <Term k="post-type">post type</Term>: `ci_employer`, `ci_community` and `ci_alumni`. Those post types are no longer registered, so <Term k="wordpress">WordPress</Term> doesn't show them anywhere, but their rows are still in the <Term k="database">database</Term> until someone moves them.
+Before [Organizations](/domain-words/#organization), staff kept three separate lists on the site: Employers, Community Partners and Alumni. Each entry was a <Term k="post">post</Term> of its own <Term k="post-type">post type</Term>: `ci_employer`, `ci_community` and `ci_alumni`. Those post types are no longer registered, so <Term k="wordpress">WordPress</Term> doesn't show them anywhere, but their rows are still in the <Term k="database">database</Term> until someone moves them.
 
 This <Term k="file">file</Term> does that move, once per site. Staff choose the organization each old Employers or Community entry belongs to. The entry fills in what the organization doesn't have yet, and the old entry is deleted. The Alumni entries are deleted too: alumni now show from their own [Public Alumni Profiles](/domain-words/#public-alumni-profile). Staff can download a <Term k="csv">CSV</Term> copy of both lists first.
 
@@ -323,7 +323,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **Related.** Called by [`cic_org_move_page`](#fn-cic_org_move_page).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_page" hash="deef665500">
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_page" hash="7adbb455ac">
 <Summary>Draws Accounts › Organizations › Move: each old entry with the organization it goes to, what it loses, the alumni list, and the Move button. After the move, it says when it happened.</Summary>
 
 **When it runs.** When an Administrator opens the Organizations tab with `move=1` in the address: [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) hands the screen to it.

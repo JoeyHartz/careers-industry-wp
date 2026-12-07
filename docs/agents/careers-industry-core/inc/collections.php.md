@@ -167,7 +167,7 @@ Known quirks:
 - Id: `careers-industry-core/inc/collections.php#cic_is_collection_post`
 - Page: `/codebase/careers-industry-core/inc/collections/#fn-cic_is_collection_post` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/collections.mdx`)
 
-Says whether a post is one the site data is made from: a collection entry or a Partner Organization.
+Says whether a post is one the site data is made from: a collection entry or an Organization.
 
 - Runs when:
   - hook `transition_post_status`: this file's anonymous function, when the old or the new status is `publish`

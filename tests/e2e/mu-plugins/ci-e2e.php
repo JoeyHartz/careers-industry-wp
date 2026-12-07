@@ -2163,7 +2163,7 @@ add_action(
 				},
 			]
 		);
-		// Partner Organization public details: clear every cic_org_* meta and the logo from the organization named
+		// Organization public details: clear every cic_org_* meta and the logo from the organization named
 		// ?name=, and delete the activity rows org-activity made for it. Returns its id.
 		register_rest_route(
 			'ci-e2e/v1',
@@ -2980,7 +2980,7 @@ add_action(
 			]
 		);
 		// pp-link (JSON { role, industries: [names], level? }): a Role Title's Related industries (and level), which the
-		// shipped data leaves empty. pp-orgs (JSON { industry, clear? }): five Partner Organizations around one Industry,
+		// shipped data leaves empty. pp-orgs (JSON { industry, clear? }): five Organizations around one Industry,
 		// two that belong on its page and three that must not appear; clear deletes them.
 		register_rest_route(
 			'ci-e2e/v1',
@@ -3421,6 +3421,334 @@ add_action(
 					}
 					delete_transient( 'cic_jobsub_public' );
 					return new WP_REST_Response( [ 'deleted' => count( $ids ) ] );
+				},
+			]
+		);
+		// Spec 41 (relationships). rel-reset: the module switch back to its default (option deleted) and Manage relationships
+		// taken from everyone; also every Organization and account rel-org and rel-link made (meta cic_e2e_rel).
+		// rel-state: { on, managers: [logins of everyone with the meta] }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					delete_option( 'cic_rel_on' );
+					delete_metadata( 'user', 0, 'cic_rel_manage', '', true );
+					$made = get_posts(
+						[
+							'post_type'   => 'ci_org',
+							'post_status' => array_keys( get_post_stati() ),
+							'numberposts' => -1,
+							'fields'      => 'ids',
+							'meta_key'    => 'cic_e2e_rel', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+						]
+					);
+					foreach ( $made as $id ) {
+						$wpdb->delete( cic_expo_tables()['regs'], [ 'org_id' => $id ] ); // a Table Registration rel-reg made
+						$wpdb->delete( cic_expo_tables()['reps'], [ 'email' => 'rel-rep@example.com' ] ); // and its Representative
+						wp_delete_post( $id, true );
+					}
+					foreach ( (array) $wpdb->get_col( 'SELECT id FROM ' . cic_expo_tables()['items'] . " WHERE title = 'E2E Rel Talk'" ) as $item ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						$wpdb->delete( cic_expo_tables()['people'], [ 'item_id' => (int) $item ] );
+						$wpdb->delete( cic_expo_tables()['items'], [ 'id' => (int) $item ] );
+					}
+					require_once ABSPATH . 'wp-admin/includes/user.php';
+					$accts = get_users(
+						[
+							'meta_key' => 'cic_e2e_rel', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+							'fields'   => 'ID',
+						]
+					);
+					foreach ( $accts as $uid ) {
+						wp_delete_user( (int) $uid );
+					}
+					return new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-state',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					$m = get_users(
+						[
+							'meta_key'   => 'cic_rel_manage', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+							'meta_value' => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+							'fields'     => [ 'user_login' ],
+						]
+					);
+					$l = wp_list_pluck( $m, 'user_login' );
+					sort( $l );
+					return new WP_REST_Response(
+						[
+							'on'       => cic_rel_on(),
+							'managers' => $l,
+						]
+					);
+				},
+			]
+		);
+		// rel-org POST { name, type? (community), level?, relationship?, listed?, strip?, industry?, status? }: a ci_org marked cic_e2e_rel (rel-reset
+		// deletes it), fields written with update_post_meta so the Relationship hooks run; { id }. rel-org GET ?id=:
+		// { stored, relationship, level }. rel-link POST { id, user? (login) }: cic_org_link(), with a throwaway
+		// account (rel-reset deletes it) when no login is given; { user }. rel-upgrade POST { ids }:
+		// takes those Organizations' Relationship away and cic_rel_v too (left at 1 with again), runs cic_rel_upgrade();
+		// { v, logged: how many rel_upgrade rows the activity log has }. rel-level POST { id, level }: writes or deletes the level.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-org',
+			[
+				[
+					'methods'             => 'POST',
+					'permission_callback' => $open,
+					'callback'            => function ( WP_REST_Request $r ) {
+						$id = wp_insert_post(
+							[
+								'post_type'   => 'ci_org',
+								'post_status' => in_array( $r['status'], [ 'draft', 'trash' ], true ) ? $r['status'] : 'publish',
+								'post_title'  => sanitize_text_field( (string) $r['name'] ),
+							]
+						);
+						update_post_meta( $id, 'cic_e2e_rel', 1 );
+						update_post_meta( $id, 'cic_type', 'community' === $r['type'] ? 'community' : 'employer' );
+						if ( null !== $r['relationship'] ) {
+							update_post_meta( $id, 'cic_relationship', sanitize_key( (string) $r['relationship'] ) );
+						}
+						if ( $r['level'] ) {
+							update_post_meta( $id, 'cic_org_level', sanitize_text_field( (string) $r['level'] ) );
+						}
+						if ( $r['listed'] ) {
+							update_post_meta( $id, 'cic_org_listed', 1 );
+						}
+						if ( $r['strip'] ) {
+							update_post_meta( $id, 'cic_org_strip', 1 );
+						}
+						if ( $r['industry'] ) {
+							update_post_meta( $id, 'cic_org_industries', [ (int) $r['industry'] ] );
+						}
+						cic_bust_site_data();
+						return new WP_REST_Response( [ 'id' => $id ] );
+					},
+				],
+				[
+					'methods'             => 'GET',
+					'permission_callback' => $open,
+					'callback'            => function ( WP_REST_Request $r ) {
+						$id = (int) $r['id'];
+						clean_post_cache( $id );
+						return new WP_REST_Response(
+							[
+								'stored'       => (string) get_post_meta( $id, 'cic_relationship', true ),
+								'relationship' => cic_org_relationship( $id ),
+								'level'        => (string) get_post_meta( $id, 'cic_org_level', true ),
+							]
+						);
+					},
+				],
+			]
+		);
+		// rel-set POST { id, value }: the Relationship through cic_rel_set(), as staff's save does (logs, and clears the
+		// site data and the Expo's front cache when Prospect is entered or left); { changed }.
+		// rel-reg POST { id, rep? }: a confirmed Table Registration (with rep, a Representative without an account, presenting in a published Talk, 'E2E Rel Talk') for that Organization at the current Expo (rel-reset deletes it); { reg }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-set',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					return new WP_REST_Response( [ 'changed' => cic_rel_set( (int) $r['id'], (string) $r['value'] ) ] );
+				},
+			]
+		);
+		// rel-role POST { role }: a throwaway Administrator (marked cic_e2e_rel, rel-reset deletes it) given Manage relationships; { id }.
+		// rel-role POST { id, role }: sets that account's role with set_role(); { manage: its cic_rel_manage, can: cic_rel_can() for it }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-role',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$role = in_array( $r['role'], [ 'administrator', 'subscriber' ], true ) ? $r['role'] : 'subscriber';
+					$id   = (int) $r['id'];
+					if ( ! $id ) {
+						$id = wp_insert_user(
+							[
+								'user_login' => 'e2e-rel-admin-' . wp_generate_password( 6, false ),
+								'user_pass'  => wp_generate_password( 20 ),
+								'user_email' => 'e2e-rel-admin-' . wp_generate_password( 6, false ) . '@example.com',
+								'role'       => 'administrator',
+							]
+						);
+						if ( is_wp_error( $id ) ) {
+							return $id;
+						}
+						update_user_meta( $id, 'cic_e2e_rel', 1 );
+						cic_rel_set_permission( $id, true );
+						return new WP_REST_Response( [ 'id' => $id ] );
+					}
+					( new WP_User( $id ) )->set_role( $role );
+					return new WP_REST_Response(
+						[
+							'manage' => (string) get_user_meta( $id, 'cic_rel_manage', true ),
+							'can'    => cic_rel_can( $id ),
+						]
+					);
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-reg',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$expo = cic_expo_current();
+					if ( ! $expo ) {
+						return new WP_Error( 'e2e_no_expo', 'No Expo.', [ 'status' => 404 ] );
+					}
+					$now = current_time( 'mysql', true );
+					$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						cic_expo_tables()['regs'],
+						[
+							'expo_id'     => $expo['id'],
+							'org_id'      => (int) $r['id'],
+							'status'      => 'confirmed',
+							'looking'     => 'Rel interns',
+							'disciplines' => 'id',
+							'note'        => '',
+							'created'     => $now,
+							'updated'     => $now,
+						]
+					);
+					$reg = (int) $wpdb->insert_id;
+					if ( $r['rep'] ) { // ?rep=1: a Representative with no account, shown in a published Talk of the Program
+						$wpdb->insert(
+							cic_expo_tables()['reps'],
+							[
+								'reg_id' => $reg,
+								'name'   => 'Rel Rep',
+								'email'  => 'rel-rep@example.com',
+							]
+						);
+						$item = cic_expo_item_save(
+							$expo['id'],
+							[
+								'format' => 'talk',
+								'title'  => 'E2E Rel Talk',
+								'status' => 'published',
+							]
+						);
+						if ( ! is_wp_error( $item ) ) {
+							$wpdb->insert(
+								cic_expo_tables()['people'],
+								[
+									'item_id' => $item,
+									'name'    => 'Rel Rep',
+									'email'   => 'rel-rep@example.com',
+									'role'    => 'presenter',
+									'status'  => 'accepted',
+									'pool'    => 'rep',
+								]
+							);
+						}
+					}
+					cic_expo_front_bust();
+					return new WP_REST_Response( [ 'reg' => $reg ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-level',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					if ( $r['level'] ) {
+						update_post_meta( $id, 'cic_org_level', sanitize_text_field( (string) $r['level'] ) );
+					} else {
+						delete_post_meta( $id, 'cic_org_level' );
+					}
+					return new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
+		// rel-mark POST { id }: marks an Organization made on the screen (cic_e2e_rel), so rel-reset deletes it.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-mark',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					update_post_meta( (int) $r['id'], 'cic_e2e_rel', 1 );
+					return new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-link',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					if ( $r['user'] ) {
+						$u = get_user_by( 'login', (string) $r['user'] );
+					} else { // a throwaway account, so no fixture leaves its own organization; rel-reset deletes it
+						$uid = wp_insert_user(
+							[
+								'user_login' => 'e2erel' . wp_rand( 100000, 999999 ),
+								'user_email' => 'e2erel' . wp_rand( 100000, 999999 ) . '@example.com',
+								'user_pass'  => wp_generate_password(),
+								'role'       => 'ci_employer',
+							]
+						);
+						update_user_meta( $uid, 'cic_e2e_rel', 1 );
+						$u = get_userdata( $uid );
+					}
+					if ( ! $u ) {
+						return new WP_REST_Response( [ 'ok' => false ], 404 );
+					}
+					cic_org_link( $u->ID, (int) $r['id'] );
+					return new WP_REST_Response( [ 'user' => $u->user_login ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rel-upgrade',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					foreach ( (array) $r['ids'] as $id ) {
+						delete_post_meta( (int) $id, 'cic_relationship' );
+					}
+					if ( $r['again'] ) {
+						update_option( 'cic_rel_v', 1 );
+					} else {
+						delete_option( 'cic_rel_v' );
+					}
+					cic_rel_upgrade();
+					global $wpdb;
+					return new WP_REST_Response(
+						[
+							'v'      => (int) get_option( 'cic_rel_v', 0 ),
+							'logged' => (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . cic_acct_tables()['log'] . " WHERE action = 'rel_upgrade'" ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						]
+					);
 				},
 			]
 		);
