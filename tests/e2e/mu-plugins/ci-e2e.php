@@ -4877,6 +4877,147 @@ add_action(
 				},
 			]
 		);
+		// Spec 46 (Event plans and templates). Test templates are named "E2E Plan …", test Events "E2E Plan Event …", test
+		// Expos "E2E Plan Expo …". plan-reset POST: deletes the ci_plan_tpl posts named "E2E Plan …", the ci_tasks titled
+		// "E2E Plan …" or about those Events or Expos, those Events, and those Expo rows with their Table Registrations and
+		// Review Events (reviewers, sessions, waitlist and answers too); then runs task-reset; { deleted } (tasks).
+		// plan-expo POST { title?, start? (Y-m-d, default in 30 days), status? (draft) }: an Expo "E2E Plan Expo {title}" at
+		// 10 am to 4 pm in cic_ev_tz() through cic_expo_save(); { id }, or its refusal. plan-event POST { title?, start? (Y-m-d,
+		// or empty for no date), status? (draft or publish, default draft), signup?, booking? }: a ci_event "E2E Plan Event
+		// {title}" from 10 am to noon in cic_ev_tz() with its facts saved by cic_event_save_facts(); { id }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					$like   = $wpdb->esc_like( 'E2E Plan' ) . '%';
+					$et     = cic_expo_tables();
+					$rt     = cic_rev_tables();
+					$events = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'ci_event' AND post_title LIKE %s", $wpdb->esc_like( 'E2E Plan Event' ) . '%' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$expos  = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$et['expos']} WHERE title LIKE %s", $wpdb->esc_like( 'E2E Plan Expo' ) . '%' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$tasks  = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'ci_task' AND post_title LIKE %s", $like ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					foreach ( [
+						'cic_task_event' => $events,
+						'cic_task_expo'  => $expos,
+					] as $k => $ids ) {
+						if ( $ids ) {
+							$tasks = array_merge(
+								$tasks,
+								get_posts(
+									[
+										'post_type'   => 'ci_task',
+										'post_status' => array_keys( get_post_stati() ),
+										'numberposts' => -1,
+										'fields'      => 'ids',
+										'meta_query'  => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+											[
+												'key'     => $k,
+												'value'   => $ids,
+												'compare' => 'IN',
+											],
+										],
+									]
+								)
+							);
+						}
+					}
+					$tasks = array_values( array_unique( array_map( 'intval', $tasks ) ) );
+					foreach ( $tasks as $id ) {
+						wp_delete_post( $id, true );
+					}
+					foreach ( $events as $id ) {
+						wp_delete_post( $id, true );
+					}
+					foreach ( $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'ci_plan_tpl' AND post_title LIKE %s", $like ) ) as $id ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						wp_delete_post( (int) $id, true );
+					}
+					foreach ( $expos as $id ) {
+						$uid = cic_expo_review_uid( $id );
+						// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						foreach ( [ 'reviewers', 'sessions', 'waitlist', 'answers' ] as $k ) {
+							$wpdb->query( $wpdb->prepare( "DELETE x FROM {$rt[ $k ]} x JOIN {$rt['events']} e ON e.id = x.event_id WHERE e.uid = %s", $uid ) );
+						}
+						$wpdb->delete( $rt['events'], [ 'uid' => $uid ] );
+						$wpdb->delete( $et['regs'], [ 'expo_id' => $id ] );
+						$wpdb->delete( $et['expos'], [ 'id' => $id ] );
+						// phpcs:enable
+					}
+					if ( $expos ) {
+						cic_expo_front_bust();
+					}
+					rest_do_request( new WP_REST_Request( 'POST', '/ci-e2e/v1/task-reset' ) );
+					return new WP_REST_Response( [ 'deleted' => count( $tasks ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-expo',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$day   = (string) $r['start'];
+					$day   = '' === $day ? wp_date( 'Y-m-d', time() + 30 * DAY_IN_SECONDS, cic_ev_tz() ) : $day;
+					$start = ( new DateTimeImmutable( $day . ' 10:00', cic_ev_tz() ) )->getTimestamp();
+					$title = trim( (string) $r['title'] );
+					$id    = cic_expo_save(
+						[
+							'title'    => 'E2E Plan Expo ' . ( '' === $title ? wp_generate_password( 6, false ) : $title ),
+							'start_ts' => $start,
+							'end_ts'   => $start + 6 * HOUR_IN_SECONDS,
+							'status'   => $r['status'] ? (string) $r['status'] : 'draft',
+						]
+					);
+					return is_wp_error( $id ) ? $id : new WP_REST_Response( [ 'id' => (int) $id ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-event',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$title = trim( (string) $r['title'] );
+					$id    = wp_insert_post(
+						[
+							'post_type'   => 'ci_event',
+							'post_status' => 'publish' === $r['status'] ? 'publish' : 'draft',
+							'post_title'  => 'E2E Plan Event ' . ( '' === $title ? wp_generate_password( 6, false ) : $title ),
+						],
+						true
+					);
+					if ( is_wp_error( $id ) ) {
+						return $id;
+					}
+					$day   = (string) $r['start'];
+					$start = '' === $day ? 0 : ( new DateTimeImmutable( $day . ' 10:00', cic_ev_tz() ) )->getTimestamp();
+					cic_event_save_facts(
+						$id,
+						[
+							'start'      => $start,
+							'end'        => $start ? $start + 2 * HOUR_IN_SECONDS : 0,
+							'allday'     => false,
+							'loc'        => '',
+							'desc'       => '',
+							'type'       => '',
+							'aud'        => 'SP',
+							'link'       => '',
+							'link_label' => '',
+							'signup'     => (bool) $r['signup'],
+							'cap'        => 0,
+							'booking'    => (bool) $r['booking'],
+						]
+					);
+					return new WP_REST_Response( [ 'id' => (int) $id ] );
+				},
+			]
+		);
 		// Remove a partner from their organization, the way staff or a colleague does: ?login=<login>
 		register_rest_route(
 			'ci-e2e/v1',
