@@ -5242,7 +5242,7 @@
  {
   "id": "imp-list-cell-separator-in-a-name",
   "unit": "careers-industry-core/inc/relationships/import.php#cic_imp_values",
-  "hash": "a8f379cd5b",
+  "hash": "b09a5b81c6",
   "kind": "question",
   "status": "open",
   "summary": "An export joins a Contact's past Organizations and tags with \"; \", and nothing stops an Organization name holding a semicolon, or a tag holding a semicolon or a comma (an import splits tags on both), so such a record would not come back the same from its own export.",

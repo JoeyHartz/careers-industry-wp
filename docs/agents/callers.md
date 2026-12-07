@@ -5960,6 +5960,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
+- `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
@@ -5974,6 +5975,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/relationships/contacts.php#cic_contact_past`
 
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields`
+- `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
 
 ## `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields`
 
@@ -6120,6 +6122,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
 
+## `careers-industry-core/inc/relationships/import.php#cic_imp_made`
+
+- `careers-industry-core/inc/relationships/import.php#cic_imp_write`
+
 ## `careers-industry-core/inc/relationships/import.php#cic_imp_noun`
 
 - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
@@ -6127,6 +6133,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/import.php#cic_imp_org_name`
 
+- `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
 
 ## `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
@@ -6161,6 +6168,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
+- `careers-industry-core/inc/relationships/import.php#cic_imp_write`
 
 ## `careers-industry-core/inc/relationships/import.php#cic_imp_write`
 

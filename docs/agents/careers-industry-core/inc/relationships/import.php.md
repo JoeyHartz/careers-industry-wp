@@ -6,7 +6,7 @@ Staff can take every Organization, every Contact or every touchpoint out of the 
 
 Page: `/codebase/careers-industry-core/inc/relationships/import/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
 
-Documented: 21. With facts: 21.
+Documented: 22. With facts: 22.
 
 ## `cic_imp_bad_kind`
 
@@ -30,11 +30,12 @@ The refusal for an import or export that doesn't say which kind of record the fi
 - Id: `careers-industry-core/inc/relationships/import.php#cic_imp_org_name`
 - Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_org_name` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
 
-An Organization's name for a cell, or nothing when it is gone or in the Trash.
+An Organization's name for a cell, as staff typed it, or nothing when it is gone or in the Trash.
 
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
 - Reads:
   - post `ci_org`: its type, status and title
@@ -76,6 +77,7 @@ One record's values in its kind's columns, each written the way an import reads 
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
 - Reads:
   - post `ci_org`
   - post `ci_contact`
@@ -263,6 +265,9 @@ Works out what one row of a Contacts file would do, keeping the values a connect
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_list`
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_merge`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_lists`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_past`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_org_name`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
@@ -352,7 +357,19 @@ Stores a Contact's past Organizations as an import file lists them.
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
 - Writes:
-  - post-meta `cic_contact_past_orgs`: Organization IDs, in the file's order
+  - post-meta `cic_contact_past_orgs`: Organization IDs, in the order planned; an empty list when there are none
+
+## `cic_imp_made`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_made`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_made` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Marks a writer's refusal with the ID of the Organization the row had already made.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
+- Assumes:
+  - `$id` is the Organization the same row just made with cic_org_create.
 
 ## `cic_imp_write`
 
@@ -364,6 +381,8 @@ Writes one planned row to the site through the same code the Relationships page 
 - Calls:
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_create`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_made`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_set_past`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`
@@ -372,7 +391,7 @@ Writes one planned row to the site through the same code the Relationships page 
   - `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
 - Writes:
   - post `ci_org`: through cic_org_create and cic_rel_org_save
-  - post `ci_contact`: through cic_rel_contact_save
+  - post `ci_contact`: through cic_rel_contact_save, with all five address parts when any changes
   - post `ci_touchpoint`: through cic_tp_add
 - Assumes:
   - `$row` and `$in` come from the same cic_imp_plan, and the row is added or updated.

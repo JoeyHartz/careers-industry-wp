@@ -642,3 +642,85 @@ test('each import is logged', async ({ page, request }) => {
   const [again] = await (await request.get(R + 'imp-log?action=rel_import')).json();
   expect(again.detail).toBe('Contacts, contacts.csv: 0 added, 0 updated, 2 skipped, 0 with problems, overwriting');
 });
+
+test('filling one address field keeps the rest of the address', async ({ page, request }) => {
+  const { contacts } = await seed(request, { contacts: [{ name: 'E2E Imp Addr', email: 'e2e.imp.addr@example.com' }] });
+  const [cid] = contacts;
+  await login(page, 'admin');
+  await givePermission(page);
+  const street = await rel(page, 'POST', 'contact/' + cid, { street: '1 Main St', region: 'IL' });
+  expect(street.status(), await street.text()).toBe(200);
+  const csv = toCsv([['name', 'email', 'city'], ['', 'e2e.imp.addr@example.com', 'Urbana']]);
+  const [plan] = await importFile(page, 'contacts', csv);
+  expect(plan.rows[0]).toMatchObject({ status: 'updated', changes: [{ column: 'city', from: '', to: 'Urbana' }] });
+  expect((await panel(page, 'contact', cid)).address).toEqual({ street: '1 Main St', city: 'Urbana', region: 'IL', postcode: '', country: '' });
+  const [again] = await importFile(page, 'contacts', csv, 1);
+  expect(again.rows[0].status).toBe('skipped');
+});
+
+test('a new Organization moves the old one into the past Organizations, as the preview shows', async ({ page, request }) => {
+  const made = await seed(request, {
+    orgs: [{ name: 'E2E Imp Past A' }, { name: 'E2E Imp Past B' }, { name: 'E2E Imp Past C' }],
+    contacts: [
+      { name: 'E2E Imp Mover One', email: 'e2e.imp.move1@example.com', org: 2 },
+      { name: 'E2E Imp Mover Two', email: 'e2e.imp.move2@example.com', org: 2 },
+      { name: 'E2E Imp Mover Three', email: 'e2e.imp.move3@example.com', org: 2 },
+    ],
+  });
+  const [a, b, c] = made.orgs;
+  await login(page, 'admin');
+  await givePermission(page);
+  for (const cid of made.contacts) {
+    const moved = await rel(page, 'POST', 'contact/' + cid, { org: a }); // now at A, and C is a past Organization
+    expect(moved.status(), await moved.text()).toBe(200);
+    expect((await panel(page, 'contact', cid)).pastOrgs.map((o) => o.id)).toEqual([c]);
+  }
+  const head = ['name', 'email', 'organization', 'past_organizations'];
+  // Overwrite, with the past Organizations given: the file's list is the one kept
+  const one = toCsv([head, ['', 'e2e.imp.move1@example.com', 'E2E Imp Past B', 'E2E Imp Past C']]);
+  const [p1] = await importFile(page, 'contacts', one, 1);
+  expect(p1.rows[0]).toMatchObject({ status: 'updated', changes: [{ column: 'organization', from: 'E2E Imp Past A', to: 'E2E Imp Past B' }] });
+  expect(await panel(page, 'contact', made.contacts[0])).toMatchObject({ org: b, pastOrgs: [{ id: c }] });
+  expect((await importFile(page, 'contacts', one, 1))[0].rows[0].status).toBe('skipped');
+  // Overwrite, with no past Organizations: the save's own list, shown in the preview
+  const two = toCsv([head, ['', 'e2e.imp.move2@example.com', 'E2E Imp Past B', '']]);
+  const [p2] = await importFile(page, 'contacts', two, 1);
+  expect(p2.rows[0].changes).toEqual([
+    { column: 'organization', from: 'E2E Imp Past A', to: 'E2E Imp Past B' },
+    { column: 'past_organizations', from: 'E2E Imp Past C', to: 'E2E Imp Past A; E2E Imp Past C' },
+  ]);
+  expect((await panel(page, 'contact', made.contacts[1])).pastOrgs.map((o) => o.id)).toEqual([a, c]);
+  expect((await importFile(page, 'contacts', two, 1))[0].rows[0].status).toBe('skipped');
+  // without Overwrite the Organization is kept, so nothing changes
+  const three = toCsv([head, ['', 'e2e.imp.move3@example.com', 'E2E Imp Past B', 'E2E Imp Past C']]);
+  const [p3] = await importFile(page, 'contacts', three);
+  expect(p3.rows[0]).toMatchObject({ status: 'skipped', kept: ['organization'] });
+  expect(await panel(page, 'contact', made.contacts[2])).toMatchObject({ org: a, pastOrgs: [{ id: c }] });
+});
+
+test('a name WordPress stored with &amp; round-trips and resolves', async ({ page, request }) => {
+  const made = await seed(request, {
+    orgs: [{ name: 'E2E Imp Smith Sons', raw_name: 'E2E Imp Smith &amp; Sons' }],
+    contacts: [{ name: 'E2E Imp Jo', raw_name: 'E2E Imp Jo &amp; Co' }],
+  });
+  const [oid] = made.orgs;
+  await login(page, 'admin');
+  await givePermission(page);
+  const orgs = await exportOurs(page, 'orgs');
+  expect(orgs).toContain('"E2E Imp Smith & Sons"');
+  expect((await preview(page, 'orgs', orgs, 1)).counts).toMatchObject({ updated: 0, problems: 0 });
+  const contacts = await exportOurs(page, 'contacts');
+  expect(contacts).toContain('"E2E Imp Jo & Co"');
+  expect((await preview(page, 'contacts', contacts, 1)).counts).toMatchObject({ updated: 0, problems: 0 });
+  // typed with & or as WordPress stores it, the name finds the Organization
+  const typed = toCsv([['name', 'email', 'organization'], ['E2E Imp Amp One', 'e2e.imp.amp1@example.com', 'E2E Imp Smith & Sons'], ['E2E Imp Amp Two', 'e2e.imp.amp2@example.com', 'E2E Imp Smith &amp; Sons']]);
+  const [plan, done] = await importFile(page, 'contacts', typed);
+  expect(plan.counts, JSON.stringify(plan.rows)).toMatchObject({ added: 2, problems: 0 });
+  expect((await panel(page, 'contact', done.rows[0].id)).org).toBe(oid);
+  const named = toCsv([['id', 'name'], [oid, 'E2E Imp Smith & Sons']]);
+  expect((await preview(page, 'orgs', named, 1)).rows[0]).toMatchObject({ status: 'skipped', changes: [] });
+  const tps = toCsv([['date', 'kind', 'summary', 'organization', 'contact'], [day(-1), 'call', 'E2E Imp amp call', 'E2E Imp Smith & Sons', 'E2E Imp Jo & Co']]);
+  const [tp] = await importFile(page, 'touchpoints', tps);
+  expect(tp.rows[0].status, JSON.stringify(tp.rows[0])).toBe('added');
+  expect((await preview(page, 'touchpoints', await exportOurs(page, 'touchpoints'))).counts).toMatchObject({ added: 0, problems: 0 });
+});

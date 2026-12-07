@@ -83,6 +83,7 @@ The past Organizations rule: works out a Contact's list of past Organizations wh
   - test `dev/checks.php`: lifted and run by the "Relationships: Contacts" checks
 - Called by:
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
 - Assumes:
   - An unchanged Organization hands the list back as it is, even if it holds the current one.
 
@@ -182,6 +183,7 @@ Reads everything stored about a Contact, in one place.
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`

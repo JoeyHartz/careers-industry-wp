@@ -631,7 +631,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="b987a899a8">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="265f5e427f">
 <Summary>Registers the eleven `ci/v1/rel/` routes, each with the one permission check.</Summary>
 
 **When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.
@@ -640,16 +640,17 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes">
   <Step lines="1-4">The name, the namespace `ci/v1`, the ID field, and a Contact's fields: every name in `CIC_REL_CONTACT_KEYS` a string, and `org` a number.</Step>
-  <Step lines="5-13">`GET /rel/index`. Every method of every route has `cic_rel_rest_can` as its permission check.</Step>
-  <Step lines="14-31">`/rel/org/{id}`: GET for the panel, POST for the edit, with its five fields.</Step>
-  <Step lines="32-49">`/rel/contact/{id}`: GET for the panel, POST for the edit.</Step>
-  <Step lines="50-59">`POST /rel/contacts`, a new Contact.</Step>
-  <Step lines="60-79">`POST /rel/touchpoints` with its fields, and `DELETE /rel/touchpoints/{id}`.</Step>
-  <Step lines="80-89">`POST /rel/notes` with its fields.</Step>
-  <Step lines="90-107">`/rel/notes/{id}`: POST for new text, DELETE to delete.</Step>
-  <Step lines="108-117">`GET /rel/export` with its one field, `kind`.</Step>
-  <Step lines="118-127">`POST /rel/import/preview` with `kind` and `csv` as text and `overwrite` as a number (0 or 1).</Step>
-  <Step lines="128-138">`POST /rel/import` with the same, plus the preview's `token` and the file's `name`. The end of the function.</Step>
+  <Step lines="5-12">The import's `overwrite` field: a whole number from 0 to 1, so anything else is refused with a 400 before the route runs.</Step>
+  <Step lines="13-21">`GET /rel/index`. Every method of every route has `cic_rel_rest_can` as its permission check.</Step>
+  <Step lines="22-39">`/rel/org/{id}`: GET for the panel, POST for the edit, with its five fields.</Step>
+  <Step lines="40-57">`/rel/contact/{id}`: GET for the panel, POST for the edit.</Step>
+  <Step lines="58-67">`POST /rel/contacts`, a new Contact.</Step>
+  <Step lines="68-87">`POST /rel/touchpoints` with its fields, and `DELETE /rel/touchpoints/{id}`.</Step>
+  <Step lines="88-97">`POST /rel/notes` with its fields.</Step>
+  <Step lines="98-115">`/rel/notes/{id}`: POST for new text, DELETE to delete.</Step>
+  <Step lines="116-125">`GET /rel/export` with its one field, `kind`.</Step>
+  <Step lines="126-135">`POST /rel/import/preview` with `kind` and `csv` as text and `overwrite` as 0 or 1.</Step>
+  <Step lines="136-146">`POST /rel/import` with the same, plus the preview's `token` and the file's `name`. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** A route registered without `cic_rel_rest_can` would answer anyone. `dev/checks.php` checks every method of every route has it, and that no other file registers a `/rel/` route.

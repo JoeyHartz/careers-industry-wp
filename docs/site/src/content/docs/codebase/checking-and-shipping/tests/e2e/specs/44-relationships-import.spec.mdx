@@ -1,6 +1,6 @@
 ---
 title: 44-relationships-import.spec.js
-description: The end-to-end test of exporting and importing Organizations, Contacts and touchpoints as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged.
+description: The end-to-end test of exporting and importing Organizations, Contacts and touchpoints as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips.
 source: tests/e2e/specs/44-relationships-import.spec.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of importing and exporting [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview and the log line. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of importing and exporting [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, and a name WordPress stored with `&amp;`. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
@@ -132,6 +132,26 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 1. Two new Contacts are imported from `contacts.csv`. The newest `rel_import` line is "Contacts, contacts.csv: 2 added, 0 updated, 0 skipped, 0 with problems", by `admin`.
 2. The same file with Overwrite logs "Contacts, contacts.csv: 0 added, 0 updated, 2 skipped, 0 with problems, overwriting".
 
+**Filling one address field keeps the rest of the address.**
+
+1. `seed` makes a Contact, and `POST contact/{id}` gives it a street and a region.
+2. A file of `name` (empty), `email` and `city` updates only the city, from empty to "Urbana".
+3. The panel's address has the street, the city and the region: a save replaces the whole address, so the import sent the parts it didn't change too. The same file with Overwrite is then skipped.
+
+**A new Organization moves the old one into the past Organizations, as the preview shows.**
+
+1. `seed` makes the Organizations A, B and C and three Contacts at C; `POST contact/{id}` moves each to A, so C is a past Organization of each.
+2. With Overwrite, a row moving the first to B with the past Organizations "C" changes only `organization`: the file's list wins over the save's "A; C", and it is the same as now. The panel has B and C, and the same file again is skipped.
+3. With Overwrite, a row moving the second to B with no past Organizations shows two changes, the Organization and the past Organizations from "C" to "A; C", the list the save makes. The panel has A and C, and the same file again is skipped.
+4. Without Overwrite, the third's row keeps its Organization (`kept: organization`), so it is skipped and nothing changes.
+
+**A name WordPress stored with &amp; round-trips and resolves.**
+
+1. `seed` makes an Organization and a Contact (with no email) whose titles are written straight in the database as `E2E Imp Smith &amp; Sons` and `E2E Imp Jo &amp; Co`.
+2. The Organizations and Contacts files hold the names with `&`, and each previews with Overwrite with nothing to update and no problems.
+3. Two new Contacts naming the Organization as `E2E Imp Smith & Sons` and as `E2E Imp Smith &amp; Sons` are both added, at that Organization. A row with its id and the name typed with `&` is skipped.
+4. A touchpoint naming the Organization and the Contact with `&` is added, and the touchpoints export previews with nothing to add.
+
 ## If you changed this
 
 - **Who may export.** If [`cic_rel_rest_can`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can) let anyone else through, the first test would get a 200 or the seeded name.
@@ -142,6 +162,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 - **The round trip.** If [`cic_imp_values`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values) and the plan functions disagreed about a value (a label, a list's separator, an entity), an exported file would preview with changes.
 - **Matching and problems.** The matching and problems tests pin the plan's messages word for word, so a change to [`cic_imp_plan_org`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_org), [`cic_imp_plan_contact`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_contact), [`cic_imp_plan_tp`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_tp) or [`cic_imp_find`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_find) wording fails them, and so does a row that stops a whole file.
 - **Writing.** If [`cic_imp_write`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write) cleared a field from an empty cell, deleted a record, or wrote a connected Contact's locked field, the empty-cells, never-deletes or connected tests would see it.
+- **Address, past Organizations and names.** If [`cic_imp_write`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write) sent one address part alone, the street would be lost; if [`cic_imp_plan_contact`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_contact) didn't plan the past Organizations a move makes, the second import of the same file would change them again; if a name were compared or found undecoded, the `&amp;` test would see a change or a missing Organization.
 - **The token.** If [`cic_imp_apply`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_apply) stopped comparing the token, the stale-preview test would overwrite the website saved in between.
 
 ## Functions

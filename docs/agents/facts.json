@@ -44807,6 +44807,7 @@
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
     "careers-industry-core/inc/relationships/import.php#cic_imp_values",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
@@ -44905,7 +44906,8 @@
     "An unchanged Organization hands the list back as it is, even if it holds the current one."
    ],
    "calledBy": [
-    "careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields"
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact"
    ]
   },
   "careers-industry-core/inc/relationships/contacts.php#cic_contact_register": {
@@ -45464,7 +45466,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_apply",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_apply",
-   "pageHash": "13b43912fd",
+   "pageHash": "44e98d16d0",
    "summary": "The import itself: plans the file again, refuses if it differs from the preview, writes the rows and logs it.",
    "hasFacts": true,
    "calls": [
@@ -45620,7 +45622,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_find",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_find",
-   "pageHash": "4e7f111880",
+   "pageHash": "d6f96c668e",
    "summary": "Finds the one Organization or Contact a name in a cell names, or says why it can't.",
    "hasFacts": true,
    "calls": [
@@ -45679,7 +45681,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_lookups",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_lookups",
-   "pageHash": "f6aae5b868",
+   "pageHash": "5954e6905e",
    "summary": "Reads, once per plan, everything a row is matched against: Organizations by name and domain, Contacts by email and name, and touchpoints.",
    "hasFacts": true,
    "calls": [
@@ -45729,6 +45731,20 @@
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan"
    ]
   },
+  "careers-industry-core/inc/relationships/import.php#cic_imp_made": {
+   "file": "careers-industry-core/inc/relationships/import.php",
+   "name": "cic_imp_made",
+   "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_made",
+   "pageHash": "56d4480c3b",
+   "summary": "Marks a writer's refusal with the ID of the Organization the row had already made.",
+   "hasFacts": true,
+   "assumes": [
+    "`$id` is the Organization the same row just made with cic_org_create."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_write"
+   ]
+  },
   "careers-industry-core/inc/relationships/import.php#cic_imp_noun": {
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_noun",
@@ -45745,8 +45761,8 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_org_name",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_org_name",
-   "pageHash": "c610148dcd",
-   "summary": "An Organization's name for a cell, or nothing when it is gone or in the Trash.",
+   "pageHash": "8a73dd1cc6",
+   "summary": "An Organization's name for a cell, as staff typed it, or nothing when it is gone or in the Trash.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/core.php#cic_ptitle"
@@ -45759,6 +45775,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
     "careers-industry-core/inc/relationships/import.php#cic_imp_values"
    ]
   },
@@ -45807,7 +45824,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_plan_contact",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_contact",
-   "pageHash": "271cd2b6ea",
+   "pageHash": "4fce22df33",
    "summary": "Works out what one row of a Contacts file would do, keeping the values a connected account owns.",
    "hasFacts": true,
    "calls": [
@@ -45823,6 +45840,9 @@
     "careers-industry-core/inc/relationships/csv.php#cic_imp_list",
     "careers-industry-core/inc/relationships/csv.php#cic_imp_merge",
     "careers-industry-core/inc/relationships/import.php#cic_imp_lists",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_past",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_org_name",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate"
    ],
    "assumes": [
@@ -45897,7 +45917,7 @@
     {
      "kind": "post-meta",
      "name": "cic_contact_past_orgs",
-     "note": "Organization IDs, in the file's order"
+     "note": "Organization IDs, in the order planned; an empty list when there are none"
     }
    ],
    "calledBy": [
@@ -45920,7 +45940,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_values",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values",
-   "pageHash": "a8f379cd5b",
+   "pageHash": "b09a5b81c6",
    "summary": "One record's values in its kind's columns, each written the way an import reads it.",
    "hasFacts": true,
    "calls": [
@@ -45958,19 +45978,22 @@
     "careers-industry-core/inc/relationships/import.php#cic_imp_export",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_org",
-    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp"
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_write"
    ]
   },
   "careers-industry-core/inc/relationships/import.php#cic_imp_write": {
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_write",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write",
-   "pageHash": "4f46619e4a",
+   "pageHash": "7e334f4471",
    "summary": "Writes one planned row to the site through the same code the Relationships page uses, only the columns that change.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/orgs.php#cic_org_create",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_made",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_values",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
     "careers-industry-core/inc/relationships/import.php#cic_imp_set_past",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about",
@@ -45985,7 +46008,7 @@
     {
      "kind": "post",
      "name": "ci_contact",
-     "note": "through cic_rel_contact_save"
+     "note": "through cic_rel_contact_save, with all five address parts when any changes"
     },
     {
      "kind": "post",
@@ -47335,7 +47358,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_routes",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes",
-   "pageHash": "b987a899a8",
+   "pageHash": "265f5e427f",
    "summary": "Registers the eleven `ci/v1/rel/` routes, each with the one permission check.",
    "hasFacts": true,
    "triggers": [
@@ -109396,7 +109419,7 @@
   {
    "id": "imp-list-cell-separator-in-a-name",
    "unit": "careers-industry-core/inc/relationships/import.php#cic_imp_values",
-   "hash": "a8f379cd5b",
+   "hash": "b09a5b81c6",
    "kind": "question",
    "status": "open",
    "summary": "An export joins a Contact's past Organizations and tags with \"; \", and nothing stops an Organization name holding a semicolon, or a tag holding a semicolon or a comma (an import splits tags on both), so such a record would not come back the same from its own export.",

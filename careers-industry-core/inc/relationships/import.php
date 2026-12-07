@@ -7,7 +7,8 @@
  * (cic_imp_plan(): each row matched, cleaned by the same cleaners as the Relationships page and compared with the
  * record), shown as a preview, then planned again and written (cic_imp_apply()) only when the plan is still the one the
  * preview showed. Imports and exports are logged (rel_import, rel_export: Relationships actions, so the detail is
- * staff-only and out of every privacy export). Nothing here deletes a record, a value or a tag.
+ * staff-only and out of every privacy export). An import never deletes a record, and an empty cell or a missing column
+ * never clears a value; Overwrite replaces values, a Contact's tags, an Organization's domains and past Organizations.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -18,12 +19,12 @@ function cic_imp_bad_kind( string $lead ): WP_Error {
 	return cic_bad( $lead, [ 'kind' => 'Choose what the file holds: Organizations, Contacts or Touchpoints.' ] );
 }
 
-/** An Organization's title for a cell: '' for 0, a post that isn't an Organization, or one in the Trash. */
+/** An Organization's title for a cell, decoded (WordPress may store & as &amp;): '' for 0, a post that isn't an Organization, or one in the Trash. */
 function cic_imp_org_name( int $oid ): string {
 	if ( $oid < 1 || 'ci_org' !== get_post_type( $oid ) || in_array( get_post_status( $oid ), [ 'trash', 'auto-draft' ], true ) ) {
 		return '';
 	}
-	return cic_ptitle( $oid );
+	return wp_specialchars_decode( cic_ptitle( $oid ), ENT_QUOTES );
 }
 
 /**
@@ -78,7 +79,7 @@ function cic_imp_values( string $kind, int $id ): array {
 		$details = cic_org_details( $id );
 		$v       = [
 			'id'           => $id,
-			'name'         => $o['name'],
+			'name'         => wp_specialchars_decode( $o['name'], ENT_QUOTES ),
 			'type'         => $o['type'],
 			'relationship' => CIC_REL_VALUES[ cic_org_relationship( $id ) ] ?? '',
 			'website'      => $details['site'],
@@ -92,7 +93,7 @@ function cic_imp_values( string $kind, int $id ): array {
 		}
 		$v = [
 			'id'                 => $id,
-			'name'               => $c['name'],
+			'name'               => wp_specialchars_decode( $c['name'], ENT_QUOTES ),
 			'email'              => $c['email'],
 			'phone'              => $c['phone'],
 			'linkedin'           => $c['linkedin'],
@@ -113,7 +114,7 @@ function cic_imp_values( string $kind, int $id ): array {
 		$contact = '';
 		if ( $row['contact'] && 'trash' !== get_post_status( $row['contact'] ) ) {
 			$c       = cic_contact_get( $row['contact'] );
-			$contact = $c ? ( '' !== $c['email'] ? $c['email'] : $c['name'] ) : '';
+			$contact = $c ? ( '' !== $c['email'] ? $c['email'] : wp_specialchars_decode( $c['name'], ENT_QUOTES ) ) : '';
 		}
 		$v = [
 			'id'           => $id,
@@ -217,8 +218,8 @@ function cic_imp_lookups( string $kind ): array {
 	];
 	foreach ( array_filter( cic_orgs_all() ) as $o ) {
 		$oid                           = (int) $o['id'];
-		$look['orgs']['name'][ $oid ]  = (string) $o['name'];
-		$key                           = cic_imp_name_key( wp_specialchars_decode( (string) $o['name'], ENT_QUOTES ) );
+		$look['orgs']['name'][ $oid ]  = wp_specialchars_decode( (string) $o['name'], ENT_QUOTES );
+		$key                           = cic_imp_name_key( $look['orgs']['name'][ $oid ] );
 		$look['orgs']['key'][ $key ][] = $oid;
 		foreach ( $o['domains'] as $d ) {
 			$look['orgs']['domain'][ strtolower( (string) $d ) ][] = $oid;
@@ -247,8 +248,9 @@ function cic_imp_lookups( string $kind ): array {
 		if ( 'trash' === $p->post_status ) {
 			continue;
 		}
-		$key                               = cic_imp_name_key( wp_specialchars_decode( (string) $p->post_title, ENT_QUOTES ) );
-		$look['contacts']['cell'][ $cid ]  = '' !== $email ? $email : (string) $p->post_title;
+		$title                             = wp_specialchars_decode( (string) $p->post_title, ENT_QUOTES );
+		$key                               = cic_imp_name_key( $title );
+		$look['contacts']['cell'][ $cid ]  = '' !== $email ? $email : $title;
 		$look['contacts']['key'][ $key ][] = $cid;
 		if ( '' === $email ) {
 			$look['contacts']['no_email'][ $key ][] = $cid;
@@ -289,10 +291,10 @@ function cic_imp_lookups( string $kind ): array {
 
 /**
  * The one record a name in a cell names: [ ID, '' ], or [ 0, the problem ] when $by_key (name key => IDs) has none or
- * several. $noun is Organization or Contact.
+ * several. $noun is Organization or Contact. The cell is decoded, so "Smith &amp; Sons" finds Smith & Sons too.
  */
 function cic_imp_find( string $cell, array $by_key, string $noun ): array {
-	$ids = $by_key[ cic_imp_name_key( $cell ) ] ?? [];
+	$ids = $by_key[ cic_imp_name_key( wp_specialchars_decode( $cell, ENT_QUOTES ) ) ] ?? [];
 	if ( ! $ids ) {
 		return [ 0, 'No ' . $noun . ' named "' . $cell . '" here. Import it first, or fix the name.' ];
 	}
@@ -533,6 +535,31 @@ function cic_imp_plan_contact( array $in, bool $overwrite, array $look ): array 
 			$kept[] = $column;
 		}
 	}
+	if ( isset( $changes['organization'] ) ) {
+		// the save moves the old Organization into the past ones (cic_contact_past()); the row's list is merged with that
+		$c       = $id ? cic_contact_get( $id ) : [];
+		$expect  = cic_contact_past( $c['past_orgs'] ?? [], (int) ( $c['org'] ?? 0 ), $org );
+		$names   = fn( array $ids ): string => implode( '; ', array_filter( array_map( 'cic_imp_org_name', $ids ), 'strlen' ) );
+		$set     = function ( string $v ): array {
+			$items = array_map( 'mb_strtolower', cic_imp_list( $v, false ) );
+			sort( $items );
+			return $items;
+		};
+		$planned = $names( $expect );
+		unset( $changes['past_organizations'] );
+		$kept                 = array_values( array_diff( $kept, [ 'past_organizations' ] ) );
+		[ $fill, $past_kept ] = cic_imp_merge( [ 'past_organizations' => $planned ], [ 'past_organizations' => $incoming['past_organizations'] ], $overwrite, cic_imp_lists( 'contacts' ) );
+		$kept                 = array_merge( $kept, $past_kept );
+		$to                   = $fill ? $incoming['past_organizations'] : $planned;
+		$from                 = (string) ( $current['past_organizations'] ?? '' );
+		$write['past_ids']    = $fill ? $past : $expect;
+		if ( $set( $from ) !== $set( $to ) ) {
+			$changes['past_organizations'] = [
+				'from' => $from,
+				'to'   => $to,
+			];
+		}
+	}
 	$check = [];
 	if ( isset( $changes['email'] ) ) {
 		$check['email'] = $write['email'];
@@ -767,15 +794,24 @@ function cic_imp_error_text( WP_Error $e ): string {
 	return $fields ? implode( ' ', $fields ) : $e->get_error_message();
 }
 
-/** Stores a Contact's past Organizations as a file lists them (IDs, in order). Called only with some. */
+/** Stores a Contact's past Organizations as planned (IDs, in order; none is an empty list). */
 function cic_imp_set_past( int $cid, array $org_ids ): void {
 	update_post_meta( $cid, 'cic_contact_past_orgs', array_values( array_unique( array_map( 'intval', $org_ids ) ) ) );
+}
+
+/** A writer's refusal after the Organization was made: the refusal, with the new ID as data 'created'. */
+function cic_imp_made( WP_Error $e, int $id ): WP_Error {
+	$data = $e->get_error_data();
+	$e->add_data( array_merge( is_array( $data ) ? $data : [], [ 'created' => $id ] ) );
+	return $e;
 }
 
 /**
  * Writes one planned row ($row from cic_imp_plan(), $in its values to write) through the writers the Relationships
  * page uses, and only the columns in its changes (for an added row, every column with a value). A new Organization's
- * Relationship is saved straight after it is made, before anything that could be refused.
+ * Relationship is saved straight after it is made, before anything that could be refused; a later refusal carries the
+ * new ID (cic_imp_made()). A changed address field sends all five, and a changed Organization writes the past
+ * Organizations the plan showed ($in['past_ids']) after the save.
  *
  * @return int|WP_Error The record's ID, or the writer's refusal.
  */
@@ -791,7 +827,7 @@ function cic_imp_write( string $kind, array $row, array $in, int $by ) {
 			}
 			$done = cic_rel_org_save( (int) $id, [ 'relationship' => $in['relationship'] ] );
 			if ( is_wp_error( $done ) ) {
-				return $done;
+				return cic_imp_made( $done, (int) $id );
 			}
 			$cols = array_diff( $cols, [ 'name', 'type', 'relationship' ] );
 		}
@@ -807,12 +843,19 @@ function cic_imp_write( string $kind, array $row, array $in, int $by ) {
 			$body[ $keys[ $column ] ] = 'domains' === $column ? implode( ', ', $in['domains'] ) : $in[ $column ];
 		}
 		$done = $body ? cic_rel_org_save( (int) $id, $body ) : true;
-		return is_wp_error( $done ) ? $done : (int) $id;
+		if ( is_wp_error( $done ) ) {
+			return $add ? cic_imp_made( $done, (int) $id ) : $done;
+		}
+		return (int) $id;
 	}
 	if ( 'contacts' === $kind ) {
 		$body = [];
 		foreach ( array_diff( $cols, [ 'past_organizations' ] ) as $column ) {
 			$body[ 'organization' === $column ? 'org' : $column ] = 'tags' === $column ? implode( ', ', $in['tags'] ) : $in[ $column ];
+		}
+		$address = [ 'street', 'city', 'region', 'postcode', 'country' ];
+		if ( ! $add && array_intersect( $cols, $address ) ) { // a save replaces the whole address, so the unchanged parts go too
+			$body += array_intersect_key( cic_imp_values( 'contacts', $id ), array_flip( $address ) );
 		}
 		if ( $add || $body ) {
 			$id = cic_rel_contact_save( $id, $body, $add );
@@ -820,7 +863,9 @@ function cic_imp_write( string $kind, array $row, array $in, int $by ) {
 				return $id;
 			}
 		}
-		if ( in_array( 'past_organizations', $cols, true ) ) {
+		if ( isset( $in['past_ids'] ) ) { // a changed Organization: the past Organizations the plan showed
+			cic_imp_set_past( (int) $id, $in['past_ids'] );
+		} elseif ( in_array( 'past_organizations', $cols, true ) ) {
 			cic_imp_set_past( (int) $id, $in['past_organizations'] );
 		}
 		return (int) $id;
@@ -843,7 +888,8 @@ function cic_imp_write( string $kind, array $row, array $in, int $by ) {
 /**
  * Imports $csv as $kind: plans it again and refuses with 409 when the plan's token isn't $token (something changed
  * since the preview), then writes each added and updated row in file order (cic_imp_write()). A row a writer refuses
- * becomes a problem with the writer's message; the rows already written stay. Logs rel_import once, as $by, with the
+ * becomes a problem with the writer's message, unless its Organization was already made: that row stays added, with
+ * its new id and the message; the rows already written stay. Logs rel_import once, as $by, with the
  * final counts and $name (the file's name). Returns the plan with each new record's id, the final counts and
  * logged: true.
  *
@@ -864,8 +910,14 @@ function cic_imp_apply( string $kind, string $csv, bool $overwrite, string $toke
 		}
 		$done = cic_imp_write( $kind, $row, $writes[ $i ], $by );
 		if ( is_wp_error( $done ) ) {
-			$plan['rows'][ $i ]['status']     = 'problem';
-			$plan['rows'][ $i ]['changes']    = [];
+			$data = $done->get_error_data();
+			$made = is_array( $data ) ? (int) ( $data['created'] ?? 0 ) : 0;
+			if ( $made ) { // the Organization was made, so the row stays added, with the refusal of the rest
+				$plan['rows'][ $i ]['id'] = $made;
+			} else {
+				$plan['rows'][ $i ]['status']  = 'problem';
+				$plan['rows'][ $i ]['changes'] = [];
+			}
 			$plan['rows'][ $i ]['problems'][] = cic_imp_error_text( $done );
 		} else {
 			$plan['rows'][ $i ]['id'] = (int) $done;

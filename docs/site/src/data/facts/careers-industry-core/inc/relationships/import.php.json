@@ -139,6 +139,9 @@
    "careers-industry-core/inc/relationships/csv.php#cic_imp_list",
    "careers-industry-core/inc/relationships/csv.php#cic_imp_merge",
    "cic_imp_lists",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_past",
+   "cic_imp_org_name",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate"
   ],
   "assumes": [
@@ -188,13 +191,20 @@
  "cic_imp_error_text": {},
  "cic_imp_set_past": {
   "writes": [
-   { "kind": "post-meta", "name": "cic_contact_past_orgs", "note": "Organization IDs, in the file's order" }
+   { "kind": "post-meta", "name": "cic_contact_past_orgs", "note": "Organization IDs, in the order planned; an empty list when there are none" }
+  ]
+ },
+ "cic_imp_made": {
+  "assumes": [
+   "`$id` is the Organization the same row just made with cic_org_create."
   ]
  },
  "cic_imp_write": {
   "calls": [
    "careers-industry-core/inc/accounts/orgs.php#cic_org_create",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
+   "cic_imp_made",
+   "cic_imp_values",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
    "cic_imp_set_past",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about",
@@ -202,7 +212,7 @@
   ],
   "writes": [
    { "kind": "post", "name": "ci_org", "note": "through cic_org_create and cic_rel_org_save" },
-   { "kind": "post", "name": "ci_contact", "note": "through cic_rel_contact_save" },
+   { "kind": "post", "name": "ci_contact", "note": "through cic_rel_contact_save, with all five address parts when any changes" },
    { "kind": "post", "name": "ci_touchpoint", "note": "through cic_tp_add" }
   ],
   "assumes": [

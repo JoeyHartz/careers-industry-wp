@@ -630,6 +630,14 @@ function cic_rel_rest_routes(): void {
 	$ns      = 'ci/v1';
 	$id      = cic_rel_args( [], [ 'id' ] );
 	$contact = cic_rel_args( array_diff( CIC_REL_CONTACT_KEYS, [ 'org' ] ), [ 'org' ] );
+
+	$overwrite = [
+		'overwrite' => [
+			'type'    => 'integer',
+			'minimum' => 0,
+			'maximum' => 1,
+		],
+	];
 	register_rest_route(
 		$ns,
 		'/rel/index',
@@ -750,7 +758,7 @@ function cic_rel_rest_routes(): void {
 			'methods'             => 'POST',
 			'permission_callback' => 'cic_rel_rest_can',
 			'callback'            => 'cic_rel_rest_import_preview',
-			'args'                => cic_rel_args( [ 'kind', 'csv' ], [ 'overwrite' ] ),
+			'args'                => cic_rel_args( [ 'kind', 'csv' ] ) + $overwrite,
 		]
 	);
 	register_rest_route(
@@ -760,7 +768,7 @@ function cic_rel_rest_routes(): void {
 			'methods'             => 'POST',
 			'permission_callback' => 'cic_rel_rest_can',
 			'callback'            => 'cic_rel_rest_import',
-			'args'                => cic_rel_args( [ 'kind', 'csv', 'token', 'name' ], [ 'overwrite' ] ),
+			'args'                => cic_rel_args( [ 'kind', 'csv', 'token', 'name' ] ) + $overwrite,
 		]
 	);
 }
