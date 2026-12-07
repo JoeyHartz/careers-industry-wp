@@ -462,7 +462,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** The panel's `from_id` is not read: the panel to answer with comes from what this hands back ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_add" hash="f67b31e13d">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_add" hash="a03dd6ffc7">
 <Summary>Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff member, with a follow-up task when one is asked for, and answers with the panel it was logged from, status 201, or the refusal.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
@@ -477,8 +477,8 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="16-22">The task is checked now, before anything is added, with [`cic_task_clean`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean): a bad title or date is a refusal under `task_title` or `task_due`, added to the touchpoint's own.</Step>
   <Step lines="23-25">Any refusal (a field, the touchpoint's or the task's, or about nothing: "Choose an Organization or a Contact for this.") refuses both, with "Not saved. Check the fields marked below." and nothing is added.</Step>
   <Step lines="26-29">Logs the touchpoint through [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add), with the signed-in staff member as the one who logged it.</Step>
-  <Step lines="30-42">Then the task, through [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add): owned by the signed-in person and about the touchpoint's own Organization and Contact, so it shows on both panels. A failure here (the records were checked first, so only a database failure) is answered as it is.</Step>
-  <Step lines="43-44">The panel it was logged from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)), status 201, which includes the new task. The end of the function.</Step>
+  <Step lines="30-43">Then the task, noted in a comment: if it fails after the touchpoint is written, only the follow-up is lost, since [`cic_task_clean`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean) checked it first. The task, through [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add): owned by the signed-in person and about the touchpoint's own Organization and Contact, so it shows on both panels. A failure here (the records were checked first, so only a database failure) is answered as it is.</Step>
+  <Step lines="44-45">The panel it was logged from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)), status 201, which includes the new task. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Spec `43-relationships-page` logs one from a Contact's panel and finds it on both panels, sends an empty summary, tomorrow, a date before 1950, an unknown kind and no record, and checks nothing was saved. It also sends one for a Contact and for an Organization in the Trash (404), and one from a Contact whose Organization is in the Trash, which lands on the Contact only (201). Spec `45-staff-tasks` logs one with a follow-up (the title left empty, one of its own, and a date) and sends `2026-02-30` as `task_due`: 400, and the number of touchpoints is the same.

@@ -608,3 +608,24 @@ test('the Tasks fold at phone width', async ({ page, request }) => {
   });
   expect(wide).toEqual([]);
 });
+
+test('a redraw keeps the add form’s repeat fields in step with what was chosen', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const {
+    orgs: [org],
+  } = await seed(request, { orgs: [{ name: 'E2E Task Redraw Co' }] });
+  await make(request, { title: 'E2E Task redraw other', due: day(3), org });
+  const panel = await openPanel(page, `#org-${org}`, 'E2E Task Redraw Co');
+  await panel.getByRole('button', { name: 'Add task' }).first().click();
+  const form = addForm(panel);
+  await form.getByLabel('Repeats').selectOption('month');
+  await form.getByLabel('Every').fill('3');
+  // a redraw: finishing the other task redraws the panel body
+  await taskRows(panel).filter({ hasText: 'E2E Task redraw other' }).getByRole('button', { name: /^Mark .* done$/ }).click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Done.');
+  await expect(form.getByLabel('Repeats')).toHaveValue('month');
+  await expect(form.getByLabel('Every')).toBeVisible();
+  await expect(form.getByLabel('Every')).toHaveValue('3');
+  await expect(form.locator('[data-unit]')).toHaveText('months');
+});

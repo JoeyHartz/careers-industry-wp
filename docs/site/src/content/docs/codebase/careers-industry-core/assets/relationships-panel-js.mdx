@@ -958,7 +958,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`drawBody`](#fn-drawBody).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="drawBody" hash="86eff35482">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="drawBody" hash="de45925cdd">
 <Summary>Draws the header and the folds from `P.data`, keeping what staff typed (except in the form just saved), the scroll and the focus.</Summary>
 
 **When it runs.** When a panel arrives, after every save, and when a form opens or closes.
@@ -970,7 +970,8 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="5-8">Notes how far the area is scrolled, what has the focus ([`focusKey`](#fn-focusKey)), and the value of every field with an ID in a form not in `fresh`.</Step>
   <Step lines="9">Draws the [`head`](#fn-head) and each [`fold`](#fn-fold) of this kind of record.</Step>
   <Step lines="10-13">Puts the noted values back into the fields that are still there.</Step>
-  <Step lines="14-17">Scrolls back and gives the focus back without scrolling to it. The end of the function.</Step>
+  <Step lines="14-16">Then, in each form with a Repeats select, [`relTaskRepeat`](#fn-relTaskRepeat) shows or hides Every and Counted from and sets the unit to match the restored value. The panel is drawn with the repeat box hidden for an add form, so without this a chosen Weekly or Monthly would come back with its fields hidden.</Step>
+  <Step lines="17-20">Scrolls back and gives the focus back without scrolling to it. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Changing the Relationship halfway through writing a note would empty the note. Spec 43 checks "What happened" is empty after logging and the note box after adding.

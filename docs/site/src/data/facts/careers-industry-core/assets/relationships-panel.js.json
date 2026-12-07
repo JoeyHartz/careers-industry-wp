@@ -77,7 +77,8 @@
   "calls": [
    "head",
    "fold",
-   "focusKey"
+   "focusKey",
+   "relTaskRepeat"
   ],
   "writes": [
    {

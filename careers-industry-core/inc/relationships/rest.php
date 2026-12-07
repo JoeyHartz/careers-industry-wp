@@ -551,6 +551,7 @@ function cic_rel_rest_tp_add( WP_REST_Request $r ) {
 		return cic_rel_private( $id );
 	}
 	if ( $task ) {
+		// If this fails after the touchpoint is written, only the follow-up is lost: cic_task_clean() already checked it.
 		$made = cic_task_add(
 			$task,
 			[

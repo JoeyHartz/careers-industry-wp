@@ -447,6 +447,9 @@ function relTaskRepeat(form) {
       var f = document.getElementById(id);
       if (f && box.contains(f)) f.value = keep[id];
     });
+    $$('[data-form]', box).forEach(function (f) {
+      if (f.elements && f.elements.repeat_unit) relTaskRepeat(f);
+    });
     box.scrollTop = top;
     var back = fk ? $(fk, box) : null;
     if (back) back.focus({ preventScroll: true });

@@ -137,6 +137,12 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 2. The row has the "Overdue" chip, a "Mark done" button and "Every month, from when it’s done". In the add form, Repeats Monthly shows Every, and pressing "Add task" without a due date says "A repeating task needs a due date." under Repeats. With a date it says "Task added."
 3. Nothing is wider than the screen: not the page, not the panel's scroll area, and no element in the panel ends past the right edge.
 
+**A redraw keeps the add form's repeat fields in step.**
+
+1. With the permission, `seed` makes "E2E Task Redraw Co" and `make` an open task about it. Its panel opens, and "Add task" opens the fold.
+2. In the add form, Repeats Monthly and Every 3. Then "Mark done" on the other task, which redraws the panel.
+3. The add form still says Monthly, Every is visible with 3 in it, and the unit reads "months".
+
 ## Functions
 
 <Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="givePermission" hash="1a504267bd">
