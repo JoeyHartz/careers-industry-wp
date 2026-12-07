@@ -629,3 +629,195 @@ test('a redraw keeps the add form’s repeat fields in step with what was chosen
   await expect(form.getByLabel('Every')).toHaveValue('3');
   await expect(form.locator('[data-unit]')).toHaveText('months');
 });
+
+// ---------- My tasks, and the Tasks box on an Event ----------
+
+const TASKS = PAGE + '&tab=tasks';
+
+/** The My tasks panel, after opening the tab at an address and waiting for its heading. */
+async function openTasks(page, query = '') {
+  await page.goto(TASKS + query);
+  const tab = page.locator('#cic-rel-tasks');
+  await expect(tab.getByRole('heading', { name: 'My tasks', level: 2 })).toBeVisible();
+  await expect(tab.locator('#cic-rel-t-list')).not.toContainText('Loading…');
+  return tab;
+}
+
+/** Which group a task due n days from today falls in, worked out from today's weekday as the tab does. */
+function groupOf(n) {
+  const weekday = new Date(day(0) + 'T00:00:00Z').getUTCDay();
+  if (n < 0) return 'overdue';
+  if (n === 0) return 'today';
+  return n <= (7 - weekday) % 7 ? 'week' : 'later';
+}
+
+test('My tasks groups what’s due', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+  await make(request, { title: 'E2E Task group none' });
+  await make(request, { title: 'E2E Task group later', due: day(20) });
+  await make(request, { title: 'E2E Task group soon', due: day(3) });
+  await make(request, { title: 'E2E Task group today', due: day(0) });
+  await make(request, { title: 'E2E Task group yesterday', due: day(-1) });
+  await make(request, { title: 'E2E Task group theirs', due: day(1), owner: staff.id });
+  const tab = await openTasks(page);
+  await expect(page.locator('#cic-rel-tab-tasks')).toHaveAttribute('aria-selected', 'true');
+  // the tab is the first of four
+  expect(await page.locator('.cic-rel__tabs [role="tab"]').allInnerTexts()).toEqual(['My tasks', 'Organizations', 'Contacts', 'Import and export']);
+  const expected = [
+    ['overdue', 'E2E Task group yesterday'],
+    ['today', 'E2E Task group today'],
+    [groupOf(3), 'E2E Task group soon'],
+    ['later', 'E2E Task group later'],
+    ['none', 'E2E Task group none'],
+  ];
+  for (const [group, title] of expected) {
+    await expect(tab.locator(`[data-group="${group}"]`).getByText(title, { exact: true }), title + ' under ' + group).toBeVisible();
+  }
+  // the groups come in order: Overdue, Today, This week, Later, No due date
+  const order = ['overdue', 'today', 'week', 'later', 'none'];
+  const shown = await tab.locator('[data-group]').evaluateAll((els) => els.map((e) => e.getAttribute('data-group')));
+  expect(shown).toEqual(order.filter((g) => shown.includes(g)));
+  await expect(tab.locator('[data-group="overdue"] h3')).toHaveText(/^Overdue \d+$/);
+  // another person's task isn't under Me, and is under Everyone with who it is assigned to
+  await expect(tab.getByText('E2E Task group theirs')).toHaveCount(0);
+  await tab.getByLabel('Assigned to', { exact: true }).selectOption('all');
+  const theirs = tab.locator('.cic-rel-p__task', { hasText: 'E2E Task group theirs' });
+  await expect(theirs).toContainText('Assigned to E2E Task Staff');
+  await expect(theirs).not.toContainText('no longer staff');
+  // finishing a task from the tab, then reopening it
+  await tab.getByLabel('Assigned to', { exact: true }).selectOption('me');
+  await tab.getByRole('button', { name: 'Mark “E2E Task group today” done' }).click();
+  await expect(tab.locator('#cic-rel-t-status')).toHaveText('Done.');
+  await expect(tab.locator('[data-group="today"]').getByText('E2E Task group today', { exact: true })).toHaveCount(0);
+  await tab.locator('#cic-rel-t-done summary').click();
+  await expect(tab.locator('#cic-rel-t-done').getByText('E2E Task group today')).toBeVisible();
+  await tab.locator('#cic-rel-t-done .cic-rel-p__task', { hasText: 'E2E Task group today' }).getByRole('button', { name: 'Reopen' }).click();
+  await expect(tab.locator('[data-group="today"]').getByText('E2E Task group today', { exact: true })).toBeVisible();
+});
+
+test('My tasks adds, changes and deletes in place', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const tab = await openTasks(page);
+  await tab.getByRole('button', { name: 'Add task' }).click();
+  const form = tab.locator('[data-form="task"]');
+  await expect(form.getByLabel('Event')).toBeVisible();
+  await form.getByRole('button', { name: 'Add task' }).click();
+  await expect(form.locator('[data-name="title"] .cic-rel-p__err')).toHaveText('Give the task a title.');
+  await form.getByLabel('Task', { exact: true }).fill('E2E Task tab add <img src=x onerror=alert(1)>');
+  await form.getByLabel('Due').fill(day(2));
+  await form.getByLabel('Repeats').selectOption('week');
+  await form.getByRole('button', { name: 'Add task' }).click();
+  await expect(tab.locator('#cic-rel-t-status')).toHaveText('Task added.');
+  const row = tab.locator('.cic-rel-p__task', { hasText: 'E2E Task tab add' });
+  await expect(row).toContainText('<img src=x onerror=alert(1)>'); // text, not markup
+  await expect(row.locator('img')).toHaveCount(0);
+  await expect(row).toContainText('Every week');
+  // change it in place
+  await row.locator('[data-t="edit"]').click();
+  const edit = tab.locator('[data-form="task-edit"]');
+  await edit.getByLabel('Task', { exact: true }).fill('E2E Task tab renamed');
+  await edit.getByRole('button', { name: 'Save task' }).click();
+  await expect(tab.locator('#cic-rel-t-status')).toHaveText('Saved.');
+  await expect(tab.locator('.cic-rel-p__task', { hasText: 'E2E Task tab renamed' })).toBeVisible();
+  // finishing a repeating task says when the next one is due
+  await tab.getByRole('button', { name: 'Mark “E2E Task tab renamed” done' }).click();
+  await expect(tab.locator('#cic-rel-t-status')).toHaveText(/^Done\. The next one is due [A-Z][a-z]+\.? \d+(, \d{4})?\.$/);
+  // delete the next one, after a confirm
+  await tab.locator('#cic-rel-t-list [data-group] .cic-rel-p__task', { hasText: 'E2E Task tab renamed' }).locator('[data-t="edit"]').click();
+  page.once('dialog', (d) => {
+    expect(d.message()).toBe('Delete this task? This can’t be undone.');
+    d.accept();
+  });
+  await tab.getByRole('button', { name: 'Delete task' }).click();
+  await expect(tab.locator('#cic-rel-t-status')).toHaveText('Task deleted.');
+  await expect(tab.locator('#cic-rel-t-list [data-group] .cic-rel-p__task', { hasText: 'E2E Task tab renamed' })).toHaveCount(0);
+});
+
+test('add a task for an Event from its edit screen’s link', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const { id: ev } = await (await request.post(R + 'task-event', { data: { title: 'Portfolio night' } })).json();
+  const box = async () => {
+    await page.goto(`/wp-admin/post.php?post=${ev}&action=edit`);
+    await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
+    await page.evaluate(() => { const p = wp.data.dispatch('core/preferences'); p && p.set('core/edit-post', 'welcomeGuide', false); });
+    return page.locator('#cic-tasks');
+  };
+  let tasks = await box();
+  await expect(tasks).toContainText('No tasks for this Event yet.');
+  const href = await tasks.getByRole('link', { name: 'Add and change tasks in My tasks' }).getAttribute('href');
+  expect(href).toMatch(new RegExp(`page=cic-relationships&tab=tasks&event=${ev}$`));
+  await page.goto(href);
+  const tab = page.locator('#cic-rel-tasks');
+  await expect(tab.locator('#cic-rel-t-event')).toContainText('Showing tasks for E2E Task Event Portfolio night');
+  await tab.getByRole('button', { name: 'Add task' }).click();
+  await expect(tab.getByLabel('Event')).toHaveValue(String(ev));
+  await tab.getByLabel('Task', { exact: true }).fill('E2E Task book the room');
+  await tab.getByLabel('Due').fill(day(4));
+  await tab.locator('[data-form="task"]').getByRole('button', { name: 'Add task' }).click();
+  await expect(tab.locator('#cic-rel-t-status')).toHaveText('Task added.');
+  const row = tab.locator('.cic-rel-p__task', { hasText: 'E2E Task book the room' });
+  await expect(row.getByRole('link', { name: 'E2E Task Event Portfolio night' })).toHaveAttribute('href', new RegExp(`post=${ev}&action=edit`));
+  // back on the edit screen the box lists it
+  tasks = await box();
+  await expect(tasks).toContainText('E2E Task book the room');
+  await expect(tasks).toContainText('Assigned to');
+  await expect(tasks).not.toContainText('No tasks for this Event yet.');
+  // the address's #task-{id} opens that task's edit form
+  const id = (await relOk(page, 'GET', 'tasks?who=all&event=' + ev)).open[0].id;
+  await page.goto(`${TASKS}&event=${ev}#task-${id}`);
+  await expect(page.locator('#cic-rel-tasks [data-form="task-edit"]')).toBeVisible();
+  // without Manage relationships the box isn't there
+  await request.post(R + 'task-reset');
+  const { id: ev2 } = await (await request.post(R + 'task-event', { data: {} })).json();
+  await page.goto(`/wp-admin/post.php?post=${ev2}&action=edit`);
+  await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
+  await expect(page.locator('#cic-tasks')).toHaveCount(0);
+});
+
+test('a task whose owner isn’t staff any more is under Needs a new owner', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+  await make(request, { title: 'E2E Task orphan', due: day(5), owner: staff.id });
+  await request.post(R + 'rel-role', { data: { id: staff.id, role: 'subscriber' } });
+  const tab = await openTasks(page);
+  await expect(tab.getByText('E2E Task orphan')).toHaveCount(0); // not mine
+  await tab.getByLabel('Assigned to', { exact: true }).selectOption('none');
+  const row = tab.locator('.cic-rel-p__task', { hasText: 'E2E Task orphan' });
+  await expect(row).toContainText('(no longer staff)');
+  await row.locator('[data-t="edit"]').click();
+  const edit = tab.locator('[data-form="task-edit"]');
+  await edit.getByLabel('Assigned to').selectOption(String(await page.evaluate(() => window.cicRel.me)));
+  await edit.getByRole('button', { name: 'Save task' }).click();
+  await expect(tab.locator('#cic-rel-t-status')).toHaveText('Saved.');
+  await expect(tab.locator('[data-form="task-edit"]')).toHaveCount(0); // gone from Needs a new owner
+  await expect(tab.getByText('E2E Task orphan')).toHaveCount(0);
+  await tab.getByLabel('Assigned to', { exact: true }).selectOption('me');
+  await expect(tab.locator('.cic-rel-p__task', { hasText: 'E2E Task orphan' })).toBeVisible();
+});
+
+test('the tasks tab at phone width', async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, 'admin');
+  await givePermission(page);
+  await make(request, { title: 'E2E Task phone tab with a rather long title that has to wrap onto several lines', due: day(-2), repeat: { every: 1, unit: 'month', from: 'done' } });
+  const tab = await openTasks(page);
+  await expect(tab.locator('.cic-rel-p__task', { hasText: 'E2E Task phone tab' }).getByRole('button', { name: /^Mark .* done$/ })).toBeVisible();
+  await tab.getByRole('button', { name: 'Add task' }).click();
+  await tab.getByLabel('Repeats').selectOption('month');
+  await expect(tab.getByLabel('Every')).toBeVisible();
+  const wide = await page.evaluate(() => {
+    const out = [];
+    if (document.documentElement.scrollWidth > window.innerWidth) out.push('page ' + document.documentElement.scrollWidth);
+    document.querySelectorAll('#cic-rel-tasks *').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.right > window.innerWidth + 1) out.push(el.tagName + '.' + el.className + ' ' + Math.round(r.right));
+    });
+    return out;
+  });
+  expect(wide).toEqual([]);
+});
