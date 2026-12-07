@@ -20,7 +20,7 @@ The refusal for an import or export that doesn't say which kind of record the fi
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_export`
 - Sends:
-  - response `400 cic_invalid "Not imported. Check the fields marked below."`: with `fields.kind` "Choose what the file holds: Organizations, Contacts or Touchpoints."
+  - response `400 cic_invalid with the caller's message`: "Not exported. …" from the export route; with `fields.kind` "Choose what the file holds: Organizations, Contacts or Touchpoints."
 
 ## `cic_imp_org_name`
 
@@ -45,11 +45,12 @@ The IDs of every record an export of a kind writes, smallest first.
 
 - Calls:
   - `careers-industry-core/inc/accounts/orgs.php#cic_orgs_all`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_stati`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_export`
 - Reads:
   - post `ci_org`: through cic_orgs_all: every status but the Trash
-  - post `ci_contact`: published only
+  - post `ci_contact`: in the statuses cic_rel_contact_stati gives: all but the Trash and auto-drafts
   - post `ci_touchpoint`: published only
 
 ## `cic_imp_values`

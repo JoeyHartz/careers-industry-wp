@@ -21,7 +21,7 @@ Nothing in this file deletes a record, a value or a tag. The import, which this 
 ## Where it fits
 
 - It reads the kinds and their columns from [`csv.php`](/codebase/careers-industry-core/inc/relationships/csv/) ([`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns), `CIC_IMP_KINDS`) and writes the file with its [`cic_csv_write`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_write), so every cell that starts like a formula gets an apostrophe in front.
-- Organizations come from `cic_orgs_all` and `cic_org_get` in `accounts/orgs.php`, their website and location from `cic_org_details` in [`accounts/org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/), and their [Relationship](/domain-words/#relationship) from [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship). Contacts come from [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get), and touchpoints from [`cic_tp_row`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_row).
+- Organizations come from `cic_orgs_all` and `cic_org_get` in `accounts/orgs.php`, their website and location from `cic_org_details` in [`accounts/org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/), and their [Relationship](/domain-words/#relationship) from [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship). Contacts come from [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get), in the statuses [`cic_rel_contact_stati`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_stati) gives the Relationships page, and touchpoints from [`cic_tp_row`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_row).
 - The route `GET /ci/v1/rel/export`, [`cic_rel_rest_export`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_export) in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/), calls [`cic_imp_export`](#fn-cic_imp_export) and, for a kind it doesn't know, [`cic_imp_bad_kind`](#fn-cic_imp_bad_kind).
 - The log line goes through `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/). Its action, `rel_export`, is in `CIC_LOG_REL_ACTIONS`, so only people with Manage relationships see its detail and no privacy export holds it.
 - The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads it after `csv.php` and before `admin.php`.
@@ -36,18 +36,18 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 
 ## Functions
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_bad_kind" hash="2915ca60dd">
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_bad_kind" hash="f716f66b2c">
 <Summary>The refusal for an import or export that doesn't say which kind of record the file holds.</Summary>
 
 **When it runs.** [`cic_rel_rest_export`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_export) calls it when the request's `kind` is missing or isn't `orgs`, `contacts` or `touchpoints`.
 
-**What goes in / what comes out.** Nothing goes in. It hands back a 400 error, "Not imported. Check the fields marked below.", with "Choose what the file holds: Organizations, Contacts or Touchpoints." under `kind`.
+**What goes in / what comes out.** `$lead`, the message: the export route sends "Not exported. Check the fields marked below.", and the import routes will send "Not imported. Check the fields marked below.". It hands back a 400 error with that message, and "Choose what the file holds: Organizations, Contacts or Touchpoints." under `kind`.
 
 <Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_bad_kind">
-  <Step lines="1-3">The whole function: `cic_bad` from [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) builds the error. The message says "Not imported" even for an export, because the import routes share it.</Step>
+  <Step lines="1-3">The whole function: `cic_bad` from [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) builds the error from the caller's message and the one field message every route shares.</Step>
 </Walkthrough>
 
-**If you changed this.** The Import tab will show the words under its kind choice. `dev/checks.php` pins them, and spec `44-relationships-import` sends `kind=nope` and no kind.
+**If you changed this.** The Import tab will show the words under its kind choice. `dev/checks.php` pins them, and spec `44-relationships-import` sends `kind=nope` and no kind and expects "Not exported. …".
 
 **Related.** None in this repository.
 </Function>
@@ -69,22 +69,22 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_ids" hash="1b6bfc391b">
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_ids" hash="f52d55a274">
 <Summary>The IDs of every record an export of a kind writes, smallest first.</Summary>
 
 **When it runs.** [`cic_imp_export`](#fn-cic_imp_export) calls it.
 
-**What goes in / what comes out.** `$kind`: `orgs`, `contacts` or `touchpoints`. It hands back a list of IDs in ascending order: every Organization `cic_orgs_all` lists (any status but the Trash), or every published Contact or touchpoint. An unknown kind gives an empty list.
+**What goes in / what comes out.** `$kind`: `orgs`, `contacts` or `touchpoints`. It hands back a list of IDs in ascending order: every Organization `cic_orgs_all` lists (any status but the Trash), every Contact in a status the Relationships page lists (`cic_rel_contact_stati` in `rest.php`: all but the Trash and auto-drafts, so drafts and private ones too), or every published touchpoint. An unknown kind gives an empty list.
 
 <Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_ids">
-  <Step lines="1-5">The name, and the post type of each kind that is read with a query.</Step>
+  <Step lines="1-5">The name, and the post type and statuses of each kind that is read with a query: for Contacts, those [`cic_rel_contact_stati`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_stati) gives, the same ones the Relationships page lists and the duplicate-email rule counts; for touchpoints, `publish`, the only status they have.</Step>
   <Step lines="6-7">Organizations come from `cic_orgs_all`, the list every staff screen uses, which leaves out the Trash. Each entry's `id` is kept.</Step>
-  <Step lines="8-22">Contacts and touchpoints are read with one query each, published ones only, so nothing in the Trash is exported. The query takes whole posts rather than IDs, so WordPress loads their meta (and a Contact's tags) in one go, ready for [`cic_imp_values`](#fn-cic_imp_values). Only each post's `ID` is kept.</Step>
+  <Step lines="8-22">Contacts and touchpoints are read with one query each, in those statuses, so nothing in the Trash is exported. The query takes whole posts rather than IDs, so WordPress loads their meta in one go, ready for [`cic_imp_values`](#fn-cic_imp_values). A Contact's tags are still read one Contact at a time, by `cic_contact_get`. Only each post's `ID` is kept.</Step>
   <Step lines="23-25">Any other kind has no records.</Step>
   <Step lines="26-29">Makes every ID a number and sorts them, so the rows come out in the order the records were made. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A record in the Trash in the file would come back from an import as a problem, because the import never matches the Trash. `dev/checks.php` checks the published status and the sort; spec `44-relationships-import` checks the rows are in ascending order and that an Organization and a Contact in the Trash are left out.
+**If you changed this.** A record in the Trash in the file would come back from an import as a problem, because the import never matches the Trash. A Contact the Relationships page lists but the export left out (a draft, say) would be missing from the file while a touchpoint still names it. `dev/checks.php` checks the statuses and the sort; spec `44-relationships-import` checks the rows are in ascending order, that a draft Contact is in the file, and that an Organization and a Contact in the Trash are left out.
 
 **Related.** None in this repository.
 </Function>

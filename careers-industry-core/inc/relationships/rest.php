@@ -587,7 +587,7 @@ function cic_rel_rest_note_delete( WP_REST_Request $r ) {
 function cic_rel_rest_export( WP_REST_Request $r ) {
 	$kind = (string) $r['kind'];
 	if ( ! isset( CIC_IMP_KINDS[ $kind ] ) ) {
-		return cic_rel_private( cic_imp_bad_kind() );
+		return cic_rel_private( cic_imp_bad_kind( 'Not exported. Check the fields marked below.' ) );
 	}
 	return cic_rel_private( cic_imp_export( $kind, get_current_user_id() ) );
 }

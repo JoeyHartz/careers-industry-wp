@@ -4091,7 +4091,7 @@ add_action(
 		// Spec 43 (the Relationships page). Records it makes are marked with post meta cic_e2e_relp. relp-reset POST: deletes every
 		// touchpoint and note about a marked Organization or Contact, then every marked post (Organizations, Contacts and their
 		// Tags, touchpoints, notes), the module switch (back to on) and the admin's Manage relationships. relp-seed POST
-		// { orgs: [ { name, raw_name?, type?, rel?, level?, loc?, site?, domains?, listed?, strip?, trash? } ], contacts: [ { name, raw_name?, email?, phone?, title?, org?,
+		// { orgs: [ { name, raw_name?, type?, rel?, level?, loc?, site?, domains?, listed?, strip?, trash? } ], contacts: [ { name, raw_name?, status? (draft|pending|private), email?, phone?, title?, org?,
 		// class_year?, degree?, tags?, raw_tag?, trash? } ], touchpoints: [ { org?, contact?, date, kind, summary } ], notes: [ { org?, contact?, text } ] }, where org and
 		// contact are indexes into the arrays before them: each made through the real writers (cic_org_create() then the level
 		// meta and cic_rel_set(); cic_contact_clean() and cic_contact_save_fields(); cic_tp_clean(), cic_tp_about() and
@@ -4235,7 +4235,7 @@ add_action(
 							[
 								'post_type'   => 'ci_contact',
 								'post_title'  => sanitize_text_field( (string) ( $c['name'] ?? '' ) ),
-								'post_status' => 'publish',
+								'post_status' => in_array( $c['status'] ?? '', [ 'draft', 'pending', 'private' ], true ) ? $c['status'] : 'publish',
 							],
 							true
 						);

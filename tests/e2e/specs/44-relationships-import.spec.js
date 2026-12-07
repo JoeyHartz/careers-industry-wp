@@ -107,7 +107,7 @@ test('export refuses anyone without Manage relationships', async ({ page, reques
     const bad = await rel(page, 'GET', q);
     expect(bad.status(), q).toBe(400);
     const body = await bad.json();
-    expect(body.message).toBe('Not imported. Check the fields marked below.');
+    expect(body.message).toBe('Not exported. Check the fields marked below.');
     expect(body.data.fields.kind).toBe('Choose what the file holds: Organizations, Contacts or Touchpoints.');
   }
   // a refused kind exports nothing, so it logs nothing
@@ -125,6 +125,7 @@ test('an export has the template\'s columns and one row per record', async ({ pa
       { name: 'E2E Imp Dana', email: 'dana@quokka.test', org: 0, class_year: '2019', degree: 'gd', tags: ['Advisory committee', 'E2E Imp tag'], phone: '+1 217-555-0100' },
       { name: 'E2E Imp Nomail', org: 2 },
       { name: 'E2E Imp Binned Person', email: 'binned@quokka.test', trash: 1 },
+      { name: 'E2E Imp Draft Person', email: 'draft@quokka.test', status: 'draft' },
     ],
     touchpoints: [
       { org: 0, contact: 0, date: '', kind: 'meeting', summary: 'E2E Imp lunch' },
@@ -132,7 +133,7 @@ test('an export has the template\'s columns and one row per record', async ({ pa
     ],
   });
   const [quokka, wombat, binnedOrg] = made.orgs;
-  const [dana, nomail, binnedPerson] = made.contacts;
+  const [dana, nomail, binnedPerson, draft] = made.contacts;
   const [lunch, visit] = made.touchpoints;
 
   await login(page, 'admin');
@@ -167,6 +168,8 @@ test('an export has the template\'s columns and one row per record', async ({ pa
     String(dana), 'E2E Imp Dana', 'dana@quokka.test', "'+1 217-555-0100", '', '', 'E2E Imp Quokka Ltd', '',
     'Advisory committee; E2E Imp tag', 'yes', '2019', 'gd', '', '', '', '', '',
   ]);
+  // a draft Contact is on the Relationships page, so it is in the export too
+  expect(files.contacts[draft]).toEqual([String(draft), 'E2E Imp Draft Person', 'draft@quokka.test', '', '', '', '', '', '', '', '', '', '', '', '', '', '']);
   expect(files.contacts[nomail]).toEqual([String(nomail), 'E2E Imp Nomail', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '']);
   expect(files.touchpoints[lunch]).toEqual([String(lunch), day(0), 'Meeting', 'E2E Imp lunch', 'E2E Imp Quokka Ltd', 'dana@quokka.test']);
   // a Contact with no email is named; the Organization in the Trash is left out

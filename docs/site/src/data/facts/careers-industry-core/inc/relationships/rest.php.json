@@ -369,7 +369,7 @@
   ],
   "sends": [
    { "kind": "response", "name": "200 { kind, filename, rows, csv }" },
-   { "kind": "response", "name": "400 cic_invalid \"Not imported. Check the fields marked below.\"", "note": "a missing or unknown kind, with `fields.kind`" }
+   { "kind": "response", "name": "400 cic_invalid \"Not exported. Check the fields marked below.\"", "note": "a missing or unknown kind, with `fields.kind`" }
   ]
  },
  "cic_rel_args": {

@@ -4279,7 +4279,7 @@ foreach ( [ 'rel_import' => 'Relationships imported', 'rel_export' => 'Relations
 }
 if ( '' !== $impSrc ) {
 	$impIds = fn_body( $impFile, 'cic_imp_ids' );
-	check( 'import: cic_imp_ids takes Organizations from cic_orgs_all() and published Contacts and touchpoints only, in ascending order', false !== strpos( $impIds, 'cic_orgs_all()' ) && false !== strpos( $impIds, "'post_status'   => 'publish'" ) && false !== strpos( $impIds, "'ci_contact'" ) && false !== strpos( $impIds, "'ci_touchpoint'" ) && false !== strpos( $impIds, 'sort( $ids, SORT_NUMERIC )' ) );
+	check( 'import: cic_imp_ids takes Organizations from cic_orgs_all(), Contacts in every status the Relationships page lists (cic_rel_contact_stati()), published touchpoints only, in ascending order', false !== strpos( $impIds, 'cic_orgs_all()' ) && false !== strpos( $impIds, "'contacts'    => [ 'ci_contact', cic_rel_contact_stati() ]" ) && false !== strpos( $impIds, "'touchpoints' => [ 'ci_touchpoint', 'publish' ]" ) && false !== strpos( $impIds, "'post_status'   => \$types[ \$kind ][1]" ) && false !== strpos( $impIds, 'sort( $ids, SORT_NUMERIC )' ) );
 	$impVal = fn_body( $impFile, 'cic_imp_values' );
 	check( 'import: cic_imp_values keys every column of the kind, in order, as strings', false !== strpos( $impVal, 'cic_imp_columns()[ $kind ]' ) && false !== strpos( $impVal, '(string) ( $v[ $column ] ?? \'\' )' ) );
 	check( 'import: cic_imp_values reads the Relationship through cic_org_relationship() as its label, the website and location through cic_org_details()', false !== strpos( $impVal, 'CIC_REL_VALUES[ cic_org_relationship( $id ) ]' ) && false !== strpos( $impVal, "\$details['site']" ) && false !== strpos( $impVal, "\$details['loc']" ) );
@@ -4289,12 +4289,12 @@ if ( '' !== $impSrc ) {
 	check( 'import: cic_imp_export writes the header row, then a row per record, through cic_csv_write()', in_order( strpos( $impExp, '= [ $columns ];' ), strpos( $impExp, 'cic_imp_ids( $kind )' ), strpos( $impExp, 'cic_csv_write( $rows )' ) ) );
 	check( 'import: cic_imp_export logs rel_export "{Kind label}: {n} rows" about nothing, as $by', false !== strpos( $impExp, "cic_log( 'rel_export', 0, CIC_IMP_KINDS[ \$kind ] . ': ' . \$n . ' rows', \$by );" ) );
 	check( 'import: an export\'s file is named {kind label lowercased}-{Y-m-d}.csv', false !== strpos( $impExp, "strtolower( CIC_IMP_KINDS[ \$kind ] ) . '-' . wp_date( 'Y-m-d' ) . '.csv'" ) );
-	check( 'import: the kind refusal is cic_bad "Not imported. Check the fields marked below." with fields.kind', false !== strpos( fn_body( $impFile, 'cic_imp_bad_kind' ), "cic_bad( 'Not imported. Check the fields marked below.', [ 'kind' => 'Choose what the file holds: Organizations, Contacts or Touchpoints.' ] )" ) );
+	check( 'import: the kind refusal is cic_bad with the caller\'s lead sentence and fields.kind', false !== strpos( fn_body( $impFile, 'cic_imp_bad_kind' ), "cic_bad( \$lead, [ 'kind' => 'Choose what the file holds: Organizations, Contacts or Touchpoints.' ] )" ) );
 }
 $impRest = (string) @file_get_contents( "$core/relationships/rest.php" );
 check( 'import: GET /rel/export is registered with cic_rel_rest_can, cic_rel_rest_export and a kind string', (bool) preg_match( "#'/rel/export',\s*\[\s*'methods'             => 'GET',\s*'permission_callback' => 'cic_rel_rest_can',\s*'callback'            => 'cic_rel_rest_export',\s*'args'                => cic_rel_args\( \[ 'kind' \] \),#", $impRest ) );
 $impRx = fn_body( "$core/relationships/rest.php", 'cic_rel_rest_export' );
-check( 'import: cic_rel_rest_export refuses an unknown kind before it exports, as the signed-in staff member', in_order( strpos( $impRx, 'isset( CIC_IMP_KINDS[ $kind ] )' ), strpos( $impRx, 'cic_imp_bad_kind()' ), strpos( $impRx, 'cic_imp_export( $kind, get_current_user_id() )' ) ) );
+check( 'import: cic_rel_rest_export refuses an unknown kind ("Not exported. …") before it exports, as the signed-in staff member', in_order( strpos( $impRx, 'isset( CIC_IMP_KINDS[ $kind ] )' ), strpos( $impRx, "cic_imp_bad_kind( 'Not exported. Check the fields marked below.' )" ), strpos( $impRx, 'cic_imp_export( $kind, get_current_user_id() )' ) ) );
 
 // ---------- Relationships: the staff routes (ci/v1/rel/…) ----------
 $rrFile = "$core/relationships/rest.php";

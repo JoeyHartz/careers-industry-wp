@@ -101,6 +101,7 @@ Says whether an ID is a record of the given post type that the page shows: not i
 The post statuses of the Contacts the page lists: every one but the Trash and unsaved drafts.
 
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_ids`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - Facts: checked, nothing to record.
@@ -567,7 +568,7 @@ Answers `GET /ci/v1/rel/export`: every Organization, Contact or touchpoint as a 
   - request `kind`
 - Sends:
   - response `200 { kind, filename, rows, csv }`
-  - response `400 cic_invalid "Not imported. Check the fields marked below."`: a missing or unknown kind, with `fields.kind`
+  - response `400 cic_invalid "Not exported. Check the fields marked below."`: a missing or unknown kind, with `fields.kind`
 
 ## `cic_rel_args`
 

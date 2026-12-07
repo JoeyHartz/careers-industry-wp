@@ -11,9 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** The refusal of an import or export route for a kind that isn't one of CIC_IMP_KINDS: 400 with fields.kind. */
-function cic_imp_bad_kind(): WP_Error {
-	return cic_bad( 'Not imported. Check the fields marked below.', [ 'kind' => 'Choose what the file holds: Organizations, Contacts or Touchpoints.' ] );
+/** The refusal of an import or export route for a kind that isn't one of CIC_IMP_KINDS: 400 with $lead as the message, and fields.kind. */
+function cic_imp_bad_kind( string $lead ): WP_Error {
+	return cic_bad( $lead, [ 'kind' => 'Choose what the file holds: Organizations, Contacts or Touchpoints.' ] );
 }
 
 /** An Organization's title for a cell: '' for 0, a post that isn't an Organization, or one in the Trash. */
@@ -25,23 +25,24 @@ function cic_imp_org_name( int $oid ): string {
 }
 
 /**
- * The IDs an export of $kind writes, in ascending order: every Organization cic_orgs_all() returns, and the published
- * Contacts and touchpoints (never the Trash). An unknown kind has none.
+ * The IDs an export of $kind writes, in ascending order: every Organization cic_orgs_all() returns, every Contact in a
+ * status the Relationships page lists (cic_rel_contact_stati(): all but the Trash and auto-drafts), and the published
+ * touchpoints. An unknown kind has none.
  */
 function cic_imp_ids( string $kind ): array {
 	$types = [
-		'contacts'    => 'ci_contact',
-		'touchpoints' => 'ci_touchpoint',
+		'contacts'    => [ 'ci_contact', cic_rel_contact_stati() ],
+		'touchpoints' => [ 'ci_touchpoint', 'publish' ],
 	];
 	if ( 'orgs' === $kind ) {
 		$ids = array_map( fn( $o ) => (int) $o['id'], array_filter( cic_orgs_all() ) );
 	} elseif ( isset( $types[ $kind ] ) ) {
-		// full posts, not IDs, so the meta (and a Contact's tags) load in one query each
+		// full posts, not IDs, so their meta loads in one query
 		$ids = wp_list_pluck(
 			get_posts(
 				[
-					'post_type'     => $types[ $kind ],
-					'post_status'   => 'publish',
+					'post_type'     => $types[ $kind ][0],
+					'post_status'   => $types[ $kind ][1],
 					'numberposts'   => -1,
 					'orderby'       => 'ID',
 					'order'         => 'ASC',

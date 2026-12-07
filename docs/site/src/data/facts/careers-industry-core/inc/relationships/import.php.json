@@ -4,7 +4,7 @@
    "careers-industry-core/inc/accounts/rest.php#cic_bad"
   ],
   "sends": [
-   { "kind": "response", "name": "400 cic_invalid \"Not imported. Check the fields marked below.\"", "note": "with `fields.kind` \"Choose what the file holds: Organizations, Contacts or Touchpoints.\"" }
+   { "kind": "response", "name": "400 cic_invalid with the caller's message", "note": "\"Not exported. …\" from the export route; with `fields.kind` \"Choose what the file holds: Organizations, Contacts or Touchpoints.\"" }
   ]
  },
  "cic_imp_org_name": {
@@ -17,11 +17,12 @@
  },
  "cic_imp_ids": {
   "calls": [
-   "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all"
+   "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_stati"
   ],
   "reads": [
    { "kind": "post", "name": "ci_org", "note": "through cic_orgs_all: every status but the Trash" },
-   { "kind": "post", "name": "ci_contact", "note": "published only" },
+   { "kind": "post", "name": "ci_contact", "note": "in the statuses cic_rel_contact_stati gives: all but the Trash and auto-drafts" },
    { "kind": "post", "name": "ci_touchpoint", "note": "published only" }
   ]
  },
