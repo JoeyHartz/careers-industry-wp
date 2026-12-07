@@ -1027,7 +1027,7 @@ async function getTask(request, id) {
   return (await request.get(`${R}task-get?id=${id}`)).json();
 }
 
-/** The export of staff tasks as a CSV file of only this spec's ("E2E Task …"), and those rows by id. */
+/** Exports staff tasks and checks the file name and header: [ a CSV file of only this spec's tasks ("E2E Task …"), their rows by id, how many tasks the whole export has ]. */
 async function exportTasks(page) {
   const out = await exportKind(page, 'tasks');
   expect(out.filename).toBe(`staff-tasks-${day(0)}.csv`);

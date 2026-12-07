@@ -1,6 +1,6 @@
 ---
 title: 44-relationships-import.spec.js
-description: The end-to-end test of exporting and importing Organizations, Contacts and touchpoints as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips; a name two records share round-trips on the record's own row, a name or tag with < or a typed &amp; is the same on every import, and a student's email makes no Contact. The Import and export tab shows each kind's columns and a template, previews and imports from the screen, runs a stale preview again, shows markup as text, reads a Windows-1252 file with its note shown once, downloads exports, and fits a phone.
+description: The end-to-end test of exporting and importing Organizations, Contacts, touchpoints and staff tasks as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips; a name two records share round-trips on the record's own row, a name or tag with < or a typed &amp; is the same on every import, and a student's email makes no Contact. The Import and export tab shows each kind's columns and a template, previews and imports from the screen, runs a stale preview again, shows markup as text, reads a Windows-1252 file with its note shown once, downloads exports, and fits a phone. Staff tasks export and re-import with zero changes, a tasks file adds tasks once and never makes a next task, and a task row's problems are shown.
 source: tests/e2e/specs/44-relationships-import.spec.js
 ---
 
@@ -12,13 +12,14 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of importing and exporting [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, a name WordPress stored with `&amp;`, a name two records share, a name or tag with `<` or a typed `&amp;`, and a student account's email. It also tests the Import and export tab on the Relationships page, through the screen: the column guide and the template download, a preview and an import (with focus on the counts line), a refusal beside the input, a stale preview, markup as text, a Windows-1252 file, the three exports, and phone width. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of importing and exporting [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact), [touchpoints](/domain-words/#touchpoint) and [Staff tasks](/domain-words/#staff-task) as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, a name WordPress stored with `&amp;`, a name two records share, a name or tag with `<` or a typed `&amp;`, and a student account's email. It also tests the Import and export tab on the Relationships page, through the screen: the column guide and the template download, a preview and an import (with focus on the counts line), a refusal beside the input, a stale preview, markup as text, a Windows-1252 file, the three exports, and phone width. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
 - The routes are `GET /ci/v1/rel/export`, `POST /ci/v1/rel/import/preview` and `POST /ci/v1/rel/import`: [`cic_rel_rest_export`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_export), [`cic_rel_rest_import_preview`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import_preview) and [`cic_rel_rest_import`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import) in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/). The tests also read records back through `GET org/{id}` and `GET contact/{id}`, and change one through `POST org/{id}`.
 - The file is built, and an import planned and written, by [`relationships/import.php`](/codebase/careers-industry-core/inc/relationships/import/), with the columns, the reader and the writer from [`relationships/csv.php`](/codebase/careers-industry-core/inc/relationships/csv/).
 - It uses the test site's helper routes `imp-reset`, `imp-count` and `imp-log`, and spec 43's `relp-seed`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#import-and-export)). It also runs spec 42's `contact-reset`, and its `contact-account` to make a connected Contact.
+- The staff task tests use spec 45's helper routes `task-reset`, `task-make`, `task-get`, `task-event`, `task-staff` and `task-revoke`, also in `ci-e2e.php` (see [`45-staff-tasks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/)).
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), `restNonce` and `day` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 
 ## Before reading this
@@ -27,10 +28,10 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed), [`rel`](#fn-rel), [`exportKind`](#fn-exportKind) and [`parseCsv`](#fn-parseCsv), and keeps `COLUMNS`, each kind's columns in order, and `FILES`, the start of each kind's file name. After the export tests it defines the import's helpers: [`toCsv`](#fn-toCsv), [`count`](#fn-count), [`preview`](#fn-preview), [`importFile`](#fn-importFile), [`rowAt`](#fn-rowAt), [`panel`](#fn-panel), [`exportOurs`](#fn-exportOurs), [`formBody`](#fn-formBody) and [`relForm`](#fn-relForm). The screen tests add `IO_PAGE`, the tab's address (`&tab=io`), `fs`, and the helpers [`openIo`](#fn-openIo) and [`chooseFile`](#fn-chooseFile).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed), [`rel`](#fn-rel), [`exportKind`](#fn-exportKind) and [`parseCsv`](#fn-parseCsv), and keeps `COLUMNS`, each kind's columns in order, and `FILES`, the start of each kind's file name (`staff-tasks` for staff tasks). After the export tests it defines the import's helpers: [`toCsv`](#fn-toCsv), [`count`](#fn-count), [`preview`](#fn-preview), [`importFile`](#fn-importFile), [`rowAt`](#fn-rowAt), [`panel`](#fn-panel), [`exportOurs`](#fn-exportOurs), [`formBody`](#fn-formBody) and [`relForm`](#fn-relForm). The screen tests add `IO_PAGE`, the tab's address (`&tab=io`), `fs`, and the helpers [`openIo`](#fn-openIo) and [`chooseFile`](#fn-chooseFile). The staff task tests, last, add [`makeTask`](#fn-makeTask), [`getTask`](#fn-getTask) and [`exportTasks`](#fn-exportTasks).
 
-- **Before the tests**, `imp-reset` deletes every record the tests made, turns the module back on and takes Manage relationships from `admin`, and spec 42's `contact-reset` clears the Contacts and accounts that spec's routes make (the import tests make a connected Contact with them).
-- **After them**, the same two again.
+- **Before the tests**, spec 45's `task-reset` deletes the tasks titled "E2E Task …", the Events `task-event` made and the accounts `task-staff` made; then `imp-reset` deletes every record the tests made, turns the module back on and takes Manage relationships from `admin`, and spec 42's `contact-reset` clears the Contacts and accounts that spec's routes make (the import tests make a connected Contact with them).
+- **After them**, the same three again.
 
 ## The tests
 
@@ -39,7 +40,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 1. [`seed`](#fn-seed) makes the Organization "E2E Imp Secret Org".
 2. Signed out, `GET export?kind=orgs` answers 401 without the Organization's name.
 3. Signed in as `admin`, before the permission, it answers 403 `cic_rel_forbidden`, again without the name.
-4. With the permission ([`givePermission`](#fn-givePermission)), `kind=nope` and no kind at all each answer 400 with "Not exported. Check the fields marked below." and, under `data.fields.kind`, "Choose what the file holds: Organizations, Contacts or Touchpoints."
+4. With the permission ([`givePermission`](#fn-givePermission)), `kind=nope` and no kind at all each answer 400 with "Not exported. Check the fields marked below." and, under `data.fields.kind`, "Choose what the file holds: Organizations, Contacts, Touchpoints or Staff tasks."
 5. The newest `rel_export` lines in the activity log are the same as before the two refusals: a refused export writes none.
 
 **An export has the template's columns and one row per record.**
@@ -175,6 +176,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 1. On the Import and export tab, the headings are "Import" and "Export". Choosing Contacts lists one guide row per column, in order, each with its name in `code`.
 2. `name` says "(required)" and `email` does not; the email row says "Their email. Used to match the Contact."
 3. "Download the template" saves `contacts-template.csv`, whose text is a byte-order mark, the contacts columns joined by commas, and a line break.
+4. Choosing Staff tasks lists its ten columns, `title` with "(required)", and its template saves as `staff-tasks-template.csv`: the space in "Staff tasks" becomes a hyphen.
 
 **Preview, then import, from the screen.**
 
@@ -206,12 +208,35 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 **Export from the screen downloads a CSV.**
 
-1. Each of "Export Organizations", "Export Contacts" and "Export touchpoints" downloads `organizations-{today}.csv`, `contacts-{today}.csv` or `touchpoints-{today}.csv`, whose first line (after the byte-order mark) is the kind's columns.
+1. Each of "Export Organizations", "Export Contacts", "Export touchpoints" and "Export staff tasks" downloads `organizations-{today}.csv`, `contacts-{today}.csv`, `touchpoints-{today}.csv` or `staff-tasks-{today}.csv`, whose first line (after the byte-order mark) is the kind's columns.
 
 **The tab works at phone width.**
 
 1. At 390 by 844, the select, file input, Preview and an Export button sit inside the screen.
 2. A preview's table scrolls inside its own box: the page doesn't scroll sideways, the box ends inside the screen, and "Import 1 change" is visible.
+
+**Staff tasks export and re-import with zero changes.**
+
+1. `task-reset` and `imp-reset` clear earlier runs. [`seed`](#fn-seed) makes the Organization "E2E Imp Task Org" and two Contacts, "E2E Imp Task Person" (`e2e.imp.task@example.com`) and "E2E Imp Task Nomail" (no email); `task-event` makes the Event "E2E Task Event Import & Export" (WordPress may store its `&` as `&amp;`). Signed in as `admin` with the permission, `task-staff` makes a second staff member.
+2. [`makeTask`](#fn-makeTask) makes four tasks: one due in 3 days repeating every 2 weeks, with notes holding a comma, quotes, a semicolon and a line break; one due 2 days ago and done; one due in 10 days repeating every 3 months from when it's done, about the Event, the Organization and the Person; and one with no due date, a title with `<b>` in it, about Nomail, owned by the second staff member. Then `task-revoke` takes that staff member's permission: the task stays theirs.
+3. [`exportTasks`](#fn-exportTasks) exports. The file holds exactly those four, and each row is compared cell by cell: `admin@example.com` as the owner, `open` or `done`, `every 2 weeks` and `every 3 months from completion`, the notes back as written, the Event's title with `&`, the Organization's name, the Person's email, Nomail's name, the markup in the title as written, and the former staff member's email. The newest `rel_export` line reads `Staff tasks: {n} rows`.
+4. The file previews, without and with Overwrite, as 4 skipped and nothing else, every row matched by `id` with no change and nothing kept.
+5. The same file with its `id` column taken off, and one title typed in other capitals, previews with Overwrite as 4 skipped, each row the `same` task as its ID: the title, due date, Event, Organization and Contact found it.
+6. The whole export, every task on the site, previews with Overwrite with nothing to add or change, and the done task's meta is exactly as before.
+
+**A tasks file adds tasks, and the same file again changes nothing.**
+
+1. Signed in as `admin` with the permission, `task-staff` makes a staff member. A file of three rows: "E2E Task Imp new plain" (no owner, notes with a `<script>` tag), "E2E Task Imp new repeat" (due in 5 days, the staff member's email in capitals, "Every 2 Weeks") and "E2E Task Imp new done" (due yesterday, `Done`, "every month").
+2. It imports as 3 added, and [`getTask`](#fn-getTask) reads each: the plain one belongs to `admin`, the importer, and keeps its notes as written; the repeating one belongs to the staff member and repeats every 2 weeks from the due date; the done one is done today, owned by `admin`, repeats every month, and has no `cic_task_next` and `next` 0: no next task was made.
+3. The same file again is 3 skipped, each the `same` task, and the export holds one "E2E Task Imp new done".
+4. A file with ids marks the repeating one `done` and sets the done one's repeat to `none`. Without Overwrite, both rows are skipped with `status` and `repeat` kept. With Overwrite, the preview shows `open → done` and `every month → none`, and the import updates 2: the repeating one is done today with no next task, and the other no longer repeats. The same file again is 2 skipped.
+
+**A task row's problems.**
+
+1. Signed in as `admin` with the permission, `task-staff` makes an Administrator without Manage relationships, and [`exportTasks`](#fn-exportTasks) counts the tasks.
+2. A file of eight rows imports as 1 added and 7 problems, each row's problems word for word: the Administrator's email in `assigned_to` (`assigned_to: {email} isn't a staff account with Manage relationships.`), every 2 weeks with no due date ("A repeating task needs a due date."), an Event no Event has ("No Event named "E2E Task Event Nowhere" here. Use its exact title."), "fortnightly" ("repeat: use every 2 weeks, every month, or none."), "finished" ("status: use open or done."), every 60 weeks ("Repeat every 1 to 52 weeks or months."), an empty title ("Give the task a title.") and one fine row.
+3. The export has one task more than before, the fine one, and not the refused ones.
+4. `task-event` makes two Events titled "E2E Task Event Twin". A row naming that title in lower case has the problem `"e2e task event twin" matches 2 Events. Use one that's unique.`, and a row with the id 999999999 has "No task has id 999999999 here. Leave id empty to add it."
 
 ## If you changed this
 
@@ -227,6 +252,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 - **The tab.** If [`relImpDecode`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-relImpDecode) read a Windows-1252 file as UTF-8, or [`drawOut`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-drawOut) showed the note twice, the encoding test would fail; if [`details`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-details) or [`line`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-line) stopped using `relEsc`, the markup test would find an element; a rename of an id in the tab breaks every screen test.
 - **Shared names, `<` and students.** If [`cic_imp_own`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_own) or [`cic_imp_plan_tp`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_tp) looked every name up, the "E2E Imp Dup" export would come back with "matches 2 Organizations"; if a name or tag were compared as `sanitize_text_field` leaves it, "A < B" would change on every import; if [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate) stopped refusing a student account's email, the student test would add a Contact.
 - **Focus and the live region.** If [`draw`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-draw) stopped drawing the empty counts line, or [`preview`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-preview) and [`run`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-run) stopped moving focus to it, the screen test would fail.
+- **Staff tasks.** If [`cic_imp_write_task`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write_task) let [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) make the next task, the done rows would have a `next`; if [`cic_imp_task_key`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_task_key) compared exactly, the file in other capitals would add tasks; if [`cic_imp_plan_task`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_task) judged a former staff member's email against the staff list, the round trip would show a problem; and if [`cic_task_repeat_cell`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_repeat_cell) and [`cic_task_repeat_parse`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_repeat_parse) disagreed, every repeating task would show a change.
 - **The token.** If [`cic_imp_apply`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_apply) stopped comparing the token, the stale-preview test would overwrite the website saved in between.
 
 ## Functions
@@ -524,4 +550,55 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **If you changed this.** Passing a `Buffer` is how the encoding test sends a Windows-1252 file.
 
 **Related.** Used by the screen tests; [`toCsv`](#fn-toCsv) writes most of the text.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="makeTask" hash="09d57d9308">
+<Summary>Makes a staff task through spec 45's helper route and hands back its ID.</Summary>
+
+**When it runs.** The staff task round-trip test, once for each task it seeds.
+
+**What goes in / what comes out.** `request` and `data`, the task as `task-make` takes it (title, due date, owner, notes, repeat, Event, Organization, Contact, status). It hands back the new task's ID.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="makeTask">
+  <Step lines="1-3">The name. Posts to `task-make` and expects success, with the route's answer as the failure message.</Step>
+  <Step lines="4-5">The ID from the answer. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `task-make` makes tasks through [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add) as `admin`, so `admin` needs the permission first.
+
+**Related.** [`getTask`](#fn-getTask).
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="getTask" hash="fd14f22a9c">
+<Summary>Reads a staff task's stored meta and its row, through spec 45's helper route.</Summary>
+
+**When it runs.** The staff task tests, to see what an import stored.
+
+**What goes in / what comes out.** `request` and `id`. It hands back `{ meta, row }` from `task-get`: every `cic_task_` meta and [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row).
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="getTask">
+  <Step lines="1-3">The whole function.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests read `meta.cic_task_next` to prove an import made no next task.
+
+**Related.** [`makeTask`](#fn-makeTask).
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="exportTasks" hash="cfb507f883">
+<Summary>Exports staff tasks, checks the file's name and header, and hands back this spec's tasks as a file and as rows.</Summary>
+
+**When it runs.** The staff task tests.
+
+**What goes in / what comes out.** `page`, signed in with the permission. It hands back three things: a CSV file of the header and only the rows whose title starts "E2E Task" (other tasks on the site are left out), those rows by ID, and how many tasks the whole export has.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="exportTasks">
+  <Step lines="1-3">The name. Exports through [`exportKind`](#fn-exportKind) and expects the file name `staff-tasks-{today}.csv`.</Step>
+  <Step lines="4-5">Reads the file after its byte-order mark and expects the header to be the staff task columns.</Step>
+  <Step lines="6-8">Keeps this spec's rows and hands back the three. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A change to the file name or the columns fails here first.
+
+**Related.** [`exportOurs`](#fn-exportOurs), the same for the other kinds.
 </Function>

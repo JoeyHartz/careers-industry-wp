@@ -49,6 +49,27 @@
    }
   ]
  },
+ "cic_task_repeat_cell": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff tasks\" checks"
+   }
+  ]
+ },
+ "cic_task_repeat_parse": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff tasks\" checks"
+   }
+  ],
+  "assumes": [
+   "The caller treats an empty cell as no change before it asks: an empty cell is `null` here, never \"none\"."
+  ]
+ },
  "cic_task_ap_date": {
   "triggers": [
    {

@@ -28,7 +28,8 @@ It has no screens or <Term k="route">routes</Term> of its own yet: later parts o
 - The `cic-contacts` eraser in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/) calls [`cic_task_erase_for_contact`](#fn-cic_task_erase_for_contact) before it deletes the Contact. The data wipe in [`uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/) removes the post type.
 - Staff deleting a Contact for good runs [`cic_task_contact_deleting`](#fn-cic_task_contact_deleting) just before WordPress deletes it, as [`cic_tp_contact_deleting`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_contact_deleting) does for touchpoints and notes. It skips an Erasure, which sets `$GLOBALS['cic_contact_erasing']` and has already deleted them all.
 - Finishing a repeating task claims the <Term k="option">option</Term> `cic_task_spawn_{id}` while it makes the next task, and deletes it again straight after.
-- The test helper routes `task-make`, `task-done`, `task-update`, `task-get` and `task-reset` in `tests/e2e/mu-plugins/ci-e2e.php` call these functions, for spec `45-staff-tasks`.
+- The test helper routes `task-make`, `task-done`, `task-update`, `task-get` and `task-reset` in `tests/e2e/mu-plugins/ci-e2e.php` call these functions, for spec `45-staff-tasks` (and spec `44-relationships-import`, which uses them too).
+- The CSV import and export in [`import.php`](/codebase/careers-industry-core/inc/relationships/import/) write a task's repeat with [`cic_task_repeat_cell`](#fn-cic_task_repeat_cell), read it with [`cic_task_repeat_parse`](#fn-cic_task_repeat_parse), find staff with [`cic_task_staff`](#fn-cic_task_staff), and add and change tasks with [`cic_task_add`](#fn-cic_task_add) and [`cic_task_update`](#fn-cic_task_update), always with `$spawn` `false`, so an import never makes a next task.
 
 ## Before reading this
 
@@ -70,7 +71,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_clean" hash="7e9911d519">
 <Summary>Cleans a task's title, due date, notes and repeat as the routes send them, and gives back each refusal under the name of its field.</Summary>
 
-**When it runs.** [`cic_task_add`](#fn-cic_task_add) runs it on everything, and [`cic_task_update`](#fn-cic_task_update) on the keys it was sent.
+**When it runs.** [`cic_task_add`](#fn-cic_task_add) runs it on everything, and [`cic_task_update`](#fn-cic_task_update) on the keys it was sent. [`cic_imp_plan_task`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_task) runs it on each row of a staff tasks file, to judge it before anything is written.
 
 **What goes in / what comes out.** `$in`, the fields as sent (`title`, `due`, `notes`, `repeat_unit`, `repeat_every`, `repeat_from`), and `$create`, true for a new task. It hands back two lists: the cleaned fields under the names they are stored as (`title`, `due`, `notes`, and `repeat`, the stored repeat without its day, or `[]` for none), and the refusals, keyed `title`, `due` and `repeat`. With `$create` every field is there; otherwise only those sent. It is a <Term k="pure-function">pure function</Term>.
 
@@ -131,7 +132,44 @@ The plugin loads it with the other relationships files, right after `touchpoints
 
 **If you changed this.** The words staff read on each task would change. The staff tasks checks in `dev/checks.php` check all four forms.
 
-**Related.** None in this repository.
+**Related.** [`cic_task_repeat_cell`](#fn-cic_task_repeat_cell), the same repeat as a CSV cell.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_repeat_cell" hash="a9d92e5b39">
+<Summary>Writes a repeat as a CSV cell: "every week", "every 2 weeks", "every month", "every 3 months", with " from completion" after it when it counts from when the task is done.</Summary>
+
+**When it runs.** [`cic_imp_values`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values) calls it for a staff task's `repeat` cell in an export, and [`cic_imp_plan_task`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_task) to write a row's repeat the same way before comparing. The checks in `dev/checks.php` run it too.
+
+**What goes in / what comes out.** `$repeat`, a repeat as stored or as [`cic_task_clean`](#fn-cic_task_clean) gives it (its `day` is ignored). It hands back the cell, in lower case so [`cic_task_repeat_parse`](#fn-cic_task_repeat_parse) reads it back to the same repeat, or `''` when there is no repeat. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_repeat_cell">
+  <Step lines="1-4">The name. No unit, an empty cell: an export writes nothing for a task that doesn't repeat.</Step>
+  <Step lines="5-6">"every week" or "every month" for 1; otherwise the number and the unit with an "s".</Step>
+  <Step lines="7-8">Adds " from completion" when `from` is `done`, the words the column guide uses. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An exported file would no longer import back unchanged unless `cic_task_repeat_parse` reads the new words. The staff tasks checks in `dev/checks.php` write and read back every shape; spec `44-relationships-import` checks the cells "every 2 weeks" and "every 3 months from completion" in an export.
+
+**Related.** [`cic_task_repeat_label`](#fn-cic_task_repeat_label), the same repeat as staff read it on screen.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_repeat_parse" hash="8437ae8049">
+<Summary>Reads a `repeat` cell from a CSV file: a repeat, no repeat ("none"), or nothing it can read.</Summary>
+
+**When it runs.** [`cic_imp_plan_task`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_task) calls it for a row's `repeat` cell, only when the cell isn't empty. The checks in `dev/checks.php` run it too.
+
+**What goes in / what comes out.** `$cell`, as typed. It hands back `[]` for "none"; `[ 'every' => N, 'unit' => 'week' or 'month', 'from' => 'due' or 'done' ]` for "every N weeks" or "every N months", with "from completion" after it for `done` (capitals and extra spaces ignored, "week" or "weeks" alike, "every week" meaning 1); and `null` for anything else, such as "fortnightly", "weekly" or an empty cell. The number isn't checked against 1 to 52 here: [`cic_task_clean`](#fn-cic_task_clean) refuses it with its own words. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_repeat_parse">
+  <Step lines="1-2">The name, and the cell with every run of spaces made one, trimmed and in lower case.</Step>
+  <Step lines="3-5">"none" is no repeat.</Step>
+  <Step lines="6-8">Anything that isn't "every", an optional number, "week" or "month" with an optional "s", and an optional "from completion" can't be read. An empty cell can't either: the import treats an empty cell as "no change" before it asks, so it never means "none".</Step>
+  <Step lines="9-14">The repeat: the number (1 when there is none), the unit, and `done` when "from completion" is there, else `due`. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A word it no longer read would make every row with it a problem, and one it read differently would change tasks' repeats on import. The staff tasks checks in `dev/checks.php` read back every shape [`cic_task_repeat_cell`](#fn-cic_task_repeat_cell) writes, mixed capitals and singular units, and refuse "fortnightly", "weekly", "every day", "every 2" and an empty cell; spec `44-relationships-import` imports "Every 2 Weeks", "every month" and "none", and refuses "fortnightly".
+
+**Related.** [`cic_task_repeat_cell`](#fn-cic_task_repeat_cell), [`cic_task_clean`](#fn-cic_task_clean).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_ap_date" hash="fdab6a5ff0">
@@ -175,7 +213,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_staff" hash="73e0585f00">
 <Summary>Lists the staff a task can be assigned to: every Administrator with Manage relationships, by name.</Summary>
 
-**When it runs.** Nothing in the plugin calls it yet; the task screens later in this phase list it in "Assigned to".
+**When it runs.** `cic_rel_page_config` in `page.php` puts it in `window.cicRel.staff` for the "Assigned to" lists, `task-mail.php` goes through it for the task emails, and [`cic_imp_task_lookups`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_task_lookups) reads it so a staff tasks file can name a staff member by email.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `[ [ 'id' => …, 'name' => … ] ]`, the account's ID and display name, in the order [`cic_rel_admins`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_admins) gives, by display name.
 
@@ -264,7 +302,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_add" hash="001dbaa611">
 <Summary>Adds a task: checks what it is about, cleans its fields, checks the owner is staff, and saves it, open, as its own series.</Summary>
 
-**When it runs.** The helper route `task-make` in `tests/e2e/mu-plugins/ci-e2e.php` calls it; the staff routes later in this phase will.
+**When it runs.** The staff routes in `rest.php` call it (a new task, and a follow-up logged with a touchpoint), [`cic_imp_write_task`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write_task) for each task a CSV import adds, and the helper route `task-make` in `tests/e2e/mu-plugins/ci-e2e.php`.
 
 **What goes in / what comes out.** `$in`, the fields as the routes send them, with `owner` (by default `$by`); `$about`, `[ 'event', 'org', 'contact' ]`, each an ID or 0; and `$by`, the staff member making it. It hands back the new task's ID; the 404 from [`cic_task_about_ok`](#fn-cic_task_about_ok); a 400 `cic_invalid`, "Not saved. Check the fields marked below.", with the refusals under `data.fields`; or WordPress's error when the save failed.
 
@@ -286,7 +324,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_update" hash="a6e756b881">
 <Summary>Changes a task: any of its fields, its owner, what it is about, and its status. Finishing a repeating task makes the next one.</Summary>
 
-**When it runs.** The helper routes `task-make`, `task-done` and `task-update` in `tests/e2e/mu-plugins/ci-e2e.php` call it; the staff routes later in this phase will.
+**When it runs.** The staff route `POST rel/tasks/(?P<id>\d+)` in `rest.php` calls it; [`cic_imp_write_task`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write_task) calls it with `$spawn` `false` for each task a CSV import finishes or changes, so an import never makes a next task; and the helper routes `task-make`, `task-done` and `task-update` in `tests/e2e/mu-plugins/ci-e2e.php`.
 
 **What goes in / what comes out.** `$id`, the task; `$in`, the keys to change (each changes only when present): the create keys, `owner`, `event`, `org`, `contact`, and `status` (`open` or `done`); `$by`, the staff member changing it; and `$spawn`, false to finish without making the next task (for an import). It hands back `[ 'id' => $id, 'next' => … ]`, `next` being the task a finish made, else 0; the 404 `cic_rel_missing` for anything not a task or a record that's gone; or a 400 with the refusals.
 
