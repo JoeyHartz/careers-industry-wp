@@ -262,8 +262,13 @@
   ],
   "writes": [
    {
+    "kind": "global",
+    "name": "window.cicRel.data",
+    "note": "the lists, for the panel's Organization select"
+   },
+   {
     "kind": "dom",
-    "name": "#cic-rel-list \"Something went wrong. Reload the page and try again.\"",
+    "name": "#cic-rel-list and the count line \"Something went wrong. Reload the page and try again.\"",
     "note": "when the request fails"
    }
   ]

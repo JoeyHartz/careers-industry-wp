@@ -42,6 +42,90 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/assets/admin.js#edges`
 
+## `careers-industry-core/assets/relationships-panel.js#about`
+
+- `careers-industry-core/assets/relationships-panel.js#log~2`
+- `careers-industry-core/assets/relationships-panel.js#note`
+
+## `careers-industry-core/assets/relationships-panel.js#bar`
+
+- `careers-industry-core/assets/relationships-panel.js#open`
+
+## `careers-industry-core/assets/relationships-panel.js#clearErrors`
+
+- `careers-industry-core/assets/relationships-panel.js#send`
+
+## `careers-industry-core/assets/relationships-panel.js#dflt`
+
+- `careers-industry-core/assets/relationships-panel.js#open`
+
+## `careers-industry-core/assets/relationships-panel.js#drawBody`
+
+- `careers-industry-core/assets/relationships-panel.js#note-edit`
+- `careers-industry-core/assets/relationships-panel.js#open`
+- `careers-industry-core/assets/relationships-panel.js#reload`
+- `careers-industry-core/assets/relationships-panel.js#took`
+
+## `careers-industry-core/assets/relationships-panel.js#focusKey`
+
+- `careers-industry-core/assets/relationships-panel.js#drawBody`
+
+## `careers-industry-core/assets/relationships-panel.js#focusOn`
+
+- `careers-industry-core/assets/relationships-panel.js#note-edit`
+
+## `careers-industry-core/assets/relationships-panel.js#fold`
+
+- `careers-industry-core/assets/relationships-panel.js#drawBody`
+
+## `careers-industry-core/assets/relationships-panel.js#head`
+
+- `careers-industry-core/assets/relationships-panel.js#drawBody`
+
+## `careers-industry-core/assets/relationships-panel.js#relFoldOpen`
+
+- `careers-industry-core/assets/relationships-panel.js#open`
+
+## `careers-industry-core/assets/relationships-panel.js#reload`
+
+- `careers-industry-core/assets/relationships-panel.js#contact`
+- `careers-industry-core/assets/relationships-panel.js#remove`
+- `careers-industry-core/assets/relationships-panel.js#send`
+- `careers-industry-core/assets/relationships-panel.js#took`
+
+## `careers-industry-core/assets/relationships-panel.js#saved`
+
+- `careers-industry-core/assets/relationships-panel.js#open`
+- `careers-industry-core/assets/relationships-panel.js#remember`
+
+## `careers-industry-core/assets/relationships-panel.js#say`
+
+- `careers-industry-core/assets/relationships-panel.js#send`
+
+## `careers-industry-core/assets/relationships-panel.js#send`
+
+- `careers-industry-core/assets/relationships-panel.js#contact`
+- `careers-industry-core/assets/relationships-panel.js#details~2`
+- `careers-industry-core/assets/relationships-panel.js#log~2`
+- `careers-industry-core/assets/relationships-panel.js#note`
+- `careers-industry-core/assets/relationships-panel.js#note-edit`
+- `careers-industry-core/assets/relationships-panel.js#remove`
+
+## `careers-industry-core/assets/relationships-panel.js#showErrors`
+
+- `careers-industry-core/assets/relationships-panel.js#send`
+
+## `careers-industry-core/assets/relationships-panel.js#sorry`
+
+- `careers-industry-core/assets/relationships-panel.js#open`
+- `careers-industry-core/assets/relationships-panel.js#reload`
+
+## `careers-industry-core/assets/relationships-panel.js#took`
+
+- `careers-industry-core/assets/relationships-panel.js#details~2`
+- `careers-industry-core/assets/relationships-panel.js#log~2`
+- `careers-industry-core/assets/relationships-panel.js#note`
+
 ## `careers-industry-core/assets/relationships.js#$`
 
 - `careers-industry-core/assets/relationships.js#syncBars`
@@ -53,11 +137,21 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships.js#R.api`
 
+- `careers-industry-core/assets/relationships-panel.js#open`
+- `careers-industry-core/assets/relationships-panel.js#reload`
+- `careers-industry-core/assets/relationships-panel.js#send`
 - `careers-industry-core/assets/relationships.js#R.load`
 
 ## `careers-industry-core/assets/relationships.js#R.load`
 
 - `careers-industry-core/assets/relationships.js#R.refresh`
+
+## `careers-industry-core/assets/relationships.js#R.refresh`
+
+- `careers-industry-core/assets/relationships-panel.js#contact`
+- `careers-industry-core/assets/relationships-panel.js#details~2`
+- `careers-industry-core/assets/relationships-panel.js#log~2`
+- `careers-industry-core/assets/relationships-panel.js#remove`
 
 ## `careers-industry-core/assets/relationships.js#contactRow`
 
@@ -89,6 +183,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/assets/relationships.js#relClassLine`
 
 - `careers-industry-core/assets/relationships.js#contactRow`
+
+## `careers-industry-core/assets/relationships.js#relDate`
+
+- `careers-industry-core/assets/relationships-panel.js#relFoldSummary`
 
 ## `careers-industry-core/assets/relationships.js#relDays`
 

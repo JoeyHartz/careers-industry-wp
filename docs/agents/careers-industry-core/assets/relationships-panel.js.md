@@ -1,0 +1,707 @@
+# careers-industry-core/assets/relationships-panel.js
+
+The side panel of the Relationships page. It shows one Organization or Contact beside the list, with folds for logging a touchpoint, the touchpoints, notes, an Organization's Contacts and Members, and Details, and saves each change through the staff routes.
+
+On the Relationships page, pressing a name in the list opens a panel on the right for that record: an Organization or a Contact. This file draws that panel and does everything in it. It is the screen staff use most: logging a touchpoint should take a few seconds, a refusal should say exactly what to fix, and it has to work on a phone.
+
+Page: `/codebase/careers-industry-core/assets/relationships-panel-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Documented: 59. With facts: 20.
+
+## `relFoldOpen`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relFoldOpen`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFoldOpen` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Says whether a fold starts open: what staff last chose for this kind of record, or else the fold's default.
+
+- Runs when:
+  - test `dev/checks.php`: lifted with js_fn_src() and run with js_run() by the rel panel checks
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#open`
+- Assumes:
+  - Only a stored true or false counts as a choice; anything else gives the default.
+
+## `relTpLine`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relTpLine`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTpLine` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+A touchpoint's line on a panel: "Email with Dana Lee" on an Organization, "Email at Acme Studio" on a Contact, else just "Email".
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the rel panel checks
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `relFoldSummary`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relFoldSummary`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFoldSummary` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The text a closed fold shows on its right.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the rel panel checks
+- Calls:
+  - `careers-industry-core/assets/relationships.js#relDate`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - Dates are Y-m-d, so the latest is found by comparing them as text.
+
+## `relFoldSummary.list`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relFoldSummary.list`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFoldSummary-list` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+One of the panel's lists, or an empty list when it isn't one.
+
+- Facts: none recorded yet.
+
+## `$`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#$`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-$` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Finds the first element that matches a selector, in the panel unless told where.
+
+- Facts: none recorded yet.
+
+## `$$`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#$$`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-$$` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Finds every element that matches a selector, as a plain list.
+
+- Facts: none recorded yet.
+
+## `path`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#path`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-path` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Builds a route's path from its parts: `path('org', 12)` is `rel/org/12`.
+
+- Facts: none recorded yet.
+
+## `isOpen`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#isOpen`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-isOpen` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Says whether the panel is showing.
+
+- Facts: none recorded yet.
+
+## `motion`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#motion`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-motion` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+How to scroll: smoothly, or at once when the person asked their computer for reduced motion.
+
+- Facts: none recorded yet.
+
+## `attr`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#attr`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-attr` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Writes one HTML attribute with its value escaped: ` name="value"`.
+
+- Facts: none recorded yet.
+
+## `items`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#items`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-items` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Builds a list of rows, each drawn by a function.
+
+- Facts: none recorded yet.
+
+## `link`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#link`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-link` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+A link to a record's panel, `#org-12`, with its name as the text.
+
+- Facts: none recorded yet.
+
+## `saved`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#saved`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-saved` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Reads the remembered folds from `localStorage`.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#open`
+  - `careers-industry-core/assets/relationships-panel.js#remember`
+- Reads:
+  - other `localStorage cicRelFolds`
+
+## `remember`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#remember`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-remember` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Keeps a fold's open or closed state staff chose, for every record of this kind.
+
+- Runs when:
+  - js-event `click on a fold's button`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#saved`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - other `localStorage cicRelFolds`
+
+## `dflt`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#dflt`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-dflt` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Each fold's default when staff haven't chosen.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#open`
+- Facts: none recorded yet.
+
+## `opt`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#opt`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-opt` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+One `<option>` of a select.
+
+- Facts: none recorded yet.
+
+## `inp`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#inp`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-inp` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+One `<input>`, with its ID, name, value and type.
+
+- Facts: none recorded yet.
+
+## `area`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#area`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-area` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+One `<textarea>`, with its ID, name, text, placeholder and height.
+
+- Facts: none recorded yet.
+
+## `sel`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#sel`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-sel` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+One `<select>` from a list of value and label pairs, with one chosen.
+
+- Facts: none recorded yet.
+
+## `fld`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#fld`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-fld` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+A labelled field: its label, its control and any help, in a box its refusals are added to.
+
+- Facts: none recorded yet.
+
+## `locked`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#locked`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-locked` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+A field its account owns: its label and its value as text, not an input.
+
+- Facts: none recorded yet.
+
+## `btn`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#btn`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-btn` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+A button the click listener acts on: its text, its `data-p` action and, when given, a record's `data-id`.
+
+- Facts: none recorded yet.
+
+## `bar`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#bar`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-bar` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The top bar (the kind of record, the status line and Close) and the empty place for everything else.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#open`
+- Facts: none recorded yet.
+
+## `head`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#head`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-head` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The header: the name, the sub line, the Relationship (an Organization's), the last touchpoint and the two main buttons.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#drawBody`
+- Facts: none recorded yet.
+
+## `fold`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#fold`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-fold` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+One fold: a button with its title and summary, and its body, hidden while closed.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#drawBody`
+- Facts: none recorded yet.
+
+## `formEnd`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#formEnd`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-formEnd` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The end of a form: a place for a refusal that belongs to no field, then the buttons.
+
+- Facts: none recorded yet.
+
+## `submit`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#submit`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-submit` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+A form's main button, the one that sends it.
+
+- Facts: none recorded yet.
+
+## `log`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#log`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-log` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The body of "Log a touchpoint": Date, Type, With (an Organization with Contacts) and What happened, and the button.
+
+- Facts: none recorded yet.
+
+## `touchpoints`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#touchpoints`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-touchpoints` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The body of "Touchpoints": each one's date, line, what happened, who logged it and Delete; or "Nothing logged yet."
+
+- Facts: none recorded yet.
+
+## `notes`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#notes`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-notes` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The body of "Notes": "To review" on a Contact with kept values, the New note box, and each note with Edit and Delete.
+
+- Facts: none recorded yet.
+
+## `contacts`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#contacts`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-contacts` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The body of an Organization's "Contacts": each Contact with Edit and Remove, the open form in place, and "Add a contact".
+
+- Facts: none recorded yet.
+
+## `members`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#members`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-members` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The body of an Organization's "Members": each account's name, job title, email and status, read-only.
+
+- Facts: none recorded yet.
+
+## `details`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#details`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-details` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The body of "Details": the Organization's form or the Contact's.
+
+- Facts: none recorded yet.
+
+## `contactForm`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#contactForm`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-contactForm` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The Contacts fold's form, editing a Contact in place or adding one: Name, Job title, Email and Phone.
+
+- Facts: none recorded yet.
+
+## `orgDetails`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#orgDetails`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgDetails` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+An Organization's Details: Name, Website, Location and Email domains, Save details, and the link to the full edit screen.
+
+- Facts: none recorded yet.
+
+## `orgOptions`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#orgOptions`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgOptions` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The choices of a Contact's "Organization" select: "None", then every Organization, by name.
+
+- Facts: none recorded yet.
+
+## `contactDetails`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#contactDetails`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-contactDetails` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+A Contact's Details: the connected sentence, every field (as text where its account owns it), the past Organizations, Save details and the edit screen link.
+
+- Facts: none recorded yet.
+
+## `focusKey`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#focusKey`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-focusKey` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Describes what has the focus in the panel, as a selector to find it again after a redraw.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#drawBody`
+- Facts: none recorded yet.
+
+## `drawBody`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#drawBody`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-drawBody` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Draws the header and the folds from `P.data`, keeping what staff typed (except in the form just saved), the scroll and the focus.
+
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#head`
+  - `careers-industry-core/assets/relationships-panel.js#fold`
+  - `careers-industry-core/assets/relationships-panel.js#focusKey`
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#note-edit`
+  - `careers-industry-core/assets/relationships-panel.js#open`
+  - `careers-industry-core/assets/relationships-panel.js#reload`
+  - `careers-industry-core/assets/relationships-panel.js#took`
+- Writes:
+  - dom `#cic-rel-p-scroll`
+- Assumes:
+  - Fields keep their values across a redraw by their IDs, so every field the panel draws has one.
+
+## `say`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#say`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-say` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Puts a message in the status line.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#send`
+- Writes:
+  - dom `#cic-rel-p-status`: the panel's only live region
+
+## `sorry`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#sorry`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-sorry` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Shows a message instead of the record: "That record isn’t there any more." or "Something went wrong. Reload the page and try again."
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#open`
+  - `careers-industry-core/assets/relationships-panel.js#reload`
+- Writes:
+  - dom `#cic-rel-p-scroll`: the message as the heading #cic-rel-p-name
+
+## `setFold`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#setFold`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-setFold` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Opens or closes a fold without drawing anything again.
+
+- Facts: none recorded yet.
+
+## `reveal`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#reveal`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-reveal` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Opens a fold, scrolls it into view and puts the focus in one of its fields.
+
+- Facts: none recorded yet.
+
+## `clearErrors`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#clearErrors`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-clearErrors` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Takes away the refusals shown in part of the panel, and their marks on the fields.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#send`
+- Facts: none recorded yet.
+
+## `showErrors`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#showErrors`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-showErrors` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Puts each refusal under its field and marks the field, then puts the focus on the first.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#send`
+- Writes:
+  - dom `.cic-rel-p__err under the field, aria-invalid and aria-describedby`
+
+## `send`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#send`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-send` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Sends a save and handles a failure: "Saving…", the part's buttons off until the answer, then the refusals under their fields, the record gone, or "Something went wrong".
+
+- Calls:
+  - `careers-industry-core/assets/relationships.js#R.api`
+  - `careers-industry-core/assets/relationships-panel.js#clearErrors`
+  - `careers-industry-core/assets/relationships-panel.js#showErrors`
+  - `careers-industry-core/assets/relationships-panel.js#say`
+  - `careers-industry-core/assets/relationships-panel.js#reload`
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#contact`
+  - `careers-industry-core/assets/relationships-panel.js#details~2`
+  - `careers-industry-core/assets/relationships-panel.js#log~2`
+  - `careers-industry-core/assets/relationships-panel.js#note`
+  - `careers-industry-core/assets/relationships-panel.js#note-edit`
+  - `careers-industry-core/assets/relationships-panel.js#remove`
+- Assumes:
+  - A 400 from cic_bad carries data.fields; a 404 is cic_rel_missing.
+
+## `reload`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#reload`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-reload` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Fetches the open record's panel again and draws it, keeping what staff typed.
+
+- Calls:
+  - `careers-industry-core/assets/relationships.js#R.api`
+  - `careers-industry-core/assets/relationships-panel.js#drawBody`
+  - `careers-industry-core/assets/relationships-panel.js#sorry`
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#contact`
+  - `careers-industry-core/assets/relationships-panel.js#remove`
+  - `careers-industry-core/assets/relationships-panel.js#send`
+  - `careers-industry-core/assets/relationships-panel.js#took`
+- Sends:
+  - http `GET /wp-json/ci/v1/rel/{kind}/{id}`
+
+## `took`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#took`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-took` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Uses a panel a save answered with when it is the record on screen; otherwise fetches the one on screen.
+
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#drawBody`
+  - `careers-industry-core/assets/relationships-panel.js#reload`
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#details~2`
+  - `careers-industry-core/assets/relationships-panel.js#log~2`
+  - `careers-industry-core/assets/relationships-panel.js#note`
+
+## `about`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#about`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-about` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Fills in what a new touchpoint or note is about: this record, as `org` or `contact`, and the panel it came from.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#log~2`
+  - `careers-industry-core/assets/relationships-panel.js#note`
+- Facts: none recorded yet.
+
+## `val`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#val`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-val` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The value of one of a form's fields, as text, or `''` when the form has no such field.
+
+- Facts: none recorded yet.
+
+## `log~2`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#log~2`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-log~2` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Logs a touchpoint from "Log a touchpoint", or says "Add a line about what happened." without sending.
+
+- Runs when:
+  - js-event `submit of the Log a touchpoint form`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#about`
+  - `careers-industry-core/assets/relationships-panel.js#send`
+  - `careers-industry-core/assets/relationships-panel.js#took`
+  - `careers-industry-core/assets/relationships.js#R.refresh`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci/v1/rel/touchpoints`
+
+## `note`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#note`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-note` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Adds a note from "New note", or says "Write the note first." without sending.
+
+- Runs when:
+  - js-event `submit of the New note form`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#about`
+  - `careers-industry-core/assets/relationships-panel.js#send`
+  - `careers-industry-core/assets/relationships-panel.js#took`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci/v1/rel/notes`
+
+## `note-edit`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#note-edit`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-note-edit` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Saves a note edited in place.
+
+- Runs when:
+  - js-event `submit of a note's edit form`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#send`
+  - `careers-industry-core/assets/relationships-panel.js#drawBody`
+  - `careers-industry-core/assets/relationships-panel.js#focusOn`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci/v1/rel/notes/{id}`
+
+## `contact`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#contact`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-contact` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Saves the Contacts fold's form: edits a Contact or adds one at this Organization.
+
+- Runs when:
+  - js-event `submit of the Contacts fold's form`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#send`
+  - `careers-industry-core/assets/relationships-panel.js#reload`
+  - `careers-industry-core/assets/relationships.js#R.refresh`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci/v1/rel/contact/{id}`
+  - http `POST /wp-json/ci/v1/rel/contacts`
+
+## `details~2`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#details~2`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-details~2` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Saves Details, an Organization's or a Contact's.
+
+- Runs when:
+  - js-event `submit of the Details form`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#send`
+  - `careers-industry-core/assets/relationships-panel.js#took`
+  - `careers-industry-core/assets/relationships.js#R.refresh`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci/v1/rel/org/{id}`
+  - http `POST /wp-json/ci/v1/rel/contact/{id}`
+
+## `focusOn`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#focusOn`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-focusOn` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Puts the focus on the panel's element matching a selector, when there is one.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#note-edit`
+- Facts: none recorded yet.
+
+## `remove`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#remove`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-remove` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Deletes a touchpoint or a note for good, after a confirm.
+
+- Runs when:
+  - js-event `click on Delete under a touchpoint or note`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#send`
+  - `careers-industry-core/assets/relationships-panel.js#reload`
+  - `careers-industry-core/assets/relationships.js#R.refresh`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `DELETE /wp-json/ci/v1/rel/{touchpoints|notes}/{id}`: after window.confirm
+
+## `open`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#open`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-open` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Opens a record's panel: shows it, says "Loading…", fetches it and draws it with the remembered folds.
+
+- Runs when:
+  - js-event `hashchange`: through fromHash in relationships.js
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#bar`
+  - `careers-industry-core/assets/relationships.js#R.api`
+  - `careers-industry-core/assets/relationships-panel.js#saved`
+  - `careers-industry-core/assets/relationships-panel.js#relFoldOpen`
+  - `careers-industry-core/assets/relationships-panel.js#dflt`
+  - `careers-industry-core/assets/relationships-panel.js#drawBody`
+  - `careers-industry-core/assets/relationships-panel.js#sorry`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - dom `#cic-rel-panel and #cic-rel-scrim shown`
+  - other `html.cic-rel-locked`
+- Sends:
+  - http `GET /wp-json/ci/v1/rel/{kind}/{id}`
+
+## `close`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#close`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Closes the panel, takes the record off the address and gives the focus back to the row that opened it.
+
+- Runs when:
+  - js-event `keydown Escape`
+  - js-event `click on Close or the scrim`
+  - js-event `hashchange`: to an address naming no record
+  - test `dev/checks.php`: checks that it gives the focus back to the opener
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - dom `#cic-rel-panel and #cic-rel-scrim hidden`
+  - other `location.hash removed with history.replaceState`
+  - global `window.cicRel.opener`

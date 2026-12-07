@@ -148,7 +148,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **Notes, and deleting with a confirm.** On Acme's panel ([`openPanel`](#fn-openPanel)):
 
 1. "Add note" puts the focus in "New note". Adding nothing shows "Write the note first.".
-2. A note is added: "Saved.", the box empties, and the note shows with "{name}, {today}".
+2. A note is added: "Saved.", the box empties, and the note shows with "\{name\}, \{today\}".
 3. A second later, "Edit" puts its text in a box with the focus; "Save note" saves the change, and the line now ends ", edited".
 4. "Delete" asks "Delete this note? This can’t be undone."; dismissing keeps the note, accepting deletes it and the status line says "Deleted.".
 
@@ -173,7 +173,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 **A connected Contact's panel shows account fields read-only.** With spec 42's `contact-make` and `contact-account` (the connected Contact), and the permission given again:
 
-1. The Notes fold starts with "To review" and the line "{today}: Name: E2E Contact Relp Staff (account: E2E Relp Connie)".
+1. The Notes fold starts with "To review" and the line "\{today\}: Name: E2E Contact Relp Staff (account: E2E Relp Connie)".
 2. Details says "Connected to E2E Relp Connie’s account (e2e.relp.conn@example.com). …", and has no input for name, email, phone, job title, class year or degree: class year shows "2012" and degree "Graphic Design" as text.
 3. LinkedIn and tags save, and the route reads them back with the account's name and class year unchanged.
 
@@ -386,7 +386,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **Related.** [`namesUnder`](#fn-namesUnder) reads one heading's part.
 </Function>
 
-<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="openPanel" hash="0000000000">
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="openPanel" hash="fb67ceb687">
 <Summary>Opens the page at a record's address and waits for its panel's name.</Summary>
 
 **When it runs.** In the panel tests.
@@ -404,7 +404,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **Related.** Uses [`openPage`](#fn-openPage).
 </Function>
 
-<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="foldButton" hash="0000000000">
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="foldButton" hash="b7f4e69016">
 <Summary>Finds a fold's toggle button in the panel by the fold's key.</Summary>
 
 **When it runs.** In the panel tests, to open a fold or check whether it is open.
@@ -421,7 +421,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **Related.** Used by [`openFold`](#fn-openFold).
 </Function>
 
-<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="openFold" hash="0000000000">
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="openFold" hash="b7293f0072">
 <Summary>Opens a fold of the panel unless it is already open.</Summary>
 
 **When it runs.** In the panel tests, before using a fold's fields.
@@ -439,7 +439,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **Related.** Uses [`foldButton`](#fn-foldButton).
 </Function>
 
-<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="apToday" hash="0000000000">
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="apToday" hash="06ba8e88d8">
 <Summary>Today's date as the panel writes it, such as "Dec. 7, 2026".</Summary>
 
 **When it runs.** In the touchpoint, note and connected Contact tests.
@@ -457,7 +457,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **Related.** Mirrors [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate).
 </Function>
 
-<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="count~2" hash="0000000000">
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="count~2" hash="0897c9e02f">
 <Summary>How many touchpoints Acme has, read through `relp-list`.</Summary>
 
 **When it runs.** The panel's touchpoint test calls it before and after the refused log, and after the one that saves.

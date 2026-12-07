@@ -853,6 +853,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on .ng-btn`: `careers-industry/assets/js/site.js#window.CI_SITE.openGroup`
 - `click on Add question, Delete, Move up or Move down`: `careers-industry-core/assets/admin.js#edges`
 - `click on Close (the ✕) or **Cancel**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.askClose`
+- `click on Close or the scrim`: `careers-industry-core/assets/relationships-panel.js#close`
+- `click on Delete under a touchpoint or note`: `careers-industry-core/assets/relationships-panel.js#remove`
 - `click on Move up, Move down, Remove or + Add in a card's list`: `careers-industry/assets/js/editor.js#FieldsCards.redraw` (the button's listener in `field-editor.js` calls it after `set`)
 - `click on [data-ac]`: `careers-industry/assets/js/account.js#$`
 - `click on [data-ac]`: `careers-industry/assets/js/account.js#api`
@@ -937,6 +939,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#val`
 - `click on [data-cic-ret-all]`: `careers-industry-core/assets/admin.js#count`
 - `click on [data-open] in the lists`: `careers-industry-core/assets/relationships.js#R.open`
+- `click on a fold's button`: `careers-industry-core/assets/relationships-panel.js#remember`
 - `click on a segment, a type or Show … more; change of the tag or class year select`: `careers-industry-core/assets/relationships.js#render`
 - `click on a tab`: `careers-industry-core/assets/relationships.js#drawBars`
 - `click on a tab; ArrowLeft, ArrowRight, Home or End in the tab list`: `careers-industry-core/assets/relationships.js#setTab`
@@ -952,6 +955,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dragend in [data-cic-sv-list]`: `careers-industry-core/assets/admin.js#edges`
 - `focusin on document`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.annHl` (the same, for tabbing)
 - `focusout of .acct-menu`: `careers-industry/assets/js/site.js#window.CI_SITE.set~2`
+- `hashchange`: `careers-industry-core/assets/relationships-panel.js#close` (to an address naming no record)
+- `hashchange`: `careers-industry-core/assets/relationships-panel.js#open` (through fromHash in relationships.js)
 - `hashchange`: `careers-industry-core/assets/relationships.js#fromHash`
 - `hashchange`: `careers-industry/assets/js/account.js#$`
 - `hashchange`: `careers-industry/assets/js/account.js#renderTab`
@@ -975,6 +980,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `keydown Enter in #home-find`: `careers-industry/assets/js/site.js#window.CI_SITE.go`
 - `keydown Enter in the link address`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi.apply`
 - `keydown Enter in the link address`: `careers-industry/assets/js/editor.js#RichText.apply`
+- `keydown Escape`: `careers-industry-core/assets/relationships-panel.js#close`
 - `keydown Escape`: `careers-industry/assets/js/account.js#$`
 - `keydown Escape`: `careers-industry/assets/js/account.js#closeModal`
 - `keydown Escape`: `careers-industry/assets/js/site.js#window.CI_SITE.closeDrawer`
@@ -1029,8 +1035,13 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `submit of #rev-book, #rev-form and form.rev-sv`: `careers-industry/assets/js/sections/review-event.js#rest`
 - `submit of #rev-form`: `careers-industry/assets/js/sections/review-event.js#badField`
 - `submit of #rev-form`: `careers-industry/assets/js/sections/review-event.js#q`
+- `submit of a note's edit form`: `careers-industry-core/assets/relationships-panel.js#note-edit`
 - `submit of form.rev-sv`: `careers-industry/assets/js/sections/review-event.js#svDraw`
 - `submit of form.rev-sv`: `careers-industry/assets/js/sections/review-event.js#svPath`
+- `submit of the Contacts fold's form`: `careers-industry-core/assets/relationships-panel.js#contact`
+- `submit of the Details form`: `careers-industry-core/assets/relationships-panel.js#details~2`
+- `submit of the Log a touchpoint form`: `careers-industry-core/assets/relationships-panel.js#log~2`
+- `submit of the New note form`: `careers-industry-core/assets/relationships-panel.js#note`
 - `submit on #rev-edit-f`: `careers-industry/assets/js/account.js#$`
 - `submit on #rev-edit-f`: `careers-industry/assets/js/account.js#api`
 - `submit on #rev-edit-f`: `careers-industry/assets/js/account.js#busy`
@@ -1563,6 +1574,10 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 - `Playwright's globalSetup`: `tests/e2e/global-setup.js#module.exports` (named in `tests/e2e/playwright.config.js`; Playwright runs it once, before any spec)
 - `Playwright's globalTeardown`: `tests/e2e/global-teardown.js#module.exports` (named in `tests/e2e/playwright.config.js`; Playwright runs it once, after the specs)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#close` (checks that it gives the focus back to the opener)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relFoldOpen` (lifted with js_fn_src() and run with js_run() by the rel panel checks)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relFoldSummary` (lifted and run by the rel panel checks)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relTpLine` (lifted and run by the rel panel checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships.js#relClassLine` (lifted and run by the rel page checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships.js#relDate` (lifted and run by the rel page checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships.js#relDays` (lifted and run across the March and November clock changes)

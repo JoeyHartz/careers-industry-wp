@@ -1031,6 +1031,833 @@
     }
    ]
   },
+  "careers-industry-core/assets/relationships-panel.js#$": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "$",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-$",
+   "pageHash": "27b60e29fd",
+   "summary": "Finds the first element that matches a selector, in the panel unless told where.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#$$": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "$$",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-$$",
+   "pageHash": "ec40f09ca5",
+   "summary": "Finds every element that matches a selector, as a plain list.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#about": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "about",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-about",
+   "pageHash": "e8a1c45f2f",
+   "summary": "Fills in what a new touchpoint or note is about: this record, as `org` or `contact`, and the panel it came from.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#log~2",
+    "careers-industry-core/assets/relationships-panel.js#note"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#area": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "area",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-area",
+   "pageHash": "df068d3b97",
+   "summary": "One `<textarea>`, with its ID, name, text, placeholder and height.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#attr": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "attr",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-attr",
+   "pageHash": "ec6234a863",
+   "summary": "Writes one HTML attribute with its value escaped: ` name=\"value\"`.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#bar": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "bar",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-bar",
+   "pageHash": "5f0cc5ba4d",
+   "summary": "The top bar (the kind of record, the status line and Close) and the empty place for everything else.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#open"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#btn": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "btn",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-btn",
+   "pageHash": "3db6b3269d",
+   "summary": "A button the click listener acts on: its text, its `data-p` action and, when given, a record's `data-id`.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#clearErrors": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "clearErrors",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-clearErrors",
+   "pageHash": "e7647f58c3",
+   "summary": "Takes away the refusals shown in part of the panel, and their marks on the fields.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#send"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#close": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "close",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close",
+   "pageHash": "26fb43d43c",
+   "summary": "Closes the panel, takes the record off the address and gives the focus back to the row that opened it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "keydown Escape"
+    },
+    {
+     "kind": "js-event",
+     "name": "click on Close or the scrim"
+    },
+    {
+     "kind": "js-event",
+     "name": "hashchange",
+     "note": "to an address naming no record"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "checks that it gives the focus back to the opener"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-panel and #cic-rel-scrim hidden"
+    },
+    {
+     "kind": "other",
+     "name": "location.hash removed with history.replaceState"
+    },
+    {
+     "kind": "global",
+     "name": "window.cicRel.opener"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#contact": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "contact",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-contact",
+   "pageHash": "d23b211a4a",
+   "summary": "Saves the Contacts fold's form: edits a Contact or adds one at this Organization.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "submit of the Contacts fold's form"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#reload",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/contact/{id}"
+    },
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/contacts"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#contactDetails": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "contactDetails",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-contactDetails",
+   "pageHash": "19b1d211c2",
+   "summary": "A Contact's Details: the connected sentence, every field (as text where its account owns it), the past Organizations, Save details and the edit screen link.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#contactForm": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "contactForm",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-contactForm",
+   "pageHash": "83025af54d",
+   "summary": "The Contacts fold's form, editing a Contact in place or adding one: Name, Job title, Email and Phone.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#contacts": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "contacts",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-contacts",
+   "pageHash": "09ed92c4ac",
+   "summary": "The body of an Organization's \"Contacts\": each Contact with Edit and Remove, the open form in place, and \"Add a contact\".",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#details": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "details",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-details",
+   "pageHash": "2598695da1",
+   "summary": "The body of \"Details\": the Organization's form or the Contact's.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#details~2": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "details~2",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-details~2",
+   "pageHash": "2a76beb363",
+   "summary": "Saves Details, an Organization's or a Contact's.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "submit of the Details form"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#took",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/org/{id}"
+    },
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/contact/{id}"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#dflt": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "dflt",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-dflt",
+   "pageHash": "e7b610e156",
+   "summary": "Each fold's default when staff haven't chosen.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#open"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#drawBody": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "drawBody",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-drawBody",
+   "pageHash": "86eff35482",
+   "summary": "Draws the header and the folds from `P.data`, keeping what staff typed (except in the form just saved), the scroll and the focus.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#head",
+    "careers-industry-core/assets/relationships-panel.js#fold",
+    "careers-industry-core/assets/relationships-panel.js#focusKey"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-p-scroll"
+    }
+   ],
+   "assumes": [
+    "Fields keep their values across a redraw by their IDs, so every field the panel draws has one."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#note-edit",
+    "careers-industry-core/assets/relationships-panel.js#open",
+    "careers-industry-core/assets/relationships-panel.js#reload",
+    "careers-industry-core/assets/relationships-panel.js#took"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#fld": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "fld",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-fld",
+   "pageHash": "fbae104f10",
+   "summary": "A labelled field: its label, its control and any help, in a box its refusals are added to.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#focusKey": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "focusKey",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-focusKey",
+   "pageHash": "cd1d340b65",
+   "summary": "Describes what has the focus in the panel, as a selector to find it again after a redraw.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#drawBody"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#focusOn": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "focusOn",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-focusOn",
+   "pageHash": "358239e470",
+   "summary": "Puts the focus on the panel's element matching a selector, when there is one.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#note-edit"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#fold": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "fold",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-fold",
+   "pageHash": "121c9bfa39",
+   "summary": "One fold: a button with its title and summary, and its body, hidden while closed.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#drawBody"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#formEnd": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "formEnd",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-formEnd",
+   "pageHash": "a49feece58",
+   "summary": "The end of a form: a place for a refusal that belongs to no field, then the buttons.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#head": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "head",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-head",
+   "pageHash": "5be03ec8e8",
+   "summary": "The header: the name, the sub line, the Relationship (an Organization's), the last touchpoint and the two main buttons.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#drawBody"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#inp": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "inp",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-inp",
+   "pageHash": "d321785bda",
+   "summary": "One `<input>`, with its ID, name, value and type.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#isOpen": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "isOpen",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-isOpen",
+   "pageHash": "3c60263be8",
+   "summary": "Says whether the panel is showing.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#items": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "items",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-items",
+   "pageHash": "d13234dbfa",
+   "summary": "Builds a list of rows, each drawn by a function.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#link": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "link",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-link",
+   "pageHash": "065f71c46c",
+   "summary": "A link to a record's panel, `#org-12`, with its name as the text.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#locked": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "locked",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-locked",
+   "pageHash": "0aecf94826",
+   "summary": "A field its account owns: its label and its value as text, not an input.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#log": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "log",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-log",
+   "pageHash": "e54835c520",
+   "summary": "The body of \"Log a touchpoint\": Date, Type, With (an Organization with Contacts) and What happened, and the button.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#log~2": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "log~2",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-log~2",
+   "pageHash": "ecd0602782",
+   "summary": "Logs a touchpoint from \"Log a touchpoint\", or says \"Add a line about what happened.\" without sending.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "submit of the Log a touchpoint form"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#about",
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#took",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/touchpoints"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#members": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "members",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-members",
+   "pageHash": "d59de102cf",
+   "summary": "The body of an Organization's \"Members\": each account's name, job title, email and status, read-only.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#motion": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "motion",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-motion",
+   "pageHash": "b6b8f668da",
+   "summary": "How to scroll: smoothly, or at once when the person asked their computer for reduced motion.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#note": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "note",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-note",
+   "pageHash": "47f4a6b7d2",
+   "summary": "Adds a note from \"New note\", or says \"Write the note first.\" without sending.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "submit of the New note form"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#about",
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#took"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/notes"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#note-edit": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "note-edit",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-note-edit",
+   "pageHash": "e38608e780",
+   "summary": "Saves a note edited in place.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "submit of a note's edit form"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#drawBody",
+    "careers-industry-core/assets/relationships-panel.js#focusOn"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/notes/{id}"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#notes": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "notes",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-notes",
+   "pageHash": "914c935795",
+   "summary": "The body of \"Notes\": \"To review\" on a Contact with kept values, the New note box, and each note with Edit and Delete.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#open": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "open",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-open",
+   "pageHash": "cb1b648b3c",
+   "summary": "Opens a record's panel: shows it, says \"Loading…\", fetches it and draws it with the remembered folds.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "hashchange",
+     "note": "through fromHash in relationships.js"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#bar",
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships-panel.js#saved",
+    "careers-industry-core/assets/relationships-panel.js#relFoldOpen",
+    "careers-industry-core/assets/relationships-panel.js#dflt",
+    "careers-industry-core/assets/relationships-panel.js#drawBody",
+    "careers-industry-core/assets/relationships-panel.js#sorry"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-panel and #cic-rel-scrim shown"
+    },
+    {
+     "kind": "other",
+     "name": "html.cic-rel-locked"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/rel/{kind}/{id}"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#opt": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "opt",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-opt",
+   "pageHash": "793db96791",
+   "summary": "One `<option>` of a select.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#orgDetails": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "orgDetails",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgDetails",
+   "pageHash": "b6f3b8b100",
+   "summary": "An Organization's Details: Name, Website, Location and Email domains, Save details, and the link to the full edit screen.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#orgOptions": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "orgOptions",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgOptions",
+   "pageHash": "38c2d3ee4d",
+   "summary": "The choices of a Contact's \"Organization\" select: \"None\", then every Organization, by name.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#path": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "path",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-path",
+   "pageHash": "1e71108ddc",
+   "summary": "Builds a route's path from its parts: `path('org', 12)` is `rel/org/12`.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#relFoldOpen": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relFoldOpen",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFoldOpen",
+   "pageHash": "148c9328a0",
+   "summary": "Says whether a fold starts open: what staff last chose for this kind of record, or else the fold's default.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted with js_fn_src() and run with js_run() by the rel panel checks"
+    }
+   ],
+   "assumes": [
+    "Only a stored true or false counts as a choice; anything else gives the default."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#open"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relFoldSummary": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relFoldSummary",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFoldSummary",
+   "pageHash": "5f8c242b94",
+   "summary": "The text a closed fold shows on its right.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel panel checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relDate"
+   ],
+   "assumes": [
+    "Dates are Y-m-d, so the latest is found by comparing them as text."
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relFoldSummary.list": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relFoldSummary.list",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFoldSummary-list",
+   "pageHash": "c471824216",
+   "summary": "One of the panel's lists, or an empty list when it isn't one.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#relTpLine": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relTpLine",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTpLine",
+   "pageHash": "f18f59b1dd",
+   "summary": "A touchpoint's line on a panel: \"Email with Dana Lee\" on an Organization, \"Email at Acme Studio\" on a Contact, else just \"Email\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel panel checks"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#reload": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "reload",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-reload",
+   "pageHash": "09b47318bf",
+   "summary": "Fetches the open record's panel again and draws it, keeping what staff typed.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships-panel.js#drawBody",
+    "careers-industry-core/assets/relationships-panel.js#sorry"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/rel/{kind}/{id}"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contact",
+    "careers-industry-core/assets/relationships-panel.js#remove",
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#took"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#remember": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "remember",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-remember",
+   "pageHash": "6c3126f322",
+   "summary": "Keeps a fold's open or closed state staff chose, for every record of this kind.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on a fold's button"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#saved"
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "localStorage cicRelFolds"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#remove": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "remove",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-remove",
+   "pageHash": "1c85a7ec6b",
+   "summary": "Deletes a touchpoint or a note for good, after a confirm.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Delete under a touchpoint or note"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#reload",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "DELETE /wp-json/ci/v1/rel/{touchpoints|notes}/{id}",
+     "note": "after window.confirm"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#reveal": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "reveal",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-reveal",
+   "pageHash": "b6255163cb",
+   "summary": "Opens a fold, scrolls it into view and puts the focus in one of its fields.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#saved": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "saved",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-saved",
+   "pageHash": "f4a37bed8c",
+   "summary": "Reads the remembered folds from `localStorage`.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "other",
+     "name": "localStorage cicRelFolds"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#open",
+    "careers-industry-core/assets/relationships-panel.js#remember"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#say": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "say",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-say",
+   "pageHash": "5d831c29cf",
+   "summary": "Puts a message in the status line.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-p-status",
+     "note": "the panel's only live region"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#send"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#sel": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "sel",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-sel",
+   "pageHash": "ced53efcfb",
+   "summary": "One `<select>` from a list of value and label pairs, with one chosen.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#send": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "send",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-send",
+   "pageHash": "eaf4613424",
+   "summary": "Sends a save and handles a failure: \"Saving…\", the part's buttons off until the answer, then the refusals under their fields, the record gone, or \"Something went wrong\".",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships-panel.js#clearErrors",
+    "careers-industry-core/assets/relationships-panel.js#showErrors",
+    "careers-industry-core/assets/relationships-panel.js#say",
+    "careers-industry-core/assets/relationships-panel.js#reload"
+   ],
+   "assumes": [
+    "A 400 from cic_bad carries data.fields; a 404 is cic_rel_missing."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contact",
+    "careers-industry-core/assets/relationships-panel.js#details~2",
+    "careers-industry-core/assets/relationships-panel.js#log~2",
+    "careers-industry-core/assets/relationships-panel.js#note",
+    "careers-industry-core/assets/relationships-panel.js#note-edit",
+    "careers-industry-core/assets/relationships-panel.js#remove"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#setFold": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "setFold",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-setFold",
+   "pageHash": "9722bd4b5e",
+   "summary": "Opens or closes a fold without drawing anything again.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#showErrors": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "showErrors",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-showErrors",
+   "pageHash": "d0ab6e2e24",
+   "summary": "Puts each refusal under its field and marks the field, then puts the focus on the first.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "dom",
+     "name": ".cic-rel-p__err under the field, aria-invalid and aria-describedby"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#send"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#sorry": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "sorry",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-sorry",
+   "pageHash": "7faee2008d",
+   "summary": "Shows a message instead of the record: \"That record isn’t there any more.\" or \"Something went wrong. Reload the page and try again.\"",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-p-scroll",
+     "note": "the message as the heading #cic-rel-p-name"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#open",
+    "careers-industry-core/assets/relationships-panel.js#reload"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#submit": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "submit",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-submit",
+   "pageHash": "4bb528bbff",
+   "summary": "A form's main button, the one that sends it.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#took": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "took",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-took",
+   "pageHash": "72a9dd0c2a",
+   "summary": "Uses a panel a save answered with when it is the record on screen; otherwise fetches the one on screen.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#drawBody",
+    "careers-industry-core/assets/relationships-panel.js#reload"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#details~2",
+    "careers-industry-core/assets/relationships-panel.js#log~2",
+    "careers-industry-core/assets/relationships-panel.js#note"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#touchpoints": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "touchpoints",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-touchpoints",
+   "pageHash": "06485285cd",
+   "summary": "The body of \"Touchpoints\": each one's date, line, what happened, who logged it and Delete; or \"Nothing logged yet.\"",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#val": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "val",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-val",
+   "pageHash": "7552f5ba26",
+   "summary": "The value of one of a form's fields, as text, or `''` when the form has no such field.",
+   "hasFacts": false
+  },
   "careers-industry-core/assets/relationships.js#$": {
    "file": "careers-industry-core/assets/relationships.js",
    "name": "$",
@@ -1075,6 +1902,9 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#open",
+    "careers-industry-core/assets/relationships-panel.js#reload",
+    "careers-industry-core/assets/relationships-panel.js#send",
     "careers-industry-core/assets/relationships.js#R.load"
    ]
   },
@@ -1082,8 +1912,8 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "R.load",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-R-load",
-   "pageHash": "481ccef49f",
-   "summary": "Asks the site for every Organization and Contact, keeps them, and draws the page.",
+   "pageHash": "860b947c3b",
+   "summary": "Asks the site for every Organization and Contact, keeps them (also as `cicRel.data`, for the panel), and draws the page.",
    "hasFacts": true,
    "triggers": [
     {
@@ -1099,8 +1929,13 @@
    ],
    "writes": [
     {
+     "kind": "global",
+     "name": "window.cicRel.data",
+     "note": "the lists, for the panel's Organization select"
+    },
+    {
      "kind": "dom",
-     "name": "#cic-rel-list \"Something went wrong. Reload the page and try again.\"",
+     "name": "#cic-rel-list and the count line \"Something went wrong. Reload the page and try again.\"",
      "note": "when the request fails"
     }
    ],
@@ -1153,6 +1988,12 @@
    ],
    "assumes": [
     "The search, segment, filters and rows shown live in the state, which a load doesn't reset."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contact",
+    "careers-industry-core/assets/relationships-panel.js#details~2",
+    "careers-industry-core/assets/relationships-panel.js#log~2",
+    "careers-industry-core/assets/relationships-panel.js#remove"
    ]
   },
   "careers-industry-core/assets/relationships.js#contactRow": {
@@ -1322,6 +2163,9 @@
    ],
    "assumes": [
     "Not used by this file's lists: it is shared with the panel's script."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#relFoldSummary"
    ]
   },
   "careers-industry-core/assets/relationships.js#relDays": {
@@ -44212,7 +45056,7 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page",
-   "pageHash": "a1ec9ab483",
+   "pageHash": "61d22f64ed",
    "summary": "Prints the page's frame: the heading, the two tabs, the search box, empty places for the segments, the count line and the list, and the empty side panel.",
    "hasFacts": true,
    "triggers": [
@@ -44237,8 +45081,8 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page_assets",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets",
-   "pageHash": "2ce3ba4e13",
-   "summary": "Loads the page's styles and script, and the settings before the script, on the Relationships page and nowhere else.",
+   "pageHash": "32a9a15682",
+   "summary": "Loads the page's styles and its two scripts (the lists, then the side panel), and the settings before them, on the Relationships page and nowhere else.",
    "hasFacts": true,
    "triggers": [
     {
@@ -103107,6 +103951,14 @@
     }
    ]
   },
+  "tests/e2e/specs/43-relationships-page.spec.js#apToday": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "apToday",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-apToday",
+   "pageHash": "06ba8e88d8",
+   "summary": "Today's date as the panel writes it, such as \"Dec. 7, 2026\".",
+   "hasFacts": false
+  },
   "tests/e2e/specs/43-relationships-page.spec.js#count": {
    "file": "tests/e2e/specs/43-relationships-page.spec.js",
    "name": "count",
@@ -103127,6 +103979,22 @@
      "name": "GET /wp-json/ci-e2e/v1/relp-list"
     }
    ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#count~2": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "count~2",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-count~2",
+   "pageHash": "0897c9e02f",
+   "summary": "How many touchpoints Acme has, read through `relp-list`.",
+   "hasFacts": false
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#foldButton": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "foldButton",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-foldButton",
+   "pageHash": "b7f4e69016",
+   "summary": "Finds a fold's toggle button in the panel by the fold's key.",
+   "hasFacts": false
   },
   "tests/e2e/specs/43-relationships-page.spec.js#givePermission": {
    "file": "tests/e2e/specs/43-relationships-page.spec.js",
@@ -103192,6 +104060,14 @@
     }
    ]
   },
+  "tests/e2e/specs/43-relationships-page.spec.js#openFold": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "openFold",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-openFold",
+   "pageHash": "b7293f0072",
+   "summary": "Opens a fold of the panel unless it is already open.",
+   "hasFacts": false
+  },
   "tests/e2e/specs/43-relationships-page.spec.js#openPage": {
    "file": "tests/e2e/specs/43-relationships-page.spec.js",
    "name": "openPage",
@@ -103218,6 +104094,14 @@
      "name": "GET /wp-admin/admin.php?page=cic-relationships"
     }
    ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#openPanel": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "openPanel",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-openPanel",
+   "pageHash": "fb67ceb687",
+   "summary": "Opens the page at a record's address and waits for its panel's name.",
+   "hasFacts": false
   },
   "tests/e2e/specs/43-relationships-page.spec.js#refuse": {
    "file": "tests/e2e/specs/43-relationships-page.spec.js",

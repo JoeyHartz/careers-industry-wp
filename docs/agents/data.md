@@ -126,13 +126,29 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry-core/assets/relationships.js#render`
 
-### `#cic-rel-list "Something went wrong. Reload the page and try again."`
-
-- Written by: `careers-industry-core/assets/relationships.js#R.load`
-
 ### `#cic-rel-list .cic-rel__name`
 
 - Read by: `tests/e2e/specs/43-relationships-page.spec.js#listed`
+
+### `#cic-rel-list and the count line "Something went wrong. Reload the page and try again."`
+
+- Written by: `careers-industry-core/assets/relationships.js#R.load`
+
+### `#cic-rel-p-scroll`
+
+- Written by: `careers-industry-core/assets/relationships-panel.js#drawBody`, `careers-industry-core/assets/relationships-panel.js#sorry`
+
+### `#cic-rel-p-status`
+
+- Written by: `careers-industry-core/assets/relationships-panel.js#say`
+
+### `#cic-rel-panel and #cic-rel-scrim hidden`
+
+- Written by: `careers-industry-core/assets/relationships-panel.js#close`
+
+### `#cic-rel-panel and #cic-rel-scrim shown`
+
+- Written by: `careers-industry-core/assets/relationships-panel.js#open`
 
 ### `#cic-rel-q`
 
@@ -605,6 +621,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `.cic-hours-text`
 
 - Written by: `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+
+### `.cic-rel-p__err under the field, aria-invalid and aria-describedby`
+
+- Written by: `careers-industry-core/assets/relationships-panel.js#showErrors`
 
 ### `.cic-sv__opts hidden`
 
@@ -4260,9 +4280,13 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE`
 
+### `window.cicRel.data`
+
+- Written by: `careers-industry-core/assets/relationships.js#R.load`
+
 ### `window.cicRel.opener`
 
-- Written by: `careers-industry-core/assets/relationships.js#R.open`
+- Written by: `careers-industry-core/assets/relationships-panel.js#close`, `careers-industry-core/assets/relationships.js#R.open`
 
 ### `window.cicRel.rest and window.cicRel.nonce`
 
@@ -4995,6 +5019,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/32-partner-orgs.spec.js#post`
 
+### `html.cic-rel-locked`
+
+- Written by: `careers-industry-core/assets/relationships-panel.js#open`
+
 ### `job outputs publish, tree, run`
 
 - Written by: `.github/workflows/release.yml#jobs.plan`
@@ -5003,9 +5031,18 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/editor.js#ResumeLayoutPanel`, `careers-industry/assets/js/editor.js#ResumeLayoutPanel.save`
 
+### `localStorage cicRelFolds`
+
+- Read by: `careers-industry-core/assets/relationships-panel.js#saved`
+- Written by: `careers-industry-core/assets/relationships-panel.js#remember`
+
 ### `location.hash #org-{id} or #contact-{id}`
 
 - Written by: `careers-industry-core/assets/relationships.js#R.open`
+
+### `location.hash removed with history.replaceState`
+
+- Written by: `careers-industry-core/assets/relationships-panel.js#close`
 
 ### `lock adv_book`
 

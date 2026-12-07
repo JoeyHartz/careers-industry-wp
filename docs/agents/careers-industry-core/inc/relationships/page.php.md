@@ -40,7 +40,7 @@ Gathers the settings the page's scripts need: where the routes are, a security c
 - Id: `careers-industry-core/inc/relationships/page.php#cic_rel_page_assets`
 - Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Loads the page's styles and script, and the settings before the script, on the Relationships page and nowhere else.
+Loads the page's styles and its two scripts (the lists, then the side panel), and the settings before them, on the Relationships page and nowhere else.
 
 - Runs when:
   - hook `admin_enqueue_scripts`

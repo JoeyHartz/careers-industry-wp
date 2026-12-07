@@ -1,0 +1,330 @@
+{
+ "relFoldOpen": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted with js_fn_src() and run with js_run() by the rel panel checks"
+   }
+  ],
+  "assumes": [
+   "Only a stored true or false counts as a choice; anything else gives the default."
+  ]
+ },
+ "relTpLine": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the rel panel checks"
+   }
+  ]
+ },
+ "relFoldSummary": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relDate"
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the rel panel checks"
+   }
+  ],
+  "assumes": [
+   "Dates are Y-m-d, so the latest is found by comparing them as text."
+  ]
+ },
+ "saved": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "localStorage cicRelFolds"
+   }
+  ]
+ },
+ "remember": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on a fold's button"
+   }
+  ],
+  "calls": [
+   "saved"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "localStorage cicRelFolds"
+   }
+  ]
+ },
+ "drawBody": {
+  "calls": [
+   "head",
+   "fold",
+   "focusKey"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-p-scroll"
+   }
+  ],
+  "assumes": [
+   "Fields keep their values across a redraw by their IDs, so every field the panel draws has one."
+  ]
+ },
+ "say": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-p-status",
+    "note": "the panel's only live region"
+   }
+  ]
+ },
+ "sorry": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-p-scroll",
+    "note": "the message as the heading #cic-rel-p-name"
+   }
+  ]
+ },
+ "showErrors": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".cic-rel-p__err under the field, aria-invalid and aria-describedby"
+   }
+  ]
+ },
+ "send": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#R.api",
+   "clearErrors",
+   "showErrors",
+   "say",
+   "reload"
+  ],
+  "assumes": [
+   "A 400 from cic_bad carries data.fields; a 404 is cic_rel_missing."
+  ]
+ },
+ "reload": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#R.api",
+   "drawBody",
+   "sorry"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/rel/{kind}/{id}"
+   }
+  ]
+ },
+ "took": {
+  "calls": [
+   "drawBody",
+   "reload"
+  ]
+ },
+ "log~2": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of the Log a touchpoint form"
+   }
+  ],
+  "calls": [
+   "about",
+   "send",
+   "took",
+   "careers-industry-core/assets/relationships.js#R.refresh"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/touchpoints"
+   }
+  ]
+ },
+ "note": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of the New note form"
+   }
+  ],
+  "calls": [
+   "about",
+   "send",
+   "took"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/notes"
+   }
+  ]
+ },
+ "note-edit": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of a note's edit form"
+   }
+  ],
+  "calls": [
+   "send",
+   "drawBody",
+   "focusOn"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/notes/{id}"
+   }
+  ]
+ },
+ "contact": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of the Contacts fold's form"
+   }
+  ],
+  "calls": [
+   "send",
+   "reload",
+   "careers-industry-core/assets/relationships.js#R.refresh"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/contact/{id}"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/contacts"
+   }
+  ]
+ },
+ "details~2": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of the Details form"
+   }
+  ],
+  "calls": [
+   "send",
+   "took",
+   "careers-industry-core/assets/relationships.js#R.refresh"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/org/{id}"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/contact/{id}"
+   }
+  ]
+ },
+ "remove": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on Delete under a touchpoint or note"
+   }
+  ],
+  "calls": [
+   "send",
+   "reload",
+   "careers-industry-core/assets/relationships.js#R.refresh"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "DELETE /wp-json/ci/v1/rel/{touchpoints|notes}/{id}",
+    "note": "after window.confirm"
+   }
+  ]
+ },
+ "open": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "hashchange",
+    "note": "through fromHash in relationships.js"
+   }
+  ],
+  "calls": [
+   "bar",
+   "careers-industry-core/assets/relationships.js#R.api",
+   "saved",
+   "relFoldOpen",
+   "dflt",
+   "drawBody",
+   "sorry"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/rel/{kind}/{id}"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-panel and #cic-rel-scrim shown"
+   },
+   {
+    "kind": "other",
+    "name": "html.cic-rel-locked"
+   }
+  ]
+ },
+ "close": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "keydown Escape"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on Close or the scrim"
+   },
+   {
+    "kind": "js-event",
+    "name": "hashchange",
+    "note": "to an address naming no record"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "checks that it gives the focus back to the opener"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-panel and #cic-rel-scrim hidden"
+   },
+   {
+    "kind": "other",
+    "name": "location.hash removed with history.replaceState"
+   },
+   {
+    "kind": "global",
+    "name": "window.cicRel.opener"
+   }
+  ]
+ }
+}

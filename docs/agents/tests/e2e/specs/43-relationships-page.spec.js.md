@@ -6,7 +6,7 @@ This file holds the end-to-end test of touchpoints and notes, staff's private re
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
 
-Documented: 10. With facts: 10.
+Documented: 15. With facts: 10.
 
 ## `givePermission`
 
@@ -143,3 +143,48 @@ Gives the names of every row the list shows.
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - dom `#cic-rel-list .cic-rel__name`
+
+## `openPanel`
+
+- Id: `tests/e2e/specs/43-relationships-page.spec.js#openPanel`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-openPanel` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
+
+Opens the page at a record's address and waits for its panel's name.
+
+- Facts: none recorded yet.
+
+## `foldButton`
+
+- Id: `tests/e2e/specs/43-relationships-page.spec.js#foldButton`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-foldButton` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
+
+Finds a fold's toggle button in the panel by the fold's key.
+
+- Facts: none recorded yet.
+
+## `openFold`
+
+- Id: `tests/e2e/specs/43-relationships-page.spec.js#openFold`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-openFold` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
+
+Opens a fold of the panel unless it is already open.
+
+- Facts: none recorded yet.
+
+## `apToday`
+
+- Id: `tests/e2e/specs/43-relationships-page.spec.js#apToday`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-apToday` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
+
+Today's date as the panel writes it, such as "Dec. 7, 2026".
+
+- Facts: none recorded yet.
+
+## `count~2`
+
+- Id: `tests/e2e/specs/43-relationships-page.spec.js#count~2`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-count~2` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
+
+How many touchpoints Acme has, read through `relp-list`.
+
+- Facts: none recorded yet.

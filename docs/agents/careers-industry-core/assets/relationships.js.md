@@ -81,7 +81,8 @@ Writes a date the way the site's words do: "Dec. 4, 2026", "Sept. 9, 2026", "Jun
 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the rel page checks
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#relFoldSummary`
 - Assumes:
   - Not used by this file's lists: it is shared with the panel's script.
 
@@ -122,6 +123,9 @@ Writes a Contact's class line: "GD ’19" or "ID ’05" with a degree, "Class of
 Asks one of the site's `ci/v1/` routes, signed in as the staff member, and hands back its answer, or fails with the route's message, status and data.
 
 - Called by:
+  - `careers-industry-core/assets/relationships-panel.js#open`
+  - `careers-industry-core/assets/relationships-panel.js#reload`
+  - `careers-industry-core/assets/relationships-panel.js#send`
   - `careers-industry-core/assets/relationships.js#R.load`
 - Reads:
   - global `window.cicRel.rest and window.cicRel.nonce`
@@ -326,7 +330,7 @@ Opens the panel the page's address names, such as `#org-12` or `#contact-34`, on
 - Id: `careers-industry-core/assets/relationships.js#R.load`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-R-load` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Asks the site for every Organization and Contact, keeps them, and draws the page.
+Asks the site for every Organization and Contact, keeps them (also as `cicRel.data`, for the panel), and draws the page.
 
 - Runs when:
   - page-load `the Relationships page`
@@ -338,7 +342,8 @@ Asks the site for every Organization and Contact, keeps them, and draws the page
 - Called by:
   - `careers-industry-core/assets/relationships.js#R.refresh`
 - Writes:
-  - dom `#cic-rel-list "Something went wrong. Reload the page and try again."`: when the request fails
+  - global `window.cicRel.data`: the lists, for the panel's Organization select
+  - dom `#cic-rel-list and the count line "Something went wrong. Reload the page and try again."`: when the request fails
 - Sends:
   - http `GET /wp-json/ci/v1/rel/index`
 
@@ -351,7 +356,11 @@ Loads the lists again and redraws them, keeping the search, segment, filters, ro
 
 - Calls:
   - `careers-industry-core/assets/relationships.js#R.load`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#contact`
+  - `careers-industry-core/assets/relationships-panel.js#details~2`
+  - `careers-industry-core/assets/relationships-panel.js#log~2`
+  - `careers-industry-core/assets/relationships-panel.js#remove`
 - Assumes:
   - The search, segment, filters and rows shown live in the state, which a load doesn't reset.
 

@@ -71,7 +71,7 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. T
 <Function file="dev/checks.php" name="js_fn_src" hash="21287d0584">
 <Summary>Cuts one JavaScript function out of a script's text, from `function` to its closing brace.</Summary>
 
-**When it runs.** From the theme-script checks, to cut `savedLoad`, `signinBack`, `ciRestUrl`, `safeUrl`, `attr` and others out of `site.js`, `account.js` and the section scripts, and from the Relationships page checks, to cut `relEsc`, `relMatch`, `relDays`, `relSince`, `relDate`, `relQuiet` and `relClassLine` out of the plugin's `relationships.js`. Some checks run what it cuts with [`js_run`](#fn-js_run). Others only look for words in it.
+**When it runs.** From the theme-script checks, to cut `savedLoad`, `signinBack`, `ciRestUrl`, `safeUrl`, `attr` and others out of `site.js`, `account.js` and the section scripts, and from the Relationships page checks, to cut `relEsc`, `relMatch`, `relDays`, `relSince`, `relDate`, `relQuiet` and `relClassLine` out of the plugin's `relationships.js`, and from the side panel checks, to cut `relFoldOpen`, `relTpLine` and `relFoldSummary` out of `relationships-panel.js`. Some checks run what it cuts with [`js_run`](#fn-js_run). Others only look for words in it.
 
 **What goes in / what comes out.** `$src` is the script's text, and `$name` the function's name. It hands back the function's text, trimmed, or `''` when no line starts with `function` and that name.
 
