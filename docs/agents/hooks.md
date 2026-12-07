@@ -295,6 +295,12 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean` (the helper route `contact-make`)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_get` (the helper route `contact`)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields` (the helper route `contact-make`)
+- `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/touchpoints.php#cic_note_add` (the helper route `relp-seed`)
+- `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/touchpoints.php#cic_note_list` (the helper route `relp-list`)
+- `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about` (the helper route `relp-seed`, with `$fill` true for touchpoints and false for notes)
+- `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add` (the helper route `relp-seed`)
+- `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean` (the helper route `relp-seed`)
+- `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list` (the helper route `relp-list`)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/seed.php#cic_seed_data` (a test-only route that compares the Role Titles with the shipped file)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe` (the test-only `uninstall-dry` request, with `$dry` true (`tests/e2e/specs/16-privacy.spec.js`))
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry/inc/menus.php#ci_menu_add_page_item` (the test site's `POST /ci-e2e/v1/expo-menu?do=restore` remakes the Expo menu with it)
@@ -633,6 +639,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `init`: `careers-industry-core/inc/pathway-pages.php#cic_pp_base` (this file's anonymous function (priority 22), for the address rules)
 - `init`: `careers-industry-core/inc/pathways.php#cic_pathways_convert` (priority 30, after the collections (10) and the majors (20); every request, until the option `cic_pathways_v` is `'1'`)
 - `init`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_register`
+- `init`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_register`
 - `init`: `careers-industry-core/inc/reviews/events.php#cic_rev_page` (priority 20, the closure in this file that adds the rewrite rule for Review Event addresses and saves `cic_rev_rewrite`)
 - `init`: `careers-industry/inc/pages.php#ci_create_pages` (an anonymous function in this file, priority 30: once per theme version (`ci_pages_v`), and only when `ci_pages` is set but lacks a view `ci_page_defs()` now lists)
 - `init`: `careers-industry/inc/pages.php#ci_page_defs` (an anonymous function in this file, priority 30: compares its views with `ci_pages`)
@@ -1814,6 +1821,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/relationships/core.php#cic_rel_on` (lifted and run by the Relationships checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice` (lifted and run by the "Relationships: the rules" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_resolve` (lifted and run by the "Relationships: the rules" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean` (lifted and run by the "Relationships: touchpoints and notes" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean` (lifted and run by the "Relationships: touchpoints and notes" checks)
 - `dev/checks.php`: `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_refusal` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/reviews/admin.php#cic_rev_settings_clean` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/reviews/change.php#cic_rev_change_plan` (lifted and run by the checks)
@@ -2535,6 +2544,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#priv` (the privacy tests)
 - `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#refused` (for `admin` without the permission, with it but the module off, and for `editor`)
 - `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#save` (the second and third tests)
+- `tests/e2e/specs/43-relationships-page.spec.js`: `careers-industry-core/inc/privacy.php#cic_priv_groups` (the cic-contacts eraser, through the `relp-erase` route)
+- `tests/e2e/specs/43-relationships-page.spec.js`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact` (through the `relp-erase` route)
+- `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#seed` (at the start of both tests)
 
 ## timer
 

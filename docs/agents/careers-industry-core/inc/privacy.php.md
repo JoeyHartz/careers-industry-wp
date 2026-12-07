@@ -150,6 +150,7 @@ Builds every group of personal data the plugin keeps. Each group has a label, an
   - hook `delete_user`: priority 5: the closure in this file runs the erasers of cic-advising, cic-inquiries, cic-invites, rev_answers, rev_reviewers, rev_sessions, rev_waitlist, cic-expo, cic-email and cic-submissions with `$must` true (advising and inquiries skipped for a `manage_options` account; the address passed only when the account owns it)
   - test `tests/e2e/specs/16-privacy.spec.js`: runs every exporter and eraser through the `ci-e2e/v1/privacy/run` route
   - test `tests/e2e/specs/42-contacts.spec.js`: the cic-contacts export and eraser, through the `contact-privacy` route
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: the cic-contacts eraser, through the `relp-erase` route
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
   - `careers-industry-core/inc/privacy.php#cic_priv_date`
@@ -191,6 +192,7 @@ Builds every group of personal data the plugin keeps. Each group has a label, an
   - `careers-industry-core/inc/expo/survey.php#cic_expo_erase_after`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - global `$wpdb`
@@ -279,12 +281,12 @@ Known quirks:
 
   The Expo part's comment (R6, R11, R14) says stored UTC times are shown in the site's zone, and the end-to-end test checks that for the Expo. The other groups' values are written with `current_time( 'mysql', true )` (UTC) and exported raw. `cic_priv_date` uses WordPress's zone for timestamps.
 
-  Evidence: careers-industry-core/inc/privacy.php:254, 336, 558, 680, 742, 798, 1086-1087, 1119 (raw values) vs privacy.php:852, 868, 880, 955-964 (converted); accounts/core.php:355 (log `at`), 460 (mail queue `created`), 498 (`sent_at`); accounts/rest.php:633 (consent `at`); accounts/signups.php:337; reviews/reviewers.php:193 and 212; reviews/change.php:701 and 712; reviews/sessions.php:333 (waitlist); accounts/invites.php:265 (all `current_time( 'mysql', true )`).
+  Evidence: careers-industry-core/inc/privacy.php:254, 336, 561, 683, 745, 801, 1089-1090, 1122 (raw values) vs privacy.php:855, 871, 883, 958-967 (converted); accounts/core.php:355 (log `at`), 460 (mail queue `created`), 498 (`sent_at`); accounts/rest.php:633 (consent `at`); accounts/signups.php:337; reviews/reviewers.php:193 and 212; reviews/change.php:701 and 712; reviews/sessions.php:333 (waitlist); accounts/invites.php:265 (all `current_time( 'mysql', true )`).
 - **question, open** (`priv-rev-erasers-count-failures-as-busy`, found batch 4 (rest of the plugin)): The rev_reviewers and rev_sessions erasers count any cic_rev_change error other than cic_rev_none as busy. So a failed write (cic_rev_save) or a data-rule error is reported to staff as CIC_PRIV_REV_BUSY. During account deletion ($must), rev_sessions then returns early and leaves the student's sessions in place, pointing at an account that is about to be deleted.
 
   With `force`, `cic_rev_with_event` never returns `cic_rev_busy`, so during account deletion only a real failure can reach this branch. The delete_user closure ignores the eraser's answer, so nothing runs it again.
 
-  Evidence: careers-industry-core/inc/privacy.php:708-710 and 768-771 (`is_wp_error( $ok ) && 'cic_rev_none' !== $ok->get_error_code()` counts as busy; `return [ false, false, [ CIC_PRIV_REV_BUSY ], false ]`); privacy.php:1220 ignores the eraser's answer; reviews/change.php:50-52 (force skips the busy error) and 67-68 (cic_rev_change can return cic_rev_rule, cic_rev_cause or cic_rev_save, a rolled-back write).
+  Evidence: careers-industry-core/inc/privacy.php:711-713 and 771-774 (`is_wp_error( $ok ) && 'cic_rev_none' !== $ok->get_error_code()` counts as busy; `return [ false, false, [ CIC_PRIV_REV_BUSY ], false ]`); privacy.php:1223 ignores the eraser's answer; reviews/change.php:50-52 (force skips the busy error) and 67-68 (cic_rev_change can return cic_rev_rule, cic_rev_cause or cic_rev_save, a rolled-back write).
 - **question, open** (`priv-log-eraser-matches-substring`, found batch 4 (rest of the plugin)): The cic-log eraser blanks the detail of every activity log row whose detail contains the address anywhere, so erasing one address also empties rows about longer addresses that contain it (erasing `ann@…` also matches `joann@…`).
 
-  Evidence: careers-industry-core/inc/privacy.php:1137 (`UPDATE … SET detail = '' WHERE detail LIKE %s` with `'%' . $wpdb->esc_like( $email ) . '%'`).
+  Evidence: careers-industry-core/inc/privacy.php:1140 (`UPDATE … SET detail = '' WHERE detail LIKE %s` with `'%' . $wpdb->esc_like( $email ) . '%'`).

@@ -1,0 +1,98 @@
+---
+title: 43-relationships-page.spec.js
+description: The end-to-end test of touchpoints and notes. They are on no public page, feed, sitemap, search or REST answer, and an Erasure of a Contact removes its touchpoints and notes but keeps its Organization's other ones.
+source: tests/e2e/specs/43-relationships-page.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [touchpoints](/domain-words/#touchpoint) and notes, staff's private record of what happened with an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact). It seeds them and looks for them everywhere a visitor or a student could see them, then erases a Contact and checks what goes with it. Its first comment says so in three lines. The file is serial, with a clean-up before and after.
+
+## Where it fits
+
+- The post types, and the functions that add, list and erase touchpoints and notes, are in [`relationships/touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/).
+- The Erasure is the `cic-contacts` eraser in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
+- It uses the test site's helper routes `relp-reset`, `relp-seed`, `relp-list` and `relp-erase`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#touchpoints-and-notes)).
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built: `test`, `expect`, `page` and `request`. [`42-contacts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/) tests Contacts the same way.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). It defines two small functions, [`givePermission`](#fn-givePermission) and [`seed`](#fn-seed).
+
+- **Before and after the tests**, `relp-reset` deletes every record the helper routes made and every touchpoint and note about them, turns the module back on and takes Manage relationships from `admin`.
+
+## The tests
+
+**Touchpoints and notes are on no public page.**
+
+1. [`seed`](#fn-seed) makes the Organization "E2E Relp Quokka Ltd", a meeting about it today with the summary "Zanzibar quokka lunch", and a note about it, "Zanzibar quokka note".
+2. Signed out (Playwright's `request`, which holds no sign-in):
+   - The search page `/?s=Zanzibar`, `/?post_type=ci_touchpoint`, `/?post_type=ci_rel_note`, the feeds `/feed/?post_type=ci_touchpoint` and `/feed/?post_type=ci_rel_note` and the sitemap `/wp-sitemap.xml` contain neither text. The search page repeats the word searched for, so there the test looks for the whole text; everywhere else it looks for "Zanzibar" alone.
+   - The sitemaps a public post type would have, `/wp-sitemap-posts-ci_touchpoint-1.xml` and `/wp-sitemap-posts-ci_rel_note-1.xml`, answer 404.
+   - `/wp-json/wp/v2/ci_touchpoint` and `/wp-json/wp/v2/ci_rel_note` answer 404, and `/wp-json/wp/v2/search?search=Zanzibar` answers an empty list.
+3. Signed in as `student`: `GET /wp-json/ci/v1/me`, the student's own data, answers 200 without "Zanzibar".
+
+**An Erasure of a Contact removes its touchpoints and notes, and keeps the Organization's other ones.**
+
+1. `seed` makes the Organization "E2E Relp Erase Org", the Contact "E2E Relp Erin" there with the email `e2e.relp.erase@example.com`, a call logged with both, an email logged with the Organization only, a note on the Contact and a note on the Organization.
+2. Before the Erasure, `relp-list` shows the call in both the Organization's and the Contact's lists, and the email only in the Organization's. Each note shows only on its own record.
+3. `relp-erase` runs the `cic-contacts` eraser for the Contact's email, which answers that it removed something.
+4. After it, the Organization's list holds only the email and the Organization's note. The call goes, though it was also about the Organization, because its text is about the person. The Contact's lists are empty.
+
+## If you changed this
+
+- **The privacy settings.** If [`cic_tp_register`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_register) made either post type public, queryable, searchable or shown in REST, the first test would find the text or get an answer other than 404.
+- **A student's data.** If [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) ever read touchpoints, the last check of the first test would find "Zanzibar".
+- **Filling in the Organization.** The second test logs the call with both IDs, so it doesn't depend on [`cic_tp_about`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about)'s fill. A change to the lists' sorting doesn't fail it either: it sorts the IDs before it compares them.
+- **The Erasure.** If the `cic-contacts` eraser stopped calling [`cic_tp_erase_for_contact`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_erase_for_contact), or that function kept ones also about an Organization, step 4 of the second test would find the call.
+
+## Functions
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="givePermission" hash="1a504267bd">
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 42 does.</Summary>
+
+**When it runs.** Nothing in this file calls it yet. It is copied from spec `42-contacts` for the tests of the Relationships page's screens to come.
+
+**What goes in / what comes out.** `page`, signed in as `admin`. It hands back nothing; it ends with "Saved." showing.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="givePermission">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
+  <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
+  <Step lines="5">Expects the green "Saved." notice.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing fails yet, because nothing calls it. `relp-reset` takes the permission away again.
+
+**Related.** The screen is drawn by [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section) and saved by [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="seed" hash="8f6b22e8fd">
+<Summary>Makes Organizations, Contacts, touchpoints and notes through the helper route `relp-seed`, and hands back their IDs.</Summary>
+
+**When it runs.** Once at the start of each test.
+
+**What goes in / what comes out.** `request`, Playwright's request maker, and `data`, the lists `relp-seed` takes. It hands back `{ orgs, contacts, touchpoints, notes }`, the IDs made, in the order sent.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="seed">
+  <Step lines="1-2">The name, and the request to `relp-seed` with `data` as its body.</Step>
+  <Step lines="3">Expects it to succeed. On a failure, the route's answer, with its refusals, is the message.</Step>
+  <Step lines="4-5">Hands back the answer read as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** Both tests would fail at their start. The route's refusals show in the failure, so a seed that breaks a rule says which.
+
+**Related.** The route calls [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add) and [`cic_note_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_add).
+</Function>

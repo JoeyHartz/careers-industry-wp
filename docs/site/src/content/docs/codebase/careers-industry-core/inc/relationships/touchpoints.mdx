@@ -1,0 +1,422 @@
+---
+title: touchpoints.php
+description: Touchpoints and notes, staff's private record of what happened with an Organization or a Contact. The two post types, the fixed list of kinds, the rules that clean them and say what each is about, the functions that add, list and delete them, and the Erasure of a Contact's ones.
+source: careers-industry-core/inc/relationships/touchpoints.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+A [Touchpoint](/domain-words/#touchpoint) is one thing that happened with an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact): an email, a call, a studio visit. A note is free text staff write about either. Both are staff-only. Neither is ever on a public page, in a feed, in search, in a REST answer, in an email or in a privacy export.
+
+This <Term k="file">file</Term> sets up both records. Each is a <Term k="post">post</Term> of a private <Term k="post-type">post type</Term>: `ci_touchpoint` or `ci_rel_note`. One touchpoint or note can be about an Organization, a Contact or both, and shows on each. The file holds the rules that clean them, the functions that save, list and delete them, and the Erasure that deletes a Contact's ones when the person asks.
+
+They have no screens of their own. The Relationships page, which later parts of this module build, makes, shows and deletes them.
+
+## Where it fits
+
+- The post types use the Contacts <Term k="capability">capability</Term>, `cic_manage_relationships`, so the one grant in [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/) ([`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap)) covers them too. Only an Administrator given **Manage relationships**, with the module on, holds it.
+- The text is the post's content and the staff member who wrote it is the post's author. What it is about, and for a touchpoint its day and kind, are <Term k="post-meta">post meta</Term>: `cic_tp_date`, `cic_tp_kind`, `cic_tp_org` and `cic_tp_contact` for a touchpoint, `cic_note_org` and `cic_note_contact` for a note.
+- [`cic_tp_about`](#fn-cic_tp_about) reads a Contact's current Organization through [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get).
+- Deleting one writes `touchpoint_deleted` or `note_deleted` in the activity log through `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), which lists both in `CIC_LOG_ORG_ACTIONS` and `CIC_LOG_REL_ACTIONS`.
+- The `cic-contacts` eraser in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/) calls [`cic_tp_erase_for_contact`](#fn-cic_tp_erase_for_contact) before it deletes the Contact. The data wipe in [`uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/) removes both post types.
+- The test helper routes `relp-seed`, `relp-list` and `relp-reset` in `tests/e2e/mu-plugins/ci-e2e.php` call these functions, for spec `43-relationships-page`.
+
+## Before reading this
+
+[`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/) explains the Contacts capability and why a private post type is never public. A <Term k="hook">hook</Term> is how this file asks <Term k="wordpress">WordPress</Term> to run its functions when something happens.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets the <Term k="constant">constant</Term> `CIC_TP_KINDS`: the kinds of touchpoint, each key with the label staff read, in the order the Type list shows them. Email comes first and Other last. The list is fixed: staff can't add a kind.
+
+It adds one hook:
+
+| Hook | Function | Why |
+|---|---|---|
+| `init` | [`cic_tp_register`](#fn-cic_tp_register) | Registers both post types. |
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_register" hash="58cced4e43">
+<Summary>Registers the post types `ci_touchpoint` and `ci_rel_note`, both private, with no screens, and both only for people with the Contacts capability.</Summary>
+
+**When it runs.** On WordPress's `init` hook, on every request.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_register">
+  <Step lines="1-5">Builds `$caps`, as [`cic_contact_register`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_register) does: every capability a post type uses, plain `read` included, maps to `cic_manage_relationships`.</Step>
+  <Step lines="6-12">Registers `ci_touchpoint`, labeled "Touchpoints" and "Touchpoint".</Step>
+  <Step lines="13-20">Never public, exactly as a Contact: not public, not queryable, not in search, REST, menus or an archive, and no rewrite or query variable. So there is no address for a touchpoint, `?post_type=ci_touchpoint` is ignored, and WordPress leaves it out of its own <Term k="rest-api">REST API</Term> (`/wp/v2`), feeds and sitemaps.</Step>
+  <Step lines="21-23">No screens: `show_ui` and `show_in_menu` are false, so WordPress makes no list or edit screen. It keeps the text in the editor field (the post's content) and the writer as the author.</Step>
+  <Step lines="24-30">`delete_with_user` false: deleting a staff account keeps the touchpoints it logged. `can_export` false: Tools › Export leaves them out. `map_meta_cap` turns "edit this touchpoint" into the capabilities in `$caps`, under the type names `cic_touchpoint` and `cic_touchpoints`.</Step>
+  <Step lines="31-55">Registers `ci_rel_note` the same way, labeled "Notes" and "Note", under the type names `cic_rel_note` and `cic_rel_notes`.</Step>
+  <Step lines="56">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Turning any privacy setting on could put a touchpoint's summary or a note on a public address, in search, a feed, a sitemap or `/wp/v2`. Spec `43-relationships-page` looks in each, and the touchpoints checks in `dev/checks.php` read each setting from this function. Letting `delete_with_user` go back to WordPress's default would delete a staff member's touchpoints and notes when their account is deleted.
+
+**Related.** The capability is granted by [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_clean" hash="f9115c0e6e">
+<Summary>Cleans a touchpoint's date, kind and summary, and gives back each refusal under the name of its field.</Summary>
+
+**When it runs.** [`cic_tp_add`](#fn-cic_tp_add) runs it again on what it is given, to be sure. The helper route `relp-seed` runs it before it logs a touchpoint.
+
+**What goes in / what comes out.** `$in`, the fields as sent (`date`, `kind`, `summary`), and `$today`, today's date as `Y-m-d`. It hands back two lists: the cleaned fields, always with the keys `date`, `kind` and `summary`, and the refusals, keyed by field. It is a <Term k="pure-function">pure function</Term>: it reads nothing else.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_clean">
+  <Step lines="1-6">The name, and the date with spaces trimmed. An empty date is today.</Step>
+  <Step lines="7-8">A date that isn't four digits, two and two joined by dashes, isn't a day on the calendar (`checkdate`), or is before Jan. 1, 1950, is refused with "Date: use a real date." So `2026-02-30`, `12/01/2026` and `1949-12-31` are all refused this way.</Step>
+  <Step lines="9-11">A real date after `$today` is refused with "Date: use a date no later than today." Dates in this shape sort as text in date order, so `>` compares them.</Step>
+  <Step lines="12-16">A kind that isn't a key of `CIC_TP_KINDS` is refused with "Type: choose one from the list." and kept as `''`.</Step>
+  <Step lines="17-20">The summary goes through WordPress's `sanitize_textarea_field`, which <Term k="sanitize">sanitizes</Term> it: it takes out tags and trims it, and keeps line breaks. `mb_substr` cuts it to 2,000 characters without refusing it. Nothing left is refused with "Add a line about what happened."</Step>
+  <Step lines="21-29">Hands back the fields, with a refused date as `''`, and the refusals.</Step>
+</Walkthrough>
+
+**If you changed this.** A touchpoint could be saved with a future date, an unknown kind or an empty summary. `dev/checks.php` runs this function with each of those, and with a 2,500-character summary, which comes back 2,000 long.
+
+**Related.** The kinds are `CIC_TP_KINDS`, above. [`cic_note_clean`](#fn-cic_note_clean) does the same for a note.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_clean" hash="ee3669fa63">
+<Summary>Cleans a note's text and refuses an empty one.</Summary>
+
+**When it runs.** [`cic_note_add`](#fn-cic_note_add) and [`cic_note_update`](#fn-cic_note_update) run it on the text they are given.
+
+**What goes in / what comes out.** `$in`, with the text under `text`. It hands back two lists: `[ 'text' => … ]`, the cleaned text, and the refusals, keyed by field. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_clean">
+  <Step lines="1-2">The name. The text goes through `sanitize_textarea_field`, as a touchpoint's summary does, and `mb_substr` cuts it to 5,000 characters.</Step>
+  <Step lines="3">Hands back the text, and "Write the note first." under `text` when nothing is left.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An empty note could be saved, or a long one kept whole. `dev/checks.php` runs it with spaces only, with 6,000 characters (5,000 come back) and with two lines.
+
+**Related.** [`cic_tp_clean`](#fn-cic_tp_clean) cleans a touchpoint.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_about" hash="297dd330c4">
+<Summary>Works out what a touchpoint or note is about: an Organization, a Contact or both. It refuses a record that isn't there, and fills in a Contact's Organization for a touchpoint.</Summary>
+
+**When it runs.** The helper route `relp-seed` calls it for each touchpoint and note it makes, before [`cic_tp_add`](#fn-cic_tp_add) or [`cic_note_add`](#fn-cic_note_add). The Relationships page's routes will do the same.
+
+**What goes in / what comes out.** `$org`, an Organization's ID or 0, `$contact`, a Contact's ID or 0, and `$fill`, true for a touchpoint and false for a note. It hands back `[ 'org' => …, 'contact' => … ]`, or a `WP_Error` with the code `cic_invalid` and the message "Choose an Organization or a Contact for this."
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_about">
+  <Step lines="1-3">The name. `$ok` says whether an ID is a post of the given type that isn't in the Trash or an unsaved draft. `$bad` is the refusal.</Step>
+  <Step lines="4-6">A negative ID, or one that isn't a live Organization or Contact, is refused.</Step>
+  <Step lines="7-10">With `$fill`, and a Contact but no Organization, the Contact's current Organization (from [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get)) is filled in, when it is a live Organization. So a touchpoint logged from a Contact who works somewhere is about both. A Contact whose Organization is in the Trash keeps the touchpoint to itself.</Step>
+  <Step lines="11-13">Neither one, in the end: refused.</Step>
+  <Step lines="14-18">Hands back the two IDs.</Step>
+</Walkthrough>
+
+**If you changed this.** A touchpoint could be saved about a deleted or trashed record, or about nothing. Without the fill, a touchpoint logged from a Contact would not show on their Organization. Spec `43-relationships-page` seeds a touchpoint about both and one about the Organization only, through this function.
+
+**Related.** Calls [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_insert" hash="44c77f9f17">
+<Summary>Saves a touchpoint or note post, new or changed, with its text exactly as cleaned.</Summary>
+
+**When it runs.** [`cic_tp_add`](#fn-cic_tp_add), [`cic_note_add`](#fn-cic_note_add) and [`cic_note_update`](#fn-cic_note_update) call it.
+
+**What goes in / what comes out.** `$post`, the post's fields for WordPress. With an `ID` it changes that post; without one it makes a new one. It hands back the post's ID, or a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_insert">
+  <Step lines="1-3">The name. It notes whether WordPress's content <Term k="filter">filter</Term> `wp_filter_post_kses` is on, then takes those filters off (`kses_remove_filters`). For a staff member without WordPress's `unfiltered_html`, they would turn a `&` in the text into `&amp;`. The text is already plain, and the page that shows it <Term k="escape">escapes</Term> it.</Step>
+  <Step lines="4">`wp_update_post` for a post with an ID, `wp_insert_post` otherwise. The `true` makes either hand back a `WP_Error` when it fails.</Step>
+  <Step lines="5-8">Puts the filters back if they were on, and hands back what WordPress gave.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without taking the filters off, "AT&T" could be stored as "AT&amp;T" for some staff and shown that way. Leaving them off afterwards would let other saves in the same request skip WordPress's own cleaning, so the function puts back what it found. The theme's page wording saves work the same way.
+
+**Related.** WordPress's own `kses_remove_filters` and `kses_init_filters`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_add" hash="da0eda12ff">
+<Summary>Logs a touchpoint: saves it as a published post with its day, kind and what it is about.</Summary>
+
+**When it runs.** The helper route `relp-seed` calls it for each touchpoint it makes.
+
+**What goes in / what comes out.** `$fields`, the date, kind and summary from [`cic_tp_clean`](#fn-cic_tp_clean); `$about`, the IDs from [`cic_tp_about`](#fn-cic_tp_about); and `$by`, the staff member logging it. It hands back the touchpoint's ID, or a `WP_Error` with the code `cic_invalid`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_add">
+  <Step lines="1-3">The name, and the two IDs.</Step>
+  <Step lines="4-7">Runs [`cic_tp_clean`](#fn-cic_tp_clean) again with today (`wp_date`, the site's time zone), so a caller that skipped it can't save a bad touchpoint. The first refusal becomes the error's message.</Step>
+  <Step lines="8-10">Neither an Organization nor a Contact: refused with "Choose an Organization or a Contact for this."</Step>
+  <Step lines="11-20">The post meta: `cic_tp_date` and `cic_tp_kind`, and `cic_tp_org` and `cic_tp_contact` only when there is one. A missing key means "not about one".</Step>
+  <Step lines="21-29">Saves it through [`cic_tp_insert`](#fn-cic_tp_insert): a `ci_touchpoint`, always published, written by `$by`, with the summary as its content. `wp_slash` adds the backslashes WordPress expects to take off again.</Step>
+  <Step lines="30">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A touchpoint saved with another status would drop out of [`cic_tp_list`](#fn-cic_tp_list) and [`cic_tp_last_dates`](#fn-cic_tp_last_dates), which read only published ones. It doesn't change the Organization's Relationship: nothing in this file does.
+
+**Related.** Calls [`cic_tp_clean`](#fn-cic_tp_clean) and [`cic_tp_insert`](#fn-cic_tp_insert).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_add" hash="dfa7e8ed46">
+<Summary>Adds a note: saves it as a published post with what it is about.</Summary>
+
+**When it runs.** The helper route `relp-seed` calls it for each note it makes.
+
+**What goes in / what comes out.** `$text`, the note; `$about`, the IDs from [`cic_tp_about`](#fn-cic_tp_about) (with `$fill` false); and `$by`, the writer. It hands back the note's ID, or a `WP_Error` with the code `cic_invalid`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_add">
+  <Step lines="1-7">The name, the two IDs, and the text through [`cic_note_clean`](#fn-cic_note_clean). An empty note is refused with "Write the note first."</Step>
+  <Step lines="8-10">Neither an Organization nor a Contact: refused.</Step>
+  <Step lines="11-17">The post meta `cic_note_org` and `cic_note_contact`, each only when there is one.</Step>
+  <Step lines="18-26">Saves it through [`cic_tp_insert`](#fn-cic_tp_insert): a `ci_rel_note`, always published, written by `$by`, with the text as its content. WordPress records when it was written as the post's date.</Step>
+  <Step lines="27">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** As for a touchpoint, a note saved with another status would not be listed.
+
+**Related.** Calls [`cic_note_clean`](#fn-cic_note_clean) and [`cic_tp_insert`](#fn-cic_tp_insert).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_update" hash="346dae050b">
+<Summary>Changes a note's text. What it is about and who wrote it stay the same.</Summary>
+
+**When it runs.** Nothing calls it yet. The Relationships page's routes will, when staff edit a note.
+
+**What goes in / what comes out.** `$id`, the note, and `$text`, its new text. It hands back `true`, or a `WP_Error`: `cic_rel_missing` ("That record isn’t there any more.") for anything that isn't a note, `cic_invalid` for an empty text.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_update">
+  <Step lines="1-4">The name. Anything that isn't a `ci_rel_note` is refused, so it can't change another kind of post.</Step>
+  <Step lines="5-8">Cleans the text with [`cic_note_clean`](#fn-cic_note_clean) and refuses an empty one.</Step>
+  <Step lines="9-14">Saves only the content through [`cic_tp_insert`](#fn-cic_tp_insert). WordPress sets the post's modified time, which is how [`cic_note_row`](#fn-cic_note_row) knows the note was edited.</Step>
+  <Step lines="15-16">Hands back `true`, or WordPress's error.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the type check, a forged request could rewrite any post's content through it.
+
+**Related.** Calls [`cic_note_clean`](#fn-cic_note_clean) and [`cic_tp_insert`](#fn-cic_tp_insert).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_by" hash="947e5f47f4">
+<Summary>The name of the staff member who wrote a touchpoint or note, or "A former staff member" when their account is gone.</Summary>
+
+**When it runs.** [`cic_tp_row`](#fn-cic_tp_row) and [`cic_note_row`](#fn-cic_note_row) call it.
+
+**What goes in / what comes out.** `$uid`, the post's author. It hands back their display name, or "A former staff member".
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_by">
+  <Step lines="1-2">The name, and the account, when the ID isn't 0.</Step>
+  <Step lines="3">Its display name, or the words for a deleted account.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The "Logged by" line on each touchpoint and note would change.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_name" hash="9a6efcf6c5">
+<Summary>An Organization's or Contact's name for a row, or "a deleted Organization" or "a deleted Contact" when the post is gone.</Summary>
+
+**When it runs.** [`cic_tp_row`](#fn-cic_tp_row) calls it twice.
+
+**What goes in / what comes out.** `$id`, the record, and `$type`, `ci_org` or `ci_contact`. It hands back `''` for 0, the post's title, or the words for a deleted one.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_name">
+  <Step lines="1-4">The name. No record: `''`.</Step>
+  <Step lines="5-7">The post is gone, or is another type: "a deleted Organization" or "a deleted Contact". A trashed record still has its post, so it keeps its name.</Step>
+  <Step lines="8-9">Its title, through [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle).</Step>
+</Walkthrough>
+
+**If you changed this.** A touchpoint about a deleted Organization would show a blank where its name was.
+
+**Related.** Calls [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_row" hash="c12586e91d">
+<Summary>A touchpoint as a list shows it: its day, kind, summary, what it's about with their names, and who logged it.</Summary>
+
+**When it runs.** [`cic_tp_list`](#fn-cic_tp_list) calls it for each touchpoint.
+
+**What goes in / what comes out.** `$p`, the touchpoint's post. It hands back `{ id, date, kind, kindLabel, summary, org, orgName, contact, contactName, by }`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_row">
+  <Step lines="1-4">The name, and the kind, Organization and Contact from the post meta.</Step>
+  <Step lines="5-10">The ID, the day (`cic_tp_date`), the kind, its label from `CIC_TP_KINDS` ("Other" for a key that isn't there any more), and the summary.</Step>
+  <Step lines="11-14">The Organization and Contact IDs (0 for none), with their names from [`cic_tp_name`](#fn-cic_tp_name).</Step>
+  <Step lines="15-17">Who logged it, from [`cic_tp_by`](#fn-cic_tp_by).</Step>
+</Walkthrough>
+
+**If you changed this.** The Relationships page reads these keys by name, so renaming one breaks its lists.
+
+**Related.** Calls [`cic_tp_name`](#fn-cic_tp_name) and [`cic_tp_by`](#fn-cic_tp_by).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_row" hash="03fd7b265f">
+<Summary>A note as a list shows it: its text, the day it was written, whether it was edited, what it's about, and who wrote it.</Summary>
+
+**When it runs.** [`cic_note_list`](#fn-cic_note_list) calls it for each note.
+
+**What goes in / what comes out.** `$p`, the note's post. It hands back `{ id, text, at, edited, org, contact, by }`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_row">
+  <Step lines="1-4">The name, the ID and the text.</Step>
+  <Step lines="5">`at`, the day it was written as `Y-m-d`, from the post's date in the site's time zone.</Step>
+  <Step lines="6">`edited` is true once the post's modified time (in UTC) is later than when it was written, which is what [`cic_note_update`](#fn-cic_note_update) changes. The times are written so that comparing them as text compares them in time.</Step>
+  <Step lines="7-11">The Organization and Contact IDs (0 for none), and the writer from [`cic_tp_by`](#fn-cic_tp_by).</Step>
+</Walkthrough>
+
+**If you changed this.** The Relationships page reads these keys by name. An edit made in the same second as the note was written isn't marked edited.
+
+**Related.** Calls [`cic_tp_by`](#fn-cic_tp_by).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_posts" hash="405c96fe58">
+<Summary>The published touchpoints or notes about one Organization or Contact.</Summary>
+
+**When it runs.** [`cic_tp_list`](#fn-cic_tp_list) and [`cic_note_list`](#fn-cic_note_list) call it.
+
+**What goes in / what comes out.** `$type`, the post type; `$key`, the meta that names the record (`cic_tp_org`, `cic_note_contact` and so on); and `$id`, the record. It hands back the posts, every one of them, newest ID first, or none for an ID under 1.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_posts">
+  <Step lines="1-4">The name. No record: no posts.</Step>
+  <Step lines="5-16">Asks WordPress (`get_posts`) for every published post of the type whose meta `$key` is `$id`, with no limit.</Step>
+</Walkthrough>
+
+**If you changed this.** A limit here would hide older touchpoints from a panel.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_list" hash="449f1f00de">
+<Summary>An Organization's or Contact's touchpoints as rows, newest first.</Summary>
+
+**When it runs.** The helper route `relp-list` calls it. The Relationships page's panels will.
+
+**What goes in / what comes out.** `$on`, `'org'` or `'contact'`, and `$id`, the record. It hands back the rows from [`cic_tp_row`](#fn-cic_tp_row), every one, or none for any other `$on`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_list">
+  <Step lines="1-4">The name. Anything but `org` or `contact` gives none.</Step>
+  <Step lines="5">The touchpoints whose `cic_tp_org` or `cic_tp_contact` is the record, as rows.</Step>
+  <Step lines="6-8">Sorts them by the day they happened, latest first, and by ID when two share a day, so the one logged last comes first.</Step>
+</Walkthrough>
+
+**If you changed this.** One touchpoint about both an Organization and a Contact shows in both lists, because each reads its own meta. Spec `43-relationships-page` reads both lists.
+
+**Related.** Calls [`cic_tp_posts`](#fn-cic_tp_posts) and [`cic_tp_row`](#fn-cic_tp_row).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_list" hash="be70c86cd6">
+<Summary>An Organization's or Contact's notes as rows, newest first.</Summary>
+
+**When it runs.** The helper route `relp-list` calls it. The Relationships page's panels will.
+
+**What goes in / what comes out.** `$on`, `'org'` or `'contact'`, and `$id`. It hands back the rows from [`cic_note_row`](#fn-cic_note_row), every one.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_list">
+  <Step lines="1-4">The name. Anything but `org` or `contact` gives none.</Step>
+  <Step lines="5-6">The notes about the record, sorted by when they were written, latest first, then by ID.</Step>
+  <Step lines="7-8">As rows.</Step>
+</Walkthrough>
+
+**If you changed this.** As for touchpoints, a note about both shows in both lists.
+
+**Related.** Calls [`cic_tp_posts`](#fn-cic_tp_posts) and [`cic_note_row`](#fn-cic_note_row).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_last_dates" hash="fb4462d5aa">
+<Summary>The day of each Organization's and Contact's latest touchpoint, from one database query.</Summary>
+
+**When it runs.** Nothing calls it yet. The Relationships page's lists will, for their "Last touchpoint" lines.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `[ 'org' => [ id => 'Y-m-d' ], 'contact' => [ id => 'Y-m-d' ] ]`. A record with no touchpoint isn't in it.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_last_dates">
+  <Step lines="1-6">The name, WordPress's <Term k="database">database</Term> object, and the two empty lists.</Step>
+  <Step lines="7-14">One <Term k="sql">SQL</Term> <Term k="query">query</Term>. For each published touchpoint, it pairs its `cic_tp_org` and `cic_tp_contact` meta with its `cic_tp_date`, and keeps the latest day (`MAX`) per record.</Step>
+  <Step lines="15-19">Puts each answer in the Organization or Contact list, by ID, and hands them back.</Step>
+</Walkthrough>
+
+**If you changed this.** A query per record would make a list of hundreds of Organizations slow. The touchpoints checks in `dev/checks.php` look for the one query.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_subject" hash="e8545ef6f8">
+<Summary>Which record a deleted touchpoint or note is logged against: its Organization, or else its Contact.</Summary>
+
+**When it runs.** [`cic_tp_delete`](#fn-cic_tp_delete) and [`cic_note_delete`](#fn-cic_note_delete) call it.
+
+**What goes in / what comes out.** `$id`, the post, and `$prefix`, `cic_tp_` or `cic_note_`. It hands back an ID.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_subject">
+  <Step lines="1-2">The name, and the Organization from the meta.</Step>
+  <Step lines="3-4">The Organization when there is one, the Contact otherwise.</Step>
+</Walkthrough>
+
+**If you changed this.** The activity log line would name a different record.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_delete" hash="49f2a9bc4b">
+<Summary>Deletes a touchpoint for good, and writes `touchpoint_deleted` in the activity log first.</Summary>
+
+**When it runs.** Nothing calls it yet. The Relationships page's routes will, when staff delete a touchpoint and confirm.
+
+**What goes in / what comes out.** `$id`, the touchpoint, and `$by`, the staff member deleting it. It hands back `true`, or a `WP_Error` with the code `cic_rel_missing` ("That record isn’t there any more.") for anything that isn't a touchpoint.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_delete">
+  <Step lines="1-4">The name. Anything that isn't a `ci_touchpoint` is refused, so it can't delete another kind of post.</Step>
+  <Step lines="5-6">The kind, and the record to log it against, from [`cic_tp_subject`](#fn-cic_tp_subject).</Step>
+  <Step lines="7">Writes `touchpoint_deleted`, with the kind's label and the day as its detail ("Call, 2026-12-01"), done by `$by`.</Step>
+  <Step lines="8-10">Deletes it for good (`wp_delete_post` with `true` skips the Trash) and hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would lose the record of who deleted what. The detail is shown only to people with Manage relationships ([`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail)). The touchpoints checks in `dev/checks.php` check the order: the type check, then the log, then the delete.
+
+**Related.** Calls [`cic_tp_subject`](#fn-cic_tp_subject) and `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_delete" hash="fcad868238">
+<Summary>Deletes a note for good, and writes `note_deleted` in the activity log first.</Summary>
+
+**When it runs.** Nothing calls it yet. The Relationships page's routes will, when staff delete a note and confirm.
+
+**What goes in / what comes out.** `$id`, the note, and `$by`, the staff member deleting it. It hands back `true`, or a `WP_Error` with the code `cic_rel_missing` for anything that isn't a note.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_delete">
+  <Step lines="1-4">The name. Anything that isn't a `ci_rel_note` is refused.</Step>
+  <Step lines="5-6">Writes `note_deleted` against the note's Organization or Contact, with no detail, done by `$by`. A note's text can be long and personal, so the log doesn't keep it.</Step>
+  <Step lines="7-9">Deletes it for good and hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** As for a touchpoint, staff would lose the record of the delete.
+
+**Related.** Calls [`cic_tp_subject`](#fn-cic_tp_subject) and `cic_log`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_erase_for_contact" hash="c7cc3787dd">
+<Summary>Deletes for good every touchpoint and note about a Contact, during a privacy Erasure, without logging each one.</Summary>
+
+**When it runs.** The `cic-contacts` eraser in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups) calls it for each Contact, before it deletes the Contact.
+
+**What goes in / what comes out.** `$cid`, the Contact. It hands back how many it deleted.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_erase_for_contact">
+  <Step lines="1-4">The name. No Contact: nothing to do.</Step>
+  <Step lines="5-9">A count, and the meta that names the Contact for each post type.</Step>
+  <Step lines="10-20">For each type, the IDs of every post in any status whose meta is this Contact. That includes ones also about an Organization: their text is about the person.</Step>
+  <Step lines="21-26">Deletes each for good, counts the ones WordPress deleted, and hands back the count. It writes no log line: the Contact's own `contact_erased` line stands for them.</Step>
+</Walkthrough>
+
+**If you changed this.** A person's Erasure would leave what staff wrote about them. Spec `43-relationships-page` erases a Contact and checks that its touchpoint and note are gone and the Organization's other ones stay.
+
+**Related.** Called by [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
+</Function>

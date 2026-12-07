@@ -3701,7 +3701,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, admin, then contacts-admin', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'admin', 'contacts-admin' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, admin, then contacts-admin', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -3800,7 +3800,7 @@ check( 'relationships: the upgrade takes Organizations of every status', false =
 if ( ! defined( 'CIC_LOG_REL_ACTIONS' ) && preg_match( '/^const CIC_LOG_REL_ACTIONS = (\[.*?\]);/m', $core1, $crm ) ) {
 	define( 'CIC_LOG_REL_ACTIONS', eval( 'return ' . $crm[1] . ';' ) );
 }
-check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change and the four Contact actions', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased' ] === CIC_LOG_REL_ACTIONS );
+check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions and the two deletes from the Relationships page', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted' ] === CIC_LOG_REL_ACTIONS );
 $conPriv = block( (string) file_get_contents( "$core/privacy.php" ), "cic-contacts'] =", '[' );
 check( 'relationships: cic_priv_groups has the cic-contacts group, labelled Contacts', false !== strpos( (string) file_get_contents( "$core/privacy.php" ), "\$g['cic-contacts'] = [\n\t\t'Contacts'," ) );
 check( 'relationships: the Contacts export names no staff-only field (tags, kept, maybe, not, invitation)', '' !== $conPriv && 0 === count( array_filter( [ 'cic_contact_kept', 'cic_contact_maybe', 'cic_contact_not', 'cic_contact_invite', 'ci_contact_tag', "'tags'", "'kept'", "'maybe'", "'not'", "'invite'", "'connected'" ], fn( $n ) => false !== strpos( $conPriv, $n ) ) ) );
@@ -3927,7 +3927,7 @@ if ( '' !== $ctSrc ) {
 			$ctCapIn[] = basename( (string) $cf );
 		}
 	}
-	check( 'contacts: cic_manage_relationships is named only in contacts.php and the Tags menu item in admin-menu.php (' . implode( ', ', $ctCapIn ) . ')', [ 'admin-menu.php', 'contacts.php' ] === ( sort( $ctCapIn ) ? $ctCapIn : [] ) );
+	check( 'contacts: cic_manage_relationships is named only in contacts.php, touchpoints.php and the Tags menu item in admin-menu.php (' . implode( ', ', $ctCapIn ) . ')', [ 'admin-menu.php', 'contacts.php', 'touchpoints.php' ] === ( sort( $ctCapIn ) ? $ctCapIn : [] ) );
 	check( 'contacts: in contacts.php only the registration and the grant name cic_manage_relationships', substr_count( $ctSrc, 'cic_manage_relationships' ) === substr_count( $ctReg, 'cic_manage_relationships' ) + substr_count( fn_body( $ctFile, 'cic_contact_grant_cap' ), 'cic_manage_relationships' ) );
 	// the log
 	foreach ( [ 'contact_connected' => 'Contact connected to an account', 'contact_invited' => 'Contact invited to sign up', 'contact_deleted' => 'Contact deleted', 'contact_erased' => 'Contact erased' ] as $ca => $cl ) {
@@ -4080,6 +4080,97 @@ foreach ( [ 'site-data.php', 'accounts/rest.php', 'accounts/directory.php', 'acc
 }
 check( 'contacts: no Contact in the site data, REST, directory, Alumni or email files (' . implode( ', ', $ctNoLeak ) . ')', ! $ctNoLeak );
 $GLOBALS['__admins'] = [];
+
+// ---------- Relationships: touchpoints and notes ----------
+$tpFile = "$core/relationships/touchpoints.php";
+$tpSrc  = (string) @file_get_contents( $tpFile );
+check( 'touchpoints: inc/relationships/touchpoints.php exists', '' !== $tpSrc );
+if ( '' !== $tpSrc ) {
+	if ( ! defined( 'CIC_TP_KINDS' ) && preg_match( '/^const CIC_TP_KINDS = (\[.*?\]);/ms', $tpSrc, $tpk ) ) {
+		define( 'CIC_TP_KINDS', eval( 'return ' . $tpk[1] . ';' ) );
+	}
+	check( 'touchpoints: CIC_TP_KINDS is the 16 kinds in order, Email first', defined( 'CIC_TP_KINDS' ) && [ 'email' => 'Email', 'call' => 'Call', 'meeting' => 'Meeting', 'studio_visit' => 'Studio visit', 'campus_visit' => 'Campus visit', 'portfolio_review' => 'Portfolio review', 'career_fair' => 'Career fair', 'guest_critique' => 'Guest critique', 'guest_lecture' => 'Guest lecture', 'mentoring' => 'Mentoring', 'sponsored_project' => 'Sponsored project', 'community_project' => 'Community project', 'event' => 'Event', 'gift' => 'Gift or donation', 'thank_you' => 'Thank-you', 'other' => 'Other' ] === CIC_TP_KINDS );
+	lift( $tpFile, 'cic_tp_clean' );
+	lift( $tpFile, 'cic_note_clean' );
+	$tpLate = 'Date: use a date no later than today.';
+	$tpReal = 'Date: use a real date.';
+	[ $tpF, $tpE ] = cic_tp_clean( [ 'date' => '', 'kind' => 'email', 'summary' => ' Hi ' ], '2026-12-07' );
+	check( 'touchpoints: an empty date is today, the summary is trimmed, and there are no errors', [ 'date' => '2026-12-07', 'kind' => 'email', 'summary' => 'Hi' ] === $tpF && [] === $tpE );
+	[ $tpF, $tpE ] = cic_tp_clean( [ 'date' => '2026-12-07', 'kind' => 'call', 'summary' => 'x' ], '2026-12-07' );
+	check( 'touchpoints: today is allowed', '2026-12-07' === $tpF['date'] && [] === $tpE );
+	foreach ( [ [ '2026-12-08', $tpLate ], [ '2026-02-30', $tpReal ], [ '12/01/2026', $tpReal ], [ '1949-12-31', $tpReal ], [ '1950-01-01', null ] ] as [ $td, $tw ] ) {
+		[ , $tpE ] = cic_tp_clean( [ 'date' => $td, 'kind' => 'email', 'summary' => 'x' ], '2026-12-07' );
+		check( "touchpoints: the date \"$td\" gives " . ( $tw ?? 'no error' ), ( $tw ?? null ) === ( $tpE['date'] ?? null ) );
+	}
+	[ , $tpE ] = cic_tp_clean( [ 'date' => '', 'kind' => 'nope', 'summary' => 'x' ], '2026-12-07' );
+	check( 'touchpoints: an unknown kind gives the Type text', [ 'kind' => 'Type: choose one from the list.' ] === $tpE );
+	[ , $tpE ] = cic_tp_clean( [ 'date' => '', 'kind' => 'email', 'summary' => '  ' ], '2026-12-07' );
+	check( 'touchpoints: an empty summary gives "Add a line about what happened."', [ 'summary' => 'Add a line about what happened.' ] === $tpE );
+	[ $tpF, $tpE ] = cic_tp_clean( [ 'date' => '', 'kind' => 'email', 'summary' => str_repeat( 'a', 2500 ) ], '2026-12-07' );
+	check( 'touchpoints: a 2,500-character summary is cut to 2,000, with no error', 2000 === mb_strlen( $tpF['summary'] ) && [] === $tpE );
+	[ $tpF, $tpE ] = cic_tp_clean( [], '2026-12-07' );
+	check( 'touchpoints: nothing given gives the kind and summary errors and no PHP notice', [ 'kind', 'summary' ] === array_keys( $tpE ) && [ 'date', 'kind', 'summary' ] === array_keys( $tpF ) );
+	[ $tpF, $tpE ] = cic_note_clean( [ 'text' => '  ' ] );
+	check( 'notes: an empty note gives "Write the note first."', [ 'text' => 'Write the note first.' ] === $tpE );
+	[ $tpF, $tpE ] = cic_note_clean( [ 'text' => str_repeat( 'b', 6000 ) ] );
+	check( 'notes: 6,000 characters are cut to 5,000, with no error', 5000 === mb_strlen( $tpF['text'] ) && [] === $tpE );
+	[ $tpF, $tpE ] = cic_note_clean( [ 'text' => " Line one\nLine two " ] );
+	check( 'notes: a note keeps its line breaks and is trimmed', [ 'text' => "Line one\nLine two" ] === $tpF && [] === $tpE );
+	// the post types
+	$tpReg = fn_body( $tpFile, 'cic_tp_register' );
+	foreach ( [ 'ci_touchpoint' => [ "[ 'cic_touchpoint', 'cic_touchpoints' ]", 'Touchpoints', 'Touchpoint' ], 'ci_rel_note' => [ "[ 'cic_rel_note', 'cic_rel_notes' ]", 'Notes', 'Note' ] ] as $tpT => [ $tpCt, $tpPl, $tpSg ] ) {
+		$tpPt = preg_replace( "/\s+/", " ", block( $tpReg, "register_post_type(\n\t\t'$tpT'", "(" ) );
+		foreach ( [ "'public' => false", "'publicly_queryable' => false", "'exclude_from_search' => true", "'show_in_rest' => false", "'show_in_nav_menus' => false", "'has_archive' => false", "'rewrite' => false", "'query_var' => false", "'show_ui' => false", "'show_in_menu' => false", "'supports' => [ 'editor', 'author' ]", "'delete_with_user' => false", "'can_export' => false", "'map_meta_cap' => true", "'capability_type' => $tpCt", "'name' => '$tpPl'", "'singular_name' => '$tpSg'", "'capabilities' => \$caps" ] as $tpNeed ) {
+			check( "touchpoints: $tpT is registered with $tpNeed", false !== strpos( preg_replace( '/ +/', ' ', $tpPt ), $tpNeed ) );
+		}
+	}
+	check( 'touchpoints: every primitive capability of both post types is cic_manage_relationships', 12 === count( array_filter( [ 'edit_posts', 'edit_others_posts', 'edit_private_posts', 'edit_published_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_others_posts', 'delete_private_posts', 'delete_published_posts', 'create_posts', 'read' ], fn( $c ) => false !== strpos( $tpReg, "'$c'" ) ) ) && false !== strpos( $tpReg, "= 'cic_manage_relationships';" ) );
+	check( 'touchpoints: the post types are registered on init', false !== strpos( $tpSrc, "add_action( 'init', 'cic_tp_register' );" ) );
+	check( 'touchpoints: in touchpoints.php only the registration names cic_manage_relationships', substr_count( $tpSrc, 'cic_manage_relationships' ) === substr_count( $tpReg, 'cic_manage_relationships' ) );
+	// deleting
+	foreach ( [ 'cic_tp_delete' => [ 'ci_touchpoint', 'touchpoint_deleted' ], 'cic_note_delete' => [ 'ci_rel_note', 'note_deleted' ] ] as $tpFn => [ $tpT, $tpA ] ) {
+		$tpB = fn_body( $tpFile, $tpFn );
+		check( "touchpoints: $tpFn refuses anything not a $tpT, then logs $tpA as \$by, then deletes for good", in_order( strpos( $tpB, "'$tpT' !== get_post_type(" ), strpos( $tpB, "cic_log( '$tpA'," ), strpos( $tpB, 'wp_delete_post( $id, true )' ) ) && false !== strpos( $tpB, ', $by )' ) );
+	}
+	check( 'touchpoints: touchpoint_deleted\'s detail is the kind\'s label and the date', false !== strpos( fn_body( $tpFile, 'cic_tp_delete' ), ". ', ' ." ) && false !== strpos( fn_body( $tpFile, 'cic_tp_delete' ), 'CIC_TP_KINDS[' ) );
+	check( 'touchpoints: note_deleted has no detail', false !== strpos( fn_body( $tpFile, 'cic_note_delete' ), "cic_log( 'note_deleted', \$subject, '', \$by )" ) );
+	$tpDelIn = substr_count( fn_body( $tpFile, 'cic_tp_delete' ), 'wp_delete_post' ) + substr_count( fn_body( $tpFile, 'cic_note_delete' ), 'wp_delete_post' ) + substr_count( fn_body( $tpFile, 'cic_tp_erase_for_contact' ), 'wp_delete_post' );
+	check( 'touchpoints: wp_delete_post is only in cic_tp_delete, cic_note_delete and cic_tp_erase_for_contact', $tpDelIn >= 3 && substr_count( $tpSrc, 'wp_delete_post' ) === $tpDelIn );
+	$tpEr = fn_body( $tpFile, 'cic_tp_erase_for_contact' );
+	check( 'touchpoints: the Erasure finds touchpoints and notes by their contact meta, deletes them for good and logs nothing', false !== strpos( $tpEr, "'cic_tp_contact'" ) && false !== strpos( $tpEr, "'cic_note_contact'" ) && false !== strpos( $tpEr, ', true )' ) && false === strpos( $tpEr, 'cic_log(' ) );
+	// the rules that need WordPress, by their source
+	$tpAb = fn_body( $tpFile, 'cic_tp_about' );
+	check( 'touchpoints: cic_tp_about checks each record is a ci_org or ci_contact not in the Trash, and fills the Organization only with $fill', false !== strpos( $tpAb, "'ci_org'" ) && false !== strpos( $tpAb, "'ci_contact'" ) && false !== strpos( $tpAb, "'trash'" ) && false !== strpos( $tpAb, 'if ( $fill' ) && false !== strpos( $tpAb, 'cic_contact_get(' ) && false !== strpos( $tpAb, "'Choose an Organization or a Contact for this.'" ) && false !== strpos( $tpAb, "'cic_invalid'" ) );
+	check( 'touchpoints: the last dates come from one query, not one per record', 1 === substr_count( fn_body( $tpFile, 'cic_tp_last_dates' ), '$wpdb->get_results(' ) && false !== strpos( fn_body( $tpFile, 'cic_tp_last_dates' ), 'MAX(' ) && false !== strpos( fn_body( $tpFile, 'cic_tp_last_dates' ), "'publish'" ) );
+	foreach ( [ 'cic_tp_row' => [ 'id', 'date', 'kind', 'kindLabel', 'summary', 'org', 'orgName', 'contact', 'contactName', 'by' ], 'cic_note_row' => [ 'id', 'text', 'at', 'edited', 'org', 'contact', 'by' ] ] as $tpFn => $tpKeys ) {
+		check( "touchpoints: $tpFn gives " . implode( ', ', $tpKeys ), ! array_filter( $tpKeys, fn( $k ) => false === strpos( fn_body( $tpFile, $tpFn ), "'$k'" ) ) );
+	}
+	check( 'touchpoints: a row names a gone author "A former staff member" and a gone record "a deleted …"', false !== strpos( $tpSrc, "'A former staff member'" ) && false !== strpos( $tpSrc, "'a deleted Organization'" ) && false !== strpos( $tpSrc, "'a deleted Contact'" ) );
+	check( 'touchpoints: saving keeps the text as written (kses doesn\'t re-encode it) and puts the filters back', false !== strpos( $tpSrc, 'kses_remove_filters();' ) && false !== strpos( $tpSrc, 'kses_init_filters();' ) );
+	foreach ( [ 'cic_tp_add', 'cic_note_add' ] as $tpFn ) {
+		check( "touchpoints: $tpFn saves a published post", false !== strpos( fn_body( $tpFile, $tpFn ), "'post_status'  => 'publish'" ) );
+	}
+}
+// the log
+foreach ( [ 'touchpoint_deleted' => 'Touchpoint deleted', 'note_deleted' => 'Note deleted' ] as $tpA => $tpL ) {
+	check( "touchpoints: $tpA is in CIC_LOG_ORG_ACTIONS and CIC_LOG_REL_ACTIONS", in_array( $tpA, $org_log, true ) && false !== strpos( (string) block( $core1, 'const CIC_LOG_ORG_ACTIONS', '[' ), "'$tpA'" ) && defined( 'CIC_LOG_REL_ACTIONS' ) && in_array( $tpA, CIC_LOG_REL_ACTIONS, true ) );
+	check( "touchpoints: $tpA is labelled \"$tpL\"", $tpL === cic_log_label( $tpA ) );
+	check( "touchpoints: the activity log's Filter list has $tpA", false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_activity' ), "'$tpA'" ) );
+}
+// privacy and the wipe
+$tpPriv = block( (string) file_get_contents( "$core/privacy.php" ), "cic-contacts'] =", '[' );
+$tpExp  = block( $tpPriv, 'function ( $email, $u ) {', '{' );
+$tpErs  = block( $tpPriv, 'function ( $email, $u, $must = false ) {', '{' );
+check( 'touchpoints: the cic-contacts eraser erases the Contact\'s touchpoints and notes before the Contact', in_order( strpos( $tpErs, 'cic_tp_erase_for_contact( $p->ID )' ), strpos( $tpErs, 'wp_delete_post(' ) ) );
+check( 'touchpoints: the cic-contacts exporter names neither post type nor their meta', '' !== $tpExp && false === strpos( $tpExp, 'ci_touchpoint' ) && false === strpos( $tpExp, 'ci_rel_note' ) && false === strpos( $tpExp, 'cic_tp_' ) && false === strpos( $tpExp, 'cic_note_' ) );
+check( 'touchpoints: uninstalling removes touchpoints and notes', in_array( 'ci_touchpoint', $list( 'CIC_WIPE_POST_TYPES' ), true ) && in_array( 'ci_rel_note', $list( 'CIC_WIPE_POST_TYPES' ), true ) );
+$tpNoLeak = [];
+foreach ( [ 'site-data.php', 'accounts/rest.php', 'accounts/directory.php', 'accounts/alumni.php', 'emails.php' ] as $tf ) {
+	$ts = (string) file_get_contents( "$core/$tf" );
+	if ( false !== strpos( $ts, 'ci_touchpoint' ) || false !== strpos( $ts, 'ci_rel_note' ) ) $tpNoLeak[] = $tf;
+}
+check( 'touchpoints: no touchpoint or note in the site data, REST, directory, Alumni or email files (' . implode( ', ', $tpNoLeak ) . ')', ! $tpNoLeak );
+check( 'touchpoints: the module loads touchpoints after connect and before admin', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin' \] as \\\$cic_part \)/", $relMain ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

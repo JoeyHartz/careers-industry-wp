@@ -511,6 +511,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
 - `careers-industry-core/inc/relationships/relationship.php#cic_rel_set`
 - `careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade`
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_change_tell`
 - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_agree_terms`
@@ -594,6 +596,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column`
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name`
 
 ## `careers-industry-core/inc/accounts/core.php#cic_umeta_arr`
 
@@ -5672,6 +5675,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`
 
 ## `careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user`
 
@@ -5753,6 +5757,52 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade`
 
 - `careers-industry-core/careers-industry-core.php#cic_activate`
+
+## `careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean`
+
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_note_add`
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_note_update`
+
+## `careers-industry-core/inc/relationships/touchpoints.php#cic_note_row`
+
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_note_list`
+
+## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_by`
+
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_note_row`
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`
+
+## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean`
+
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`
+
+## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact`
+
+- `careers-industry-core/inc/privacy.php#cic_priv_groups`
+
+## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert`
+
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_note_add`
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_note_update`
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`
+
+## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name`
+
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`
+
+## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_posts`
+
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_note_list`
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list`
+
+## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`
+
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list`
+
+## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject`
+
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`
 
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert`
 

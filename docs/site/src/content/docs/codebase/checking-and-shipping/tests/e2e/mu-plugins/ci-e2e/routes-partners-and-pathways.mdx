@@ -1,6 +1,6 @@
 ---
 title: "Routes: Organizations, Pathways and Career Interests"
-description: The sixth part of ci-e2e.php. The test routes that reset and inspect Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests, and put the Relationships switch and permission back and stage Organizations to test the Relationship rules, and make and clear Contacts.
+description: The sixth part of ci-e2e.php. The test routes that reset and inspect Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests, and put the Relationships switch and permission back and stage Organizations to test the Relationship rules, and make and clear Contacts, and seed, read, erase and clear touchpoints and notes.
 source: tests/e2e/mu-plugins/ci-e2e.php
 sidebar:
   label: "Routes: organizations, Pathways"
@@ -11,7 +11,7 @@ import Term from '../../../../../../../../components/Term.astro';
 
 ## What this part is for
 
-This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve seven groups of <Term k="end-to-end-test">end-to-end tests</Term>:
+This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve eight groups of <Term k="end-to-end-test">end-to-end tests</Term>:
 
 - [Organizations](/domain-words/#organization): reset an organization's public details, change its status, add dated activity, and stage the old Employers, Community Partners and Alumni entries the organizations replaced.
 - [Pathways](/domain-words/#pathway): put the site back as it was before a Pathway was a record of its own, so a test can watch the <Term k="plugin">plugin</Term>'s one-time move run.
@@ -20,12 +20,13 @@ This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e
 - Pay on the jobs partners send: an old-style job, approving a job, and clearing the jobs away.
 - Relationships: putting the switch and Manage relationships back as a fresh site has them, reading what a save stored, and making Organizations, Partnership levels, Members and the upgrade happen the way the site does, so the Relationship rules run.
 - [Contacts](/domain-words/#contact): making one the way the site saves one, reading it back, making the accounts that connect to it, and clearing every one a test made.
+- [Touchpoints](/domain-words/#touchpoint) and notes: seeding Organizations, Contacts, touchpoints and notes through the site's own writers, reading a record's lists, running a Contact's Erasure, and clearing every one a test made.
 
 Many of these routes save a copy of what they change first, so a matching "clean" or "reset" route can put it back. How a route is added, and why every one is open to anyone, is on [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/#how-a-route-is-added).
 
 ## Where it fits
 
-Spec `32-partner-orgs` calls the organization routes, `40-job-pay` the job pay routes, `37-pathways` the Pathways routes, `38-career-interests` the Career Interests routes, `39-pathway-pages` the `pp-` routes, `41-relationships` the `rel-` routes and `42-contacts` the `contact-` routes. The code they reach is mostly in `careers-industry-core/inc/`: [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) (the public data, and `cic_bust_site_data`, which forgets its cached copy), [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`accounts/org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/), [`accounts/career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) and [`accounts/submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
+Spec `32-partner-orgs` calls the organization routes, `40-job-pay` the job pay routes, `37-pathways` the Pathways routes, `38-career-interests` the Career Interests routes, `39-pathway-pages` the `pp-` routes, `41-relationships` the `rel-` routes, `42-contacts` the `contact-` routes and `43-relationships-page` the `relp-` routes. The code they reach is mostly in `careers-industry-core/inc/`: [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) (the public data, and `cic_bust_site_data`, which forgets its cached copy), [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`accounts/org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/), [`accounts/career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) and [`accounts/submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
 
 ## Before reading this
 
@@ -100,6 +101,17 @@ Spec `42-contacts` needs a Contact made the way the site saves one, accounts tha
 | `/contact-meta` | POST | Sets one `cic_contact_*` meta key `key` of the Contact `id` to `value` directly, to build a state the screens can't (a Contact's own email that differs from its account's). Refuses any other key. Answers `{ ok }`. |
 | `/contact-privacy` | POST | Runs the `cic-contacts` exporter (`what` `export`) or eraser (`what` `erase`) that WordPress's personal-data tools run, found through the filters `wp_privacy_personal_data_exporters` and `wp_privacy_personal_data_erasers`, for `email`, page 1. Answers what the callback returns. |
 | `/contact-join-approve` | POST | For the account with `email` that joined by invitation: marks it `cic_e2e_contact`, sets `cic_email_ok` and the status `pending` (past `unverified`, as confirming the email and setting up two-step verification would be), and approves it with [`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide), which fires `set_user_role`. Answers `{ ok }`, or the error. |
+
+### Touchpoints and notes
+
+Spec `43-relationships-page` needs Organizations, Contacts, touchpoints and notes made the way the site makes them ([`touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/)), and a way to clear them. Every record these routes make is marked with the post meta `cic_e2e_relp`.
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/relp-reset` | POST | Finds every Organization and Contact marked `cic_e2e_relp`, in any status. Deletes for good every touchpoint and note about one of them (by `cic_tp_org`, `cic_tp_contact`, `cic_note_org` or `cic_note_contact`), every marked touchpoint and note, and then the marked records, with each Tag a marked Contact had. Deletes the option `cic_rel_on` (the module goes back on) and the `admin` account's `cic_rel_manage`. Answers `{ deleted }`, how many posts went. |
+| `/relp-seed` | POST | Makes, in order, the `orgs`, `contacts`, `touchpoints` and `notes` it is sent. An Organization goes through `cic_org_create` with its `name` and `type`, then gets its `domains` (through `cic_clean_domains`), `loc` (`cic_org_loc`), `level` (`cic_org_level`, which makes it a Partner) and `rel` (through [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set)), each when given. A Contact is a published `ci_contact` named `name`, its `email`, `title`, `class_year`, `degree` and `org` cleaned by [`cic_contact_clean`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_clean) and saved by [`cic_contact_save_fields`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_save_fields), with its `tags`. A touchpoint is cleaned by [`cic_tp_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_clean), checked by [`cic_tp_about`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about) (filling in the Contact's Organization) and saved by [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add); a note goes through `cic_tp_about` without the fill and [`cic_note_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_add). Both are logged by `admin`. In a Contact, touchpoint or note, `org` and `contact` are positions in the lists sent before it (0 is the first). Each record is marked `cic_e2e_relp`. Answers `{ orgs, contacts, touchpoints, notes }`, the IDs made, or 400 with `errors` at the first refusal. |
+| `/relp-list` | GET | For `?on=org` or `?on=contact` and `&id=`, answers `{ touchpoints, notes }`: that record's rows from [`cic_tp_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_list) and [`cic_note_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_list). |
+| `/relp-erase` | POST | Runs the `cic-contacts` eraser that WordPress's personal-data tools run, found through the filter `wp_privacy_personal_data_erasers`, for `email`, page 1, and answers its result (`items_removed`, `done` and so on). |
 
 ### The old entries organizations replaced
 

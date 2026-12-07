@@ -723,7 +723,7 @@
    }
   ],
   "assumes": [
-   "The filter offers 48 actions written out by hand (the last eight are the Relationships and Contact ones); other logged actions show only under All activity."
+   "The filter offers 50 actions written out by hand (the last ten are the Relationships, Contact, touchpoint and note ones); other logged actions show only under All activity."
   ]
  },
  "cic_accounts_settings": {

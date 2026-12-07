@@ -455,7 +455,8 @@ function cic_priv_groups() {
 	}
 
 	// Contacts staff keep: the person's own profile, in whatever status (the trash too), by the Contact's email or its connected account.
-	// What staff keep about them (tags, values to review, matches, the invitation) is the School's record, as the Relationship is: not exported.
+	// What staff keep about them (tags, values to review, matches, the invitation, touchpoints and notes) is the School's record, as the
+	// Relationship is: not exported. An Erasure deletes the Contact's touchpoints and notes with it.
 	$g['cic-contacts'] = [
 		'Contacts',
 		function ( $email, $u ) {
@@ -490,6 +491,8 @@ function cic_priv_groups() {
 			// logged as contact_erased, with no name (cic_contact_deleting reads the flag)
 			$GLOBALS['cic_contact_erasing'] = true;
 			foreach ( cic_priv_posts( 'ci_contact', cic_contact_email_key( $email ), $u ? $u->ID : 0, 'cic_contact_user', 'cic_contact_email' ) as $p ) {
+				// its touchpoints and notes first, those also about an Organization too: their text is about the person
+				$n += cic_tp_erase_for_contact( $p->ID );
 				$n += wp_delete_post( $p->ID, true ) ? 1 : 0;
 			}
 			$GLOBALS['cic_contact_erasing'] = false;

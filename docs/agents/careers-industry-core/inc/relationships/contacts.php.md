@@ -177,6 +177,7 @@ Reads everything stored about a Contact, in one place.
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`
 - Reads:
   - post `ci_contact`
   - post-meta `cic_contact_email`

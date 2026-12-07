@@ -4088,6 +4088,214 @@ add_action(
 				},
 			]
 		);
+		// Spec 43 (the Relationships page). Records it makes are marked with post meta cic_e2e_relp. relp-reset POST: deletes every
+		// touchpoint and note about a marked Organization or Contact, then every marked post (Organizations, Contacts and their
+		// Tags, touchpoints, notes), the module switch (back to on) and the admin's Manage relationships. relp-seed POST
+		// { orgs: [ { name, type?, rel?, level?, loc?, domains? } ], contacts: [ { name, email?, title?, org?, class_year?, degree?,
+		// tags? } ], touchpoints: [ { org?, contact?, date, kind, summary } ], notes: [ { org?, contact?, text } ] }, where org and
+		// contact are indexes into the arrays before them: each made through the real writers (cic_org_create() then the level
+		// meta and cic_rel_set(); cic_contact_clean() and cic_contact_save_fields(); cic_tp_clean(), cic_tp_about() and
+		// cic_tp_add(); cic_note_add()), logged by the admin, and marked; { orgs, contacts, touchpoints, notes } (IDs), or 400 with
+		// the refusals. relp-list GET ?on=org|contact&id=: { touchpoints: cic_tp_list(), notes: cic_note_list() }. relp-erase
+		// POST { email }: runs the cic-contacts eraser callback (page 1) and returns its result.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/relp-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					$marked  = fn( $types ) => get_posts(
+						[
+							'post_type'   => $types,
+							'post_status' => array_keys( get_post_stati() ),
+							'numberposts' => -1,
+							'fields'      => 'ids',
+							'meta_key'    => 'cic_e2e_relp', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+						]
+					);
+					$records = $marked( [ 'ci_org', 'ci_contact' ] );
+					$about   = [];
+					if ( $records ) {
+						$about = get_posts(
+							[
+								'post_type'   => [ 'ci_touchpoint', 'ci_rel_note' ],
+								'post_status' => array_keys( get_post_stati() ),
+								'numberposts' => -1,
+								'fields'      => 'ids',
+								'meta_query'  => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+									'relation' => 'OR',
+									[
+										'key'     => 'cic_tp_org',
+										'value'   => $records,
+										'compare' => 'IN',
+									],
+									[
+										'key'     => 'cic_tp_contact',
+										'value'   => $records,
+										'compare' => 'IN',
+									],
+									[
+										'key'     => 'cic_note_org',
+										'value'   => $records,
+										'compare' => 'IN',
+									],
+									[
+										'key'     => 'cic_note_contact',
+										'value'   => $records,
+										'compare' => 'IN',
+									],
+								],
+							]
+						);
+					}
+					$gone = array_values( array_unique( array_merge( $about, $marked( [ 'ci_touchpoint', 'ci_rel_note' ] ), $records ) ) );
+					foreach ( $gone as $id ) {
+						$tags = 'ci_contact' === get_post_type( $id ) ? wp_get_object_terms( $id, 'ci_contact_tag', [ 'fields' => 'ids' ] ) : [];
+						wp_delete_post( $id, true );
+						foreach ( is_wp_error( $tags ) ? [] : $tags as $t ) {
+							wp_delete_term( (int) $t, 'ci_contact_tag' );
+						}
+					}
+					delete_option( 'cic_rel_on' );
+					$admin = get_user_by( 'login', 'admin' );
+					if ( $admin ) {
+						delete_user_meta( $admin->ID, 'cic_rel_manage' );
+					}
+					return new WP_REST_Response( [ 'deleted' => count( $gone ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/relp-seed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$admin = get_user_by( 'login', 'admin' );
+					$by    = $admin ? (int) $admin->ID : 0;
+					$made  = [
+						'orgs'        => [],
+						'contacts'    => [],
+						'touchpoints' => [],
+						'notes'       => [],
+					];
+					$fail  = fn( $what ) => new WP_REST_Response( array_merge( $made, [ 'errors' => $what ] ), 400 );
+					foreach ( (array) $r['orgs'] as $o ) {
+						$id = cic_org_create( (string) ( $o['name'] ?? '' ), (string) ( $o['type'] ?? 'employer' ) );
+						if ( is_wp_error( $id ) ) {
+							return $fail( [ $id->get_error_message() ] );
+						}
+						update_post_meta( $id, 'cic_e2e_relp', 1 );
+						$made['orgs'][] = $id;
+						if ( ! empty( $o['domains'] ) ) {
+							update_post_meta( $id, 'cic_domains', cic_clean_domains( (array) $o['domains'] ) );
+						}
+						if ( ! empty( $o['loc'] ) ) {
+							update_post_meta( $id, 'cic_org_loc', sanitize_text_field( (string) $o['loc'] ) );
+						}
+						if ( ! empty( $o['level'] ) ) {
+							update_post_meta( $id, 'cic_org_level', sanitize_text_field( (string) $o['level'] ) );
+						}
+						if ( ! empty( $o['rel'] ) ) {
+							cic_rel_set( $id, (string) $o['rel'] );
+						}
+					}
+					foreach ( (array) $r['contacts'] as $c ) {
+						$in = [];
+						foreach ( [ 'email', 'title', 'class_year', 'degree' ] as $k ) {
+							if ( isset( $c[ $k ] ) ) {
+								$in[ $k ] = (string) $c[ $k ];
+							}
+						}
+						if ( isset( $c['org'] ) ) {
+							$in['org'] = (string) ( $made['orgs'][ (int) $c['org'] ] ?? 0 );
+						}
+						[ $fields, $errors ] = cic_contact_clean( $in, [], (int) wp_date( 'Y' ) );
+						if ( $errors ) {
+							return $fail( $errors );
+						}
+						$id = wp_insert_post(
+							[
+								'post_type'   => 'ci_contact',
+								'post_title'  => sanitize_text_field( (string) ( $c['name'] ?? '' ) ),
+								'post_status' => 'publish',
+							],
+							true
+						);
+						if ( is_wp_error( $id ) ) {
+							return $fail( [ $id->get_error_message() ] );
+						}
+						update_post_meta( $id, 'cic_e2e_relp', 1 );
+						$made['contacts'][] = $id;
+						cic_contact_save_fields( $id, $fields );
+						if ( ! empty( $c['tags'] ) ) {
+							wp_set_object_terms( $id, array_map( 'sanitize_text_field', (array) $c['tags'] ), 'ci_contact_tag' );
+						}
+					}
+					$about = function ( $x, $fill ) use ( $made ) {
+						return cic_tp_about( isset( $x['org'] ) ? (int) ( $made['orgs'][ (int) $x['org'] ] ?? 0 ) : 0, isset( $x['contact'] ) ? (int) ( $made['contacts'][ (int) $x['contact'] ] ?? 0 ) : 0, $fill );
+					};
+					foreach ( (array) $r['touchpoints'] as $t ) {
+						[ $fields, $errors ] = cic_tp_clean( (array) $t, wp_date( 'Y-m-d' ) );
+						$on                  = $about( (array) $t, true );
+						if ( $errors || is_wp_error( $on ) ) {
+							return $fail( $errors ? $errors : [ $on->get_error_message() ] );
+						}
+						$id = cic_tp_add( $fields, $on, $by );
+						if ( is_wp_error( $id ) ) {
+							return $fail( [ $id->get_error_message() ] );
+						}
+						update_post_meta( $id, 'cic_e2e_relp', 1 );
+						$made['touchpoints'][] = $id;
+					}
+					foreach ( (array) $r['notes'] as $n ) {
+						$on = $about( (array) $n, false );
+						$id = is_wp_error( $on ) ? $on : cic_note_add( (string) ( $n['text'] ?? '' ), $on, $by );
+						if ( is_wp_error( $id ) ) {
+							return $fail( [ $id->get_error_message() ] );
+						}
+						update_post_meta( $id, 'cic_e2e_relp', 1 );
+						$made['notes'][] = $id;
+					}
+					return new WP_REST_Response( $made );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/relp-list',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$on = (string) $r['on'];
+					$id = (int) $r['id'];
+					return new WP_REST_Response(
+						[
+							'touchpoints' => cic_tp_list( $on, $id ),
+							'notes'       => cic_note_list( $on, $id ),
+						]
+					);
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/relp-erase',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$list = apply_filters( 'wp_privacy_personal_data_erasers', [] );
+					if ( empty( $list['cic-contacts']['callback'] ) ) {
+						return new WP_Error( 'e2e_no_group', 'No cic-contacts group.', [ 'status' => 404 ] );
+					}
+					return new WP_REST_Response( call_user_func( $list['cic-contacts']['callback'], (string) $r['email'], 1 ) );
+				},
+			]
+		);
 		// Remove a partner from their organization, the way staff or a colleague does: ?login=<login>
 		register_rest_route(
 			'ci-e2e/v1',

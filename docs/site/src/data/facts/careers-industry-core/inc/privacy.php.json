@@ -100,6 +100,11 @@
     "kind": "test",
     "name": "tests/e2e/specs/42-contacts.spec.js",
     "note": "the cic-contacts export and eraser, through the `contact-privacy` route"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "the cic-contacts eraser, through the `relp-erase` route"
    }
   ],
   "calls": [
@@ -142,7 +147,8 @@
    "careers-industry-core/inc/expo/program.php#cic_expo_erase_person",
    "careers-industry-core/inc/expo/survey.php#cic_expo_erase_after",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key",
-   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact"
   ],
   "reads": [
    {
