@@ -720,6 +720,33 @@ function cic_rel_rest_task_delete( WP_REST_Request $r ) {
 	return cic_rel_private( is_wp_error( $done ) ? $done : cic_rel_task_answer( $r, $row, $done ) );
 }
 
+/** A Plan template as the routes answer it: cic_plan_template() and uses, the count of its upcoming Events and Expos (cic_plan_uses()). */
+function cic_rel_template_answer( int $id ): array {
+	return cic_plan_template( $id ) + [ 'uses' => count( cic_plan_uses( $id ) ) ];
+}
+
+/** GET /rel/templates: { templates } of every Plan template, by name. */
+function cic_rel_rest_templates() {
+	return cic_rel_private( [ 'templates' => array_map( fn( $t ) => cic_rel_template_answer( $t['id'] ), cic_plan_templates() ) ] );
+}
+
+/** POST /rel/templates: makes one as the signed-in staff member; { template }, 201. */
+function cic_rel_rest_template_add( WP_REST_Request $r ) {
+	$id = cic_plan_save( 0, cic_rel_body( $r, [ 'title', 'steps' ] ), get_current_user_id() );
+	return cic_rel_private( is_wp_error( $id ) ? $id : [ 'template' => cic_rel_template_answer( $id ) ], 201 );
+}
+
+/** POST /rel/templates/{id}: title and steps, each only when present, change; { template }. */
+function cic_rel_rest_template_save( WP_REST_Request $r ) {
+	$id = cic_plan_save( (int) $r['id'], cic_rel_body( $r, [ 'title', 'steps' ] ), get_current_user_id() );
+	return cic_rel_private( is_wp_error( $id ) ? $id : [ 'template' => cic_rel_template_answer( $id ) ] );
+}
+
+/** DELETE /rel/templates/{id}: deleted for good and logged; { deleted: true }. Plans made from it keep their tasks. */
+function cic_rel_rest_template_delete( WP_REST_Request $r ) {
+	return cic_rel_private( cic_rel_deleted( cic_plan_delete( (int) $r['id'], get_current_user_id() ) ) );
+}
+
 /** GET /rel/export: every record of the kind as a CSV file, logged as the signed-in staff member; { kind, filename, rows, csv }. */
 function cic_rel_rest_export( WP_REST_Request $r ) {
 	$kind = (string) $r['kind'];
@@ -971,6 +998,74 @@ function cic_rel_rest_routes(): void {
 				'permission_callback' => 'cic_rel_rest_can',
 				'callback'            => 'cic_rel_rest_task_delete',
 				'args'                => $id + cic_rel_args( [ 'from' ], [ 'from_id' ] ),
+			],
+		]
+	);
+	$tpl_in          = cic_rel_args( [ 'title' ] );
+	$tpl_in['steps'] = [ // each step an object; its checklist and links a list or one newline-separated string
+		'type'  => 'array',
+		'items' => [
+			'type'       => 'object',
+			'properties' => [
+				'key'       => [ 'type' => 'string' ],
+				'title'     => [ 'type' => 'string' ],
+				'offset'    => [ 'type' => [ 'integer', 'string', 'null' ] ],
+				'owner'     => [
+					'type'    => 'integer',
+					'minimum' => 0,
+				],
+				'notes'     => [ 'type' => 'string' ],
+				'checklist' => [
+					'type'  => [ 'array', 'string' ],
+					'items' => [ 'type' => [ 'string', 'object' ] ],
+				],
+				'links'     => [
+					'type'  => [ 'array', 'string' ],
+					'items' => [
+						'type'       => [ 'object', 'string' ],
+						'properties' => [
+							'url'   => [ 'type' => 'string' ],
+							'label' => [ 'type' => 'string' ],
+						],
+					],
+				],
+				'check'     => [ 'type' => 'string' ],
+			],
+		],
+	];
+	register_rest_route(
+		$ns,
+		'/rel/templates',
+		[
+			[
+				'methods'             => 'GET',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_templates',
+				'args'                => [],
+			],
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_template_add',
+				'args'                => $tpl_in,
+			],
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/templates/(?P<id>\d+)',
+		[
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_template_save',
+				'args'                => $id + $tpl_in,
+			],
+			[
+				'methods'             => 'DELETE',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_template_delete',
+				'args'                => $id,
 			],
 		]
 	);

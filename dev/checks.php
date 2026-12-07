@@ -3701,7 +3701,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -3751,7 +3751,7 @@ if ( ! defined( 'CIC_REL_VALUES' ) && preg_match( '/^const CIC_REL_VALUES = (\[.
 check( 'relationships: CIC_REL_VALUES is Prospect, Engaged, Partner, Dormant in that order', defined( 'CIC_REL_VALUES' ) && [ 'prospect' => 'Prospect', 'engaged' => 'Engaged', 'partner' => 'Partner', 'dormant' => 'Dormant' ] === CIC_REL_VALUES );
 $relLab = fn_body( "$core/accounts/core.php", 'cic_log_label' );
 check( 'relationships: CIC_LOG_ORG_ACTIONS lists org_relationship, not rel_upgrade', in_array( 'org_relationship', $org_log, true ) && ! in_array( 'rel_upgrade', $org_log, true ) );
-check( 'relationships: the activity log has labels for org_relationship and rel_upgrade', false !== strpos( $relLab, "'org_relationship'    => 'Relationship changed'" ) && false !== strpos( $relLab, "'rel_upgrade'         => 'Relationships added to Organizations'" ) );
+check( 'relationships: the activity log has labels for org_relationship and rel_upgrade', (bool) preg_match( "/'org_relationship'\\s+=> 'Relationship changed'/", $relLab ) && (bool) preg_match( "/'rel_upgrade'\\s+=> 'Relationships added to Organizations'/", $relLab ) );
 $relAct = fn_body( "$ROOT/careers-industry-core/careers-industry-core.php", 'cic_activate' );
 check( 'relationships: activation runs the upgrade after the seed', before( $relAct, 'cic_seed_all();', 'cic_rel_upgrade();' ) );
 check( 'relationships: the log table and the dashboard print the detail through cic_log_detail', false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_log_table' ), 'esc_html( cic_log_detail( $r ) )' ) && false === strpos( fn_body( "$core/accounts/admin.php", 'cic_log_table' ), 'esc_html( $r->detail )' ) && false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_activity' ), "'detail' => cic_log_detail( \$r )," ) );
@@ -3800,7 +3800,7 @@ check( 'relationships: the upgrade takes Organizations of every status', false =
 if ( ! defined( 'CIC_LOG_REL_ACTIONS' ) && preg_match( '/^const CIC_LOG_REL_ACTIONS = (\[.*?\]);/m', $core1, $crm ) ) {
 	define( 'CIC_LOG_REL_ACTIONS', eval( 'return ' . $crm[1] . ';' ) );
 }
-check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions, the three deletes from the Relationships page, and imports and exports', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted', 'rel_import', 'rel_export' ] === CIC_LOG_REL_ACTIONS );
+check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions, the three deletes from the Relationships page, imports and exports, and deleting and applying a plan template', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted', 'rel_import', 'rel_export', 'plan_template_deleted', 'plan_template_applied' ] === CIC_LOG_REL_ACTIONS );
 $conPriv = block( (string) file_get_contents( "$core/privacy.php" ), "cic-contacts'] =", '[' );
 check( 'relationships: cic_priv_groups has the cic-contacts group, labelled Contacts', false !== strpos( (string) file_get_contents( "$core/privacy.php" ), "\$g['cic-contacts'] = [\n\t\t'Contacts'," ) );
 check( 'relationships: the Contacts export names no staff-only field (tags, kept, maybe, not, invitation)', '' !== $conPriv && 0 === count( array_filter( [ 'cic_contact_kept', 'cic_contact_maybe', 'cic_contact_not', 'cic_contact_invite', 'ci_contact_tag', "'tags'", "'kept'", "'maybe'", "'not'", "'invite'", "'connected'" ], fn( $n ) => false !== strpos( $conPriv, $n ) ) ) );
@@ -3927,7 +3927,7 @@ if ( '' !== $ctSrc ) {
 			$ctCapIn[] = basename( (string) $cf );
 		}
 	}
-	check( 'contacts: cic_manage_relationships is named only in contacts.php, touchpoints.php, tasks.php, the Tags menu item in admin-menu.php and the Relationships page (' . implode( ', ', $ctCapIn ) . ')', [ 'admin-menu.php', 'contacts.php', 'page.php', 'tasks.php', 'touchpoints.php' ] === ( sort( $ctCapIn ) ? $ctCapIn : [] ) );
+	check( 'contacts: cic_manage_relationships is named only in contacts.php, touchpoints.php, tasks.php, plans.php, the Tags menu item in admin-menu.php and the Relationships page (' . implode( ', ', $ctCapIn ) . ')', [ 'admin-menu.php', 'contacts.php', 'page.php', 'plans.php', 'tasks.php', 'touchpoints.php' ] === ( sort( $ctCapIn ) ? $ctCapIn : [] ) );
 	check( 'contacts: in contacts.php only the registration and the grant name cic_manage_relationships', substr_count( $ctSrc, 'cic_manage_relationships' ) === substr_count( $ctReg, 'cic_manage_relationships' ) + substr_count( fn_body( $ctFile, 'cic_contact_grant_cap' ), 'cic_manage_relationships' ) );
 	// the log
 	foreach ( [ 'contact_connected' => 'Contact connected to an account', 'contact_invited' => 'Contact invited to sign up', 'contact_deleted' => 'Contact deleted', 'contact_erased' => 'Contact erased' ] as $ca => $cl ) {
@@ -4457,6 +4457,108 @@ if ( '' !== $tkSrc ) {
 	check( 'task extras: window.cicRel has expos (cic_task_expos())', false !== strpos( fn_body( "$core/relationships/page.php", 'cic_rel_page_config' ), "'expos'       => cic_task_expos()," ) );
 }
 
+// ---------- Relationships: plan templates ----------
+$plFile = "$core/relationships/plans.php";
+$plSrc  = (string) @file_get_contents( $plFile );
+check( 'plan templates: inc/relationships/plans.php exists', '' !== $plSrc );
+check( 'plan templates: the module loads plans right after task-feed', false !== strpos( $tpLoop, "'task-feed', 'plans', " ) );
+if ( '' !== $plSrc ) {
+	if ( ! defined( 'CIC_PLAN_CHECKS' ) && preg_match( '/^const CIC_PLAN_CHECKS = (\[.*?\]);/ms', $plSrc, $plM ) ) {
+		define( 'CIC_PLAN_CHECKS', eval( 'return ' . $plM[1] . ';' ) );
+	}
+	check( 'plan templates: CIC_PLAN_CHECKS is Registration opens, Exhibitors are confirmed, Reviewers are confirmed', defined( 'CIC_PLAN_CHECKS' ) && [ 'reg_open' => 'Registration opens', 'exhibitors' => 'Exhibitors are confirmed', 'reviewers' => 'Reviewers are confirmed' ] === CIC_PLAN_CHECKS );
+	lift( "$core/relationships/touchpoints.php", 'cic_tp_text' );
+	foreach ( [ 'cic_task_clean_checklist', 'cic_task_clean_links' ] as $plFn ) {
+		lift( $tkFile, $plFn );
+	}
+	foreach ( [ 'cic_plan_clean_title', 'cic_plan_clean_steps', 'cic_plan_ymd', 'cic_plan_due', 'cic_plan_shift', 'cic_plan_day_delta' ] as $plFn ) {
+		lift( $plFile, $plFn );
+	}
+	if ( ! function_exists( 'wp_generate_password' ) ) {
+		function wp_generate_password( $length = 12, $special = true ) { // a stand-in: letters and digits
+			$abc = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+			$out = '';
+			for ( $i = 0; $i < $length; $i++ ) $out .= $abc[ random_int( 0, 61 ) ];
+			return $out;
+		}
+	}
+	// steps
+	[ $plS, $plE ] = cic_plan_clean_steps( [ [ 'title' => ' Book room ', 'offset' => '-14', 'checklist' => "Call\n\nConfirm", 'links' => 'https://a.example/f Room form' ] ] );
+	$plOne         = $plS[0] ?? [];
+	check( 'plan templates: a step is trimmed, its offset an int, its checklist one item per line, its links "url label" lines, no check, no error', [] === $plE && 1 === count( $plS ) && 'Book room' === ( $plOne['title'] ?? '' ) && -14 === ( $plOne['offset'] ?? null ) && [ 'Call', 'Confirm' ] === ( $plOne['checklist'] ?? null ) && [ [ 'url' => 'https://a.example/f', 'label' => 'Room form' ] ] === ( $plOne['links'] ?? null ) && '' === ( $plOne['check'] ?? null ) && 0 === ( $plOne['owner'] ?? null ) && '' === ( $plOne['notes'] ?? null ) );
+	check( 'plan templates: a new step gets an 8-character key of lowercase letters and digits', (bool) preg_match( '/^[a-z0-9]{8}$/', (string) ( $plOne['key'] ?? '' ) ) );
+	check( 'plan templates: a step keeps the fields in order key, title, offset, owner, notes, checklist, links, check', [ 'key', 'title', 'offset', 'owner', 'notes', 'checklist', 'links', 'check' ] === array_keys( $plOne ) );
+	[ $plS ] = cic_plan_clean_steps( [ [ 'key' => 'abcd1234', 'title' => 'A' ], [ 'key' => 'ABCD1234', 'title' => 'B' ], [ 'key' => 'abcd1234', 'title' => 'C' ] ] );
+	check( 'plan templates: a step keeps a valid key; an invalid one, or one already used above, gets a new one', 'abcd1234' === $plS[0]['key'] && 'ABCD1234' !== $plS[1]['key'] && (bool) preg_match( '/^[a-z0-9]{8}$/', $plS[1]['key'] ) && 'abcd1234' !== $plS[2]['key'] && 3 === count( array_unique( array_column( $plS, 'key' ) ) ) );
+	[ $plS, $plE ] = cic_plan_clean_steps( [ [ 'title' => 'A', 'offset' => '' ], [ 'title' => 'B', 'offset' => null ], [ 'title' => 'C', 'offset' => 730 ], [ 'title' => 'D', 'offset' => '-730' ], [ 'title' => 'E', 'offset' => '0' ] ] );
+	check( 'plan templates: an offset \'\' or null is none, -730 to 730 is kept as an int', [] === $plE && [ null, null, 730, -730, 0 ] === array_column( $plS, 'offset' ) );
+	foreach ( [ '1.5', '800', '-731', 'soon', 1.5 ] as $plO ) {
+		[ , $plE ] = cic_plan_clean_steps( [ [ 'title' => 'A', 'offset' => $plO ] ] );
+		check( 'plan templates: the offset ' . var_export( $plO, true ) . ' is refused', [ 'steps' => 'Days from the event must be a whole number from -730 to 730.' ] === $plE );
+	}
+	[ , $plE ] = cic_plan_clean_steps( [ [ 'title' => '  ' ], [ 'title' => '' ], [ 'title' => 'x', 'offset' => '900' ] ] );
+	check( 'plan templates: an empty title is "Give every step a title.", each message once, joined', [ 'steps' => 'Give every step a title. Days from the event must be a whole number from -730 to 730.' ] === $plE );
+	[ $plS ] = cic_plan_clean_steps( [ [ 'title' => 'A', 'check' => 'nope' ], [ 'title' => 'B', 'check' => 'reviewers' ] ] );
+	check( 'plan templates: a check not in CIC_PLAN_CHECKS is \'\'', '' === $plS[0]['check'] && 'reviewers' === $plS[1]['check'] );
+	[ , $plE ] = cic_plan_clean_steps( array_fill( 0, 101, [ 'title' => 'A' ] ) );
+	check( 'plan templates: 101 steps is "A template can have at most 100 steps."', [ 'steps' => 'A template can have at most 100 steps.' ] === $plE );
+	[ $plS, $plE ] = cic_plan_clean_steps( array_fill( 0, 100, [ 'title' => 'A' ] ) );
+	check( 'plan templates: 100 steps are taken', [] === $plE && 100 === count( $plS ) );
+	[ , $plE ] = cic_plan_clean_steps( [ [ 'title' => 'A', 'links' => [ [ 'url' => 'javascript:alert(1)' ] ] ] ] );
+	check( 'plan templates: a javascript: link is refused with the tasks\' wording', [ 'steps' => 'Use web addresses that start with http:// or https://.' ] === $plE );
+	[ , $plE ] = cic_plan_clean_steps( [ [ 'title' => 'A', 'links' => "https://a.example/ ok\nftp://b.example/ no" ] ] );
+	check( 'plan templates: a bad line among link lines refuses them', [ 'steps' => 'Use web addresses that start with http:// or https://.' ] === $plE );
+	[ $plS ] = cic_plan_clean_steps( [ [ 'title' => '<img src=x onerror=alert(1)> "Q"', 'notes' => " Bring <b>it</b>\r\nnow ", 'owner' => '7', 'checklist' => [ 'One', [ 't' => 'Two', 'done' => true ] ], 'links' => [ [ 'url' => 'https://a.example/', 'label' => 'A' ] ] ] ] );
+	check( 'plan templates: a step\'s title and notes are kept as written (markup and quotes too), the owner an int, a checklist array of strings or { t } is text only, links as given', '<img src=x onerror=alert(1)> "Q"' === $plS[0]['title'] && "Bring <b>it</b>\nnow" === $plS[0]['notes'] && 7 === $plS[0]['owner'] && [ 'One', 'Two' ] === $plS[0]['checklist'] && [ [ 'url' => 'https://a.example/', 'label' => 'A' ] ] === $plS[0]['links'] );
+	[ $plS ] = cic_plan_clean_steps( [ [ 'title' => 'A', 'links' => "https://a.example/\n\nhttps://b.example/x   Two  words " ] ] );
+	check( 'plan templates: a link line without a label has label \'\', blank lines are skipped, the label is the rest of the line', [ [ 'url' => 'https://a.example/', 'label' => '' ], [ 'url' => 'https://b.example/x', 'label' => 'Two  words' ] ] === $plS[0]['links'] );
+	[ $plS ] = cic_plan_clean_steps( [ [ 'title' => str_repeat( 'a', 250 ), 'notes' => str_repeat( 'n', 6000 ), 'owner' => -3 ] ] );
+	check( 'plan templates: a title is cut to 200, notes to 5,000, a negative owner is 0', 200 === mb_strlen( $plS[0]['title'] ) && 5000 === mb_strlen( $plS[0]['notes'] ) && 0 === $plS[0]['owner'] );
+	check( 'plan templates: cic_plan_clean_steps doesn\'t check owners (cic_plan_save does)', false === strpos( fn_body( $plFile, 'cic_plan_clean_steps' ), 'cic_task_owner_ok' ) );
+	// the name
+	check( 'plan templates: a name is trimmed and cut to 120; none is "Give the template a name."', [ 'Workshop', '' ] === cic_plan_clean_title( '  Workshop ' ) && [ '', 'Give the template a name.' ] === cic_plan_clean_title( '   ' ) && 120 === mb_strlen( cic_plan_clean_title( str_repeat( 'x', 130 ) )[0] ) );
+	// dates
+	check( 'plan templates: cic_plan_due is the event day plus the offset, \'\' without either', '2027-03-27' === cic_plan_due( '2027-04-10', -14 ) && '' === cic_plan_due( '', -14 ) && '' === cic_plan_due( '2027-04-10', null ) && '2027-04-10' === cic_plan_due( '2027-04-10', 0 ) && '2028-03-01' === cic_plan_due( '2028-02-28', 2 ) );
+	check( 'plan templates: cic_plan_shift moves a date by days, \'\' stays \'\'', '2027-04-03' === cic_plan_shift( '2027-03-27', 7 ) && '2027-03-20' === cic_plan_shift( '2027-03-27', -7 ) && '' === cic_plan_shift( '', 7 ) && '' === cic_plan_shift( 'soon', 7 ) );
+	check( 'plan templates: cic_plan_day_delta counts days either way, across a daylight-saving change too', 7 === cic_plan_day_delta( '2027-04-10', '2027-04-17' ) && -7 === cic_plan_day_delta( '2027-04-17', '2027-04-10' ) && 10 === cic_plan_day_delta( '2027-03-10', '2027-03-20' ) && 0 === cic_plan_day_delta( '2027-03-10', '2027-03-10' ) && 0 === cic_plan_day_delta( '', '2027-03-10' ) );
+	// the post type
+	$plReg = fn_body( $plFile, 'cic_plan_register' );
+	foreach ( [ "'public'              => false", "'publicly_queryable'  => false", "'exclude_from_search' => true", "'show_in_rest'        => false", "'show_ui'             => false", "'query_var'           => false", "'rewrite'             => false", "'delete_with_user'    => false", "'can_export'          => false", "'map_meta_cap'        => true", "'capability_type'     => [ 'cic_plan_tpl', 'cic_plan_tpls' ]", "'supports'            => [ 'title', 'author' ]", "'name'          => 'Plan templates'", "'singular_name' => 'Plan template'", "\$caps[ \$k ] = 'cic_manage_relationships';" ] as $plArg ) {
+		check( "plan templates: ci_plan_tpl is registered with $plArg", false !== strpos( $plReg, $plArg ) );
+	}
+	check( 'plan templates: ci_plan_tpl is registered on init', false !== strpos( $plReg, "'ci_plan_tpl'," ) && false !== strpos( $plSrc, "add_action( 'init', 'cic_plan_register' );" ) );
+	check( 'plan templates: uninstalling removes templates', in_array( 'ci_plan_tpl', $list( 'CIC_WIPE_POST_TYPES' ), true ) );
+	// saving and deleting
+	$plSave = fn_body( $plFile, 'cic_plan_save' );
+	check( 'plan templates: cic_plan_save checks each non-zero step owner with cic_task_owner_ok(), refusing under steps before it writes', false !== strpos( $plSave, 'cic_task_owner_ok(' ) && false !== strpos( $plSave, "'Choose a staff member with Manage relationships.'" ) && in_order( strpos( $plSave, 'cic_task_owner_ok(' ), strpos( $plSave, 'return cic_bad(' ), strpos( $plSave, 'cic_tp_insert(' ) ) );
+	check( 'plan templates: cic_plan_save writes with cic_tp_insert(), always publish, the steps slashed into cic_tpl_steps', false !== strpos( $plSave, "'post_status' => 'publish'" ) && false !== strpos( $plSave, "'post_type'   => 'ci_plan_tpl'" ) && 2 === substr_count( $plSave, "wp_slash( \$steps )" ) && false !== strpos( $plSave, "'cic_tpl_steps'" ) );
+	check( 'plan templates: cic_plan_save refuses a template that isn\'t there with cic_rel_missing()', in_order( strpos( $plSave, 'cic_plan_template( $id )' ), strpos( $plSave, 'return cic_rel_missing();' ) ) );
+	$plDel = fn_body( $plFile, 'cic_plan_delete' );
+	check( 'plan templates: cic_plan_delete refuses anything not a ci_plan_tpl, deletes for good, returns the 500 when that failed, and only then logs plan_template_deleted with the name as $by against 0', in_order( strpos( $plDel, "'ci_plan_tpl' !== get_post_type(" ), strpos( $plDel, 'if ( ! wp_delete_post( $id, true ) ) {' ), strpos( $plDel, 'return cic_tp_not_deleted();' ), strpos( $plDel, "cic_log( 'plan_template_deleted', 0, \$title, \$by );" ) ) );
+	$plUses = fn_body( $plFile, 'cic_plan_uses' );
+	check( 'plan templates: cic_plan_uses finds the tasks with cic_task_tpl, groups by cic_task_event and cic_task_expo, and keeps the upcoming ones', false !== strpos( $plUses, "'cic_task_tpl'" ) && false !== strpos( $plUses, "'cic_task_event'" ) && false !== strpos( $plUses, "'cic_task_expo'" ) && false !== strpos( $plUses, 'cic_plan_upcoming(' ) );
+	$plUp = fn_body( $plFile, 'cic_plan_upcoming' );
+	check( 'plan templates: upcoming is an Event not in the Trash or Cancelled, with no start or a day from today; an Expo not past or cancelled, from today', false !== strpos( $plUp, "cic_rel_is( \$id, 'ci_event' )" ) && false !== strpos( $plUp, "'cic_ev_cancelled'" ) && false !== strpos( $plUp, "[ 'past', 'cancelled' ]" ) && false !== strpos( $plUp, 'cic_plan_event_day(' ) && false !== strpos( $plUp, '>= $today' ) );
+	$plDay = fn_body( $plFile, 'cic_plan_event_day' );
+	check( 'plan templates: the event day is cic_ev_start or start_ts in cic_ev_tz(), \'\' with none', false !== strpos( $plDay, "'cic_ev_start'" ) && false !== strpos( $plDay, "'start_ts'" ) && false !== strpos( $plDay, "wp_date( 'Y-m-d', \$start, cic_ev_tz() )" ) );
+	check( 'plan templates: no template, step or plan in the site data, REST, directory, Alumni or email files', ! array_filter( [ 'site-data.php', 'accounts/rest.php', 'accounts/directory.php', 'accounts/alumni.php', 'emails.php' ], fn( $f ) => false !== strpos( (string) file_get_contents( "$core/$f" ), 'ci_plan_tpl' ) || false !== strpos( (string) file_get_contents( "$core/$f" ), 'cic_tpl_steps' ) ) );
+}
+// the log
+foreach ( [ 'plan_template_deleted' => 'Plan template deleted', 'plan_template_applied' => 'Plan template applied' ] as $plA => $plL ) {
+	check( "plan templates: $plA is in CIC_LOG_REL_ACTIONS and not CIC_LOG_ORG_ACTIONS (its subject is 0)", defined( 'CIC_LOG_REL_ACTIONS' ) && in_array( $plA, CIC_LOG_REL_ACTIONS, true ) && ! in_array( $plA, $org_log, true ) );
+	check( "plan templates: $plA is labelled \"$plL\"", $plL === cic_log_label( $plA ) );
+	check( "plan templates: the activity log's Filter list has $plA", false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_activity' ), "'$plA'" ) );
+}
+// the routes
+$plRest = (string) file_get_contents( "$core/relationships/rest.php" );
+foreach ( [ [ '/rel/templates', 'GET', 'cic_rel_rest_templates' ], [ '/rel/templates', 'POST', 'cic_rel_rest_template_add' ], [ '/rel/templates/(?P<id>\d+)', 'POST', 'cic_rel_rest_template_save' ], [ '/rel/templates/(?P<id>\d+)', 'DELETE', 'cic_rel_rest_template_delete' ] ] as [ $plPath, $plM, $plCb ] ) {
+	check( "plan templates: $plM $plPath is registered with cic_rel_rest_can and $plCb", (bool) preg_match( '#\'' . preg_quote( $plPath, '#' ) . "',\\s*\\[.*?'methods'             => '$plM',\\s*'permission_callback' => 'cic_rel_rest_can',\\s*'callback'            => '$plCb',#s", $plRest ) && 1 === substr_count( $plRest, "'$plCb'" ) );
+	check( "plan templates: $plCb answers only through cic_rel_private()", '' !== fn_body( "$core/relationships/rest.php", $plCb ) && substr_count( fn_body( "$core/relationships/rest.php", $plCb ), 'return ' ) === substr_count( fn_body( "$core/relationships/rest.php", $plCb ), 'return cic_rel_private(' ) );
+}
+check( 'plan templates: the template routes take steps as an array of objects', false !== strpos( $plRest, "\$tpl_in['steps']" ) && false !== strpos( block( $plRest, "= [ // each step an object", '[' ), "'type'  => 'array'" ) );
+check( 'plan templates: a template answers cic_plan_template() and uses, the count of cic_plan_uses()', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_template_answer' ), 'cic_plan_template( $id )' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_template_answer' ), "'uses' => count( cic_plan_uses( \$id ) )" ) );
+check( 'plan templates: the routes write as the signed-in staff member', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_template_add' ), 'cic_plan_save( 0, ' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_template_save' ), 'get_current_user_id()' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_template_delete' ), 'cic_rel_deleted( cic_plan_delete(' ) );
+
 // ---------- Relationships: the private calendar link of a person's tasks ----------
 $tfFile = "$core/relationships/task-feed.php";
 $tfSrc  = (string) @file_get_contents( $tfFile );
@@ -4711,14 +4813,14 @@ if ( '' !== $rrSrc ) {
 			$rrCbs = array_merge( $rrCbs, $rrC[1] );
 		}
 	}
-	check( 'rel routes: there are fourteen route paths, each under /rel/ in ci/v1', 14 === count( $rrRoutes ) && 14 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
-	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 20 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
+	check( 'rel routes: there are sixteen route paths, each under /rel/ in ci/v1', 16 === count( $rrRoutes ) && 16 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
+	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 24 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
 	$rrCan = fn_body( $rrFile, 'cic_rel_rest_can' );
 	check( 'rel routes: cic_rel_rest_can asks cic_rel_can(), 401 "Sign in first." signed out, 403 cic_rel_forbidden otherwise', false !== strpos( $rrCan, 'cic_rel_can()' ) && false !== strpos( $rrCan, "'rest_forbidden', 'Sign in first.', [ 'status' => 401 ]" ) && false !== strpos( $rrCan, "'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ]" ) );
 	$rrBad = array_filter( array_unique( $rrCbs ), fn( $cb ) => '' === fn_body( $rrFile, $cb ) || substr_count( fn_body( $rrFile, $cb ), 'return ' ) !== substr_count( fn_body( $rrFile, $cb ), 'return cic_rel_private(' ) );
 	check( 'rel routes: every callback answers only through cic_rel_private() (' . implode( ', ', $rrBad ) . ')', ! $rrBad );
 	$rrDel = fn_body( $rrFile, 'cic_rel_deleted' );
-	check( 'rel routes: a delete answers { deleted: true }, the 404 for a missing record and the failed delete\'s own 500 otherwise', false !== strpos( $rrDel, "'cic_rel_missing' === \$done->get_error_code() ? cic_rel_missing() : \$done" ) && false !== strpos( $rrDel, "[ 'deleted' => true ]" ) && 2 === substr_count( $rrSrc, 'cic_rel_private( cic_rel_deleted( cic_' ) );
+	check( 'rel routes: a delete answers { deleted: true }, the 404 for a missing record and the failed delete\'s own 500 otherwise', false !== strpos( $rrDel, "'cic_rel_missing' === \$done->get_error_code() ? cic_rel_missing() : \$done" ) && false !== strpos( $rrDel, "[ 'deleted' => true ]" ) && 3 === substr_count( $rrSrc, 'cic_rel_private( cic_rel_deleted( cic_' ) );
 	check( 'rel routes: cic_rel_private answers no-store, private, errors too', false !== strpos( fn_body( $rrFile, 'cic_rel_private' ), "header( 'Cache-Control', 'no-store, private' )" ) && false !== strpos( fn_body( $rrFile, 'cic_rel_private' ), 'rest_convert_error_to_response(' ) );
 	check( 'rel routes: the routes are registered on rest_api_init', false !== strpos( $rrSrc, "add_action( 'rest_api_init', 'cic_rel_rest_routes' );" ) );
 	$rrCs = fn_body( $rrFile, 'cic_rel_contact_save' );
@@ -4738,7 +4840,7 @@ if ( '' !== $rrSrc ) {
 	check( 'rel routes: rest.php never names the Contacts capability (cic_rel_can() is the gate)', false === strpos( $rrSrc, 'cic_manage_relationships' ) );
 	lift( $rrFile, 'cic_rel_args' );
 	check( 'rel routes: cic_rel_args makes each text a string and each ID a non-negative integer, so a forged array is refused', [ 'a' => [ 'type' => 'string' ], 'b' => [ 'type' => 'integer', 'minimum' => 0 ] ] === cic_rel_args( [ 'a' ], [ 'b' ] ) );
-	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args', 19 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) );
+	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args, arrays only for a task\'s checklist and links and a template\'s steps', 23 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) && 3 === substr_count( $rrSrc, "'type'  => 'array'," ) );
 	// staff tasks (phase 6): four routes, tasks in both panels, counts in the index
 	foreach ( [ 'GET' => 'cic_rel_rest_tasks', 'POST' => 'cic_rel_rest_task_add', 'DELETE' => 'cic_rel_rest_task_delete' ] as $trM => $trCb ) {
 		check( "rel routes: $trM /rel/tasks… is registered with cic_rel_rest_can and $trCb", (bool) preg_match( "#'/rel/tasks[^']*',.*?'methods'             => '$trM',\\s*'permission_callback' => 'cic_rel_rest_can',\\s*'callback'            => '$trCb',#s", $rrSrc ) );
@@ -4769,7 +4871,7 @@ $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
-check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
 check( 'rel page: the menu order has Relationships after Accounts and before Contacts', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
 $rpM = fn_body( $rpFile, 'cic_rel_page_menu' );
