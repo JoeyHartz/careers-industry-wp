@@ -4332,7 +4332,8 @@ add_action(
 		// relp-switch POST { on }: the module switch (cic_rel_on '1' or '0'; relp-reset deletes it). relp-mark POST { id }: marks
 		// a record a route made (cic_e2e_relp), so relp-reset deletes it. relp-org GET ?id=: what the panel mustn't change
 		// { name, listed, strip, level, type, rel, loc, site, domains }. relp-log GET ?subject=: the activity log's rows about
-		// that post, newest first, [ { action, label, detail } ].
+		// that post, newest first, [ { action, label, detail } ]. relp-trash POST { id }: moves a test record (cic_e2e_relp) to the
+		// Trash, as staff can in another tab while its panel is open; { ok }.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/relp-switch',
@@ -4353,6 +4354,21 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					return new WP_REST_Response( [ 'ok' => (bool) update_post_meta( (int) $r['id'], 'cic_e2e_relp', 1 ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/relp-trash',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					if ( ! get_post_meta( $id, 'cic_e2e_relp', true ) ) {
+						return new WP_Error( 'e2e_not_test', 'Only a test record can be trashed here.', [ 'status' => 400 ] );
+					}
+					return new WP_REST_Response( [ 'ok' => (bool) wp_trash_post( $id ) ] );
 				},
 			]
 		);

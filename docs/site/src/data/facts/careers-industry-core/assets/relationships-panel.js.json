@@ -245,8 +245,10 @@
    }
   ],
   "calls": [
+   "afterDelete",
    "send",
    "reload",
+   "focusOn",
    "careers-industry-core/assets/relationships.js#R.refresh"
   ],
   "sends": [
@@ -325,6 +327,11 @@
     "kind": "global",
     "name": "window.cicRel.opener"
    }
+  ]
+ },
+ "afterDelete": {
+  "assumes": [
+   "Each touchpoint or note row is an li in one list, with its Delete button carrying data-p and data-id."
   ]
  }
 }

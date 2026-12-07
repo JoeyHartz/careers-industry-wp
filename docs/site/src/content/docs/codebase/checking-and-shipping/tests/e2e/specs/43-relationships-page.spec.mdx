@@ -20,7 +20,7 @@ This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end t
 - The routes are in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
 - The page is [`relationships/page.php`](/codebase/careers-industry-core/inc/relationships/page/), drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and styled by [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
 - The Erasure is the `cic-contacts` eraser in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
-- It uses the test site's helper routes `relp-reset`, `relp-seed`, `relp-list`, `relp-erase`, `relp-switch`, `relp-mark`, `relp-org` and `relp-log`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#touchpoints-and-notes)). It also borrows spec 42's `contact-make`, `contact-account`, `contact` and `contact-reset`, and spec 41's `rel-link` and `rel-reset`.
+- It uses the test site's helper routes `relp-reset`, `relp-seed`, `relp-list`, `relp-erase`, `relp-switch`, `relp-mark`, `relp-org`, `relp-log` and `relp-trash`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#touchpoints-and-notes)). It also borrows spec 42's `contact-make`, `contact-account`, `contact` and `contact-reset`, and spec 41's `rel-link` and `rel-reset`.
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), `restNonce` and `day` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 
 ## Before reading this
@@ -150,7 +150,12 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 1. "Add note" puts the focus in "New note". Adding nothing shows "Write the note first.".
 2. A note is added: "Saved.", the box empties, and the note shows with "\{name\}, \{today\}".
 3. A second later, "Edit" puts its text in a box with the focus; "Save note" saves the change, and the line now ends ", edited".
-4. "Delete" asks "Delete this note? This can’t be undone."; dismissing keeps the note, accepting deletes it and the status line says "Deleted.".
+4. A second note is added and deleted from the top of the list: the focus moves to the next note's "Delete".
+5. "Delete" asks "Delete this note? This can’t be undone."; dismissing keeps the note, accepting deletes it and the status line says "Deleted.". The focus is still in the panel, on another note's "Delete" or the Notes fold's button, not on the page behind.
+
+**Deleting a touchpoint keeps the focus in the panel.** A fresh Organization, E2E Relp Focus Co, with two touchpoints. Deleting the top one moves the focus to the other's "Delete"; deleting that one leaves "Nothing logged yet." and moves the focus to the Touchpoints fold's button.
+
+**A save on a record trashed while its panel is open.** E2E Relp Vanishing Co's panel is open when `relp-trash` moves it to the Trash, as staff could in another tab. Logging a touchpoint then says "That record isn’t there any more." in the status line and as the panel's heading, which has the focus; the folds are gone, nothing was logged, and Escape still closes the panel.
 
 **Links and keyboard.**
 

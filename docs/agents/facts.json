@@ -1059,6 +1059,20 @@
     "careers-industry-core/assets/relationships-panel.js#note"
    ]
   },
+  "careers-industry-core/assets/relationships-panel.js#afterDelete": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "afterDelete",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-afterDelete",
+   "pageHash": "52136b462d",
+   "summary": "Works out where the focus goes once a touchpoint or note is deleted: the next row's Delete, else the previous row's, else the fold's button.",
+   "hasFacts": true,
+   "assumes": [
+    "Each touchpoint or note row is an li in one list, with its Delete button carrying data-p and data-id."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#remove"
+   ]
+  },
   "careers-industry-core/assets/relationships-panel.js#area": {
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "area",
@@ -1303,7 +1317,8 @@
    "summary": "Puts the focus on the panel's element matching a selector, when there is one.",
    "hasFacts": false,
    "calledBy": [
-    "careers-industry-core/assets/relationships-panel.js#note-edit"
+    "careers-industry-core/assets/relationships-panel.js#note-edit",
+    "careers-industry-core/assets/relationships-panel.js#remove"
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#fold": {
@@ -1673,8 +1688,8 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "remove",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-remove",
-   "pageHash": "1c85a7ec6b",
-   "summary": "Deletes a touchpoint or a note for good, after a confirm.",
+   "pageHash": "9b5c100f0f",
+   "summary": "Deletes a touchpoint or a note for good, after a confirm, and keeps the focus in the panel.",
    "hasFacts": true,
    "triggers": [
     {
@@ -1683,8 +1698,10 @@
     }
    ],
    "calls": [
+    "careers-industry-core/assets/relationships-panel.js#afterDelete",
     "careers-industry-core/assets/relationships-panel.js#send",
     "careers-industry-core/assets/relationships-panel.js#reload",
+    "careers-industry-core/assets/relationships-panel.js#focusOn",
     "careers-industry-core/assets/relationships.js#R.refresh"
    ],
    "sends": [

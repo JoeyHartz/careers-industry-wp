@@ -521,12 +521,27 @@ function relFoldSummary(fold, data) {
     if (t) t.focus();
   }
 
-  /** Deletes a touchpoint or note after a confirm, then reloads the panel. */
+  /**
+   * Where the focus goes once a row is deleted: the next row's Delete, else the previous row's, else the fold's button.
+   * Worked out before the delete, while the row is still there.
+   */
+  function afterDelete(fold, p, id) {
+    var del = $(['[data-p="', p, '"][data-id="', id, '"]'].join('')), li = del ? del.closest('li') : null, toggle = ['[data-fold="', fold, '"] .cic-rel-p__ft'].join('');
+    var rows = li ? [li.nextElementSibling, li.previousElementSibling] : [];
+    for (var i = 0; i < rows.length; i++) {
+      var b = rows[i] ? $(['[data-p="', p, '"]'].join(''), rows[i]) : null;
+      if (b) return ['[data-p="', p, '"][data-id="', b.getAttribute('data-id'), '"]'].join('');
+    }
+    return toggle;
+  }
+
+  /** Deletes a touchpoint or note after a confirm, then reloads the panel and keeps the focus in it. */
   function remove(what, id, question) {
     if (!window.confirm(question)) return;
+    var to = what === 'touchpoints' ? afterDelete('touchpoints', 'tp-del', id) : afterDelete('notes', 'n-del', id);
     send($('#cic-rel-p-scroll'), path(what, id), null, 'DELETE').then(function (r) {
       if (!r) return;
-      reload().then(function () { say('Deleted.'); });
+      reload().then(function () { focusOn(to); say('Deleted.'); });
       R.refresh();
     });
   }

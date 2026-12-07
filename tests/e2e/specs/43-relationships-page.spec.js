@@ -710,6 +710,16 @@ test('notes, and deleting with a confirm', async ({ page }) => {
   await expect(changed.locator('.cic-rel-p__by')).toHaveText(/, edited$/);
   await expect(panel.locator('#cic-rel-p-status')).toHaveText('Saved.');
 
+  // a second note, deleted from the top: the focus goes to the next row's Delete
+  await box.fill('E2E Relp second note.');
+  await panel.locator('#cic-rel-p-note-go').click();
+  const second = panel.locator('.cic-rel-p__note', { hasText: 'E2E Relp second note.' });
+  await expect(second).toHaveCount(1);
+  page.once('dialog', (d) => d.accept());
+  await second.getByRole('button', { name: 'Delete' }).click();
+  await expect(second).toHaveCount(0);
+  await expect(changed.getByRole('button', { name: 'Delete' })).toBeFocused();
+
   // dismissing the confirm keeps it; accepting deletes it
   let asked = '';
   page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
@@ -720,6 +730,58 @@ test('notes, and deleting with a confirm', async ({ page }) => {
   await changed.getByRole('button', { name: 'Delete' }).click();
   await expect(changed).toHaveCount(0);
   await expect(panel.locator('#cic-rel-p-status')).toHaveText('Deleted.');
+  // the focus stays in the panel: another note's Delete, or the Notes fold's button
+  expect(await page.evaluate(() => {
+    const a = document.activeElement;
+    return !!a && !!a.closest('#cic-rel-panel') && (a.getAttribute('data-p') === 'n-del' || !!a.closest('[data-fold="notes"] .cic-rel-p__fh'));
+  })).toBe(true);
+});
+
+test('deleting a touchpoint keeps the focus in the panel', async ({ page, request }) => {
+  const made = await seed(request, {
+    orgs: [{ name: 'E2E Relp Focus Co' }],
+    touchpoints: [
+      { org: 0, date: day(-9), kind: 'email', summary: 'E2E Relp older.' },
+      { org: 0, date: day(-2), kind: 'call', summary: 'E2E Relp newer.' }
+    ]
+  });
+  await login(page, 'admin');
+  const panel = await openPanel(page, `#org-${made.orgs[0]}`, 'E2E Relp Focus Co');
+  await openFold(panel, 'touchpoints');
+  const tps = panel.locator('.cic-rel-p__tp');
+  await expect(tps).toHaveCount(2);
+  // the top row: the focus goes to the next row's Delete
+  page.once('dialog', (d) => d.accept());
+  await tps.first().getByRole('button', { name: 'Delete' }).click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Deleted.');
+  await expect(tps).toHaveCount(1);
+  await expect(tps.first().getByRole('button', { name: 'Delete' })).toBeFocused();
+  // the last row: the focus goes to the fold's button
+  page.once('dialog', (d) => d.accept());
+  await tps.first().getByRole('button', { name: 'Delete' }).click();
+  await expect(panel.locator('[data-fold="touchpoints"] .cic-rel-p__empty')).toHaveText('Nothing logged yet.');
+  await expect(foldButton(panel, 'touchpoints')).toBeFocused();
+  expect(await page.evaluate(() => document.activeElement.getAttribute('aria-controls'))).toBe('cic-rel-p-f-touchpoints');
+});
+
+test('a save on a record trashed while its panel is open says it is gone', async ({ page, request }) => {
+  const made = await seed(request, { orgs: [{ name: 'E2E Relp Vanishing Co' }] });
+  await login(page, 'admin');
+  const panel = await openPanel(page, `#org-${made.orgs[0]}`, 'E2E Relp Vanishing Co');
+  // someone else moves it to the Trash
+  const t = await request.post(R + 'relp-trash', { data: { id: made.orgs[0] } });
+  expect(await t.json()).toEqual({ ok: true });
+  await panel.locator('.cic-rel-p__acts').getByRole('button', { name: 'Log touchpoint' }).click();
+  await panel.getByLabel('What happened', { exact: true }).fill('E2E Relp after the Trash.');
+  await panel.locator('#cic-rel-p-tp-go').click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('That record isn’t there any more.');
+  await expect(panel.locator('#cic-rel-p-name')).toHaveText('That record isn’t there any more.');
+  await expect(panel.locator('#cic-rel-p-name')).toBeFocused();
+  await expect(panel.locator('[data-fold]')).toHaveCount(0);
+  expect((await (await request.get(`${R}relp-list?on=org&id=${made.orgs[0]}`)).json()).touchpoints).toHaveLength(0);
+  // it still closes as usual
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
 });
 
 test('links and keyboard', async ({ page }) => {

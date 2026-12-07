@@ -890,7 +890,7 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="16-19">Anything else (a 400 without fields, a 403, no network): "Something went wrong. Reload the page and try again." The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The wording is fixed by the plan; spec 43 reads each in the status line.
+**If you changed this.** The wording is fixed by the plan; spec 43 reads each in the status line. It also moves an Organization to the Trash while its panel is open, logs a touchpoint, and expects "That record isn’t there any more." in the status line and as the heading.
 
 **Related.** Uses [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`clearErrors`](#fn-clearErrors), [`showErrors`](#fn-showErrors), [`say`](#fn-say) and [`reload`](#fn-reload).
 </Function>
@@ -1073,8 +1073,27 @@ The rest is wrapped in a function that runs straight away:
 **Related.** None.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="remove" hash="1c85a7ec6b">
-<Summary>Deletes a touchpoint or a note for good, after a confirm.</Summary>
+<Function file="careers-industry-core/assets/relationships-panel.js" name="afterDelete" hash="52136b462d">
+<Summary>Works out where the focus goes once a touchpoint or note is deleted: the next row's Delete, else the previous row's, else the fold's button.</Summary>
+
+**When it runs.** In [`remove`](#fn-remove), after the confirm and before the delete is sent, while the row is still on screen.
+
+**What goes in / what comes out.** `fold` (`touchpoints` or `notes`), `p`, the rows' Delete action (`tp-del` or `n-del`), and `id`, the row being deleted. It hands back a <Term k="selector">selector</Term>, which still finds its element after the panel is drawn again.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="afterDelete">
+  <Step lines="1-2">The name. Finds the row's Delete button and its row, and the selector of the fold's own button, the last resort.</Step>
+  <Step lines="3">The row after it, then the row before it.</Step>
+  <Step lines="4-7">The first of the two with a Delete button gives the answer: that button, by its action and record. A note open for editing has no Delete, so it is passed over.</Step>
+  <Step lines="8-9">Neither: the fold's button, which is still there when the list is empty. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The redraw after a delete can't give the focus back to the button pressed, since its row is gone, so without this the focus would fall to the page's body inside a modal dialog, and a keyboard or <Term k="screen-reader">screen reader</Term> user would lose their place. Spec 43 deletes the top touchpoint and expects the next one's Delete to have the focus, then the last and expects the fold's button; and the same with notes.
+
+**Related.** Used by [`remove`](#fn-remove); the focus is moved by [`focusOn`](#fn-focusOn).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="remove" hash="9b5c100f0f">
+<Summary>Deletes a touchpoint or a note for good, after a confirm, and keeps the focus in the panel.</Summary>
 
 **When it runs.** On a touchpoint's or note's "Delete".
 
@@ -1082,11 +1101,13 @@ The rest is wrapped in a function that runs straight away:
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="remove">
   <Step lines="1-2">The name. Asks the browser's confirm, "Delete this touchpoint? This can’t be undone." or "Delete this note? This can’t be undone.", and stops on Cancel.</Step>
-  <Step lines="3-4">Sends `DELETE rel/{what}/{id}`.</Step>
-  <Step lines="5-8">On success, loads the panel again, says "Deleted.", and reloads the list. The end of the function.</Step>
+  <Step lines="3">Works out where the focus goes after ([`afterDelete`](#fn-afterDelete)), while the row is still there.</Step>
+  <Step lines="4-5">Sends `DELETE rel/{what}/{id}`. A failure was already shown by [`send`](#fn-send).</Step>
+  <Step lines="6">On success, loads the panel again, then moves the focus there ([`focusOn`](#fn-focusOn)) and says "Deleted.".</Step>
+  <Step lines="7-9">The list reloads. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Deleting is permanent and logged by the route; the confirm is the only guard. Spec 43 dismisses it once and accepts it once.
+**If you changed this.** Deleting is permanent and logged by the route; the confirm is the only guard. Spec 43 dismisses it once and accepts it, and checks where the focus lands.
 
 **Related.** The routes are [`cic_rel_rest_tp_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_delete) and [`cic_rel_rest_note_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_delete).
 </Function>

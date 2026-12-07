@@ -6,7 +6,7 @@ On the Relationships page, pressing a name in the list opens a panel on the righ
 
 Page: `/codebase/careers-industry-core/assets/relationships-panel-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Documented: 59. With facts: 20.
+Documented: 60. With facts: 21.
 
 ## `relFoldOpen`
 
@@ -645,20 +645,35 @@ Puts the focus on the panel's element matching a selector, when there is one.
 
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#note-edit`
+  - `careers-industry-core/assets/relationships-panel.js#remove`
 - Facts: none recorded yet.
+
+## `afterDelete`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#afterDelete`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-afterDelete` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Works out where the focus goes once a touchpoint or note is deleted: the next row's Delete, else the previous row's, else the fold's button.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#remove`
+- Assumes:
+  - Each touchpoint or note row is an li in one list, with its Delete button carrying data-p and data-id.
 
 ## `remove`
 
 - Id: `careers-industry-core/assets/relationships-panel.js#remove`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-remove` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Deletes a touchpoint or a note for good, after a confirm.
+Deletes a touchpoint or a note for good, after a confirm, and keeps the focus in the panel.
 
 - Runs when:
   - js-event `click on Delete under a touchpoint or note`
 - Calls:
+  - `careers-industry-core/assets/relationships-panel.js#afterDelete`
   - `careers-industry-core/assets/relationships-panel.js#send`
   - `careers-industry-core/assets/relationships-panel.js#reload`
+  - `careers-industry-core/assets/relationships-panel.js#focusOn`
   - `careers-industry-core/assets/relationships.js#R.refresh`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:

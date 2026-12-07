@@ -47,6 +47,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-panel.js#log~2`
 - `careers-industry-core/assets/relationships-panel.js#note`
 
+## `careers-industry-core/assets/relationships-panel.js#afterDelete`
+
+- `careers-industry-core/assets/relationships-panel.js#remove`
+
 ## `careers-industry-core/assets/relationships-panel.js#bar`
 
 - `careers-industry-core/assets/relationships-panel.js#open`
@@ -73,6 +77,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/assets/relationships-panel.js#focusOn`
 
 - `careers-industry-core/assets/relationships-panel.js#note-edit`
+- `careers-industry-core/assets/relationships-panel.js#remove`
 
 ## `careers-industry-core/assets/relationships-panel.js#fold`
 
