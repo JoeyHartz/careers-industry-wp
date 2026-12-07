@@ -99,6 +99,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 ## call
 
+- `careers-industry-core/assets/relationships.js`: `careers-industry-core/assets/relationships-import.js#show` (setTab calls cicRel.io.show())
 - `careers-industry-core/careers-industry-core.php`: `careers-industry-core/inc/updater.php#CI_GitHub_Updater::register` (for the plugin, as the main file loads)
 - `careers-industry-core/careers-industry-core.php`: `careers-industry/inc/updater.php#CI_GitHub_Updater::register` (for the plugin, only in a request where the theme loaded first (such as the one that activates the plugin), so the class is this copy)
 - `careers-industry-core/inc/accounts/convert.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
@@ -827,6 +828,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `change on a photo box`: `careers-industry/assets/js/account.js#busy`
 - `change on a photo box`: `careers-industry/assets/js/account.js#renderTab`
 - `change on a photo box`: `careers-industry/assets/js/account.js#toast`
+- `change on the kind, file or Overwrite, and click on Cancel`: `careers-industry-core/assets/relationships-import.js#clear`
 - `ci-rg-open on window`: `careers-industry/assets/js/editor.js#ResumeGuideWindow` (through `SectionEdit.h`)
 - `ci-rg-open on window`: `careers-industry/assets/js/editor.js#SectionEdit.h` (sent by a resume Guide step's **Edit this step**)
 - `click in the preview's document`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.click`
@@ -856,7 +858,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on Close (the ✕) or **Cancel**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.askClose`
 - `click on Close or the scrim`: `careers-industry-core/assets/relationships-panel.js#leave`
 - `click on Delete under a touchpoint or note`: `careers-industry-core/assets/relationships-panel.js#remove`
+- `click on Import N changes`: `careers-industry-core/assets/relationships-import.js#run`
 - `click on Move up, Move down, Remove or + Add in a card's list`: `careers-industry/assets/js/editor.js#FieldsCards.redraw` (the button's listener in `field-editor.js` calls it after `set`)
+- `click on Preview`: `careers-industry-core/assets/relationships-import.js#preview` (and again after a 409 from the import)
 - `click on [data-ac]`: `careers-industry/assets/js/account.js#$`
 - `click on [data-ac]`: `careers-industry/assets/js/account.js#api`
 - `click on [data-ac]`: `careers-industry/assets/js/account.js#ciList`
@@ -944,6 +948,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on a segment, a type or Show … more; change of the tag or class year select`: `careers-industry-core/assets/relationships.js#render`
 - `click on a tab`: `careers-industry-core/assets/relationships.js#drawBars`
 - `click on a tab; ArrowLeft, ArrowRight, Home or End in the tab list`: `careers-industry-core/assets/relationships.js#setTab`
+- `click on an Export button`: `careers-industry-core/assets/relationships-import.js#exportKind`
 - `click on an item of the **Add** menu`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.onClick`
 - `click on the Redo button`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.redo`
 - `click on the Undo button`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.undo`
@@ -1088,6 +1093,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `submit on ax- forms`: `careers-industry/assets/js/account.js#tsReset`
 - `submit on ax- forms`: `careers-industry/assets/js/account.js#tsToken`
 - `submit on ax- forms`: `careers-industry/assets/js/account.js#val`
+- `the Import and export tab opening for the first time`: `careers-industry-core/assets/relationships-import.js#draw` (through show)
 - `the feed request failing or answering with something that is not a list`: `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed.fail`
 - `visibilitychange`: `careers-industry/assets/js/site.js#window.CI_SITE.typewriter.typeGo` (the tab shown again)
 - `visibilitychange (coming back)`: `careers-industry/assets/js/account.js#$`
@@ -1147,6 +1153,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `the Relationships page`: `careers-industry-core/assets/relationships.js#R.load`
 - `the Relationships page`: `careers-industry-core/assets/relationships.js#drawBars` (through setTab, then again when the index loads)
 - `the Relationships page`: `careers-industry-core/assets/relationships.js#setTab` (with the address's tab)
+- `the Relationships page opened on &tab=io`: `careers-industry-core/assets/relationships-import.js#show`
 - `the Sign In page`: `careers-industry/assets/js/account.js#renderSignin` (the file's last line, by the `#view` element's `data-view`)
 - `the alumni.now section`: `careers-industry/assets/js/sections/alumni.js#alumniCards` (only when `A.ALUMNI` is not empty)
 - `the block editor`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi` (`window.CI_SITE` returns it when `CI.editor` is set)
@@ -1282,6 +1289,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_measures` (from the route callback, for Administrators only (`manage_options`))
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue` (from the route callback, for Administrators only (`manage_options`))
 - `GET /ci/v1/rel/contact/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact`
+- `GET /ci/v1/rel/export`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_export`
 - `GET /ci/v1/rel/index`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can` (and every other ci/v1/rel/ route, as its permission_callback)
 - `GET /ci/v1/rel/index`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
 - `GET /ci/v1/rel/org/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
@@ -1525,6 +1533,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `POST /ci/v1/me/share`: `careers-industry-core/inc/accounts/rest.php#cic_ok` (and code in nine other accounts files (`external.php`, `orgs.php`, `manage.php` and more) that answers with the account data)
 - `POST /ci/v1/rel/contact/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
 - `POST /ci/v1/rel/contacts`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add`
+- `POST /ci/v1/rel/import`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import`
+- `POST /ci/v1/rel/import/preview`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview`
 - `POST /ci/v1/rel/notes`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
 - `POST /ci/v1/rel/notes/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
 - `POST /ci/v1/rel/org/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
@@ -1575,6 +1585,11 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 - `Playwright's globalSetup`: `tests/e2e/global-setup.js#module.exports` (named in `tests/e2e/playwright.config.js`; Playwright runs it once, before any spec)
 - `Playwright's globalTeardown`: `tests/e2e/global-teardown.js#module.exports` (named in `tests/e2e/playwright.config.js`; Playwright runs it once, after the specs)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-import.js#relCsvHeader` (lifted and run by the rel import checks)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-import.js#relImpButton` (lifted and run by the rel import checks)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-import.js#relImpChange` (lifted and run by the rel import checks)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-import.js#relImpCounts` (lifted and run by the rel import checks)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-import.js#relImpDecode` (lifted and run on UTF-8, Windows-1252 and a byte-order mark)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#close` (checks that it gives the focus back to the opener)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relConnected` (lifted and run by the rel panel checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relFoldOpen` (lifted with js_fn_src() and run with js_run() by the rel panel checks)
@@ -1868,6 +1883,17 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_year_ok` (lifted and run by the "Relationships: Contacts" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/core.php#cic_rel_can` (lifted and run by the Relationships checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/core.php#cic_rel_on` (lifted and run by the Relationships checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_csv_parse` (lifted and run by the "Relationships: CSV" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_csv_unsafe` (lifted and run by the "Relationships: CSV" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_csv_write` (lifted and run by the "Relationships: CSV" checks, including the round trip through `cic_csv_parse`)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_imp_choice` (lifted and run by the "Relationships: CSV" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_imp_columns` (lifted and run by the "Relationships: CSV" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_imp_date` (lifted and run by the "Relationships: CSV" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_imp_flag` (lifted and run by the "Relationships: CSV" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_imp_header` (lifted and run by the "Relationships: CSV" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_imp_list` (lifted and run by the "Relationships: CSV" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_imp_merge` (lifted and run by the "Relationships: CSV" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key` (lifted and run by the "Relationships: CSV" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice` (lifted and run by the "Relationships: the rules" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_resolve` (lifted and run by the "Relationships: the rules" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/rest.php#cic_rel_args` (lifted and run by the "Relationships: the staff routes" checks)
@@ -2612,6 +2638,24 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#search` (the search, markup and phone tests)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#seed` (at the start of most tests)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#takePermission` (the menu test)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `careers-industry-core/inc/relationships/import.php#cic_imp_plan` (through the preview and import routes)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#chooseFile` (the screen tests)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#count` (before and after each import)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#exportKind` (the column and formula tests)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#exportOurs` (the round-trip test, for each kind)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#formBody` (the Excel test, through relForm)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#formBody.pct` (inside formBody, for each value)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#givePermission` (each test, after admin signs in)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#importFile` (the import tests that write records)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#openIo` (each screen test)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#panel` (the import tests, after an import)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#parseCsv` (the column test, for each kind's file)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#preview` (the import tests)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#rel` (the refusals test)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#relForm` (the Excel test)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#rowAt` (the matching and problems tests)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#seed` (at the start of each test)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#toCsv` (the import tests, for every file they build)
 
 ## timer
 

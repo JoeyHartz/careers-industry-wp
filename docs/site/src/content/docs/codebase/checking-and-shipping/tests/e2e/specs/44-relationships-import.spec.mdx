@@ -1,0 +1,527 @@
+---
+title: 44-relationships-import.spec.js
+description: The end-to-end test of exporting and importing Organizations, Contacts and touchpoints as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips; a name two records share round-trips on the record's own row, a name or tag with < or a typed &amp; is the same on every import, and a student's email makes no Contact. The Import and export tab shows each kind's columns and a template, previews and imports from the screen, runs a stale preview again, shows markup as text, reads a Windows-1252 file with its note shown once, downloads exports, and fits a phone.
+source: tests/e2e/specs/44-relationships-import.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of importing and exporting [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, a name WordPress stored with `&amp;`, a name two records share, a name or tag with `<` or a typed `&amp;`, and a student account's email. It also tests the Import and export tab on the Relationships page, through the screen: the column guide and the template download, a preview and an import (with focus on the counts line), a refusal beside the input, a stale preview, markup as text, a Windows-1252 file, the three exports, and phone width. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
+
+## Where it fits
+
+- The routes are `GET /ci/v1/rel/export`, `POST /ci/v1/rel/import/preview` and `POST /ci/v1/rel/import`: [`cic_rel_rest_export`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_export), [`cic_rel_rest_import_preview`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import_preview) and [`cic_rel_rest_import`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import) in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/). The tests also read records back through `GET org/{id}` and `GET contact/{id}`, and change one through `POST org/{id}`.
+- The file is built, and an import planned and written, by [`relationships/import.php`](/codebase/careers-industry-core/inc/relationships/import/), with the columns, the reader and the writer from [`relationships/csv.php`](/codebase/careers-industry-core/inc/relationships/csv/).
+- It uses the test site's helper routes `imp-reset`, `imp-count` and `imp-log`, and spec 43's `relp-seed`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#import-and-export)). It also runs spec 42's `contact-reset`, and its `contact-account` to make a connected Contact.
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), `restNonce` and `day` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/) tests the other staff routes the same way, and [`csv.php`](/codebase/careers-industry-core/inc/relationships/csv/) explains the columns of each kind of file.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed), [`rel`](#fn-rel), [`exportKind`](#fn-exportKind) and [`parseCsv`](#fn-parseCsv), and keeps `COLUMNS`, each kind's columns in order, and `FILES`, the start of each kind's file name. After the export tests it defines the import's helpers: [`toCsv`](#fn-toCsv), [`count`](#fn-count), [`preview`](#fn-preview), [`importFile`](#fn-importFile), [`rowAt`](#fn-rowAt), [`panel`](#fn-panel), [`exportOurs`](#fn-exportOurs), [`formBody`](#fn-formBody) and [`relForm`](#fn-relForm). The screen tests add `IO_PAGE`, the tab's address (`&tab=io`), `fs`, and the helpers [`openIo`](#fn-openIo) and [`chooseFile`](#fn-chooseFile).
+
+- **Before the tests**, `imp-reset` deletes every record the tests made, turns the module back on and takes Manage relationships from `admin`, and spec 42's `contact-reset` clears the Contacts and accounts that spec's routes make (the import tests make a connected Contact with them).
+- **After them**, the same two again.
+
+## The tests
+
+**Export refuses anyone without Manage relationships.**
+
+1. [`seed`](#fn-seed) makes the Organization "E2E Imp Secret Org".
+2. Signed out, `GET export?kind=orgs` answers 401 without the Organization's name.
+3. Signed in as `admin`, before the permission, it answers 403 `cic_rel_forbidden`, again without the name.
+4. With the permission ([`givePermission`](#fn-givePermission)), `kind=nope` and no kind at all each answer 400 with "Not exported. Check the fields marked below." and, under `data.fields.kind`, "Choose what the file holds: Organizations, Contacts or Touchpoints."
+5. The newest `rel_export` lines in the activity log are the same as before the two refusals: a refused export writes none.
+
+**An export has the template's columns and one row per record.**
+
+1. `seed` makes three Organizations: "E2E Imp Quokka Ltd" (the domain `quokka.test`, the location "Urbana, IL", the website `https://quokka.test`, Engaged), "E2E Imp Wombat Co" (a community organization, a Prospect) and "E2E Imp Binned Org", moved to the Trash. Four Contacts: "E2E Imp Dana" (`dana@quokka.test`, at the Quokka, class year 2019, degree `gd`, the tags "Advisory committee" and "E2E Imp tag", the phone `+1 217-555-0100`), "E2E Imp Nomail" (no email, at the binned Organization), "E2E Imp Binned Person", moved to the Trash, and "E2E Imp Draft Person", a draft. Two touchpoints: a meeting today with the Quokka and Dana, "E2E Imp lunch", and a studio visit three days ago with Nomail alone, whose summary holds a comma and quotes. The visit is filled in with Nomail's Organization, which goes to the Trash after.
+2. Signed in as `admin` with the permission, it counts the records (`imp-count`), then exports each kind with [`exportKind`](#fn-exportKind). For each: the answer's `kind`, a `filename` of `organizations-`, `contacts-` or `touchpoints-` and today's date, a file that starts with a byte-order mark and ends with CRLF, a first line that is the kind's columns joined by commas, `rows` one less than the rows [`parseCsv`](#fn-parseCsv) reads, the IDs in ascending order, and every row as long as the header.
+3. Neither record in the Trash is in its file, and the counts are the same as before: exporting adds and removes nothing.
+4. Whole rows, compared cell by cell:
+   - The Quokka: its ID, name, `employer`, `Engaged`, its website, "Urbana, IL" and `quokka.test`. The Wombat: `community`, `Prospect` and three empty cells.
+   - Dana: her email, the phone with an apostrophe in front (`'+1 217-555-0100`, so a spreadsheet doesn't read it as a sum), "E2E Imp Quokka Ltd", "Advisory committee; E2E Imp tag", `yes`, `2019` and `gd`, the other cells empty. Nomail: only the ID and the name; her Organization is in the Trash, so it is left out. The draft Contact: its ID, name and email, because the Relationships page lists drafts too.
+   - The lunch: today, `Meeting`, its summary, the Quokka's name and `dana@quokka.test`. The visit: three days ago, `Studio visit`, the summary with its comma and quotes back as written, no Organization (it is in the Trash) and "E2E Imp Nomail", because she has no email.
+5. `imp-log` shows the three exports, newest first, "Touchpoints: n rows", "Contacts: n rows" and "Organizations: n rows", the Contacts' number being the rows of its file, each by `admin`.
+
+**A formula or markup in a name comes out inert.**
+
+1. `seed` makes the Organizations `=HYPERLINK("x") E2E Imp` and one whose title is written straight in the database as `E2E Imp <img src=x onerror=alert(1)>`.
+2. The Organizations file has the first as `"'=HYPERLINK(""x"") E2E Imp"`: an apostrophe in front so a spreadsheet shows it as text, quoted, with its quotes doubled. It has the second as the markup itself, quoted for its spaces, and no `&lt;img`: a CSV file is text, so the name is written as it is, not made into HTML.
+
+**Preview and import refuse anyone without Manage relationships.**
+
+1. Signed out, `POST import/preview` and `POST import` each answer 401. Signed in as `admin` without the permission, each answers 403 `cic_rel_forbidden`.
+2. With the permission, a `kind` of `nope` or none at all answers 400 on both routes with "Not imported. Check the fields marked below." and the same `fields.kind` message as the export.
+3. A file the import can't use answers 400 with its reason under `data.fields.csv`: an empty file ("That file can't be read as CSV. Save it as CSV UTF-8 and try again."), a file with no `name` column ("The file has no name column. Start from the template, which has every column.") and 2,001 rows ("That file is too big. Split it into files of 2,000 rows or fewer.").
+4. [`count`](#fn-count) is the same as before: nothing was made.
+
+**An exported file re-imports with zero changes.**
+
+1. `seed` makes four Organizations (one in the Trash, and "E2E Imp Smith, Jones", whose name holds a comma), six Contacts (Dana with the tags "Advisory committee" and "E2E Imp Gifts & donations", one at the binned Organization, one in the Trash, a draft, one with no email, and one that spec 42's `contact-account` then connects to an account with another name, phone, class year and degree) and three touchpoints (one today, one whose summary holds a comma and quotes, one on two lines).
+2. For each kind, [`exportOurs`](#fn-exportOurs) exports the file and keeps this spec's rows. The Contacts file holds the connected Contact under the account's name, and the tag as typed, `&` and not `&amp;`.
+3. Its [`preview`](#fn-preview) matches every row by id and skips it: no changes and no kept columns. With Overwrite, nothing is updated either. The whole export, every record on the site, adds and updates nothing.
+4. A typed Contacts row with Dana's email and the tags in another order and case, `E2E Imp Gifts & donations; advisory committee`, is skipped with Overwrite: lists compare as sets, and the stored `&amp;` matches a typed `&`.
+5. The counts are the same as before.
+
+**A new file adds records, and the same file again changes nothing.**
+
+1. Three files are imported with [`importFile`](#fn-importFile): three new Organizations (one a community organization with a website typed without `https://`, one whose name holds a comma), two new Contacts (an alumna at the first, with two past Organizations, one named with a comma and one in another case, two tags split by a comma, one holding `&`, the degree `Graphic Design`; and one whose email is typed in capitals) and two touchpoints (one by the alumna's email, one by the other Contact's email in lower case, its kind typed `Studio Visit`; a Contact with an email is named by it).
+2. Each plan adds every row, with no id and no match, and the import's counts are the plan's. Each written row has its new ID, and [`count`](#fn-count) grows by as many.
+3. The same file again finds and skips every row, and the counts don't move.
+4. Read back with [`panel`](#fn-panel): a new Organization is an employer and a Prospect unless the file says otherwise, the website gained `https://`, the alumna works at the first, has the class year and `gd`, her past Organizations are the one with a comma and the second, in that order, and her two tags are kept (`&amp;`, as WordPress stores it); the other Contact's email is lowercase and her studio visit has no Organization filled in.
+5. The Employers page shows none of them: a Prospect isn't listed.
+
+**Fill empty fields, or overwrite.**
+
+1. `seed` makes an Organization with a website and no location. A row with its id, a new website and a location is imported without Overwrite.
+2. The plan updates it: the location is a change from empty, and the website is kept. The panel has the old website and the new location.
+3. The same file with Overwrite changes the website, and keeps nothing.
+
+**Empty cells and missing columns never clear a value.**
+
+1. `seed` makes two Contacts with a phone, a title, and for one a class year and a tag.
+2. A file of `name`, `email` and `title`, with every name empty, is imported with Overwrite. Each row changes only its title; the name, phone, class year and tag stay as they were.
+
+**Matching: id, domain, name, email.**
+
+1. Organizations: a row with another name and a matching domain updates the domain's Organization and keeps its name; a name with other spaces and case is found by name and skipped; an unknown id, the id of an Organization in the Trash and the id of a Contact each give "No Organization has id N here. Leave id empty to add it."; a domain on one Organization and a name on another is a problem that says so.
+2. Contacts: an email in capitals is found by email; a name with no email is found by name, among Contacts with no email; the same Contact again, by id, is "Same Contact as row 3."; and an email held by a Contact in the Trash is not matched, so the row is refused with "Email: the Contact E2E Imp Binned Holder already has this email."
+
+**Problems block their row only.**
+
+1. Organizations: a name two Organizations share, and `Partner` as a Relationship, are problems; the fine row is added, and only one Organization is made.
+2. Contacts: alumni without a class year, a class year after this one, the same email twice, an Organization two share, one that isn't there, and `maybe` as alumni each give their message; the two fine rows are added.
+3. Touchpoints: no date, no Organization or Contact, an email no Contact has, and the same touchpoint twice each give their message; the one fine row is added, named by its date and kind.
+4. Each import's counts give the added rows and the rows with problems, and each count grows by the added rows only.
+
+**A connected Contact keeps the account's values.**
+
+1. `seed` makes a Contact, and `contact-account` connects it to an account with another name and phone.
+2. A row with its email, a new name and a new phone, imported with Overwrite, is skipped: no changes, and `name` and `phone` kept. The panel still shows the account's name and phone.
+
+**An Excel file reads as written.**
+
+1. A Contacts file in Windows-1252 (one byte for é and ñ), with semicolons, CRLF, no byte-order mark and a phone with an apostrophe in front, is sent as raw bytes with [`relForm`](#fn-relForm), because a JSON body can't carry them.
+2. The preview notes that the file was read as Windows-1252, and the row adds "E2E Imp José". The import writes her with the phone without its apostrophe and the title "Diseñador".
+3. A touchpoints file with the date written `m/d/yyyy` and a summary on two lines adds a call that day, read back with its line break.
+
+**An import never deletes.**
+
+1. `seed` makes two Organizations, two Contacts and two touchpoints.
+2. For each kind, a file with one of them, every other cell empty, is imported with Overwrite. Each row is skipped, and no count goes down.
+3. Every record still opens, the Organization keeps its location, the Contact her Organization and tag, and each Organization its own touchpoint.
+
+**A changed site refuses a stale preview.**
+
+1. A preview with Overwrite plans to change an Organization's website.
+2. The website is then changed through `POST org/{id}`. The import with the old token answers 409 `cic_rel_import_changed` with "Something changed since the preview. Check the new preview, then import." and `no-store, private`.
+3. The website is the one saved in between, and no `rel_import` line was logged.
+
+**Each import is logged.**
+
+1. Two new Contacts are imported from `contacts.csv`. The newest `rel_import` line is "Contacts, contacts.csv: 2 added, 0 updated, 0 skipped, 0 with problems", by `admin`.
+2. The same file with Overwrite logs "Contacts, contacts.csv: 0 added, 0 updated, 2 skipped, 0 with problems, overwriting".
+
+**Filling one address field keeps the rest of the address.**
+
+1. `seed` makes a Contact, and `POST contact/{id}` gives it a street and a region.
+2. A file of `name` (empty), `email` and `city` updates only the city, from empty to "Urbana".
+3. The panel's address has the street, the city and the region: a save replaces the whole address, so the import sent the parts it didn't change too. The same file with Overwrite is then skipped.
+
+**A new Organization moves the old one into the past Organizations, as the preview shows.**
+
+1. `seed` makes the Organizations A, B and C and three Contacts at C; `POST contact/{id}` moves each to A, so C is a past Organization of each.
+2. With Overwrite, a row moving the first to B with the past Organizations "C" changes only `organization`: the file's list wins over the save's "A; C", and it is the same as now. The panel has B and C, and the same file again is skipped.
+3. With Overwrite, a row moving the second to B with no past Organizations shows two changes, the Organization and the past Organizations from "C" to "A; C", the list the save makes. The panel has A and C, and the same file again is skipped.
+4. Without Overwrite, the third's row keeps its Organization (`kept: organization`), so it is skipped and nothing changes.
+
+**A name WordPress stored with &amp; round-trips and resolves.**
+
+1. `seed` makes an Organization and a Contact (with no email) whose titles are written straight in the database as `E2E Imp Smith &amp; Sons` and `E2E Imp Jo &amp; Co`.
+2. The Organizations and Contacts files hold the names with `&`, and each previews with Overwrite with nothing to update and no problems.
+3. Two new Contacts naming the Organization as `E2E Imp Smith & Sons` and as `E2E Imp Smith &amp; Sons` are both added, at that Organization. A row with its id and the name typed with `&` is skipped.
+4. A touchpoint naming the Organization and the Contact with `&` is added, and the touchpoints export previews with nothing to add.
+
+**A name two records share round-trips on the row about the record, and nowhere new.**
+
+1. `seed` makes two Organizations named "E2E Imp Dup", a Contact at the second, two Contacts named "E2E Imp Same Name" (one with no email, one with an email), a meeting with the first Organization and the Contact, and a call with the Contact who has no email. The Contact is then moved to the first "E2E Imp Dup", so the second is a past Organization: both cells say "E2E Imp Dup".
+2. For each kind, [`exportOurs`](#fn-exportOurs) exports the file and [`importFile`](#fn-importFile) imports it with and without Overwrite: nothing added, updated or a problem, and the counts and the Contact's Organizations don't move.
+3. A touchpoints file with no ids that names "E2E Imp Dup" and the Contact's email finds the same meeting (`same`), whichever "E2E Imp Dup" it means.
+4. A new call naming "E2E Imp Same Name" is added for the Contact with no email (read back through `relp-list`). A call naming the Contact who has an email by name is a problem: "\"E2E Imp Dup Person\" has an email here. Use their email to name them."
+5. A new Contact at "E2E Imp Dup", and one with it as a past Organization, are problems ("\"E2E Imp Dup\" matches 2 Organizations. Use one that's unique."), and so is an existing Contact's row giving it "E2E Imp Dup" when it has neither.
+
+**A name or tag with < or a typed &amp; is the same on every import.**
+
+1. With Overwrite, an Organizations file adds "E2E Imp Less A < B" and "E2E Imp Lit Smith &amp; Sons" (shown as `A < B` and `Smith & Sons`), and a Contacts file adds "E2E Imp Less Jo < Al" with the tags `E2E Imp x<y` and `E2E Imp R &amp; D`.
+2. Each file and each export of it previews again, with and without Overwrite, with nothing to add or update and no problems; the export holds the name and the tag with `<`, and the counts don't move.
+
+**A student's email is a problem, and no Contact is made or given it.**
+
+1. `contact-account` makes a student account, `e2e.imp.stu@example.com`, and `seed` a Contact with no email.
+2. A Contacts file with a new row with that email in capitals, and the Contact's row with it, imports with Overwrite: both rows are problems that say "… belongs to a student account. Current students can’t be Contacts.", the result is two problems, the counts don't move, and the Contact still has no email.
+
+**The tab shows each kind's columns and a template.**
+
+1. On the Import and export tab, the headings are "Import" and "Export". Choosing Contacts lists one guide row per column, in order, each with its name in `code`.
+2. `name` says "(required)" and `email` does not; the email row says "Their email. Used to match the Contact."
+3. "Download the template" saves `contacts-template.csv`, whose text is a byte-order mark, the contacts columns joined by commas, and a line break.
+
+**Preview, then import, from the screen.**
+
+1. A two-row file of Contacts is chosen with Overwrite off. The counts line, `#cic-io-count`, is there and empty. Preview says "2 to add, 0 to update, 0 to skip, 0 with problems" in it, the tab's only `role="status"`, and focus is on it; both names are in the table.
+2. "Import 2 changes" says "2 added, 0 updated, 0 skipped, 0 with problems. Logged in the activity log.", with focus on it again. The Contact count is two higher and the log line reads "Contacts, people.csv: 2 added, …".
+3. On the Contacts tab, a search finds one of them.
+4. Back on the import tab, the same file previews as "0 to add, 0 to update, 2 to skip, 0 with problems": "Import 0 changes" is disabled, "Nothing to import." shows, and the table appears only after "Show the 2 skipped rows".
+
+**The screen shows refusals beside the inputs, and problems.**
+
+1. Preview with no file says "Choose a CSV file." beside the file input.
+2. A file with no `name` column gets the site's message beside the input.
+3. A Contact with an email that isn't one previews as "0 to add, 0 to update, 0 to skip, 1 with problems" with its problem in the table. Cancel empties the preview.
+
+**A changed site runs the preview again on the screen.**
+
+1. An Organization is previewed with Overwrite: "website: https://old.test → https://new.test".
+2. Its website is changed through `POST org/{id}`. "Import 1 change" then shows the site's message, "Something changed since the preview. Check the new preview, then import.", above a new preview that reads "website: https://changed.test → https://new.test". Nothing was written.
+
+**Markup in a file shows as text.**
+
+1. An Organization is seeded with a name stored with `<img …>` in it. A file gives its id, that name and a website, and a second row with markup in a name and a cell.
+2. The preview table contains the name as text. No `img` or `b` element exists on the tab, and no dialog opened.
+
+**A Windows-1252 file is read, and the preview says so once.**
+
+1. A semicolon file saved as Windows-1252 holds "E2E Imp Zoë". The preview shows exactly one note, "The file wasn't saved as UTF-8, so it was read as Windows-1252. Check accented letters in the preview.", and the name with its "ë".
+2. After the import, a search on the Contacts tab finds "E2E Imp Zoë".
+
+**Export from the screen downloads a CSV.**
+
+1. Each of "Export Organizations", "Export Contacts" and "Export touchpoints" downloads `organizations-{today}.csv`, `contacts-{today}.csv` or `touchpoints-{today}.csv`, whose first line (after the byte-order mark) is the kind's columns.
+
+**The tab works at phone width.**
+
+1. At 390 by 844, the select, file input, Preview and an Export button sit inside the screen.
+2. A preview's table scrolls inside its own box: the page doesn't scroll sideways, the box ends inside the screen, and "Import 1 change" is visible.
+
+## If you changed this
+
+- **Who may export.** If [`cic_rel_rest_can`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can) let anyone else through, the first test would get a 200 or the seeded name.
+- **The columns.** If [`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns) changed a kind's columns, `COLUMNS` here changes with them.
+- **The values.** The second test pins whole rows, so a change to how [`cic_imp_values`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values) writes a value (a label, a join, the alumni rule, the Trash left out) fails it.
+- **The Trash and drafts.** If [`cic_imp_ids`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_ids) took records in the Trash, step 3 of the second test would find them; if it left out a draft Contact, step 4 would miss its row.
+- **Formulas.** If [`cic_csv_write`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_write) stopped calling `cic_csv_safe`, Dana's phone and the third test's first name would lose their apostrophe.
+- **The round trip.** If [`cic_imp_values`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values) and the plan functions disagreed about a value (a label, a list's separator, an entity), an exported file would preview with changes.
+- **Matching and problems.** The matching and problems tests pin the plan's messages word for word, so a change to [`cic_imp_plan_org`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_org), [`cic_imp_plan_contact`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_contact), [`cic_imp_plan_tp`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_tp) or [`cic_imp_find`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_find) wording fails them, and so does a row that stops a whole file.
+- **Writing.** If [`cic_imp_write`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write) cleared a field from an empty cell, deleted a record, or wrote a connected Contact's locked field, the empty-cells, never-deletes or connected tests would see it.
+- **Address, past Organizations and names.** If [`cic_imp_write`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write) sent one address part alone, the street would be lost; if [`cic_imp_plan_contact`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_contact) didn't plan the past Organizations a move makes, the second import of the same file would change them again; if a name were compared or found undecoded, the `&amp;` test would see a change or a missing Organization.
+- **The tab.** If [`relImpDecode`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-relImpDecode) read a Windows-1252 file as UTF-8, or [`drawOut`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-drawOut) showed the note twice, the encoding test would fail; if [`details`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-details) or [`line`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-line) stopped using `relEsc`, the markup test would find an element; a rename of an id in the tab breaks every screen test.
+- **Shared names, `<` and students.** If [`cic_imp_own`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_own) or [`cic_imp_plan_tp`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_tp) looked every name up, the "E2E Imp Dup" export would come back with "matches 2 Organizations"; if a name or tag were compared as `sanitize_text_field` leaves it, "A < B" would change on every import; if [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate) stopped refusing a student account's email, the student test would add a Contact.
+- **Focus and the live region.** If [`draw`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-draw) stopped drawing the empty counts line, or [`preview`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-preview) and [`run`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-run) stopped moving focus to it, the screen test would fail.
+- **The token.** If [`cic_imp_apply`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_apply) stopped comparing the token, the stale-preview test would overwrite the website saved in between.
+
+## Functions
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="givePermission" hash="1a504267bd">
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 43 does.</Summary>
+
+**When it runs.** Each test, after `admin` signs in.
+
+**What goes in / what comes out.** `page`, signed in as `admin`. It hands back nothing; it ends with "Saved." showing.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="givePermission">
+  <Step lines="1-2">The name, and Settings › Permissions.</Step>
+  <Step lines="3-4">Ticks the Manage relationships box in the line for `admin@example.com`, presses Save and waits for the page to reload.</Step>
+  <Step lines="5-6">Expects the green "Saved." notice. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every export would get 403. `imp-reset` takes the permission away again.
+
+**Related.** The screen is drawn by [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section) and saved by [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save).
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="seed" hash="8f6b22e8fd">
+<Summary>Makes Organizations, Contacts and touchpoints through spec 43's helper route `relp-seed`, and hands back their IDs.</Summary>
+
+**When it runs.** At the start of each test.
+
+**What goes in / what comes out.** `request` and `data`, the lists `relp-seed` takes. It hands back `{ orgs, contacts, touchpoints, notes }`, the IDs made, in the order sent.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="seed">
+  <Step lines="1-2">The name, and the request to `relp-seed`.</Step>
+  <Step lines="3-5">Expects it to succeed, with the route's refusals as the failure message, and hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests would fail at their start, saying which rule a seed broke.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="rel" hash="cbfb13659d">
+<Summary>Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships page would send.</Summary>
+
+**When it runs.** The refusals test calls it directly, and [`exportKind`](#fn-exportKind) for each export.
+
+**What goes in / what comes out.** `page`, `method`, `path` after `ci/v1/rel/`, and `data`, the body when there is one. It hands back Playwright's response, whatever its status.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="rel">
+  <Step lines="1-2">The name. The request carries `X-WP-Nonce` from `restNonce`, and `failOnStatusCode` false, so a 403 comes back to be checked.</Step>
+  <Step lines="3-5">Adds the body when there is one, and sends it through `page.request`, which holds the page's cookies.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the nonce every route would answer 401, as for someone signed out.
+
+**Related.** The routes are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="exportKind" hash="209163a877">
+<Summary>Exports one kind as the signed-in `admin` and hands back the answer, after checking it succeeded and isn't cached.</Summary>
+
+**When it runs.** The second test for each kind, and the third for the Organizations.
+
+**What goes in / what comes out.** `page`, signed in with the permission, and `kind`. It hands back `{ kind, filename, rows, csv }`.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="exportKind">
+  <Step lines="1-3">The name. Asks for `export?kind=` through [`rel`](#fn-rel) and expects 200, with the answer's text as the failure message.</Step>
+  <Step lines="4">Expects `Cache-Control` to hold `no-store, private`, so no browser or proxy keeps the file.</Step>
+  <Step lines="5-6">Hands back the answer read as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** A refused export would fail here with the route's answer.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="parseCsv" hash="605113877b">
+<Summary>Reads a CSV file's text into rows of cells, the way a spreadsheet would.</Summary>
+
+**When it runs.** The second test, for each kind's file.
+
+**What goes in / what comes out.** `text`, the file after its byte-order mark. It hands back a list of rows, each a list of cells. A quoted cell can hold commas, doubled quotes and line breaks; a row ends at CRLF.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="parseCsv">
+  <Step lines="1-5">The name, the rows, the row and cell being read, and whether it is inside quotes.</Step>
+  <Step lines="6-13">Reads one character at a time. Inside quotes, two quotes are one quote, one quote ends the quoting, and anything else, a comma or a line break included, is part of the cell.</Step>
+  <Step lines="14-17">Outside quotes, a quote starts quoting and a comma ends the cell.</Step>
+  <Step lines="18-24">A CRLF ends the cell and the row. Anything else is part of the cell.</Step>
+  <Step lines="25-28">A last row with no CRLF after it is kept. Hands back the rows.</Step>
+</Walkthrough>
+
+**If you changed this.** The test reads the file itself rather than trusting the site's own reader, [`cic_csv_parse`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_parse), so a mistake in the writer and the reader together can't hide.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="toCsv" hash="a3f762c4d7">
+<Summary>Writes rows back as a CSV file's text: every cell quoted, CRLF line endings.</Summary>
+
+**When it runs.** The import tests, for every file they build, and [`exportOurs`](#fn-exportOurs).
+
+**What goes in / what comes out.** `rows`, a list of rows of cells. It hands back the file's text, ending with CRLF.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="toCsv">
+  <Step lines="1-3">Quotes each cell with its quotes doubled, joins the cells with commas and the rows with CRLF, and adds a last CRLF.</Step>
+</Walkthrough>
+
+**If you changed this.** Quoting every cell lets a name with a comma or a summary on two lines go in as one cell.
+
+**Related.** [`parseCsv`](#fn-parseCsv) reads the same shape.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="count" hash="570ef95374">
+<Summary>How many Organizations, Contacts and touchpoints there are, the Trash included.</Summary>
+
+**When it runs.** Before and after each import, to see what it added and that it removed nothing.
+
+**What goes in / what comes out.** `request`. It hands back `imp-count`'s answer, `{ orgs, contacts, touchpoints }`.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="count">
+  <Step lines="1-3">Asks the helper route `imp-count` and hands back its JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests that check nothing was made or removed compare whole counts with it.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="preview" hash="d8d50278b9">
+<Summary>Previews a file as the signed-in `admin` and hands back the plan, after checking it succeeded and isn't cached.</Summary>
+
+**When it runs.** The import tests, and [`importFile`](#fn-importFile) before each import.
+
+**What goes in / what comes out.** `page`, `kind`, `csv`, the file's text, and `overwrite`, 0 or 1. It hands back the plan: `kind`, `overwrite`, `token`, `counts`, `notes` and `rows`.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="preview">
+  <Step lines="1-2">Posts `kind`, `csv` and `overwrite` to `import/preview` through [`rel`](#fn-rel).</Step>
+  <Step lines="3-4">Expects 200, with the answer's text as the failure message, and `Cache-Control` holding `no-store, private`.</Step>
+  <Step lines="5-6">Hands back the answer read as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** A refused preview would fail here with the route's answer.
+
+**Related.** The route is [`cic_rel_rest_import_preview`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import_preview).
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="importFile" hash="b8dc3bb5fe">
+<Summary>Previews a file and then imports it with the preview's token, as the Import tab does, and hands back both answers.</Summary>
+
+**When it runs.** The import tests that write records.
+
+**What goes in / what comes out.** `page`, `kind`, `csv`, `overwrite` (0 by default) and `name`, the file name for the log (`file.csv` by default). It hands back `[ plan, result ]`.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="importFile">
+  <Step lines="1-2">Gets the plan with [`preview`](#fn-preview).</Step>
+  <Step lines="3-4">Posts the same file with the plan's `token` and the name to `import`, and expects 200.</Step>
+  <Step lines="5-8">Expects the result to say it was logged, and hands back the plan and the result.</Step>
+</Walkthrough>
+
+**If you changed this.** A token the import refused would fail here with the 409 answer.
+
+**Related.** The route is [`cic_rel_rest_import`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import).
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="rowAt" hash="bbbbcf1712">
+<Summary>Finds a plan's row by its spreadsheet row number.</Summary>
+
+**When it runs.** The matching and problems tests.
+
+**What goes in / what comes out.** `plan` and `n`, the row number, where the header is row 1. It hands back that row, or `undefined`.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="rowAt">
+  <Step lines="1">Finds the row whose `row` is `n`.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests name rows as staff see them in a spreadsheet, so a row's place in the list doesn't matter.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="panel" hash="c87ff754f9">
+<Summary>Reads a record's panel as the signed-in `admin`, to see what an import wrote.</Summary>
+
+**When it runs.** The import tests, after an import.
+
+**What goes in / what comes out.** `page`, `on` (`org` or `contact`) and `id`. It hands back the panel's JSON.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="panel">
+  <Step lines="1-2">Asks `GET org/{id}` or `GET contact/{id}` through [`rel`](#fn-rel).</Step>
+  <Step lines="3-5">Expects 200 and hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests read records through the same route the Relationships page uses, so they check what staff would see.
+
+**Related.** The routes are [`cic_rel_rest_org`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_org) and [`cic_rel_rest_contact`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_contact).
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="exportOurs" hash="f129fb8ee8">
+<Summary>Exports a kind and keeps only the header and this spec's rows.</Summary>
+
+**When it runs.** The round-trip test, for each kind.
+
+**What goes in / what comes out.** `page` and `kind`. It hands back a CSV file's text: the header row and the rows whose name, or for a touchpoint whose summary, starts "E2E Imp".
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="exportOurs">
+  <Step lines="1-2">Exports with [`exportKind`](#fn-exportKind) and reads the file, after its byte-order mark, with [`parseCsv`](#fn-parseCsv).</Step>
+  <Step lines="3-5">Picks the column to look at, the summary (the fourth) for touchpoints and the name (the second) otherwise, and writes the header and the rows that start "E2E Imp" back with [`toCsv`](#fn-toCsv).</Step>
+</Walkthrough>
+
+**If you changed this.** A cut-down file lets the test check every row of its own, whatever else the test site holds.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="formBody" hash="b07346971c">
+<Summary>Builds a form body (`application/x-www-form-urlencoded`) with each value's bytes as they are, so a Windows-1252 file arrives unchanged.</Summary>
+
+**When it runs.** [`relForm`](#fn-relForm), for the Excel test.
+
+**What goes in / what comes out.** `fields`, names to values; a value is a `Buffer` of bytes or anything that becomes text. It hands back the body's text.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="formBody">
+  <Step lines="1-2">The name, and [`formBody.pct`](#fn-formBody-pct), which escapes bytes.</Step>
+  <Step lines="3-4">Writes each field as `name=value`, the value's bytes escaped, joined with `&`.</Step>
+</Walkthrough>
+
+**If you changed this.** A JSON body must be UTF-8, so it can't carry the bytes of a file Excel saved in Windows-1252; this body can.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="formBody.pct" hash="b6d51214d8">
+<Summary>Escapes each byte of a value for a form body, leaving letters, digits and `_.~-` as they are.</Summary>
+
+**When it runs.** Inside [`formBody`](#fn-formBody), for each value.
+
+**What goes in / what comes out.** `buf`, the value's bytes. It hands back the escaped text, `%` and two capital hex digits for each other byte.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="formBody.pct">
+  <Step lines="1">Goes through the bytes one by one, keeping a safe one and escaping the rest.</Step>
+</Walkthrough>
+
+**If you changed this.** Escaping by byte, not by character, is what keeps é as the single Windows-1252 byte `%E9`.
+
+**Related.** Used by [`formBody`](#fn-formBody).
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="relForm" hash="e475cbdfec">
+<Summary>Posts to one of the import's routes as a form, with the bytes of a file as they are.</Summary>
+
+**When it runs.** The Excel test, for its previews and imports.
+
+**What goes in / what comes out.** `page`, `path` after `ci/v1/rel/`, and `fields`. It hands back Playwright's response, whatever its status.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="relForm">
+  <Step lines="1-3">Posts to the route through `page.request`, with the REST nonce and the form content type.</Step>
+  <Step lines="4-8">Sends the body from [`formBody`](#fn-formBody), and doesn't fail on an error status, so the test checks it.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the nonce the routes would answer 401.
+
+**Related.** [`rel`](#fn-rel) does the same with a JSON body.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="openIo" hash="b4f103272d">
+<Summary>Opens the Import and export tab as the signed-in admin and waits for it to be drawn.</Summary>
+
+**When it runs.** At the start of each screen test.
+
+**What goes in / what comes out.** `page`. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="openIo">
+  <Step lines="1-2">Goes to the Relationships page with `&tab=io`.</Step>
+  <Step lines="3">Waits for the tab to be the selected one.</Step>
+  <Step lines="4-5">The import panel is visible and the lists' panel is hidden.</Step>
+  <Step lines="6-7">Waits for the Preview button, which shows the tab has been drawn. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The address `&tab=io` and the ids `cic-rel-tab-io`, `cic-rel-io`, `cic-rel-body` and `cic-io-preview` come from [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/).
+
+**Related.** Used by every screen test. [`chooseFile`](#fn-chooseFile) comes next.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="chooseFile" hash="ba1e82e270">
+<Summary>Chooses a kind and a file on the Import and export tab.</Summary>
+
+**When it runs.** In the screen tests, after [`openIo`](#fn-openIo).
+
+**What goes in / what comes out.** `page`, `kind`, `csv` (text, written as UTF-8, or a `Buffer` of bytes as they are) and `name`, the file's name (`screen.csv` when not given). Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="chooseFile">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">Chooses the kind in "What the file holds".</Step>
+  <Step lines="3">Gives the file input a file with that name, the type `text/csv` and the bytes. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Passing a `Buffer` is how the encoding test sends a Windows-1252 file.
+
+**Related.** Used by the screen tests; [`toCsv`](#fn-toCsv) writes most of the text.
+</Function>

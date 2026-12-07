@@ -14,7 +14,7 @@ import Step from '../../../../../components/Step.astro';
 
 The Relationships page arrives from the <Term k="server">server</Term> as an empty frame (see [`page.php`](/codebase/careers-industry-core/inc/relationships/page/)). This <Term k="file">file</Term> fills it in the <Term k="browser">browser</Term>. It asks the site once for every [Organization](/domain-words/#organization) and [Contact](/domain-words/#contact), then does the rest itself, without asking again:
 
-- **Two lists**, under the tabs "Organizations" and "Contacts".
+- **Two lists**, under the tabs "Organizations" and "Contacts". A third tab, "Import and export", hides them and shows the panel [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/) draws; [`setTab`](#fn-setTab) opens it and asks it to draw itself.
 - **Segments**, buttons with a live count each. For Organizations: "Active" (Partner or Engaged, the one shown first), "Partners", "Prospects", "Quiet 90+ days", "Dormant" and "All". For Contacts: "All", "Alumni" (has a class year) and "With an account".
 - **Filters.** Organizations by type ("All types", "Employers", "Community"); Contacts by a tag and a class year, each a select.
 - **One search** across both lists, by name, email or employer, as staff type. While there is a search, the list shows "Organizations" and "Contacts" headings with every match, whatever the tab, segment or filters, and the segment bar is greyed. Choosing a segment or filter then ends the search.
@@ -27,7 +27,7 @@ The file also holds the small helpers both scripts share, such as [`relEsc`](#fn
 
 ## Where it fits
 
-- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the frame, loads this file on the Relationships page only, and puts `window.cicRel` before it: `rest` (where the routes are), `nonce`, `today` (the site's date), `kinds`, `rels`, `degrees`, `types`, `editOrg` and `editContact`.
+- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the frame, loads this file on the Relationships page only, and puts `window.cicRel` before it: `rest` (where the routes are), `nonce`, `today` (the site's date), `kinds`, `rels`, `degrees`, `types`, `editOrg`, `editContact` and `io` (the import kinds and columns, for the third tab).
 - The data comes from `GET ci/v1/rel/index`, answered by [`cic_rel_rest_index`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_index) in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/). Each record carries `find`, one lowercase line of its words to search, made by [`cic_rel_find`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_find).
 - Its styles are [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
 - [`api`](#fn-R-api) is written the way the theme's [`account.js`](/codebase/careers-industry/assets/js/account/shared/#fn-api) asks the site for data.
@@ -343,7 +343,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`orgRow`](#fn-orgRow) and [`contactRow`](#fn-contactRow).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="drawBars" hash="c361cf2dc6">
+<Function file="careers-industry-core/assets/relationships.js" name="drawBars" hash="7c8d1bd47c">
 <Summary>Draws the open tab's segment buttons and filters: the type buttons for Organizations, or the tag and class year selects for Contacts.</Summary>
 
 **When it runs.** In [`setTab`](#fn-setTab) and [`R.load`](#fn-R-load): when the tab or the data changes. It isn't drawn again for a click on a segment, so the button that was clicked keeps the focus; [`syncBars`](#fn-syncBars) updates it instead.
@@ -351,13 +351,13 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **What goes in / what comes out.** Nothing goes in, and nothing comes back. It replaces what is in `#cic-rel-bars`.
 
 <Walkthrough file="careers-industry-core/assets/relationships.js" name="drawBars">
-  <Step lines="1-2">The name. `kind` is the tab, `d` the data (or empty lists before it loads).</Step>
-  <Step lines="3-4">A tag or class year that is no longer in the data (its last Contact was edited, say) is let go, so the list isn't left empty for a choice the select can't show.</Step>
-  <Step lines="5">A button for each segment, `aria-pressed="false"` to start, with an empty place for its count.</Step>
-  <Step lines="6">The segments in a `role="group"` named "Relationship" or "Contacts", so a <Term k="screen-reader">screen reader</Term> says what they choose.</Step>
-  <Step lines="7-9">For Organizations, the type buttons in a group named "Type".</Step>
-  <Step lines="10-16">For Contacts, the two selects, each with a label only screen readers read: "Any tag" then each tag, and "Any class year" then each year, newest first. The current choice is selected.</Step>
-  <Step lines="17-18">Puts it in the page. Then the end of the function.</Step>
+  <Step lines="1-3">The name. On the Import and export tab it stops at once: that tab has no segments or filters. `kind` is the tab, `d` the data (or empty lists before it loads).</Step>
+  <Step lines="4-5">A tag or class year that is no longer in the data (its last Contact was edited, say) is let go, so the list isn't left empty for a choice the select can't show.</Step>
+  <Step lines="6">A button for each segment, `aria-pressed="false"` to start, with an empty place for its count.</Step>
+  <Step lines="7">The segments in a `role="group"` named "Relationship" or "Contacts", so a <Term k="screen-reader">screen reader</Term> says what they choose.</Step>
+  <Step lines="8-10">For Organizations, the type buttons in a group named "Type".</Step>
+  <Step lines="11-17">For Contacts, the two selects, each with a label only screen readers read: "Any tag" then each tag, and "Any class year" then each year, newest first. The current choice is selected.</Step>
+  <Step lines="18-19">Puts it in the page. Then the end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Spec 43 checks the segments' words and order, the type buttons, and the selects.
@@ -401,7 +401,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`filtered`](#fn-filtered) and [`inSeg`](#fn-inSeg).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="render" hash="986cca09b4">
+<Function file="careers-industry-core/assets/relationships.js" name="render" hash="e4423fff0e">
 <Summary>Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters.</Summary>
 
 **When it runs.** After every change: typing (after the wait), a click on a segment, type or "Show … more", a select, a tab, and each load. It is `cicRel.render` too.
@@ -409,7 +409,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **What goes in / what comes out.** Nothing goes in, and nothing comes back. It replaces the count line's text and the list.
 
 <Walkthrough file="careers-industry-core/assets/relationships.js" name="render">
-  <Step lines="1-3">The name. Before the data has loaded it does nothing. It updates the buttons first ([`syncBars`](#fn-syncBars)).</Step>
+  <Step lines="1-3">The name. Before the data has loaded, or while the Import and export tab is open, it does nothing. It updates the buttons first ([`syncBars`](#fn-syncBars)).</Step>
   <Step lines="4-7">With a search: every Organization and every Contact [`relMatch`](#fn-relMatch) says matches, whatever the tab, segment or filters.</Step>
   <Step lines="8">The count line: "\{n\} matches for “\{search\}”", or "1 match".</Step>
   <Step lines="9-10">The heading "Organizations" with its rows and "Contacts" with its rows, each only when it has a match; with none, "No Organization or Contact matches that search. Check the spelling, or search by email or employer."</Step>
@@ -424,23 +424,26 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`syncBars`](#fn-syncBars), [`relMatch`](#fn-relMatch), [`filtered`](#fn-filtered), [`inSeg`](#fn-inSeg) and [`rows`](#fn-rows).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="setTab" hash="0236c95123">
-<Summary>Shows a tab's list, Organizations or Contacts, and keeps the choice in the page's address so a reload stays on it.</Summary>
+<Function file="careers-industry-core/assets/relationships.js" name="setTab" hash="a66ecde7dd">
+<Summary>Shows a tab: the Organizations list, the Contacts list or Import and export, and keeps the choice in the page's address so a reload stays on it.</Summary>
 
 **When it runs.** As the script starts (with the address's `tab`), on a click on a tab, and on the arrow keys, Home and End in the tab list.
 
-**What goes in / what comes out.** `tab`, `contacts` or anything else for Organizations, and `focus`, whether to move the focus to the tab (for the keys). Nothing comes back.
+**What goes in / what comes out.** `tab`, `orgs`, `contacts` or `io` (anything else is Organizations), and `focus`, whether to move the focus to the tab (for the keys). Nothing comes back.
 
 <Walkthrough file="careers-industry-core/assets/relationships.js" name="setTab">
-  <Step lines="1-3">The name. Keeps the tab, and goes back to the first 100 rows.</Step>
-  <Step lines="4-10">For each tab: `aria-selected`, `tabindex` (only the chosen tab is reached with Tab; the arrows move between them), and WordPress's `nav-tab-active` look. The tab panel is named by the chosen tab, and the tab gets the focus when asked.</Step>
-  <Step lines="11-15">Puts `&tab=contacts` in the address, or takes it out, with `history.replaceState`, which changes the address without loading the page or adding to the Back list. A browser that can't is left as it is.</Step>
-  <Step lines="16-18">Draws the tab's segments and filters ([`drawBars`](#fn-drawBars)) and its list ([`render`](#fn-render)). Then the end of the function.</Step>
+  <Step lines="1-3">The name. Keeps the tab, one of the three in `TABS`, and notes whether it is Import and export.</Step>
+  <Step lines="4-5">Hides the list's panel (`#cic-rel-body`) and shows the import panel (`#cic-rel-io`) for Import and export, and the other way round for the two lists.</Step>
+  <Step lines="6">Goes back to the first 100 rows.</Step>
+  <Step lines="7-13">For each tab: `aria-selected`, `tabindex` (only the chosen tab is reached with Tab; the arrows move between them), and WordPress's `nav-tab-active` look. The list's panel is named by the chosen list tab (the import panel is named by its own tab in the page), and the tab gets the focus when asked.</Step>
+  <Step lines="14-18">Puts `&tab=contacts` or `&tab=io` in the address, or takes it out for Organizations, with `history.replaceState`, which changes the address without loading the page or adding to the Back list. A browser that can't is left as it is.</Step>
+  <Step lines="19">For Import and export, asks [`cicRel.io.show`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-show) to draw the tab (it draws only the first time) and stops: there are no bars or list to draw.</Step>
+  <Step lines="20-22">Draws the list tab's segments and filters ([`drawBars`](#fn-drawBars)) and its list ([`render`](#fn-render)). Then the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 43 checks that choosing Contacts puts `tab=contacts` in the address and that opening the page with it shows Contacts.
+**If you changed this.** Spec 43 checks that choosing Contacts puts `tab=contacts` in the address and that opening the page with it shows Contacts; spec 44 opens the page with `tab=io` and checks that the list is hidden and the tab drawn. `relationships-import.js` also shows itself when it loads and finds its panel already open, because this function runs first.
 
-**Related.** Uses [`drawBars`](#fn-drawBars) and [`render`](#fn-render).
+**Related.** Uses [`drawBars`](#fn-drawBars) and [`render`](#fn-render), and `cicRel.io.show` from [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships.js" name="fromHash" hash="dd6aca9c9a">

@@ -227,6 +227,8 @@ Makes the usual answer for a request with a mistake in it: status 400, a sentenc
 - Called by:
   - `careers-industry-core/inc/accounts/invites.php#cic_invite_send`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_bad_file`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_bad_kind`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`

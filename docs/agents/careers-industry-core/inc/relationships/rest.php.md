@@ -1,12 +1,12 @@
 # careers-industry-core/inc/relationships/rest.php
 
-The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, and the edits, touchpoints and notes they save, through the same cleaners and writers as the edit screens.
+The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, and the CSV export, import preview and import.
 
 The Relationships page is a staff screen built in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This file holds the addresses it asks, called routes, and the functions that answer them.
 
 Page: `/codebase/careers-industry-core/inc/relationships/rest/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Documented: 30. With facts: 30.
+Documented: 33. With facts: 33.
 
 ## `cic_rel_rest_can`
 
@@ -35,6 +35,9 @@ Turns an answer, or an error, into the route's response, and tells every browser
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_export`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete`
@@ -84,6 +87,7 @@ Makes one lowercase line of words to search, from a list of parts.
 Says whether an ID is a record of the given post type that the page shows: not in the Trash and not an unsaved draft.
 
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
@@ -100,6 +104,7 @@ Says whether an ID is a record of the given post type that the page shows: not i
 The post statuses of the Contacts the page lists: every one but the Trash and unsaved drafts.
 
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_ids`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - Facts: checked, nothing to record.
@@ -220,6 +225,7 @@ Saves an Organization's name, Relationship, website, location and email domains 
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
   - `careers-industry-core/inc/site-data.php#cic_bust_site_data`
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
 - Reads:
   - request `name, relationship, site, loc, domains`: each only when sent
@@ -264,6 +270,7 @@ Saves a Contact edited from a panel, or makes a new one, in the Contact box's or
   - `careers-industry-core/inc/accounts/rest.php#cic_bad`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
 - Reads:
@@ -548,6 +555,74 @@ Answers `DELETE /ci/v1/rel/notes/{id}`: deletes it for good and logs it.
 - Sends:
   - response `200 { deleted: true }, 404, or 500 when WordPress couldn’t delete it`
 
+## `cic_rel_rest_export`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_export`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_export` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `GET /ci/v1/rel/export`: every Organization, Contact or touchpoint as a CSV file, logged.
+
+- Runs when:
+  - rest `GET /ci/v1/rel/export`
+- Calls:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_bad_kind`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_export`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `kind`
+- Sends:
+  - response `200 { kind, filename, rows, csv }`
+  - response `400 cic_invalid "Not exported. Check the fields marked below."`: a missing or unknown kind, with `fields.kind`
+
+## `cic_rel_rest_import_preview`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import_preview` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/import/preview`: what importing a CSV file would do, writing nothing.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/import/preview`
+- Calls:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_bad_kind`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `kind`
+  - request `csv`
+  - request `overwrite`
+- Sends:
+  - response `the plan`: never cached; 400 "Not imported. …" for an unknown kind
+- Assumes:
+  - cic_rel_rest_can has let the request in.
+
+## `cic_rel_rest_import`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/import`: imports a CSV file as the signed-in staff member, if nothing changed since the preview.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/import`
+- Calls:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_bad_kind`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `kind`
+  - request `csv`
+  - request `overwrite`
+  - request `token`
+  - request `name`
+- Sends:
+  - response `the result`: never cached; 400 "Not imported. …" for an unknown kind, 409 cic_rel_import_changed for a stale token
+- Assumes:
+  - cic_rel_rest_can has let the request in.
+
 ## `cic_rel_args`
 
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_args`
@@ -565,7 +640,7 @@ Describes a route's fields for WordPress: each text a string, each ID a whole nu
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Registers the eight `ci/v1/rel/` routes, each with the one permission check.
+Registers the eleven `ci/v1/rel/` routes, each with the one permission check.
 
 - Runs when:
   - hook `rest_api_init`

@@ -308,6 +308,7 @@ Makes one cell of a CSV download safe to open in a spreadsheet: text that starts
   - `careers-industry-core/inc/expo/day.php#cic_expo_report_csv`
   - `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_csv`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_csv`
+  - `careers-industry-core/inc/relationships/csv.php#cic_csv_write`
 - Assumes:
   - PURE.
   - Numbers, null, empty strings and numeric strings pass unchanged; a string starting with = + - @, a tab or a carriage return gets a ' in front.

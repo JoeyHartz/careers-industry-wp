@@ -51,6 +51,7 @@ Cleans a touchpoint's date, kind and summary, and gives back each refusal under 
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text`
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`
 - Assumes:
@@ -85,6 +86,7 @@ Works out what a touchpoint or note is about: an Organization, a Contact or both
 - Calls:
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
 - Reads:
   - post `ci_org`
@@ -117,6 +119,7 @@ Logs a touchpoint: saves it as a published post with its day, kind and what it i
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert`
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
 - Writes:
   - post `ci_touchpoint`: published, the summary as content, `$by` as author
@@ -203,6 +206,8 @@ A touchpoint as a list shows it: its day, kind, summary, what it's about with th
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_by`
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list`
 - Reads:
   - post-meta `cic_tp_date`

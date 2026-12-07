@@ -4091,7 +4091,7 @@ add_action(
 		// Spec 43 (the Relationships page). Records it makes are marked with post meta cic_e2e_relp. relp-reset POST: deletes every
 		// touchpoint and note about a marked Organization or Contact, then every marked post (Organizations, Contacts and their
 		// Tags, touchpoints, notes), the module switch (back to on) and the admin's Manage relationships. relp-seed POST
-		// { orgs: [ { name, raw_name?, type?, rel?, level?, loc?, domains?, listed?, strip?, trash? } ], contacts: [ { name, raw_name?, email?, title?, org?,
+		// { orgs: [ { name, raw_name?, type?, rel?, level?, loc?, site?, domains?, listed?, strip?, trash? } ], contacts: [ { name, raw_name?, status? (draft|pending|private), email?, phone?, title?, org?,
 		// class_year?, degree?, tags?, raw_tag?, trash? } ], touchpoints: [ { org?, contact?, date, kind, summary } ], notes: [ { org?, contact?, text } ] }, where org and
 		// contact are indexes into the arrays before them: each made through the real writers (cic_org_create() then the level
 		// meta and cic_rel_set(); cic_contact_clean() and cic_contact_save_fields(); cic_tp_clean(), cic_tp_about() and
@@ -4201,6 +4201,9 @@ add_action(
 						if ( ! empty( $o['loc'] ) ) {
 							update_post_meta( $id, 'cic_org_loc', sanitize_text_field( (string) $o['loc'] ) );
 						}
+						if ( ! empty( $o['site'] ) ) {
+							update_post_meta( $id, 'cic_org_site', esc_url_raw( (string) $o['site'] ) );
+						}
 						if ( ! empty( $o['level'] ) ) {
 							update_post_meta( $id, 'cic_org_level', sanitize_text_field( (string) $o['level'] ) );
 						}
@@ -4216,7 +4219,7 @@ add_action(
 					}
 					foreach ( (array) $r['contacts'] as $c ) {
 						$in = [];
-						foreach ( [ 'email', 'title', 'class_year', 'degree' ] as $k ) {
+						foreach ( [ 'email', 'phone', 'title', 'class_year', 'degree' ] as $k ) {
 							if ( isset( $c[ $k ] ) ) {
 								$in[ $k ] = (string) $c[ $k ];
 							}
@@ -4232,7 +4235,7 @@ add_action(
 							[
 								'post_type'   => 'ci_contact',
 								'post_title'  => sanitize_text_field( (string) ( $c['name'] ?? '' ) ),
-								'post_status' => 'publish',
+								'post_status' => in_array( $c['status'] ?? '', [ 'draft', 'pending', 'private' ], true ) ? $c['status'] : 'publish',
 							],
 							true
 						);
@@ -4429,6 +4432,113 @@ add_action(
 								'label'  => cic_log_label( (string) $x->action ),
 								'detail' => (string) $x->detail,
 							],
+							(array) $rows
+						)
+					);
+				},
+			]
+		);
+		// Spec 44 (import and export). imp-reset POST: runs relp-reset (spec 44 seeds through relp-seed), then deletes every
+		// ci_org and ci_contact (any status) whose title starts "E2E Imp", the touchpoints about them, every touchpoint whose
+		// summary starts "E2E Imp", and the Contact tags whose name starts "E2E Imp"; { deleted }. imp-count GET: how many
+		// Organizations, Contacts and touchpoints there are in any status, the Trash included; { orgs, contacts, touchpoints }.
+		// imp-log GET ?action=: the newest 5 activity log rows of that action, [ { action, detail, actor } ] (actor the login, or '').
+		register_rest_route(
+			'ci-e2e/v1',
+			'/imp-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					rest_do_request( new WP_REST_Request( 'POST', '/ci-e2e/v1/relp-reset' ) );
+					$like    = $wpdb->esc_like( 'E2E Imp' ) . '%';
+					$records = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type IN ('ci_org','ci_contact') AND post_title LIKE %s", $like ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$tps     = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'ci_touchpoint' AND post_content LIKE %s", $like ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					if ( $records ) {
+						$tps = array_merge(
+							$tps,
+							get_posts(
+								[
+									'post_type'   => 'ci_touchpoint',
+									'post_status' => array_keys( get_post_stati() ),
+									'numberposts' => -1,
+									'fields'      => 'ids',
+									'meta_query'  => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+										'relation' => 'OR',
+										[
+											'key'     => 'cic_tp_org',
+											'value'   => $records,
+											'compare' => 'IN',
+										],
+										[
+											'key'     => 'cic_tp_contact',
+											'value'   => $records,
+											'compare' => 'IN',
+										],
+									],
+								]
+							)
+						);
+					}
+					$gone = array_values( array_unique( array_merge( $tps, $records ) ) );
+					foreach ( $gone as $id ) {
+						wp_delete_post( (int) $id, true );
+					}
+					$terms = get_terms(
+						[
+							'taxonomy'   => 'ci_contact_tag',
+							'hide_empty' => false,
+							'fields'     => 'id=>name',
+						]
+					);
+					foreach ( is_wp_error( $terms ) ? [] : $terms as $tid => $name ) {
+						if ( str_starts_with( (string) $name, 'E2E Imp' ) ) {
+							wp_delete_term( (int) $tid, 'ci_contact_tag' );
+						}
+					}
+					return new WP_REST_Response( [ 'deleted' => count( $gone ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/imp-count',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					$n = fn( $type ) => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s", $type ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					return new WP_REST_Response(
+						[
+							'orgs'        => $n( 'ci_org' ),
+							'contacts'    => $n( 'ci_contact' ),
+							'touchpoints' => $n( 'ci_touchpoint' ),
+						]
+					);
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/imp-log',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT action, detail, actor_id FROM ' . cic_acct_tables()['log'] . ' WHERE action = %s ORDER BY id DESC LIMIT 5', (string) $r['action'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
+					return new WP_REST_Response(
+						array_map(
+							function ( $x ) {
+								$u = get_userdata( (int) $x->actor_id );
+								return [
+									'action' => (string) $x->action,
+									'detail' => (string) $x->detail,
+									'actor'  => $u ? (string) $u->user_login : '',
+								];
+							},
 							(array) $rows
 						)
 					);

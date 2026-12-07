@@ -1,0 +1,275 @@
+{
+ "relImpCounts": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the rel import checks"
+   }
+  ]
+ },
+ "relImpCounts.n": {},
+ "relCsvHeader": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the rel import checks"
+   }
+  ]
+ },
+ "relImpDecode": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run on UTF-8, Windows-1252 and a byte-order mark"
+   }
+  ],
+  "assumes": [
+   "TextDecoder knows windows-1252, as every current browser does."
+  ]
+ },
+ "relImpChange": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the rel import checks"
+   }
+  ]
+ },
+ "relImpButton": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the rel import checks"
+   }
+  ]
+ },
+ "$": {},
+ "label": {},
+ "num": {},
+ "table": {},
+ "draw": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "the Import and export tab opening for the first time",
+    "note": "through show"
+   }
+  ],
+  "calls": [
+   "drawColumns"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.cicRel.io.kinds"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the tab's form and buttons",
+    "note": "into #cic-rel-io"
+   },
+   {
+    "kind": "output",
+    "name": "the counts line #cic-io-count",
+    "note": "role=\"status\", empty until drawOut fills it"
+   }
+  ]
+ },
+ "drawColumns": {
+  "calls": [
+   "table"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.cicRel.io.columns"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the column guide and template link",
+    "note": "into #cic-io-cols"
+   }
+  ]
+ },
+ "fieldErrors": {
+  "calls": [
+   "fieldErrors.set"
+  ]
+ },
+ "fieldErrors.set": {},
+ "clear": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "change on the kind, file or Overwrite, and click on Cancel"
+   }
+  ],
+  "calls": [
+   "fieldErrors",
+   "drawOut"
+  ]
+ },
+ "details": {
+  "calls": [
+   "relImpChange"
+  ]
+ },
+ "line": {
+  "calls": [
+   "details"
+  ]
+ },
+ "drawOut": {
+  "calls": [
+   "relImpCounts",
+   "relImpButton",
+   "line",
+   "table"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the preview or result",
+    "note": "into #cic-io-top and #cic-io-rows"
+   },
+   {
+    "kind": "output",
+    "name": "the counts line",
+    "note": "into #cic-io-count, after the rest, only when its words change"
+   }
+  ]
+ },
+ "bytes": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the chosen file"
+   }
+  ]
+ },
+ "bytes.r.onload": {},
+ "busy": {},
+ "refused": {
+  "calls": [
+   "fieldErrors",
+   "drawOut"
+  ]
+ },
+ "preview": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on Preview",
+    "note": "and again after a 409 from the import"
+   }
+  ],
+  "calls": [
+   "bytes",
+   "relImpDecode",
+   "busy",
+   "drawOut",
+   "refused",
+   "fieldErrors"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the chosen file, kind and Overwrite"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/import/preview",
+    "note": "kind, csv, overwrite"
+   },
+   {
+    "kind": "output",
+    "name": "focus on the counts line",
+    "note": "after the new preview is drawn"
+   }
+  ],
+  "assumes": [
+   "The file is under the site's limit; the route refuses a bigger one and the message is shown."
+  ]
+ },
+ "run": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on Import N changes"
+   }
+  ],
+  "calls": [
+   "busy",
+   "drawOut",
+   "preview",
+   "refused"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/import",
+    "note": "kind, csv, overwrite, token and name: the preview's, unchanged"
+   },
+   {
+    "kind": "output",
+    "name": "focus on the counts line",
+    "note": "after the result is drawn"
+   }
+  ]
+ },
+ "download": {
+  "sends": [
+   {
+    "kind": "other",
+    "name": "a file download",
+    "note": "through a link to a Blob"
+   }
+  ]
+ },
+ "exportKind": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on an Export button"
+   }
+  ],
+  "calls": [
+   "download",
+   "busy"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/rel/export",
+    "note": "the site logs rel_export"
+   }
+  ]
+ },
+ "show": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/assets/relationships.js",
+    "note": "setTab calls cicRel.io.show()"
+   },
+   {
+    "kind": "page-load",
+    "name": "the Relationships page opened on &tab=io"
+   }
+  ],
+  "calls": [
+   "draw"
+  ]
+ }
+}

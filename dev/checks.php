@@ -3701,7 +3701,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -3800,7 +3800,7 @@ check( 'relationships: the upgrade takes Organizations of every status', false =
 if ( ! defined( 'CIC_LOG_REL_ACTIONS' ) && preg_match( '/^const CIC_LOG_REL_ACTIONS = (\[.*?\]);/m', $core1, $crm ) ) {
 	define( 'CIC_LOG_REL_ACTIONS', eval( 'return ' . $crm[1] . ';' ) );
 }
-check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions and the two deletes from the Relationships page', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted' ] === CIC_LOG_REL_ACTIONS );
+check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions, the two deletes from the Relationships page, and imports and exports', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'rel_import', 'rel_export' ] === CIC_LOG_REL_ACTIONS );
 $conPriv = block( (string) file_get_contents( "$core/privacy.php" ), "cic-contacts'] =", '[' );
 check( 'relationships: cic_priv_groups has the cic-contacts group, labelled Contacts', false !== strpos( (string) file_get_contents( "$core/privacy.php" ), "\$g['cic-contacts'] = [\n\t\t'Contacts'," ) );
 check( 'relationships: the Contacts export names no staff-only field (tags, kept, maybe, not, invitation)', '' !== $conPriv && 0 === count( array_filter( [ 'cic_contact_kept', 'cic_contact_maybe', 'cic_contact_not', 'cic_contact_invite', 'ci_contact_tag', "'tags'", "'kept'", "'maybe'", "'not'", "'invite'", "'connected'" ], fn( $n ) => false !== strpos( $conPriv, $n ) ) ) );
@@ -4196,6 +4196,172 @@ check( 'touchpoints: no touchpoint or note in the site data, REST, directory, Al
 $tpLoop = block( $relMain, "foreach ( [ 'core', 'relationship'", '[' );
 check( 'touchpoints: the module loads touchpoints after connect and before admin', in_order( strpos( $tpLoop, "'connect'" ), strpos( $tpLoop, "'touchpoints'" ), strpos( $tpLoop, "'admin'" ) ) );
 
+// ---------- Relationships: CSV ----------
+$csvFile = "$core/relationships/csv.php";
+$csvSrc  = (string) @file_get_contents( $csvFile );
+check( 'csv: inc/relationships/csv.php exists', '' !== $csvSrc );
+if ( '' !== $csvSrc ) {
+	foreach ( [ 'CIC_IMP_KINDS', 'CIC_IMP_MAX_ROWS', 'CIC_IMP_MAX_BYTES' ] as $csvC ) {
+		if ( ! defined( $csvC ) && preg_match( '/^const ' . $csvC . '\s*=\s*(.*?);/ms', $csvSrc, $csvM ) ) define( $csvC, eval( 'return ' . $csvM[1] . ';' ) );
+	}
+	foreach ( [ 'cic_imp_columns', 'cic_csv_unsafe', 'cic_csv_parse', 'cic_csv_write', 'cic_imp_header', 'cic_imp_list', 'cic_imp_flag', 'cic_imp_date', 'cic_imp_choice', 'cic_imp_name_key', 'cic_imp_merge' ] as $csvFn ) lift( $csvFile, $csvFn );
+	check( 'csv: the kinds are Organizations, Contacts, Touchpoints in order, and the limits are 2000 rows and 3000000 bytes', defined( 'CIC_IMP_KINDS' ) && [ 'orgs' => 'Organizations', 'contacts' => 'Contacts', 'touchpoints' => 'Touchpoints' ] === CIC_IMP_KINDS && defined( 'CIC_IMP_MAX_ROWS' ) && 2000 === CIC_IMP_MAX_ROWS && defined( 'CIC_IMP_MAX_BYTES' ) && 3000000 === CIC_IMP_MAX_BYTES );
+	$csvBom = "\xEF\xBB\xBF";
+	$csvBad = "That file can't be read as CSV. Save it as CSV UTF-8 and try again.";
+	check( 'csv: parse strips a BOM, keeps spreadsheet row numbers, skips blank rows, reads quotes, commas and line breaks in quotes', [ [ 1 => [ 'name', 'website' ], 2 => [ 'Acme', 'https://acme.com' ], 4 => [ 'Smith, Jones', "line1\nline2" ] ], [], '' ] === cic_csv_parse( $csvBom . "name,website\r\nAcme,https://acme.com\r\n\r\n\"Smith, Jones\",\"line1\nline2\"\r\n" ) );
+	check( 'csv: parse reads LF and CR line endings', [ 1 => [ 'a', 'b' ], 2 => [ 'c', 'd' ] ] === cic_csv_parse( "a,b\nc,d" )[0] && [ 1 => [ 'a', 'b' ], 2 => [ 'c', 'd' ] ] === cic_csv_parse( "a,b\rc,d" )[0] );
+	check( 'csv: parse reads doubled quotes', [ 1 => [ 'a' ], 2 => [ 'say "hi"' ] ] === cic_csv_parse( "a\n\"say \"\"hi\"\"\"" )[0] );
+	check( 'csv: parse splits on a semicolon header', [ 1 => [ 'name', 'email' ], 2 => [ 'Dana', 'dana@acme.com' ] ] === cic_csv_parse( "name;email\nDana;dana@acme.com" )[0] );
+	check( 'csv: parse splits on a tab header', [ 1 => [ 'name', 'email' ], 2 => [ 'Dana', 'dana@acme.com' ] ] === cic_csv_parse( "name\temail\nDana\tdana@acme.com" )[0] );
+	check( 'csv: parse takes the delimiter from the header (not the data, not inside quotes), and a comma on a tie', [ 1 => [ 'name', 'note' ], 2 => [ 'Dana', 'a,b,c' ] ] === cic_csv_parse( "name;note\nDana;a,b,c" )[0] && [ 1 => [ 'a;b', 'c' ] ] === cic_csv_parse( "\"a;b\",c" )[0] && [ 1 => [ 'a', 'b;c' ] ] === cic_csv_parse( "a,b;c" )[0] );
+	[ $csvR, $csvN, $csvE ] = cic_csv_parse( "name\nJos\xE9" );
+	check( 'csv: parse reads Windows-1252 and says so', 'José' === ( $csvR[2][0] ?? '' ) && [ "The file wasn't saved as UTF-8, so it was read as Windows-1252. Check accented letters in the preview." ] === $csvN && '' === $csvE );
+	check( 'csv: parse of UTF-8 has no note', [] === cic_csv_parse( "name\nJos\xC3\xA9" )[1] );
+	check( 'csv: parse removes the guard apostrophe only before = + - @, tab or return', '+1 217-555-0100' === ( cic_csv_parse( "name\n'+1 217-555-0100" )[0][2][0] ?? '' ) && "'hello" === ( cic_csv_parse( "name\n'hello" )[0][2][0] ?? '' ) && '=1' === ( cic_csv_parse( "name\n'=1" )[0][2][0] ?? '' ) );
+	check( 'csv: parse trims cells', [ 1 => [ 'a', 'b' ], 2 => [ 'c d', 'e' ] ] === cic_csv_parse( " a , b \n c d ,e " )[0] );
+	check( 'csv: parse of nothing, or only a blank line, is the read error', [ [], [], $csvBad ] === cic_csv_parse( '' ) && [ [], [], $csvBad ] === cic_csv_parse( "\r\n" ) && $csvBad === cic_csv_parse( $csvBom )[2] );
+	$csvRows = [ [ 'name', 'note' ], [ '=SUM(1)', '@x' ], [ '-y', '+1 217' ], [ '-5', 'a "quote"' ], [ "two\nlines", '<img src=x onerror=alert(1)>' ], [ 'Smith, Jones', 'ünï' ] ];
+	$csvOut  = cic_csv_write( $csvRows );
+	check( 'csv: a round trip gives the rows back', array_combine( range( 1, count( $csvRows ) ), $csvRows ) === cic_csv_parse( $csvOut )[0] );
+	check( 'csv: write starts with the BOM, guards formulas, ends each line with CRLF', str_starts_with( $csvOut, $csvBom ) && ( false !== strpos( $csvOut, "\"'=SUM(1)\"" ) || false !== strpos( $csvOut, "'=SUM(1)" ) ) && "\r\n" === substr( $csvOut, -2 ) && 6 === substr_count( $csvOut, "\r\n" ) );
+	check( 'csv: write of nothing is only the BOM', $csvBom === cic_csv_write( [] ) );
+	[ $csvMap, $csvUnk, $csvMiss ] = cic_imp_header( 'contacts', [ 'Name', 'E-mail', 'Class Year', 'shoe size', 'name' ] );
+	check( 'csv: the header maps names ignoring case and spaces, lists unknown names as written, and a repeat keeps the first', [ 0 => 'name', 2 => 'class_year' ] === $csvMap && [ 'E-mail', 'shoe size' ] === $csvUnk && [] === $csvMiss );
+	check( 'csv: the header maps hyphens, spaces and underscores alike', [ 0 => 'past_organizations' ] === cic_imp_header( 'contacts', [ 'Past-Organizations' ] )[0] && [ 0 => 'past_organizations', 1 => 'name' ] === cic_imp_header( 'contacts', [ 'past organizations', ' NAME ' ] )[0] );
+	check( 'csv: a header lists the required columns it lacks', [ 'kind', 'summary' ] === cic_imp_header( 'touchpoints', [ 'date' ] )[2] && [ 'name' ] === cic_imp_header( 'orgs', [ 'id' ] )[2] );
+	check( 'csv: a list splits on semicolons, and commas when asked, trimmed and without repeats', [ 'acme.com', 'b.org' ] === cic_imp_list( 'acme.com, Acme.com; b.org', true ) && [ 'Smith, Jones', 'Acme' ] === cic_imp_list( 'Smith, Jones; Acme', false ) && [] === cic_imp_list( ' ; ,', true ) );
+	check( 'csv: a flag reads yes y true 1, no n false 0 and empty, and nothing else', true === cic_imp_flag( 'Yes' ) && true === cic_imp_flag( ' Y ' ) && true === cic_imp_flag( 'TRUE' ) && true === cic_imp_flag( '1' ) && false === cic_imp_flag( 'no' ) && false === cic_imp_flag( '0' ) && false === cic_imp_flag( '' ) && null === cic_imp_flag( 'maybe' ) );
+	check( 'csv: a date is Y-m-d, or n/j/Y, or n/j/y in the 2000s; anything else is unchanged', '2026-12-07' === cic_imp_date( '12/7/2026' ) && '2026-01-02' === cic_imp_date( '1/2/26' ) && '2026-12-07' === cic_imp_date( '2026-12-07' ) && '7 Dec' === cic_imp_date( '7 Dec' ) && '2/30/2026' === cic_imp_date( '2/30/2026' ) );
+	check( 'csv: a choice matches the key or the label, ignoring case, spaces and underscores', 'studio_visit' === cic_imp_choice( 'Studio Visit', CIC_TP_KINDS ) && 'studio_visit' === cic_imp_choice( 'studio_visit', CIC_TP_KINDS ) && 'gd' === cic_imp_choice( 'Graphic design', CIC_ACCT_MAJORS ) && 'gift' === cic_imp_choice( 'gift or donation', CIC_TP_KINDS ) && '' === cic_imp_choice( 'nope', CIC_TP_KINDS ) && '' === cic_imp_choice( '', CIC_TP_KINDS ) );
+	check( 'csv: a name key is lowercased with whitespace collapsed', 'acme studio' === cic_imp_name_key( "  Acme \t STUDIO\n" ) && 'école' === cic_imp_name_key( 'École' ) );
+	$csvCur = [ 'website' => '', 'location' => 'Chicago', 'tags' => 'A; b' ];
+	$csvIn  = [ 'website' => 'https://x.com', 'location' => 'Urbana', 'tags' => 'B; a', 'phone' => '' ];
+	check( 'csv: a merge without Overwrite fills the empty field, keeps the different one, and leaves lists that match and empty cells alone', [ [ 'website' => [ 'from' => '', 'to' => 'https://x.com' ] ], [ 'location' ] ] === cic_imp_merge( $csvCur, $csvIn, false, [ 'tags' => true ] ) );
+	[ $csvCh, $csvKp ] = cic_imp_merge( $csvCur, $csvIn, true, [ 'tags' => true ] );
+	check( 'csv: a merge with Overwrite replaces the different value, and still never touches lists that match or empty cells', [ 'website', 'location' ] === array_keys( $csvCh ) && [ 'from' => 'Chicago', 'to' => 'Urbana' ] === $csvCh['location'] && [] === $csvKp );
+	check( 'csv: a list that differs as a set changes, and a column missing from the record counts as empty', [ [ 'tags' => [ 'from' => 'A', 'to' => 'A; c' ] ], [] ] === cic_imp_merge( [ 'tags' => 'A' ], [ 'tags' => 'A; c' ], true, [ 'tags' => true ] ) && [ [ 'city' => [ 'from' => '', 'to' => 'X' ] ], [] ] === cic_imp_merge( [], [ 'city' => 'X' ], false, [] ) );
+	check( 'csv: a list that takes no commas compares on semicolons only, so "Smith, Jones" is one name and differs from "Smith; Jones"', [ 'past_organizations' ] === array_keys( cic_imp_merge( [ 'past_organizations' => 'Smith; Jones' ], [ 'past_organizations' => 'Smith, Jones' ], true, [ 'past_organizations' => false ] )[0] ) && [ [], [] ] === cic_imp_merge( [ 'past_organizations' => 'Acme; Smith, Jones' ], [ 'past_organizations' => 'smith, jones; ACME' ], true, [ 'past_organizations' => false ] ) );
+	check( 'csv: a list that takes commas still compares "a, b" and "b; a" as the same set', [ [], [] ] === cic_imp_merge( [ 'tags' => 'a, b' ], [ 'tags' => 'B; A' ], true, [ 'tags' => true ] ) );
+	$csvCols = cic_imp_columns();
+	check( 'csv: the columns are the three kinds in order', [ 'orgs', 'contacts', 'touchpoints' ] === array_keys( $csvCols ) && array_keys( CIC_IMP_KINDS ) === array_keys( $csvCols ) );
+	check( 'csv: the organization columns', [ 'id', 'name', 'type', 'relationship', 'website', 'location', 'domains' ] === array_keys( $csvCols['orgs'] ?? [] ) );
+	check( 'csv: the contact columns', [ 'id', 'name', 'email', 'phone', 'linkedin', 'title', 'organization', 'past_organizations', 'tags', 'alumni', 'class_year', 'degree', 'street', 'city', 'region', 'postcode', 'country' ] === array_keys( $csvCols['contacts'] ?? [] ) );
+	check( 'csv: the touchpoint columns', [ 'id', 'date', 'kind', 'summary', 'organization', 'contact' ] === array_keys( $csvCols['touchpoints'] ?? [] ) );
+	$csvReq   = [];
+	$csvEmpty = [];
+	foreach ( $csvCols as $csvK => $csvCs ) {
+		foreach ( $csvCs as $csvName => $csvInfo ) {
+			if ( ! empty( $csvInfo['required'] ) ) $csvReq[] = "$csvK.$csvName";
+			if ( '' === trim( $csvInfo['meaning'] ?? '' ) || '' === trim( $csvInfo['allowed'] ?? '' ) ) $csvEmpty[] = "$csvK.$csvName";
+		}
+	}
+	$csvDoc  = (string) @file_get_contents( "$ROOT/docs/editing.md" );
+	$csvFrom = strpos( $csvDoc, "\n### Importing and exporting relationships\n" );
+	$csvSec  = false === $csvFrom ? '' : substr( $csvDoc, $csvFrom + 1, strpos( $csvDoc . "\n## ", "\n## ", $csvFrom ) - $csvFrom );
+	$csvMiss = [];
+	foreach ( $csvCols as $csvK => $csvCs ) {
+		foreach ( $csvCs as $csvName => $csvInfo ) {
+			if ( false === strpos( $csvSec, "`$csvName`" ) || false === strpos( $csvSec, (string) $csvInfo['allowed'] ) || false === strpos( $csvSec, (string) $csvInfo['meaning'] ) ) $csvMiss[] = "$csvK.$csvName";
+		}
+	}
+	check( 'csv: docs/editing.md "Importing and exporting relationships" has every column name with its meaning and allowed text from cic_imp_columns() (' . implode( ', ', $csvMiss ) . ')', '' !== $csvSec && ! $csvMiss );
+	check( 'csv: required is exactly orgs name, contacts name, touchpoints date, kind and summary', [ 'orgs.name', 'contacts.name', 'touchpoints.date', 'touchpoints.kind', 'touchpoints.summary' ] === $csvReq );
+	check( 'csv: every column has a meaning and an allowed (' . implode( ', ', $csvEmpty ) . ')', ! $csvEmpty && $csvCols );
+	check( 'csv: the touchpoint kind guide lists every kind label and the keys hint', 'Email, Call, Meeting, Studio visit, Campus visit, Portfolio review, Career fair, Guest critique, Guest lecture, Mentoring, Sponsored project, Community project, Event, Gift or donation, Thank-you, Other (or their keys, such as studio_visit).' === ( $csvCols['touchpoints']['kind']['allowed'] ?? '' ) );
+	check( 'csv: the guide wording for id, relationship, alumni, degree and region', "The record's number on this site. Leave it empty for a new record." === ( $csvCols['orgs']['id']['meaning'] ?? '' ) && "Prospect, Engaged or Dormant. Partner comes from a Partnership level and can't be set here. Empty means Prospect for a new Organization." === ( $csvCols['orgs']['relationship']['allowed'] ?? '' ) && 'yes or no. Empty means no.' === ( $csvCols['contacts']['alumni']['allowed'] ?? '' ) && 'gd, id or other (or Graphic Design, Industrial Design, Other).' === ( $csvCols['contacts']['degree']['allowed'] ?? '' ) && 'Their mailing address: state or region.' === ( $csvCols['contacts']['region']['meaning'] ?? '' ) );
+	$csvLoop = block( $relMain, "foreach ( [ 'core', 'relationship'", '[' );
+	check( 'csv: the module loads csv after touchpoints and before admin', in_order( strpos( $csvLoop, "'touchpoints'" ), strpos( $csvLoop, "'csv'" ), strpos( $csvLoop, "'admin'" ) ) );
+	$csvCalls = [];
+	foreach ( [ '/\b(get_|update_|add_|delete_|wp_)[a-z_]*\s*\(/', '/\$wpdb/' ] as $csvRe ) if ( preg_match( $csvRe, $csvSrc, $csvHit ) ) $csvCalls[] = $csvHit[0];
+	check( 'csv: csv.php calls no get_, update_, add_, delete_ or wp_ function and no $wpdb (' . implode( ', ', $csvCalls ) . ')', ! $csvCalls );
+}
+
+// ---------- Relationships: import and export ----------
+$impFile = "$core/relationships/import.php";
+$impSrc  = (string) @file_get_contents( $impFile );
+check( 'import: inc/relationships/import.php exists', '' !== $impSrc );
+$impLoop = block( $relMain, "foreach ( [ 'core', 'relationship'", '[' );
+check( 'import: the module loads import after csv and before admin', in_order( strpos( $impLoop, "'csv'" ), strpos( $impLoop, "'import'" ), strpos( $impLoop, "'admin'" ) ) );
+$impDel = array_filter( [ 'wp_delete_post', 'wp_trash_post', 'delete_post_meta', 'wp_remove_object_terms' ], fn( $f ) => false !== strpos( $impSrc, $f ) );
+check( 'import: import.php never deletes or trashes a record, a meta or a tag (' . implode( ', ', $impDel ) . ')', '' !== $impSrc && ! $impDel );
+foreach ( [ 'rel_import' => 'Relationships imported', 'rel_export' => 'Relationships exported' ] as $impA => $impL ) {
+	check( "import: $impA is in CIC_LOG_REL_ACTIONS and not CIC_LOG_ORG_ACTIONS (its subject is 0)", defined( 'CIC_LOG_REL_ACTIONS' ) && in_array( $impA, CIC_LOG_REL_ACTIONS, true ) && ! in_array( $impA, $org_log, true ) );
+	check( "import: $impA is labelled \"$impL\"", $impL === cic_log_label( $impA ) );
+	check( "import: the activity log's Filter list has $impA", false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_activity' ), "'$impA'" ) );
+}
+if ( '' !== $impSrc ) {
+	$impIds = fn_body( $impFile, 'cic_imp_ids' );
+	check( 'import: cic_imp_ids takes Organizations from cic_orgs_all(), Contacts in every status the Relationships page lists (cic_rel_contact_stati()), published touchpoints only, in ascending order', false !== strpos( $impIds, 'cic_orgs_all()' ) && false !== strpos( $impIds, "'contacts'    => [ 'ci_contact', cic_rel_contact_stati() ]" ) && false !== strpos( $impIds, "'touchpoints' => [ 'ci_touchpoint', 'publish' ]" ) && false !== strpos( $impIds, "'post_status'   => \$types[ \$kind ][1]" ) && false !== strpos( $impIds, 'sort( $ids, SORT_NUMERIC )' ) );
+	$impVal = fn_body( $impFile, 'cic_imp_values' );
+	check( 'import: cic_imp_values keys every column of the kind, in order, as strings', false !== strpos( $impVal, 'cic_imp_columns()[ $kind ]' ) && false !== strpos( $impVal, '(string) ( $v[ $column ] ?? \'\' )' ) );
+	check( 'import: cic_imp_values reads the Relationship through cic_org_relationship() as its label, the website and location through cic_org_details()', false !== strpos( $impVal, 'CIC_REL_VALUES[ cic_org_relationship( $id ) ]' ) && false !== strpos( $impVal, "\$details['site']" ) && false !== strpos( $impVal, "\$details['loc']" ) );
+	check( 'import: cic_imp_values joins lists with "; " and writes alumni yes for a class year', 3 <= substr_count( $impVal, "implode( '; '," ) && false !== strpos( $impVal, "'' !== \$c['class_year'] ? 'yes' : ''" ) );
+	check( 'import: a touchpoint\'s contact is the Contact\'s email, or its name when it has none', false !== strpos( $impVal, "'' !== \$c['email'] ? \$c['email'] : wp_specialchars_decode( \$c['name'], ENT_QUOTES )" ) );
+	$impExp = fn_body( $impFile, 'cic_imp_export' );
+	check( 'import: cic_imp_export writes the header row, then a row per record, through cic_csv_write()', in_order( strpos( $impExp, '= [ $columns ];' ), strpos( $impExp, 'cic_imp_ids( $kind )' ), strpos( $impExp, 'cic_csv_write( $rows )' ) ) );
+	check( 'import: cic_imp_export logs rel_export "{Kind label}: {n} rows" about nothing, as $by', false !== strpos( $impExp, "cic_log( 'rel_export', 0, CIC_IMP_KINDS[ \$kind ] . ': ' . \$n . ' rows', \$by );" ) );
+	check( 'import: an export\'s file is named {kind label lowercased}-{Y-m-d}.csv', false !== strpos( $impExp, "strtolower( CIC_IMP_KINDS[ \$kind ] ) . '-' . wp_date( 'Y-m-d' ) . '.csv'" ) );
+	check( 'import: the kind refusal is cic_bad with the caller\'s lead sentence and fields.kind', false !== strpos( fn_body( $impFile, 'cic_imp_bad_kind' ), "cic_bad( \$lead, [ 'kind' => 'Choose what the file holds: Organizations, Contacts or Touchpoints.' ] )" ) );
+}
+$impRest = (string) @file_get_contents( "$core/relationships/rest.php" );
+check( 'import: GET /rel/export is registered with cic_rel_rest_can, cic_rel_rest_export and a kind string', (bool) preg_match( "#'/rel/export',\s*\[\s*'methods'             => 'GET',\s*'permission_callback' => 'cic_rel_rest_can',\s*'callback'            => 'cic_rel_rest_export',\s*'args'                => cic_rel_args\( \[ 'kind' \] \),#", $impRest ) );
+$impRx = fn_body( "$core/relationships/rest.php", 'cic_rel_rest_export' );
+check( 'import: cic_rel_rest_export refuses an unknown kind ("Not exported. …") before it exports, as the signed-in staff member', in_order( strpos( $impRx, 'isset( CIC_IMP_KINDS[ $kind ] )' ), strpos( $impRx, "cic_imp_bad_kind( 'Not exported. Check the fields marked below.' )" ), strpos( $impRx, 'cic_imp_export( $kind, get_current_user_id() )' ) ) );
+
+// the import: plan, preview and apply
+if ( '' !== $impSrc ) {
+	check( 'import: import.php defines cic_imp_plan, cic_imp_apply, cic_imp_write and cic_imp_set_past', '' !== fn_body( $impFile, 'cic_imp_plan' ) && '' !== fn_body( $impFile, 'cic_imp_apply' ) && '' !== fn_body( $impFile, 'cic_imp_write' ) && '' !== fn_body( $impFile, 'cic_imp_set_past' ) );
+	$impAp = fn_body( $impFile, 'cic_imp_apply' );
+	check( 'import: cic_imp_apply plans again and compares the token before it writes anything', in_order( strpos( $impAp, 'cic_imp_plan(' ), strpos( $impAp, "\$plan['token']" ), strpos( $impAp, 'cic_imp_write(' ) ) );
+	check( 'import: a token that differs is 409 cic_rel_import_changed with the plan\'s message', false !== strpos( $impAp, "new WP_Error( 'cic_rel_import_changed', 'Something changed since the preview. Check the new preview, then import.', [ 'status' => 409 ] )" ) );
+	check( 'import: cic_imp_apply writes only added and updated rows', false !== strpos( $impAp, "[ 'added', 'updated' ]" ) );
+	check( 'import: rel_import is logged once in import.php, by cic_imp_apply after its write loop', 1 === substr_count( $impSrc, "cic_log( 'rel_import'" ) && in_order( strpos( $impAp, 'cic_imp_write(' ), strpos( $impAp, "cic_log( 'rel_import'" ) ) );
+	check( 'import: the log detail is "{Kind label}, {name}: {a} added, {u} updated, {s} skipped, {p} with problems", plus ", overwriting"', false !== strpos( $impAp, "' added, '" ) && false !== strpos( $impAp, "' updated, '" ) && false !== strpos( $impAp, "' skipped, '" ) && false !== strpos( $impAp, "' with problems'" ) && false !== strpos( $impAp, "', overwriting'" ) );
+	$impWr = fn_body( $impFile, 'cic_imp_write' );
+	$impLk = array_filter( [ 'cic_contact_name', 'cic_contact_email', 'cic_contact_phone', 'cic_contact_title', 'cic_contact_org', 'cic_contact_class_year', 'cic_contact_degree', 'cic_contact_user' ], fn( $k ) => false !== strpos( $impWr, "'$k'" ) );
+	check( 'import: cic_imp_write never writes a Contact\'s account fields itself; it goes through cic_rel_contact_save (' . implode( ', ', $impLk ) . ')', '' !== $impWr && ! $impLk && false === strpos( $impWr, 'update_post_meta' ) && false !== strpos( $impWr, 'cic_rel_contact_save(' ) );
+	check( 'import: cic_imp_write adds an Organization through cic_org_create() and edits it through cic_rel_org_save(), a touchpoint through cic_tp_add() with cic_tp_about( …, false )', false !== strpos( $impWr, 'cic_org_create(' ) && false !== strpos( $impWr, 'cic_rel_org_save(' ) && false !== strpos( $impWr, 'cic_tp_add(' ) && false !== strpos( $impWr, ', false )' ) && false !== strpos( $impWr, 'cic_imp_set_past(' ) );
+	check( 'import: cic_imp_set_past writes only cic_contact_past_orgs', false !== strpos( fn_body( $impFile, 'cic_imp_set_past' ), "update_post_meta( \$cid, 'cic_contact_past_orgs'," ) && 1 === substr_count( $impSrc, 'update_post_meta(' ) );
+	$impPl = fn_body( $impFile, 'cic_imp_plan' );
+	check( 'import: cic_imp_plan refuses a file over the byte or row limit with the plan\'s message', false !== strpos( $impSrc, 'That file is too big. Split it into files of 2,000 rows or fewer.' ) && false !== strpos( $impPl, 'CIC_IMP_MAX_BYTES' ) && false !== strpos( $impPl, 'CIC_IMP_MAX_ROWS' ) );
+	check( 'import: the plan\'s token is md5 of the kind, overwrite and the rows as JSON', false !== strpos( $impSrc, 'md5( $kind . (int) $overwrite . wp_json_encode( $rows ) )' ) );
+	check( 'import: the plan reads through the real cleaners', ! array_filter( [ 'cic_org_clean_details(', 'cic_clean_domains(', 'cic_contact_clean(', 'cic_contact_validate(', 'cic_tp_clean(', 'cic_imp_merge(', 'cic_imp_header(', 'cic_csv_parse(', 'cic_rel_clean_choice(' ], fn( $f ) => false === strpos( $impSrc, $f ) ) );
+	check( 'import: past Organizations compare on semicolons only; tags and domains take commas too', false !== strpos( $impSrc, "'past_organizations' => false" ) && false !== strpos( $impSrc, "'tags'               => true" ) && false !== strpos( $impSrc, "'domains' => true" ) );
+	check( 'import: a tag\'s name is decoded from WordPress\'s entities (&amp;) in a record\'s values', false !== strpos( $impVal, 'wp_specialchars_decode(' ) );
+	// review fix round 1
+	$impAddr = "[ 'street', 'city', 'region', 'postcode', 'country' ]";
+	check( 'import: a changed address field sends all five, the unchanged ones from the record, since a save replaces the whole address', false !== strpos( $impWr, $impAddr ) && false !== strpos( $impWr, "cic_imp_values( 'contacts', \$id )" ) );
+	$impPc = fn_body( $impFile, 'cic_imp_plan_contact' );
+	check( 'import: a changed Organization plans the past Organizations the save will make (cic_contact_past()), merged with the row\'s', in_order( strpos( $impPc, "isset( \$changes['organization'] )" ), strpos( $impPc, 'cic_contact_past(' ), strpos( $impPc, 'cic_imp_merge(', strpos( $impPc, 'cic_contact_past(' ) ) ) );
+	check( 'import: a changed Organization writes the planned past Organizations after the save', in_order( strpos( $impWr, 'cic_rel_contact_save(' ), strpos( $impWr, 'cic_imp_set_past(' ) ) && false !== strpos( $impWr, "isset( \$in['past_ids'] )" ) );
+	check( 'import: names are compared and written decoded: an Organization\'s and a Contact\'s title, and the cell a name is found by', false !== strpos( fn_body( $impFile, 'cic_imp_find' ), 'wp_specialchars_decode( $cell, ENT_QUOTES )' ) && false !== strpos( fn_body( $impFile, 'cic_imp_org_name' ), 'wp_specialchars_decode(' ) && false !== strpos( $impVal, "wp_specialchars_decode( \$o['name'], ENT_QUOTES )" ) && false !== strpos( $impVal, "wp_specialchars_decode( \$c['name'], ENT_QUOTES )" ) );
+	check( 'import: an Organization made before a later write is refused keeps its id in the result, counted as added', false !== strpos( $impWr, 'return cic_imp_made( $done, (int) $id );' ) && false !== strpos( fn_body( $impFile, 'cic_imp_made' ), "[ 'created' => \$id ]" ) && false !== strpos( $impAp, "\$data['created']" ) );
+	check( 'import: the header no longer claims an import deletes no value', false === strpos( $impSrc, 'Nothing here deletes a record, a value or a tag.' ) );
+	// final review fixes
+	$impBt = fn_body( $impFile, 'cic_imp_batch' );
+	check( 'import: cic_imp_batch raises the time limit to 300 seconds where set_time_limit exists, and the memory limit', false !== strpos( $impBt, "if ( function_exists( 'set_time_limit' ) )" ) && false !== strpos( $impBt, 'set_time_limit( 300 );' ) && false !== strpos( $impBt, "wp_raise_memory_limit( 'admin' );" ) );
+	check( 'import: cic_imp_batch defers term counting around the writes and turns it back on in finally', in_order( strpos( $impBt, 'wp_defer_term_counting( true );' ), strpos( $impBt, 'return $writes();' ), strpos( $impBt, 'finally' ), strpos( $impBt, 'wp_defer_term_counting( false );' ) ) );
+	check( 'import: cic_imp_batch holds the cic_snapshots_stale listeners aside, puts them back, then marks the views stale once', in_order( strpos( $impBt, "\$listeners = \$wp_filter['cic_snapshots_stale'] ?? null;" ), strpos( $impBt, 'return $writes();' ), strpos( $impBt, "\$wp_filter['cic_snapshots_stale'] = \$listeners;" ), strpos( $impBt, "do_action( 'cic_snapshots_stale', array_values( array_unique( \$views ) ) );" ) ) );
+	check( 'import: cic_imp_apply writes inside cic_imp_batch, after the token check', in_order( strpos( $impAp, 'hash_equals(' ), strpos( $impAp, 'cic_imp_batch(' ), strpos( $impAp, 'cic_imp_write(' ) ) );
+	check( 'import: a Contact row keeps its own Organization and past Organizations by name (cic_imp_own()) before looking the name up', in_order( strpos( $impPc, "cic_imp_own( trim( \$in['organization'] ), [ (int) \$stored['org'] ] )" ), strpos( $impPc, "cic_imp_find( trim( \$in['organization'] )" ) ) && in_order( strpos( $impPc, "cic_imp_own( \$cell, \$stored['past_orgs'] )" ), strpos( $impPc, "cic_imp_find( \$cell, \$look['orgs']['key']" ) ) );
+	$impPt = fn_body( $impFile, 'cic_imp_plan_tp' );
+	check( 'import: a touchpoint row keeps its own Organization and Contact by name, and looks a Contact\'s name up among those with no email', false !== strpos( $impPt, "\$is_own( \$org_cell, \$current['organization'] )" ) && false !== strpos( $impPt, "\$is_own( \$contact_cell, \$current['contact'] )" ) && false !== strpos( $impPt, "cic_imp_find( \$contact_cell, \$look['contacts']['no_email'], 'Contact' )" ) && false === strpos( $impPt, "cic_imp_find( \$contact_cell, \$look['contacts']['key']" ) );
+	check( 'import: a touchpoint row with a shared name can still be the same as a published touchpoint', false !== strpos( $impPt, "isset( \$look['tps']['same'][ \$try ] )" ) && false !== strpos( $impPt, '$shared  = [];' ) );
+	$impPo = fn_body( $impFile, 'cic_imp_plan_org' );
+	foreach ( [ 'cic_imp_plan_org' => $impPo, 'cic_imp_plan_contact' => $impPc ] as $impFn => $impBody ) {
+		check( "import: $impFn compares and matches the name decoded, and writes it as sanitize_text_field() leaves it", false !== strpos( $impBody, "sanitize_text_field( \$in['name'] ?? '' );" ) && false !== strpos( $impBody, 'wp_specialchars_decode( $written, ENT_QUOTES );' ) && (bool) preg_match( "/'name'\s+=> \\\$written,/", $impBody ) );
+	}
+	check( 'import: a Contact row\'s tags are compared decoded', false !== strpos( $impPc, "array_map( fn( \$t ) => wp_specialchars_decode( \$t, ENT_QUOTES ), \$tags )" ) );
+}
+check( 'import: POST /rel/import/preview is registered with cic_rel_rest_can, cic_rel_rest_import_preview, kind and csv strings and an overwrite of 0 or 1', (bool) preg_match( "#'/rel/import/preview',\s*\[\s*'methods'             => 'POST',\s*'permission_callback' => 'cic_rel_rest_can',\s*'callback'            => 'cic_rel_rest_import_preview',\s*'args'                => cic_rel_args\( \[ 'kind', 'csv' \] \) \+ \\\$overwrite,#", $impRest ) );
+check( 'import: POST /rel/import is registered with cic_rel_rest_can, cic_rel_rest_import, kind, csv, token and name strings and an overwrite of 0 or 1', (bool) preg_match( "#'/rel/import',\s*\[\s*'methods'             => 'POST',\s*'permission_callback' => 'cic_rel_rest_can',\s*'callback'            => 'cic_rel_rest_import',\s*'args'                => cic_rel_args\( \[ 'kind', 'csv', 'token', 'name' \] \) \+ \\\$overwrite,#", $impRest ) );
+foreach ( [ 'cic_rel_rest_import_preview' => 'cic_imp_plan(', 'cic_rel_rest_import' => 'cic_imp_apply(' ] as $impCb => $impCall ) {
+	$impB = fn_body( "$core/relationships/rest.php", $impCb );
+	check( "import: $impCb refuses an unknown kind (\"Not imported. …\") before it reads the file", in_order( strpos( $impB, 'isset( CIC_IMP_KINDS[ $kind ] )' ), strpos( $impB, "cic_imp_bad_kind( 'Not imported. Check the fields marked below.' )" ), strpos( $impB, $impCall ) ) );
+}
+check( 'import: overwrite is an integer of 0 or 1 on both import routes', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_routes' ), "\$overwrite = [\n\t\t'overwrite' => [\n\t\t\t'type'    => 'integer',\n\t\t\t'minimum' => 0,\n\t\t\t'maximum' => 1,\n\t\t],\n\t];" ) );
+check( 'import: the import is written as the signed-in staff member', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_import' ), 'get_current_user_id()' ) );
+
 // ---------- Relationships: the staff routes (ci/v1/rel/…) ----------
 $rrFile = "$core/relationships/rest.php";
 $rrSrc  = (string) @file_get_contents( $rrFile );
@@ -4216,8 +4382,8 @@ if ( '' !== $rrSrc ) {
 			$rrCbs = array_merge( $rrCbs, $rrC[1] );
 		}
 	}
-	check( 'rel routes: there are eight route paths, each under /rel/ in ci/v1', 8 === count( $rrRoutes ) && 8 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
-	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 11 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
+	check( 'rel routes: there are eleven route paths, each under /rel/ in ci/v1', 11 === count( $rrRoutes ) && 11 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
+	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 14 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
 	$rrCan = fn_body( $rrFile, 'cic_rel_rest_can' );
 	check( 'rel routes: cic_rel_rest_can asks cic_rel_can(), 401 "Sign in first." signed out, 403 cic_rel_forbidden otherwise', false !== strpos( $rrCan, 'cic_rel_can()' ) && false !== strpos( $rrCan, "'rest_forbidden', 'Sign in first.', [ 'status' => 401 ]" ) && false !== strpos( $rrCan, "'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ]" ) );
 	$rrBad = array_filter( array_unique( $rrCbs ), fn( $cb ) => '' === fn_body( $rrFile, $cb ) || substr_count( fn_body( $rrFile, $cb ), 'return ' ) !== substr_count( fn_body( $rrFile, $cb ), 'return cic_rel_private(' ) );
@@ -4243,7 +4409,7 @@ if ( '' !== $rrSrc ) {
 	check( 'rel routes: rest.php never names the Contacts capability (cic_rel_can() is the gate)', false === strpos( $rrSrc, 'cic_manage_relationships' ) );
 	lift( $rrFile, 'cic_rel_args' );
 	check( 'rel routes: cic_rel_args makes each text a string and each ID a non-negative integer, so a forged array is refused', [ 'a' => [ 'type' => 'string' ], 'b' => [ 'type' => 'integer', 'minimum' => 0 ] ] === cic_rel_args( [ 'a' ], [ 'b' ] ) );
-	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args', 10 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) );
+	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args', 13 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) );
 }
 $rrIn = [];
 foreach ( [ "$ROOT/careers-industry-core", "$ROOT/careers-industry" ] as $rrDir ) {
@@ -4260,7 +4426,7 @@ $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
-check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
 check( 'rel page: the menu order has Relationships after Accounts and before Contacts', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
 $rpM = fn_body( $rpFile, 'cic_rel_page_menu' );
@@ -4270,8 +4436,11 @@ check( 'rel page: the assets load only on the page\'s own hook', false !== strpo
 check( 'rel page: script and style handles cic-relationships, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships', CIC_URL . 'assets/relationships.js', [], CIC_VERSION, true )" ) && false !== strpos( $rpA, "wp_enqueue_style( 'cic-relationships', CIC_URL . 'assets/relationships.css', [], CIC_VERSION )" ) );
 check( 'rel page: window.cicRel comes before the script, with JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE', false !== strpos( $rpA, "wp_add_inline_script( 'cic-relationships', 'window.cicRel = ' . wp_json_encode( cic_rel_page_config(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' )" ) );
 $rpC = fn_body( $rpFile, 'cic_rel_page_config' );
-check( 'rel page: the config has rest, nonce, today, kinds, rels, degrees, types, editOrg and editContact', 9 === count( array_filter( [ 'rest', 'nonce', 'today', 'kinds', 'rels', 'degrees', 'types', 'editOrg', 'editContact' ], fn( $k ) => false !== strpos( $rpC, "'$k'" ) ) ) && false !== strpos( $rpC, "esc_url_raw( rest_url( 'ci/v1/' ) )" ) && false !== strpos( $rpC, "wp_create_nonce( 'wp_rest' )" ) && false !== strpos( $rpC, "wp_date( 'Y-m-d' )" ) );
+check( 'rel page: the config has rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact and io', 10 === count( array_filter( [ 'rest', 'nonce', 'today', 'kinds', 'rels', 'degrees', 'types', 'editOrg', 'editContact', 'io' ], fn( $k ) => false !== strpos( $rpC, "'$k'" ) ) ) && false !== strpos( $rpC, "esc_url_raw( rest_url( 'ci/v1/' ) )" ) && false !== strpos( $rpC, "wp_create_nonce( 'wp_rest' )" ) && false !== strpos( $rpC, "wp_date( 'Y-m-d' )" ) );
 $rpP = fn_body( $rpFile, 'cic_rel_page' );
+check( 'rel page: the io config key is the import kinds and cic_imp_columns()', false !== strpos( $rpC, "'io'" ) && false !== strpos( $rpC, "'kinds'   => CIC_IMP_KINDS" ) && false !== strpos( $rpC, "'columns' => cic_imp_columns()" ) );
+check( 'rel page: the script cic-relationships-import loads after cic-relationships, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships-import', CIC_URL . 'assets/relationships-import.js', [ 'cic-relationships' ], CIC_VERSION, true )" ) && strpos( $rpA, "'cic-relationships-panel'" ) < strpos( $rpA, "'cic-relationships-import'" ) );
+check( 'rel page: the shell has the third tab and the hidden Import and export panel', false !== strpos( $rpP, 'id="cic-rel-tab-io" data-tab="io" aria-selected="false" aria-controls="cic-rel-io"' ) && false !== strpos( $rpP, '>Import and export</button>' ) && false !== strpos( $rpP, '<div class="cic-rel__io" id="cic-rel-io" role="tabpanel" aria-labelledby="cic-rel-tab-io" hidden></div>' ) );
 check( 'rel page: the shell has the heading, the tabs, the search box, the count line as the only live region and the empty panel', false !== strpos( $rpP, '<h1>Relationships</h1>' ) && false !== strpos( $rpP, 'role="tablist"' ) && false !== strpos( $rpP, 'Search Organizations and Contacts by name, email or employer' ) && false !== strpos( $rpP, 'id="cic-rel-count" role="status"' ) && false === strpos( $rpP, 'aria-live' ) && 1 === substr_count( $rpP, 'role="status"' ) && false !== strpos( $rpP, 'id="cic-rel-panel"' ) && false !== strpos( $rpP, 'id="cic-rel-scrim"' ) );
 check( 'rel page: the page refuses without the capability, even when called', false !== strpos( $rpP, "current_user_can( 'cic_manage_relationships' )" ) );
 // the pure helpers of relationships.js, lifted and run in node
@@ -4368,6 +4537,46 @@ preg_match_all( "/'\s*\+\s*(?!relEsc\()[A-Za-z_$][\w$]*\.[A-Za-z_$]/", $rsJs, $r
 preg_match_all( "/[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\s*\+\s*'/", $rsJs, $rsRaw2 );
 check( 'rel panel: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $rsRaw1[0], $rsRaw2[0] ) ) . ')', ! $rsRaw1[0] && ! $rsRaw2[0] );
 check( 'rel page: a failed index load is said in the count line too, so it is announced', false !== strpos( $rpJs, 'countEl.textContent = FAIL;' ) );
+
+// ---------- Relationships: the Import and export tab ----------
+$riJs = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships-import.js" );
+check( 'rel import: assets/relationships-import.js exists', '' !== $riJs );
+$riFns = '';
+foreach ( [ 'relImpCounts', 'relCsvHeader', 'relImpDecode', 'relImpChange', 'relImpButton' ] as $riName ) {
+	$riOne = js_fn_src( $riJs, $riName );
+	check( "rel import: $riName() is a top-level function in relationships-import.js", '' !== $riOne );
+	$riFns .= $riOne . "\n";
+}
+$riOut = js_run(
+	$riFns . 'var cols = { id: {}, name: {}, email: {} };'
+	. 'console.log(JSON.stringify({'
+	. 'p: relImpCounts({ added: 3, updated: 1, skipped: 40, problems: 2 }, false), d: relImpCounts({ added: 3, updated: 1, skipped: 40, problems: 2 }, true),'
+	. 'z: relImpCounts({}, false), zd: relImpCounts({ added: 0, updated: 0, skipped: 0, problems: 0 }, true), one: relImpCounts({ problems: 1 }, true),'
+	. 'h: relCsvHeader(cols), ha: relCsvHeader(["id", "name"]), he: relCsvHeader(null),'
+	. 'u: relImpDecode(new Uint8Array([0x4a, 0x6f, 0x73, 0xc3, 0xa9])), w: relImpDecode(new Uint8Array([0x4a, 0x6f, 0x73, 0xe9])), bom: relImpDecode(new Uint8Array([0xef, 0xbb, 0xbf, 0x61])),'
+	. 'c1: relImpChange({ column: "website", from: "https://old.test", to: "https://new.test" }), c2: relImpChange({ column: "city", from: "", to: "Urbana" }),'
+	. 'b0: relImpButton({ added: 0, updated: 0 }), b1: relImpButton({ added: 1, updated: 0 }), b2: relImpButton({ added: 1, updated: 1 })'
+	. '}));'
+);
+check( 'rel import: node ran the helpers', is_array( $riOut ) );
+$riOut = is_array( $riOut ) ? $riOut : [];
+check( 'rel import: relImpCounts reads "3 to add, 1 to update, 40 to skip, 2 with problems" and the done form', '3 to add, 1 to update, 40 to skip, 2 with problems' === ( $riOut['p'] ?? '' ) && '3 added, 1 updated, 40 skipped, 2 with problems' === ( $riOut['d'] ?? '' ) );
+check( 'rel import: relImpCounts gives zeros for nothing and keeps "1 with problems" as written', '0 to add, 0 to update, 0 to skip, 0 with problems' === ( $riOut['z'] ?? '' ) && '0 added, 0 updated, 0 skipped, 0 with problems' === ( $riOut['zd'] ?? '' ) && '0 added, 0 updated, 0 skipped, 1 with problems' === ( $riOut['one'] ?? '' ) );
+check( 'rel import: relCsvHeader is a byte-order mark, the names joined by commas, then CRLF', "\xEF\xBB\xBFid,name,email\r\n" === ( $riOut['h'] ?? '' ) && "\xEF\xBB\xBFid,name\r\n" === ( $riOut['ha'] ?? '' ) && "\xEF\xBB\xBF\r\n" === ( $riOut['he'] ?? '' ) );
+check( 'rel import: relImpDecode reads UTF-8, falls back to Windows-1252 and says so', [ 'text' => 'José', 'fallback' => false ] === ( $riOut['u'] ?? null ) && [ 'text' => 'José', 'fallback' => true ] === ( $riOut['w'] ?? null ) && 'a' === ( $riOut['bom']['text'] ?? '' ) );
+check( 'rel import: relImpChange and relImpButton word a change and the button', 'website: https://old.test → https://new.test' === ( $riOut['c1'] ?? '' ) && 'city: (empty) → Urbana' === ( $riOut['c2'] ?? '' ) && 'Import 0 changes' === ( $riOut['b0'] ?? '' ) && 'Import 1 change' === ( $riOut['b1'] ?? '' ) && 'Import 2 changes' === ( $riOut['b2'] ?? '' ) );
+check( 'rel import: the file is read as UTF-8 with a fatal decoder, then as Windows-1252, and the note is the server\'s', false !== strpos( $riJs, "new TextDecoder('utf-8', { fatal: true })" ) && false !== strpos( $riJs, "new TextDecoder('windows-1252')" ) && false !== strpos( $riJs, "The file wasn't saved as UTF-8, so it was read as Windows-1252. Check accented letters in the preview." ) && false !== strpos( $riJs, 'n !== ENCODING' ) );
+check( 'rel import: the import sends the preview\'s text, overwrite, token and the file\'s name', false !== strpos( $riJs, "{ kind: sent.kind, csv: sent.csv, overwrite: sent.overwrite, token: plan.token, name: sent.name }" ) && false !== strpos( $riJs, "{ kind: sent.kind, csv: sent.csv, overwrite: sent.overwrite }" ) );
+check( 'rel import: a 409 runs the preview again with its message, and a finished import refreshes the lists', false !== strpos( $riJs, 'e.status === 409' ) && false !== strpos( $riJs, 'return preview(e.message)' ) && false !== strpos( $riJs, 'R.refresh();' ) );
+check( 'rel import: relationships.js hides the list and shows #cic-rel-io for the io tab and calls cicRel.io.show()', false !== strpos( $rpJs, "var TABS = ['orgs', 'contacts', 'io'];" ) && false !== strpos( $rpJs, 'ioEl.hidden = !io;' ) && false !== strpos( $rpJs, 'R.io.show()' ) );
+check( 'rel import: relationships-import.js defines cicRel.io with show', false !== strpos( $riJs, 'R.io = { kinds: KINDS, columns: COLUMNS, show: show };' ) );
+check( 'rel import: relationships-import.js builds its markup with relEsc()', substr_count( $riJs, 'relEsc(' ) > 15 && false !== strpos( $riJs, '.innerHTML = ' ) );
+preg_match_all( "/'\s*\+\s*(?!relEsc\()[A-Za-z_$][\w$]*\.[A-Za-z_$]/", $riJs, $riRaw1 );
+preg_match_all( "/[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\s*\+\s*'/", $riJs, $riRaw2 );
+check( 'rel import: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $riRaw1[0], $riRaw2[0] ) ) . ')', ! $riRaw1[0] && ! $riRaw2[0] );
+check( 'rel import: the tab says Overwrite replaces whole lists, an import never deletes a record, and a big export has to be split', false !== strpos( $riJs, 'With Overwrite, a list in the file (tags, domains or past Organizations) replaces the whole list. An import never deletes a record, and empty cells change nothing.' ) && false !== strpos( $riJs, 'An import takes up to ' . number_format( CIC_IMP_MAX_ROWS ) . ' rows, so split a bigger export into smaller files first.' ) && false === strpos( $riJs, 'It never deletes anything' ) );
+check( 'rel import: the counts line is one live region drawn with the tab, filled after the rest, and focused after a preview and an import', 1 === substr_count( $riJs, 'role="status"' ) && false !== strpos( $riJs, '<p class="cic-rel__count" id="cic-io-count" role="status" tabindex="-1"></p>' ) && in_order( strpos( $riJs, 'rest.innerHTML = html;' ), strpos( $riJs, 'count.textContent = said;' ) ) && 2 === substr_count( $riJs, "\$('#cic-io-count').focus();" ) );
+check( 'rel import: every value in an innerHTML string comes through relEsc() (names, details, notes, messages)', false !== strpos( $riJs, 'relEsc(row.name)' ) && false !== strpos( $riJs, 'relEsc(relImpChange(ch))' ) && false !== strpos( $riJs, 'relEsc(p)' ) && false !== strpos( $riJs, 'relEsc(S.lead)' ) && false !== strpos( $riJs, 'relEsc(n)' ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

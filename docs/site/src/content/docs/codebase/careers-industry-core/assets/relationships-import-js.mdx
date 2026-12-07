@@ -1,0 +1,584 @@
+---
+title: relationships-import.js
+description: The Import and export tab of the Relationships page. It previews and imports a CSV file of Organizations, Contacts or touchpoints, shows each kind's columns and a template, and downloads exports.
+source: careers-industry-core/assets/relationships-import.js
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+On the Relationships page, the third tab, "Import and export", lets staff with Manage relationships bring [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) in from a CSV file, and take them out as one. This <Term k="file">file</Term> draws that tab and talks to the three <Term k="route">routes</Term> behind it. The tab, top to bottom:
+
+- **Import.** "What the file holds" (Organizations, Contacts or Touchpoints), "CSV file", the checkbox "Overwrite existing values", a line that says an import fills empty fields only, that Overwrite replaces whole lists (tags, domains, past Organizations), that an import never deletes a record and that empty cells change nothing, and the Preview button.
+- **Columns** for the chosen kind: "Download the template" (a header row only, such as `contacts-template.csv`) and a table of each column, what it holds and what it allows, with "(required)" on the ones a row can't do without.
+- **The preview**: a notes line when the file needed help (an unknown column was ignored, the encoding was fixed), the counts ("2 to add, 0 to update, 0 to skip, 0 with problems"), which a screen reader announces and which takes the focus, a table of the rows that matter (row, result, record, details), "Show the N skipped rows", and the buttons "Import N changes" and Cancel.
+- **After the import**: the counts in their done form, "Logged in the activity log.", and any row with a problem; the lists behind the tab load again so they show the new records.
+- **Export.** "Export Organizations", "Export Contacts" and "Export touchpoints" each download the whole kind as a CSV file. The line above them says an import takes up to 2,000 rows, so a bigger export has to be split before it goes back in.
+
+## Where it fits
+
+- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the empty panel `#cic-rel-io`, loads this file after [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), and puts the kinds and each kind's columns in `window.cicRel.io`.
+- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) opens the tab: [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) hides the lists, shows the panel and calls `cicRel.io.show()`. This file uses its [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) and [`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh).
+- The routes are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): `GET ci/v1/rel/export`, `POST ci/v1/rel/import/preview` and `POST ci/v1/rel/import`; the work is in [`import.php`](/codebase/careers-industry-core/inc/relationships/import/) and [`csv.php`](/codebase/careers-industry-core/inc/relationships/csv/).
+- Its styles are in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/), under "The Import and export tab".
+
+## Before reading this
+
+Read [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) first: this file builds HTML the same way, as strings with every value through `relEsc`. Three ideas run through it:
+
+- **Preview, then import, with a token.** The preview answers with a plan and a `token` that stands for exactly what it showed. The import sends the same text and Overwrite value with that token, and the site plans again and refuses with a 409 if the plan changed. The tab then runs the preview again and shows the site's message ("Something changed since the preview. Check the new preview, then import.") above the new one.
+- **The tab reads the file as bytes.** JSON can only carry text, so the tab decodes the file itself: UTF-8 when it is valid, otherwise Windows-1252 (what Excel's "CSV" saves). It sends the text and, when it fell back, shows the site's own note above the preview: "The file wasn't saved as UTF-8, so it was read as Windows-1252. Check accented letters in the preview."
+- **Nothing is trusted as HTML.** Names, details and notes come from a file or from records, and may hold markup. Each goes through `relEsc`, so `<img src=x onerror=alert(1)>` shows as text and makes no element.
+
+## What runs when the file loads
+
+The five pure helpers at the top ([`relImpCounts`](#fn-relImpCounts), [`relCsvHeader`](#fn-relCsvHeader), [`relImpDecode`](#fn-relImpDecode), [`relImpChange`](#fn-relImpChange), [`relImpButton`](#fn-relImpButton)) are declared outside everything else so `dev/checks.php` can copy them out and run them.
+
+The rest is wrapped in a function that runs straight away:
+
+1. `R` is `window.cicRel`. It looks for `#cic-rel-io` and stops if there is none.
+2. It keeps `KINDS` and `COLUMNS` from `cicRel.io`, the messages `FAIL` and `ENCODING`, the words for a result (`DONE`, `TODO`) and the state `S`: the chosen kind, what was sent (`sent`: kind, text, Overwrite, file name, whether it fell back), the plan or result on show (`plan`, `done`), whether skipped rows show (`skipped`), a message above the preview (`lead`), and whether a request is out (`busy`).
+3. It declares the functions below and adds two listeners on the panel: a **click** (Preview, Import, Cancel, Download the template, Show or Hide the skipped rows, and the Export buttons; ignored while a request is out) and a **change** (a new kind draws its columns; a new kind, file or Overwrite choice clears the preview).
+4. It sets `R.io = { kinds, columns, show }`, and if the panel is already open (the address said `&tab=io`, and `relationships.js` ran first) it draws the tab at once.
+
+## Functions
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="relImpCounts" hash="97f5822972">
+<Summary>Writes the counts line: "3 to add, 1 to update, 40 to skip, 2 with problems" for a preview, "3 added, 1 updated, 40 skipped, 2 with problems" once the import is done.</Summary>
+
+**When it runs.** In [`drawOut`](#fn-drawOut), for the preview and again for the result.
+
+**What goes in / what comes out.** `counts`, the plan's `{ added, updated, skipped, problems }`, and `done`, whether the import has run. It hands back the line as text. It is a <Term k="pure-function">pure function</Term>: a missing count reads as 0.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="relImpCounts">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">`c` is the counts (or an empty object), and `n` reads one count as a whole number, 0 when it is missing.</Step>
+  <Step lines="3-5">The finished form, "added … updated … skipped …", or the preview form, "to add … to update … to skip …". "with problems" stays the same in both, and "1 with problems" is not made singular.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `dev/checks.php` lifts it and checks the preview and done forms, zero counts and "1 with problems". Spec 44 reads the line on the screen.
+
+**Related.** Used by [`drawOut`](#fn-drawOut). [`n`](#fn-relImpCounts-n) reads each count.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="relImpCounts.n" hash="f3de887667">
+<Summary>Reads one count as a whole number.</Summary>
+
+**When it runs.** Inside [`relImpCounts`](#fn-relImpCounts), for each of the four counts.
+
+**What goes in / what comes out.** `k`, the count's name. It hands back a number, 0 when the count is missing or not a number.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="relImpCounts.n">
+  <Step lines="1">`parseInt` of the count, or 0.</Step>
+</Walkthrough>
+
+**If you changed this.** A missing count would print as "NaN".
+
+**Related.** Used by [`relImpCounts`](#fn-relImpCounts).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="relCsvHeader" hash="02cfd9bbff">
+<Summary>Builds a template file's text: the column names in one line, after a byte-order mark.</Summary>
+
+**When it runs.** When staff press "Download the template".
+
+**What goes in / what comes out.** `columns`, a list of names or an object keyed by them (the page's `io.columns` for one kind). It hands back the text: `\uFEFF`, the names joined by commas, then a line break (CRLF). It is a pure function.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="relCsvHeader">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">A list is used as it is; an object gives its keys, in order; nothing gives an empty list.</Step>
+  <Step lines="3-4">The byte-order mark first, so Excel reads the file as UTF-8, then the names and a CRLF.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The header must stay the same as the export's first line, or a template would not import. `dev/checks.php` checks the contacts columns start with the mark and `id,name,email`; spec 44 downloads the template and compares it with the columns.
+
+**Related.** Used by the Download the template button. The export's own header comes from the server ([`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns)).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="relImpDecode" hash="eddb6778ab">
+<Summary>Turns a file's bytes into text: as UTF-8 when they are, as Windows-1252 when they are not, and says which.</Summary>
+
+**When it runs.** In [`preview`](#fn-preview), when a file has been chosen.
+
+**What goes in / what comes out.** `bytes`, an `ArrayBuffer` or typed array. It hands back `{ text, fallback }`: the text, and `true` when it had to be read as Windows-1252 (what Excel's "CSV" saves, with accents as single bytes). A pure function.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="relImpDecode">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">Reads the bytes as UTF-8 with a decoder that refuses bad bytes (`fatal: true`), so a Windows-1252 "é" is not quietly turned into a replacement character. A byte-order mark is dropped.</Step>
+  <Step lines="4-6">When that refuses, reads them as Windows-1252 and says so with `fallback: true`.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The JSON the screen sends can only carry text, so the encoding is settled here, not on the server. The note staff see when `fallback` is true is the server's own wording, shown by [`drawOut`](#fn-drawOut). `dev/checks.php` runs it on UTF-8, Windows-1252 and a byte-order mark.
+
+**Related.** Used by [`preview`](#fn-preview). The server reads a file that isn't UTF-8 the same way ([`cic_csv_parse`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_parse)), for anyone calling the routes directly.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="relImpChange" hash="f3e6ae7f0f">
+<Summary>Writes one change of a row as a line: "website: https://old.test → https://new.test".</Summary>
+
+**When it runs.** In [`details`](#fn-details), for each change of a row.
+
+**What goes in / what comes out.** `ch`, a change from the plan: `{ column, from, to }`. It hands back the line; an empty old value reads "(empty)". A pure function.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="relImpChange">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">`c` is the change, or an empty object.</Step>
+  <Step lines="3">The column, a colon, the old value (or "(empty)"), an arrow and the new value, all as plain text.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 44 reads these lines in the preview table. The result goes through `relEsc` in [`details`](#fn-details).
+
+**Related.** Used by [`details`](#fn-details).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="relImpButton" hash="af26cbe22d">
+<Summary>Words the Import button: "Import 2 changes", "Import 1 change", "Import 0 changes".</Summary>
+
+**When it runs.** In [`drawOut`](#fn-drawOut), under a preview.
+
+**What goes in / what comes out.** `counts`, the plan's counts. It hands back the label: Import, the number added plus updated, and "change" or "changes". A pure function.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="relImpButton">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The number of changes: rows to add plus rows to update, 0 when missing.</Step>
+  <Step lines="3">The label, singular only for one.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 44 clicks the button by this label.
+
+**Related.** Used by [`drawOut`](#fn-drawOut).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="$" hash="a68cd54058">
+<Summary>Finds the first element inside the tab that matches a selector.</Summary>
+
+**When it runs.** Throughout the file, to find the tab's own elements.
+
+**What goes in / what comes out.** `s`, a <Term k="selector">selector</Term>. It hands back the element, or `null`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="$">
+  <Step lines="1">`querySelector` inside `#cic-rel-io`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every lookup in the file would follow.
+
+**Related.** Used by most functions here.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="label" hash="c78f4863aa">
+<Summary>Gives a kind's words: "Organizations", "Contacts", "Touchpoints".</Summary>
+
+**When it runs.** When the tab draws its select and buttons, and names the template file.
+
+**What goes in / what comes out.** `k`, a kind (`orgs`, `contacts`, `touchpoints`). It hands back its label from `cicRel.io.kinds`, or the kind itself when it has none.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="label">
+  <Step lines="1">The label, or the kind.</Step>
+</Walkthrough>
+
+**If you changed this.** The words come from the server's `CIC_IMP_KINDS`, so a new kind appears here without a change.
+
+**Related.** Used by [`draw`](#fn-draw) and the template button.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="num" hash="61039571ea">
+<Summary>Reads a value as a whole number, 0 when it isn't one.</Summary>
+
+**When it runs.** In [`drawOut`](#fn-drawOut) and [`busy`](#fn-busy), for counts.
+
+**What goes in / what comes out.** `v`, a count. It hands back a number.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="num">
+  <Step lines="1">`parseInt`, or 0.</Step>
+</Walkthrough>
+
+**If you changed this.** A missing count would be `NaN` and the Import button would not know whether to be on.
+
+**Related.** Used by [`drawOut`](#fn-drawOut) and [`busy`](#fn-busy).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="table" hash="7fda69b1e6">
+<Summary>Builds a table in a box that scrolls on its own, so a narrow screen never scrolls sideways.</Summary>
+
+**When it runs.** For the column guide ([`drawColumns`](#fn-drawColumns)) and the preview ([`drawOut`](#fn-drawOut)).
+
+**What goes in / what comes out.** `head`, the column headings, `body`, the rows as HTML already made safe, and `cls`, a class. It hands back HTML.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="table">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The headings, each through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc).</Step>
+  <Step lines="3">A `div.cic-rel__scroll` holding the table, with WordPress's `widefat striped` look and the class.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The page's CSS gives the box `overflow-x: auto`; spec 44 checks at 390 px that the page itself does not scroll sideways.
+
+**Related.** Used by [`drawColumns`](#fn-drawColumns) and [`drawOut`](#fn-drawOut).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="draw" hash="fbdc7386a1">
+<Summary>Draws the whole tab once: the Import form, empty places for the columns and the preview, and the Export buttons.</Summary>
+
+**When it runs.** The first time [`show`](#fn-show) runs.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It fills `#cic-rel-io`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="draw">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">An option for each kind of file.</Step>
+  <Step lines="3-6">A button for each kind to export: "Export Organizations", "Export Contacts", "Export touchpoints" (the last in lower case, as the screen words it).</Step>
+  <Step lines="7-9">The "Import" heading and the form.</Step>
+  <Step lines="10-13">The select "What the file holds" and the file input "CSV file" (`.csv`), each with a place for a message from the site beside it.</Step>
+  <Step lines="14">The checkbox "Overwrite existing values".</Step>
+  <Step lines="15">The line that says an import fills empty fields only; that with Overwrite a list in the file (tags, domains or past Organizations) replaces the whole list; that an import never deletes a record; and that empty cells change nothing.</Step>
+  <Step lines="16-17">The Preview button, and the end of the form.</Step>
+  <Step lines="18-20">An empty place for the columns, then the place for the preview: an empty top part, the counts line and an empty part for the rows. The counts line, `#cic-io-count`, is `role="status"` and is there from the start, empty, so a screen reader announces it each time [`drawOut`](#fn-drawOut) fills it; `tabindex="-1"` lets the tab move focus to it.</Step>
+  <Step lines="21-24">The "Export" heading; a line that says importing an export again changes nothing, and that an import takes up to 2,000 rows, so a bigger export has to be split first; the buttons; and a place for an error.</Step>
+  <Step lines="25-26">Remembers it is drawn, and draws the column guide for the chosen kind.</Step>
+  <Step lines="27">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 44 finds every control here by its id, label or text, so a rename breaks it. Every value goes through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc).
+
+**Related.** Calls [`drawColumns`](#fn-drawColumns). Called by [`show`](#fn-show).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="drawColumns" hash="9f0142b4f4">
+<Summary>Draws the chosen kind's columns: the template link and a table of each column, what it holds and what it allows.</Summary>
+
+**When it runs.** When the tab is drawn and when the kind changes.
+
+**What goes in / what comes out.** Nothing goes in. It fills `#cic-io-cols` from `cicRel.io.columns`, the same guide the template comes from.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="drawColumns">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The kind's columns.</Step>
+  <Step lines="3-6">A row for each: the column's name in `<code>`, "(required)" after it when it is, then what it holds and its allowed values.</Step>
+  <Step lines="7-9">The "Columns" heading, the button "Download the template" and the table, in its scrolling box.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The wording is the server's ([`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns)), also copied into `docs/editing.md`. Spec 44 checks every contacts column and the "(required)" mark.
+
+**Related.** Uses [`table`](#fn-table). Called by [`draw`](#fn-draw) and the kind's change handler.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="fieldErrors" hash="c989569d8c">
+<Summary>Shows or clears the messages beside the select and the file input.</Summary>
+
+**When it runs.** Before a preview, when a route refuses the kind or the file, when the file is missing, and when the preview is cleared.
+
+**What goes in / what comes out.** `fields`, an object with `kind` and/or `csv` messages (the route's `data.fields`), or empty to clear.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="fieldErrors">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The messages, or none.</Step>
+  <Step lines="3-7">[`set`](#fn-fieldErrors-set) writes one message beside one input, and marks the input invalid and described by it, or clears both.</Step>
+  <Step lines="8">The message for the select.</Step>
+  <Step lines="9">The message for the file input.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 44 checks "Choose a CSV file." and a missing `name` column beside the file input.
+
+**Related.** Uses [`set`](#fn-fieldErrors-set).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="fieldErrors.set" hash="dbaa652707">
+<Summary>Writes or clears one message and its input's `aria-invalid` and `aria-describedby`.</Summary>
+
+**When it runs.** Inside [`fieldErrors`](#fn-fieldErrors), once for each input.
+
+**What goes in / what comes out.** `errId` and `inputId`, selectors, and `msg`, the message or nothing.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="fieldErrors.set">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Finds the message place and the input.</Step>
+  <Step lines="3">Sets the message as text (never as HTML).</Step>
+  <Step lines="4">With a message, marks the input invalid and points it at the message; without, removes both.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A screen reader reads the message when the input is focused.
+
+**Related.** Used by [`fieldErrors`](#fn-fieldErrors).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="clear" hash="e7e83da071">
+<Summary>Empties the preview or the result, and any messages.</Summary>
+
+**When it runs.** When the kind, the file or Overwrite changes, and on Cancel.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="clear">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Forgets the file as sent, the plan, whether it is a result, whether skipped rows show and the message above the preview.</Step>
+  <Step lines="3-4">Clears the field messages and draws the empty place.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A preview belongs to one kind, file and Overwrite choice, and its token is only good for that file, so a change must drop it.
+
+**Related.** Calls [`fieldErrors`](#fn-fieldErrors) and [`drawOut`](#fn-drawOut).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="details" hash="326b27668a">
+<Summary>Builds one row's Details cell: each change, what was kept, then each problem, one to a line.</Summary>
+
+**When it runs.** In [`line`](#fn-line), for each row.
+
+**What goes in / what comes out.** `row`, a row of the plan. It hands back HTML.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="details">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The row's changes, its kept columns and the kept list as text.</Step>
+  <Step lines="3">A line for each change, from [`relImpChange`](#fn-relImpChange).</Step>
+  <Step lines="4">When columns were kept, one line "Kept: website, location": differing values left alone because Overwrite was off or the account owns them.</Step>
+  <Step lines="5">A line for each problem, in the error colour.</Step>
+  <Step lines="6">The lines joined.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It shows problems on a row of every status, because an `added` row whose Organization was made before a later write failed lists that failure. Every value goes through `relEsc`.
+
+**Related.** Uses [`relImpChange`](#fn-relImpChange). Called by [`line`](#fn-line).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="line" hash="fde3bad518">
+<Summary>Builds one row of the preview or result table: row number, result, record and details.</Summary>
+
+**When it runs.** In [`drawOut`](#fn-drawOut), for each row shown.
+
+**What goes in / what comes out.** `row` and `done`. It hands back a `<tr>`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="line">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The words for the status: "Add", "Update", "Skip", "Problem" before the import, "Added", "Updated", "Skipped", "Problem" after.</Step>
+  <Step lines="3">The spreadsheet row number (the header is row 1), the result, the record's name and its details, each through `relEsc`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The record column shows the name the plan holds, which for a stored record is what the site has, markup and all, as text. Spec 44 checks that markup shows as text and makes no element.
+
+**Related.** Uses [`details`](#fn-details). Called by [`drawOut`](#fn-drawOut).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="drawOut" hash="338aad4dbe">
+<Summary>Draws the preview, the result or a message: the file's notes, the counts line, the rows that matter and the buttons.</Summary>
+
+**When it runs.** After a preview, an import, Cancel, a refusal, a change of the skipped rows, and whenever the kind, file or Overwrite changes.
+
+**What goes in / what comes out.** Nothing goes in. It fills `#cic-io-out` (its top part, its rows part and its counts line) from the state: the plan, whether it is a result, any message.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="drawOut">
+  <Step lines="1-2">The name and the three places: the top part, the rows part and the counts line.</Step>
+  <Step lines="3">With no plan, empties the counts line and the rows, and shows only a message (a refusal that isn't about a field, such as a server error), or nothing.</Step>
+  <Step lines="4">The counts, the rows, and the file's notes, without the encoding note the server may have repeated.</Step>
+  <Step lines="5">When the tab read the file as Windows-1252, puts the encoding note first, once: "The file wasn't saved as UTF-8, so it was read as Windows-1252. Check accented letters in the preview."</Step>
+  <Step lines="6-7">The rows to list: after an import, every row with a problem of any status; before it, every row but the skipped ones, unless "Show the N skipped rows" is on.</Step>
+  <Step lines="8-9">Starts the top part, with the message above the preview (after a 409, "Something changed since the preview. Check the new preview, then import.").</Step>
+  <Step lines="10-13">The "Preview" or "Imported" heading and the notes, into the top part.</Step>
+  <Step lines="14-15">The rows table, or after an import with none, "No rows had problems."</Step>
+  <Step lines="16-21">Before the import: the "Show the N skipped rows" button, then "Import N changes" (off, with "Nothing to import.", when there is nothing to add or update) and Cancel.</Step>
+  <Step lines="22">Into the rows part.</Step>
+  <Step lines="23-24">Last, the counts line from [`relImpCounts`](#fn-relImpCounts) (after an import it ends "Logged in the activity log."), written only when its words change, so showing the skipped rows doesn't announce the counts again.</Step>
+  <Step lines="25">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 44 checks the counts line (the one `role="status"` on the tab, empty before a preview), the table, the skipped rows, the disabled button and the note shown once. A counts line drawn already filled, inside new HTML, is not reliably announced.
+
+**Related.** Uses [`relImpCounts`](#fn-relImpCounts), [`relImpButton`](#fn-relImpButton), [`line`](#fn-line) and [`table`](#fn-table).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="bytes" hash="dc8d4c16b4">
+<Summary>Reads a file's bytes.</Summary>
+
+**When it runs.** In [`preview`](#fn-preview).
+
+**What goes in / what comes out.** `file`, the chosen file. It hands back a <Term k="promise">promise</Term> of an `ArrayBuffer`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="bytes">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">A browser that has `file.arrayBuffer()` uses it.</Step>
+  <Step lines="3-8">Otherwise a `FileReader` reads it, resolving with the result and rejecting on an error.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The file is read as bytes, not text, so [`relImpDecode`](#fn-relImpDecode) can decide the encoding.
+
+**Related.** Called by [`preview`](#fn-preview).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="bytes.r.onload" hash="bf204b0483">
+<Summary>Passes the `FileReader`'s result on when it has finished.</Summary>
+
+**When it runs.** When the reader finishes.
+
+**What goes in / what comes out.** Nothing goes in.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="bytes.r.onload">
+  <Step lines="1">Resolves the promise with the bytes.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it the promise never settles.
+
+**Related.** Inside [`bytes`](#fn-bytes).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="busy" hash="b69ffda22a">
+<Summary>Turns every button in the tab off while a request is out, and on again after.</Summary>
+
+**When it runs.** Around [`preview`](#fn-preview), [`run`](#fn-run) and [`exportKind`](#fn-exportKind).
+
+**What goes in / what comes out.** `on`, whether a request is out.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="busy">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Remembers it, so the click handler ignores clicks meanwhile.</Step>
+  <Step lines="3-5">Disables or enables each button.</Step>
+  <Step lines="6-7">After a request, keeps Import off when the preview has nothing to add or update.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A second click on Import while the first is out would send the same token twice.
+
+**Related.** Called by [`preview`](#fn-preview), [`run`](#fn-run) and [`exportKind`](#fn-exportKind).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="refused" hash="0cfc616a49">
+<Summary>Shows what a route refused with: its field messages beside the inputs, or else its message above where the preview goes.</Summary>
+
+**When it runs.** When the preview or import request fails.
+
+**What goes in / what comes out.** `e`, the error [`cicRel.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) rejected with.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="refused">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The route's `data.fields`, if any.</Step>
+  <Step lines="3">Drops any plan on show.</Step>
+  <Step lines="4">With a `kind` or `csv` message, shows them beside the select and the file input; otherwise the error's message, or "Something went wrong. Reload the page and try again."</Step>
+  <Step lines="5">Draws it. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The routes' refusal words come from the server: "Choose what the file holds…", "That file is too big. Split it into files of 2,000 rows or fewer.", the reader's message.
+
+**Related.** Calls [`fieldErrors`](#fn-fieldErrors) and [`drawOut`](#fn-drawOut).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="preview" hash="e06db6a104">
+<Summary>Reads the chosen file and asks the site for its preview.</Summary>
+
+**When it runs.** On a click on Preview, and after a 409 from the import (with that message).
+
+**What goes in / what comes out.** `lead`, a message to show above the new preview (the 409's). It hands back a promise. After a 409 it plans the same text again, not the file again.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="preview">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">The chosen file; clears old messages.</Step>
+  <Step lines="4">With no file (and not after a 409), says "Choose a CSV file." beside the file input and stops.</Step>
+  <Step lines="5">Turns the buttons off.</Step>
+  <Step lines="6-9">Reads the bytes ([`bytes`](#fn-bytes)), decodes them ([`relImpDecode`](#fn-relImpDecode)) and keeps what will be sent: the kind, the UTF-8 text, Overwrite as 0 or 1, the file's name and whether it fell back. After a 409 it reuses what it sent.</Step>
+  <Step lines="10-11">Sends `POST rel/import/preview` with the kind, text and Overwrite.</Step>
+  <Step lines="12-13">Keeps the plan as the preview, and draws it.</Step>
+  <Step lines="14-15">Moves focus to the counts line, so keyboard and screen reader users land on the new preview.</Step>
+  <Step lines="16-17">A refusal goes to [`refused`](#fn-refused); the buttons come back on. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The preview and the import must send the exact same text and Overwrite value, or the token will not match; spec 44 imports from the screen, checks focus is on the counts line after Preview, and checks the 409 path.
+
+**Related.** Calls [`bytes`](#fn-bytes), [`relImpDecode`](#fn-relImpDecode), [`busy`](#fn-busy), [`drawOut`](#fn-drawOut) and [`refused`](#fn-refused). Called by [`run`](#fn-run).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="run" hash="33c37f8e9a">
+<Summary>Imports the file the preview showed.</Summary>
+
+**When it runs.** On a click on "Import N changes".
+
+**What goes in / what comes out.** Nothing goes in. It hands back a promise.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="run">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">The text and plan from the preview; stops if there are none.</Step>
+  <Step lines="4">Turns the buttons off.</Step>
+  <Step lines="5">Sends `POST rel/import` with the preview's kind, text and Overwrite, its token, and the file's name.</Step>
+  <Step lines="6-7">Shows the result: the counts line in its done form and "Logged in the activity log.", with any row that has a problem.</Step>
+  <Step lines="8-9">Loads the lists again ([`cicRel.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh)) so they show the new records, and turns the buttons on.</Step>
+  <Step lines="10">Moves focus to the counts line of the result.</Step>
+  <Step lines="11-13">On an error, turns the buttons on; a 409 means the site changed since the preview, so it plans again and shows that message above the new preview.</Step>
+  <Step lines="14-16">Any other refusal goes to [`refused`](#fn-refused). The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 44 imports two Contacts from the screen, checks focus is on the counts line, and finds them in the Contacts list; another test changes a record between preview and import and checks the new preview and message.
+
+**Related.** Calls [`busy`](#fn-busy), [`drawOut`](#fn-drawOut), [`preview`](#fn-preview) and [`refused`](#fn-refused).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="download" hash="477a39c994">
+<Summary>Saves text as a file by clicking a link to a Blob.</Summary>
+
+**When it runs.** For the template and each export.
+
+**What goes in / what comes out.** `name`, the file's name, and `text`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="download">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Makes a Blob of the text (`text/csv`, UTF-8) and a link element for it.</Step>
+  <Step lines="3">Points the link at it with the file name, hidden.</Step>
+  <Step lines="4-6">Adds it to the page, clicks it and removes it.</Step>
+  <Step lines="7">A second later, lets the browser forget the Blob. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The export's `csv` already starts with a byte-order mark; the template's comes from [`relCsvHeader`](#fn-relCsvHeader).
+
+**Related.** Called by [`exportKind`](#fn-exportKind) and the template button.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="exportKind" hash="99d64d4ee3">
+<Summary>Downloads an export of one kind.</Summary>
+
+**When it runs.** On a click on one of the three Export buttons.
+
+**What goes in / what comes out.** `kind`. It hands back a promise.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="exportKind">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">Clears the last export message.</Step>
+  <Step lines="4">Turns the buttons off.</Step>
+  <Step lines="5-6">Asks `GET rel/export?kind=…` and saves its `csv` as its `filename` ([`download`](#fn-download)). The site logs the export.</Step>
+  <Step lines="7">An error shows its message under the buttons; the buttons come back on.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 44 downloads all three exports and checks each file's name and its first line.
+
+**Related.** Calls [`download`](#fn-download) and [`busy`](#fn-busy).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-import.js" name="show" hash="ee78b7c70a">
+<Summary>Draws the tab the first time it is shown.</Summary>
+
+**When it runs.** When [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) opens the Import and export tab, and once when this script loads if the tab is already open.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It is `cicRel.io.show`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-import.js" name="show">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Draws only the first time.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The script loads after `relationships.js`, which may already have opened the tab from the address (`&tab=io`).
+
+**Related.** Calls [`draw`](#fn-draw).
+</Function>
