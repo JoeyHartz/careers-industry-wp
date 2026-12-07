@@ -1,6 +1,6 @@
 ---
 title: 45-staff-tasks.spec.js
-description: The end-to-end test of Staff tasks. Finishing a repeating task, reopening it and finishing it again makes the next task once, due after today; a task is on no public page, in no feed, search or /wp/v2 answer; and an Erasure of a Contact deletes the tasks about it and keeps the Organization's other ones.
+description: The end-to-end test of Staff tasks. Finishing a repeating task, reopening it and finishing it again, or finishing it in two requests at once, makes the next task once, due after today; a monthly task on the 31st keeps its day when saved again; a task is on no public page, in no feed, search or /wp/v2 answer; an Erasure of a Contact deletes the tasks about it and keeps the Organization's other ones; and deleting a Contact for good deletes the tasks about it alone.
 source: tests/e2e/specs/45-staff-tasks.spec.js
 ---
 
@@ -12,13 +12,13 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [Staff tasks](/domain-words/#staff-task), staff's private to-dos about an [Event](/domain-words/#event), an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact). It finishes a repeating task over and over and checks it makes one next task, looks for a task everywhere a visitor could see one, and erases a Contact and checks what goes with it. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [Staff tasks](/domain-words/#staff-task), staff's private to-dos about an [Event](/domain-words/#event), an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact). It finishes a repeating task over and over, and twice at once, and checks it makes one next task, saves a monthly task again and checks it keeps its day, looks for a task everywhere a visitor could see one, and erases a Contact, and deletes one for good, and checks what goes with it. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
 - The post type, and the functions that add, change, finish and erase tasks, are in [`relationships/tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/).
 - The Erasure is the `cic-contacts` eraser in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
-- It uses the test site's helper routes `task-reset`, `task-make`, `task-done`, `task-get` and `task-erase`, and spec 43's `relp-seed`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#staff-tasks)).
+- It uses the test site's helper routes `task-reset`, `task-make`, `task-done`, `task-update`, `task-get` and `task-erase`, spec 43's `relp-seed`, `relp-mark` and `relp-force-delete`, and `event`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#staff-tasks)).
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and `day` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 
 ## Before reading this
@@ -41,17 +41,36 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 3. `task-done` finishes it three times, reopening it between: a double finish, a reopen and finish, as two tabs or a double click could.
 4. There is exactly one other task in its series. The first is done and names it as its next. The copy has the same title, owner and Organization, is open, says "Every week", is due after today and no more than a week from now (three weeks late doesn't make an overdue copy), has the first task as its series, and stores the repeat with the first due date's day of the month.
 
+**Re-saving a task that repeats on the 31st keeps the 31st.**
+
+1. Signed in with the permission, `make` makes "E2E Task month end", due Jan. 31, 2099, repeating every month from the due date.
+2. `task-done` finishes it. The next task is due Feb. 28, 2099, and its stored repeat keeps day 31.
+3. `task-update` saves that next task with the same due date and repeat, as the edit form sends them. Its repeat still has day 31, so the series goes back to the 31st in March, and its due date is unchanged.
+
+**Two finishes at the same moment make one next task.**
+
+1. Signed in with the permission, `make` makes a weekly task due three days ago.
+2. Two `task-done` requests finish it at the same moment (`Promise.all`); both succeed.
+3. A third `task-done`, on a task already done, makes nothing and lists the series: exactly one next task, the one the task names as its next. The claim in [`cic_task_spawn`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_spawn) is what keeps the second request from making another, though two requests on the test site rarely meet at the exact moment.
+
 **A task is never public.**
 
-1. Signed in with the permission, `seed` makes an Organization and `make` the task "E2E Task secret" about it, with the notes "E2E Task secret notes".
-2. Signed out, none of these has the title: `?post_type=ci_task`, the site's feed and the feed with `post_type=ci_task`, `?p=` with the task's ID, and `?post_type=ci_task&p=`. The search page `?s=E2E+Task+secret` repeats the words searched for, so there only the notes are looked for.
-3. WordPress's own search route, `/wp-json/wp/v2/search`, finds nothing; `/wp-json/wp/v2/ci_task` and the sitemap `wp-sitemap-posts-ci_task-1.xml` answer 404.
+1. Signed in with the permission, `seed` makes an Organization and `make` the task "E2E Task secret quokkaplume" about it, with the notes "E2E Task secret notes". The word "quokkaplume" is in the title alone, so a search for it would find the task only by its title.
+2. Signed out, none of these has the title or the notes: the search page `?s=quokkaplume`, `?post_type=ci_task`, the site's feed and the feed with `post_type=ci_task`, `?p=` with the task's ID, and `?post_type=ci_task&p=`.
+3. WordPress's own search route, `/wp-json/wp/v2/search`, finds nothing for "quokkaplume"; `/wp-json/wp/v2/ci_task` and the sitemap `wp-sitemap-posts-ci_task-1.xml` answer 404.
 
 **An Erasure of a Contact deletes the tasks about it.**
 
 1. Signed in with the permission, `seed` makes "E2E Task Erase Org" and the Contact "E2E Task Erase Person" (`e2e.task.erase@example.com`) at it. `make` makes three tasks: one about the Contact, one about both, one about the Organization alone.
 2. `task-erase` runs the `cic-contacts` eraser for the email, and it says something was removed.
 3. `task-get` answers 404 for the two tasks about the Contact, those about the Organization too: their text is about the person. The Organization's own task is still there, about no Contact.
+
+**Deleting a Contact for good deletes the tasks about it alone.**
+
+1. Signed in with the permission, `seed` makes "E2E Task Delete Org" and the Contact "E2E Task Delete Person" at it, and the helper route `event` the Event "E2E Task Delete Event", marked with `relp-mark` so it can be deleted at the end. `make` makes three tasks: one about the Contact alone, one about the Contact and the Organization, one about the Contact and the Event.
+2. `relp-force-delete` deletes the Contact for good, as staff can from the Trash.
+3. `task-get` answers 404 for the task about the Contact alone ([`cic_task_contact_deleting`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_contact_deleting)). The other two are still there, still naming the Contact's ID, shown as "a deleted Contact", with their Organization or Event.
+4. `relp-force-delete` deletes the Event.
 
 ## Functions
 
@@ -79,7 +98,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 <Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="seed" hash="8f6b22e8fd">
 <Summary>Makes Organizations and Contacts through spec 43's helper route `relp-seed`, and hands back their IDs.</Summary>
 
-**When it runs.** At the start of each test.
+**When it runs.** At the start of each test that needs an Organization or a Contact.
 
 **What goes in / what comes out.** `request`, Playwright's request maker, and `data`, the lists `relp-seed` takes. It hands back `{ orgs, contacts, touchpoints, notes }`, the IDs made, in the order sent.
 

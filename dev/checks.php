@@ -4201,7 +4201,7 @@ $tkFile = "$core/relationships/tasks.php";
 $tkSrc  = (string) @file_get_contents( $tkFile );
 check( 'tasks: inc/relationships/tasks.php exists', '' !== $tkSrc );
 if ( '' !== $tkSrc ) {
-	foreach ( [ 'cic_task_clean', 'cic_task_next_due', 'cic_task_repeat_label', 'cic_task_ap_date', 'cic_task_due_line' ] as $tkFn ) {
+	foreach ( [ 'cic_task_clean', 'cic_task_next_due', 'cic_task_repeat_label', 'cic_task_ap_date', 'cic_task_due_line', 'cic_task_with_day' ] as $tkFn ) {
 		lift( $tkFile, $tkFn );
 	}
 	// cleaning
@@ -4259,6 +4259,12 @@ if ( '' !== $tkSrc ) {
 	$tkFarM = cic_task_next_due( '1950-01-31', $tkM( 1, 31 ), '2026-12-07', '2026-12-07' );
 	check( 'tasks: a monthly due date far in the past gives 2026-12-31', '2026-12-31' === $tkFarM );
 	check( 'tasks: the stepping is bounded at 500 steps', false !== strpos( fn_body( $tkFile, 'cic_task_next_due' ), '500' ) );
+	// the repeat's day of the month
+	$tkR = [ 'every' => 1, 'unit' => 'month', 'from' => 'due' ];
+	check( 'tasks: a new repeat takes its day from the due date', $tkR + [ 'day' => 31 ] === cic_task_with_day( $tkR, '2027-01-31' ) && $tkR + [ 'day' => 31 ] === cic_task_with_day( $tkR, '2027-01-31', [], '' ) );
+	check( 'tasks: re-saving a task due Feb. 28 that repeats on the 31st keeps the 31st (same due date, same unit)', $tkR + [ 'day' => 31 ] === cic_task_with_day( $tkR, '2027-02-28', $tkR + [ 'day' => 31 ], '2027-02-28' ) && [ 'every' => 2, 'unit' => 'month', 'from' => 'done', 'day' => 31 ] === cic_task_with_day( [ 'every' => 2, 'unit' => 'month', 'from' => 'done' ], '2027-02-28', $tkR + [ 'day' => 31 ], '2027-02-28' ) );
+	check( 'tasks: a new due date, or a new unit, takes the new due date\'s day', $tkR + [ 'day' => 15 ] === cic_task_with_day( $tkR, '2027-03-15', $tkR + [ 'day' => 31 ], '2027-02-28' ) && [ 'every' => 1, 'unit' => 'week', 'from' => 'due', 'day' => 28 ] === cic_task_with_day( [ 'every' => 1, 'unit' => 'week', 'from' => 'due' ], '2027-02-28', $tkR + [ 'day' => 31 ], '2027-02-28' ) );
+	check( 'tasks: no repeat, or no due date, stores no repeat', [] === cic_task_with_day( [], '2027-01-31' ) && [] === cic_task_with_day( $tkR, '' ) );
 	// the words
 	check( 'tasks: repeat labels "Every week", "Every 2 weeks", "Every month, from when it’s done", "Every 3 months", and none for no repeat', 'Every week' === cic_task_repeat_label( [ 'every' => 1, 'unit' => 'week', 'from' => 'due' ] ) && 'Every 2 weeks' === cic_task_repeat_label( [ 'every' => 2, 'unit' => 'week', 'from' => 'due' ] ) && 'Every month, from when it’s done' === cic_task_repeat_label( [ 'every' => 1, 'unit' => 'month', 'from' => 'done' ] ) && 'Every 3 months' === cic_task_repeat_label( [ 'every' => 3, 'unit' => 'month', 'from' => 'due' ] ) && '' === cic_task_repeat_label( [] ) );
 	check( 'tasks: AP dates: "Sept. 9" this year, "March 3, 2027" another, "Dec. 7", "May 1", and \'\' for no date', 'Sept. 9' === cic_task_ap_date( '2026-09-09', '2026-12-07' ) && 'March 3, 2027' === cic_task_ap_date( '2027-03-03', '2026-12-07' ) && 'Dec. 7' === cic_task_ap_date( '2026-12-07', '2026-12-07' ) && 'May 1' === cic_task_ap_date( '2026-05-01', '2026-12-07' ) && '' === cic_task_ap_date( '', '2026-12-07' ) );
@@ -4284,22 +4290,28 @@ if ( '' !== $tkSrc ) {
 	$tkUp = fn_body( $tkFile, 'cic_task_update' );
 	check( 'tasks: cic_task_update refuses anything not a ci_task, sets done_on and done_by on finishing and spawns only with $spawn, and reopening removes both', false !== strpos( $tkUp, "'ci_task' !== get_post_type( \$id )" ) && in_order( strpos( $tkUp, "'cic_task_done_on', wp_date( 'Y-m-d' )" ), strpos( $tkUp, "'cic_task_done_by', \$by" ), strpos( $tkUp, 'if ( $spawn && ' ), strpos( $tkUp, 'cic_task_spawn( $id )' ) ) && false !== strpos( $tkUp, "delete_post_meta( \$id, 'cic_task_done_on' )" ) && false !== strpos( $tkUp, "delete_post_meta( \$id, 'cic_task_done_by' )" ) );
 	check( 'tasks: changing the due date clears cic_task_overdue_mailed, and the owner is checked only when it changes', false !== strpos( $tkUp, "delete_post_meta( \$id, 'cic_task_overdue_mailed' )" ) && false !== strpos( $tkUp, 'cic_task_owner_ok(' ) );
-	check( 'tasks: the repeat\'s day is the due date\'s day, set by the writers', false !== strpos( $tkAdd, 'cic_task_with_day(' ) && false !== strpos( $tkUp, 'cic_task_with_day(' ) );
+	check( 'tasks: the writers store the repeat through cic_task_with_day(), a change passing the stored repeat and due date', false !== strpos( $tkAdd, "cic_task_with_day( \$fields['repeat'], \$fields['due'] )" ) && false !== strpos( $tkUp, "cic_task_with_day( \$fields['repeat'], \$fields['due'] ?? \$due, \$repeat, \$due )" ) );
 	$tkSp = fn_body( $tkFile, 'cic_task_spawn' );
-	check( 'tasks: cic_task_spawn claims cic_task_next with add_post_meta( …, true ) before it makes the copy, and keeps the series', in_order( strpos( $tkSp, "add_post_meta( \$id, 'cic_task_next', 0, true )" ), strpos( $tkSp, 'cic_tp_insert(' ) ) && false !== strpos( $tkSp, 'cic_task_next_due(' ) && false !== strpos( $tkSp, "'cic_task_series'" ) && false !== strpos( $tkSp, "update_post_meta( \$id, 'cic_task_next', " ) );
+	check( 'tasks: cic_task_spawn claims the option cic_task_spawn_{id} with a fixed value before anything else, re-reads cic_task_next from the database, and makes the copy only then', in_order( strpos( $tkSp, "\$claim  = 'cic_task_spawn_' . \$id;" ), strpos( $tkSp, "! add_option( \$claim, '1', '', false )" ), strpos( $tkSp, "wp_cache_delete( \$id, 'post_meta' );" ), strpos( $tkSp, "metadata_exists( 'post', \$id, 'cic_task_next' )" ), strpos( $tkSp, 'cic_tp_insert(' ) ) && false === strpos( $tkSp, 'add_post_meta(' ) );
+	check( 'tasks: cic_task_spawn records cic_task_next, keeps the series, and lets the claim go on every path after it took it', false !== strpos( $tkSp, "update_post_meta( \$id, 'cic_task_next', (int) \$new );" ) && false !== strpos( $tkSp, "'cic_task_series'" ) && 2 === substr_count( $tkSp, 'delete_option( $claim );' ) && 2 === substr_count( $tkSp, 'return ' ) - 1 && in_order( strpos( $tkSp, "update_post_meta( \$id, 'cic_task_next'" ), strrpos( $tkSp, 'delete_option( $claim );' ) ) );
+	check( 'tasks: cic_task_spawn makes nothing when there is no next due date', false !== strpos( $tkSp, "'' === \$due" ) && in_order( strpos( $tkSp, "'' === \$due" ), strpos( $tkSp, 'cic_tp_insert(' ) ) );
 	// deleting
 	$tkDel = fn_body( $tkFile, 'cic_task_delete' );
 	check( 'tasks: cic_task_delete refuses anything not a ci_task, deletes for good, returns the 500 when that failed, and only then logs task_deleted with the title as $by', in_order( strpos( $tkDel, "'ci_task' !== get_post_type(" ), strpos( $tkDel, 'if ( ! wp_delete_post( $id, true ) ) {' ), strpos( $tkDel, 'return cic_tp_not_deleted();' ), strpos( $tkDel, "cic_log( 'task_deleted', " ) ) && false !== strpos( $tkDel, ', $by )' ) && false !== strpos( $tkDel, "cic_tp_subject( \$id, 'cic_task_' )" ) );
-	$tkDelIn = substr_count( $tkDel, 'wp_delete_post' ) + substr_count( fn_body( $tkFile, 'cic_task_erase_for_contact' ), 'wp_delete_post' );
-	check( 'tasks: wp_delete_post is only in cic_task_delete and cic_task_erase_for_contact', 2 === $tkDelIn && substr_count( $tkSrc, 'wp_delete_post' ) === $tkDelIn );
+	$tkDelIn = array_sum( array_map( fn( $f ) => substr_count( fn_body( $tkFile, $f ), 'wp_delete_post' ), [ 'cic_task_delete', 'cic_task_erase_for_contact', 'cic_task_contact_deleting' ] ) );
+	check( 'tasks: wp_delete_post is only in cic_task_delete, cic_task_erase_for_contact and cic_task_contact_deleting', 3 === $tkDelIn && substr_count( $tkSrc, 'wp_delete_post' ) === $tkDelIn );
 	$tkEr = fn_body( $tkFile, 'cic_task_erase_for_contact' );
-	check( 'tasks: the Erasure deletes every task about the Contact for good, in any status, and logs nothing', false !== strpos( $tkEr, "'cic_task_contact'" ) && false !== strpos( $tkEr, 'get_post_stati()' ) && false !== strpos( $tkEr, 'wp_delete_post( $id, true )' ) && false === strpos( $tkEr, 'cic_log(' ) );
+	$tkIds = fn_body( $tkFile, 'cic_task_ids_for_contact' );
+	check( 'tasks: cic_task_ids_for_contact finds tasks by cic_task_contact in any status, and with $alone keeps those with no Organization and no Event', false !== strpos( $tkIds, "'cic_task_contact'" ) && false !== strpos( $tkIds, 'get_post_stati()' ) && false !== strpos( $tkIds, "! \$alone || ( ! (int) get_post_meta( \$id, 'cic_task_org', true ) && ! (int) get_post_meta( \$id, 'cic_task_event', true ) )" ) );
+	check( 'tasks: the Erasure deletes every task about the Contact for good, those about an Organization or Event too, and logs nothing', false !== strpos( $tkEr, 'cic_task_ids_for_contact( $cid, false )' ) && false !== strpos( $tkEr, 'wp_delete_post( $id, true )' ) && false === strpos( $tkEr, 'cic_log(' ) );
+	$tkCd = fn_body( $tkFile, 'cic_task_contact_deleting' );
+	check( 'tasks: deleting a Contact for good deletes its tasks about it alone, not during an Erasure, and logs nothing', false !== strpos( $tkSrc, "add_action( 'before_delete_post', 'cic_task_contact_deleting' );" ) && false !== strpos( $tkCd, "'ci_contact' !== get_post_type( \$id )" ) && false !== strpos( $tkCd, "'auto-draft' === get_post_status( \$id )" ) && in_order( strpos( $tkCd, "\$GLOBALS['cic_contact_erasing']" ), strpos( $tkCd, 'cic_task_ids_for_contact( $id, true )' ), strpos( $tkCd, 'wp_delete_post( $task, true )' ) ) && false === strpos( $tkCd, 'cic_log(' ) );
 	// reading
 	$tkRow = fn_body( $tkFile, 'cic_task_row' );
 	foreach ( [ 'id', 'title', 'due', 'status', 'doneOn', 'overdue', 'owner', 'ownerName', 'ownerOk', 'notes', 'repeat', 'repeatLabel', 'event', 'eventName', 'eventDate', 'eventEdit', 'org', 'orgName', 'contact', 'contactName', 'by', 'next' ] as $tkK ) {
 		check( "tasks: cic_task_row gives $tkK", false !== strpos( $tkRow, "'$tkK'" ) );
 	}
-	check( 'tasks: a row names a gone owner or author through cic_tp_by(), a gone record "a deleted …", and the Event\'s date in cic_ev_tz()', 2 === substr_count( $tkRow, 'cic_tp_by(' ) && false !== strpos( $tkSrc, "'a deleted Event'" ) && false !== strpos( $tkRow, 'cic_tp_name(' ) && false !== strpos( $tkRow, 'cic_ev_tz()' ) && false !== strpos( $tkRow, 'cic_rel_can(' ) );
+	check( 'tasks: a row names a gone owner or author through cic_tp_by(), a gone record "a deleted …", and the Event\'s date in cic_ev_tz()', 2 === substr_count( $tkRow, 'cic_tp_by(' ) && false !== strpos( $tkSrc, "'a deleted Event'" ) && false !== strpos( $tkRow, 'cic_tp_name(' ) && false !== strpos( $tkRow, 'cic_ev_tz()' ) && false !== strpos( $tkRow, "'ownerOk'     => cic_task_owner_ok( \$owner )," ) && false === strpos( $tkRow, 'cic_rel_can(' ) );
 	check( 'tasks: the open counts come from one query, of open published tasks', 1 === substr_count( fn_body( $tkFile, 'cic_task_open_counts' ), '$wpdb->get_results(' ) && false !== strpos( fn_body( $tkFile, 'cic_task_open_counts' ), "'open'" ) && false !== strpos( fn_body( $tkFile, 'cic_task_open_counts' ), "'publish'" ) );
 	$tkLs = fn_body( $tkFile, 'cic_task_list' );
 	check( 'tasks: cic_task_list keeps done tasks of the last 30 days, at most 50, and "none" means an owner who isn\'t staff', false !== strpos( $tkLs, '30' ) && false !== strpos( $tkLs, '50' ) && false !== strpos( $tkLs, "( ! empty( \$q['none'] ) && ( 'open' !== \$row['status'] || \$row['ownerOk'] ) )" ) );

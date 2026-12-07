@@ -125,7 +125,15 @@
  },
  "cic_task_with_day": {
   "assumes": [
-   "`$due` is a cleaned `Y-m-d` or `''`."
+   "`$due` is a cleaned `Y-m-d` or `''`.",
+   "`$old` and `$old_due` are the repeat and due date as stored, so an unchanged save keeps the stored day."
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+    "note": "through the `task-update` route: a task made from a Jan. 31 one keeps day 31"
+   }
   ]
  },
  "cic_task_add": {
@@ -299,19 +307,33 @@
    {
     "kind": "post-meta",
     "name": "cic_task_series"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_next",
+    "note": "read again from the database, under the claim: there already means no copy"
    }
   ],
   "writes": [
    {
+    "kind": "option",
+    "name": "cic_task_spawn_{id}",
+    "note": "the claim: added with `add_option( …, '1', '', false )` before anything else, deleted again on every path after it was taken"
+   },
+   {
     "kind": "post-meta",
     "name": "cic_task_next",
-    "note": "claimed with `add_post_meta( …, true )` before the copy, then the copy's ID; removed when the copy failed"
+    "note": "the copy's ID, once it is saved"
    },
    {
     "kind": "post",
     "name": "ci_task",
     "note": "the copy: published, open, the same author, title, notes, owner, records, repeat and series"
    }
+  ],
+  "assumes": [
+   "add_option() inserts with ON DUPLICATE KEY UPDATE: a second insert of the same value reports failure, which is why the claim's value is always '1'.",
+   "If PHP stops between the claim and letting it go, the option stays, and that task makes no next one until it is deleted."
   ]
  },
  "cic_task_row": {
@@ -326,7 +348,7 @@
    "cic_task_repeat_label",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_by",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
-   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "cic_task_owner_ok",
    "careers-industry-core/inc/accounts/core.php#cic_ptitle",
    "careers-industry-core/inc/events.php#cic_ev_tz"
   ],
@@ -411,6 +433,24 @@
    }
   ]
  },
+ "cic_task_ids_for_contact": {
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_task_contact"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_org",
+    "note": "with `$alone`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_event",
+    "note": "with `$alone`"
+   }
+  ]
+ },
  "cic_task_erase_for_contact": {
   "writes": [
    {
@@ -418,6 +458,43 @@
     "name": "ci_task",
     "note": "every one whose `cic_task_contact` is the Contact, deleted for good"
    }
+  ],
+  "calls": [
+   "cic_task_ids_for_contact"
+  ]
+ },
+ "cic_task_contact_deleting": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "before_delete_post"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+    "note": "through the `relp-force-delete` route"
+   }
+  ],
+  "calls": [
+   "cic_task_ids_for_contact"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_contact_erasing']",
+    "note": "set by the cic-contacts eraser; then it does nothing"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "deleted for good, only those about the Contact and no Organization or Event"
+   }
+  ],
+  "assumes": [
+   "It runs only when a Contact is deleted for good: trashing doesn't fire before_delete_post.",
+   "The Contact's contact_deleted log line, from cic_contact_deleting, stands for these deletes."
   ]
  }
 }

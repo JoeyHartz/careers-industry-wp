@@ -6,9 +6,11 @@
  * made it the author. Its due date, owner, status, what it is about, its repeat and its series are post meta (cic_task_*).
  * The post type is registered as ci_touchpoint is, with no screens of its own, so nothing about it is in /wp/v2, search,
  * feeds or sitemaps, and only people with Manage relationships (cic_contact_grant_cap()) hold its capability. Finishing a
- * repeating task makes the next one once (cic_task_spawn(), guarded by cic_task_next). Nothing deletes a task but a staff
- * member (cic_task_delete(), logged) and an Erasure of its Contact (cic_task_erase_for_contact()); staff deleting an
- * Event, Organization or Contact leaves its tasks, about "a deleted …".
+ * repeating task makes the next one once (cic_task_spawn(), claimed with an option, recorded in cic_task_next). Nothing
+ * deletes a task but a staff member (cic_task_delete(), logged), an Erasure of its Contact (cic_task_erase_for_contact())
+ * and staff deleting a Contact for good, which takes the tasks about that Contact alone (cic_task_contact_deleting()).
+ * Staff deleting an Event or an Organization leaves its tasks, as deleting a Contact leaves those also about an Event or
+ * an Organization; they show "a deleted …".
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -264,9 +266,17 @@ function cic_task_about_ok( int $event, int $org, int $contact ) {
 	return true;
 }
 
-/** A repeat as stored: the cleaned one with its day of the month, from $due; [] for none. */
-function cic_task_with_day( array $repeat, string $due ): array {
-	return $repeat && '' !== $due ? $repeat + [ 'day' => (int) substr( $due, 8, 2 ) ] : [];
+/**
+ * A repeat as stored: the cleaned one with its day of the month; [] for none (or no due date). The day is $due's, unless
+ * the task already repeats by the same unit ($old, as stored) and its due date ($old_due) isn't changing: then it keeps
+ * its stored day, so re-saving a task due Feb. 28 that repeats on the 31st doesn't move the series to the 28th. Pure.
+ */
+function cic_task_with_day( array $repeat, string $due, array $old = [], string $old_due = '' ): array {
+	if ( ! $repeat || '' === $due ) {
+		return [];
+	}
+	$keep = $due === $old_due && ( $old['unit'] ?? '' ) === $repeat['unit'] && (int) ( $old['day'] ?? 0 ) >= 1 && (int) $old['day'] <= 31;
+	return $repeat + [ 'day' => $keep ? (int) $old['day'] : (int) substr( $due, 8, 2 ) ];
 }
 
 /**
@@ -392,7 +402,7 @@ function cic_task_update( int $id, array $in, int $by, bool $spawn = true ) {
 		delete_post_meta( $id, 'cic_task_overdue_mailed' );
 	}
 	if ( isset( $fields['repeat'] ) ) {
-		$stored = cic_task_with_day( $fields['repeat'], $fields['due'] ?? $due );
+		$stored = cic_task_with_day( $fields['repeat'], $fields['due'] ?? $due, $repeat, $due );
 		if ( $stored ) {
 			update_post_meta( $id, 'cic_task_repeat', $stored );
 		} else {
@@ -431,22 +441,34 @@ function cic_task_update( int $id, array $in, int $by, bool $spawn = true ) {
 
 /**
  * Makes the next task of a repeating one, once: same title, notes, author, owner, what it is about, repeat and series;
- * open; due cic_task_next_due(). cic_task_next is claimed first (add_post_meta() with $unique), so a second finish
- * makes nothing; a failed copy lets the claim go, so a later finish can try again.
+ * open; due cic_task_next_due(). The making is claimed first with the option cic_task_spawn_{id}: option_name is a
+ * unique key, so of two finishes at the same moment only one add_option() inserts it. The claim's value is always '1',
+ * because add_option() inserts with ON DUPLICATE KEY UPDATE, and a second insert of the same row changes nothing and
+ * so reports failure, where one with a different value (a time) would report success. With the claim held, the task's
+ * cic_task_next is read from the database again: a next task already made means no other. The claim goes once
+ * cic_task_next is written, or when there is no next due date or the copy failed, so a later finish can try again.
  *
- * @return int The new task's ID; 0 when the task doesn't repeat, a next one already exists, or the copy failed.
+ * @return int The new task's ID; 0 when the task doesn't repeat, a next one already exists or is being made, there is
+ *             no next due date, or the copy failed.
  */
 function cic_task_spawn( int $id ): int {
 	$repeat = 'ci_task' === get_post_type( $id ) ? get_post_meta( $id, 'cic_task_repeat', true ) : '';
-	if ( empty( $repeat['unit'] ) || ! add_post_meta( $id, 'cic_task_next', 0, true ) ) {
+	$claim  = 'cic_task_spawn_' . $id;
+	if ( empty( $repeat['unit'] ) || ! add_option( $claim, '1', '', false ) ) {
 		return 0;
 	}
-	$p      = get_post( $id );
+	wp_cache_delete( $id, 'post_meta' ); // another request may have made the next task since this one read the meta
+	$p   = get_post( $id );
+	$due = cic_task_next_due( (string) get_post_meta( $id, 'cic_task_due', true ), $repeat, (string) get_post_meta( $id, 'cic_task_done_on', true ), wp_date( 'Y-m-d' ) );
+	if ( metadata_exists( 'post', $id, 'cic_task_next' ) || ! $p || '' === $due ) {
+		delete_option( $claim );
+		return 0;
+	}
 	$series = (int) get_post_meta( $id, 'cic_task_series', true );
 	$meta   = [
 		'cic_task_owner'  => (int) get_post_meta( $id, 'cic_task_owner', true ),
 		'cic_task_status' => 'open',
-		'cic_task_due'    => cic_task_next_due( (string) get_post_meta( $id, 'cic_task_due', true ), $repeat, (string) get_post_meta( $id, 'cic_task_done_on', true ), wp_date( 'Y-m-d' ) ),
+		'cic_task_due'    => $due,
 		'cic_task_repeat' => $repeat,
 		'cic_task_series' => $series ? $series : $id,
 	];
@@ -466,12 +488,11 @@ function cic_task_spawn( int $id ): int {
 			'meta_input'   => $meta,
 		]
 	);
-	if ( is_wp_error( $new ) || ! $new ) {
-		delete_post_meta( $id, 'cic_task_next' );
-		return 0;
+	if ( ! is_wp_error( $new ) && $new ) {
+		update_post_meta( $id, 'cic_task_next', (int) $new );
 	}
-	update_post_meta( $id, 'cic_task_next', (int) $new );
-	return (int) $new;
+	delete_option( $claim );
+	return is_wp_error( $new ) ? 0 : (int) $new;
 }
 
 /** A task as the screens list it (an empty array for anything not a task). */
@@ -499,7 +520,7 @@ function cic_task_row( int $id ): array {
 		'overdue'     => 'open' === $status && '' !== $due && $due < wp_date( 'Y-m-d' ),
 		'owner'       => $owner,
 		'ownerName'   => cic_tp_by( $owner ),
-		'ownerOk'     => cic_rel_can( $owner ),
+		'ownerOk'     => cic_task_owner_ok( $owner ),
 		'notes'       => (string) $p->post_content,
 		'repeat'      => empty( $repeat['unit'] ) ? null : [
 			'every' => (int) $repeat['every'],
@@ -622,16 +643,15 @@ function cic_task_delete( int $id, int $by ) {
 }
 
 /**
- * An Erasure of a Contact: deletes for good every task about $cid, in any status, those also about an Organization or
- * an Event too. Not logged one by one: the Contact's contact_erased row stands for them.
+ * The IDs of every task whose Contact is $cid, in any status; with $alone, only those about no Organization and no
+ * Event (no cic_task_org, no cic_task_event).
  *
- * @return int How many were deleted.
+ * @return int[]
  */
-function cic_task_erase_for_contact( int $cid ): int {
+function cic_task_ids_for_contact( int $cid, bool $alone ): array {
 	if ( $cid < 1 ) {
-		return 0;
+		return [];
 	}
-	$n   = 0;
 	$ids = get_posts(
 		[
 			'post_type'   => 'ci_task',
@@ -642,8 +662,41 @@ function cic_task_erase_for_contact( int $cid ): int {
 			'meta_value'  => $cid, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 		]
 	);
+	$out = [];
 	foreach ( array_map( 'intval', $ids ) as $id ) {
+		if ( ! $alone || ( ! (int) get_post_meta( $id, 'cic_task_org', true ) && ! (int) get_post_meta( $id, 'cic_task_event', true ) ) ) {
+			$out[] = $id;
+		}
+	}
+	return $out;
+}
+
+/**
+ * An Erasure of a Contact: deletes for good every task about $cid, in any status, those also about an Organization or
+ * an Event too. Not logged one by one: the Contact's contact_erased row stands for them.
+ *
+ * @return int How many were deleted.
+ */
+function cic_task_erase_for_contact( int $cid ): int {
+	$n = 0;
+	foreach ( cic_task_ids_for_contact( $cid, false ) as $id ) {
 		$n += wp_delete_post( $id, true ) ? 1 : 0;
 	}
 	return $n;
 }
+
+/**
+ * Staff deleting a Contact for good (not moving it to the Trash, and not an Erasure, which has already deleted them all
+ * with cic_task_erase_for_contact()): deletes for good the tasks about that Contact alone, which nothing could find
+ * once it is gone, as cic_tp_contact_deleting() does for touchpoints and notes. Those also about an Organization or an
+ * Event stay, naming "a deleted Contact". Not logged one by one: the Contact's contact_deleted row stands for them.
+ */
+function cic_task_contact_deleting( int $id ): void {
+	if ( 'ci_contact' !== get_post_type( $id ) || 'auto-draft' === get_post_status( $id ) || ! empty( $GLOBALS['cic_contact_erasing'] ) ) {
+		return;
+	}
+	foreach ( cic_task_ids_for_contact( $id, true ) as $task ) {
+		wp_delete_post( $task, true );
+	}
+}
+add_action( 'before_delete_post', 'cic_task_contact_deleting' );

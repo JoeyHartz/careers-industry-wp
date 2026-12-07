@@ -4552,7 +4552,8 @@ add_action(
 		// notes?, repeat? { every, unit, from }, event?, org?, contact?, status? }: cic_task_add() as the admin, then
 		// cic_task_update() to done when status is done; { id }, or the refusal. task-done POST { id, times? (1), reopen? }:
 		// cic_task_update( id, [ status done ] ) times times as the admin, reopening between them with reopen; { next: the
-		// IDs of the other tasks in its series (cic_task_series) }. task-get GET ?id=: { meta: its cic_task_* meta, row:
+		// IDs of the other tasks in its series (cic_task_series) }. task-update POST { id, …the keys to change }:
+		// cic_task_update() as the admin; { id, next }, or the refusal. task-get GET ?id=: { meta: its cic_task_* meta, row:
 		// cic_task_row() }, 404 when it isn't a task. task-staff POST { manage? (true) }: an Administrator "E2E Task Staff
 		// {n}", with Manage relationships unless manage is false; { id, email }. task-erase POST { email }: the cic-contacts
 		// eraser, as relp-erase.
@@ -4707,6 +4708,22 @@ add_action(
 						]
 					);
 					return new WP_REST_Response( [ 'next' => array_map( 'intval', $next ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-update',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$admin = get_user_by( 'login', 'admin' );
+					$in    = (array) $r->get_json_params();
+					$id    = (int) ( $in['id'] ?? 0 );
+					unset( $in['id'] );
+					$done = cic_task_update( $id, $in, $admin ? (int) $admin->ID : 0 );
+					return is_wp_error( $done ) ? $done : new WP_REST_Response( $done );
 				},
 			]
 		);

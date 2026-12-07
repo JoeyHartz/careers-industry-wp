@@ -20,7 +20,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/45-staff-tasks.spec.js",
-    "note": "at the start of each test"
+    "note": "at the start of each test that needs an Organization or a Contact"
    }
   ],
   "sends": [
