@@ -18,7 +18,7 @@ The Relationships page arrives from the <Term k="server">server</Term> as an emp
 - **Segments**, buttons with a live count each. For Organizations: "Active" (Partner or Engaged, the one shown first), "Partners", "Prospects", "Quiet 90+ days", "Dormant" and "All". For Contacts: "All", "Alumni" (has a class year) and "With an account".
 - **Filters.** Organizations by type ("All types", "Employers", "Community"); Contacts by a tag and a class year, each a select.
 - **One search** across both lists, by name, email or employer, as staff type. While there is a search, the list shows "Organizations" and "Contacts" headings with every match, whatever the tab, segment or filters, and the segment bar is greyed. Choosing a segment or filter then ends the search.
-- **A count line**: "11 of 13 Organizations", or "2 matches for “acme”".
+- **A count line**: "11 of 13 Organizations", or "2 matches for “acme”". It is the page's only live region (`role="status"` in the frame), so a screen reader says the new count after each search or click; the list itself is not announced.
 - **Paging**: the first 100 rows, then a button "Show 100 more" (or however many are left).
 
 A name in a row is a button that opens that record's side panel. The panel is drawn by a second script, added in a later part of the build. This file only sets the page's address to `#org-12` or `#contact-34` and, once the panel script has defined `cicRel.panel`, asks it to open.

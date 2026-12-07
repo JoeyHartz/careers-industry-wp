@@ -451,6 +451,10 @@ test('the page is in the menu only with Manage relationships', async ({ page }) 
   await expect(page.locator('#cic-rel h1')).toHaveText('Relationships');
   await expect(page.locator('#cic-rel-q')).toHaveAttribute('placeholder', 'Search Organizations and Contacts by name, email or employer');
   await expect(page.locator('[role="tab"]')).toHaveText(['Organizations', 'Contacts']);
+  // only the count line is announced; the list is not read again on each keystroke
+  await expect(page.locator('#cic-rel-count')).toHaveAttribute('role', 'status');
+  expect(await page.locator('#cic-rel [aria-live], #cic-rel [role="status"]').count()).toBe(1);
+  await expect(page.locator('#cic-rel-list')).not.toHaveAttribute('aria-live', /.*/);
 });
 
 test('one search finds Organizations and Contacts by name, email or employer', async ({ page }) => {

@@ -285,7 +285,7 @@ Draws the count line and the list from the state: the matches of a search across
   - `careers-industry-core/assets/relationships.js#R.load`
   - `careers-industry-core/assets/relationships.js#setTab`
 - Writes:
-  - dom `#cic-rel-count text and #cic-rel-list`
+  - dom `#cic-rel-count text (role=status, announced) and #cic-rel-list (not announced)`
 
 ## `setTab`
 

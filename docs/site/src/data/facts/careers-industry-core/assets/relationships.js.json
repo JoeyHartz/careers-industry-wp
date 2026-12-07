@@ -190,7 +190,7 @@
   "writes": [
    {
     "kind": "dom",
-    "name": "#cic-rel-count text and #cic-rel-list"
+    "name": "#cic-rel-count text (role=status, announced) and #cic-rel-list (not announced)"
    }
   ]
  },

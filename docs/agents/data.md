@@ -122,7 +122,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/43-relationships-page.spec.js#openPage`, `tests/e2e/specs/43-relationships-page.spec.js#search`
 
-### `#cic-rel-count text and #cic-rel-list`
+### `#cic-rel-count text (role=status, announced) and #cic-rel-list (not announced)`
 
 - Written by: `careers-industry-core/assets/relationships.js#render`
 

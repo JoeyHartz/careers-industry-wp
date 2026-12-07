@@ -65,8 +65,8 @@ function cic_rel_page(): void {
 				<input type="search" id="cic-rel-q" class="cic-rel__q" placeholder="<?php echo esc_attr( $search ); ?>" autocomplete="off" spellcheck="false">
 			</div>
 			<div class="cic-rel__bars" id="cic-rel-bars"></div>
-			<p class="cic-rel__count" id="cic-rel-count"></p>
-			<div class="cic-rel__list" id="cic-rel-list" aria-live="polite">
+			<p class="cic-rel__count" id="cic-rel-count" role="status"></p>
+			<div class="cic-rel__list" id="cic-rel-list">
 				<p class="cic-rel__empty" id="cic-rel-loading">Loading…</p>
 				<noscript><p>This page needs JavaScript. Turn it on in your browser, then reload the page.</p></noscript>
 			</div>

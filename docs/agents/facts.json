@@ -1466,7 +1466,7 @@
    "writes": [
     {
      "kind": "dom",
-     "name": "#cic-rel-count text and #cic-rel-list"
+     "name": "#cic-rel-count text (role=status, announced) and #cic-rel-list (not announced)"
     }
    ],
    "calledBy": [
@@ -44212,7 +44212,7 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page",
-   "pageHash": "76729b594f",
+   "pageHash": "a1ec9ab483",
    "summary": "Prints the page's frame: the heading, the two tabs, the search box, empty places for the segments, the count line and the list, and the empty side panel.",
    "hasFacts": true,
    "triggers": [
@@ -44229,7 +44229,7 @@
    "sends": [
     {
      "kind": "output",
-     "name": "the page's frame: heading, tabs, search box, #cic-rel-bars, #cic-rel-count, #cic-rel-list, #cic-rel-scrim, #cic-rel-panel"
+     "name": "the page's frame: heading, tabs, search box, #cic-rel-bars, #cic-rel-count (role=status, the only live region), #cic-rel-list, #cic-rel-scrim, #cic-rel-panel"
     }
    ]
   },

@@ -4,7 +4,7 @@
 /* Tabs: WordPress's nav tabs, as buttons */
 .cic-rel .cic-rel__tabs { margin-bottom: 16px; }
 .cic-rel .nav-tab { cursor: pointer; font-family: inherit; }
-.cic-rel .nav-tab:focus { box-shadow: 0 0 0 2px #2271b1; outline: 2px solid transparent; }
+.cic-rel .nav-tab:focus-visible { box-shadow: 0 0 0 2px #2271b1; outline: 2px solid transparent; }
 
 /* Search */
 .cic-rel__search { margin: 0 0 12px; }
