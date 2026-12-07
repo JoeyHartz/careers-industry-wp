@@ -1,0 +1,62 @@
+{
+ "cic_imp_bad_kind": {
+  "calls": [
+   "careers-industry-core/inc/accounts/rest.php#cic_bad"
+  ],
+  "sends": [
+   { "kind": "response", "name": "400 cic_invalid \"Not imported. Check the fields marked below.\"", "note": "with `fields.kind` \"Choose what the file holds: Organizations, Contacts or Touchpoints.\"" }
+  ]
+ },
+ "cic_imp_org_name": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_org", "note": "its type, status and title" }
+  ]
+ },
+ "cic_imp_ids": {
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all"
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_org", "note": "through cic_orgs_all: every status but the Trash" },
+   { "kind": "post", "name": "ci_contact", "note": "published only" },
+   { "kind": "post", "name": "ci_touchpoint", "note": "published only" }
+  ]
+ },
+ "cic_imp_values": {
+  "calls": [
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_columns",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_get",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_details",
+   "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+   "cic_imp_org_name",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row"
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_org" },
+   { "kind": "post", "name": "ci_contact" },
+   { "kind": "post", "name": "ci_touchpoint" }
+  ],
+  "assumes": [
+   "The caller chose which records to ask about: a Contact in the Trash still has values here."
+  ]
+ },
+ "cic_imp_export": {
+  "calls": [
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_columns",
+   "cic_imp_ids",
+   "cic_imp_values",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/relationships/csv.php#cic_csv_write"
+  ],
+  "sends": [
+   { "kind": "log", "name": "rel_export", "note": "subject 0; detail \"{Kind label}: {n} rows\"; actor `$by`" }
+  ],
+  "assumes": [
+   "The caller has checked the person has Manage relationships: the file holds staff-only records."
+  ]
+ }
+}

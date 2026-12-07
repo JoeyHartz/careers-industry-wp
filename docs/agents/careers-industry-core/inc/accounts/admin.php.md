@@ -155,7 +155,7 @@ Draws Reports › Activity log: a filter by kind of action and the log, newest f
 
 Known quirks:
 
-- **question, open** (`activity-filter-misses-actions`, found batch 3 (Accounts)): The Activity log's filter lists 50 actions by hand (the four Relationships ones, the four Contact ones and touchpoint_deleted and note_deleted were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.
+- **question, open** (`activity-filter-misses-actions`, found batch 3 (Accounts)): The Activity log's filter lists 52 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted and note_deleted, and rel_import and rel_export were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.
 
   Building the list from `cic_log_label`'s keys would keep it complete.
 

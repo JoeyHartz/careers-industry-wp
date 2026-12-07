@@ -18,7 +18,7 @@ Staff can bring [Organizations](/domain-words/#organization), [Contacts](/domain
 
 - It calls [`cic_csv_safe`](/codebase/careers-industry-core/inc/helpers/) in `helpers.php`, the function every CSV export in the plugin uses to stop a spreadsheet running a cell as a formula, and reads the constants `CIC_TP_KINDS` ([`touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/)) in the column guide.
 - The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads it after `touchpoints.php`.
-- Nothing calls it yet but the checks in `dev/checks.php`. The import and the export use it next.
+- [`import.php`](/codebase/careers-industry-core/inc/relationships/import/) uses it for the export: [`cic_imp_values`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values) and [`cic_imp_export`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_export) read the columns, and the export writes its file with [`cic_csv_write`](#fn-cic_csv_write). The checks in `dev/checks.php` run the rest; the import uses it next.
 
 ## What runs when the file loads
 
@@ -37,7 +37,7 @@ It adds no hooks.
 <Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_columns" hash="cacaa4b73a">
 <Summary>Every column of each kind of file, in the order of the template and the export, with what it means, what may go in it, and whether an import needs it.</Summary>
 
-**When it runs.** [`cic_imp_header`](#fn-cic_imp_header) runs it to know a kind's columns. The checks in `dev/checks.php` run it too.
+**When it runs.** [`cic_imp_header`](#fn-cic_imp_header) runs it to know a kind's columns, and [`cic_imp_values`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values) and [`cic_imp_export`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_export) for the columns of an export. The checks in `dev/checks.php` run it too.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `kind => column => [ 'meaning', 'allowed', 'required' ]` for `orgs`, `contacts` and `touchpoints`, in the order of `CIC_IMP_KINDS`. It is a <Term k="pure-function">pure function</Term>.
 
@@ -100,7 +100,7 @@ It adds no hooks.
 <Function file="careers-industry-core/inc/relationships/csv.php" name="cic_csv_write" hash="9e9e9558db">
 <Summary>Turns rows into the text of a CSV file that Excel opens as UTF-8, with formulas made harmless.</Summary>
 
-**When it runs.** The export will call it with the header row and the records. The checks in `dev/checks.php` run it now.
+**When it runs.** [`cic_imp_export`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_export) calls it with the header row and the records. The checks in `dev/checks.php` run it too.
 
 **What goes in / what comes out.** `$rows`, a list of rows, each a list of cells. It hands back the file's text: a byte-order mark, then every row, with lines ending `\r\n`. It is a pure function.
 

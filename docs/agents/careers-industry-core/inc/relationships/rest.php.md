@@ -6,7 +6,7 @@ The Relationships page is a staff screen built in JavaScript. It doesn't get its
 
 Page: `/codebase/careers-industry-core/inc/relationships/rest/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Documented: 30. With facts: 30.
+Documented: 31. With facts: 31.
 
 ## `cic_rel_rest_can`
 
@@ -35,6 +35,7 @@ Turns an answer, or an error, into the route's response, and tells every browser
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_export`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete`
@@ -548,6 +549,26 @@ Answers `DELETE /ci/v1/rel/notes/{id}`: deletes it for good and logs it.
 - Sends:
   - response `200 { deleted: true }, 404, or 500 when WordPress couldn’t delete it`
 
+## `cic_rel_rest_export`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_export`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_export` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `GET /ci/v1/rel/export`: every Organization, Contact or touchpoint as a CSV file, logged.
+
+- Runs when:
+  - rest `GET /ci/v1/rel/export`
+- Calls:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_bad_kind`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_export`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `kind`
+- Sends:
+  - response `200 { kind, filename, rows, csv }`
+  - response `400 cic_invalid "Not imported. Check the fields marked below."`: a missing or unknown kind, with `fields.kind`
+
 ## `cic_rel_args`
 
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_args`
@@ -565,7 +586,7 @@ Describes a route's fields for WordPress: each text a string, each ID a whole nu
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Registers the eight `ci/v1/rel/` routes, each with the one permission check.
+Registers the nine `ci/v1/rel/` routes, each with the one permission check.
 
 - Runs when:
   - hook `rest_api_init`

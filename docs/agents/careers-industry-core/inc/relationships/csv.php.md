@@ -19,6 +19,8 @@ Every column of each kind of file, in the order of the template and the export, 
   - test `dev/checks.php`: lifted and run by the "Relationships: CSV" checks
 - Called by:
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_header`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_export`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
 - Assumes:
   - `CIC_TP_KINDS` is defined: the kind guide lists its labels.
 
@@ -61,7 +63,8 @@ Turns rows into the text of a CSV file that Excel opens as UTF-8, with formulas 
   - test `dev/checks.php`: lifted and run by the "Relationships: CSV" checks, including the round trip through `cic_csv_parse`
 - Calls:
   - `careers-industry-core/inc/helpers.php#cic_csv_safe`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_export`
 
 ## `cic_imp_header`
 

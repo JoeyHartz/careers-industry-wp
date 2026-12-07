@@ -1282,6 +1282,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_measures` (from the route callback, for Administrators only (`manage_options`))
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue` (from the route callback, for Administrators only (`manage_options`))
 - `GET /ci/v1/rel/contact/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact`
+- `GET /ci/v1/rel/export`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_export`
 - `GET /ci/v1/rel/index`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can` (and every other ci/v1/rel/ route, as its permission_callback)
 - `GET /ci/v1/rel/index`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
 - `GET /ci/v1/rel/org/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
@@ -2623,6 +2624,11 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#search` (the search, markup and phone tests)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#seed` (at the start of most tests)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#takePermission` (the menu test)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#exportKind` (the column and formula tests)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#givePermission` (each test, after admin signs in)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#parseCsv` (the column test, for each kind's file)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#rel` (the refusals test)
+- `tests/e2e/specs/44-relationships-import.spec.js`: `tests/e2e/specs/44-relationships-import.spec.js#seed` (at the start of each test)
 
 ## timer
 

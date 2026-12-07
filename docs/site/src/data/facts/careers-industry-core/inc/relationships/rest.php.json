@@ -355,6 +355,23 @@
    { "kind": "response", "name": "200 { deleted: true }, 404, or 500 when WordPress couldn’t delete it" }
   ]
  },
+ "cic_rel_rest_export": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/export" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/import.php#cic_imp_bad_kind",
+   "careers-industry-core/inc/relationships/import.php#cic_imp_export",
+   "cic_rel_private"
+  ],
+  "reads": [
+   { "kind": "request", "name": "kind" }
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { kind, filename, rows, csv }" },
+   { "kind": "response", "name": "400 cic_invalid \"Not imported. Check the fields marked below.\"", "note": "a missing or unknown kind, with `fields.kind`" }
+  ]
+ },
  "cic_rel_args": {
   "triggers": [
    { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the \"Relationships: the staff routes\" checks" }

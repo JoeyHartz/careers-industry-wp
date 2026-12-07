@@ -203,6 +203,7 @@ A touchpoint as a list shows it: its day, kind, summary, what it's about with th
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_by`
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list`
 - Reads:
   - post-meta `cic_tp_date`

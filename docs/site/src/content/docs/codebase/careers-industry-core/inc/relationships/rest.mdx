@@ -14,7 +14,7 @@ import Step from '../../../../../../components/Step.astro';
 
 The Relationships page is a staff screen built in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This <Term k="file">file</Term> holds the addresses it asks, called <Term k="route">routes</Term>, and the functions that answer them.
 
-There are eight routes, all under `ci/v1/rel/`. One gives the page its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note.
+There are nine routes, all under `ci/v1/rel/`. One gives the page its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. One exports every record of a kind as a CSV file. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note.
 
 Everything here is staff-only. Only an Administrator given **Manage relationships**, with the module on, gets an answer. Everyone else gets a refusal with nothing in it.
 
@@ -24,8 +24,9 @@ Everything here is staff-only. Only an Administrator given **Manage relationship
 - The lists and panels read touchpoints and notes through [`touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/), Contacts through [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/), and Organizations and their [Members](/domain-words/#member) through `accounts/orgs.php`.
 - An Organization's [Relationship](/domain-words/#relationship) is saved through [`cic_rel_clean_choice`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_clean_choice) and [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set), as the Relationship box on the edit screen does. Its website and location go through `cic_org_clean_details` and `cic_org_save_details` in [`accounts/org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/), as a Member's own form does.
 - A Contact is saved in the order the Contact box uses ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)), so a Contact connected to an account keeps the account's name, email, phone, job title, class year and degree.
+- The export is built by [`cic_imp_export`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_export) in [`import.php`](/codebase/careers-industry-core/inc/relationships/import/), and an unknown kind is refused with its [`cic_imp_bad_kind`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_bad_kind).
 - A refused save answers with `cic_bad` from [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/): status 400, with each refusal under the name of the field it is about.
-- The Relationships page's scripts call these routes. Spec `43-relationships-page` calls each one directly, as every kind of person.
+- The Relationships page's scripts call these routes. Spec `43-relationships-page` calls each one directly, as every kind of person, and spec `44-relationships-import` calls the export.
 
 ## Before reading this
 
@@ -37,7 +38,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 
 | Hook | Function | Why |
 |---|---|---|
-| `rest_api_init` | [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes) | Registers the eight routes. |
+| `rest_api_init` | [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes) | Registers the nine routes. |
 
 ## The routes
 
@@ -54,6 +55,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 | `POST /ci/v1/rel/notes` | [`cic_rel_rest_note_add`](#fn-cic_rel_rest_note_add) | Adds a note: the panel it was added from, status 201. |
 | `POST /ci/v1/rel/notes/{id}` | [`cic_rel_rest_note_save`](#fn-cic_rel_rest_note_save) | Changes a note's text: `{ note }`. |
 | `DELETE /ci/v1/rel/notes/{id}` | [`cic_rel_rest_note_delete`](#fn-cic_rel_rest_note_delete) | `{ deleted: true }`, or a 500 when WordPress couldn't delete it. |
+| `GET /ci/v1/rel/export?kind=` | [`cic_rel_rest_export`](#fn-cic_rel_rest_export) | Every record of the kind as a CSV file: `{ kind, filename, rows, csv }`. |
 
 A record that isn't there, or is in the Trash, gets a 404 with the message "That record isn’t there any more."
 
@@ -557,6 +559,24 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_export" hash="3fd68f6b27">
+<Summary>Answers `GET /ci/v1/rel/export`: every Organization, Contact or touchpoint as a CSV file, logged.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. Nothing on the Relationships page sends it yet; spec `44-relationships-import` does.
+
+**What goes in / what comes out.** `$r`, the request, with `kind`: `orgs`, `contacts` or `touchpoints`. It hands back `{ kind, filename, rows, csv }`: the kind, a file name such as `organizations-2026-12-07.csv`, the number of records, and the file's text. A missing or unknown kind is a 400 with "Not imported. Check the fields marked below." and, under `kind`, "Choose what the file holds: Organizations, Contacts or Touchpoints."
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_export">
+  <Step lines="1-2">The name, and the kind the request sent (empty when it sent none).</Step>
+  <Step lines="3-5">A kind that isn't one of `CIC_IMP_KINDS` gets [`cic_imp_bad_kind`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_bad_kind)'s refusal. The message says "Not imported" because the import routes share it.</Step>
+  <Step lines="6-7">Otherwise [`cic_imp_export`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_export) builds the file and writes `rel_export` in the activity log as the signed-in staff member. Both answers go through [`cic_rel_private`](#fn-cic_rel_private), so neither is cached.</Step>
+</Walkthrough>
+
+**If you changed this.** The file holds staff-only records, so the route must stay behind `cic_rel_rest_can`. `dev/checks.php` checks it is registered with it and refuses an unknown kind before it exports; spec `44-relationships-import` checks the 401 signed out, the 403 without Manage relationships, the 400, and each kind's file.
+
+**Related.** [`cic_imp_values`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values) is what each row holds.
+</Function>
+
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_args" hash="4e138030ed">
 <Summary>Describes a route's fields for WordPress: each text a string, each ID a whole number from 0.</Summary>
 
@@ -574,8 +594,8 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="02a5632805">
-<Summary>Registers the eight `ci/v1/rel/` routes, each with the one permission check.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="3ea780f076">
+<Summary>Registers the nine `ci/v1/rel/` routes, each with the one permission check.</Summary>
 
 **When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.
 
@@ -589,7 +609,8 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="50-59">`POST /rel/contacts`, a new Contact.</Step>
   <Step lines="60-79">`POST /rel/touchpoints` with its fields, and `DELETE /rel/touchpoints/{id}`.</Step>
   <Step lines="80-89">`POST /rel/notes` with its fields.</Step>
-  <Step lines="90-108">`/rel/notes/{id}`: POST for new text, DELETE to delete.</Step>
+  <Step lines="90-107">`/rel/notes/{id}`: POST for new text, DELETE to delete.</Step>
+  <Step lines="108-118">`GET /rel/export` with its one field, `kind`. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** A route registered without `cic_rel_rest_can` would answer anyone. `dev/checks.php` checks every method of every route has it, and that no other file registers a `/rel/` route.

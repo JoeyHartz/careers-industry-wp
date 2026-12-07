@@ -79,7 +79,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   An account approved this way is missing from the Reports measures and from the dashboard's "new accounts" count, and a partner can hold `ci_employer` with no organization. A suspended or removed account moved back this way also keeps its `cic_prev_role`, which Reactivate (`cic_acct_suspend`) deletes and `cic_expo_kind` still reads. The screen says the change sends no email, so the silence is intended. The missing facts may not be.
 
   Evidence: careers-industry-core/inc/accounts/admin.php:212-219; careers-industry-core/inc/accounts/core.php:742-754 (cic_acct_decide requires an organization for partner roles and sets cic_approved_at); careers-industry-core/inc/accounts/reports.php:422 and careers-industry-core/inc/accounts/dashboard.php:211 (count by cic_approved_at).
-- `cic_accounts_activity`, **question, open** (`activity-filter-misses-actions`, found batch 3 (Accounts)): The Activity log's filter lists 50 actions by hand (the four Relationships ones, the four Contact ones and touchpoint_deleted and note_deleted were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.
+- `cic_accounts_activity`, **question, open** (`activity-filter-misses-actions`, found batch 3 (Accounts)): The Activity log's filter lists 52 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted and note_deleted, and rel_import and rel_export were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.
 
   Building the list from `cic_log_label`'s keys would keep it complete.
 
@@ -876,6 +876,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `cic_privacy_settings`, **text-mismatch, open** (`privacy-settings-list-leaves-out-groups`, found batch 4 (rest of the plugin)): Settings › Personal data says the export and erase tools cover "the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, Contacts staff keep about the person, emails sent and the activity log". They also cover job postings and studio proposals, the four portfolio review groups and the Illinois Design Expo.
 
   Evidence: careers-industry-core/inc/privacy.php:1249 (the note); groups added in cic_priv_groups but not named there: cic-submissions (privacy.php:500), rev_answers (579), rev_reviewers (651), rev_sessions (718), rev_waitlist (782), cic-expo (815). The wp_privacy_personal_data_exporters and _erasers filters register every group.
+
+### careers-industry-core/inc/relationships/import.php
+
+- `cic_imp_values`, **question, open** (`imp-list-cell-separator-in-a-name`, found relationships phase 5, task 2 (export)): An export joins a Contact's past Organizations and tags with "; ", and nothing stops an Organization name holding a semicolon, or a tag holding a semicolon or a comma (an import splits tags on both), so such a record would not come back the same from its own export.
+
+  The plan's ruling 9 chose semicolons because Organization names can hold commas. A name like "Smith; Jones" is still allowed by `cic_org_create` and the edit screen, and a tag like "Board, alumni" by the Tags screen. Rare at this site's size; the import (Task 3) would report the pieces as Organizations it can't find, or as two tags. Escaping the separator, or refusing it in names and tags, would close it.
+
+  Evidence: careers-industry-core/inc/relationships/import.php, `cic_imp_values` (`implode( '; ', ... )` for `past_organizations` and `tags`); careers-industry-core/inc/relationships/csv.php, `cic_imp_list` (splits on `;`, and on `,` when asked).
 
 ### careers-industry-core/inc/reviews/admin.php
 

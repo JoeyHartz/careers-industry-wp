@@ -28,6 +28,7 @@ Reads one Organization: its ID, name, type and email domains. Anything that isn'
   - `careers-industry-core/inc/expo/notify.php#cic_expo_mail_context`
   - `careers-industry-core/inc/expo/program.php#cic_expo_person_org`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_org_name`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
 - Reads:
@@ -55,6 +56,7 @@ Reads every Organization, A to Z by name.
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_for_email`
   - `careers-industry-core/inc/accounts/reports.php#cic_report`
   - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_ids`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
 - Reads:
   - post `ci_org`: every one, `post_status` `any` (which leaves out the Trash and auto-drafts), by title A to Z; WordPress loads all their meta in one more query

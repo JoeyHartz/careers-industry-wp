@@ -1,0 +1,159 @@
+---
+title: 44-relationships-import.spec.js
+description: The end-to-end test of exporting Organizations, Contacts and touchpoints as CSV files. The export refuses everyone without Manage relationships and a kind it doesn't know, each kind's file has the template's columns and one row per record with each value as an import reads it, every export is logged, and a formula or markup in a name comes out as plain text.
+source: tests/e2e/specs/44-relationships-import.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of importing and exporting [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) as CSV files. So far it tests the export: who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text. Its first comment says so. The file is serial, with a clean-up before and after.
+
+## Where it fits
+
+- The route is `GET /ci/v1/rel/export`, [`cic_rel_rest_export`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_export) in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
+- The file is built by [`relationships/import.php`](/codebase/careers-industry-core/inc/relationships/import/), with the columns and the writer from [`relationships/csv.php`](/codebase/careers-industry-core/inc/relationships/csv/).
+- It uses the test site's helper routes `imp-reset`, `imp-count` and `imp-log`, and spec 43's `relp-seed`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#import-and-export)). It also runs spec 42's `contact-reset`.
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), `restNonce` and `day` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/) tests the other staff routes the same way, and [`csv.php`](/codebase/careers-industry-core/inc/relationships/csv/) explains the columns of each kind of file.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed), [`rel`](#fn-rel), [`exportKind`](#fn-exportKind) and [`parseCsv`](#fn-parseCsv), and keeps `COLUMNS`, each kind's columns in order, and `FILES`, the start of each kind's file name.
+
+- **Before the tests**, `imp-reset` deletes every record the tests made, turns the module back on and takes Manage relationships from `admin`, and spec 42's `contact-reset` clears the Contacts and accounts that spec's routes make (the import tests will make a connected Contact with them).
+- **After them**, the same two again.
+
+## The tests
+
+**Export refuses anyone without Manage relationships.**
+
+1. [`seed`](#fn-seed) makes the Organization "E2E Imp Secret Org".
+2. Signed out, `GET export?kind=orgs` answers 401 without the Organization's name.
+3. Signed in as `admin`, before the permission, it answers 403 `cic_rel_forbidden`, again without the name.
+4. With the permission ([`givePermission`](#fn-givePermission)), `kind=nope` and no kind at all each answer 400 with "Not imported. Check the fields marked below." and, under `data.fields.kind`, "Choose what the file holds: Organizations, Contacts or Touchpoints."
+5. The newest `rel_export` lines in the activity log are the same as before the two refusals: a refused export writes none.
+
+**An export has the template's columns and one row per record.**
+
+1. `seed` makes three Organizations: "E2E Imp Quokka Ltd" (the domain `quokka.test`, the location "Urbana, IL", the website `https://quokka.test`, Engaged), "E2E Imp Wombat Co" (a community organization, a Prospect) and "E2E Imp Binned Org", moved to the Trash. Three Contacts: "E2E Imp Dana" (`dana@quokka.test`, at the Quokka, class year 2019, degree `gd`, the tags "Advisory committee" and "E2E Imp tag", the phone `+1 217-555-0100`), "E2E Imp Nomail" (no email, at the binned Organization) and "E2E Imp Binned Person", moved to the Trash. Two touchpoints: a meeting today with the Quokka and Dana, "E2E Imp lunch", and a studio visit three days ago with Nomail alone, whose summary holds a comma and quotes. The visit is filled in with Nomail's Organization, which goes to the Trash after.
+2. Signed in as `admin` with the permission, it counts the records (`imp-count`), then exports each kind with [`exportKind`](#fn-exportKind). For each: the answer's `kind`, a `filename` of `organizations-`, `contacts-` or `touchpoints-` and today's date, a file that starts with a byte-order mark and ends with CRLF, a first line that is the kind's columns joined by commas, `rows` one less than the rows [`parseCsv`](#fn-parseCsv) reads, the IDs in ascending order, and every row as long as the header.
+3. Neither record in the Trash is in its file, and the counts are the same as before: exporting adds and removes nothing.
+4. Whole rows, compared cell by cell:
+   - The Quokka: its ID, name, `employer`, `Engaged`, its website, "Urbana, IL" and `quokka.test`. The Wombat: `community`, `Prospect` and three empty cells.
+   - Dana: her email, the phone with an apostrophe in front (`'+1 217-555-0100`, so a spreadsheet doesn't read it as a sum), "E2E Imp Quokka Ltd", "Advisory committee; E2E Imp tag", `yes`, `2019` and `gd`, the other cells empty. Nomail: only the ID and the name; her Organization is in the Trash, so it is left out.
+   - The lunch: today, `Meeting`, its summary, the Quokka's name and `dana@quokka.test`. The visit: three days ago, `Studio visit`, the summary with its comma and quotes back as written, no Organization (it is in the Trash) and "E2E Imp Nomail", because she has no email.
+5. `imp-log` shows the three exports, newest first, "Touchpoints: n rows", "Contacts: n rows" and "Organizations: n rows", the Contacts' number being the rows of its file, each by `admin`.
+
+**A formula or markup in a name comes out inert.**
+
+1. `seed` makes the Organizations `=HYPERLINK("x") E2E Imp` and one whose title is written straight in the database as `E2E Imp <img src=x onerror=alert(1)>`.
+2. The Organizations file has the first as `"'=HYPERLINK(""x"") E2E Imp"`: an apostrophe in front so a spreadsheet shows it as text, quoted, with its quotes doubled. It has the second as the markup itself, quoted for its spaces, and no `&lt;img`: a CSV file is text, so the name is written as it is, not made into HTML.
+
+## If you changed this
+
+- **Who may export.** If [`cic_rel_rest_can`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can) let anyone else through, the first test would get a 200 or the seeded name.
+- **The columns.** If [`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns) changed a kind's columns, `COLUMNS` here changes with them.
+- **The values.** The second test pins whole rows, so a change to how [`cic_imp_values`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values) writes a value (a label, a join, the alumni rule, the Trash left out) fails it.
+- **The Trash.** If [`cic_imp_ids`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_ids) took records in the Trash, step 3 of the second test would find them.
+- **Formulas.** If [`cic_csv_write`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_write) stopped calling `cic_csv_safe`, Dana's phone and the third test's first name would lose their apostrophe.
+
+## Functions
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="givePermission" hash="1a504267bd">
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 43 does.</Summary>
+
+**When it runs.** Each test, after `admin` signs in.
+
+**What goes in / what comes out.** `page`, signed in as `admin`. It hands back nothing; it ends with "Saved." showing.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="givePermission">
+  <Step lines="1-2">The name, and Settings › Permissions.</Step>
+  <Step lines="3-4">Ticks the Manage relationships box in the line for `admin@example.com`, presses Save and waits for the page to reload.</Step>
+  <Step lines="5-6">Expects the green "Saved." notice. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every export would get 403. `imp-reset` takes the permission away again.
+
+**Related.** The screen is drawn by [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section) and saved by [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save).
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="seed" hash="8f6b22e8fd">
+<Summary>Makes Organizations, Contacts and touchpoints through spec 43's helper route `relp-seed`, and hands back their IDs.</Summary>
+
+**When it runs.** At the start of each test.
+
+**What goes in / what comes out.** `request` and `data`, the lists `relp-seed` takes. It hands back `{ orgs, contacts, touchpoints, notes }`, the IDs made, in the order sent.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="seed">
+  <Step lines="1-2">The name, and the request to `relp-seed`.</Step>
+  <Step lines="3-5">Expects it to succeed, with the route's refusals as the failure message, and hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests would fail at their start, saying which rule a seed broke.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="rel" hash="cbfb13659d">
+<Summary>Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships page would send.</Summary>
+
+**When it runs.** The refusals test calls it directly, and [`exportKind`](#fn-exportKind) for each export.
+
+**What goes in / what comes out.** `page`, `method`, `path` after `ci/v1/rel/`, and `data`, the body when there is one. It hands back Playwright's response, whatever its status.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="rel">
+  <Step lines="1-2">The name. The request carries `X-WP-Nonce` from `restNonce`, and `failOnStatusCode` false, so a 403 comes back to be checked.</Step>
+  <Step lines="3-5">Adds the body when there is one, and sends it through `page.request`, which holds the page's cookies.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the nonce every route would answer 401, as for someone signed out.
+
+**Related.** The routes are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="exportKind" hash="209163a877">
+<Summary>Exports one kind as the signed-in `admin` and hands back the answer, after checking it succeeded and isn't cached.</Summary>
+
+**When it runs.** The second test for each kind, and the third for the Organizations.
+
+**What goes in / what comes out.** `page`, signed in with the permission, and `kind`. It hands back `{ kind, filename, rows, csv }`.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="exportKind">
+  <Step lines="1-3">The name. Asks for `export?kind=` through [`rel`](#fn-rel) and expects 200, with the answer's text as the failure message.</Step>
+  <Step lines="4">Expects `Cache-Control` to hold `no-store, private`, so no browser or proxy keeps the file.</Step>
+  <Step lines="5-6">Hands back the answer read as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** A refused export would fail here with the route's answer.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="parseCsv" hash="605113877b">
+<Summary>Reads a CSV file's text into rows of cells, the way a spreadsheet would.</Summary>
+
+**When it runs.** The second test, for each kind's file.
+
+**What goes in / what comes out.** `text`, the file after its byte-order mark. It hands back a list of rows, each a list of cells. A quoted cell can hold commas, doubled quotes and line breaks; a row ends at CRLF.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="parseCsv">
+  <Step lines="1-5">The name, the rows, the row and cell being read, and whether it is inside quotes.</Step>
+  <Step lines="6-13">Reads one character at a time. Inside quotes, two quotes are one quote, one quote ends the quoting, and anything else, a comma or a line break included, is part of the cell.</Step>
+  <Step lines="14-17">Outside quotes, a quote starts quoting and a comma ends the cell.</Step>
+  <Step lines="18-24">A CRLF ends the cell and the row. Anything else is part of the cell.</Step>
+  <Step lines="25-28">A last row with no CRLF after it is kept. Hands back the rows.</Step>
+</Walkthrough>
+
+**If you changed this.** The test reads the file itself rather than trusting the site's own reader, [`cic_csv_parse`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_parse), so a mistake in the writer and the reader together can't hide.
+
+**Related.** None in this repository.
+</Function>

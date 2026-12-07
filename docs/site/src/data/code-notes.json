@@ -1342,10 +1342,10 @@
  {
   "id": "activity-filter-misses-actions",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
-  "hash": "ac7c7ddbd6",
+  "hash": "aaad134ddd",
   "kind": "question",
   "status": "open",
-  "summary": "The Activity log's filter lists 50 actions by hand (the four Relationships ones, the four Contact ones and touchpoint_deleted and note_deleted were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
+  "summary": "The Activity log's filter lists 52 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted and note_deleted, and rel_import and rel_export were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
   "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:860 (the list); :218, :237, :243, :299 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:772 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
   "found": "batch 3 (Accounts)"
  },
@@ -1452,7 +1452,7 @@
  {
   "id": "log-actions-without-labels",
   "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-  "hash": "77e7a6fa25",
+  "hash": "e50be713c5",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
@@ -5238,5 +5238,15 @@
   "summary": "The doc comment says waitForMail waits for an email \"whose recipient or subject matches\", but `match` is any predicate on the whole captured message, and specs match on the body.",
   "detail": "Evidence: tests/e2e/helpers.js:106 `/** Wait for an email whose recipient or subject matches, and return it. */`; line 114 `more.find((x) => match(x))` passes the whole captured object (to, subject, message, headers, attachments); tests/e2e/specs/03-forms.spec.js:34 matches on `x.message` only (`/confirm/i.test(x.message) && /cic_adv=confirm/.test(x.message)`); tests/e2e/specs/08-security.spec.js:177 and :187 also test `x.message`.",
   "found": "batch 9 (Learn lessons: parts 1–4 and 6)"
+ },
+ {
+  "id": "imp-list-cell-separator-in-a-name",
+  "unit": "careers-industry-core/inc/relationships/import.php#cic_imp_values",
+  "hash": "ec14e1c19a",
+  "kind": "question",
+  "status": "open",
+  "summary": "An export joins a Contact's past Organizations and tags with \"; \", and nothing stops an Organization name holding a semicolon, or a tag holding a semicolon or a comma (an import splits tags on both), so such a record would not come back the same from its own export.",
+  "detail": "The plan's ruling 9 chose semicolons because Organization names can hold commas. A name like \"Smith; Jones\" is still allowed by `cic_org_create` and the edit screen, and a tag like \"Board, alumni\" by the Tags screen. Rare at this site's size; the import (Task 3) would report the pieces as Organizations it can't find, or as two tags. Escaping the separator, or refusing it in names and tags, would close it.\n\nEvidence: careers-industry-core/inc/relationships/import.php, `cic_imp_values` (`implode( '; ', ... )` for `past_organizations` and `tags`); careers-industry-core/inc/relationships/csv.php, `cic_imp_list` (splits on `;`, and on `,` when asked).",
+  "found": "relationships phase 5, task 2 (export)"
  }
 ]
