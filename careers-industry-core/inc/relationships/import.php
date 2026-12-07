@@ -305,6 +305,23 @@ function cic_imp_find( string $cell, array $by_key, string $noun ): array {
 }
 
 /**
+ * The Organizations among $ids (a record's own, as stored) that a name cell names: those that are live (cic_imp_org_name())
+ * and whose name has the cell's name key, decoded as cic_imp_find() decodes it. Lets a row keep an Organization another
+ * one shares a name with, since the name is already the record's.
+ */
+function cic_imp_own( string $cell, array $ids ): array {
+	$key = cic_imp_name_key( wp_specialchars_decode( $cell, ENT_QUOTES ) );
+	$own = [];
+	foreach ( array_map( 'intval', $ids ) as $oid ) {
+		$name = cic_imp_org_name( $oid );
+		if ( '' !== $name && cic_imp_name_key( $name ) === $key ) {
+			$own[] = $oid;
+		}
+	}
+	return array_values( array_unique( $own ) );
+}
+
+/**
  * The record an id cell names: [ ID, '' ] for a live record of $kind (the right type, not in the Trash and not an
  * auto-draft; for touchpoints, a published one), [ 0, '' ] for an empty cell, and [ 0, the problem ] for anything else.
  */
@@ -326,7 +343,8 @@ function cic_imp_by_id( string $kind, string $cell, array $look ): array {
  */
 function cic_imp_plan_org( array $in, bool $overwrite, array $look ): array {
 	$problems = [];
-	$name     = sanitize_text_field( $in['name'] ?? '' );
+	$written  = sanitize_text_field( $in['name'] ?? '' ); // written; WordPress may hold < and & as entities
+	$name     = wp_specialchars_decode( $written, ENT_QUOTES ); // compared and matched, as cic_imp_values() reads names
 	$types    = [
 		'employer'  => 'Employer',
 		'community' => 'Community organization',
@@ -393,7 +411,7 @@ function cic_imp_plan_org( array $in, bool $overwrite, array $look ): array {
 	}
 
 	$write = [
-		'name'         => $name,
+		'name'         => $written,
 		'type'         => $type,
 		'relationship' => $rel,
 		'website'      => (string) ( $details['site'] ?? '' ),
@@ -444,7 +462,8 @@ function cic_imp_plan_org( array $in, bool $overwrite, array $look ): array {
  */
 function cic_imp_plan_contact( array $in, bool $overwrite, array $look ): array {
 	$problems   = [];
-	$name       = sanitize_text_field( $in['name'] ?? '' );
+	$written    = sanitize_text_field( $in['name'] ?? '' ); // written; WordPress may hold < and & as entities
+	$name       = wp_specialchars_decode( $written, ENT_QUOTES ); // compared and matched, as cic_imp_values() reads names
 	$email_cell = trim( $in['email'] ?? '' );
 	$email      = cic_contact_email_key( $email_cell );
 
@@ -489,27 +508,38 @@ function cic_imp_plan_contact( array $in, bool $overwrite, array $look ): array 
 	} elseif ( $alum && '' === trim( $in['class_year'] ?? '' ) && '' === ( $current['class_year'] ?? '' ) ) {
 		$problems[] = 'Alumni rows need a class year.';
 	}
-	$org = 0;
+	// a name the record already has is its own Organization, even one another Organization shares; any other is looked up
+	$stored = $id ? cic_contact_get( $id ) : [];
+	$org    = 0;
 	if ( '' !== trim( $in['organization'] ?? '' ) ) {
-		[ $org, $bad ] = cic_imp_find( trim( $in['organization'] ), $look['orgs']['key'], 'Organization' );
-		if ( '' !== $bad ) {
-			$problems[] = $bad;
+		$own = $stored ? cic_imp_own( trim( $in['organization'] ), [ (int) $stored['org'] ] ) : [];
+		if ( $own ) {
+			$org = $own[0];
+		} else {
+			[ $org, $bad ] = cic_imp_find( trim( $in['organization'] ), $look['orgs']['key'], 'Organization' );
+			if ( '' !== $bad ) {
+				$problems[] = $bad;
+			}
 		}
 	}
 	$past = [];
 	foreach ( cic_imp_list( $in['past_organizations'] ?? '', false ) as $cell ) {
-		[ $oid, $bad ] = cic_imp_find( $cell, $look['orgs']['key'], 'Organization' );
-		if ( '' !== $bad ) {
-			$problems[] = $bad;
-		} elseif ( ! in_array( $oid, $past, true ) ) {
-			$past[] = $oid;
+		$own = $stored ? cic_imp_own( $cell, $stored['past_orgs'] ) : [];
+		if ( ! $own ) {
+			[ $oid, $bad ] = cic_imp_find( $cell, $look['orgs']['key'], 'Organization' );
+			if ( '' !== $bad ) {
+				$problems[] = $bad;
+				continue;
+			}
+			$own = [ $oid ];
 		}
+		$past = array_values( array_unique( array_merge( $past, $own ) ) );
 	}
 	$tags = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', cic_imp_list( $in['tags'] ?? '', true ) ), 'strlen' ) ) );
 
 	$address = (array) ( $fields['address'] ?? [] );
 	$write   = [
-		'name'               => $name,
+		'name'               => $written,
 		'email'              => (string) ( $fields['email'] ?? '' ),
 		'phone'              => (string) ( $fields['phone'] ?? '' ),
 		'linkedin'           => (string) ( $fields['linkedin'] ?? '' ),
@@ -524,9 +554,10 @@ function cic_imp_plan_contact( array $in, bool $overwrite, array $look ): array 
 		$write[ $k ] = (string) ( $address[ $k ] ?? '' );
 	}
 	$incoming                       = $write;
-	$incoming['organization']       = $org ? $look['orgs']['name'][ $org ] : '';
-	$incoming['past_organizations'] = implode( '; ', array_map( fn( $oid ) => $look['orgs']['name'][ $oid ], $past ) );
-	$incoming['tags']               = implode( '; ', $tags );
+	$incoming['name']               = $name;
+	$incoming['organization']       = $org ? ( $look['orgs']['name'][ $org ] ?? cic_imp_org_name( $org ) ) : '';
+	$incoming['past_organizations'] = implode( '; ', array_map( fn( $oid ) => $look['orgs']['name'][ $oid ] ?? cic_imp_org_name( $oid ), $past ) );
+	$incoming['tags']               = implode( '; ', array_map( fn( $t ) => wp_specialchars_decode( $t, ENT_QUOTES ), $tags ) );
 
 	[ $changes, $kept ] = cic_imp_merge( $current, $incoming, $overwrite, cic_imp_lists( 'contacts' ) );
 	foreach ( array_keys( $changes ) as $column ) {
@@ -537,7 +568,7 @@ function cic_imp_plan_contact( array $in, bool $overwrite, array $look ): array 
 	}
 	if ( isset( $changes['organization'] ) ) {
 		// the save moves the old Organization into the past ones (cic_contact_past()); the row's list is merged with that
-		$c       = $id ? cic_contact_get( $id ) : [];
+		$c       = $stored;
 		$expect  = cic_contact_past( $c['past_orgs'] ?? [], (int) ( $c['org'] ?? 0 ), $org );
 		$names   = fn( array $ids ): string => implode( '; ', array_filter( array_map( 'cic_imp_org_name', $ids ), 'strlen' ) );
 		$set     = function ( string $v ): array {
@@ -617,27 +648,49 @@ function cic_imp_plan_tp( array $in, array $look ): array {
 		);
 	}
 
-	$org      = 0;
-	$contact  = 0;
-	$org_cell = trim( $in['organization'] ?? '' );
+	// On a row matched by id, a name the touchpoint already has is its own Organization or Contact, even one another
+	// record shares; any other name is looked up, and must name one record (a Contact by name: one with no email).
+	$current      = $id ? cic_imp_values( 'touchpoints', $id ) : [];
+	$stored       = $id ? cic_tp_row( get_post( $id ) ) : [];
+	$is_own       = fn( string $cell, string $have ): bool => '' !== $have && cic_imp_name_key( wp_specialchars_decode( $cell, ENT_QUOTES ) ) === cic_imp_name_key( $have );
+	$by_name      = fn( string $cell, array $by_key ): array => $by_key[ cic_imp_name_key( wp_specialchars_decode( $cell, ENT_QUOTES ) ) ] ?? [];
+	$orgs         = []; // the records a cell could name: one, or several when they share the name
+	$contacts     = [];
+	$shared       = []; // the problems of a shared name, which a row the same as a published touchpoint doesn't have
+	$org_cell     = trim( $in['organization'] ?? '' );
+	$contact_cell = trim( $in['contact'] ?? '' );
 	if ( '' !== $org_cell ) {
-		[ $org, $bad ] = cic_imp_find( $org_cell, $look['orgs']['key'], 'Organization' );
-		if ( '' !== $bad ) {
-			$problems[] = $bad;
+		if ( $stored && $is_own( $org_cell, $current['organization'] ) ) {
+			$orgs = [ (int) $stored['org'] ];
+		} else {
+			$orgs      = $by_name( $org_cell, $look['orgs']['key'] );
+			[ , $bad ] = cic_imp_find( $org_cell, $look['orgs']['key'], 'Organization' );
+			if ( count( $orgs ) > 1 ) {
+				$shared[] = $bad;
+			} elseif ( '' !== $bad ) {
+				$problems[] = $bad;
+			}
 		}
 	}
-	$contact_cell = trim( $in['contact'] ?? '' );
 	if ( '' !== $contact_cell ) {
 		$email = cic_contact_email_key( $contact_cell );
 		if ( '' !== $email ) {
-			$contact = (int) ( $look['contacts']['email'][ $email ] ?? 0 );
-			$contact = isset( $look['contacts']['cell'][ $contact ] ) ? $contact : 0;
-			if ( ! $contact ) {
+			$cid      = (int) ( $look['contacts']['email'][ $email ] ?? 0 );
+			$contacts = isset( $look['contacts']['cell'][ $cid ] ) ? [ $cid ] : [];
+			if ( ! $contacts ) {
 				$problems[] = 'No Contact with the email ' . $contact_cell . ' here. Import it first, or fix the email.';
 			}
+		} elseif ( $stored && $is_own( $contact_cell, $current['contact'] ) ) {
+			$contacts = [ (int) $stored['contact'] ];
 		} else {
-			[ $contact, $bad ] = cic_imp_find( $contact_cell, $look['contacts']['key'], 'Contact' );
-			if ( '' !== $bad ) {
+			$contacts  = $by_name( $contact_cell, $look['contacts']['no_email'] );
+			[ , $bad ] = cic_imp_find( $contact_cell, $look['contacts']['no_email'], 'Contact' );
+			if ( ! $contacts && $by_name( $contact_cell, $look['contacts']['key'] ) ) {
+				$bad = '"' . $contact_cell . '" has an email here. Use their email to name them.';
+			}
+			if ( count( $contacts ) > 1 ) {
+				$shared[] = $bad;
+			} elseif ( '' !== $bad ) {
 				$problems[] = $bad;
 			}
 		}
@@ -645,28 +698,45 @@ function cic_imp_plan_tp( array $in, array $look ): array {
 		$problems[] = 'Choose an Organization or a Contact for this.';
 	}
 
-	$write    = [
+	$org      = 1 === count( $orgs ) ? (int) $orgs[0] : 0;
+	$contact  = 1 === count( $contacts ) ? (int) $contacts[0] : 0;
+	$cells    = fn( int $o, int $c ): array => [
+		'organization' => $o ? ( $look['orgs']['name'][ $o ] ?? cic_imp_org_name( $o ) ) : '',
+		'contact'      => $c ? ( $look['contacts']['cell'][ $c ] ?? '' ) : '',
+	];
+	$incoming = [
+		'date'    => $fields['date'],
+		'kind'    => CIC_TP_KINDS[ $fields['kind'] ] ?? '',
+		'summary' => $fields['summary'],
+	];
+	$key      = cic_imp_tp_key( array_merge( $incoming, $cells( $org, $contact ) ) );
+	if ( '' !== $miss ) {
+		$problems[] = $miss;
+	} elseif ( ! $id && ! $problems ) { // the same as a published touchpoint, with any of the records a shared name names
+		foreach ( $orgs ? $orgs : [ 0 ] as $o ) {
+			foreach ( $contacts ? $contacts : [ 0 ] as $c ) {
+				$try = cic_imp_tp_key( array_merge( $incoming, $cells( (int) $o, (int) $c ) ) );
+				if ( ! $id && isset( $look['tps']['same'][ $try ] ) ) {
+					$id      = (int) $look['tps']['same'][ $try ];
+					$matched = 'same';
+					$org     = (int) $o;
+					$contact = (int) $c;
+					$key     = $try;
+					$shared  = [];
+				}
+			}
+		}
+		$current = $id ? cic_imp_values( 'touchpoints', $id ) : [];
+	}
+	$problems           = array_merge( $problems, $shared );
+	$incoming           = array_merge( $incoming, $cells( $org, $contact ) );
+	$write              = [
 		'date'         => $fields['date'],
 		'kind'         => $fields['kind'],
 		'summary'      => $fields['summary'],
 		'organization' => $org,
 		'contact'      => $contact,
 	];
-	$incoming = [
-		'date'         => $fields['date'],
-		'kind'         => CIC_TP_KINDS[ $fields['kind'] ] ?? '',
-		'summary'      => $fields['summary'],
-		'organization' => $org ? $look['orgs']['name'][ $org ] : '',
-		'contact'      => $contact ? $look['contacts']['cell'][ $contact ] : '',
-	];
-	$key      = cic_imp_tp_key( $incoming );
-	if ( '' !== $miss ) {
-		$problems[] = $miss;
-	} elseif ( ! $id && ! $problems && isset( $look['tps']['same'][ $key ] ) ) {
-		$id      = (int) $look['tps']['same'][ $key ];
-		$matched = 'same';
-	}
-	$current            = $id ? cic_imp_values( 'touchpoints', $id ) : [];
 	[ $changes, $kept ] = cic_imp_merge( $current, $incoming, false, [] );
 	if ( $id ) { // touchpoints are only ever added
 		$kept    = array_merge( array_keys( $changes ), $kept );
@@ -886,6 +956,42 @@ function cic_imp_write( string $kind, array $row, array $in, int $by ) {
 }
 
 /**
+ * Runs $writes (an import's writes) and returns what it returns, as one batch: up to 300 seconds and the admin memory
+ * limit for a big file, term counts updated once at the end (wp_defer_term_counting()), and the page snapshots marked
+ * stale once at the end, for every view a write asked for (cic_snapshots_stale), rather than once per record. The
+ * snapshots' listeners are held aside while $writes runs and put back even if it throws.
+ */
+function cic_imp_batch( callable $writes ) {
+	global $wp_filter;
+	if ( function_exists( 'set_time_limit' ) ) { // a function in disable_functions doesn't exist on PHP 8
+		set_time_limit( 300 );
+	}
+	wp_raise_memory_limit( 'admin' );
+	$listeners = $wp_filter['cic_snapshots_stale'] ?? null;
+	unset( $wp_filter['cic_snapshots_stale'] );
+	$views = [];
+	add_action(
+		'cic_snapshots_stale',
+		function ( $asked ) use ( &$views ) {
+			$views = array_merge( $views, (array) $asked );
+		}
+	);
+	wp_defer_term_counting( true );
+	try {
+		return $writes();
+	} finally {
+		wp_defer_term_counting( false );
+		unset( $wp_filter['cic_snapshots_stale'] );
+		if ( $listeners ) {
+			$wp_filter['cic_snapshots_stale'] = $listeners; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- putting back what was there
+		}
+		if ( $views ) {
+			do_action( 'cic_snapshots_stale', array_values( array_unique( $views ) ) );
+		}
+	}
+}
+
+/**
  * Imports $csv as $kind: plans it again and refuses with 409 when the plan's token isn't $token (something changed
  * since the preview), then writes each added and updated row in file order (cic_imp_write()). A row a writer refuses
  * becomes a problem with the writer's message, unless its Organization was already made: that row stays added, with
@@ -904,25 +1010,31 @@ function cic_imp_apply( string $kind, string $csv, bool $overwrite, string $toke
 	if ( ! hash_equals( $plan['token'], $token ) ) {
 		return new WP_Error( 'cic_rel_import_changed', 'Something changed since the preview. Check the new preview, then import.', [ 'status' => 409 ] );
 	}
-	foreach ( $plan['rows'] as $i => $row ) {
-		if ( ! in_array( $row['status'], [ 'added', 'updated' ], true ) ) {
-			continue;
-		}
-		$done = cic_imp_write( $kind, $row, $writes[ $i ], $by );
-		if ( is_wp_error( $done ) ) {
-			$data = $done->get_error_data();
-			$made = is_array( $data ) ? (int) ( $data['created'] ?? 0 ) : 0;
-			if ( $made ) { // the Organization was made, so the row stays added, with the refusal of the rest
-				$plan['rows'][ $i ]['id'] = $made;
-			} else {
-				$plan['rows'][ $i ]['status']  = 'problem';
-				$plan['rows'][ $i ]['changes'] = [];
+	$plan['rows']   = cic_imp_batch(
+		function () use ( $kind, $plan, $writes, $by ): array {
+			$rows = $plan['rows'];
+			foreach ( $rows as $i => $row ) {
+				if ( ! in_array( $row['status'], [ 'added', 'updated' ], true ) ) {
+					continue;
+				}
+				$done = cic_imp_write( $kind, $row, $writes[ $i ], $by );
+				if ( is_wp_error( $done ) ) {
+					$data = $done->get_error_data();
+					$made = is_array( $data ) ? (int) ( $data['created'] ?? 0 ) : 0;
+					if ( $made ) { // the Organization was made, so the row stays added, with the refusal of the rest
+						$rows[ $i ]['id'] = $made;
+					} else {
+						$rows[ $i ]['status']  = 'problem';
+						$rows[ $i ]['changes'] = [];
+					}
+					$rows[ $i ]['problems'][] = cic_imp_error_text( $done );
+				} else {
+					$rows[ $i ]['id'] = (int) $done;
+				}
 			}
-			$plan['rows'][ $i ]['problems'][] = cic_imp_error_text( $done );
-		} else {
-			$plan['rows'][ $i ]['id'] = (int) $done;
+			return $rows;
 		}
-	}
+	);
 	$plan['counts'] = cic_imp_counts( $plan['rows'] );
 	$c              = $plan['counts'];
 	$file           = sanitize_text_field( $name );

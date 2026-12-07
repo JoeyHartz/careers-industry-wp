@@ -79,13 +79,14 @@ function relImpButton(counts) {
       '<p class="cic-rel__field"><label for="cic-io-file">CSV file</label><input type="file" id="cic-io-file" accept=".csv,text/csv">' +
       '<span class="cic-rel__err" id="cic-io-file-err"></span></p>' +
       '<p class="cic-rel__field"><label><input type="checkbox" id="cic-io-over"> Overwrite existing values</label></p>' +
-      '<p class="description">An import fills empty fields only, unless you select Overwrite existing values. It never deletes anything, and empty cells change nothing.</p>' +
+      '<p class="description">An import fills empty fields only, unless you select Overwrite existing values. With Overwrite, a list in the file (tags, domains or past Organizations) replaces the whole list. An import never deletes a record, and empty cells change nothing.</p>' +
       '<p><button type="button" class="button button-primary" id="cic-io-preview">Preview</button></p>' +
       '</div>' +
       '<div id="cic-io-cols"></div>' +
-      '<div id="cic-io-out"></div>' +
+      // the counts line stays in place, so a screen reader hears it each time it is filled (after the rest is drawn)
+      '<div id="cic-io-out"><div id="cic-io-top"></div><p class="cic-rel__count" id="cic-io-count" role="status" tabindex="-1"></p><div id="cic-io-rows"></div></div>' +
       '<h2 class="cic-rel__h2">Export</h2>' +
-      '<p class="description">Each export is a CSV file of every record of that kind. Importing it again changes nothing.</p>' +
+      '<p class="description">Each export is a CSV file of every record of that kind. Importing it again changes nothing. An import takes up to 2,000 rows, so split a bigger export into smaller files first.</p>' +
       '<p class="cic-rel__exports">' + exports + '</p>' +
       '<p class="cic-rel__err" id="cic-io-export-err"></p>';
     S.drawn = true;
@@ -138,10 +139,10 @@ function relImpButton(counts) {
     return '<tr><td>' + relEsc(row.row) + '</td><td>' + relEsc(words[status] || status) + '</td><td>' + relEsc(row.name) + '</td><td>' + details(row) + '</td></tr>';
   }
 
-  /** The preview or the result: the message, the file's notes, the counts, the rows and the buttons; or just the message. */
+  /** The preview or the result: the message, the file's notes, the counts, the rows and the buttons; or just the message. The counts line is filled last. */
   function drawOut() {
-    var out = $('#cic-io-out'), p = S.plan;
-    if (!p) { out.innerHTML = S.lead ? '<div class="notice notice-error inline"><p>' + relEsc(S.lead) + '</p></div>' : ''; return; }
+    var top = $('#cic-io-top'), rest = $('#cic-io-rows'), count = $('#cic-io-count'), p = S.plan;
+    if (!p) { count.textContent = ''; top.innerHTML = S.lead ? '<div class="notice notice-error inline"><p>' + relEsc(S.lead) + '</p></div>' : ''; rest.innerHTML = ''; return; }
     var done = S.done, c = p.counts || {}, rows = p.rows || [], notes = (p.notes || []).filter(function (n) { return n !== ENCODING; });
     if (S.sent && S.sent.fallback) notes.unshift(ENCODING);
     // a result lists the rows that need a look: any row with a problem, whatever its status
@@ -150,7 +151,8 @@ function relImpButton(counts) {
     if (S.lead) html += '<div class="notice notice-warning inline"><p>' + relEsc(S.lead) + '</p></div>';
     html += '<h3 class="cic-rel__h3">' + (done ? 'Imported' : 'Preview') + '</h3>';
     notes.forEach(function (n) { html += '<p class="cic-rel__note">' + relEsc(n) + '</p>'; });
-    html += '<p class="cic-rel__count" role="status">' + relEsc(relImpCounts(c, done) + (done ? '. Logged in the activity log.' : '')) + '</p>';
+    top.innerHTML = html;
+    html = '';
     if (shown.length) html += table(['Row', 'Result', 'Record', 'Details'], shown.map(function (r) { return line(r, done); }).join(''), 'cic-rel__plan');
     else if (done) html += '<p class="description">No rows had problems.</p>';
     if (!done) {
@@ -159,7 +161,9 @@ function relImpButton(counts) {
       html += '<p class="cic-rel__go"><button type="button" class="button button-primary" id="cic-io-import"' + (n ? '' : ' disabled') + '>' + relEsc(relImpButton(c)) + '</button> ' +
         '<button type="button" class="button" id="cic-io-cancel">Cancel</button>' + (n ? '' : ' <span class="description">Nothing to import.</span>') + '</p>';
     }
-    out.innerHTML = html;
+    rest.innerHTML = html;
+    var said = relImpCounts(c, done) + (done ? '. Logged in the activity log.' : '');
+    if (count.textContent !== said) count.textContent = said; // showing the skipped rows says nothing new
   }
 
   /** The bytes of a file. */
@@ -205,6 +209,7 @@ function relImpButton(counts) {
       return R.api('rel/import/preview', { body: { kind: sent.kind, csv: sent.csv, overwrite: sent.overwrite } }).then(function (plan) {
         S.sent = sent; S.plan = plan; S.done = false; S.skipped = false; S.lead = lead || '';
         drawOut();
+        $('#cic-io-count').focus(); // to the new preview, which starts with its counts
       });
     }).catch(refused).then(function () { busy(false); });
   }
@@ -219,6 +224,7 @@ function relImpButton(counts) {
       drawOut();
       R.refresh();
       busy(false);
+      $('#cic-io-count').focus(); // to the result
     }, function (e) {
       busy(false);
       if (e && e.status === 409) return preview(e.message); // the site changed since the preview: plan again and say so
