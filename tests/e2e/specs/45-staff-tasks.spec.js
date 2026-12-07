@@ -2,7 +2,7 @@
 // spec makes (titled "E2E Task …", or about a record relp-reset cleans), the accounts task-staff made, then runs
 // relp-reset, which takes Manage relationships from the admin.
 const { test, expect } = require('@playwright/test');
-const { login, day } = require('../helpers');
+const { login, restNonce, day } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -162,4 +162,158 @@ test('deleting a Contact for good deletes the tasks about it alone', async ({ pa
     expect((await kept.json()).row).toMatchObject({ contact, contactName: 'a deleted Contact', ...more });
   }
   expect((await request.post(R + 'relp-force-delete', { data: { id: event } })).ok()).toBeTruthy();
+});
+
+// ---------- The staff routes (ci/v1/rel/tasks…) ----------
+const REL = '/wp-json/ci/v1/rel/';
+
+/** A request to a ci/v1/rel/ route as whoever page is signed in as. */
+async function rel(page, method, path, data) {
+  const opts = { method, headers: { 'X-WP-Nonce': await restNonce(page) }, failOnStatusCode: false };
+  if (data !== undefined) opts.data = data;
+  return page.request.fetch(REL + path, opts);
+}
+
+/** A task route's JSON, after checking the status. */
+async function relOk(page, method, path, data, status = 200) {
+  const r = await rel(page, method, path, data);
+  expect(r.status(), await r.text()).toBe(status);
+  return r.json();
+}
+
+test('task routes refuse anyone without Manage relationships', async ({ page, request }) => {
+  await request.post(R + 'task-reset'); // the earlier tests gave the admin the permission; this takes it away
+  const staff = await (await request.post(R + 'task-staff', { data: {} })).json(); // the admin isn't staff now, so it can't own one
+  const id = await make(request, { title: 'E2E Task secret route', owner: staff.id });
+  const calls = [
+    ['GET', 'tasks'],
+    ['POST', 'tasks', { title: 'E2E Task nope' }],
+    ['POST', 'tasks/' + id, { title: 'E2E Task nope' }],
+    ['DELETE', 'tasks/' + id],
+  ];
+  for (const [method, path, data] of calls) {
+    const out = await request.fetch(REL + path, { method, data, failOnStatusCode: false });
+    expect(out.status(), method + ' ' + path + ' signed out').toBe(401);
+  }
+  await login(page, 'admin'); // an Administrator, but not given the permission
+  for (const [method, path, data] of calls) {
+    const out = await rel(page, method, path, data);
+    expect(out.status(), method + ' ' + path + ' without the permission').toBe(403);
+    expect((await out.json()).code).toBe('cic_rel_forbidden');
+  }
+  expect((await (await request.get(R + 'task-get?id=' + id)).json()).row.title).toBe('E2E Task secret route');
+});
+
+test('add, change, finish and delete a task', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const noStaff = await (await request.post(R + 'task-staff', { data: { manage: false } })).json();
+
+  const blank = await rel(page, 'POST', 'tasks', { title: '  ' });
+  expect(blank.status()).toBe(400);
+  expect((await blank.json()).data.fields.title).toBe('Give the task a title.');
+  const stranger = await rel(page, 'POST', 'tasks', { title: 'E2E Task bad owner', owner: noStaff.id });
+  expect(stranger.status()).toBe(400);
+  expect((await stranger.json()).data.fields.owner).toBe('Choose a staff member with Manage relationships.');
+  const odd = await rel(page, 'POST', 'tasks', { title: 'E2E Task odd', repeat_unit: 'year' }); // not a choice
+  expect(odd.status()).toBe(400);
+  const arr = await rel(page, 'POST', 'tasks', { title: ['E2E Task array'] }); // refused by WordPress, never "Array"
+  expect(arr.status()).toBe(400);
+
+  const made = await relOk(page, 'POST', 'tasks', { title: 'E2E Task weekly fortnight', due: day(1), repeat_unit: 'week', repeat_every: 2, notes: 'Bring <b>the packet</b>' }, 201);
+  const t = made.task;
+  expect(t).toMatchObject({ title: 'E2E Task weekly fortnight', due: day(1), status: 'open', repeatLabel: 'Every 2 weeks', ownerOk: true, notes: 'Bring <b>the packet</b>' });
+  expect(t.ownerName).toBeTruthy();
+  expect(t.repeat).toEqual({ every: 2, unit: 'week', from: 'due' });
+
+  const changed = await relOk(page, 'POST', 'tasks/' + t.id, { title: 'E2E Task weekly fortnight (renamed)' });
+  expect(changed.task.title).toBe('E2E Task weekly fortnight (renamed)');
+  expect(changed.next).toBeNull();
+
+  const fin = await relOk(page, 'POST', 'tasks/' + t.id, { status: 'done' });
+  expect(fin.task.status).toBe('done');
+  expect(fin.next.due > day(0)).toBeTruthy();
+  expect(fin.next.status).toBe('open');
+  const again = await relOk(page, 'POST', 'tasks/' + t.id, { status: 'done' });
+  expect(again.next).toBeNull();
+  const list = await relOk(page, 'GET', 'tasks?who=all');
+  expect(list.open.filter((x) => x.title.startsWith('E2E Task weekly fortnight'))).toHaveLength(1);
+
+  const bad = await rel(page, 'POST', 'tasks/' + t.id, { status: 'waiting' });
+  expect(bad.status()).toBe(400);
+  expect((await rel(page, 'POST', 'tasks/999999999', { title: 'E2E Task nothing' })).status()).toBe(404);
+
+  expect(await relOk(page, 'DELETE', 'tasks/' + fin.next.id)).toEqual({ deleted: true });
+  expect((await request.get(R + 'task-get?id=' + fin.next.id)).status()).toBe(404);
+  const log = await (await request.get(R + 'relp-log?subject=0')).json();
+  expect(log.some((l) => l.action === 'task_deleted' && l.detail === 'E2E Task weekly fortnight (renamed)')).toBeTruthy();
+  expect((await rel(page, 'DELETE', 'tasks/' + fin.next.id)).status()).toBe(404);
+
+  // a dead Event or Organization is 404
+  expect((await rel(page, 'POST', 'tasks', { title: 'E2E Task ghost', org: 999999999 })).status()).toBe(404);
+  expect((await rel(page, 'POST', 'tasks', { title: 'E2E Task ghost', event: 999999999 })).status()).toBe(404);
+});
+
+test('a panel lists its tasks and the index counts them', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const made = await seed(request, {
+    orgs: [{ name: 'E2E Task Panel Org' }],
+    contacts: [{ name: 'E2E Task Panel Person', email: 'e2e.task.panel@example.com', org: 0 }],
+  });
+  const [org] = made.orgs;
+  const [contact] = made.contacts;
+
+  const panel = await relOk(page, 'POST', 'tasks', { title: 'E2E Task panel call', due: day(2), org, from: 'org', from_id: org }, 201);
+  expect(panel).toMatchObject({ kind: 'org', id: org });
+  expect(panel.tasks.map((x) => x.title)).toEqual(['E2E Task panel call']);
+  const id = panel.tasks[0].id;
+  const idx = async () => relOk(page, 'GET', 'index');
+  expect((await idx()).orgs.find((o) => o.id === org).tasks).toBe(1);
+  expect((await idx()).contacts.find((c) => c.id === contact).tasks).toBe(0);
+
+  // sent from the Contact's panel but about the Organization: it answers the Organization's panel
+  const other = await relOk(page, 'POST', 'tasks', { title: 'E2E Task about the org', org, from: 'contact', from_id: contact }, 201);
+  expect(other).toMatchObject({ kind: 'org', id: org });
+  const cpanel = await relOk(page, 'POST', 'tasks', { title: 'E2E Task about the person', contact, from: 'contact', from_id: contact }, 201);
+  expect(cpanel).toMatchObject({ kind: 'contact', id: contact });
+  expect(cpanel.tasks.map((x) => x.title)).toEqual(['E2E Task about the person']);
+  expect((await idx()).contacts.find((c) => c.id === contact).tasks).toBe(1);
+
+  // a task about neither record answers its own row, even with a from
+  const loose = await relOk(page, 'POST', 'tasks', { title: 'E2E Task about nothing', from: 'org', from_id: org }, 201);
+  expect(loose.task.title).toBe('E2E Task about nothing');
+
+  const done = await relOk(page, 'POST', 'tasks/' + id, { status: 'done', from: 'org', from_id: org });
+  expect(done.kind).toBe('org');
+  expect(done.tasks.find((x) => x.id === id)).toMatchObject({ status: 'done', doneOn: day(0) });
+  expect(done.tasks.map((x) => x.status)).toEqual(['open', 'done']); // open first, then done
+  expect((await idx()).orgs.find((o) => o.id === org).tasks).toBe(1); // the other one is still open
+
+  const otherId = other.tasks.find((x) => x.title === 'E2E Task about the org').id;
+  const gone = await relOk(page, 'DELETE', 'tasks/' + otherId + '?from=org&from_id=' + org);
+  expect(gone).toMatchObject({ kind: 'org', id: org });
+  expect(gone.tasks.map((x) => x.id)).toEqual([id]);
+  expect((await idx()).orgs.find((o) => o.id === org).tasks).toBe(0);
+  expect(await relOk(page, 'DELETE', 'tasks/' + id)).toEqual({ deleted: true });
+});
+
+test('a staff member who loses the permission keeps their tasks', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+  const id = await make(request, { title: 'E2E Task for a leaver', due: day(3), owner: staff.id });
+  const before = await relOk(page, 'GET', 'tasks?who=none');
+  expect(before.open.map((x) => x.id)).not.toContain(id);
+
+  const role = await request.post(R + 'rel-role', { data: { id: staff.id, role: 'subscriber' } });
+  expect((await role.json()).can).toBe(false);
+
+  const none = await relOk(page, 'GET', 'tasks?who=none');
+  expect(none.open.find((x) => x.id === id)).toMatchObject({ owner: staff.id, ownerOk: false });
+  const all = await relOk(page, 'GET', 'tasks?who=all');
+  expect(all.open.map((x) => x.id)).toContain(id);
+  const mine = await relOk(page, 'GET', 'tasks');
+  expect(mine.open.map((x) => x.id)).not.toContain(id);
+  expect((await rel(page, 'GET', 'tasks?who=nobody')).status()).toBe(400);
 });

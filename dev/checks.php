@@ -4520,8 +4520,8 @@ if ( '' !== $rrSrc ) {
 			$rrCbs = array_merge( $rrCbs, $rrC[1] );
 		}
 	}
-	check( 'rel routes: there are eleven route paths, each under /rel/ in ci/v1', 11 === count( $rrRoutes ) && 11 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
-	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 14 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
+	check( 'rel routes: there are thirteen route paths, each under /rel/ in ci/v1', 13 === count( $rrRoutes ) && 13 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
+	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 18 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
 	$rrCan = fn_body( $rrFile, 'cic_rel_rest_can' );
 	check( 'rel routes: cic_rel_rest_can asks cic_rel_can(), 401 "Sign in first." signed out, 403 cic_rel_forbidden otherwise', false !== strpos( $rrCan, 'cic_rel_can()' ) && false !== strpos( $rrCan, "'rest_forbidden', 'Sign in first.', [ 'status' => 401 ]" ) && false !== strpos( $rrCan, "'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ]" ) );
 	$rrBad = array_filter( array_unique( $rrCbs ), fn( $cb ) => '' === fn_body( $rrFile, $cb ) || substr_count( fn_body( $rrFile, $cb ), 'return ' ) !== substr_count( fn_body( $rrFile, $cb ), 'return cic_rel_private(' ) );
@@ -4547,7 +4547,21 @@ if ( '' !== $rrSrc ) {
 	check( 'rel routes: rest.php never names the Contacts capability (cic_rel_can() is the gate)', false === strpos( $rrSrc, 'cic_manage_relationships' ) );
 	lift( $rrFile, 'cic_rel_args' );
 	check( 'rel routes: cic_rel_args makes each text a string and each ID a non-negative integer, so a forged array is refused', [ 'a' => [ 'type' => 'string' ], 'b' => [ 'type' => 'integer', 'minimum' => 0 ] ] === cic_rel_args( [ 'a' ], [ 'b' ] ) );
-	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args', 13 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) );
+	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args', 17 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) );
+	// staff tasks (phase 6): four routes, tasks in both panels, counts in the index
+	foreach ( [ 'GET' => 'cic_rel_rest_tasks', 'POST' => 'cic_rel_rest_task_add', 'DELETE' => 'cic_rel_rest_task_delete' ] as $trM => $trCb ) {
+		check( "rel routes: $trM /rel/tasks… is registered with cic_rel_rest_can and $trCb", (bool) preg_match( "#'/rel/tasks[^']*',.*?'methods'             => '$trM',\\s*'permission_callback' => 'cic_rel_rest_can',\\s*'callback'            => '$trCb',#s", $rrSrc ) );
+		check( "rel routes: $trCb answers only through cic_rel_private()", '' !== fn_body( $rrFile, $trCb ) && substr_count( fn_body( $rrFile, $trCb ), 'return ' ) === substr_count( fn_body( $rrFile, $trCb ), 'return cic_rel_private(' ) );
+	}
+	check( 'rel routes: POST /rel/tasks/{id} is registered with cic_rel_rest_can and cic_rel_rest_task_save', (bool) preg_match( "#'/rel/tasks/\\(\\?P<id>\\\\d\\+\\)',.*?'callback'            => 'cic_rel_rest_task_save',#s", $rrSrc ) && 1 === substr_count( $rrSrc, "'cic_rel_rest_task_save'" ) );
+	check( 'rel routes: the task routes limit status, repeat_unit and repeat_from to their choices, and who to me, all, none or digits', false !== strpos( $rrSrc, "'enum' => [ 'open', 'done' ]" ) && false !== strpos( $rrSrc, "'enum' => [ '', 'week', 'month' ]" ) && false !== strpos( $rrSrc, "'enum' => [ 'due', 'done' ]" ) && false !== strpos( $rrSrc, "'cic_rel_valid_who'" ) );
+	foreach ( [ 'cic_rel_rest_task_add', 'cic_rel_rest_task_save' ] as $trCb ) {
+		check( "rel routes: $trCb writes through cic_task_add() or cic_task_update() as the signed-in staff member, keeping no rule of its own", (bool) preg_match( '/cic_task_(add|update)\\(/', fn_body( $rrFile, $trCb ) ) && false !== strpos( fn_body( $rrFile, $trCb ), 'get_current_user_id()' ) && false === strpos( fn_body( $rrFile, $trCb ), 'cic_task_owner_ok' ) );
+	}
+	check( 'rel routes: DELETE /rel/tasks/{id} deletes with cic_task_delete() as the signed-in staff member, through cic_rel_deleted()', false !== strpos( fn_body( $rrFile, 'cic_rel_rest_task_delete' ), 'cic_rel_deleted( cic_task_delete(' ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_task_delete' ), 'get_current_user_id()' ) );
+	check( 'rel routes: a task answers the panel it was made from when from is org or contact, else its own row', false !== strpos( fn_body( $rrFile, 'cic_rel_task_answer' ), 'cic_rel_from_panel(' ) && 4 === substr_count( $rrSrc, 'cic_rel_task_answer(' ) );
+	check( 'rel routes: both panels list their tasks with cic_task_list() (open, then done)', false !== strpos( fn_body( $rrFile, 'cic_rel_org_panel' ), "cic_task_list( [ 'org' => \$oid ] )" ) && false !== strpos( fn_body( $rrFile, 'cic_rel_contact_panel' ), "cic_task_list( [ 'contact' => \$cid ] )" ) && false !== strpos( fn_body( $rrFile, 'cic_rel_org_panel' ), "'tasks'       =>" ) && false !== strpos( fn_body( $rrFile, 'cic_rel_contact_panel' ), "'tasks'       =>" ) );
+	check( 'rel routes: the index counts open tasks with one cic_task_open_counts() call, not one per row', 1 === substr_count( fn_body( $rrFile, 'cic_rel_index_data' ), 'cic_task_open_counts()' ) && 2 === substr_count( fn_body( $rrFile, 'cic_rel_index_data' ), "'tasks'" ) );
 }
 $rrIn = [];
 foreach ( [ "$ROOT/careers-industry-core", "$ROOT/careers-industry" ] as $rrDir ) {
