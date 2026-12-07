@@ -531,8 +531,8 @@ function cic_rel_rest_tp_add( WP_REST_Request $r ) {
 	$title = trim( (string) $r['task_title'] );
 	$due   = trim( (string) $r['task_due'] );
 	if ( '' !== $title || '' !== $due ) {
-		$name = $about['contact'] ? cic_tp_name( (int) $about['contact'], 'ci_contact' ) : cic_tp_name( (int) $about['org'], 'ci_org' );
-		$task = [
+		$name              = $about['contact'] ? cic_tp_name( (int) $about['contact'], 'ci_contact' ) : cic_tp_name( (int) $about['org'], 'ci_org' );
+		$task              = [
 			'title' => '' !== $title ? $title : 'Follow up with ' . $name,
 			'due'   => $due,
 		];

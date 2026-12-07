@@ -51,7 +51,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 | `GET /ci/v1/rel/contact/{id}` | [`cic_rel_rest_contact`](#fn-cic_rel_rest_contact) | A Contact's panel. |
 | `POST /ci/v1/rel/contact/{id}` | [`cic_rel_rest_contact_save`](#fn-cic_rel_rest_contact_save) | Saves the edit, then the panel. |
 | `POST /ci/v1/rel/contacts` | [`cic_rel_rest_contact_add`](#fn-cic_rel_rest_contact_add) | Makes a Contact: its ID and panel, status 201. |
-| `POST /ci/v1/rel/touchpoints` | [`cic_rel_rest_tp_add`](#fn-cic_rel_rest_tp_add) | Logs a touchpoint: the panel it was logged from, status 201. |
+| `POST /ci/v1/rel/touchpoints` | [`cic_rel_rest_tp_add`](#fn-cic_rel_rest_tp_add) | Logs a touchpoint, and a follow-up task when `task_title` or `task_due` is sent: the panel it was logged from, status 201. |
 | `DELETE /ci/v1/rel/touchpoints/{id}` | [`cic_rel_rest_tp_delete`](#fn-cic_rel_rest_tp_delete) | `{ deleted: true }`, or a 500 when WordPress couldn't delete it. |
 | `POST /ci/v1/rel/notes` | [`cic_rel_rest_note_add`](#fn-cic_rel_rest_note_add) | Adds a note: the panel it was added from, status 201. |
 | `POST /ci/v1/rel/notes/{id}` | [`cic_rel_rest_note_save`](#fn-cic_rel_rest_note_save) | Changes a note's text: `{ note }`. |
@@ -462,23 +462,28 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** The panel's `from_id` is not read: the panel to answer with comes from what this hands back ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_add" hash="6903472d8e">
-<Summary>Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff member and answers with the panel it was logged from, status 201, or the refusal.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_add" hash="f67b31e13d">
+<Summary>Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff member, with a follow-up task when one is asked for, and answers with the panel it was logged from, status 201, or the refusal.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
 
-**What goes in / what comes out.** `$r`, the request, with `date`, `kind`, `summary`, `org`, `contact`, `from` and `from_id`. It hands back the response.
+**What goes in / what comes out.** `$r`, the request, with `date`, `kind`, `summary`, `org`, `contact`, `from` and `from_id`, and optionally `task_title` and `task_due`. It hands back the response.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_add">
   <Step lines="1-3">The name. The date, kind and summary go through [`cic_tp_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_clean) against today in the site's time zone. What it is about goes through [`cic_rel_about`](#fn-cic_rel_about) with `$fill` true, so a touchpoint from a Contact's panel is about its current Organization too.</Step>
-  <Step lines="4-9">A record that was sent and is gone: the 404. About nothing: refused with "Choose an Organization or a Contact for this." as the message and under `org`, plus any field refusals. A field refused: each under its field.</Step>
-  <Step lines="10-13">Logs it through [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add), with the signed-in staff member as the one who logged it.</Step>
-  <Step lines="14-15">The panel it was logged from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)), status 201.</Step>
+  <Step lines="4-6">A record that was sent and is gone: the 404.</Step>
+  <Step lines="7-10">The follow-up: the title and due date sent, trimmed. With neither, there is no task. With either, there is one.</Step>
+  <Step lines="11-15">Its title is the one sent, or "Follow up with \{name\}", the Contact's name when the touchpoint is about one, else the Organization's. Its due date is the one sent, which may be empty.</Step>
+  <Step lines="16-22">The task is checked now, before anything is added, with [`cic_task_clean`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean): a bad title or date is a refusal under `task_title` or `task_due`, added to the touchpoint's own.</Step>
+  <Step lines="23-25">Any refusal (a field, the touchpoint's or the task's, or about nothing: "Choose an Organization or a Contact for this.") refuses both, with "Not saved. Check the fields marked below." and nothing is added.</Step>
+  <Step lines="26-29">Logs the touchpoint through [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add), with the signed-in staff member as the one who logged it.</Step>
+  <Step lines="30-42">Then the task, through [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add): owned by the signed-in person and about the touchpoint's own Organization and Contact, so it shows on both panels. A failure here (the records were checked first, so only a database failure) is answered as it is.</Step>
+  <Step lines="43-44">The panel it was logged from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)), status 201, which includes the new task. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec `43-relationships-page` logs one from a Contact's panel and finds it on both panels, sends an empty summary, tomorrow, a date before 1950, an unknown kind and no record, and checks nothing was saved. It also sends one for a Contact and for an Organization in the Trash (404), and one from a Contact whose Organization is in the Trash, which lands on the Contact only (201).
+**If you changed this.** Spec `43-relationships-page` logs one from a Contact's panel and finds it on both panels, sends an empty summary, tomorrow, a date before 1950, an unknown kind and no record, and checks nothing was saved. It also sends one for a Contact and for an Organization in the Trash (404), and one from a Contact whose Organization is in the Trash, which lands on the Contact only (201). Spec `45-staff-tasks` logs one with a follow-up (the title left empty, one of its own, and a date) and sends `2026-02-30` as `task_due`: 400, and the number of touchpoints is the same.
 
-**Related.** Logging a touchpoint never changes a Relationship.
+**Related.** Logging a touchpoint never changes a Relationship. The panel's form is [`log`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-log~2).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_deleted" hash="df6f18e4f5">
@@ -742,7 +747,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="c65b2e92ac">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="d9f81f4b1b">
 <Summary>Registers the thirteen `ci/v1/rel/` routes, each with the one permission check.</Summary>
 
 **When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.
@@ -756,7 +761,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="22-39">`/rel/org/{id}`: GET for the panel, POST for the edit, with its five fields.</Step>
   <Step lines="40-57">`/rel/contact/{id}`: GET for the panel, POST for the edit.</Step>
   <Step lines="58-67">`POST /rel/contacts`, a new Contact.</Step>
-  <Step lines="68-87">`POST /rel/touchpoints` with its fields, and `DELETE /rel/touchpoints/{id}`.</Step>
+  <Step lines="68-87">`POST /rel/touchpoints` with its fields, including the follow-up task's `task_title` and `task_due`, and `DELETE /rel/touchpoints/{id}`.</Step>
   <Step lines="88-97">`POST /rel/notes` with its fields.</Step>
   <Step lines="98-115">`/rel/notes/{id}`: POST for new text, DELETE to delete.</Step>
   <Step lines="116-124">The fields of a task: the text ones as strings, `owner`, `repeat_every`, the three records and `from_id` as whole numbers, `repeat_unit` limited to nothing, `week` or `month`, `repeat_from` to `due` or `done`, and, for a change, `status` to `open` or `done`.</Step>

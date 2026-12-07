@@ -44,5 +44,13 @@
     "name": "POST /wp-json/ci-e2e/v1/task-make"
    }
   ]
- }
+ },
+ "ap": {},
+ "openPanel": {
+  "reads": [
+   { "kind": "dom", "name": "#cic-rel-panel and its heading" }
+  ]
+ },
+ "taskRows": {},
+ "addForm": {}
 }

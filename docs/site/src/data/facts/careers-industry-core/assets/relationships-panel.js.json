@@ -407,5 +407,152 @@
     "note": "the Organizations, for past Organizations' links"
    }
   ]
+ },
+ "relTaskForm": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the rel tasks checks" }
+  ],
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relEsc",
+   "careers-industry-core/assets/relationships.js#relDate"
+  ],
+  "assumes": [
+   "`opts.extra` is markup the caller made; everything else is escaped."
+  ]
+ },
+ "relTaskForm.opt": {},
+ "relTaskForm.sel": {
+  "calls": [
+   "relTaskForm.opt"
+  ]
+ },
+ "relTaskForm.field": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ]
+ },
+ "relTaskForm.input": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ]
+ },
+ "relTaskBody": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted by the rel tasks checks" }
+  ],
+  "calls": [
+   "relTaskBody.g"
+  ],
+  "reads": [
+   { "kind": "dom", "name": "the task form's controls" }
+  ]
+ },
+ "relTaskBody.g": {},
+ "relTaskRepeat": {
+  "triggers": [
+   { "kind": "js-event", "name": "change of a task form's Repeats select" }
+  ],
+  "reads": [
+   { "kind": "dom", "name": "the Repeats select" }
+  ],
+  "writes": [
+   { "kind": "dom", "name": "the repeat box's hidden and the unit text" }
+  ]
+ },
+ "tasks": {
+  "calls": [
+   "taskRow",
+   "relTaskForm",
+   "items"
+  ],
+  "reads": [
+   { "kind": "global", "name": "window.cicRel.me and window.cicRel.staff" }
+  ]
+ },
+ "taskRow": {
+  "calls": [
+   "relTaskForm",
+   "btn",
+   "attr",
+   "careers-industry-core/assets/relationships.js#relDueLine",
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "reads": [
+   { "kind": "global", "name": "P.tedit and window.cicRel.me" }
+  ]
+ },
+ "task": {
+  "triggers": [
+   { "kind": "js-event", "name": "submit of the Tasks fold's add form" }
+  ],
+  "calls": [
+   "relTaskBody",
+   "about",
+   "send",
+   "took",
+   "path",
+   "careers-industry-core/assets/relationships.js#R.refresh"
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci/v1/rel/tasks" }
+  ]
+ },
+ "task-edit": {
+  "triggers": [
+   { "kind": "js-event", "name": "submit of a task's edit form" }
+  ],
+  "calls": [
+   "relTaskBody",
+   "send",
+   "took",
+   "focusOn",
+   "path",
+   "careers-industry-core/assets/relationships.js#R.refresh"
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci/v1/rel/tasks/{id}" }
+  ]
+ },
+ "taskById": {
+  "reads": [
+   { "kind": "global", "name": "P.data.tasks" }
+  ]
+ },
+ "setTaskStatus": {
+  "triggers": [
+   { "kind": "js-event", "name": "click on Mark done or Reopen" }
+  ],
+  "calls": [
+   "taskById",
+   "afterDelete",
+   "send",
+   "took",
+   "focusOn",
+   "say",
+   "path",
+   "careers-industry-core/assets/relationships.js#relDate",
+   "careers-industry-core/assets/relationships.js#R.refresh"
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci/v1/rel/tasks/{id}", "note": "status done or open, with from and from_id" }
+  ],
+  "assumes": [
+   "A finished task's own `next`, in the panel the route answers with, is the ID of the task the finish made."
+  ]
+ },
+ "removeTask": {
+  "triggers": [
+   { "kind": "js-event", "name": "click on Delete task" }
+  ],
+  "calls": [
+   "send",
+   "took",
+   "focusOn",
+   "path",
+   "careers-industry-core/assets/relationships.js#R.refresh"
+  ],
+  "sends": [
+   { "kind": "http", "name": "DELETE /wp-json/ci/v1/rel/tasks/{id}", "note": "after window.confirm" }
+  ]
  }
 }

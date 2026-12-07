@@ -302,5 +302,25 @@
     "name": "window.cicRel.opener"
    }
   ]
+ },
+ "relTaskDate": {
+  "calls": [
+   "relDate"
+  ],
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run with relDueLine" }
+  ]
+ },
+ "relDueLine": {
+  "calls": [
+   "relDays",
+   "relTaskDate"
+  ],
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "compared with cic_task_due_line() on the same cases" }
+  ],
+  "assumes": [
+   "`today` is the site's date (cicRel.today)."
+  ]
  }
 }

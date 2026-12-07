@@ -32,8 +32,8 @@ function relFoldSummary(fold, data) {
   if (fold === 'tasks') {
     var open = list('tasks').filter(function (t) { return t.status !== 'done'; }), soon = '';
     open.forEach(function (t) { if (t.due && (!soon || String(t.due) < soon)) soon = String(t.due); });
-    var n = open.length;
-    return !n ? 'None open' : n + ' open' + (soon ? ', next due ' + relDate(soon) : '');
+    var count = open.length;
+    return !count ? 'None open' : count + ' open' + (soon ? ', next due ' + relDate(soon) : '');
   }
   if (fold === 'notes') { var notes = list('notes').length; return notes ? String(notes) : 'None yet'; }
   if (fold === 'members') { var members = list('members').length; return members ? String(members) : 'None'; }
@@ -97,7 +97,7 @@ function relTaskForm(task, opts) {
   return '<form class="cic-rel-p__form cic-rel-p__tform" data-form="' + relEsc(opts.form || 'task') + '"' + (t.id ? ' data-id="' + relEsc(t.id) + '"' : '') + ' novalidate>' +
     field('Task', 'title', input('title', 'text', t.title || '', ' maxlength="200"')) +
     '<div class="cic-rel-p__two">' + field('Due', 'due', input('due', 'date', t.due || '', ' min="1950-01-01" max="2100-12-31"')) + field('Assigned to', 'owner', sel('owner', staff, owner)) + '</div>' +
-    events + field('Repeats', 'repeat_unit', sel('repeat_unit', [['', 'Doesn\'t repeat'], ['week', 'Weekly'], ['month', 'Monthly']], unit), 'repeat') + repeat +
+    events + field('Repeats', 'repeat_unit', sel('repeat_unit', [['', 'Doesn’t repeat'], ['week', 'Weekly'], ['month', 'Monthly']], unit), 'repeat') + repeat +
     field('Notes', 'notes', area) +
     '<p class="cic-rel-p__formerr" hidden></p><p class="cic-rel-p__btns"><button type="submit" class="button button-primary">' + relEsc(opts.submit || 'Add task') + '</button>' + (opts.extra || '') + '</p></form>';
 }

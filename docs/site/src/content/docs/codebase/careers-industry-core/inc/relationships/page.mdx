@@ -58,8 +58,8 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** The order of the menu is set in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), whose list names `cic-relationships` after `cic-accounts`.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_config" hash="4723dcb62f">
-<Summary>Gathers the settings the page's scripts need: where the routes are, a security code, today's date and the fixed lists of words.</Summary>
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_config" hash="a879481dcd">
+<Summary>Gathers the settings the page's scripts need: where the routes are, a security code, today's date, the fixed lists of words, and for tasks who is signed in, who can be assigned and which Events a task can be about.</Summary>
 
 **When it runs.** [`cic_rel_page_assets`](#fn-cic_rel_page_assets) calls it once, as the page loads.
 
@@ -73,11 +73,14 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
   <Step lines="6-8">`kinds`, the touchpoint kinds ([`CIC_TP_KINDS`](/codebase/careers-industry-core/inc/relationships/touchpoints/)); `rels`, the Relationships and their words (`CIC_REL_VALUES`, from [`relationship.php`](/codebase/careers-industry-core/inc/relationships/relationship/)); and `degrees`, the degree programs (`CIC_ACCT_MAJORS`).</Step>
   <Step lines="9-12">`types`: the words for an Organization's type, "Employer" and "Community".</Step>
   <Step lines="13-14">`editOrg` and `editContact`: the start of a record's full edit screen address. Add the record's ID to it. The two are the same today.</Step>
-  <Step lines="15-18">`io`, for the Import and export tab: `kinds`, the kinds of file and their words (`CIC_IMP_KINDS`: Organizations, Contacts, Touchpoints), and `columns`, each kind's columns with what they hold, what they allow and whether they are required ([`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns)). The tab's column guide and its template come from here.</Step>
-  <Step lines="19-20">The end of the array and of the function.</Step>
+  <Step lines="15">`me`: the signed-in person's user ID. The Tasks fold selects them in "Assigned to" for a new task and says "Assigned to \{name\}" on everyone else's.</Step>
+  <Step lines="16">`staff`: who a task can be assigned to, `[ { id, name } ]` ([`cic_task_staff`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_staff)).</Step>
+  <Step lines="17">`events`: the Events a task can be about, `[ { id, title, date } ]` ([`cic_task_events`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_events)). The panel doesn't use them; the My tasks tab's Event select does.</Step>
+  <Step lines="18-21">`io`, for the Import and export tab: `kinds`, the kinds of file and their words (`CIC_IMP_KINDS`: Organizations, Contacts, Touchpoints), and `columns`, each kind's columns with what they hold, what they allow and whether they are required ([`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns)). The tab's column guide and its template come from here.</Step>
+  <Step lines="22-23">The end of the array and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The scripts read these names. The lists come from the same constants the routes use, so the page's words and the saved values can't drift apart. `dev/checks.php` checks that all ten keys are there, and that `io` is the import kinds and `cic_imp_columns()`.
+**If you changed this.** The scripts read these names. The lists come from the same constants the routes use, so the page's words and the saved values can't drift apart. `dev/checks.php` checks that all thirteen keys are there, and that `io` is the import kinds and `cic_imp_columns()`. `staff` and `events` are read from the database on each load of the page, so a person who gains or loses Manage relationships shows or goes on the next load.
 
 **Related.** Called by [`cic_rel_page_assets`](#fn-cic_rel_page_assets).
 </Function>

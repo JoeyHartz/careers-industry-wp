@@ -1,6 +1,6 @@
 ---
 title: 45-staff-tasks.spec.js
-description: The end-to-end test of Staff tasks. Finishing a repeating task, reopening it and finishing it again, or finishing it in two requests at once, makes the next task once, due after today; a monthly task on the 31st keeps its day when saved again; a task is on no public page, in no feed, search or /wp/v2 answer; an Erasure of a Contact deletes the tasks about it and keeps the Organization's other ones; and deleting a Contact for good deletes the tasks about it alone. The task routes refuse anyone without Manage relationships, add, change, finish and delete a task, answer a panel with its tasks and the index with their counts, and keep the tasks of a staff member who loses the permission.
+description: The end-to-end test of Staff tasks, on the routes and on the Relationships page. Finishing a repeating task, reopening it and finishing it again, or finishing it in two requests at once, makes the next task once, due after today; a monthly task on the 31st keeps its day when saved again; a task is on no public page, in no feed, search or /wp/v2 answer; an Erasure of a Contact deletes the tasks about it and keeps the Organization's other ones; and deleting a Contact for good deletes the tasks about it alone. The task routes refuse anyone without Manage relationships, add, change, finish and delete a task, answer a panel with its tasks and the index with their counts, and keep the tasks of a staff member who loses the permission. On the Relationships page, staff add, finish, reopen, change and delete a task in an Organization's panel, log a touchpoint with a follow-up task from a Contact's, find the Organization in the Open tasks segment, see markup in a title as text, and use the Tasks fold on a phone.
 source: tests/e2e/specs/45-staff-tasks.spec.js
 ---
 
@@ -28,7 +28,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`make`](#fn-make), and, below the first tests, the route address `REL` and [`rel`](#fn-rel) and [`relOk`](#fn-relOk), which call a task route as the signed-in person.
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`make`](#fn-make), and, below the first tests, the route address `REL` and [`rel`](#fn-rel) and [`relOk`](#fn-relOk), which call a task route as the signed-in person. Below the route tests, for the panel tests: the page's address `PAGE`, the month names `MONTHS`, [`ap`](#fn-ap), [`openPanel`](#fn-openPanel), [`taskRows`](#fn-taskRows) and [`addForm`](#fn-addForm).
 
 - **Before the tests**, `task-reset` deletes every task the tests made and the accounts `task-staff` made, then runs `relp-reset`, which deletes the seeded records, turns the module back on and takes Manage relationships from `admin`.
 - **After them**, `task-reset` again.
@@ -97,6 +97,45 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 1. `task-staff` makes a staff member, and `make` a task assigned to them. It isn't under `who=none`.
 2. `rel-role` makes the account a Subscriber. The task is under `who=none` with `ownerOk` false, and still under `who=all`, but not under the signed-in person's own list. A `who` of `nobody` is 400.
+
+**Add, finish and reopen a task from an Organization's panel.**
+
+1. With the permission, `seed` makes "E2E Task Panel Add Co" and [`openPanel`](#fn-openPanel) opens its panel. The Tasks fold is closed and says "None open".
+2. "Add task" in the header opens the fold and puts the focus in "Task". "Assigned to" is the signed-in person; "Every" and "Counted from" are hidden. Pressing "Add task" with nothing typed says "Give the task a title." under Task.
+3. A task "E2E Task panel call" due tomorrow: the status line says "Task added.", the row says "Due tomorrow", its button is named "Mark “E2E Task panel call” done", it doesn't say "Assigned to" (it is the signed-in person's), and the add form is empty. Closed, the fold's summary says "1 open, next due" and the date.
+4. A task "E2E Task weekly packet" due today, Repeats Weekly: Every and Counted from show, and say "months" for Monthly and "weeks" for Weekly. Its row says "Due today Every week". "Mark done" says "Done. The next one is due" and the date a week on, and there are two rows with the title: the finished one under "Done in the last 30 days" with "Reopen", and the new open one.
+5. "Reopen" says "Reopened." and moves it back, so there are two open rows and no Reopen button. Finishing the first again says only "Done.", and the route's list has one open task of that title: finishing twice makes no second next task.
+
+**Edit and delete a task in place.**
+
+1. With the permission, `task-staff` makes a staff member, `seed` the Organization "E2E Task Panel Edit Co", and `make` a task about it due in three days. Its panel opens with the Tasks fold already open (a task is open).
+2. Pressing the title opens the form in the row, with the focus in Task and the task's title and due date in it. Changing the title and "Assigned to" to the staff member and pressing "Save task" says "Saved." and the row says "Assigned to E2E Task Staff". `task-get` has the new title, the new owner and the Organization.
+3. Changing the title again and pressing "Cancel" leaves the task as it was. "Delete task" asks "Delete this task? This can’t be undone."; dismissed, the form stays and the task is still there. Accepted, the status line says "Deleted.", the row is gone and `task-get` answers 404.
+
+**Log a touchpoint with a follow-up task.**
+
+1. With the permission, `seed` makes the Contact "E2E Task Follow Person" and its panel opens. "Log touchpoint" opens the form. "Follow-up task" is hidden; "Add a follow-up task" has `aria-expanded` false.
+2. Pressing it shows the fields, sets `aria-expanded` true, renames the button "No follow-up" and puts the focus in "Follow-up task". A due date typed and then "No follow-up": the fields hide; pressing "Add a follow-up task" again shows both empty.
+3. `imp-count` counts the touchpoints; a `POST /rel/touchpoints` with `task_due` of `2026-02-30` is 400, with `fields.task_due` "Use a date such as 2026-12-07.", and the counts are the same: no touchpoint, no task.
+4. A due date a week on, the title left empty and a line of what happened: "Touchpoint logged, with a follow-up task.", the fields hide, and the Tasks fold has "Follow up with E2E Task Follow Person" with a due line. The route's list has it, due that day, about the Contact and the signed-in person's.
+5. A follow-up with a title of its own and no date: the row says "No due date". A touchpoint with the follow-up button closed says only "Touchpoint logged."
+
+**The Open tasks segment.**
+
+1. With the permission, `seed` makes two Organizations, `make` two open tasks about the first and a done one about the second.
+2. The segment button reads "Open tasks" and a number. Pressing it, the count line says "\{n\} of \{total\} Organizations", the first Organization is listed, the second is not, and the rows are as many as the number says.
+3. Opening the first and finishing both tasks from its panel, then closing it, the segment's count is one less.
+
+**Markup in a task title shows as text.**
+
+1. With the permission, `seed` makes "E2E Task Markup Co" and `make` a task titled `E2E Task <img src=x onerror=alert(1)>` with notes `<b>bold</b> & "quoted"`. Dialogs are dismissed and counted.
+2. The panel shows the title as the button's text and the notes as text; there is no `img` or `b` element in the panel, not in the edit form either, where the field's value is the title as typed. No dialog opened.
+
+**The Tasks fold at phone width.**
+
+1. At 390 × 844, `make` makes an overdue monthly task counted from when it's done, with a long title, about "E2E Task Phone Co", and its panel opens.
+2. The row has the "Overdue" chip, a "Mark done" button and "Every month, from when it’s done". In the add form, Repeats Monthly shows Every, and pressing "Add task" without a due date says "A repeating task needs a due date." under Repeats. With a date it says "Task added."
+3. Nothing is wider than the screen: not the page, not the panel's scroll area, and no element in the panel ends past the right edge.
 
 ## Functions
 
@@ -189,4 +228,71 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **If you changed this.** A wrong status would fail with the route's own message.
 
 **Related.** None in this repository.
+</Function>
+
+<Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="ap" hash="1f4e2e5174">
+<Summary>Writes a `Y-m-d` date as the panel does, with the year: "Dec. 9, 2026".</Summary>
+
+**When it runs.** The panel tests call it to say what a status line or summary should read.
+
+**What goes in / what comes out.** `ymd`. It hands back the date in words.
+
+<Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="ap">
+  <Step lines="1-2">The name, and the date split into year, month and day.</Step>
+  <Step lines="3-4">The month's short name in AP style from `MONTHS`, the day without a leading zero, a comma and the year. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A date in the panel would no longer match: it is [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate) written again.
+
+**Related.** The same function is in [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/) as `apToday`, for today alone.
+</Function>
+
+<Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="openPanel" hash="b3df827911">
+<Summary>Opens the Relationships page at a record's address and waits for the panel to show its name.</Summary>
+
+**When it runs.** Every panel test calls it.
+
+**What goes in / what comes out.** `page`; `hash`, such as `#org-12`; `name`, what the panel's heading should say. It hands back the panel.
+
+<Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="openPanel">
+  <Step lines="1-2">The name, and the page at that address.</Step>
+  <Step lines="3-4">The panel, and the wait for its heading to read the name, so the record has loaded.</Step>
+  <Step lines="5-6">The panel. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the wait a test would look for rows before the panel had drawn them.
+
+**Related.** The same function is in [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/).
+</Function>
+
+<Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="taskRows" hash="87c28b6759">
+<Summary>The Tasks fold's rows.</Summary>
+
+**When it runs.** The panel tests call it.
+
+**What goes in / what comes out.** `panel`. It hands back the locator.
+
+<Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="taskRows">
+  <Step lines="1-3">Every task row under the Tasks fold, whatever its state. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A row class renamed in the panel would leave every test with no rows.
+
+**Related.** Drawn by [`taskRow`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-taskRow).
+</Function>
+
+<Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="addForm" hash="a59e46150c">
+<Summary>The Tasks fold's add form.</Summary>
+
+**When it runs.** The panel tests call it.
+
+**What goes in / what comes out.** `panel`. It hands back the locator.
+
+<Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="addForm">
+  <Step lines="1-3">The form with `data-form="task"` under the Tasks fold, which is not a row's edit form (`task-edit`). The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The form's `data-form` renamed would leave the tests with nothing to fill.
+
+**Related.** Drawn by [`tasks`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-tasks).
 </Function>

@@ -15,7 +15,7 @@ import Step from '../../../../../components/Step.astro';
 The Relationships page arrives from the <Term k="server">server</Term> as an empty frame (see [`page.php`](/codebase/careers-industry-core/inc/relationships/page/)). This <Term k="file">file</Term> fills it in the <Term k="browser">browser</Term>. It asks the site once for every [Organization](/domain-words/#organization) and [Contact](/domain-words/#contact), then does the rest itself, without asking again:
 
 - **Two lists**, under the tabs "Organizations" and "Contacts". A third tab, "Import and export", hides them and shows the panel [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/) draws; [`setTab`](#fn-setTab) opens it and asks it to draw itself.
-- **Segments**, buttons with a live count each. For Organizations: "Active" (Partner or Engaged, the one shown first), "Partners", "Prospects", "Quiet 90+ days", "Dormant" and "All". For Contacts: "All", "Alumni" (has a class year) and "With an account".
+- **Segments**, buttons with a live count each. For Organizations: "Active" (Partner or Engaged, the one shown first), "Partners", "Prospects", "Quiet 90+ days", "Open tasks" (at least one open task about it), "Dormant" and "All". For Contacts: "All", "Alumni" (has a class year) and "With an account".
 - **Filters.** Organizations by type ("All types", "Employers", "Community"); Contacts by a tag and a class year, each a select.
 - **One search** across both lists, by name, email or employer, as staff type. While there is a search, the list shows "Organizations" and "Contacts" headings with every match, whatever the tab, segment or filters, and the segment bar is greyed. Choosing a segment or filter then ends the search.
 - **A count line**: "11 of 13 Organizations", or "2 matches for “acme”". It is the list's live region (`role="status"` in the frame; the panel has its own status line, `#cic-rel-p-status`), so a screen reader says the new count after each search or click; the list itself is not announced.
@@ -27,7 +27,7 @@ The file also holds the small helpers both scripts share, such as [`relEsc`](#fn
 
 ## Where it fits
 
-- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the frame, loads this file on the Relationships page only, and puts `window.cicRel` before it: `rest` (where the routes are), `nonce`, `today` (the site's date), `kinds`, `rels`, `degrees`, `types`, `editOrg`, `editContact` and `io` (the import kinds and columns, for the third tab).
+- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the frame, loads this file on the Relationships page only, and puts `window.cicRel` before it: `rest` (where the routes are), `nonce`, `today` (the site's date), `kinds`, `rels`, `degrees`, `types`, `editOrg`, `editContact`, `io` (the import kinds and columns, for the third tab), and for tasks `me` (the signed-in person's ID), `staff` (who a task can be assigned to) and `events` (the Events a task can be about).
 - The data comes from `GET ci/v1/rel/index`, answered by [`cic_rel_rest_index`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_index) in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/). Each record carries `find`, one lowercase line of its words to search, made by [`cic_rel_find`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_find).
 - Its styles are [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
 - [`api`](#fn-R-api) is written the way the theme's [`account.js`](/codebase/careers-industry/assets/js/account/shared/#fn-api) asks the site for data.
@@ -41,7 +41,7 @@ The file also holds the small helpers both scripts share, such as [`relEsc`](#fn
 
 ## What runs when the file loads
 
-The seven helpers at the top, [`relEsc`](#fn-relEsc) to [`relClassLine`](#fn-relClassLine), are declared outside everything else, so the panel's script can use them and `dev/checks.php` can copy them out and run them.
+The nine helpers at the top, [`relEsc`](#fn-relEsc) to [`relClassLine`](#fn-relClassLine), are declared outside everything else, so the panel's script can use them and `dev/checks.php` can copy them out and run them.
 
 The rest is wrapped in `(function () { … })();`, a function that runs straight away, so its names stay inside it:
 
@@ -151,6 +151,43 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by the panel's script.
 </Function>
 
+<Function file="careers-industry-core/assets/relationships.js" name="relTaskDate" hash="29fae056d2">
+<Summary>A date the way a task line writes it: "Dec. 20" this year, "Jan. 2, 2027" in another.</Summary>
+
+**When it runs.** In [`relDueLine`](#fn-relDueLine), for each date it writes.
+
+**What goes in / what comes out.** `ymd`, a date as `Y-m-d`, and `today`, the site's date. It hands back the date in words, or `''` when it isn't one. It is a pure function.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="relTaskDate">
+  <Step lines="1-2">The name. The date in full from [`relDate`](#fn-relDate).</Step>
+  <Step lines="3">When it is in the same year as today, the comma and year are cut off. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Tasks fold's lines would change. It matches `cic_task_ap_date()` in PHP, and `dev/checks.php` compares the two through [`relDueLine`](#fn-relDueLine).
+
+**Related.** Uses [`relDate`](#fn-relDate).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="relDueLine" hash="d2b1736bb8">
+<Summary>A task's due line: "Due today", "Due tomorrow", "Due Dec. 20", "Overdue since Dec. 3", "No due date", or "Done Dec. 5".</Summary>
+
+**When it runs.** For each task in the panel's Tasks fold ([`taskRow`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-taskRow)), and in My tasks.
+
+**What goes in / what comes out.** `task`, a task row (`due`, `status`, `doneOn`), and `today`, the site's date. It hands back the line. It is a pure function.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="relDueLine">
+  <Step lines="1-2">The name. The due date as text.</Step>
+  <Step lines="3">A done task: "Done " and the day it was done, trimmed when that is unknown.</Step>
+  <Step lines="4">An open one with no due date: "No due date".</Step>
+  <Step lines="5-7">The days from today to the due date ([`relDays`](#fn-relDays)): 0 is "Due today", 1 is "Due tomorrow".</Step>
+  <Step lines="8-9">Before today "Overdue since", else "Due", then the date from [`relTaskDate`](#fn-relTaskDate). The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It is the mirror of `cic_task_due_line()`, which the emails and calendar use; `dev/checks.php` runs both on the same cases and fails when they differ.
+
+**Related.** Uses [`relDays`](#fn-relDays) and [`relTaskDate`](#fn-relTaskDate).
+</Function>
+
 <Function file="careers-industry-core/assets/relationships.js" name="relQuiet" hash="e209f427e2">
 <Summary>Says whether an Organization is quiet: a Partner or Engaged with no touchpoint in the last 90 days, or none at all.</Summary>
 
@@ -242,7 +279,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** [`$`](#fn-$) finds one.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="inSeg" hash="6609dab22b">
+<Function file="careers-industry-core/assets/relationships.js" name="inSeg" hash="e5badbfc0c">
 <Summary>Says whether a record is in a segment, such as "Active" or "Alumni".</Summary>
 
 **When it runs.** In [`render`](#fn-render), for the rows of the chosen segment, and in [`syncBars`](#fn-syncBars), for each segment's count.
@@ -254,10 +291,11 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="3">For Contacts: "Alumni" holds those with a class year, "With an account" those connected to an account.</Step>
   <Step lines="4">"Active" holds Partners and Engaged Organizations.</Step>
   <Step lines="5">"Quiet 90+ days" asks [`relQuiet`](#fn-relQuiet).</Step>
-  <Step lines="6-7">"Partners", "Prospects" and "Dormant" each hold one Relationship. Then the end of the function.</Step>
+  <Step lines="6">"Open tasks" holds Organizations with an open task about them: the index row's `tasks`, the count [`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data) fills in.</Step>
+  <Step lines="7-8">"Partners", "Prospects" and "Dormant" each hold one Relationship. Then the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The segments and their counts would follow. Spec 43 checks that Acme is in Active and Quiet, the Prospect only in Prospects (and All), and that each count matches the rows shown.
+**If you changed this.** The segments and their counts would follow. Spec 43 checks that Acme is in Active and Quiet, the Prospect only in Prospects (and All), and that each count matches the rows shown; spec 45 checks that an Organization with an open task is in "Open tasks" and one with only a done task is not.
 
 **Related.** Uses [`relQuiet`](#fn-relQuiet).
 </Function>
