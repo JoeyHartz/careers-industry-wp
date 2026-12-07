@@ -1,0 +1,125 @@
+---
+title: 46-event-plans.spec.js
+description: The end-to-end test of Event plans and templates. So far, one test of tasks about an Expo with a checklist and links, through the staff routes. A new task about an Expo names the Expo, its day and its screen, and has its checklist items unticked and its link; a ticked item saves; text with a backslash and markup is kept as written; a javascript link is refused under links; the task list filters by Expo; emptying the checklist and links removes them; an Expo that isn't there answers 404; and the Relationships page knows the Expos a task can be about.
+source: tests/e2e/specs/46-event-plans.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of Event plans: [Staff tasks](/domain-words/#staff-task) about an [Event](/domain-words/#event) or an [Expo](/domain-words/#expo), made from a plan template. For now it has one test, of the ground the plans are built on: a task can be about an Expo, and any task can carry a checklist and links. It calls the `ci/v1/rel/tasks` routes as staff and reads the Relationships page's settings. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
+
+## Where it fits
+
+- The functions that clean, save and read a task's Expo, checklist and links are in [`relationships/tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/): [`cic_task_clean_checklist`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_checklist), [`cic_task_clean_links`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_links), [`cic_task_about_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_about_ok), [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row), [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) and [`cic_task_expos`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_expos).
+- The routes it calls are in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): [`cic_rel_rest_tasks`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tasks), [`cic_rel_rest_task_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_add) and [`cic_rel_rest_task_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_save).
+- `window.cicRel.expos` comes from [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config).
+- It uses the test site's helper routes `plan-reset` and `plan-expo`, defined in `ci-e2e.php` with `plan-event` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#event-plans)). `plan-reset` runs spec 45's `task-reset`.
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. [`45-staff-tasks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/) tests staff tasks the same way, and its permission set-up is copied here.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`relOk`](#fn-relOk) and [`makeExpo`](#fn-makeExpo).
+
+- **Before the tests**, `plan-reset` deletes every task, Event, Expo and plan template the tests made, then runs `task-reset`, which takes Manage relationships from `admin`.
+- **After them**, `plan-reset` again.
+
+## The tests
+
+**A task can be about an Expo, with a checklist and links.**
+
+1. Signed in as `admin`, with the permission ([`givePermission`](#fn-givePermission)). [`makeExpo`](#fn-makeExpo) makes two Expos, "E2E Plan Expo Spring" on March 4, 2027 and "E2E Plan Expo Other" on April 8, 2027.
+2. `POST rel/tasks` adds "E2E Plan book the hall" about the first Expo, with the checklist `[ 'A', 'B' ]` and the link `https://example.com` labelled "Form". It answers 201. The task names the Expo, its day `2027-03-04` and a link to its screen (`expo=` its ID); `auto` is false and `plan` is null; the checklist is A and B, neither ticked; and the link is there with its label.
+3. `POST rel/tasks/{id}` with the checklist A ticked and B not saves it so.
+4. Another change sends an item with a backslash and markup, `C:\temp <b>x</b>`: it comes back exactly as sent, unticked.
+5. A change with the link `javascript:alert(1)` answers 400, with "Use web addresses that start with http:// or https://." under `fields.links`.
+6. `GET rel/tasks?who=all&expo=` the first Expo lists only this task, still with its link (the refused change saved nothing). The same for the other Expo doesn't list it.
+7. A change with an empty checklist and no links answers with both empty.
+8. Adding a task about Expo 999999, and moving this task to it, both answer 404 `cic_rel_missing`.
+9. On the Relationships page, `window.cicRel.expos` has the first Expo, with its title and day.
+
+## Functions
+
+<Function file="tests/e2e/specs/46-event-plans.spec.js" name="givePermission" hash="1a504267bd">
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 45 does.</Summary>
+
+**When it runs.** The test calls it after `admin` signs in.
+
+**What goes in / what comes out.** `page`, signed in as `admin`. It hands back nothing; it ends with "Saved." showing.
+
+<Walkthrough file="tests/e2e/specs/46-event-plans.spec.js" name="givePermission">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
+  <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
+  <Step lines="5">Expects the green "Saved." notice.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the permission, every `ci/v1/rel/` route answers 403, and `admin` isn't staff, so no task could be assigned to them.
+
+**Related.** The same function is in [`45-staff-tasks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-givePermission).
+</Function>
+
+<Function file="tests/e2e/specs/46-event-plans.spec.js" name="rel" hash="cbfb13659d">
+<Summary>Calls a `ci/v1/rel/` route as whoever the page is signed in as, and hands back the response.</Summary>
+
+**When it runs.** The test calls it for answers it expects to be refused, and [`relOk`](#fn-relOk) calls it.
+
+**What goes in / what comes out.** `page`, the signed-in page, `method`, `path` (after `rel/`) and `data`, the body when there is one. It hands back Playwright's response, whatever its status.
+
+<Walkthrough file="tests/e2e/specs/46-event-plans.spec.js" name="rel">
+  <Step lines="1-2">The name, and the options: the method, the page's REST nonce as `X-WP-Nonce`, and no failure on a 4xx so the test can read it.</Step>
+  <Step lines="3-4">Adds the body, and sends the request through the page, so its cookies go too.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The test would send no sign-in, and every answer would be 401.
+
+**Related.** The same function is in [`45-staff-tasks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-rel).
+</Function>
+
+<Function file="tests/e2e/specs/46-event-plans.spec.js" name="relOk" hash="80ba578dcc">
+<Summary>Calls a route with [`rel`](#fn-rel), checks the status is the one expected, and hands back the answer as JSON.</Summary>
+
+**When it runs.** The test calls it for every answer it expects to succeed.
+
+**What goes in / what comes out.** `page`, `method`, `path`, `data`, and `status`, 200 unless the test says 201. It hands back the answer read as <Term k="json">JSON</Term>.
+
+<Walkthrough file="tests/e2e/specs/46-event-plans.spec.js" name="relOk">
+  <Step lines="1-2">The name, and the call.</Step>
+  <Step lines="3-4">Expects the status, with the answer's text as the message when it isn't. Hands back the JSON.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A wrong status would fail with the route's own message.
+
+**Related.** The same function is in [`45-staff-tasks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-relOk).
+</Function>
+
+<Function file="tests/e2e/specs/46-event-plans.spec.js" name="makeExpo" hash="1aaef52972">
+<Summary>Makes an Expo through the helper route `plan-expo`, which saves it the way the site does, and hands back its ID.</Summary>
+
+**When it runs.** The test calls it for its two Expos.
+
+**What goes in / what comes out.** `request`, Playwright's request maker, and `data`: `title` (added after "E2E Plan Expo "), and any of `start` (`Y-m-d`) and `status`. It hands back the new Expo's ID.
+
+<Walkthrough file="tests/e2e/specs/46-event-plans.spec.js" name="makeExpo">
+  <Step lines="1-2">The name, and the request to `plan-expo` with `data` as its body.</Step>
+  <Step lines="3">Expects it to succeed. On a failure, the route's answer (such as `cic_expo_save`'s refusal) is the message.</Step>
+  <Step lines="4-5">Hands back the `id` from the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The test would fail at its start. `plan-reset` deletes the Expos it made, by their title.
+
+**Related.** `plan-expo` calls [`cic_expo_save`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_save).
+</Function>

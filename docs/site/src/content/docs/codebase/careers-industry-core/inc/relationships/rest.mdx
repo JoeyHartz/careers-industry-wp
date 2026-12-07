@@ -35,7 +35,7 @@ Everything here is staff-only. Only an Administrator given **Manage relationship
 
 ## What runs when the file loads
 
-The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. It sets the <Term k="constant">constant</Term>s `CIC_REL_CONTACT_KEYS`, the names a Contact edit can send, and `CIC_REL_TASK_KEYS`, the text and repeat names a task add or change can send. Then it adds one hook:
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. It sets the <Term k="constant">constant</Term>s `CIC_REL_CONTACT_KEYS`, the names a Contact edit can send, and `CIC_REL_TASK_KEYS`, the text, repeat, checklist and links names a task add or change can send. Then it adds one hook:
 
 | Hook | Function | Why |
 |---|---|---|
@@ -56,7 +56,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 | `POST /ci/v1/rel/notes` | [`cic_rel_rest_note_add`](#fn-cic_rel_rest_note_add) | Adds a note: the panel it was added from, status 201. |
 | `POST /ci/v1/rel/notes/{id}` | [`cic_rel_rest_note_save`](#fn-cic_rel_rest_note_save) | Changes a note's text: `{ note }`. |
 | `DELETE /ci/v1/rel/notes/{id}` | [`cic_rel_rest_note_delete`](#fn-cic_rel_rest_note_delete) | `{ deleted: true }`, or a 500 when WordPress couldn't delete it. |
-| `GET /ci/v1/rel/tasks` | [`cic_rel_rest_tasks`](#fn-cic_rel_rest_tasks) | `{ open, done }`: one person's tasks, everyone's, or those that need a new owner. |
+| `GET /ci/v1/rel/tasks` | [`cic_rel_rest_tasks`](#fn-cic_rel_rest_tasks) | `{ open, done }`: one person’s tasks, everyone’s, or those that need a new owner, about one Event or Expo when asked. |
 | `POST /ci/v1/rel/tasks` | [`cic_rel_rest_task_add`](#fn-cic_rel_rest_task_add) | Adds a task: the panel it was added from, else `{ task }`, status 201. |
 | `GET /ci/v1/rel/tasks/feed` | [`cic_rel_rest_task_feed`](#fn-cic_rel_rest_task_feed) | `{ url }`: the signed-in person's private calendar link, made the first time. |
 | `POST /ci/v1/rel/tasks/feed` | [`cic_rel_rest_task_feed`](#fn-cic_rel_rest_task_feed) | `{ url }` with a new token: the old link stops working. |
@@ -607,21 +607,21 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** Touchpoints and notes use [`cic_rel_from_panel`](#fn-cic_rel_from_panel) the same way.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tasks" hash="e83f87fc6f">
-<Summary>Answers `GET /ci/v1/rel/tasks`: the open tasks, and those done in the last 30 days, of one person, of everyone, or of nobody who is staff any more.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tasks" hash="7353cc74ab">
+<Summary>Answers `GET /ci/v1/rel/tasks`: the open tasks, and those done in the last 30 days, of one person, of everyone, or of nobody who is staff any more, about one Event or Expo when asked.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
 
-**What goes in / what comes out.** `$r`, the request, with `who` (`me`, the default, `all`, `none`, or a user ID) and `event`. It hands back `{ open, done }`, task rows.
+**What goes in / what comes out.** `$r`, the request, with `who` (`me`, the default, `all`, `none`, or a user ID), `event` and `expo`. It hands back `{ open, done }`, task rows.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tasks">
-  <Step lines="1-3">The name, who was asked for, and the filter, starting with the Event (0 for any).</Step>
-  <Step lines="4-5">`none`: only open tasks whose owner no longer has Manage relationships.</Step>
-  <Step lines="6-8">Anything but `all`: tasks assigned to that person, the signed-in one for `me`.</Step>
-  <Step lines="9-10">[`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) finds and sorts them. The end of the function.</Step>
+  <Step lines="1-6">The name, who was asked for, and the filter, starting with the Event and the Expo (each 0 for any).</Step>
+  <Step lines="7-8">`none`: only open tasks whose owner no longer has Manage relationships.</Step>
+  <Step lines="9-11">Anything but `all`: tasks assigned to that person, the signed-in one for `me`.</Step>
+  <Step lines="12-13">[`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) finds and sorts them. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The My tasks screen reads this. Everyone with the permission sees every task, so `all` and another person's ID are open to every staff member. Spec `45-staff-tasks` lists a task whose owner lost the permission under `none` and `all` but not `me`.
+**If you changed this.** The My tasks screen reads this. Everyone with the permission sees every task, so `all` and another person's ID are open to every staff member. Spec `45-staff-tasks` lists a task whose owner lost the permission under `none` and `all` but not `me`; spec `46-event-plans` lists the tasks about one Expo with `who=all&expo=`.
 
 **Related.** Calls [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list).
 </Function>
@@ -645,38 +645,38 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** Calls [`cic_task_feed_token`](/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_token) and [`cic_task_feed_url`](/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_url). The link is served by [`cic_task_feed_serve`](/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_serve).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_add" hash="a8fc3745e3">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_add" hash="d8ca895042">
 <Summary>Answers `POST /ci/v1/rel/tasks`: adds a task as the signed-in staff member, assigned to them unless the body names an owner.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
 
-**What goes in / what comes out.** `$r`, the request, with `title`, `due`, `owner`, `notes`, `repeat_unit`, `repeat_every`, `repeat_from`, `event`, `org`, `contact`, and optionally `from` and `from_id`. It hands back the panel the task was added from, else `{ task }`, status 201; or a refusal.
+**What goes in / what comes out.** `$r`, the request, with `title`, `due`, `owner`, `notes`, `repeat_unit`, `repeat_every`, `repeat_from`, `checklist`, `links`, `event`, `org`, `contact`, `expo`, and optionally `from` and `from_id`. It hands back the panel the task was added from, else `{ task }`, status 201; or a refusal.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_add">
-  <Step lines="1-6">The name, and the three records the task is about (0 for none).</Step>
-  <Step lines="7-10">[`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add) checks and saves it, with the signed-in staff member as who made it. Its refusals pass on: 404 for a record that is gone, 400 with each field's message (a missing title, a date, a repeat, an owner who isn't staff).</Step>
-  <Step lines="11-12">The answer from [`cic_rel_task_answer`](#fn-cic_rel_task_answer), status 201.</Step>
+  <Step lines="1-7">The name, and the four records the task is about (0 for none).</Step>
+  <Step lines="8-11">[`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add) checks and saves it, given the body's `CIC_REL_TASK_KEYS`, with the signed-in staff member as who made it. Its refusals pass on: 404 for a record that is gone (an Expo too), 400 with each field's message (a missing title, a date, a repeat, a link that isn't a web address, an owner who isn't staff).</Step>
+  <Step lines="12-13">The answer from [`cic_rel_task_answer`](#fn-cic_rel_task_answer), status 201.</Step>
 </Walkthrough>
 
-**If you changed this.** The route keeps no rule of its own; every rule is in `tasks.php`. Spec `45-staff-tasks` sends no title, an owner without the permission, an unknown `repeat_unit` and a list as the title, and a good one.
+**If you changed this.** The route keeps no rule of its own; every rule is in `tasks.php`. Spec `45-staff-tasks` sends no title, an owner without the permission, an unknown `repeat_unit` and a list as the title, and a good one. Spec `46-event-plans` adds one about an Expo with a checklist and a link, and one about an Expo that isn't there.
 
 **Related.** Calls [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_save" hash="fff16b411b">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_save" hash="2222d716e5">
 <Summary>Answers `POST /ci/v1/rel/tasks/{id}`: changes each field of a task the body has, finishes or reopens it, and answers with the panel or the task.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
 
-**What goes in / what comes out.** `$r`, the request, with the ID and any of the add route's keys, `status` (`open` or `done`), and `from`. It hands back the panel, else `{ task, next }` (`next` the task a finish of a repeating one made, or null).
+**What goes in / what comes out.** `$r`, the request, with the ID and any of the add route's keys (the Expo, the checklist and the links among them), `status` (`open` or `done`), and `from`. It hands back the panel, else `{ task, next }` (`next` the task a finish of a repeating one made, or null).
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_task_save">
-  <Step lines="1-3">The name. [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) changes what the body has, as the signed-in staff member.</Step>
-  <Step lines="4-6">A refusal passes on: 404 for anything that isn't a task, 400 with the fields.</Step>
-  <Step lines="7-17">The task as it is now, and the answer from [`cic_rel_task_answer`](#fn-cic_rel_task_answer), `next` read as a row.</Step>
+  <Step lines="1-3">The name. [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) changes what the body has (`CIC_REL_TASK_KEYS`, `status`, `event`, `org`, `contact` and `expo`), as the signed-in staff member.</Step>
+  <Step lines="4-6">A refusal passes on: 404 for anything that isn't a task or a record that's gone, 400 with the fields.</Step>
+  <Step lines="7-18">The task as it is now, and the answer from [`cic_rel_task_answer`](#fn-cic_rel_task_answer), `next` read as a row.</Step>
 </Walkthrough>
 
-**If you changed this.** Finishing twice, in two tabs or two requests, makes one next task; that guard is in `tasks.php`. Spec `45-staff-tasks` finishes a repeating task over the route twice and expects `next` once.
+**If you changed this.** Finishing twice, in two tabs or two requests, makes one next task; that guard is in `tasks.php`. Spec `45-staff-tasks` finishes a repeating task over the route twice and expects `next` once. Spec `46-event-plans` ticks a checklist item, sends a `javascript:` link and gets the 400 under `fields.links`, and moves a task to an Expo that isn't there.
 
 **Related.** Calls [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) and [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row).
 </Function>
@@ -768,7 +768,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="73e321fd01">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="3e179d854d">
 <Summary>Registers the fourteen `ci/v1/rel/` routes, each with the one permission check.</Summary>
 
 **When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.
@@ -785,13 +785,16 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="68-87">`POST /rel/touchpoints` with its fields, including the follow-up task's `task_title` and `task_due`, and `DELETE /rel/touchpoints/{id}`.</Step>
   <Step lines="88-97">`POST /rel/notes` with its fields.</Step>
   <Step lines="98-115">`/rel/notes/{id}`: POST for new text, DELETE to delete.</Step>
-  <Step lines="116-124">The fields of a task: the text ones as strings, `owner`, `repeat_every`, the three records and `from_id` as whole numbers, `repeat_unit` limited to nothing, `week` or `month`, `repeat_from` to `due` or `done`, and, for a change, `status` to `open` or `done`.</Step>
-  <Step lines="125-151">`/rel/tasks`: GET for the lists, with `who` checked by [`cic_rel_valid_who`](#fn-cic_rel_valid_who) and `event`, and POST to add one.</Step>
-  <Step lines="152-169">`/rel/tasks/feed`: GET for the calendar link and POST for a new one, both to [`cic_rel_rest_task_feed`](#fn-cic_rel_rest_task_feed), with no fields. It is its own path, not an ID, so it can't be read as `/rel/tasks/{id}`.</Step>
-  <Step lines="170-187">`/rel/tasks/{id}`: POST to change or finish one, DELETE to delete it.</Step>
-  <Step lines="188-197">`GET /rel/export` with its one field, `kind`.</Step>
-  <Step lines="198-207">`POST /rel/import/preview` with `kind` and `csv` as text and `overwrite` as 0 or 1.</Step>
-  <Step lines="208-218">`POST /rel/import` with the same, plus the preview's `token` and the file's `name`. The end of the function.</Step>
+  <Step lines="116-118">The fields of a task: the text ones as strings, `owner`, `repeat_every`, the four records (`event`, `expo`, `org`, `contact`) and `from_id` as whole numbers, `repeat_unit` limited to nothing, `week` or `month`, `repeat_from` to `due` or `done`.</Step>
+  <Step lines="119-128">`checklist`: a list whose items are each text or an object, with `t` text and `done` true or false (WordPress turns `"true"` and `1` into true).</Step>
+  <Step lines="129-138">`links`: a list of objects with `url` and `label` as text. A list of anything else is refused with a 400 before the route runs; which addresses are allowed is `tasks.php`'s rule.</Step>
+  <Step lines="139-144">For a change, `status` limited to `open` or `done`.</Step>
+  <Step lines="145-175">`/rel/tasks`: GET for the lists, with `who` checked by [`cic_rel_valid_who`](#fn-cic_rel_valid_who), and `event` and `expo` as whole numbers, and POST to add one.</Step>
+  <Step lines="176-193">`/rel/tasks/feed`: GET for the calendar link and POST for a new one, both to [`cic_rel_rest_task_feed`](#fn-cic_rel_rest_task_feed), with no fields. It is its own path, not an ID, so it can't be read as `/rel/tasks/{id}`.</Step>
+  <Step lines="194-211">`/rel/tasks/{id}`: POST to change or finish one, DELETE to delete it.</Step>
+  <Step lines="212-221">`GET /rel/export` with its one field, `kind`.</Step>
+  <Step lines="222-231">`POST /rel/import/preview` with `kind` and `csv` as text and `overwrite` as 0 or 1.</Step>
+  <Step lines="232-242">`POST /rel/import` with the same, plus the preview's `token` and the file's `name`. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** A route registered without `cic_rel_rest_can` would answer anyone. `dev/checks.php` checks every method of every route has it, and that no other file registers a `/rel/` route.

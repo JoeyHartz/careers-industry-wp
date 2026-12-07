@@ -392,7 +392,8 @@
    "cic_rel_valid_who"
   ],
   "assumes": [
-   "Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private."
+   "Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private.",
+   "A task's `checklist` items may be text or objects and its `links` only objects; the cleaners in tasks.php judge what they hold."
   ]
  },
  "cic_rel_rest_import_preview": {
@@ -459,6 +460,11 @@
   "calls": [
    "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
    "cic_rel_private"
+  ],
+  "reads": [
+   { "kind": "request", "name": "who" },
+   { "kind": "request", "name": "event" },
+   { "kind": "request", "name": "expo" }
   ],
   "sends": [
    { "kind": "response", "name": "200 { open, done }" }

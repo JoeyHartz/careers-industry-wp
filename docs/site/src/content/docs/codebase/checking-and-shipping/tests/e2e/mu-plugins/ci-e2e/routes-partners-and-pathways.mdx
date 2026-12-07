@@ -1,6 +1,6 @@
 ---
 title: "Routes: Organizations, Pathways and Career Interests"
-description: The sixth part of ci-e2e.php. The test routes that reset and inspect Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests, and put the Relationships switch and permission back and stage Organizations to test the Relationship rules, and make and clear Contacts, and seed, read, erase and clear touchpoints and notes, and clear and count what the import and export tests make, and make, finish, read and clear staff tasks.
+description: The sixth part of ci-e2e.php. The test routes that reset and inspect Organizations, stage the old entries they replaced, put Pathways back as they were before a move, set Career Interests and account states, build Pathway and Industry pages, fake page snapshots, and stage and clear partners' jobs for the pay tests, and put the Relationships switch and permission back and stage Organizations to test the Relationship rules, and make and clear Contacts, and seed, read, erase and clear touchpoints and notes, and clear and count what the import and export tests make, and make, finish, read and clear staff tasks, and make and clear the Expos and Events the plan tests use.
 source: tests/e2e/mu-plugins/ci-e2e.php
 sidebar:
   label: "Routes: organizations, Pathways"
@@ -11,7 +11,7 @@ import Term from '../../../../../../../../components/Term.astro';
 
 ## What this part is for
 
-This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve ten groups of <Term k="end-to-end-test">end-to-end tests</Term>:
+This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> serve eleven groups of <Term k="end-to-end-test">end-to-end tests</Term>:
 
 - [Organizations](/domain-words/#organization): reset an organization's public details, change its status, add dated activity, and stage the old Employers, Community Partners and Alumni entries the organizations replaced.
 - [Pathways](/domain-words/#pathway): put the site back as it was before a Pathway was a record of its own, so a test can watch the <Term k="plugin">plugin</Term>'s one-time move run.
@@ -23,12 +23,13 @@ This is the sixth part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e
 - [Touchpoints](/domain-words/#touchpoint) and notes: seeding Organizations, Contacts, touchpoints and notes through the site's own writers, reading a record's lists, running a Contact's Erasure, and clearing every one a test made.
 - Import and export: clearing every record an import or export test made, counting records, and reading the activity log's lines for one action.
 - [Staff tasks](/domain-words/#staff-task): making, finishing and reading tasks the way the site does, making staff accounts, running a Contact's Erasure, and clearing every task a test made.
+- Event plans: making Expos and Events the way the site does, and clearing every task, Event, Expo and plan template the plan tests made.
 
 Many of these routes save a copy of what they change first, so a matching "clean" or "reset" route can put it back. How a route is added, and why every one is open to anyone, is on [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/#how-a-route-is-added).
 
 ## Where it fits
 
-Spec `32-partner-orgs` calls the organization routes, `40-job-pay` the job pay routes, `37-pathways` the Pathways routes, `38-career-interests` the Career Interests routes, `39-pathway-pages` the `pp-` routes, `41-relationships` the `rel-` routes, `42-contacts` the `contact-` routes, `43-relationships-page` the `relp-` routes, `44-relationships-import` the `imp-` routes (and `relp-seed`) and `45-staff-tasks` the `task-` routes (and `relp-seed`). The code they reach is mostly in `careers-industry-core/inc/`: [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) (the public data, and `cic_bust_site_data`, which forgets its cached copy), [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`accounts/org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/), [`accounts/career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) and [`accounts/submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
+Spec `32-partner-orgs` calls the organization routes, `40-job-pay` the job pay routes, `37-pathways` the Pathways routes, `38-career-interests` the Career Interests routes, `39-pathway-pages` the `pp-` routes, `41-relationships` the `rel-` routes, `42-contacts` the `contact-` routes, `43-relationships-page` the `relp-` routes, `44-relationships-import` the `imp-` routes (and `relp-seed`) `45-staff-tasks` the `task-` routes (and `relp-seed`), and `46-event-plans` the `plan-` routes. The code they reach is mostly in `careers-industry-core/inc/`: [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) (the public data, and `cic_bust_site_data`, which forgets its cached copy), [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`accounts/org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/), [`accounts/career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) and [`accounts/submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
 
 ## Before reading this
 
@@ -147,6 +148,16 @@ Spec `45-staff-tasks` makes its tasks the way the site does, through [`tasks.php
 | `/task-revoke` | POST | Takes Manage relationships from the account `id` (`cic_rel_set_permission( id, false )`), as staff can on Settings › Permissions. Answers `{ ok }`, true once [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) says no. |
 | `/task-tick` | POST | Runs [`cic_task_tick`](/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_tick) as at `?at=` (a Unix time; now when it is missing): the Monday and overdue task emails the daily run sends. Answers `{ weekly, overdue }`, how many emails it queued. |
 | `/task-erase` | POST | Runs `relp-erase` for `email`: the `cic-contacts` eraser, which deletes the Contact's tasks with [`cic_task_erase_for_contact`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_erase_for_contact). Answers its result. |
+
+### Event plans
+
+Spec `46-event-plans` makes its Expos and Events the way the site does: Expos through [`cic_expo_save`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_save), Events with their facts saved by [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts). Its plan templates are named "E2E Plan …", its Events "E2E Plan Event …" and its Expos "E2E Plan Expo …". The block's first comment, "Spec 46", says the same.
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/plan-reset` | POST | Deletes for good every `ci_task` titled "E2E Plan…" or about one of the spec's Events (`cic_task_event`) or Expos (`cic_task_expo`), in any status; the spec's Events; every `ci_plan_tpl` post named "E2E Plan…" (none until the plan templates exist); and the spec's Expo rows, each with its Table Registrations and its Review Event (found by the uid `expo-{id}`, with that Review Event's Reviewers, sessions, waitlist and answers), then forgets the cached Expo data. Then runs `task-reset`, which also takes Manage relationships from `admin`. Answers `{ deleted }`, how many tasks it deleted. |
+| `/plan-expo` | POST | Makes an Expo titled "E2E Plan Expo" and `title` (or six random letters), from 10 am to 4 pm on `start` (`Y-m-d`, 30 days from now when missing) in the Events' time zone, with `status` (`draft` when missing). Answers `{ id }`, or `cic_expo_save`'s refusal. |
+| `/plan-event` | POST | Makes a `ci_event` titled "E2E Plan Event" and `title` (or six random letters), published when `status` is `publish`, else a Draft. With `start` (`Y-m-d`) it runs from 10 am to noon that day in the Events' time zone; with none it has no date. `signup` and `booking` turn those on. Answers `{ id }`. |
 
 ### The old entries organizations replaced
 

@@ -87,7 +87,7 @@ The university calendar (calendars.illinois.edu). The site neither reads from it
 _Avoid_: feed, source, calendar (on its own)
 
 **Staff task**:
-A to-do assigned to one staff member (someone with Manage relationships), optionally about an Event, an Organization and a Contact, with an optional due date and an optional repeat. Staff see their own under My tasks on the Relationships page, get a Monday email and an overdue email, and can follow them in a private calendar link. Never public.
+A to-do assigned to one staff member (someone with Manage relationships), optionally about an Event, an Expo, an Organization and a Contact, with an optional due date, an optional repeat, and an optional checklist and links. Staff see their own under My tasks on the Relationships page, get a Monday email and an overdue email, and can follow them in a private calendar link. Never public.
 _Avoid_: todo, reminder
 
 **Event plan**:

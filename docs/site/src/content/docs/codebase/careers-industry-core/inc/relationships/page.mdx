@@ -58,8 +58,8 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** The order of the menu is set in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), whose list names `cic-relationships` after `cic-accounts`.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_config" hash="f495cbe50d">
-<Summary>Gathers the settings the page's scripts need: where the routes are, a security code, today's date, the fixed lists of words, and for tasks who is signed in, who can be assigned which Events a task can be about, and that the calendar link exists.</Summary>
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_config" hash="2eaf73d39b">
+<Summary>Gathers the settings the page's scripts need: where the routes are, a security code, today's date, the fixed lists of words, and for tasks who is signed in, who can be assigned, which Events and Expos a task can be about, and that the calendar link exists.</Summary>
 
 **When it runs.** [`cic_rel_page_assets`](#fn-cic_rel_page_assets) calls it once, as the page loads.
 
@@ -76,12 +76,13 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
   <Step lines="15">`me`: the signed-in person's user ID. The Tasks fold selects them in "Assigned to" for a new task and says "Assigned to \{name\}" on everyone else's.</Step>
   <Step lines="16">`staff`: who a task can be assigned to, `[ { id, name } ]` ([`cic_task_staff`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_staff)).</Step>
   <Step lines="17">`events`: the Events a task can be about, `[ { id, title, date } ]` ([`cic_task_events`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_events)). The panel doesn't use them; the My tasks tab's Event select does.</Step>
-  <Step lines="18">`feed`: `true`. The My tasks tab draws its calendar link section only when it is set, since the link comes from [`task-feed.php`](/codebase/careers-industry-core/inc/relationships/task-feed/).</Step>
-  <Step lines="19-22">`io`, for the Import and export tab: `kinds`, the kinds of file and their words (`CIC_IMP_KINDS`: Organizations, Contacts, Touchpoints), and `columns`, each kind's columns with what they hold, what they allow and whether they are required ([`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns)). The tab's column guide and its template come from here.</Step>
-  <Step lines="23-24">The end of the array and of the function.</Step>
+  <Step lines="18">`expos`: the Expos a task can be about, `[ { id, title, date } ]` ([`cic_task_expos`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_expos)). No script reads them yet; the task forms' Expo select will.</Step>
+  <Step lines="19">`feed`: `true`. The My tasks tab draws its calendar link section only when it is set, since the link comes from [`task-feed.php`](/codebase/careers-industry-core/inc/relationships/task-feed/).</Step>
+  <Step lines="20-23">`io`, for the Import and export tab: `kinds`, the kinds of file and their words (`CIC_IMP_KINDS`: Organizations, Contacts, Touchpoints), and `columns`, each kind's columns with what they hold, what they allow and whether they are required ([`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns)). The tab's column guide and its template come from here.</Step>
+  <Step lines="24-25">The end of the array and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The scripts read these names. The lists come from the same constants the routes use, so the page's words and the saved values can't drift apart. `dev/checks.php` checks that all thirteen keys are there, and that `io` is the import kinds and `cic_imp_columns()`. `staff` and `events` are read from the database on each load of the page, so a person who gains or loses Manage relationships shows or goes on the next load.
+**If you changed this.** The scripts read these names. The lists come from the same constants the routes use, so the page's words and the saved values can't drift apart. `dev/checks.php` checks that all thirteen keys it has long had are there, that `expos` is `cic_task_expos()`, and that `io` is the import kinds and `cic_imp_columns()`. `staff`, `events` and `expos` are read from the database on each load of the page, so a person who gains or loses Manage relationships, or a new Expo, shows or goes on the next load.
 
 **Related.** Called by [`cic_rel_page_assets`](#fn-cic_rel_page_assets).
 </Function>
