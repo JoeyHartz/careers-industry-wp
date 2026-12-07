@@ -3701,7 +3701,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -4333,6 +4333,42 @@ foreach ( [ 'site-data.php', 'accounts/rest.php', 'accounts/directory.php', 'acc
 }
 check( 'tasks: no task in the site data, REST, directory, Alumni or email files (' . implode( ', ', $tkNoLeak ) . ')', ! $tkNoLeak );
 check( 'tasks: the module loads tasks right after touchpoints', false !== strpos( $tpLoop, "'touchpoints', 'tasks', " ) );
+check( 'task mail: the module loads task-mail right after tasks', false !== strpos( $tpLoop, "'tasks', 'task-mail', " ) );
+$tmFile = "$core/relationships/task-mail.php";
+$tmSrc  = (string) @file_get_contents( $tmFile );
+check( 'task mail: inc/relationships/task-mail.php exists', '' !== $tmSrc );
+if ( '' !== $tmSrc ) {
+	foreach ( [ 'cic_task_about_line', 'cic_task_mail_list' ] as $tmFn ) lift( $tmFile, $tmFn );
+	foreach ( [ 'cic_email_def', 'cic_email_defs', 'cic_email_block' ] as $tmFn ) lift( "$core/emails.php", $tmFn );
+	foreach ( fn_calls( $tmFile, 'cic_email_def' ) as [ , $tmCall ] ) eval( 'cic_email_def' . $tmCall . ';' );
+	$tmDefs = cic_email_defs();
+	$tmW    = $tmDefs['task_weekly'] ?? [];
+	$tmO    = $tmDefs['task_overdue'] ?? [];
+	check( 'task mail: both emails are in the group Staff tasks, with the subjects "Your tasks this week" and "Overdue: {task}"', 'Staff tasks' === ( $tmW['group'] ?? '' ) && 'Staff tasks' === ( $tmO['group'] ?? '' ) && 'Your tasks this week' === ( $tmW['subject'] ?? '' ) && 'Overdue: {task}' === ( $tmO['subject'] ?? '' ) && 'Tasks this week' === ( $tmW['label'] ?? '' ) && 'Task overdue' === ( $tmO['label'] ?? '' ) );
+	foreach ( [ [ $tmW, [ 'name', 'sunday', 'tasks', 'link' ], [ 'tasks', 'link' ] ], [ $tmO, [ 'name', 'task', 'due', 'about', 'link' ], [ 'task', 'link' ] ] ] as [ $tmD, $tmV, $tmR ] ) {
+		check( 'task mail: ' . implode( ', ', $tmV ) . ' each have a description and a sample, and ' . implode( ' and ', $tmR ) . ' are required', array_keys( $tmD['vars'] ?? [] ) === $tmV && array_keys( $tmD['sample'] ?? [] ) === $tmV && ! in_array( '', array_map( 'strval', $tmD['vars'] ?? [ '' ] ), true ) && ( $tmD['required'] ?? [] ) === $tmR );
+	}
+	check( 'task mail: the Monday email says what is due by Sunday, lists {tasks} alone on a line, has the My tasks button and the quiet line', false !== strpos( (string) ( $tmW['body'] ?? '' ), "# Your tasks this week\n\nHi {name}, here’s what’s due by Sunday, {sunday}, and anything overdue.\n\n{tasks}\n\n[Open My tasks]({link})\n\n~ You get this on Mondays when you have tasks due." ) );
+	check( 'task mail: the overdue email names the task and the due date and has the one-email quiet line', false !== strpos( (string) ( $tmO['body'] ?? '' ), "# {task} is overdue\n\nHi {name}, this was due {due}.{about}\n\n[Open the task]({link})\n\n~ You get one email the morning a task becomes overdue." ) );
+	check( 'task mail: the wording has no straight apostrophes', false === strpos( $tmSrc, "here's" ) && false === strpos( $tmSrc, "It's about" ) && false === strpos( $tmSrc, "what's due" ) );
+	$tmRows = [
+		[ 'title' => 'Later <img src=x onerror=alert(1)>', 'due' => '2026-12-10', 'status' => 'open', 'doneOn' => '', 'eventName' => '', 'orgName' => 'Acme "Corp"', 'contactName' => '' ],
+		[ 'title' => 'Late one', 'due' => '2026-12-03', 'status' => 'open', 'doneOn' => '', 'eventName' => 'Fall Fair', 'orgName' => 'Acme', 'contactName' => 'Dana' ],
+	];
+	$tmHtml = cic_task_mail_list( $tmRows, '2026-12-07' );
+	check( 'task mail: the list is a <ul> with one <li> per task, overdue first, then the due line and what it is about', 1 === substr_count( $tmHtml, '<ul' ) && 2 === substr_count( $tmHtml, '<li' ) && strpos( $tmHtml, 'Late one' ) < strpos( $tmHtml, 'Later' ) && false !== strpos( $tmHtml, 'Overdue since Dec. 3 · Fall Fair, Acme, Dana' ) && false !== strpos( $tmHtml, 'Due Dec. 10 · Acme &quot;Corp&quot;' ) );
+	check( 'task mail: markup and quotes in a title are escaped in the list', false === strpos( $tmHtml, '<img' ) && false !== strpos( $tmHtml, '&lt;img src=x onerror=alert(1)&gt;' ) );
+	check( 'task mail: the about line is " It’s about {names}." or nothing, as plain text (the email escapes its own values)', ' It’s about Fall Fair, Acme, Dana.' === cic_task_about_line( $tmRows[1] ) && ' It’s about Acme "Corp".' === cic_task_about_line( $tmRows[0] ) && false === strpos( fn_body( $tmFile, 'cic_task_about_line' ), 'esc_html' ) && '' === cic_task_about_line( [ 'eventName' => '', 'orgName' => '', 'contactName' => '' ] ) );
+	$tmTick = fn_body( $tmFile, 'cic_task_tick' );
+	check( 'task mail: cic_task_tick returns zeros before anything else unless cic_rel_on()', in_order( strpos( $tmTick, 'if ( ! cic_rel_on() )' ), strpos( $tmTick, 'cic_task_staff()' ) ) && in_order( strpos( $tmTick, 'if ( ! cic_rel_on() )' ), strpos( $tmTick, 'cic_email_queue(' ) ) );
+	check( 'task mail: the Monday email is for a Monday, once per ISO week, and stamps cic_task_week_mailed only after a true queue', false !== strpos( $tmTick, "'1' === wp_date( 'N', \$now )" ) && false !== strpos( $tmTick, "'cic_task_week_mailed'" ) && false !== strpos( $tmTick, "wp_date( 'o-\\WW', \$now )" ) && in_order( strpos( $tmTick, "cic_email_queue(\n\t\t\t\t'task_weekly'" ), strpos( $tmTick, "update_user_meta( \$u['id'], 'cic_task_week_mailed'" ) ) );
+	check( 'task mail: the overdue email is for a due date from 7 days ago to yesterday not yet mailed, to a staff owner, and stamps the task only after a true queue', false !== strpos( $tmTick, "'cic_task_overdue_mailed'" ) && false !== strpos( $tmTick, '-7 days' ) && false !== strpos( $tmTick, 'cic_task_owner_ok(' ) && in_order( strpos( $tmTick, "cic_email_queue(\n\t\t\t'task_overdue'" ), strpos( $tmTick, "update_post_meta( \$row['id'], 'cic_task_overdue_mailed'" ) ) );
+	check( 'task mail: the links are My tasks and My tasks#task-{id}', false !== strpos( $tmSrc, "admin_url( 'admin.php?page=cic-relationships&tab=tasks' )" ) && false !== strpos( $tmSrc, "'#task-'" ) );
+	$tmDaily = block( (string) file_get_contents( "$core/accounts/core.php" ), "add_action(\n\t'cic_acct_daily'", '(' );
+	check( 'task mail: the daily run calls cic_task_tick( time() ) behind function_exists, after cic_rev_remind()', in_order( strpos( $tmDaily, 'cic_rev_remind();' ), strpos( $tmDaily, "function_exists( 'cic_task_tick' )" ), strpos( $tmDaily, 'cic_task_tick( time() );' ), strpos( $tmDaily, 'cic_acct_retention();' ) ) );
+}
+$tmE2e = (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" );
+check( 'task mail: the ci-e2e task-tick route runs cic_task_tick( at )', false !== strpos( $tmE2e, "'/task-tick'" ) && false !== strpos( $tmE2e, 'cic_task_tick(' ) );
 
 // ---------- Relationships: CSV ----------
 $csvFile = "$core/relationships/csv.php";
@@ -4578,7 +4614,7 @@ $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
-check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
 check( 'rel page: the menu order has Relationships after Accounts and before Contacts', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
 $rpM = fn_body( $rpFile, 'cic_rel_page_menu' );

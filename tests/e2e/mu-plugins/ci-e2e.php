@@ -4779,6 +4779,18 @@ add_action(
 				},
 			]
 		);
+		// task-tick POST ?at=<unix time> (default now): cic_task_tick( at ), the daily run's task emails as at that time; { weekly, overdue }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-tick',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					return new WP_REST_Response( cic_task_tick( $r['at'] ? (int) $r['at'] : time() ) );
+				},
+			]
+		);
 		register_rest_route(
 			'ci-e2e/v1',
 			'/task-staff',
