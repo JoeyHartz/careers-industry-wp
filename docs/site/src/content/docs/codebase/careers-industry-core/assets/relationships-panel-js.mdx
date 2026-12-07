@@ -303,6 +303,81 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Drawn hidden or not by [`relTaskForm`](#fn-relTaskForm).
 </Function>
 
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relClearErrors" hash="2ecdf34a20">
+<Summary>Takes away the refusals shown in a form or field box, and their marks on the fields.</Summary>
+
+**When it runs.** From [`clearErrors`](#fn-clearErrors) in this script, and from `send` in [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-send). It is top-level so both scripts share it.
+
+**What goes in / what comes out.** `scope`, the form or box. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relClearErrors">
+  <Step lines="1-2">The name. A helper that finds every match inside the scope, as a list.</Step>
+  <Step lines="3">Removes each message under a field.</Step>
+  <Step lines="4-8">Takes `aria-invalid` off each field and its message's ID out of `aria-describedby`, keeping the help's.</Step>
+  <Step lines="9-10">Empties and hides the form's end message. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A field fixed and saved would still read as wrong, on the panel and on the My tasks tab.
+
+**Related.** The opposite of [`relShowErrors`](#fn-relShowErrors).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relClearErrors.all" hash="f76675ee8b">
+<Summary>Lists every element in the scope that matches a selector.</Summary>
+
+**When it runs.** Inside [`relClearErrors`](#fn-relClearErrors), three times.
+
+**What goes in / what comes out.** `sel`, a selector. It hands back an array.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relClearErrors.all">
+  <Step lines="1">`querySelectorAll` on the scope, turned into an array.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else to know.
+
+**Related.** Used by [`relClearErrors`](#fn-relClearErrors).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relShowErrors" hash="2d3920686d">
+<Summary>Puts each refusal under its field and marks the field, then puts the focus on the first.</Summary>
+
+**When it runs.** From [`showErrors`](#fn-showErrors) in this script, and from `send` in [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-send).
+
+**What goes in / what comes out.** `scope`, the form or box, and `fields`, `{ name: message }` as `cic_bad` sends them. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relShowErrors">
+  <Step lines="1-4">The name. For each refusal, its field's box: the scope itself when it is that box (the Relationship's), or the `data-name` box inside it, and the control in it.</Step>
+  <Step lines="5-9">No such field: the message goes at the form's end, after any already there.</Step>
+  <Step lines="10-14">Otherwise a paragraph under the field, its ID the field's with `-err`.</Step>
+  <Step lines="15-17">The field gets `aria-invalid` and that ID in `aria-describedby`, after its help, so a screen reader reads both. The first such field is remembered.</Step>
+  <Step lines="18-20">The first such field takes the focus. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 43 checks the message, `aria-invalid` and `aria-describedby` on "What happened"; spec 45 checks "Give the task a title." on both screens.
+
+**Related.** [`relClearErrors`](#fn-relClearErrors) takes them away.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relFormValues" hash="03193e353a">
+<Summary>Reads what a form holds, field by field, so a redraw can put it back.</Summary>
+
+**When it runs.** In `drawList` in [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-drawList), before it replaces the list.
+
+**What goes in / what comes out.** `form`, the form element or nothing. It hands back `{ id, v }` (the form's `data-id` and each named field's value), or null for no form.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relFormValues">
+  <Step lines="1-2">The name. No form: null.</Step>
+  <Step lines="3">Keeps the form's `data-id`.</Step>
+  <Step lines="4">Each named field's value.</Step>
+  <Step lines="5-6">Hands it back. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, finishing another task would wipe a half-typed edit on My tasks.
+
+**Related.** Used by `drawList` in [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-drawList).
+</Function>
+
+
 <Function file="careers-industry-core/assets/relationships-panel.js" name="$" hash="27b60e29fd">
 <Summary>Finds the first element that matches a selector, in the panel unless told where.</Summary>
 
@@ -1047,17 +1122,15 @@ The rest is wrapped in a function that runs straight away:
 **Related.** None.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="clearErrors" hash="e7647f58c3">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="clearErrors" hash="86c21f8795">
 <Summary>Takes away the refusals shown in part of the panel, and their marks on the fields.</Summary>
 
 **When it runs.** As a save starts, and before a refusal the panel makes itself.
 
-**What goes in / what comes out.** `scope`, the part. Nothing comes back.
+**What goes in / what comes out.** `scope`, the part. Nothing comes back. It hands the work to [`relClearErrors`](#fn-relClearErrors), which My tasks uses too.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="clearErrors">
-  <Step lines="1-2">The name. Removes each message under a field.</Step>
-  <Step lines="3-7">Takes `aria-invalid` off each field and its message's ID out of `aria-describedby`, keeping the help's.</Step>
-  <Step lines="8-9">Empties and hides the form's end message. The end of the function.</Step>
+  <Step lines="1">The name and the one call.</Step>
 </Walkthrough>
 
 **If you changed this.** A field fixed and saved would still read as wrong.
@@ -1065,19 +1138,15 @@ The rest is wrapped in a function that runs straight away:
 **Related.** The opposite of [`showErrors`](#fn-showErrors).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="showErrors" hash="d0ab6e2e24">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="showErrors" hash="e7dab58979">
 <Summary>Puts each refusal under its field and marks the field, then puts the focus on the first.</Summary>
 
 **When it runs.** On a 400 from a route (from [`send`](#fn-send)), and for the refusals the panel makes itself (an empty "What happened" or note).
 
-**What goes in / what comes out.** `scope`, the form or box, and `fields`, `{ name: message }` as `cic_bad` sends them. Nothing comes back.
+**What goes in / what comes out.** `scope`, the form or box, and `fields`, `{ name: message }` as `cic_bad` sends them. Nothing comes back. It hands the work to [`relShowErrors`](#fn-relShowErrors), which My tasks uses too.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="showErrors">
-  <Step lines="1-4">The name. For each refusal, its field's box: the scope itself when it is that box (the Relationship's), or the `data-name` box inside it, and the control in it.</Step>
-  <Step lines="5-9">No such field: the message goes at the form's end, after any already there.</Step>
-  <Step lines="10-14">Otherwise a paragraph under the field, its ID the field's with `-err`.</Step>
-  <Step lines="15-16">The field gets `aria-invalid` and that ID in `aria-describedby`, after its help, so a screen reader reads both.</Step>
-  <Step lines="17-20">The first such field takes the focus. The end of the function.</Step>
+  <Step lines="1">The name and the one call.</Step>
 </Walkthrough>
 
 **If you changed this.** Spec 43 checks the message, `aria-invalid` and `aria-describedby` on "What happened", and the message under an empty Name.

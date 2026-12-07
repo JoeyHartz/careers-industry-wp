@@ -4797,6 +4797,10 @@ $rkOut  = js_run(
 	. 'console.log(JSON.stringify(cases.map(function (c) { return relTaskGroup({ due: c[0] }, c[1]); })));'
 );
 check( 'rel my tasks: relTaskGroup is overdue, today, week (by the coming Sunday), later (the Monday after) and none', [ 'overdue', 'today', 'week', 'later', 'none', 'week', 'later', 'today', 'later', 'later', 'week' ] === $rkOut );
+foreach ( [ 'relClearErrors', 'relShowErrors', 'relFormValues' ] as $rkName ) {
+	check( "rel my tasks: $rkName() is a top-level function in relationships-panel.js, used by both scripts", '' !== js_fn_src( $rsJs, $rkName ) && false !== strpos( $rkJs, "$rkName(" ) );
+}
+check( 'rel my tasks: the tab keeps no copy of the panel\'s error plumbing, and a #task-{id} address loads everyone\'s tasks', false === strpos( $rkJs, 'function showErrors' ) && false === strpos( $rkJs, 'function clearErrors' ) && false === strpos( $rkJs, 'function typed' ) && false !== strpos( $rkJs, "S.who = 'all'; // a link to a task" ) );
 check( 'rel my tasks: relationships.js shows #cic-rel-tasks for the tasks tab and calls cicRel.tasks.show()', false !== strpos( $rpJs, "tasksEl.hidden = !tasks;" ) && false !== strpos( $rpJs, 'R.tasks.show()' ) && false !== strpos( $rpJs, "tasksEl = \$('#cic-rel-tasks')" ) );
 check( 'rel my tasks: relationships-tasks.js defines cicRel.tasks with show, and opens when the address named the tab', false !== strpos( $rkJs, 'R.tasks = { show: show };' ) && false !== strpos( $rkJs, 'if (!el.hidden) show();' ) );
 check( 'rel my tasks: the tab draws the shared relTaskForm with the Event select and reads it with relTaskBody', substr_count( $rkJs, 'relTaskForm(' ) >= 2 && false !== strpos( $rkJs, 'events: R.events || []' ) && false !== strpos( $rkJs, 'relTaskBody(form)' ) && 2 <= substr_count( $rkJs, 'relTaskRepeat(' ) );

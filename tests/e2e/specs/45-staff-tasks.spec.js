@@ -821,3 +821,15 @@ test('the tasks tab at phone width', async ({ page, request }) => {
   });
   expect(wide).toEqual([]);
 });
+
+test('a link to #task-{id} opens another person’s task', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+  const id = await make(request, { title: 'E2E Task theirs by link', due: day(2), owner: staff.id });
+  await page.goto(`${TASKS}#task-${id}`);
+  const tab = page.locator('#cic-rel-tasks');
+  await expect(tab.locator('[data-form="task-edit"]')).toBeVisible();
+  await expect(tab.locator('#cic-rel-t-who')).toHaveValue('all');
+  await expect(tab.locator('[data-form="task-edit"]').getByLabel('Task', { exact: true })).toHaveValue('E2E Task theirs by link');
+});

@@ -411,7 +411,11 @@
  },
  "relTaskForm": {
   "triggers": [
-   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the rel tasks checks" }
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the rel tasks checks"
+   }
   ],
   "calls": [
    "careers-industry-core/assets/relationships.js#relEsc",
@@ -439,25 +443,41 @@
  },
  "relTaskBody": {
   "triggers": [
-   { "kind": "test", "name": "dev/checks.php", "note": "lifted by the rel tasks checks" }
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted by the rel tasks checks"
+   }
   ],
   "calls": [
    "relTaskBody.g"
   ],
   "reads": [
-   { "kind": "dom", "name": "the task form's controls" }
+   {
+    "kind": "dom",
+    "name": "the task form's controls"
+   }
   ]
  },
  "relTaskBody.g": {},
  "relTaskRepeat": {
   "triggers": [
-   { "kind": "js-event", "name": "change of a task form's Repeats select" }
+   {
+    "kind": "js-event",
+    "name": "change of a task form's Repeats select"
+   }
   ],
   "reads": [
-   { "kind": "dom", "name": "the Repeats select" }
+   {
+    "kind": "dom",
+    "name": "the Repeats select"
+   }
   ],
   "writes": [
-   { "kind": "dom", "name": "the repeat box's hidden and the unit text" }
+   {
+    "kind": "dom",
+    "name": "the repeat box's hidden and the unit text"
+   }
   ]
  },
  "tasks": {
@@ -467,7 +487,10 @@
    "items"
   ],
   "reads": [
-   { "kind": "global", "name": "window.cicRel.me and window.cicRel.staff" }
+   {
+    "kind": "global",
+    "name": "window.cicRel.me and window.cicRel.staff"
+   }
   ]
  },
  "taskRow": {
@@ -479,12 +502,18 @@
    "careers-industry-core/assets/relationships.js#relEsc"
   ],
   "reads": [
-   { "kind": "global", "name": "P.tedit and window.cicRel.me" }
+   {
+    "kind": "global",
+    "name": "P.tedit and window.cicRel.me"
+   }
   ]
  },
  "task": {
   "triggers": [
-   { "kind": "js-event", "name": "submit of the Tasks fold's add form" }
+   {
+    "kind": "js-event",
+    "name": "submit of the Tasks fold's add form"
+   }
   ],
   "calls": [
    "relTaskBody",
@@ -495,12 +524,18 @@
    "careers-industry-core/assets/relationships.js#R.refresh"
   ],
   "sends": [
-   { "kind": "http", "name": "POST /wp-json/ci/v1/rel/tasks" }
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/tasks"
+   }
   ]
  },
  "task-edit": {
   "triggers": [
-   { "kind": "js-event", "name": "submit of a task's edit form" }
+   {
+    "kind": "js-event",
+    "name": "submit of a task's edit form"
+   }
   ],
   "calls": [
    "relTaskBody",
@@ -511,17 +546,26 @@
    "careers-industry-core/assets/relationships.js#R.refresh"
   ],
   "sends": [
-   { "kind": "http", "name": "POST /wp-json/ci/v1/rel/tasks/{id}" }
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/tasks/{id}"
+   }
   ]
  },
  "taskById": {
   "reads": [
-   { "kind": "global", "name": "P.data.tasks" }
+   {
+    "kind": "global",
+    "name": "P.data.tasks"
+   }
   ]
  },
  "setTaskStatus": {
   "triggers": [
-   { "kind": "js-event", "name": "click on Mark done or Reopen" }
+   {
+    "kind": "js-event",
+    "name": "click on Mark done or Reopen"
+   }
   ],
   "calls": [
    "taskById",
@@ -535,7 +579,11 @@
    "careers-industry-core/assets/relationships.js#R.refresh"
   ],
   "sends": [
-   { "kind": "http", "name": "POST /wp-json/ci/v1/rel/tasks/{id}", "note": "status done or open, with from and from_id" }
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/tasks/{id}",
+    "note": "status done or open, with from and from_id"
+   }
   ],
   "assumes": [
    "A finished task's own `next`, in the panel the route answers with, is the ID of the task the finish made."
@@ -543,7 +591,10 @@
  },
  "removeTask": {
   "triggers": [
-   { "kind": "js-event", "name": "click on Delete task" }
+   {
+    "kind": "js-event",
+    "name": "click on Delete task"
+   }
   ],
   "calls": [
    "send",
@@ -553,7 +604,15 @@
    "careers-industry-core/assets/relationships.js#R.refresh"
   ],
   "sends": [
-   { "kind": "http", "name": "DELETE /wp-json/ci/v1/rel/tasks/{id}", "note": "after window.confirm" }
+   {
+    "kind": "http",
+    "name": "DELETE /wp-json/ci/v1/rel/tasks/{id}",
+    "note": "after window.confirm"
+   }
   ]
- }
+ },
+ "relClearErrors": {},
+ "relClearErrors.all": {},
+ "relShowErrors": {},
+ "relFormValues": {}
 }

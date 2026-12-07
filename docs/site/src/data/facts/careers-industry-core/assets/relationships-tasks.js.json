@@ -103,13 +103,12 @@
       }
     ]
   },
-  "typed": {},
   "rows": {},
   "drawList": {
     "calls": [
-      "typed",
       "relTaskGroup",
-      "rows"
+      "rows",
+      "careers-industry-core/assets/relationships-panel.js#relFormValues"
     ],
     "sends": [
       {
@@ -138,14 +137,12 @@
       }
     ]
   },
-  "showErrors": {},
-  "clearErrors": {},
   "send": {
     "calls": [
-      "showErrors",
-      "clearErrors",
       "say",
-      "load"
+      "load",
+      "careers-industry-core/assets/relationships-panel.js#relShowErrors",
+      "careers-industry-core/assets/relationships-panel.js#relClearErrors"
     ],
     "sends": [
       {
@@ -250,8 +247,8 @@
     "reads": [
       {
         "kind": "request",
-        "name": "the address's event",
-        "note": "&event=12"
+        "name": "the address's event and #task-id",
+        "note": "&event=12, #task-12"
       }
     ]
   }

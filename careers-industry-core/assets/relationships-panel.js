@@ -119,6 +119,48 @@ function relTaskRepeat(form) {
   if (n) n.textContent = u && u.value === 'month' ? 'months' : 'weeks';
 }
 
+/** Clears a form's (or field box's) refusals: the messages, aria-invalid, the messages' place in aria-describedby, and the form-level line. */
+function relClearErrors(scope) {
+  var all = function (sel) { return Array.prototype.slice.call(scope.querySelectorAll(sel)); };
+  all('.cic-rel-p__err').forEach(function (e) { e.parentNode.removeChild(e); });
+  all('[aria-invalid]').forEach(function (c) {
+    c.removeAttribute('aria-invalid');
+    var by = (c.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && !/-err$/.test(x); }).join(' ');
+    if (by) c.setAttribute('aria-describedby', by); else c.removeAttribute('aria-describedby');
+  });
+  all('.cic-rel-p__formerr').forEach(function (e) { e.textContent = ''; e.hidden = true; });
+}
+
+/** Puts each refusal (fields: name to message) under its field (aria-invalid, aria-describedby); one for no field goes at the form's end. The scope may be the field's own box, as the Relationship's is. Focuses the first field. */
+function relShowErrors(scope, fields) {
+  var first = null;
+  Object.keys(fields).forEach(function (k) {
+    var match = '[data-name="' + k + '"]', box = scope.matches(match) ? scope : scope.querySelector(match), c = box ? box.querySelector('input, select, textarea') : null, msg = String(fields[k]);
+    if (!c) {
+      var end = scope.querySelector('.cic-rel-p__formerr');
+      if (end) { end.textContent = [end.textContent, msg].filter(Boolean).join(' '); end.hidden = false; }
+      return;
+    }
+    var p = document.createElement('p'), eid = [c.id, 'err'].join('-');
+    p.className = 'cic-rel-p__err';
+    p.id = eid;
+    p.textContent = msg;
+    box.appendChild(p);
+    c.setAttribute('aria-invalid', 'true');
+    c.setAttribute('aria-describedby', ((c.getAttribute('aria-describedby') || '') + ' ' + eid).trim());
+    first = first || c;
+  });
+  if (first) first.focus();
+}
+
+/** What a form holds, as { id: its data-id, v: { field name: value } }, so a redraw can put it back; null for no form. */
+function relFormValues(form) {
+  if (!form) return null;
+  var out = { id: form.getAttribute('data-id'), v: {} };
+  Array.prototype.forEach.call(form.elements, function (c) { if (c.name) out.v[c.name] = c.value; });
+  return out;
+}
+
 (function () {
   'use strict';
   var R = window.cicRel = window.cicRel || {};
@@ -488,38 +530,9 @@ function relTaskRepeat(form) {
 
   /* ---------- Saving ---------- */
 
-  function clearErrors(scope) {
-    $$('.cic-rel-p__err', scope).forEach(function (e) { e.parentNode.removeChild(e); });
-    $$('[aria-invalid]', scope).forEach(function (c) {
-      c.removeAttribute('aria-invalid');
-      var by = (c.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && !/-err$/.test(x); }).join(' ');
-      if (by) c.setAttribute('aria-describedby', by); else c.removeAttribute('aria-describedby');
-    });
-    $$('.cic-rel-p__formerr', scope).forEach(function (e) { e.textContent = ''; e.hidden = true; });
-  }
+  function clearErrors(scope) { relClearErrors(scope || el); }
 
-  /** Puts each refusal under its field (aria-invalid, aria-describedby); one for no field goes at the form's end. The scope
-      may be the field's own box, as the Relationship's is. */
-  function showErrors(scope, fields) {
-    var first = null;
-    Object.keys(fields).forEach(function (k) {
-      var match = '[data-name="' + k + '"]', box = scope.matches(match) ? scope : $(match, scope), c = box ? $('input, select, textarea', box) : null, msg = String(fields[k]);
-      if (!c) {
-        var end = $('.cic-rel-p__formerr', scope);
-        if (end) { end.textContent = [end.textContent, msg].filter(Boolean).join(' '); end.hidden = false; }
-        return;
-      }
-      var p = document.createElement('p'), eid = [c.id, 'err'].join('-');
-      p.className = 'cic-rel-p__err';
-      p.id = eid;
-      p.textContent = msg;
-      box.appendChild(p);
-      c.setAttribute('aria-invalid', 'true');
-      c.setAttribute('aria-describedby', ((c.getAttribute('aria-describedby') || '') + ' ' + eid).trim());
-      first = first || c;
-    });
-    if (first) first.focus();
-  }
+  function showErrors(scope, fields) { relShowErrors(scope || el, fields); }
 
   /**
    * Sends a save from a form (or the header): "Saving…", the buttons off until it is answered. A refusal goes under its

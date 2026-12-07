@@ -1,7 +1,7 @@
 /*! Careers & Industry Core: the Relationships page's My tasks tab. It lists staff tasks from ci/v1/rel/tasks and adds, changes,
     finishes, reopens and deletes them through ci/v1/rel/tasks/{id} (inc/relationships/rest.php, tasks.php). It runs after
     relationships.js and relationships-panel.js and uses relEsc, relDays, relDate, relDueLine, relTaskForm, relTaskBody,
-    relTaskRepeat, cicRel.api and cicRel.refresh; relationships.js calls cicRel.tasks.show() when the tab opens. */
+    relTaskRepeat, relShowErrors, relClearErrors, relFormValues, cicRel.api and cicRel.refresh; relationships.js calls cicRel.tasks.show() when the tab opens. */
 
 /* The tab's pure helpers. They are top-level so dev/checks.php can lift and run them. */
 
@@ -120,15 +120,6 @@ function relTaskGroup(task, today) {
       '</div><div class="cic-rel-p__btns">' + act + '</div></li>';
   }
 
-  /** The edit form's typed values by field name, so a redraw can put them back; null when no edit form shows. */
-  function typed() {
-    var f = $('[data-form="task-edit"]'), out;
-    if (!f) return null;
-    out = { id: f.getAttribute('data-id'), v: {} };
-    Array.prototype.forEach.call(f.elements, function (c) { if (c.name) out.v[c.name] = c.value; });
-    return out;
-  }
-
   /** A list of tasks as the markup of its rows. */
   function rows(list) {
     return list.map(row).join('');
@@ -138,7 +129,7 @@ function relTaskGroup(task, today) {
   function drawList() {
     var box = $('#cic-rel-t-list');
     if (!box) return;
-    var keep = typed(), html = '', by = {};
+    var keep = relFormValues($('[data-form="task-edit"]')), html = '', by = {};
     if (!S.open.length) html += '<p class="cic-rel__empty">' + relEsc(S.who === 'me' ? 'Nothing due. Tasks assigned to you show here.' : 'No open tasks here.') + '</p>';
     S.open.forEach(function (t) { var g = relTaskGroup(t, TODAY); (by[g] = by[g] || []).push(t); });
     GROUPS.forEach(function (g) {
@@ -184,39 +175,10 @@ function relTaskGroup(task, today) {
     });
   }
 
-  /** Refusals under their fields, as the panel puts them; one for no field goes at the form's end. */
-  function showErrors(form, fields) {
-    var first = null;
-    Object.keys(fields).forEach(function (k) {
-      var box = form.querySelector('[data-name="' + k + '"]'), c = box ? box.querySelector('input, select, textarea') : null, msg = String(fields[k]);
-      if (!c) {
-        var end = form.querySelector('.cic-rel-p__formerr');
-        if (end) { end.textContent = [end.textContent, msg].filter(Boolean).join(' '); end.hidden = false; }
-        return;
-      }
-      var p = document.createElement('p'), eid = [c.id, 'err'].join('-');
-      p.className = 'cic-rel-p__err';
-      p.id = eid;
-      p.textContent = msg;
-      box.appendChild(p);
-      c.setAttribute('aria-invalid', 'true');
-      c.setAttribute('aria-describedby', eid);
-      first = first || c;
-    });
-    if (first) first.focus();
-  }
-
-  /** Clears a form's refusals. */
-  function clearErrors(form) {
-    $$('.cic-rel-p__err', form).forEach(function (e) { e.parentNode.removeChild(e); });
-    $$('[aria-invalid]', form).forEach(function (c) { c.removeAttribute('aria-invalid'); c.removeAttribute('aria-describedby'); });
-    $$('.cic-rel-p__formerr', form).forEach(function (e) { e.textContent = ''; e.hidden = true; });
-  }
-
   /** Sends a change, with the buttons of its form off until it is answered. Resolves with the answer, or null on a refusal or failure (which is said). */
   function send(scope, path, method, body) {
     var buttons = scope ? $$('button', scope).filter(function (b) { return !b.disabled; }) : [];
-    if (scope) clearErrors(scope);
+    if (scope) relClearErrors(scope);
     say('Saving…');
     buttons.forEach(function (b) { b.disabled = true; });
     return R.api(path, { method: method, body: body }).then(function (d) {
@@ -225,7 +187,7 @@ function relTaskGroup(task, today) {
     }, function (e) {
       buttons.forEach(function (b) { b.disabled = false; });
       var fields = e.data && e.data.fields;
-      if (e.status === 400 && fields && typeof fields === 'object' && scope) { showErrors(scope, fields); say(BAD); }
+      if (e.status === 400 && fields && typeof fields === 'object' && scope) { relShowErrors(scope, fields); say(BAD); }
       else if (e.status === 404) { say('That task isn’t there any more.'); load(); }
       else say(FAIL);
       return null;
@@ -328,6 +290,7 @@ function relTaskGroup(task, today) {
     if (!S.drawn) {
       frame();
       var ev = 0;
+      if (/^#task-\d+$/.test(location.hash)) S.who = 'all'; // a link to a task opens it whoever it is assigned to
       try { ev = parseInt(new URLSearchParams(location.search).get('event'), 10) || 0; } catch (e) { ev = 0; }
       if (ev) { S.event = ev; S.who = 'all'; }
       drawControls();
