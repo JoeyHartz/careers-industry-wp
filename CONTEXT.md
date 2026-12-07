@@ -318,6 +318,8 @@ _Avoid_: expiry (that is Expired), archiving, clean-up (on its own)
 
 - **Relationship** is staff's view of where things stand with an Organization; **Partnership level** is the year-round partnership it has. Partner is the Relationship of exactly the Organizations with a level.
 
+- A **Touchpoint** never changes a **Relationship**: staff choose it, apart from the Partnership level and a Member joining a Prospect. Touchpoints and notes are staff's record about a person, so they are never in a privacy export, and an Erasure of a Contact deletes them.
+
 - **Review Notes** are for the student. **Session Survey** answers are for staff.
 
 - A **Session Survey** follows one Review Session. An **Expo Survey** follows a whole Expo; a student who had a Review Session at the Expo gets both.

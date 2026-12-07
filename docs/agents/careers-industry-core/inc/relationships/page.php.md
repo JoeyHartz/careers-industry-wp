@@ -65,4 +65,4 @@ Prints the page's frame: the heading, the two tabs, the search box, empty places
   - test `tests/e2e/specs/43-relationships-page.spec.js`: the page and list tests
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - output `the page's frame: heading, tabs, search box, #cic-rel-bars, #cic-rel-count (role=status, the only live region), #cic-rel-list, #cic-rel-scrim, #cic-rel-panel`
+  - output `the page's frame: heading, tabs, search box, #cic-rel-bars, #cic-rel-count (role=status, the list's live region; the panel has its own, #cic-rel-p-status), #cic-rel-list, #cic-rel-scrim, #cic-rel-panel`

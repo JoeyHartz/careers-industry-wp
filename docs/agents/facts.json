@@ -45090,7 +45090,7 @@
    "sends": [
     {
      "kind": "output",
-     "name": "the page's frame: heading, tabs, search box, #cic-rel-bars, #cic-rel-count (role=status, the only live region), #cic-rel-list, #cic-rel-scrim, #cic-rel-panel"
+     "name": "the page's frame: heading, tabs, search box, #cic-rel-bars, #cic-rel-count (role=status, the list's live region; the panel has its own, #cic-rel-p-status), #cic-rel-list, #cic-rel-scrim, #cic-rel-panel"
     }
    ]
   },
