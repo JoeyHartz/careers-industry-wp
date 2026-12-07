@@ -103,6 +103,7 @@ Says whether an ID is a record of the given post type that the page shows: not i
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 - Reads:
   - post `ci_org`: or ci_contact: its type and status
 

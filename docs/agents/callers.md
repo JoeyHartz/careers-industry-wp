@@ -6621,6 +6621,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
 - `careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok`
+- `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 
 ## `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
 

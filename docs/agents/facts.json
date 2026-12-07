@@ -2810,7 +2810,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "taskRow",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-taskRow",
-   "pageHash": "0cfd28e55b",
+   "pageHash": "9e1d24cb19",
    "summary": "One task in the Tasks fold: its title, due line, chips and buttons, or its form while staff are changing it.",
    "hasFacts": true,
    "calls": [
@@ -48785,7 +48785,8 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
-    "careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok"
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_row"
    ]
   },
   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing": {
@@ -49624,7 +49625,7 @@
    "file": "careers-industry-core/inc/relationships/task-feed.php",
    "name": "cic_task_feed_entries",
    "page": "/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_entries",
-   "pageHash": "d95fa4b5a2",
+   "pageHash": "863876609b",
    "summary": "Turns task rows into calendar entries: one all-day entry for each open task that has a due date.",
    "hasFacts": true,
    "triggers": [
@@ -49639,7 +49640,7 @@
     "careers-industry-core/inc/events.php#cic_ev_tz"
    ],
    "assumes": [
-    "The rows are cic_task_list() rows. The calendar builder adds the link to the end of each description and cuts it to 300 characters, so nothing here adds it."
+    "The rows are cic_task_list() rows. The calendar builder adds the link to the end of each description and cuts it (the about line and the notes together) at 300 characters, so nothing here adds it. The rows carry `modified` (Unix time), which becomes the entry's DTSTAMP and LAST-MODIFIED."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve"
@@ -49824,7 +49825,7 @@
    "file": "careers-industry-core/inc/relationships/task-mail.php",
    "name": "cic_task_tick",
    "page": "/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_tick",
-   "pageHash": "e6a63e3aa3",
+   "pageHash": "689f7bb327",
    "summary": "The daily run's task emails: on a Monday, each staff member's week; every morning, the tasks that just became overdue.",
    "hasFacts": true,
    "triggers": [
@@ -50385,7 +50386,7 @@
    "file": "careers-industry-core/inc/relationships/tasks.php",
    "name": "cic_task_row",
    "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row",
-   "pageHash": "6e8f250317",
+   "pageHash": "e2decf537f",
    "summary": "Gives a task as the screens list it: its fields, who it is assigned to and by, what it is about by name, and its repeat in words.",
    "hasFacts": true,
    "triggers": [
@@ -50400,6 +50401,7 @@
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_by",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
     "careers-industry-core/inc/accounts/core.php#cic_ptitle",
     "careers-industry-core/inc/events.php#cic_ev_tz"
    ],
@@ -50530,7 +50532,7 @@
    "file": "careers-industry-core/inc/relationships/tasks.php",
    "name": "cic_task_update",
    "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update",
-   "pageHash": "a6e756b881",
+   "pageHash": "4313b388bd",
    "summary": "Changes a task: any of its fields, its owner, what it is about, and its status. Finishing a repeating task makes the next one.",
    "hasFacts": true,
    "triggers": [
@@ -50617,6 +50619,9 @@
      "name": "cic_task_done_by",
      "note": "set on finishing, removed on reopening"
     }
+   ],
+   "assumes": [
+    "An Event, Organization or Contact is checked only when its ID differs from the one stored, so a task about an Event since trashed or deleted can still be edited."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_write_task",

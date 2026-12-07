@@ -800,6 +800,31 @@ test('a task whose owner isn’t staff any more is under Needs a new owner', asy
   await expect(tab.locator('.cic-rel-p__task', { hasText: 'E2E Task orphan' })).toBeVisible();
 });
 
+test('a task about a trashed or deleted Event can still be edited from My tasks', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const gone = [];
+  for (const [kind, del] of [['trashed', false], ['deleted', true]]) {
+    const { id: ev } = await (await request.post(R + 'task-event', { data: { title: 'Gone ' + kind } })).json();
+    const title = 'E2E Task about ' + kind + ' Event';
+    await make(request, { title, due: day(3), event: ev });
+    expect((await request.post(R + 'task-event-trash', { data: { id: ev, delete: del } })).ok()).toBeTruthy();
+    gone.push(title);
+  }
+  const tab = await openTasks(page);
+  for (const title of gone) {
+    const row = tab.locator('.cic-rel-p__task', { hasText: title });
+    await expect(row).toContainText('a deleted Event');
+    await expect(row.getByRole('link', { name: 'a deleted Event' })).toHaveCount(0); // no edit link to a gone Event
+    await row.locator('[data-t="edit"]').click();
+    const edit = tab.locator('[data-form="task-edit"]');
+    await edit.getByLabel('Task', { exact: true }).fill(title + ' renamed');
+    await edit.getByRole('button', { name: 'Save task' }).click();
+    await expect(tab.locator('#cic-rel-t-status')).toHaveText('Saved.');
+    await expect(tab.locator('.cic-rel-p__task', { hasText: title + ' renamed' })).toBeVisible();
+  }
+});
+
 test('the tasks tab at phone width', async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page, 'admin');

@@ -398,7 +398,7 @@ function relFormValues(form) {
     var done = t.status === 'done', chips = '';
     if (t.overdue) chips += ' <span class="cic-rel-p__chip is-overdue">Overdue</span>';
     if (t.repeatLabel) chips += ' <span class="cic-rel-p__muted">' + relEsc(t.repeatLabel) + '</span>';
-    var who = t.owner !== (R.me | 0) ? ['Assigned to', t.ownerName].join(' ') + (t.ownerOk ? '' : '. It needs a new owner.') : '';
+    var who = t.owner !== (R.me | 0) ? ['Assigned to', t.ownerName].join(' ') + (t.ownerOk ? '' : ' (no longer staff)') : '';
     var other = d.kind === 'org' ? t.contactName : t.orgName, about = [t.eventName, other].filter(Boolean).join(', ');
     var title = done ? '<span class="cic-rel-p__ttl">' + relEsc(t.title) + '</span>' : btn(t.title, 't-edit', t.id, 'cic-rel__name');
     var act = done ? btn('Reopen', 't-reopen', t.id, 'button button-small') :

@@ -276,6 +276,8 @@ Changes a task: any of its fields, its owner, what it is about, and its status. 
   - post-meta `cic_task_status`
   - post-meta `cic_task_done_on`: set on finishing, removed on reopening
   - post-meta `cic_task_done_by`: set on finishing, removed on reopening
+- Assumes:
+  - An Event, Organization or Contact is checked only when its ID differs from the one stored, so a task about an Event since trashed or deleted can still be edited.
 
 ## `cic_task_spawn`
 
@@ -317,6 +319,7 @@ Gives a task as the screens list it: its fields, who it is assigned to and by, w
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_by`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
   - `careers-industry-core/inc/events.php#cic_ev_tz`
 - Called by:

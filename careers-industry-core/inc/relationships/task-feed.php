@@ -37,7 +37,7 @@ function cic_task_feed_parse( string $q ): array {
 
 /**
  * Pure. Task rows (cic_task_list() rows) as entries for cic_event_cal_entry(): one per open task with a due date, all day on
- * that day in the site's zone (noon, so a clock change can't move it), UID task-{id}@{$site host}, the task's title, the
+ * that day in the site's zone (noon, so a clock change can't move it), UID task-{id}@{$site host}, the task's title, its last change (the row's modified time, Unix), the
  * description "{about line}\n\n{notes}" trimmed (the entry adds the link after it) and the task's address in My tasks.
  */
 function cic_task_feed_entries( array $rows, string $site ): array {
@@ -51,14 +51,15 @@ function cic_task_feed_entries( array $rows, string $site ): array {
 		$start = ( new DateTimeImmutable( $due . ' 12:00:00', $tz ) )->getTimestamp();
 		$id    = (int) $r['id'];
 		$out[] = [
-			'uid'    => 'task-' . $id . '@' . $site,
-			'title'  => (string) $r['title'],
-			'start'  => $start,
-			'end'    => $start,
-			'allday' => true,
-			'desc'   => trim( trim( cic_task_about_line( $r ) ) . "\n\n" . trim( (string) ( $r['notes'] ?? '' ) ) ),
-			'url'    => admin_url( 'admin.php?page=cic-relationships&tab=tasks#task-' . $id ),
-			'tz'     => $tz,
+			'uid'      => 'task-' . $id . '@' . $site,
+			'title'    => (string) $r['title'],
+			'start'    => $start,
+			'end'      => $start,
+			'allday'   => true,
+			'desc'     => trim( trim( cic_task_about_line( $r ) ) . "\n\n" . trim( (string) ( $r['notes'] ?? '' ) ) ),
+			'modified' => (int) ( $r['modified'] ?? 0 ),
+			'url'      => admin_url( 'admin.php?page=cic-relationships&tab=tasks#task-' . $id ),
+			'tz'       => $tz,
 		];
 	}
 	return $out;

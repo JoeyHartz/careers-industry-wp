@@ -176,6 +176,12 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 2. The task isn't under Me. Under "Needs a new owner" it says "(no longer staff)".
 3. Its edit form is opened and Assigned to is set to `admin`; "Save task" says "Saved." The task is gone from "Needs a new owner" and under Me.
 
+**A task about a trashed or deleted Event can still be edited from My tasks.**
+
+1. Two Events are made with `task-event` and a task about each with `task-make`; `task-event-trash` moves one to the Trash and deletes the other for good.
+2. Under My tasks both rows name their Event "a deleted Event", with no link to it.
+3. Each task's title is changed in its edit form; "Save task" says "Saved." and the new title shows in the list.
+
 **The tasks tab at phone width.**
 
 1. The window is 390 by 844. With the permission, `make` makes a long-titled overdue task that repeats monthly from when it is done.

@@ -931,7 +931,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Sent by [`contact`](#fn-contact).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="taskRow" hash="0cfd28e55b">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="taskRow" hash="9e1d24cb19">
 <Summary>One task in the Tasks fold: its title, due line, chips and buttons, or its form while staff are changing it.</Summary>
 
 **When it runs.** For each task in [`tasks`](#fn-tasks).
@@ -943,7 +943,7 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="3-5">That form: [`relTaskForm`](#fn-relTaskForm) with the task, "Save task", and after it "Delete task" and "Cancel". The IDs include the task's ID, so the add form's stay unique.</Step>
   <Step lines="6">Otherwise a row. Whether it is done, and the chips so far.</Step>
   <Step lines="7-8">An "Overdue" chip when it is, and the repeat label ("Every 2 weeks", "Every month, from when it’s done").</Step>
-  <Step lines="9">"Assigned to \{name\}" when it isn't the signed-in person's, with ". It needs a new owner." when that person is no longer staff.</Step>
+  <Step lines="9">"Assigned to \{name\}" when it isn't the signed-in person's, with " (no longer staff)" when that person is no longer staff, worded as in My tasks.</Step>
   <Step lines="10">What it is about, from the other side: the Contact on an Organization's panel, the Organization on a Contact's, and its Event.</Step>
   <Step lines="11">The title: a button that opens the form for an open task, plain text for a done one.</Step>
   <Step lines="12-13">"Reopen" for a done task. For an open one "Mark done", whose accessible name is "Mark “\{title\}” done".</Step>

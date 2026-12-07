@@ -77,7 +77,7 @@ The file stops if `ABSPATH` isn't defined. Then it defines two emails with `cic_
 **Related.** Called by [`cic_task_tick`](#fn-cic_task_tick).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/task-mail.php" name="cic_task_tick" hash="e6a63e3aa3">
+<Function file="careers-industry-core/inc/relationships/task-mail.php" name="cic_task_tick" hash="689f7bb327">
 <Summary>The daily run's task emails: on a Monday, each staff member's week; every morning, the tasks that just became overdue.</Summary>
 
 **When it runs.** Every morning from the daily task on the cron event `cic_acct_daily` (7:00, Chicago time), with `time()`. The test route `task-tick` calls it with a time the test picks.
@@ -93,7 +93,7 @@ The file stops if `ABSPATH` isn't defined. Then it defines two emails with `cic_
   <Step lines="26-35">Queues "Your tasks this week" to their address with their first name (or the first word of their display name), the Sunday as an AP date, the list from [`cic_task_mail_list`](#fn-cic_task_mail_list) as a block, and the link to My tasks.</Step>
   <Step lines="36-41">Only when the queue took it, writes this week's label to their `cic_task_week_mailed` and counts it. A run that couldn't queue leaves it unmarked, so a rerun the same day tries again; a second run after a good one, or one on a Tuesday, sends nothing.</Step>
   <Step lines="42-48">Then, every day, for each of those tasks: it skips a task due before the 7 days, or not before today, or whose owner isn't staff, or whose `cic_task_overdue_mailed` already holds this due date.</Step>
-  <Step lines="49-70">Queues "Overdue: \{title\}" to the owner, with the due date as an AP date, what it is about, and a link to that task (`#task-{id}`). Only when the queue took it, writes the due date to the task's `cic_task_overdue_mailed` and counts it. Then hands back the counts.</Step>
+  <Step lines="49-70">Queues "Overdue: \{title\}" to the owner (a title that is only markup, which the email engine strips from a subject, is sent as "Untitled task", so the subject is never empty), with the due date as an AP date, what it is about, and a link to that task (`#task-{id}`). Only when the queue took it, writes the due date to the task's `cic_task_overdue_mailed` and counts it. Then hands back the counts.</Step>
 </Walkthrough>
 
 **If you changed this.** A change to when the emails go is a change to rulings 10 and 11 of phase 6: the Monday email once per ISO week, only to staff with tasks due by Sunday or overdue; the overdue email once per due date, only for a due date in the last 7 days. The marks are written only after the queue says yes, which a check in `dev/checks.php` reads in the source, and the end-to-end test sends twice and on a Tuesday. A task's mark is the due date it was sent for, so [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) clearing it on a new due date is what lets a task missed twice be mailed twice. On a Monday a task that became overdue the day before is in both emails.

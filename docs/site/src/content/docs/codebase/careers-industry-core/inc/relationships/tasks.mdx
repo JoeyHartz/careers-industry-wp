@@ -321,7 +321,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 **Related.** Calls [`cic_task_about_ok`](#fn-cic_task_about_ok), [`cic_task_clean`](#fn-cic_task_clean), [`cic_task_owner_ok`](#fn-cic_task_owner_ok), [`cic_task_with_day`](#fn-cic_task_with_day) and [`cic_tp_insert`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_insert).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_update" hash="a6e756b881">
+<Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_update" hash="4313b388bd">
 <Summary>Changes a task: any of its fields, its owner, what it is about, and its status. Finishing a repeating task makes the next one.</Summary>
 
 **When it runs.** The staff route `POST rel/tasks/(?P<id>\d+)` in `rest.php` calls it; [`cic_imp_write_task`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write_task) calls it with `$spawn` `false` for each task a CSV import finishes or changes, so an import never makes a next task; and the helper routes `task-make`, `task-done` and `task-update` in `tests/e2e/mu-plugins/ci-e2e.php`.
@@ -331,15 +331,15 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Walkthrough file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_update">
   <Step lines="1-4">The name. Anything that isn't a `ci_task` answers 404.</Step>
   <Step lines="5-16">Reads the task's due date and repeat. When the repeat was sent, or the due date was sent and the task repeats, it fills in what wasn't sent from the task: the due date, the unit, `every` and `from`. So a repeat is always checked against the due date the task will have, and a due date that changes keeps the task's repeat.</Step>
-  <Step lines="17-26">Checks the records sent (0 for none) with [`cic_task_about_ok`](#fn-cic_task_about_ok).</Step>
-  <Step lines="27-34">Cleans what was sent with [`cic_task_clean`](#fn-cic_task_clean). An owner is checked only when it changes: an owner who stopped being staff keeps the task, and saving it with the same owner isn't refused. Any refusal stops it before anything is saved.</Step>
-  <Step lines="35-47">Saves a new title or notes through [`cic_tp_insert`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_insert).</Step>
-  <Step lines="48-55">A due date that changed is saved, or removed when empty, and `cic_task_overdue_mailed` is cleared, so missing the new date sends its own overdue email.</Step>
-  <Step lines="56-63">A repeat that was sent (or filled in above) is stored with its day by [`cic_task_with_day`](#fn-cic_task_with_day), given the stored repeat and due date: the day stays when the due date and unit don't change, else it is the new due date's. With no repeat it is removed.</Step>
-  <Step lines="64-73">Saves the owner, and each record sent, removing one sent as 0.</Step>
-  <Step lines="74-82">Finishing an open task: `done`, today's date in the site's time zone (`wp_date`) as `cic_task_done_on`, and `$by` as `cic_task_done_by`. Then, with `$spawn` and a repeat, [`cic_task_spawn`](#fn-cic_task_spawn) makes the next task. A task that is done already is left as it is.</Step>
-  <Step lines="83-87">Reopening a done task: `open`, and both done keys removed. The next task a repeat made stays: nothing deletes on its own.</Step>
-  <Step lines="88-92">Hands back the ID and the next task's ID, or 0.</Step>
+  <Step lines="17-31">Reads the records sent (0 for none). Checks with [`cic_task_about_ok`](#fn-cic_task_about_ok) only those that differ from what the task already holds, so a task about an Event that has since been trashed or deleted can still be edited (its link is left as it is); a link to a different record must be live.</Step>
+  <Step lines="32-39">Cleans what was sent with [`cic_task_clean`](#fn-cic_task_clean). An owner is checked only when it changes: an owner who stopped being staff keeps the task, and saving it with the same owner isn't refused. Any refusal stops it before anything is saved.</Step>
+  <Step lines="40-52">Saves a new title or notes through [`cic_tp_insert`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_insert).</Step>
+  <Step lines="53-60">A due date that changed is saved, or removed when empty, and `cic_task_overdue_mailed` is cleared, so missing the new date sends its own overdue email.</Step>
+  <Step lines="61-68">A repeat that was sent (or filled in above) is stored with its day by [`cic_task_with_day`](#fn-cic_task_with_day), given the stored repeat and due date: the day stays when the due date and unit don't change, else it is the new due date's. With no repeat it is removed.</Step>
+  <Step lines="69-78">Saves the owner, and each record sent, removing one sent as 0.</Step>
+  <Step lines="79-87">Finishing an open task: `done`, today's date in the site's time zone (`wp_date`) as `cic_task_done_on`, and `$by` as `cic_task_done_by`. Then, with `$spawn` and a repeat, [`cic_task_spawn`](#fn-cic_task_spawn) makes the next task. A task that is done already is left as it is.</Step>
+  <Step lines="88-92">Reopening a done task: `open`, and both done keys removed. The next task a repeat made stays: nothing deletes on its own.</Step>
+  <Step lines="93-97">Hands back the ID and the next task's ID, or 0.</Step>
 </Walkthrough>
 
 **If you changed this.** A finish could make two next tasks, a repeat could lose its due date, or a reminder could go out for a date that changed. Spec `45-staff-tasks` finishes a repeating task three times, reopening between, and expects one next task. The staff tasks checks in `dev/checks.php` check the done keys, `$spawn` and the overdue key.
@@ -370,23 +370,23 @@ The plugin loads it with the other relationships files, right after `touchpoints
 **Related.** Calls [`cic_task_next_due`](#fn-cic_task_next_due) and [`cic_tp_insert`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_insert).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_row" hash="6e8f250317">
+<Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_row" hash="e2decf537f">
 <Summary>Gives a task as the screens list it: its fields, who it is assigned to and by, what it is about by name, and its repeat in words.</Summary>
 
 **When it runs.** [`cic_task_list`](#fn-cic_task_list) calls it for each task, and the helper route `task-get` for one.
 
-**What goes in / what comes out.** `$id`, the task. It hands back the row, or `[]` for anything that isn't a task: `id`, `title`, `due`, `status`, `doneOn`, `overdue`, `owner`, `ownerName`, `ownerOk`, `notes`, `repeat` (`null` or `{ every, unit, from }`), `repeatLabel`, `event`, `eventName`, `eventDate`, `eventEdit`, `org`, `orgName`, `contact`, `contactName`, `by` and `next`.
+**What goes in / what comes out.** `$id`, the task. It hands back the row, or `[]` for anything that isn't a task: `id`, `title`, `due`, `status`, `doneOn`, `overdue`, `owner`, `ownerName`, `ownerOk`, `notes`, `repeat` (`null` or `{ every, unit, from }`), `repeatLabel`, `event`, `eventName`, `eventDate`, `eventEdit`, `org`, `orgName`, `contact`, `contactName`, `by`, `next` and `modified` (when the task last changed, as a Unix time).
 
 <Walkthrough file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_row">
   <Step lines="1-5">The name. Anything that isn't a `ci_task` gives `[]`.</Step>
   <Step lines="6-13">Reads its meta. Any status but `done` is `open`.</Step>
-  <Step lines="14-15">Whether its Event is still an Event, and if so its start.</Step>
+  <Step lines="14-15">Whether its Event is still there ([`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is): an Event in the Trash counts as gone), and if so its start.</Step>
   <Step lines="16-22">The ID, title, due date, status, the day it was done, and `overdue`: open, with a due date before today in the site's time zone.</Step>
   <Step lines="23-26">The owner, named by [`cic_tp_by`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_by) ("A former staff member" when the account is gone), `ownerOk` from [`cic_task_owner_ok`](#fn-cic_task_owner_ok) (false once they lose Manage relationships, and for owner 0, nobody), and the notes as written.</Step>
   <Step lines="27-32">The repeat without its day, or `null`, and its words from [`cic_task_repeat_label`](#fn-cic_task_repeat_label).</Step>
-  <Step lines="33-36">The Event: its name, or "a deleted Event" when it's gone; its start as `Y-m-d` in [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), or `''`; and the address of its edit screen.</Step>
+  <Step lines="33-36">The Event: its name, or "a deleted Event" when it's gone or in the Trash (and then no edit link); its start as `Y-m-d` in [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), or `''`; and the address of its edit screen.</Step>
   <Step lines="37-40">The Organization and Contact, named by [`cic_tp_name`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_name): "a deleted Organization" or "a deleted Contact" when gone.</Step>
-  <Step lines="41-44">Who made it, named by `cic_tp_by`, and the next task a repeat made, or 0.</Step>
+  <Step lines="41-45">Who made it, named by `cic_tp_by`, the next task a repeat made, or 0, and when the post last changed (`modified`).</Step>
 </Walkthrough>
 
 **If you changed this.** Every task screen reads these keys. A name in a row is as written, markup and all: whatever shows it escapes it.

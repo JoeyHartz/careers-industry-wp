@@ -373,7 +373,8 @@ function cic_task_add( array $in, array $about, int $by ) {
 /**
  * Changes a task: each key of $in present changes (the create keys, owner, event, org, contact, and status open or
  * done). A due date without the repeat keeps the task's repeat (checked against it), and a repeat without a due date is
- * checked against the task's. Changing the due date clears cic_task_overdue_mailed. Finishing (open to done) records
+ * checked against the task's. An event, org or contact is checked (live, not in the Trash) only when it differs from the
+ * task's stored one, so a task about an Event since trashed or deleted can still be edited. Changing the due date clears cic_task_overdue_mailed. Finishing (open to done) records
  * the day and $by, then, with $spawn and a repeat, makes the next task; reopening removes both, and never the next task.
  *
  * @return array|WP_Error [ 'id' => $id, 'next' => the task a finish made, else 0 ]; cic_rel_missing (404) for anything
@@ -401,7 +402,12 @@ function cic_task_update( int $id, array $in, int $by, bool $spawn = true ) {
 			$about[ $k ] = (int) $in[ $k ];
 		}
 	}
-	$ok = cic_task_about_ok( $about['event'] ?? 0, $about['org'] ?? 0, $about['contact'] ?? 0 );
+	// Only a link that changes must be live: a task about an Event since trashed or deleted stays editable with that link as it is.
+	$moved = [];
+	foreach ( $about as $k => $v ) {
+		$moved[ $k ] = $v === (int) get_post_meta( $id, 'cic_task_' . $k, true ) ? 0 : $v;
+	}
+	$ok = cic_task_about_ok( $moved['event'] ?? 0, $moved['org'] ?? 0, $moved['contact'] ?? 0 );
 	if ( is_wp_error( $ok ) ) {
 		return $ok;
 	}
@@ -542,7 +548,7 @@ function cic_task_row( int $id ): array {
 	$event   = (int) $meta( 'event' );
 	$org     = (int) $meta( 'org' );
 	$contact = (int) $meta( 'contact' );
-	$is_ev   = $event && 'ci_event' === get_post_type( $event );
+	$is_ev   = $event && cic_rel_is( $event, 'ci_event' );
 	$start   = $is_ev ? (int) get_post_meta( $event, 'cic_ev_start', true ) : 0;
 	return [
 		'id'          => $id,
@@ -571,6 +577,7 @@ function cic_task_row( int $id ): array {
 		'contactName' => cic_tp_name( $contact, 'ci_contact' ),
 		'by'          => cic_tp_by( (int) $p->post_author ),
 		'next'        => (int) $meta( 'next' ),
+		'modified'    => (int) strtotime( (string) $p->post_modified_gmt . ' UTC' ),
 	];
 }
 

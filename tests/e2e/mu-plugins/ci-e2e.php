@@ -4557,7 +4557,8 @@ add_action(
 		// cic_task_row() }, 404 when it isn't a task. task-staff POST { manage? (true) }: an Administrator "E2E Task Staff
 		// {n}", with Manage relationships unless manage is false; { id, email }. task-erase POST { email }: the cic-contacts
 		// eraser, as relp-erase. task-event POST { title?, start? (Unix time, default in 10 days) }: a published Event titled
-		// "E2E Task Event …" (marked cic_e2e_relp, so task-reset removes it); { id }.
+		// "E2E Task Event …" (marked cic_e2e_relp, so task-reset removes it); { id }. task-event-trash POST { id, delete? }: moves that
+		// Event to the Trash, or deletes it for good with delete (as staff do); { id }.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/task-reset',
@@ -4659,6 +4660,26 @@ add_action(
 					update_post_meta( $id, 'cic_e2e_relp', 1 );
 					update_post_meta( $id, 'cic_ev_start', $r['start'] ? (int) $r['start'] : time() + 10 * DAY_IN_SECONDS );
 					return new WP_REST_Response( [ 'id' => (int) $id ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/task-event-trash',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					if ( 'ci_event' !== get_post_type( $id ) ) {
+						return new WP_REST_Response( [ 'error' => 'not an Event' ], 404 );
+					}
+					if ( $r['delete'] ) {
+						wp_delete_post( $id, true );
+					} else {
+						wp_trash_post( $id );
+					}
+					return new WP_REST_Response( [ 'id' => $id ] );
 				},
 			]
 		);

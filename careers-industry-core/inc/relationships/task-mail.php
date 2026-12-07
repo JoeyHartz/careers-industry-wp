@@ -137,12 +137,13 @@ function cic_task_tick( int $now ): array {
 		if ( ! $user || ! $user->user_email ) {
 			continue;
 		}
+		$title  = '' === trim( wp_strip_all_tags( $row['title'] ) ) ? 'Untitled task' : $row['title']; // the subject has its tags stripped: never leave it empty
 		$queued = cic_email_queue(
 			'task_overdue',
 			$user->user_email,
 			[
 				'name'  => $user->first_name ?: ( explode( ' ', (string) $user->display_name )[0] ?: 'there' ),
-				'task'  => $row['title'],
+				'task'  => $title,
 				'due'   => cic_task_ap_date( $row['due'], $today ),
 				'about' => cic_task_about_line( $row ),
 				'link'  => $link . '#task-' . $row['id'],

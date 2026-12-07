@@ -68,7 +68,7 @@ Turns task rows into calendar entries: one all-day entry for each open task that
 - Called by:
   - `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve`
 - Assumes:
-  - The rows are cic_task_list() rows. The calendar builder adds the link to the end of each description and cuts it to 300 characters, so nothing here adds it.
+  - The rows are cic_task_list() rows. The calendar builder adds the link to the end of each description and cuts it (the about line and the notes together) at 300 characters, so nothing here adds it. The rows carry `modified` (Unix time), which becomes the entry's DTSTAMP and LAST-MODIFIED.
 
 ## `cic_task_feed_serve`
 
