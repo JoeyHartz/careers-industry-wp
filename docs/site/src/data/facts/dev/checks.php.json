@@ -294,5 +294,10 @@
    "`node` is on the path; without it the answer is `null`.",
    "The code prints exactly one JSON value."
   ]
+ },
+ "wp_check_invalid_utf8": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "the touchpoints checks, through the lifted `cic_tp_text`" }
+  ]
  }
 }

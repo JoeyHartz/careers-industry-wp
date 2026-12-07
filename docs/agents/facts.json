@@ -1031,6 +1031,1518 @@
     }
    ]
   },
+  "careers-industry-core/assets/relationships-panel.js#$": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "$",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-$",
+   "pageHash": "27b60e29fd",
+   "summary": "Finds the first element that matches a selector, in the panel unless told where.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#$$": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "$$",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-$$",
+   "pageHash": "ec40f09ca5",
+   "summary": "Finds every element that matches a selector, as a plain list.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#about": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "about",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-about",
+   "pageHash": "e8a1c45f2f",
+   "summary": "Fills in what a new touchpoint or note is about: this record, as `org` or `contact`, and the panel it came from.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#log~2",
+    "careers-industry-core/assets/relationships-panel.js#note"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#afterDelete": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "afterDelete",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-afterDelete",
+   "pageHash": "52136b462d",
+   "summary": "Works out where the focus goes once a touchpoint or note is deleted: the next row's Delete, else the previous row's, else the fold's button.",
+   "hasFacts": true,
+   "assumes": [
+    "Each touchpoint or note row is an li in one list, with its Delete button carrying data-p and data-id."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#remove"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#area": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "area",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-area",
+   "pageHash": "df068d3b97",
+   "summary": "One `<textarea>`, with its ID, name, text, placeholder and height.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#attr": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "attr",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-attr",
+   "pageHash": "ec6234a863",
+   "summary": "Writes one HTML attribute with its value escaped: ` name=\"value\"`.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#bar": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "bar",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-bar",
+   "pageHash": "5f0cc5ba4d",
+   "summary": "The top bar (the kind of record, the status line and Close) and the empty place for everything else.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#open"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#btn": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "btn",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-btn",
+   "pageHash": "3db6b3269d",
+   "summary": "A button the click listener acts on: its text, its `data-p` action and, when given, a record's `data-id`.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#clearErrors": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "clearErrors",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-clearErrors",
+   "pageHash": "e7647f58c3",
+   "summary": "Takes away the refusals shown in part of the panel, and their marks on the fields.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#send"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#close": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "close",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close",
+   "pageHash": "26fb43d43c",
+   "summary": "Closes the panel, takes the record off the address and gives the focus back to the row that opened it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "hashchange",
+     "note": "to an address naming no record"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "checks that it gives the focus back to the opener"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-panel and #cic-rel-scrim hidden"
+    },
+    {
+     "kind": "other",
+     "name": "location.hash removed with history.replaceState"
+    },
+    {
+     "kind": "global",
+     "name": "window.cicRel.opener"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#leave"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#contact": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "contact",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-contact",
+   "pageHash": "d23b211a4a",
+   "summary": "Saves the Contacts fold's form: edits a Contact or adds one at this Organization.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "submit of the Contacts fold's form"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#reload",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/contact/{id}"
+    },
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/contacts"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#contactDetails": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "contactDetails",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-contactDetails",
+   "pageHash": "f622fc37b5",
+   "summary": "A Contact's Details: the connected sentence, every field (as text where its account owns it), the past Organizations, Save details and the edit screen link.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#relConnected",
+    "careers-industry-core/assets/relationships-panel.js#orgOptions",
+    "careers-industry-core/assets/relationships-panel.js#locked",
+    "careers-industry-core/assets/relationships-panel.js#fld",
+    "careers-industry-core/assets/relationships-panel.js#sel",
+    "careers-industry-core/assets/relationships-panel.js#inp",
+    "careers-industry-core/assets/relationships-panel.js#link",
+    "careers-industry-core/assets/relationships-panel.js#formEnd",
+    "careers-industry-core/assets/relationships-panel.js#submit"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.data",
+     "note": "the Organizations, for past Organizations' links"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#contactForm": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "contactForm",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-contactForm",
+   "pageHash": "83025af54d",
+   "summary": "The Contacts fold's form, editing a Contact in place or adding one: Name, Job title, Email and Phone.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#contacts": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "contacts",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-contacts",
+   "pageHash": "09ed92c4ac",
+   "summary": "The body of an Organization's \"Contacts\": each Contact with Edit and Remove, the open form in place, and \"Add a contact\".",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#details": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "details",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-details",
+   "pageHash": "2598695da1",
+   "summary": "The body of \"Details\": the Organization's form or the Contact's.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#details~2": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "details~2",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-details~2",
+   "pageHash": "2a76beb363",
+   "summary": "Saves Details, an Organization's or a Contact's.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "submit of the Details form"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#took",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/org/{id}"
+    },
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/contact/{id}"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#dflt": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "dflt",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-dflt",
+   "pageHash": "e7b610e156",
+   "summary": "Each fold's default when staff haven't chosen.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#open"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#drawBody": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "drawBody",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-drawBody",
+   "pageHash": "86eff35482",
+   "summary": "Draws the header and the folds from `P.data`, keeping what staff typed (except in the form just saved), the scroll and the focus.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#head",
+    "careers-industry-core/assets/relationships-panel.js#fold",
+    "careers-industry-core/assets/relationships-panel.js#focusKey"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-p-scroll"
+    }
+   ],
+   "assumes": [
+    "Fields keep their values across a redraw by their IDs, so every field the panel draws has one."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#note-edit",
+    "careers-industry-core/assets/relationships-panel.js#open",
+    "careers-industry-core/assets/relationships-panel.js#redraw",
+    "careers-industry-core/assets/relationships-panel.js#reload",
+    "careers-industry-core/assets/relationships-panel.js#took"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#fld": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "fld",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-fld",
+   "pageHash": "fbae104f10",
+   "summary": "A labelled field: its label, its control and any help, in a box its refusals are added to.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contactDetails"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#focusKey": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "focusKey",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-focusKey",
+   "pageHash": "cd1d340b65",
+   "summary": "Describes what has the focus in the panel, as a selector to find it again after a redraw.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#drawBody"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#focusOn": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "focusOn",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-focusOn",
+   "pageHash": "358239e470",
+   "summary": "Puts the focus on the panel's element matching a selector, when there is one.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#note-edit",
+    "careers-industry-core/assets/relationships-panel.js#remove"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#fold": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "fold",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-fold",
+   "pageHash": "121c9bfa39",
+   "summary": "One fold: a button with its title and summary, and its body, hidden while closed.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#drawBody"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#formEnd": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "formEnd",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-formEnd",
+   "pageHash": "a49feece58",
+   "summary": "The end of a form: a place for a refusal that belongs to no field, then the buttons.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contactDetails"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#head": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "head",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-head",
+   "pageHash": "5be03ec8e8",
+   "summary": "The header: the name, the sub line, the Relationship (an Organization's), the last touchpoint and the two main buttons.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#drawBody"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#inp": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "inp",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-inp",
+   "pageHash": "d321785bda",
+   "summary": "One `<input>`, with its ID, name, value and type.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contactDetails"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#isOpen": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "isOpen",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-isOpen",
+   "pageHash": "3c60263be8",
+   "summary": "Says whether the panel is showing.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#items": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "items",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-items",
+   "pageHash": "d13234dbfa",
+   "summary": "Builds a list of rows, each drawn by a function.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#leave": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "leave",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-leave",
+   "pageHash": "c7faa63ac3",
+   "summary": "Closes the panel for Escape, the × and the scrim, but with something typed and not saved, asks first.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "keydown Escape"
+    },
+    {
+     "kind": "js-event",
+     "name": "click on Close or the scrim"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#typed",
+    "careers-industry-core/assets/relationships-panel.js#close"
+   ],
+   "sends": [
+    {
+     "kind": "other",
+     "name": "window.confirm “Close without saving? What you typed will be lost.”",
+     "note": "only when something is typed"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#link": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "link",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-link",
+   "pageHash": "065f71c46c",
+   "summary": "A link to a record's panel, `#org-12`, with its name as the text.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contactDetails"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#locked": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "locked",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-locked",
+   "pageHash": "0aecf94826",
+   "summary": "A field its account owns: its label and its value as text, not an input.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contactDetails"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#log": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "log",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-log",
+   "pageHash": "e54835c520",
+   "summary": "The body of \"Log a touchpoint\": Date, Type, With (an Organization with Contacts) and What happened, and the button.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#log~2": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "log~2",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-log~2",
+   "pageHash": "ecd0602782",
+   "summary": "Logs a touchpoint from \"Log a touchpoint\", or says \"Add a line about what happened.\" without sending.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "submit of the Log a touchpoint form"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#about",
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#took",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/touchpoints"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#members": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "members",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-members",
+   "pageHash": "d59de102cf",
+   "summary": "The body of an Organization's \"Members\": each account's name, job title, email and status, read-only.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#motion": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "motion",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-motion",
+   "pageHash": "b6b8f668da",
+   "summary": "How to scroll: smoothly, or at once when the person asked their computer for reduced motion.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#note": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "note",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-note",
+   "pageHash": "47f4a6b7d2",
+   "summary": "Adds a note from \"New note\", or says \"Write the note first.\" without sending.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "submit of the New note form"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#about",
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#took"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/notes"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#note-edit": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "note-edit",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-note-edit",
+   "pageHash": "e38608e780",
+   "summary": "Saves a note edited in place.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "submit of a note's edit form"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#drawBody",
+    "careers-industry-core/assets/relationships-panel.js#focusOn"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/notes/{id}"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#notes": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "notes",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-notes",
+   "pageHash": "914c935795",
+   "summary": "The body of \"Notes\": \"To review\" on a Contact with kept values, the New note box, and each note with Edit and Delete.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#open": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "open",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-open",
+   "pageHash": "cb1b648b3c",
+   "summary": "Opens a record's panel: shows it, says \"Loading…\", fetches it and draws it with the remembered folds.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "hashchange",
+     "note": "through fromHash in relationships.js"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#bar",
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships-panel.js#saved",
+    "careers-industry-core/assets/relationships-panel.js#relFoldOpen",
+    "careers-industry-core/assets/relationships-panel.js#dflt",
+    "careers-industry-core/assets/relationships-panel.js#drawBody",
+    "careers-industry-core/assets/relationships-panel.js#sorry"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-panel and #cic-rel-scrim shown"
+    },
+    {
+     "kind": "other",
+     "name": "html.cic-rel-locked"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/rel/{kind}/{id}"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#opt": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "opt",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-opt",
+   "pageHash": "793db96791",
+   "summary": "One `<option>` of a select.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#orgDetails": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "orgDetails",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgDetails",
+   "pageHash": "b6f3b8b100",
+   "summary": "An Organization's Details: Name, Website, Location and Email domains, Save details, and the link to the full edit screen.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#orgOptions": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "orgOptions",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgOptions",
+   "pageHash": "38c2d3ee4d",
+   "summary": "The choices of a Contact's \"Organization\" select: \"None\", then every Organization, by name.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contactDetails"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#path": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "path",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-path",
+   "pageHash": "1e71108ddc",
+   "summary": "Builds a route's path from its parts: `path('org', 12)` is `rel/org/12`.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#redraw": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "redraw",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-redraw",
+   "pageHash": "352a53c171",
+   "summary": "Draws the open record again from the data it has, keeping what staff typed, unless a save is still out.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#drawBody"
+   ],
+   "assumes": [
+    "Not while a save is out (P.busy): its answer draws the panel, and a refusal’s messages go in the form on screen."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#R.load"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relConnected": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relConnected",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relConnected",
+   "pageHash": "4d6ef193b0",
+   "summary": "The line a connected Contact's Details open with, naming only the fields its account owns.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel panel checks"
+    }
+   ],
+   "assumes": [
+    "`locked` is cic_contact_locked(): name, email, phone and title always; org when the account has an Organization; class_year and degree for an alumni account.",
+    "The caller escapes what it hands back."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contactDetails"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relFoldOpen": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relFoldOpen",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFoldOpen",
+   "pageHash": "148c9328a0",
+   "summary": "Says whether a fold starts open: what staff last chose for this kind of record, or else the fold's default.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted with js_fn_src() and run with js_run() by the rel panel checks"
+    }
+   ],
+   "assumes": [
+    "Only a stored true or false counts as a choice; anything else gives the default."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#open"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relFoldSummary": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relFoldSummary",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFoldSummary",
+   "pageHash": "5f8c242b94",
+   "summary": "The text a closed fold shows on its right.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel panel checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relDate"
+   ],
+   "assumes": [
+    "Dates are Y-m-d, so the latest is found by comparing them as text."
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#relFoldSummary.list": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relFoldSummary.list",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFoldSummary-list",
+   "pageHash": "c471824216",
+   "summary": "One of the panel's lists, or an empty list when it isn't one.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#relTpLine": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "relTpLine",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTpLine",
+   "pageHash": "f18f59b1dd",
+   "summary": "A touchpoint's line on a panel: \"Email with Dana Lee\" on an Organization, \"Email at Acme Studio\" on a Contact, else just \"Email\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel panel checks"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#reload": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "reload",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-reload",
+   "pageHash": "09b47318bf",
+   "summary": "Fetches the open record's panel again and draws it, keeping what staff typed.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships-panel.js#drawBody",
+    "careers-industry-core/assets/relationships-panel.js#sorry"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/rel/{kind}/{id}"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contact",
+    "careers-industry-core/assets/relationships-panel.js#remove",
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#took"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#remember": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "remember",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-remember",
+   "pageHash": "6c3126f322",
+   "summary": "Keeps a fold's open or closed state staff chose, for every record of this kind.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on a fold's button"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#saved"
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "localStorage cicRelFolds"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#remove": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "remove",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-remove",
+   "pageHash": "9b5c100f0f",
+   "summary": "Deletes a touchpoint or a note for good, after a confirm, and keeps the focus in the panel.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Delete under a touchpoint or note"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#afterDelete",
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-panel.js#reload",
+    "careers-industry-core/assets/relationships-panel.js#focusOn",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "DELETE /wp-json/ci/v1/rel/{touchpoints|notes}/{id}",
+     "note": "after window.confirm"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#reveal": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "reveal",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-reveal",
+   "pageHash": "b6255163cb",
+   "summary": "Opens a fold, scrolls it into view and puts the focus in one of its fields.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#saved": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "saved",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-saved",
+   "pageHash": "f4a37bed8c",
+   "summary": "Reads the remembered folds from `localStorage`.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "other",
+     "name": "localStorage cicRelFolds"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#open",
+    "careers-industry-core/assets/relationships-panel.js#remember"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#say": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "say",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-say",
+   "pageHash": "5d831c29cf",
+   "summary": "Puts a message in the status line.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-p-status",
+     "note": "the panel's only live region"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#send"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#sel": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "sel",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-sel",
+   "pageHash": "ced53efcfb",
+   "summary": "One `<select>` from a list of value and label pairs, with one chosen.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contactDetails"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#send": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "send",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-send",
+   "pageHash": "b681d0803b",
+   "summary": "Sends a save and handles a failure: \"Saving…\", the part's buttons off until the answer, then the refusals under their fields, the record gone, or \"Something went wrong\".",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships-panel.js#clearErrors",
+    "careers-industry-core/assets/relationships-panel.js#showErrors",
+    "careers-industry-core/assets/relationships-panel.js#say",
+    "careers-industry-core/assets/relationships-panel.js#reload",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "P.busy",
+     "note": "counts saves still out, for redraw"
+    }
+   ],
+   "assumes": [
+    "A 400 from cic_bad carries data.fields; a 404 is cic_rel_missing.",
+    "A save answered after staff opened another record still happened, so the lists are refreshed, but its answer isn’t drawn."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contact",
+    "careers-industry-core/assets/relationships-panel.js#details~2",
+    "careers-industry-core/assets/relationships-panel.js#log~2",
+    "careers-industry-core/assets/relationships-panel.js#note",
+    "careers-industry-core/assets/relationships-panel.js#note-edit",
+    "careers-industry-core/assets/relationships-panel.js#remove"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#setFold": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "setFold",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-setFold",
+   "pageHash": "9722bd4b5e",
+   "summary": "Opens or closes a fold without drawing anything again.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#showErrors": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "showErrors",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-showErrors",
+   "pageHash": "d0ab6e2e24",
+   "summary": "Puts each refusal under its field and marks the field, then puts the focus on the first.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "dom",
+     "name": ".cic-rel-p__err under the field, aria-invalid and aria-describedby"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#send"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#sorry": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "sorry",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-sorry",
+   "pageHash": "7faee2008d",
+   "summary": "Shows a message instead of the record: \"That record isn’t there any more.\" or \"Something went wrong. Reload the page and try again.\"",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-p-scroll",
+     "note": "the message as the heading #cic-rel-p-name"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#open",
+    "careers-industry-core/assets/relationships-panel.js#reload"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#submit": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "submit",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-submit",
+   "pageHash": "4bb528bbff",
+   "summary": "A form's main button, the one that sends it.",
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contactDetails"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#took": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "took",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-took",
+   "pageHash": "72a9dd0c2a",
+   "summary": "Uses a panel a save answered with when it is the record on screen; otherwise fetches the one on screen.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#drawBody",
+    "careers-industry-core/assets/relationships-panel.js#reload"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#details~2",
+    "careers-industry-core/assets/relationships-panel.js#log~2",
+    "careers-industry-core/assets/relationships-panel.js#note"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#touchpoints": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "touchpoints",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-touchpoints",
+   "pageHash": "06485285cd",
+   "summary": "The body of \"Touchpoints\": each one's date, line, what happened, who logged it and Delete; or \"Nothing logged yet.\"",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#typed": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "typed",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-typed",
+   "pageHash": "7a139e32aa",
+   "summary": "Says whether a form in the panel holds something typed and not saved.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "the panel's form fields",
+     "note": "value against defaultValue or the option drawn selected"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#leave"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#val": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "val",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-val",
+   "pageHash": "7552f5ba26",
+   "summary": "The value of one of a form's fields, as text, or `''` when the form has no such field.",
+   "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships.js#$": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "$",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-$",
+   "pageHash": "2c8e68cb93",
+   "summary": "Finds the first element that matches a selector.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#syncBars"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#$$": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "$$",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-$$",
+   "pageHash": "0c2c1ed4ea",
+   "summary": "Finds every element that matches a selector, as a plain list.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#setTab",
+    "careers-industry-core/assets/relationships.js#syncBars"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#R.api": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "R.api",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-R-api",
+   "pageHash": "5b6682d66d",
+   "summary": "Asks one of the site's `ci/v1/` routes, signed in as the staff member, and hands back its answer, or fails with the route's message, status and data.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.rest and window.cicRel.nonce"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "/wp-json/ci/v1/{path}",
+     "note": "with X-WP-Nonce, credentials same-origin, cache no-store"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#open",
+    "careers-industry-core/assets/relationships-panel.js#reload",
+    "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships.js#R.load"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#R.load": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "R.load",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-R-load",
+   "pageHash": "6bbcdbb451",
+   "summary": "Asks the site for every Organization and Contact, keeps them (also as `cicRel.data`, for the panel), draws the page, and has an open panel drawn again when the Organizations changed.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "page-load",
+     "name": "the Relationships page"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships.js#drawBars",
+    "careers-industry-core/assets/relationships.js#render",
+    "careers-industry-core/assets/relationships.js#relEsc",
+    "careers-industry-core/assets/relationships-panel.js#redraw"
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.data",
+     "note": "the lists, for the panel's Organization select"
+    },
+    {
+     "kind": "dom",
+     "name": "#cic-rel-list and the count line \"Something went wrong. Reload the page and try again.\"",
+     "note": "when the request fails"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/rel/index"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#R.open": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "R.open",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-R-open",
+   "pageHash": "558e34495a",
+   "summary": "Opens a record's panel by setting the page's address to `#org-{id}` or `#contact-{id}`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on [data-open] in the lists"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#fromHash"
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "location.hash #org-{id} or #contact-{id}"
+    },
+    {
+     "kind": "global",
+     "name": "window.cicRel.opener"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#R.refresh": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "R.refresh",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh",
+   "pageHash": "14e640b190",
+   "summary": "Loads the lists again and redraws them, keeping the search, segment, filters, rows showing and where the page was scrolled to.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#R.load"
+   ],
+   "assumes": [
+    "The search, segment, filters and rows shown live in the state, which a load doesn't reset."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#contact",
+    "careers-industry-core/assets/relationships-panel.js#details~2",
+    "careers-industry-core/assets/relationships-panel.js#log~2",
+    "careers-industry-core/assets/relationships-panel.js#remove",
+    "careers-industry-core/assets/relationships-panel.js#send"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#contactRow": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "contactRow",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-contactRow",
+   "pageHash": "6eb22d6500",
+   "summary": "Builds one Contact's row: the name as a button with the class line, \"\\{Job title\\} at \\{Organization\\}\" with the Organization as a button, the email, the tags, \"Account\" when connected, and the last touchpoint.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc",
+    "careers-industry-core/assets/relationships.js#relClassLine",
+    "careers-industry-core/assets/relationships.js#relSince"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#rows"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#drawBars": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "drawBars",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-drawBars",
+   "pageHash": "c361cf2dc6",
+   "summary": "Draws the open tab's segment buttons and filters: the type buttons for Organizations, or the tag and class year selects for Contacts.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "page-load",
+     "name": "the Relationships page",
+     "note": "through setTab, then again when the index loads"
+    },
+    {
+     "kind": "js-event",
+     "name": "click on a tab"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-bars"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#R.load",
+    "careers-industry-core/assets/relationships.js#setTab"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#drawBars.opt": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "drawBars.opt",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-drawBars-opt",
+   "pageHash": "55305c2ebf",
+   "summary": "Builds one option of a select.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#filtered": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "filtered",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-filtered",
+   "pageHash": "60e6306f2a",
+   "summary": "Gives a list's records that pass its filters: the type for Organizations, the tag and class year for Contacts.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#render",
+    "careers-industry-core/assets/relationships.js#syncBars"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#fromHash": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "fromHash",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-fromHash",
+   "pageHash": "dd6aca9c9a",
+   "summary": "Opens the panel the page's address names, such as `#org-12` or `#contact-34`, once the panel's script is there.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "hashchange"
+    },
+    {
+     "kind": "js-event",
+     "name": "DOMContentLoaded",
+     "note": "once, after the panel's script has run"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "location.hash, window.cicRel.panel and window.cicRel.opener"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#R.open"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#inSeg": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "inSeg",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-inSeg",
+   "pageHash": "6609dab22b",
+   "summary": "Says whether a record is in a segment, such as \"Active\" or \"Alumni\".",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relQuiet"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#render",
+    "careers-industry-core/assets/relationships.js#syncBars"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#orgRow": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "orgRow",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-orgRow",
+   "pageHash": "beb5e01b9e",
+   "summary": "Builds one Organization's row: its name as a button, its type and location, its Relationship, Partnership level and \"90+ days quiet\", and on the right its Contacts and last touchpoint.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc",
+    "careers-industry-core/assets/relationships.js#relQuiet",
+    "careers-industry-core/assets/relationships.js#relSince"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#rows"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relClassLine": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relClassLine",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relClassLine",
+   "pageHash": "2385930769",
+   "summary": "Writes a Contact's class line: \"GD ’19\" or \"ID ’05\" with a degree, \"Class of 2019\" without one, and nothing without a class year.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel page checks"
+    }
+   ],
+   "assumes": [
+    "Only gd and id have a short form; any other degree, Other included, reads \"Class of {year}\"."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#contactRow"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relDate": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relDate",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relDate",
+   "pageHash": "8837e9d23a",
+   "summary": "Writes a date the way the site's words do: \"Dec. 4, 2026\", \"Sept. 9, 2026\", \"June 1, 2026\", \"March 3, 2026\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel page checks"
+    }
+   ],
+   "assumes": [
+    "Not used by this file's lists: it is shared with the panel's script."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#relFoldSummary"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relDays": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relDays",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relDays",
+   "pageHash": "467c678f48",
+   "summary": "Counts the whole days from one date to another.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run across the March and November clock changes"
+    }
+   ],
+   "assumes": [
+    "Both dates are Y-m-d; counting in UTC makes every day 24 hours."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#relQuiet",
+    "careers-industry-core/assets/relationships.js#relSince"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relEsc": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relEsc",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc",
+   "pageHash": "bbcfc8a3d0",
+   "summary": "Makes text safe to put in HTML: `&`, `<`, `>`, `\"` and `'` become their entities.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted with js_fn_src() and run with js_run() by the rel page checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#R.load",
+    "careers-industry-core/assets/relationships.js#contactRow",
+    "careers-industry-core/assets/relationships.js#drawBars",
+    "careers-industry-core/assets/relationships.js#drawBars.opt",
+    "careers-industry-core/assets/relationships.js#orgRow",
+    "careers-industry-core/assets/relationships.js#render",
+    "careers-industry-core/assets/relationships.js#rows"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relMatch": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relMatch",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relMatch",
+   "pageHash": "5dd86fb97c",
+   "summary": "Says whether a record matches a search: every word typed must be somewhere in the record's words.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel page checks"
+    }
+   ],
+   "assumes": [
+    "find is the index's lowercase line from cic_rel_find(); each word of the search is looked for on its own, in any order."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#render"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relQuiet": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relQuiet",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relQuiet",
+   "pageHash": "e209f427e2",
+   "summary": "Says whether an Organization is quiet: a Partner or Engaged with no touchpoint in the last 90 days, or none at all.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel page checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relDays"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#inSeg",
+    "careers-industry-core/assets/relationships.js#orgRow"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relSince": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relSince",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relSince",
+   "pageHash": "9dcdd3eb99",
+   "summary": "Writes a record's last touchpoint line: \"No touchpoints yet\", \"Last touchpoint today\", \"Last touchpoint 1 day ago\", or so many days, months or years ago.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel page checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relDays"
+   ],
+   "assumes": [
+    "today is the site's date from window.cicRel, so the line counts from the site's day, not the browser's."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#contactRow",
+    "careers-industry-core/assets/relationships.js#orgRow"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#render": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "render",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-render",
+   "pageHash": "986cca09b4",
+   "summary": "Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "timer",
+     "name": "150 ms after the last key in #cic-rel-q"
+    },
+    {
+     "kind": "js-event",
+     "name": "click on a segment, a type or Show … more; change of the tag or class year select"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#syncBars",
+    "careers-industry-core/assets/relationships.js#relMatch",
+    "careers-industry-core/assets/relationships.js#filtered",
+    "careers-industry-core/assets/relationships.js#inSeg",
+    "careers-industry-core/assets/relationships.js#rows",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-count text (role=status, announced) and #cic-rel-list (not announced)"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#R.load",
+    "careers-industry-core/assets/relationships.js#setTab"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#rows": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "rows",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-rows",
+   "pageHash": "5a8ac5ccee",
+   "summary": "Builds a list of rows, the first ones up to the number showing, and a \"Show \\{n\\} more\" button when there are more.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#orgRow",
+    "careers-industry-core/assets/relationships.js#contactRow",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#render"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#setTab": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "setTab",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-setTab",
+   "pageHash": "0236c95123",
+   "summary": "Shows a tab's list, Organizations or Contacts, and keeps the choice in the page's address so a reload stays on it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "page-load",
+     "name": "the Relationships page",
+     "note": "with the address's tab"
+    },
+    {
+     "kind": "js-event",
+     "name": "click on a tab; ArrowLeft, ArrowRight, Home or End in the tab list"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#drawBars",
+    "careers-industry-core/assets/relationships.js#render",
+    "careers-industry-core/assets/relationships.js#$$"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby"
+    },
+    {
+     "kind": "other",
+     "name": "the address's tab parameter, through history.replaceState"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#syncBars": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "syncBars",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-syncBars",
+   "pageHash": "778b02f962",
+   "summary": "Updates the segment and type buttons: each segment's count, which one is pressed, and the greyed look while there is a search.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#filtered",
+    "careers-industry-core/assets/relationships.js#inSeg",
+    "careers-industry-core/assets/relationships.js#$",
+    "careers-industry-core/assets/relationships.js#$$"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "[data-seg] and [data-type] aria-pressed, button-primary and counts; #cic-rel-bars.is-idle"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#render"
+   ]
+  },
   "careers-industry-core/careers-industry-core.php#cic_activate": {
    "file": "careers-industry-core/careers-industry-core.php",
    "name": "cic_activate",
@@ -1451,7 +2963,7 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_activity",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity",
-   "pageHash": "e82cb7c5c4",
+   "pageHash": "ac7c7ddbd6",
    "summary": "Draws Reports › Activity log: a filter by kind of action and the log, newest first, 100 lines to a page.",
    "hasFacts": true,
    "triggers": [
@@ -1488,7 +3000,7 @@
     }
    ],
    "assumes": [
-    "The filter offers 48 actions written out by hand (the last eight are the Relationships and Contact ones); other logged actions show only under All activity."
+    "The filter offers 50 actions written out by hand (the last ten are the Relationships, Contact, touchpoint and note ones); other logged actions show only under All activity."
    ],
    "calledBy": [
     "careers-industry-core/inc/admin-menu.php#cic_reports_hub"
@@ -4493,6 +6005,8 @@
     "careers-industry-core/inc/relationships/core.php#cic_rel_set_permission",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_set",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete",
     "careers-industry-core/inc/reviews/change.php#cic_rev_change_tell",
     "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_agree_terms",
@@ -4542,7 +6056,7 @@
    "file": "careers-industry-core/inc/accounts/core.php",
    "name": "cic_log_label",
    "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label",
-   "pageHash": "9c0d20aaad",
+   "pageHash": "77e7a6fa25",
    "summary": "Turns an activity log key, like `approved`, into the words staff see, like \"Approved\".",
    "hasFacts": true,
    "triggers": [
@@ -4769,7 +6283,10 @@
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting",
-    "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate"
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name"
    ]
   },
   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr": {
@@ -4980,6 +6497,7 @@
     "careers-industry-core/inc/expo/returns.php#cic_expo_return_list",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok",
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student"
    ]
@@ -8709,7 +10227,8 @@
    "calledBy": [
     "careers-industry-core/inc/accounts/org-move.php#cic_org_move_apply",
     "careers-industry-core/inc/accounts/org-move.php#cic_org_move_cuts",
-    "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields"
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
    ]
   },
   "careers-industry-core/inc/accounts/org-public.php#cic_org_compare": {
@@ -8807,7 +10326,8 @@
     "careers-industry-core/inc/accounts/org-public.php#cic_org_ways_all",
     "careers-industry-core/inc/accounts/orgs.php#cic_org_front",
     "careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields",
-    "careers-industry-core/inc/pathway-pages.php#cic_pp_view"
+    "careers-industry-core/inc/pathway-pages.php#cic_pp_view",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
    ]
   },
   "careers-industry-core/inc/accounts/org-public.php#cic_org_industry_choices": {
@@ -9446,7 +10966,8 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/org-move.php#cic_org_move_apply",
-    "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields"
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
    ]
   },
   "careers-industry-core/inc/accounts/org-public.php#cic_org_unlist": {
@@ -9728,7 +11249,8 @@
     "Each item is trimmed and lowercased before the `https://`, `www.` and `@` at its start are removed, so ` https://beta.com`, ` @beta.com` and `HTTPS://WWW.beta.com` all become `beta.com`."
    ],
    "calledBy": [
-    "careers-industry-core/inc/accounts/orgs.php#cic_org_create"
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_create",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
    ]
   },
   "careers-industry-core/inc/accounts/orgs.php#cic_emp_decide": {
@@ -10113,7 +11635,9 @@
     "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
     "careers-industry-core/inc/expo/notify.php#cic_expo_mail_context",
     "careers-industry-core/inc/expo/program.php#cic_expo_person_org",
-    "careers-industry-core/inc/expo/registrations.php#cic_expo_org_name"
+    "careers-industry-core/inc/expo/registrations.php#cic_expo_org_name",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
    ]
   },
   "careers-industry-core/inc/accounts/orgs.php#cic_org_link": {
@@ -10215,7 +11739,9 @@
     "careers-industry-core/inc/expo/notify.php#cic_expo_mail",
     "careers-industry-core/inc/expo/returns.php#cic_expo_return_list",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_box",
-    "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save"
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
    ]
   },
   "careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields": {
@@ -10528,7 +12054,8 @@
     "careers-industry-core/inc/accounts/org-public.php#cic_org_public_lists",
     "careers-industry-core/inc/accounts/orgs.php#cic_org_for_email",
     "careers-industry-core/inc/accounts/reports.php#cic_report",
-    "careers-industry-core/inc/pathway-pages.php#cic_pp_view"
+    "careers-industry-core/inc/pathway-pages.php#cic_pp_view",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data"
    ]
   },
   "careers-industry-core/inc/accounts/orgs.php#cic_user_org": {
@@ -11766,6 +13293,12 @@
    "calledBy": [
     "careers-industry-core/inc/accounts/invites.php#cic_invite_send",
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_about",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_profile",
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_book",
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_session_update",
@@ -40791,7 +42324,7 @@
    "file": "careers-industry-core/inc/privacy.php",
    "name": "cic_priv_groups",
    "page": "/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups",
-   "pageHash": "485d7e3ece",
+   "pageHash": "b1121b46e9",
    "summary": "Builds every group of personal data the plugin keeps. Each group has a label, an export that lists the person's data, and an eraser that erases it.",
    "hasFacts": true,
    "triggers": [
@@ -40819,6 +42352,11 @@
      "kind": "test",
      "name": "tests/e2e/specs/42-contacts.spec.js",
      "note": "the cic-contacts export and eraser, through the `contact-privacy` route"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the cic-contacts eraser, through the `relp-erase` route"
     }
    ],
    "calls": [
@@ -40861,7 +42399,8 @@
     "careers-industry-core/inc/expo/program.php#cic_expo_erase_person",
     "careers-industry-core/inc/expo/survey.php#cic_expo_erase_after",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key",
-    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact"
    ],
    "reads": [
     {
@@ -42293,7 +43832,10 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box",
-    "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save"
+    "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
    ]
   },
   "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account": {
@@ -43040,7 +44582,8 @@
     "A refused field is left out of `$fields`; the caller refuses the whole save when `$errors` isn't empty."
    ],
    "calledBy": [
-    "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save"
+    "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save"
    ]
   },
   "careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting": {
@@ -43243,7 +44786,10 @@
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_invite_form",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list",
-    "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice"
+    "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about"
    ]
   },
   "careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap": {
@@ -43434,7 +44980,8 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/connect.php#cic_contact_copy",
-    "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save"
+    "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save"
    ]
   },
   "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate": {
@@ -43471,7 +45018,8 @@
     "An Organization in the trash is refused unless it is the one already stored."
    ],
    "calledBy": [
-    "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save"
+    "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save"
    ]
   },
   "careers-industry-core/inc/relationships/contacts.php#cic_contact_year_ok": {
@@ -43529,7 +45077,8 @@
     "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice",
-    "careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap"
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can"
    ]
   },
   "careers-industry-core/inc/relationships/core.php#cic_rel_on": {
@@ -43655,6 +45204,100 @@
     "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save"
    ]
   },
+  "careers-industry-core/inc/relationships/page.php#cic_rel_page": {
+   "file": "careers-industry-core/inc/relationships/page.php",
+   "name": "cic_rel_page",
+   "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page",
+   "pageHash": "61d22f64ed",
+   "summary": "Prints the page's frame: the heading, the two tabs, the search box, empty places for the segments, the count line and the list, and the empty side panel.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "Careers & Industry › Relationships (admin.php?page=cic-relationships)"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the page and list tests"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the page's frame: heading, tabs, search box, #cic-rel-bars, #cic-rel-count (role=status, the list's live region; the panel has its own, #cic-rel-p-status), #cic-rel-list, #cic-rel-scrim, #cic-rel-panel"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/page.php#cic_rel_page_assets": {
+   "file": "careers-industry-core/inc/relationships/page.php",
+   "name": "cic_rel_page_assets",
+   "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets",
+   "pageHash": "32a9a15682",
+   "summary": "Loads the page's styles and its two scripts (the lists, then the side panel), and the settings before them, on the Relationships page and nowhere else.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "admin_enqueue_scripts"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/page.php#cic_rel_page_config"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "assets/relationships.css and assets/relationships.js (handles cic-relationships)",
+     "note": "on the Relationships page only"
+    },
+    {
+     "kind": "output",
+     "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact }",
+     "note": "an inline script before relationships.js, with JSON_HEX_TAG"
+    }
+   ],
+   "assumes": [
+    "The page's hook name is asked of get_plugin_page_hook(), because it starts with the Careers & Industry menu's title, which changes with the count it shows."
+   ]
+  },
+  "careers-industry-core/inc/relationships/page.php#cic_rel_page_config": {
+   "file": "careers-industry-core/inc/relationships/page.php",
+   "name": "cic_rel_page_config",
+   "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config",
+   "pageHash": "6ea5b9333d",
+   "summary": "Gathers the settings the page's scripts need: where the routes are, a security code, today's date and the fixed lists of words.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "other",
+     "name": "CIC_TP_KINDS, CIC_REL_VALUES, CIC_ACCT_MAJORS"
+    }
+   ],
+   "assumes": [
+    "today is the site's date (wp_date), not the browser's."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/page.php#cic_rel_page_assets"
+   ]
+  },
+  "careers-industry-core/inc/relationships/page.php#cic_rel_page_menu": {
+   "file": "careers-industry-core/inc/relationships/page.php",
+   "name": "cic_rel_page_menu",
+   "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_menu",
+   "pageHash": "7428a03826",
+   "summary": "Adds \"Relationships\" to the Careers & Industry menu, for people with Manage relationships.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "admin_menu"
+    }
+   ],
+   "assumes": [
+    "WordPress adds no item, and refuses the address, for anyone without cic_manage_relationships, which only cic_contact_grant_cap() grants."
+   ]
+  },
   "careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect": {
    "file": "careers-industry-core/inc/relationships/relationship.php",
    "name": "cic_org_is_prospect",
@@ -43695,7 +45338,9 @@
    "calledBy": [
     "careers-industry-core/inc/relationships/admin.php#cic_rel_box",
     "careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect",
-    "careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined"
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
    ]
   },
   "careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice": {
@@ -43717,7 +45362,8 @@
     "`''` means refused: the caller keeps what is stored."
    ],
    "calledBy": [
-    "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save"
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
    ]
   },
   "careers-industry-core/inc/relationships/relationship.php#cic_rel_default": {
@@ -43912,7 +45558,8 @@
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_default",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_level_changed",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_level_deleted",
-    "careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined"
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
    ]
   },
   "careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade": {
@@ -43968,6 +45615,1531 @@
    ],
    "calledBy": [
     "careers-industry-core/careers-industry-core.php#cic_activate"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_about": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_about",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_about",
+   "pageHash": "c9356534dd",
+   "summary": "Works out who a new touchpoint or note is about, from the `org` and `contact` the panel sent: a 404 when one of them is gone, a refusal when neither is named.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about",
+    "careers-industry-core/inc/accounts/rest.php#cic_bad"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "org and contact",
+     "note": "0 when not sent"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "404 cic_rel_missing",
+     "note": "an org or contact sent that isn't a live record"
+    },
+    {
+     "kind": "response",
+     "name": "400 \"Choose an Organization or a Contact for this.\"",
+     "note": "neither named; the message is also under fields.org"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_args": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_args",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_args",
+   "pageHash": "4e138030ed",
+   "summary": "Describes a route's fields for WordPress: each text a string, each ID a whole number from 0.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: the staff routes\" checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_body": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_body",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_body",
+   "pageHash": "e5e4b1aa54",
+   "summary": "The values a request sent, for the named fields only.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "request",
+     "name": "the named parameters"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_field": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_contact_field",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_field",
+   "pageHash": "b745addf19",
+   "summary": "Says which field a Contact refusal is about, from the label it starts with.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_contact_panel",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_panel",
+   "pageHash": "f0d44be9df",
+   "summary": "Builds a Contact's panel: its fields, what its account locks, the values kept when it connected, its touchpoints and notes.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_day",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_*",
+     "note": "through cic_contact_get, the kept values and the connection included"
+    }
+   ],
+   "assumes": [
+    "`account` is null when the connected account no longer exists; `locked` then lists every account field (cic_contact_locked)."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_contact_save",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save",
+   "pageHash": "665c580ca7",
+   "summary": "Saves a Contact edited from a panel, or makes a new one, in the Contact box's order, so a connected Contact's account fields stay the account's.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_field",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_clean",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields",
+    "careers-industry-core/inc/accounts/rest.php#cic_bad",
+    "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "name and the fields in CIC_REL_CONTACT_KEYS",
+     "note": "each only when sent; tags comma-separated"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_contact",
+     "note": "a new published one, or the title when the name changed and isn't locked"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_*",
+     "note": "through cic_contact_save_fields"
+    },
+    {
+     "kind": "other",
+     "name": "ci_contact_tag terms",
+     "note": "replaced when tags is sent"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "event",
+     "name": "cic_contact_saved",
+     "note": "after every save, so matching runs"
+    },
+    {
+     "kind": "response",
+     "name": "400 cic_invalid \"Not saved. Check the fields marked below.\"",
+     "note": "with data.fields keyed by the body's names"
+    }
+   ],
+   "assumes": [
+    "The order is cic_contact_box_save's: locked, clean, validate, refuse on any error, save the fields, tags, cic_contact_saved."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_stati": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_contact_stati",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_stati",
+   "pageHash": "536598ef99",
+   "summary": "The post statuses of the Contacts the page lists: every one but the Trash and unsaved drafts.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_day": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_day",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_day",
+   "pageHash": "723a686b3e",
+   "summary": "A moment as a day, `Y-m-d`, in the site's time zone; empty for none.",
+   "hasFacts": true,
+   "assumes": [
+    "The day is in the site's time zone (wp_date)."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_deleted": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_deleted",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_deleted",
+   "pageHash": "df6f18e4f5",
+   "summary": "Turns what a touchpoint or note delete handed back into the route's answer: `{ deleted: true }`, the 404, or the delete's own 500.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing"
+   ],
+   "assumes": [
+    "Only cic_rel_missing means the record isn’t there; any other error, such as cic_tp_not_deleted’s 500, is passed on with its own status."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_find": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_find",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_find",
+   "pageHash": "1979eab352",
+   "summary": "Makes one lowercase line of words to search, from a list of parts.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: the staff routes\" checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_from_panel",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_from_panel",
+   "pageHash": "a6ea3f1513",
+   "summary": "Picks the panel to answer with after a touchpoint or note is added: the one it was added from.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel"
+   ],
+   "assumes": [
+    "$about comes from cic_rel_about, so a record that is gone was already a 404; the body's from_id isn't read."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_index_data",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data",
+   "pageHash": "ec4d2b1fb0",
+   "summary": "Builds the page's two lists, every Organization and every Contact, each with the line search matches against, plus every tag and class year.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_last_dates",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
+    "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
+    "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_stati",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_find"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_org",
+     "note": "every account with one, from one get_users"
+    },
+    {
+     "kind": "user-meta",
+     "name": "cic_title"
+    },
+    {
+     "kind": "post",
+     "name": "ci_contact",
+     "note": "every one outside the Trash"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_*"
+    },
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "through cic_orgs_all, Prospects and drafts included"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_site"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_loc"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_level"
+    }
+   ],
+   "assumes": [
+    "Tags come from get_the_terms, which reads the term cache get_posts filled, so there is no query per Contact."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_is": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_is",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is",
+   "pageHash": "7fa86c77bd",
+   "summary": "Says whether an ID is a record of the given post type that the page shows: not in the Trash and not an unsaved draft.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "or ci_contact: its type and status"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_about",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_missing": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_missing",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing",
+   "pageHash": "9cf9504ac4",
+   "summary": "The error for a record that isn't there any more: 404, \"That record isn’t there any more.\"",
+   "hasFacts": true,
+   "sends": [
+    {
+     "kind": "response",
+     "name": "404 cic_rel_missing \"That record isn’t there any more.\""
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_about",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_deleted",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_org_panel",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel",
+   "pageHash": "eed7faae32",
+   "summary": "Builds an Organization's panel: its details, Members, Contacts, touchpoints and notes.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_stati",
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_get",
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_members",
+    "careers-industry-core/inc/accounts/core.php#cic_user_status",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
+    "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_org",
+     "note": "to find its Contacts"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_level"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_loc"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_site"
+    },
+    {
+     "kind": "user-meta",
+     "name": "cic_title"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_org_save",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save",
+   "pageHash": "9e95be2b59",
+   "summary": "Saves an Organization's name, Relationship, website, location and email domains from its panel, each only when it was sent, and nothing at all when any is refused.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_details",
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_members",
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_get",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_set",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_clean_details",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_save_details",
+    "careers-industry-core/inc/accounts/orgs.php#cic_clean_domains",
+    "careers-industry-core/inc/accounts/rest.php#cic_bad",
+    "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+    "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "name, relationship, site, loc, domains",
+     "note": "each only when sent"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "the title, when the name changed"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_relationship",
+     "note": "through cic_rel_set"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_site",
+     "note": "through cic_org_save_details"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_loc",
+     "note": "through cic_org_save_details"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_domains"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "400 cic_invalid \"Not saved. Check the fields marked below.\"",
+     "note": "with data.fields keyed by the body's names"
+    }
+   ],
+   "assumes": [
+    "Never writes the Partnership level, Listed, In the Strip or the type: those stay on the edit screen.",
+    "Every refusal is found before anything is written, so a refused request saves nothing."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_private": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_private",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_private",
+   "pageHash": "45c1e72d07",
+   "summary": "Turns an answer, or an error, into the route's response, and tells every browser and cache not to keep it.",
+   "hasFacts": true,
+   "sends": [
+    {
+     "kind": "header",
+     "name": "Cache-Control: no-store, private",
+     "note": "on answers and errors alike"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete"
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_can",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can",
+   "pageHash": "730e888cdb",
+   "summary": "Decides whether the person asking may use a Relationships route: signed out is a 401, signed in without Manage relationships a 403.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/index",
+     "note": "and every other ci/v1/rel/ route, as its permission_callback"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "401 rest_forbidden \"Sign in first.\"",
+     "note": "signed out, or no X-WP-Nonce"
+    },
+    {
+     "kind": "response",
+     "name": "403 cic_rel_forbidden \"You need Manage relationships for this.\""
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_contact",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_contact",
+   "pageHash": "1753f026d6",
+   "summary": "Answers `GET /ci/v1/rel/contact/{id}` with a Contact's panel, or a 404.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/contact/(?P<id>\\d+)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 the Contact panel, or 404"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_contact_add",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_contact_add",
+   "pageHash": "eba6c44faf",
+   "summary": "Answers `POST /ci/v1/rel/contacts`: makes a Contact and answers with its ID and panel, status 201, or the refusal.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/contacts"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_body",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "201 { id, panel }, or 400"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_contact_save",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_contact_save",
+   "pageHash": "40ceb3cf19",
+   "summary": "Answers `POST /ci/v1/rel/contact/{id}`: saves the edit and answers with the panel, or the refusal.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/contact/(?P<id>\\d+)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_body",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 the Contact panel, 400 or 404"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_index",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_index",
+   "pageHash": "c4b8ada8bd",
+   "summary": "Answers `GET /ci/v1/rel/index` with the page's two lists.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/index"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 { orgs, contacts, tags, years }"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_note_add",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_add",
+   "pageHash": "866247b952",
+   "summary": "Answers `POST /ci/v1/rel/notes`: adds a note as the signed-in staff member and answers with the panel it was added from, status 201, or the refusal.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/notes"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_about",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_add",
+    "careers-industry-core/inc/accounts/rest.php#cic_bad",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_body",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "201 the panel it was added from, 404 for a record sent that is gone, or 400"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_note_delete",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_delete",
+   "pageHash": "8d4156a267",
+   "summary": "Answers `DELETE /ci/v1/rel/notes/{id}`: deletes it for good and logs it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "DELETE /ci/v1/rel/notes/(?P<id>\\d+)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_deleted",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 { deleted: true }, 404, or 500 when WordPress couldn’t delete it"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_note_save",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_save",
+   "pageHash": "1b8228abad",
+   "summary": "Answers `POST /ci/v1/rel/notes/{id}`: changes a note's text and answers with the note's row.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/notes/(?P<id>\\d+)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_update",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_row",
+    "careers-industry-core/inc/accounts/rest.php#cic_bad",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_body",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 { note }, 400 or 404"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_org",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_org",
+   "pageHash": "471a9fe340",
+   "summary": "Answers `GET /ci/v1/rel/org/{id}` with an Organization's panel, or a 404.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/org/(?P<id>\\d+)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 the Organization panel, or 404"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_org_save",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_org_save",
+   "pageHash": "cac1a218f0",
+   "summary": "Answers `POST /ci/v1/rel/org/{id}`: saves the edit and answers with the panel, or the refusal.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/org/(?P<id>\\d+)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_body",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 the Organization panel, 400 or 404"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_routes",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes",
+   "pageHash": "02a5632805",
+   "summary": "Registers the eight `ci/v1/rel/` routes, each with the one permission check.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "rest_api_init"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_args"
+   ],
+   "assumes": [
+    "Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private."
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_tp_add",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_add",
+   "pageHash": "6903472d8e",
+   "summary": "Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff member and answers with the panel it was logged from, status 201, or the refusal.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/touchpoints"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_about",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add",
+    "careers-industry-core/inc/accounts/rest.php#cic_bad",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_body",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "201 the panel it was logged from, 404 for a record sent that is gone, or 400"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_tp_delete",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_delete",
+   "pageHash": "ea4dcc8121",
+   "summary": "Answers `DELETE /ci/v1/rel/touchpoints/{id}`: deletes it for good and logs it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "DELETE /ci/v1/rel/touchpoints/(?P<id>\\d+)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_deleted",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 { deleted: true }, 404, or 500 when WordPress couldn’t delete it"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_note_add": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_note_add",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_add",
+   "pageHash": "dfa7e8ed46",
+   "summary": "Adds a note: saves it as a published post with what it is about.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "tests/e2e/mu-plugins/ci-e2e.php",
+     "note": "the helper route `relp-seed`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_rel_note",
+     "note": "published, the text as content, `$by` as author"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_note_org",
+     "note": "only when there is one"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_note_contact",
+     "note": "only when there is one"
+    }
+   ],
+   "assumes": [
+    "`$about` comes from `cic_tp_about` with `$fill` false."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_note_clean",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_clean",
+   "pageHash": "b8143d5076",
+   "summary": "Cleans a note's text and refuses an empty one.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: touchpoints and notes\" checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text"
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_add",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_update"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_note_delete",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_delete",
+   "pageHash": "23f68af039",
+   "summary": "Deletes a note for good, then writes `note_deleted` in the activity log. When WordPress couldn't delete it, it logs nothing and hands back an error.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted",
+    "careers-industry-core/inc/accounts/core.php#cic_log"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_rel_note",
+     "note": "deleted for good"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "log",
+     "name": "note_deleted",
+     "note": "subject the Organization or else the Contact; no detail; actor `$by`; written only after the delete succeeded"
+    }
+   ],
+   "assumes": [
+    "The caller has checked the person may manage relationships and has confirmed the delete.",
+    "`wp_delete_post` hands back a falsy value when it didn’t delete, and then nothing is logged."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_note_list",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_list",
+   "pageHash": "be70c86cd6",
+   "summary": "An Organization's or Contact's notes as rows, newest first.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "tests/e2e/mu-plugins/ci-e2e.php",
+     "note": "the helper route `relp-list`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_posts",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_row"
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_note_row": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_note_row",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_row",
+   "pageHash": "03fd7b265f",
+   "summary": "A note as a list shows it: its text, the day it was written, whether it was edited, what it's about, and who wrote it.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_by"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_note_org"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_note_contact"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_note_update": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_note_update",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_update",
+   "pageHash": "346dae050b",
+   "summary": "Changes a note's text. What it is about and who wrote it stay the same.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_rel_note",
+     "note": "the content only; WordPress sets the modified time"
+    }
+   ],
+   "assumes": [
+    "The caller has checked the person may manage relationships."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_about",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about",
+   "pageHash": "297dd330c4",
+   "summary": "Works out what a touchpoint or note is about: an Organization, a Contact or both. It refuses a record that isn't there, and fills in a Contact's Organization for a touchpoint.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "tests/e2e/mu-plugins/ci-e2e.php",
+     "note": "the helper route `relp-seed`, with `$fill` true for touchpoints and false for notes"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_org"
+    },
+    {
+     "kind": "post",
+     "name": "ci_contact"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_about"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_add",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add",
+   "pageHash": "da0eda12ff",
+   "summary": "Logs a touchpoint: saves it as a published post with its day, kind and what it is about.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "tests/e2e/mu-plugins/ci-e2e.php",
+     "note": "the helper route `relp-seed`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_touchpoint",
+     "note": "published, the summary as content, `$by` as author"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_tp_date"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_tp_kind"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_tp_org",
+     "note": "only when there is one"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_tp_contact",
+     "note": "only when there is one"
+    }
+   ],
+   "assumes": [
+    "`$about` comes from `cic_tp_about`, which checked that each ID is a live Organization or Contact."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_by": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_by",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_by",
+   "pageHash": "947e5f47f4",
+   "summary": "The name of the staff member who wrote a touchpoint or note, or \"A former staff member\" when their account is gone.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "other",
+     "name": "the author's account (display name)"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_row",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_clean",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_clean",
+   "pageHash": "efb6a53a78",
+   "summary": "Cleans a touchpoint's date, kind and summary, and gives back each refusal under the name of its field.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "tests/e2e/mu-plugins/ci-e2e.php",
+     "note": "the helper route `relp-seed`"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: touchpoints and notes\" checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text"
+   ],
+   "assumes": [
+    "`$today` is today's date as `Y-m-d` in the site's time zone."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_contact_deleting": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_contact_deleting",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_contact_deleting",
+   "pageHash": "2e7ea50524",
+   "summary": "When staff delete a Contact for good, deletes the touchpoints and notes about that Contact alone, which nothing could find once it is gone.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "before_delete_post"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "through the `relp-force-delete` route"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_ids_for_contact"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['cic_contact_erasing']",
+     "note": "set by the cic-contacts eraser; then it does nothing"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_touchpoint",
+     "note": "deleted for good, only those about the Contact and no Organization"
+    },
+    {
+     "kind": "post",
+     "name": "ci_rel_note",
+     "note": "deleted for good, only those about the Contact and no Organization"
+    }
+   ],
+   "assumes": [
+    "It runs only when a Contact is deleted for good: trashing doesn't fire before_delete_post, and cic_contact_keep_trash stops cron's emptying of the Trash first.",
+    "The Contact's contact_deleted log line, from cic_contact_deleting, stands for these deletes."
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_delete",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_delete",
+   "pageHash": "bac4b83048",
+   "summary": "Deletes a touchpoint for good, then writes `touchpoint_deleted` in the activity log. When WordPress couldn't delete it, it logs nothing and hands back an error.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted",
+    "careers-industry-core/inc/accounts/core.php#cic_log"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_touchpoint",
+     "note": "deleted for good"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "log",
+     "name": "touchpoint_deleted",
+     "note": "subject the Organization or else the Contact; detail \"{Kind}, {Y-m-d}\"; actor `$by`; written only after the delete succeeded"
+    }
+   ],
+   "assumes": [
+    "The caller has checked the person may manage relationships and has confirmed the delete.",
+    "`wp_delete_post` hands back a falsy value when it didn’t delete, and then nothing is logged."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_erase_for_contact",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_erase_for_contact",
+   "pageHash": "5310400503",
+   "summary": "Deletes for good every touchpoint and note about a Contact, during a privacy Erasure, without logging each one.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "through the `relp-erase` route"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_ids_for_contact"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_touchpoint",
+     "note": "deleted for good, any status"
+    },
+    {
+     "kind": "post",
+     "name": "ci_rel_note",
+     "note": "deleted for good, any status"
+    }
+   ],
+   "assumes": [
+    "It runs inside an Erasure, whose `contact_erased` log line stands for these deletes."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/privacy.php#cic_priv_groups"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_ids_for_contact": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_ids_for_contact",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_ids_for_contact",
+   "pageHash": "d6a8b401b4",
+   "summary": "The IDs of every touchpoint and note about a Contact; or, with `$alone`, only those about no Organization.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_tp_contact"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_note_contact"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_tp_org",
+     "note": "with $alone"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_note_org",
+     "note": "with $alone"
+    }
+   ],
+   "assumes": [
+    "An Organization ID of 0 or empty meta means the post is about no Organization."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_contact_deleting",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_insert",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_insert",
+   "pageHash": "44c77f9f17",
+   "summary": "Saves a touchpoint or note post, new or changed, with its text exactly as cleaned.",
+   "hasFacts": true,
+   "assumes": [
+    "The content is staff's text as `cic_tp_text` keeps it, escaped wherever it is shown."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_add",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_update",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_last_dates": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_last_dates",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates",
+   "pageHash": "fb4462d5aa",
+   "summary": "The day of each Organization's and Contact's latest touchpoint, from one database query.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "table",
+     "name": "postmeta",
+     "note": "`cic_tp_org`, `cic_tp_contact` and `cic_tp_date`, in one query"
+    },
+    {
+     "kind": "table",
+     "name": "posts",
+     "note": "published `ci_touchpoint` posts"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_list",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_list",
+   "pageHash": "449f1f00de",
+   "summary": "An Organization's or Contact's touchpoints as rows, newest first.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "tests/e2e/mu-plugins/ci-e2e.php",
+     "note": "the helper route `relp-list`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_posts",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row"
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_name",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_name",
+   "pageHash": "9a6efcf6c5",
+   "summary": "An Organization's or Contact's name for a row, or \"a deleted Organization\" or \"a deleted Contact\" when the post is gone.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_not_deleted",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_not_deleted",
+   "pageHash": "45f09cd37b",
+   "summary": "The error a touchpoint or note delete hands back when WordPress didn't delete it: a 500 that tells staff to reload.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the touchpoints checks"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "500 cic_rel_not_deleted",
+     "note": "“That couldn’t be deleted. Reload the page and try again.”"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_posts": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_posts",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_posts",
+   "pageHash": "405c96fe58",
+   "summary": "The published touchpoints or notes about one Organization or Contact.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_touchpoint",
+     "note": "or `ci_rel_note`, published only"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_register": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_register",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_register",
+   "pageHash": "58cced4e43",
+   "summary": "Registers the post types `ci_touchpoint` and `ci_rel_note`, both private, with no screens, and both only for people with the Contacts capability.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "init"
+    }
+   ],
+   "assumes": [
+    "Every capability of both post types, `read` included, maps to `cic_manage_relationships`, which only `cic_contact_grant_cap` grants.",
+    "Not public, not queryable, not in search, REST, menus or sitemaps, no rewrite or query variable, and no screens (`show_ui` false).",
+    "`delete_with_user` false and `can_export` false: deleting a staff account keeps them, and Tools › Export leaves them out."
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_row",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_row",
+   "pageHash": "c12586e91d",
+   "summary": "A touchpoint as a list shows it: its day, kind, summary, what it's about with their names, and who logged it.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_by"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_tp_date"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_tp_kind"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_tp_org"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_tp_contact"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_subject",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_subject",
+   "pageHash": "e8545ef6f8",
+   "summary": "Which record a deleted touchpoint or note is logged against: its Organization, or else its Contact.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_tp_org",
+     "note": "or `cic_note_org`"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_tp_contact",
+     "note": "or `cic_note_contact`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_text",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text",
+   "pageHash": "ef8b27fbb2",
+   "summary": "Keeps staff's text as they wrote it: it only drops broken characters, evens out line endings, trims and cuts to a length.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: touchpoints and notes\" checks"
+    }
+   ],
+   "assumes": [
+    "Every place that shows the text escapes it: nothing but invalid UTF-8 is taken out."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean"
    ]
   },
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions": {
@@ -51282,6 +54454,7 @@
     "careers-industry-core/inc/pathways.php#cic_pathways_convert",
     "careers-industry-core/inc/privacy.php#cic_priv_groups",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_set",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
     "careers-industry-core/inc/seed.php#cic_seed_all"
    ]
   },
@@ -87536,6 +90709,21 @@
     "Always `false`, for every later check too; `wp_shim.php` has no `user_can`."
    ]
   },
+  "dev/checks.php#wp_check_invalid_utf8": {
+   "file": "dev/checks.php",
+   "name": "wp_check_invalid_utf8",
+   "page": "/codebase/checking-and-shipping/dev/checks/audit/#fn-wp_check_invalid_utf8",
+   "pageHash": "a9d3b57c2c",
+   "summary": "A stand-in for WordPress's `wp_check_invalid_utf8`, which checks that text is valid UTF-8. With `$strip`, it drops the bytes that aren't, as WordPress does.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the touchpoints checks, through the lifted `cic_tp_text`"
+    }
+   ]
+  },
   "dev/checks.php#wp_delete_post": {
    "file": "dev/checks.php",
    "name": "wp_delete_post",
@@ -89356,7 +92544,8 @@
     "tests/e2e/specs/38-career-interests.spec.js#me",
     "tests/e2e/specs/38-career-interests.spec.js#save",
     "tests/e2e/specs/40-job-pay.spec.js#submit",
-    "tests/e2e/specs/42-contacts.spec.js#formNonce"
+    "tests/e2e/specs/42-contacts.spec.js#formNonce",
+    "tests/e2e/specs/43-relationships-page.spec.js#rel"
    ]
   },
   "tests/e2e/helpers.js#runCron": {
@@ -101034,6 +104223,271 @@
     }
    ]
   },
+  "tests/e2e/specs/43-relationships-page.spec.js#apToday": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "apToday",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-apToday",
+   "pageHash": "06ba8e88d8",
+   "summary": "Today's date as the panel writes it, such as \"Dec. 7, 2026\".",
+   "hasFacts": false
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#count": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "count",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-count",
+   "pageHash": "4b1b3013a2",
+   "summary": "How many touchpoints Dana has, read through `relp-list`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the touchpoint test, before and after the refused requests"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci-e2e/v1/relp-list"
+    }
+   ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#count~2": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "count~2",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-count~2",
+   "pageHash": "0897c9e02f",
+   "summary": "How many touchpoints Acme has, read through `relp-list`.",
+   "hasFacts": false
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#foldButton": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "foldButton",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-foldButton",
+   "pageHash": "b7f4e69016",
+   "summary": "Finds a fold's toggle button in the panel by the fold's key.",
+   "hasFacts": false
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#givePermission": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "givePermission",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-givePermission",
+   "pageHash": "1a504267bd",
+   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 42 does.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the refusals, index and connected Contact tests, after admin signs in"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
+     "note": "the Manage relationships form on Settings › Permissions"
+    }
+   ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#listed": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "listed",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-listed",
+   "pageHash": "74410f0607",
+   "summary": "Gives the names of every row the list shows.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the segments test"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-list .cic-rel__name"
+    }
+   ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#namesUnder": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "namesUnder",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-namesUnder",
+   "pageHash": "3f52e42406",
+   "summary": "Gives the names listed under one heading while searching, \"Organizations\" or \"Contacts\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the search and phone tests"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "h2.cic-rel__h + ul .cic-rel__name"
+    }
+   ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#openFold": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "openFold",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-openFold",
+   "pageHash": "b7293f0072",
+   "summary": "Opens a fold of the panel unless it is already open.",
+   "hasFacts": false
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#openPage": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "openPage",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-openPage",
+   "pageHash": "b8a9a784d9",
+   "summary": "Opens the Relationships page and waits until its lists are drawn.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "every page test"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-count"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-admin/admin.php?page=cic-relationships"
+    }
+   ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#openPanel": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "openPanel",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-openPanel",
+   "pageHash": "fb67ceb687",
+   "summary": "Opens the page at a record's address and waits for its panel's name.",
+   "hasFacts": false
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#refuse": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "refuse",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-refuse",
+   "pageHash": "ba8822dd6e",
+   "summary": "Calls five staff routes one way and expects every one to refuse with the same status and code, and to say nothing about the seeded records.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the refusals test, five times"
+    }
+   ],
+   "assumes": [
+    "The seeded names, summary, note and email are in no refusal."
+   ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#rel": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "rel",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-rel",
+   "pageHash": "cbfb13659d",
+   "summary": "Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships page would send.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "every route test"
+    }
+   ],
+   "calls": [
+    "tests/e2e/helpers.js#restNonce"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "/wp-json/ci/v1/rel/…",
+     "note": "GET, POST or DELETE, with X-WP-Nonce, through page.request"
+    }
+   ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#search": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "search",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-search",
+   "pageHash": "d0c5a58147",
+   "summary": "Types a search into the page's box and waits for its count line.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the search, markup and phone tests"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-count"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-q"
+    }
+   ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#seed": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "seed",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-seed",
+   "pageHash": "8f6b22e8fd",
+   "summary": "Makes Organizations, Contacts, touchpoints and notes through the helper route `relp-seed`, and hands back their IDs.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "at the start of most tests"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/relp-seed"
+    }
+   ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#takePermission": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "takePermission",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-takePermission",
+   "pageHash": "b416043646",
+   "summary": "Takes Manage relationships from the signed-in `admin` through Settings › Permissions.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the menu test"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
+     "note": "the Manage relationships form, unticked"
+    }
+   ]
+  },
   "tools/fonts/brotli.py#_run": {
    "file": "tools/fonts/brotli.py",
    "name": "_run",
@@ -102521,10 +105975,10 @@
   {
    "id": "activity-filter-misses-actions",
    "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
-   "hash": "e82cb7c5c4",
+   "hash": "ac7c7ddbd6",
    "kind": "question",
    "status": "open",
-   "summary": "The Activity log's filter lists 48 actions by hand (the four Relationships ones and the four Contact ones were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
+   "summary": "The Activity log's filter lists 50 actions by hand (the four Relationships ones, the four Contact ones and touchpoint_deleted and note_deleted were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
    "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:860 (the list); :218, :237, :243, :299 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:772 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
    "found": "batch 3 (Accounts)"
   },
@@ -104901,7 +108355,7 @@
   {
    "id": "log-actions-without-labels",
    "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-   "hash": "9c0d20aaad",
+   "hash": "77e7a6fa25",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
@@ -105331,47 +108785,47 @@
   {
    "id": "priv-expo-erasers-ignore-ownership-guard",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "485d7e3ece",
+   "hash": "b1121b46e9",
    "kind": "bug",
    "status": "fixed",
    "summary": "When an account that never proved it owns its address is deleted, the delete_user closure passes an empty address to the erasers on purpose. But the Expo's Program and Expo Survey erasers look up the account's own email anyway, so data matched by that address (Program roles, co-presenter entries, Expo Survey rows) is erased even though it may belong to the real owner of the address.",
-   "detail": "The closure works out `$owns` (`cic_email_verified` and a status that is not unverified or declined) and passes `$owns ? $u->user_email : ''`. Its comment says an unconfirmed sign-up with someone else's address must not take that person's records. The `cic-expo` eraser forwards the empty address to `cic_expo_erase_person` and `cic_expo_erase_after`, but both add `get_userdata( $uid )->user_email` to the addresses they match. The user still exists at delete_user priority 5. `cic_acct_delete_user_data` (delete_user, priority 10) then calls both again with `$u->user_email`, unconditionally. The end-to-end test checks only inquiries for this case.\n\nEvidence: careers-industry-core/inc/privacy.php:1212-1220 (`$owns`, `$groups[ $id ][2]( $owns ? $u->user_email : '', $u, true )`); privacy.php:1056-1057 and 1062-1064 (the cic-expo eraser forwards `$email`); expo/program.php:445 (`$uid && get_userdata( $uid ) ? cic_expo_person_email( (string) get_userdata( $uid )->user_email ) : ''`); expo/survey.php:1010-1011 (the same for surveys); accounts/core.php:577-584 (passes `$u->user_email`); tests/e2e/specs/16-privacy.spec.js:53-62 checks inquiries only.",
+   "detail": "The closure works out `$owns` (`cic_email_verified` and a status that is not unverified or declined) and passes `$owns ? $u->user_email : ''`. Its comment says an unconfirmed sign-up with someone else's address must not take that person's records. The `cic-expo` eraser forwards the empty address to `cic_expo_erase_person` and `cic_expo_erase_after`, but both add `get_userdata( $uid )->user_email` to the addresses they match. The user still exists at delete_user priority 5. `cic_acct_delete_user_data` (delete_user, priority 10) then calls both again with `$u->user_email`, unconditionally. The end-to-end test checks only inquiries for this case.\n\nEvidence: careers-industry-core/inc/privacy.php:1215-1223 (`$owns`, `$groups[ $id ][2]( $owns ? $u->user_email : '', $u, true )`); privacy.php:1059-1060 and 1065-1067 (the cic-expo eraser forwards `$email`); expo/program.php:445 (`$uid && get_userdata( $uid ) ? cic_expo_person_email( (string) get_userdata( $uid )->user_email ) : ''`); expo/survey.php:1010-1011 (the same for surveys); accounts/core.php:577-584 (passes `$u->user_email`); tests/e2e/specs/16-privacy.spec.js:53-62 checks inquiries only.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
    "id": "priv-export-mixes-utc-and-local-times",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "485d7e3ece",
+   "hash": "b1121b46e9",
    "kind": "question",
    "status": "open",
    "summary": "Several export groups print stored UTC datetimes as they are, with no zone named (consent When, Event sign-up Signed up, invitation Sent, Reviewer sign-up Signed up, Review Session Booked, waitlist Joined, email Queued and Sent, activity When). The Expo group converts its UTC times to Chicago or the site's zone, so one export mixes clocks.",
-   "detail": "The Expo part's comment (R6, R11, R14) says stored UTC times are shown in the site's zone, and the end-to-end test checks that for the Expo. The other groups' values are written with `current_time( 'mysql', true )` (UTC) and exported raw. `cic_priv_date` uses WordPress's zone for timestamps.\n\nEvidence: careers-industry-core/inc/privacy.php:254, 336, 558, 680, 742, 798, 1086-1087, 1119 (raw values) vs privacy.php:852, 868, 880, 955-964 (converted); accounts/core.php:355 (log `at`), 460 (mail queue `created`), 498 (`sent_at`); accounts/rest.php:633 (consent `at`); accounts/signups.php:337; reviews/reviewers.php:193 and 212; reviews/change.php:701 and 712; reviews/sessions.php:333 (waitlist); accounts/invites.php:265 (all `current_time( 'mysql', true )`).",
+   "detail": "The Expo part's comment (R6, R11, R14) says stored UTC times are shown in the site's zone, and the end-to-end test checks that for the Expo. The other groups' values are written with `current_time( 'mysql', true )` (UTC) and exported raw. `cic_priv_date` uses WordPress's zone for timestamps.\n\nEvidence: careers-industry-core/inc/privacy.php:254, 336, 561, 683, 745, 801, 1089-1090, 1122 (raw values) vs privacy.php:855, 871, 883, 958-967 (converted); accounts/core.php:355 (log `at`), 460 (mail queue `created`), 498 (`sent_at`); accounts/rest.php:633 (consent `at`); accounts/signups.php:337; reviews/reviewers.php:193 and 212; reviews/change.php:701 and 712; reviews/sessions.php:333 (waitlist); accounts/invites.php:265 (all `current_time( 'mysql', true )`).",
    "found": "batch 4 (rest of the plugin)"
   },
   {
    "id": "priv-log-eraser-matches-substring",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "485d7e3ece",
+   "hash": "b1121b46e9",
    "kind": "question",
    "status": "open",
    "summary": "The cic-log eraser blanks the detail of every activity log row whose detail contains the address anywhere, so erasing one address also empties rows about longer addresses that contain it (erasing `ann@…` also matches `joann@…`).",
-   "detail": "Evidence: careers-industry-core/inc/privacy.php:1137 (`UPDATE … SET detail = '' WHERE detail LIKE %s` with `'%' . $wpdb->esc_like( $email ) . '%'`).",
+   "detail": "Evidence: careers-industry-core/inc/privacy.php:1140 (`UPDATE … SET detail = '' WHERE detail LIKE %s` with `'%' . $wpdb->esc_like( $email ) . '%'`).",
    "found": "batch 4 (rest of the plugin)"
   },
   {
    "id": "priv-rev-erasers-count-failures-as-busy",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "485d7e3ece",
+   "hash": "b1121b46e9",
    "kind": "question",
    "status": "open",
    "summary": "The rev_reviewers and rev_sessions erasers count any cic_rev_change error other than cic_rev_none as busy. So a failed write (cic_rev_save) or a data-rule error is reported to staff as CIC_PRIV_REV_BUSY. During account deletion ($must), rev_sessions then returns early and leaves the student's sessions in place, pointing at an account that is about to be deleted.",
-   "detail": "With `force`, `cic_rev_with_event` never returns `cic_rev_busy`, so during account deletion only a real failure can reach this branch. The delete_user closure ignores the eraser's answer, so nothing runs it again.\n\nEvidence: careers-industry-core/inc/privacy.php:708-710 and 768-771 (`is_wp_error( $ok ) && 'cic_rev_none' !== $ok->get_error_code()` counts as busy; `return [ false, false, [ CIC_PRIV_REV_BUSY ], false ]`); privacy.php:1220 ignores the eraser's answer; reviews/change.php:50-52 (force skips the busy error) and 67-68 (cic_rev_change can return cic_rev_rule, cic_rev_cause or cic_rev_save, a rolled-back write).",
+   "detail": "With `force`, `cic_rev_with_event` never returns `cic_rev_busy`, so during account deletion only a real failure can reach this branch. The delete_user closure ignores the eraser's answer, so nothing runs it again.\n\nEvidence: careers-industry-core/inc/privacy.php:711-713 and 771-774 (`is_wp_error( $ok ) && 'cic_rev_none' !== $ok->get_error_code()` counts as busy; `return [ false, false, [ CIC_PRIV_REV_BUSY ], false ]`); privacy.php:1223 ignores the eraser's answer; reviews/change.php:50-52 (force skips the busy error) and 67-68 (cic_rev_change can return cic_rev_rule, cic_rev_cause or cic_rev_save, a rolled-back write).",
    "found": "batch 4 (rest of the plugin)"
   },
   {
    "id": "priv-secret-meta-constant-unused",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "485d7e3ece",
+   "hash": "b1121b46e9",
    "kind": "dead-code",
    "status": "open",
    "summary": "Nothing reads CIC_PRIV_SECRET_META. Its comment (\"erased, never exported\") is only half true: cic_2fa, cic_2fa_secret, cic_2fa_step and cic_fails are also in CIC_PRIV_KEEP_META, so the account eraser keeps them.",

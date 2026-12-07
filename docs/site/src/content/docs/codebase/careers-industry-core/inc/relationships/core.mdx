@@ -53,7 +53,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 <Function file="careers-industry-core/inc/relationships/core.php" name="cic_rel_can" hash="a4b0b1f3c6">
 <Summary>Says whether a person has Manage relationships: the module is on, they are an Administrator, and someone gave it to them.</Summary>
 
-**When it runs.** Whenever a screen or rule needs to know whether to show or change anything staff-only about relationships. So far [`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail) asks it before the activity log shows a Relationship change's detail; later parts of the module will ask it too.
+**When it runs.** Whenever a screen or rule needs to know whether to show or change anything staff-only about relationships. [`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail) asks it before the activity log shows a Relationship change's detail, and [`cic_rel_rest_can`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can) before every route of the Relationships page answers.
 
 **What goes in / what comes out.** `$uid`, the account's ID, or `0` for whoever is signed in. It hands back `true` or `false`.
 

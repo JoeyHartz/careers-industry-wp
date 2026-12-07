@@ -71,7 +71,7 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. T
 <Function file="dev/checks.php" name="js_fn_src" hash="21287d0584">
 <Summary>Cuts one JavaScript function out of a script's text, from `function` to its closing brace.</Summary>
 
-**When it runs.** From the theme-script checks, to cut `savedLoad`, `signinBack`, `ciRestUrl`, `safeUrl`, `attr` and others out of `site.js`, `account.js` and the section scripts. Some checks run what it cuts with [`js_run`](#fn-js_run). Others only look for words in it.
+**When it runs.** From the theme-script checks, to cut `savedLoad`, `signinBack`, `ciRestUrl`, `safeUrl`, `attr` and others out of `site.js`, `account.js` and the section scripts, and from the Relationships page checks, to cut `relEsc`, `relMatch`, `relDays`, `relSince`, `relDate`, `relQuiet` and `relClassLine` out of the plugin's `relationships.js`, and from the side panel checks, to cut `relFoldOpen`, `relTpLine` and `relFoldSummary` out of `relationships-panel.js`. Some checks run what it cuts with [`js_run`](#fn-js_run). Others only look for words in it.
 
 **What goes in / what comes out.** `$src` is the script's text, and `$name` the function's name. It hands back the function's text, trimmed, or `''` when no line starts with `function` and that name.
 
@@ -89,7 +89,7 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. T
 <Function file="dev/checks.php" name="js_run" hash="1d9be32a17">
 <Summary>Runs a piece of JavaScript with Node.js and hands back the one value it printed, read from its JSON. It hands back `null` when Node.js can't run.</Summary>
 
-**When it runs.** From the theme-script checks and the Career Interests checks, with a function from [`js_fn_src`](#fn-js_fn_src) or a whole script, followed by a line that runs the cases and prints the answers.
+**When it runs.** From the theme-script checks, the Career Interests checks and the Relationships page checks, with a function from [`js_fn_src`](#fn-js_fn_src) or a whole script, followed by a line that runs the cases and prints the answers.
 
 **What goes in / what comes out.** `$code` is the JavaScript to run. It must print exactly one <Term k="json">JSON</Term> value. It hands back that value as PHP data, or `null` when Node.js couldn't start or printed something that isn't JSON.
 

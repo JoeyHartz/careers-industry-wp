@@ -98,6 +98,7 @@ Cleans a Contact's fields as staff typed them, and lists the refusals. It checks
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_year_ok`
 - Called by:
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
 - Assumes:
   - Shape only: the student-email, duplicate-email and Organization checks are `cic_contact_validate`'s.
   - A refused field is left out of `$fields`; the caller refuses the whole save when `$errors` isn't empty.
@@ -177,6 +178,9 @@ Reads everything stored about a Contact, in one place.
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`
 - Reads:
   - post `ci_contact`
   - post-meta `cic_contact_email`
@@ -210,6 +214,7 @@ Writes a Contact's cleaned fields to its post meta. A changed Organization moves
 - Called by:
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_copy`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
 - Reads:
   - post-meta `cic_contact_org`
   - post-meta `cic_contact_past_orgs`
@@ -240,6 +245,7 @@ The checks on a Contact's fields that need the database: a student account's ema
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
 - Called by:
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
 - Reads:
   - table `wp_users`: the account with that email
   - post `ci_org`: the Organization given

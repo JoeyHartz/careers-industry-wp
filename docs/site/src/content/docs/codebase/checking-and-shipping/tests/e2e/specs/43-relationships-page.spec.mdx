@@ -1,0 +1,503 @@
+---
+title: 43-relationships-page.spec.js
+description: The end-to-end test of touchpoints, notes and the Relationships page. Touchpoints and notes are on no public page, an Erasure removes a Contact's ones, the ci/v1/rel/ routes refuse everyone without Manage relationships and save only what the rules allow, and the page's lists, search, segments and filters work, at phone width too.
+source: tests/e2e/specs/43-relationships-page.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [touchpoints](/domain-words/#touchpoint) and notes, staff's private record of what happened with an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact), of the staff <Term k="route">routes</Term> the Relationships page reads and writes, and of the page itself. It seeds records and looks for them everywhere a visitor or a student could see them, erases a Contact and checks what goes with it, calls each route as every kind of person and checks what each one saves and refuses, then opens the page in a browser and uses its search, segments and filters. Its first comment says so. The file is serial, with a clean-up before and after.
+
+## Where it fits
+
+- The post types, and the functions that add, list and erase touchpoints and notes, are in [`relationships/touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/).
+- The routes are in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
+- The page is [`relationships/page.php`](/codebase/careers-industry-core/inc/relationships/page/), drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and styled by [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
+- The Erasure is the `cic-contacts` eraser in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
+- It uses the test site's helper routes `relp-reset`, `relp-seed`, `relp-list`, `relp-erase`, `relp-switch`, `relp-mark`, `relp-org`, `relp-log`, `relp-trash` and `relp-force-delete`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#touchpoints-and-notes)). It also borrows spec 42's `contact-make`, `contact-account`, `contact` and `contact-reset`, and spec 41's `rel-link` and `rel-reset`.
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), `restNonce` and `day` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built: `test`, `expect`, `page` and `request`. [`42-contacts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/) tests Contacts the same way.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). Before the second test it keeps the texts `AS_WRITTEN`, `NOTE_SENT` and `NOTE_KEPT`, and before the third the address `REL` (the staff routes) and `acme`, which the index test fills and the tests after it use. It defines three small functions, [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`rel`](#fn-rel). Before the page tests it keeps the page's address `PAGE` and the accessibility checker `AXE` (axe-core's script, read from its file), and defines [`takePermission`](#fn-takePermission), [`openPage`](#fn-openPage), [`search`](#fn-search), [`namesUnder`](#fn-namesUnder) and [`listed`](#fn-listed).
+
+- **Before the tests**, `relp-reset` deletes every record the helper routes made and every touchpoint and note about them, turns the module back on and takes Manage relationships from `admin`.
+- **After them**, `relp-reset` again, then spec 42's `contact-reset` (the connected Contact and its account) and spec 41's `rel-reset` (the Member `rel-link` made).
+
+## The tests
+
+**Touchpoints and notes are on no public page.**
+
+1. [`seed`](#fn-seed) makes the Organization "E2E Relp Quokka Ltd", a meeting about it today with the summary "Zanzibar quokka lunch", and a note about it, "Zanzibar quokka note".
+2. Signed out (Playwright's `request`, which holds no sign-in):
+   - The search page `/?s=Zanzibar`, `/?post_type=ci_touchpoint`, `/?post_type=ci_rel_note`, the feeds `/feed/?post_type=ci_touchpoint` and `/feed/?post_type=ci_rel_note` and the sitemap `/wp-sitemap.xml` contain neither text. The search page repeats the word searched for, so there the test looks for the whole text; everywhere else it looks for "Zanzibar" alone.
+   - The sitemaps a public post type would have, `/wp-sitemap-posts-ci_touchpoint-1.xml` and `/wp-sitemap-posts-ci_rel_note-1.xml`, answer 404.
+   - `/wp-json/wp/v2/ci_touchpoint` and `/wp-json/wp/v2/ci_rel_note` answer 404, and `/wp-json/wp/v2/search?search=Zanzibar` answers an empty list.
+3. Signed in as `student`: `GET /wp-json/ci/v1/me`, the student's own data, answers 200 without "Zanzibar".
+
+**An Erasure of a Contact removes its touchpoints and notes, and keeps the Organization's other ones.**
+
+1. `seed` makes the Organization "E2E Relp Erase Org", the Contact "E2E Relp Erin" there with the email `e2e.relp.erase@example.com`, a call logged with both, an email logged with the Organization only, a note on the Contact and a note on the Organization. The email's summary, `AS_WRITTEN`, holds an address in angle brackets, a `<`, two `&` and a `%20`. The Organization's note, `NOTE_SENT`, has a Windows line ending and a `<b>` tag.
+2. Before the Erasure, `relp-list` shows the call in both the Organization's and the Contact's lists, and the email only in the Organization's. Each note shows only on its own record, and the Organization's note comes back as `NOTE_KEPT`: the same, with the line ending made `\n` and the tag kept.
+3. `relp-erase` runs the `cic-contacts` eraser for the Contact's email, which answers that it removed something.
+4. After it, the Organization's list holds only the email, its summary exactly `AS_WRITTEN`, and the Organization's note. The call goes, though it was also about the Organization, because its text is about the person. The Contact's lists are empty.
+
+**Deleting a Contact for good deletes its own touchpoints and notes, and keeps the Organization's.**
+
+1. `seed` makes "E2E Relp Gone Org" and the Contact "E2E Relp Gone Person" with no Organization, a call about the Contact alone, a meeting about both, and a note of each kind.
+2. `relp-force-delete` deletes the Contact for good, as "Delete permanently" from the Trash does.
+3. The Contact's lists now hold only the meeting and the note about both: the ones about the Contact alone are gone ([`cic_tp_contact_deleting`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_contact_deleting)). The Organization keeps the meeting, now naming "a deleted Contact", and its note.
+4. The activity log's newest line about the Contact is `contact_deleted` with its name, and there is no `touchpoint_deleted` or `note_deleted` line: the one line stands for them.
+
+**The relationship routes refuse anyone without Manage relationships.**
+
+1. `seed` makes the Organization "E2E Relp Secret Org", a Contact there, a call and a note.
+2. [`refuse`](#fn-refuse) calls five routes (the lists, the Organization's panel, logging a touchpoint, deleting the call and adding a note) and expects each to refuse with a given status and code, and to hold none of the seeded names, summary, note or email. It runs signed out (401, `rest_forbidden`), as `student`, as `editor` and as `admin` before the permission (403, `cic_rel_forbidden`).
+3. [`givePermission`](#fn-givePermission) gives `admin` the permission, and the Organization's panel answers 200. `relp-switch` turns the module off, `refuse` runs again (403), and `relp-switch` turns it back on.
+4. `relp-list` shows the call and the note are still there and nothing new was saved.
+5. An answer and a 404 both carry `Cache-Control` with `no-store, private`. A missing Organization, and an Organization's ID asked for as a Contact, answer 404 `cic_rel_missing`, "That record isn’t there any more."
+
+**The index finds Organizations and Contacts.**
+
+1. `seed` makes "E2E Relp Acme Studio" (Engaged, domain `relpacme.test`, in Chicago), "E2E Relp Prospect Co" (a Prospect), and the Contact "E2E Relp Dana Lee" at Acme (`dana@relpacme.test`, "Design director", class of 2019, a tag), with a studio visit 100 days ago logged from Dana alone. `acme` keeps the three IDs.
+2. `GET /rel/index` answers 200. Acme's row has its Relationship, location, domain, the visit's day as `last`, one Contact and no Members, and its search line holds its name and domain, and Dana's email and job title. The Prospect is listed, with no `last`.
+3. Dana's row has Acme as `orgName`, the visit's day, and exactly the search line `e2e relp dana lee dana@relpacme.test design director e2e relp acme studio 2019 e2e relp mentor`. The tag and the year are in `tags` and `years`, and `years` runs newest first.
+
+**Logging and deleting a touchpoint.**
+
+1. A call logged from Dana's panel, with `org` 0, answers 201 with Dana's panel. The new row is about Acme too, its summary trimmed and its `<b>` kept, and it is first in Acme's panel, whose `last` is today.
+2. An empty summary, tomorrow, a date before 1950 and the kind `nope` each answer 400 with the field's refusal. No record answers 400 "Choose an Organization or a Contact for this.", as the message and under `org`, and a list as the kind answers 400. Dana's count of touchpoints is unchanged ([`count`](#fn-count)).
+3. "E2E Relp Solo", a Contact with no Organization, gets a touchpoint on the Contact only.
+4. A Contact in the Trash gets 404 `cic_rel_missing` for a touchpoint and a note, and so do a touchpoint for an Organization in the Trash and a note naming one. "E2E Relp Left", a Contact whose Organization is in the Trash, gets a touchpoint on the Contact only (201).
+5. Deleting the call answers `{ deleted: true }`. It is gone from both panels, `relp-log` shows "Touchpoint deleted" against Acme with the detail "Call, " and today, and deleting it again answers 404.
+
+**Notes are added, edited and deleted.**
+
+1. A note from Dana's panel answers 201 and stays on Dana: it isn't in Acme's panel. Blank text answers 400 "Write the note first."
+2. A second later, an edit answers the note's row with the new text and `edited` true. Empty text is refused the same way.
+3. Deleting it answers `{ deleted: true }`, `relp-log` shows "Note deleted" against Dana with no detail, and editing it again answers 404.
+
+**Editing an Organization from the panel.**
+
+1. `seed` makes "E2E Relp Edit Co", Engaged, Listed and In the Strip. `relp-org` keeps how it was.
+2. A new name, location, website without `https://` and three domains (one of them `gmail.com`) save: the panel shows the name, `https://editstudio.test` and the two real domains.
+3. A website that isn't one, an empty name, Partner, and a list as the Relationship are each refused, and the name is unchanged.
+4. `rel-link` gives it a Member. Prospect is then refused with the Relationship box's words, "It has Members, so it can’t be a Prospect.", and the panel lists the Member.
+5. Dormant saves, and the activity log's last row about it is the Relationship change, "E2E Relp Edit Studio: engaged → dormant".
+6. Listed, In the Strip, the Partnership level and the type are as they were.
+
+**A connected Contact's account fields can't be edited from the panel.**
+
+1. Spec 42's `contact-make` makes "E2E Contact Relp Staff" with an email, and `contact-account` makes an alumni account with the same email, which connects them.
+2. The panel shows the account, connected by email today, the six locked fields, and the name kept to review.
+3. A new name, email, phone, job title and class year, with a LinkedIn address, two tags and a city, answer 200. The account's values stay, in the panel and in what is stored; the LinkedIn address, tags and city save.
+
+**Creating a Contact from the panel.**
+
+1. `POST /rel/contacts` with a name, an email in capitals, Acme and a job title answers 201 with the panel: the email lowercased, Acme as its Organization, nothing locked. `relp-mark` marks it for clean-up. Acme's panel lists it.
+2. A student's email (`student@illinois.edu`), next year as the class year, the new Contact's email again and no name are each refused under their field with phase 3's words, and none of them is in the lists.
+3. Sending `org` 0, as Remove does, leaves it without an Organization and with Acme under its past Organizations. A missing Contact answers 404.
+
+**The page is in the menu only with Manage relationships.**
+
+1. [`takePermission`](#fn-takePermission) takes the permission from `admin`. The Dashboard's menu then has no Relationships item, and the page's address shows "Sorry, you are not allowed to access this page." with no page frame.
+2. [`givePermission`](#fn-givePermission) gives it back. The item is there, named "Relationships", after Accounts and before Contacts in the Careers & Industry menu.
+3. The page ([`openPage`](#fn-openPage)) has the heading "Relationships", the search box's placeholder "Search Organizations and Contacts by name, email or employer", and the tabs "Organizations" and "Contacts". The count line is `role="status"` and is the list's live region (the panel has its own status line); the list is not one.
+
+**One search finds Organizations and Contacts by name, email or employer.** It uses the records the index test made.
+
+1. [`search`](#fn-search) for `relpacme.test` lists Acme under "Organizations" and Dana under "Contacts" ([`namesUnder`](#fn-namesUnder)), and the count line says "2 matches for “relpacme.test”".
+2. `Dana Lee`, `lee dana` and `  DANA@relpACME ` (spaces, capitals, part of an email) each list Dana.
+3. `E2E Relp Acme`, the employer's name, lists Acme and, under Contacts, Dana. The segment bar has the class `is-idle`.
+4. `zzzz-nothing` gives "0 matches for “zzzz-nothing”" and the text "No Organization or Contact matches that search. Check the spelling, or search by email or employer."
+5. Pressing Dana's name sets the address to `#contact-{id}`. Escape closes her panel, which covers the list, and pressing Acme in her row sets it to `#org-{id}`.
+
+**Segments and filters.**
+
+1. `seed` adds "E2E Relp Sam Ortiz", class of 2008 in ID, with another tag.
+2. The segments read Active, Partners, Prospects, Quiet 90+ days, Dormant and All, each with a number, and Active is pressed. The type buttons read All types, Employers and Community.
+3. For each segment, pressing it presses it, the count line reads "\{its number\} of … Organizations", and the rows number its count (up to 100). Acme is in Active and Quiet 90+ days; the Prospect is in Prospects and All, and in none of the others ([`listed`](#fn-listed)).
+4. Acme's row reads "Employer · Chicago, IL", with the chips "Engaged" and "90+ days quiet", "1 Contact" and "Last touchpoint 3 months ago". Community hides it.
+5. Contacts puts `tab=contacts` in the address, shows the segments All, Alumni and With an account, and "… of … Contacts". Dana's row reads "GD ’19" and "Design director at E2E Relp Acme Studio", with her tag. Dana's tag lists her and not Sam; the class year 2008 lists Sam and not her. Sam is under Alumni and not under With an account.
+6. Opening the page with `&tab=contacts` shows Contacts.
+
+**Markup in names shows as text.**
+
+1. `seed` makes an Organization and, with `raw_name`, makes its stored name `E2E Relp <img src=x onerror=window.__x=1>`, straight in the database, as an import could.
+2. Searching `onerror` shows a row whose name is those characters, with no `<img>` in the list, and after a moment `window.__x` is still undefined: nothing ran.
+3. With a search for `E2E Relp` on screen, axe checks the page's frame for WCAG 2 A and AA problems and finds none.
+
+**A phone can search and scroll the segments.** At 375 by 800 pixels:
+
+1. The search box is nearly the screen's width and its text is 16 pixels.
+2. The segment bar is wider inside than it shows, so it scrolls sideways.
+3. The page isn't wider than the screen, and no element of the frame reaches past its right edge, except the segments inside their bar.
+4. A search for `relpacme.test` still lists Dana under Contacts.
+
+**Log a touchpoint without leaving the panel.** The panel tests use Acme and Dana from the index test.
+
+1. Acme's row says "90+ days quiet". Pressing its name opens the panel: the address ends `#org-{id}`, the panel is a modal dialog (`role="dialog"`, `aria-modal="true"`), and its heading, "E2E Relp Acme Studio", has the focus. The top bar says "Organization"; the sub line "Employer · Chicago, IL"; the Relationship select is Engaged; Dana is under Contacts; the last touchpoint line says "Last touchpoint 3 months ago". "Log a touchpoint" is closed, its summary "Date, type, what happened".
+2. "Log touchpoint" in the header opens that fold and puts the focus in "What happened", whose placeholder is "Talked through spring internship needs.". The date is today and the first type is Email.
+3. Pressing "Log touchpoint" with nothing written shows "Add a line about what happened." under the field, which is `aria-invalid` and described by it, and the status line says "Not saved. Check the fields marked below." No touchpoint was saved ([`count`](#fn-count~2)).
+4. Call, with Dana, "Talked about spring internships.": the status line says "Touchpoint logged.", Touchpoints opens, and its first row reads "Call with E2E Relp Dana Lee", the text, today's date ([`apToday`](#fn-apToday)) and "Logged by …". The form is empty again and the header says "Last touchpoint today".
+5. Dana has the touchpoint too, and Acme's row behind the panel says "Last touchpoint today" and no longer "90+ days quiet".
+
+**Notes, and deleting with a confirm.** On Acme's panel ([`openPanel`](#fn-openPanel)):
+
+1. "Add note" puts the focus in "New note". Adding nothing shows "Write the note first.".
+2. A note is added: "Saved.", the box empties, and the note shows with "\{name\}, \{today\}".
+3. A second later, "Edit" puts its text in a box with the focus; "Save note" saves the change, and the line now ends ", edited".
+4. A second note is added and deleted from the top of the list: the focus moves to the next note's "Delete".
+5. "Delete" asks "Delete this note? This can’t be undone."; dismissing keeps the note, accepting deletes it and the status line says "Deleted.". The focus is still in the panel, on another note's "Delete" or the Notes fold's button, not on the page behind.
+
+**Deleting a touchpoint keeps the focus in the panel.** A fresh Organization, E2E Relp Focus Co, with two touchpoints. Deleting the top one moves the focus to the other's "Delete"; deleting that one leaves "Nothing logged yet." and moves the focus to the Touchpoints fold's button.
+
+**A save on a record trashed while its panel is open.** E2E Relp Vanishing Co's panel is open when `relp-trash` moves it to the Trash, as staff could in another tab. Logging a touchpoint then says "That record isn’t there any more." in the status line and as the panel's heading, which has the focus; the folds are gone, nothing was logged, and Escape still closes the panel.
+
+**Links and keyboard.**
+
+1. Opening the page at `#contact-{Dana}` opens Dana's panel: "Contact", "GD ’19 · Design director at E2E Relp Acme Studio", the placeholder "Agreed to do a portfolio review in March.", and the call logged above as "Call at E2E Relp Acme Studio".
+2. The Organization link in her sub line opens Acme's panel and sets the address to `#org-{id}`.
+3. Escape closes the panel, takes the record off the address, and puts the focus on Acme's row in the list.
+4. Pressing Acme's row opens it again. Members is closed, summary "None"; opened, it says "No one has signed up from this Organization yet.". Contacts is closed by hand. Forty presses of Tab leave the focus in the panel.
+5. With Details open too, axe checks the open panel for WCAG 2 A and AA problems and finds none.
+6. Close puts the focus back on the row. `localStorage` holds `cicRelFolds` with `org:members` true and `org:contacts` false, and after a reload Acme's panel opens with Members open and Contacts closed, its summary naming Dana.
+7. `#org-999999999` shows "That record isn’t there any more.".
+
+**Edit details and Contacts in place.**
+
+1. On Acme's Details ([`openFold`](#fn-openFold)): "Email domains" holds `relpacme.test` with its help, and "Open the full edit screen" goes to Acme's edit screen. Saving with no name is refused: the status line, a message under Name, and the name in the database unchanged.
+2. The name back and the location "Evanston, IL": "Saved.", and the sub line follows. Choosing Dormant saves at once, and `relp-org` reads it back with the location.
+3. In Contacts, "Edit" on Dana opens her form with the focus on Name. A new job title saved shows in her row.
+4. "Add a contact" opens one form only. "E2E Relp Sam Ortiz" with an email is made at Acme (found in the index, marked with `relp-mark`).
+5. "Remove" asks "Remove E2E Relp Sam Ortiz from E2E Relp Acme Studio? They stay a Contact, with E2E Relp Acme Studio under past organizations."; accepted, Sam leaves the fold, and Sam's own panel lists Acme under "Past organizations", with "None" as the Organization.
+6. A Partner seeded with the level Gold has a disabled Relationship select on "Partner", with the help "Partner while it has a Partnership level (Gold).". Acme is set back to Engaged.
+
+**A connected Contact's panel shows account fields read-only.** With spec 42's `contact-make` and `contact-account` (the connected Contact), and the permission given again:
+
+1. The Notes fold starts with "To review" and the line "\{today\}: Name: E2E Contact Relp Staff (account: E2E Relp Connie)".
+2. Details says "Connected to E2E Relp Connie’s account (e2e.relp.conn@example.com). Their name, email, phone, job title, class year and degree come from their account and only they can change them.", the fields an alumni account with no Organization owns, and has no input for name, email, phone, job title, class year or degree: class year shows "2012" and degree "Graphic Design" as text.
+3. LinkedIn and tags save, and the route reads them back with the account's name and class year unchanged.
+
+**Markup in a summary and a note shows as text.** `seed` makes an Organization and a Contact named with `<img src=x onerror=window.__y=1>` (`raw_name`), a tag named with it (`raw_tag`), a touchpoint whose summary has it and `</script>`, and a note.
+
+1. The Contact's panel shows its name, its Organization's name, the touchpoint line, the summary and the note as those characters, and the tag in the Tags box.
+2. The Organization's panel shows its name, "Meeting with …" and the Contact's name under Contacts and in the "With" select.
+3. Searching for the Contact lists its name and tag chip as text, there is no `<img>` on the page, and `window.__y` is still undefined.
+
+**A Contact's panel opened from the address lists every Organization once the index arrives.** `seed` makes three Organizations and "E2E Relp Late Person" at the second. The test holds back `rel/index` with `page.route` and opens the page at `#contact-{id}`.
+
+1. The panel answers first: its "Organization" select has only "None" and E2E Relp Late Beta. The test types a city and leaves the focus there.
+2. The index is let through. Once the count line is drawn, the select lists all three Organizations with Beta still chosen, and the city and the focus are as they were ([`redraw`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-redraw)).
+3. Escape asks before closing, as the city is typed, and OK closes.
+
+**Closing with something typed asks first.** On Acme's panel:
+
+1. "Log touchpoint", and "E2E Relp half a thought" in "What happened". Escape asks "Close without saving? What you typed will be lost."; Cancel leaves the panel open with the text, and the focus in the box.
+2. A click on the scrim asks the same, and Cancel keeps the panel.
+3. Escape again, and OK, closes it.
+4. Opened again, a note typed in "New note" and Close pressed: it asks, and OK closes.
+5. Opened again with nothing typed, Escape closes without asking ([`leave`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-leave)).
+
+**The Relationship select is off while it saves.** A fresh Engaged Organization, E2E Relp Slow Save Co. The test holds back its `POST rel/org/{id}`. Choosing Dormant turns the select off until the answer; then "Saved.", the select is on again with Dormant, and has the focus.
+
+**The panel works on a phone.** At 375 by 800 pixels, on Acme's panel:
+
+1. Once it has slid in, the panel is at the left edge and 375 pixels wide. Close is at least 44 by 44 pixels.
+2. With Details open and its Save button scrolled into view, the panel has scrolled and the top bar is still at the top. Location's text is 16 pixels, and nothing in the panel is wider than the screen.
+3. A touchpoint logged from the header button shows in Touchpoints with "Touchpoint logged.".
+
+## If you changed this
+
+- **The privacy settings.** If [`cic_tp_register`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_register) made either post type public, queryable, searchable or shown in REST, the first test would find the text or get an answer other than 404.
+- **A student's data.** If [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) ever read touchpoints, the last check of the first test would find "Zanzibar".
+- **Filling in the Organization.** The second test logs the call with both IDs, so it doesn't depend on [`cic_tp_about`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about)'s fill. A change to the lists' sorting doesn't fail it either: it sorts the IDs before it compares them. The touchpoint test does depend on the fill: a call from Dana alone must be about Acme too.
+- **Keeping the text as written.** If [`cic_tp_text`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text) took anything out, or the save let WordPress's kses filters run, step 2 or 4 of the second test would get a different summary or note.
+- **Deleting a Contact.** If [`cic_tp_contact_deleting`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_contact_deleting) stopped running, step 3 of the Contact delete test would find the call and note about the Contact alone; if it deleted those also about an Organization, the Organization would lose its meeting.
+- **The Erasure.** If the `cic-contacts` eraser stopped calling [`cic_tp_erase_for_contact`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_erase_for_contact), or that function kept ones also about an Organization, step 4 of the second test would find the call.
+- **Who may use the routes.** If [`cic_rel_rest_can`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can) let anyone else through, the refusals test would get a 200 or a seeded word.
+- **A connected Contact.** If [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save) stopped leaving out the locked fields, the connected Contact test would find the forged name, email, phone or class year.
+- **What the Organization edit touches.** If [`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save) wrote Listed, In the Strip, the level or the type, the last step of the Organization test would fail.
+- **The page's words and lists.** The page tests read the words [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) writes: the count lines, the empty text, the segments, the row lines. Changing one of those words means changing the test.
+- **Escaping.** If a row put a name in the page without [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), the markup test would find an `<img>` and `window.__x` set.
+- **The phone layout.** If [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/) let the segments wrap, or something grew wider than the screen, the phone test would fail.
+- **The panel's words and behaviour.** The panel tests read the words [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/) writes (the fold titles and summaries, the status line, the refusals, the confirms) and check where the focus goes. Changing one means changing the test. If the panel put a value in the page without [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), the second markup test would find an `<img>` and `window.__y` set.
+
+## Functions
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="givePermission" hash="1a504267bd">
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 42 does.</Summary>
+
+**When it runs.** The refusals test, the index test and the connected Contact test call it, each after `admin` signs in.
+
+**What goes in / what comes out.** `page`, signed in as `admin`. It hands back nothing; it ends with "Saved." showing.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="givePermission">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
+  <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
+  <Step lines="5">Expects the green "Saved." notice.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every route test after the refusals would get 403. `relp-reset` and `contact-reset` take the permission away again.
+
+**Related.** The screen is drawn by [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section) and saved by [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="seed" hash="8f6b22e8fd">
+<Summary>Makes Organizations, Contacts, touchpoints and notes through the helper route `relp-seed`, and hands back their IDs.</Summary>
+
+**When it runs.** At the start of most tests, and in the touchpoint test for the Contact with no Organization and the records in the Trash.
+
+**What goes in / what comes out.** `request`, Playwright's request maker, and `data`, the lists `relp-seed` takes. It hands back `{ orgs, contacts, touchpoints, notes }`, the IDs made, in the order sent.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="seed">
+  <Step lines="1-2">The name, and the request to `relp-seed` with `data` as its body.</Step>
+  <Step lines="3">Expects it to succeed. On a failure, the route's answer, with its refusals, is the message.</Step>
+  <Step lines="4-5">Hands back the answer read as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests would fail at their start. The route's refusals show in the failure, so a seed that breaks a rule says which.
+
+**Related.** The route calls [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add) and [`cic_note_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_add).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="rel" hash="cbfb13659d">
+<Summary>Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships page would send.</Summary>
+
+**When it runs.** Every route test calls it for each request a staff member's page would make.
+
+**What goes in / what comes out.** `page`, `method` (`GET`, `POST` or `DELETE`), `path` after `ci/v1/rel/`, and `data`, the body when there is one. It hands back Playwright's response, whatever its status.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="rel">
+  <Step lines="1-2">The name. The request carries `X-WP-Nonce` from `restNonce`, so WordPress trusts the sign-in cookie, and `failOnStatusCode` false, so a 403 comes back to be checked rather than stopping the test.</Step>
+  <Step lines="3-5">Adds the body when there is one, and sends it through `page.request`, which holds the page's cookies.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the nonce every route would answer 401, as for someone signed out.
+
+**Related.** The routes are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="refuse" hash="ba8822dd6e">
+<Summary>Calls five staff routes one way and expects every one to refuse with the same status and code, and to say nothing about the seeded records.</Summary>
+
+**When it runs.** The refusals test calls it signed out, for `student`, for `editor`, for `admin` without the permission, and for `admin` with the module off.
+
+**What goes in / what comes out.** `who`, a label for the failure message, `call`, a function that sends one request, and the `status` and `code` expected. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="refuse">
+  <Step lines="1-4">The name. For each route, sends the request and reads the answer as text.</Step>
+  <Step lines="5-6">Expects the status, and the `code` in the answer.</Step>
+  <Step lines="7-9">Expects none of the seeded words in the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** A refusal that held a record's name would no longer be caught.
+
+**Related.** The refusals come from [`cic_rel_rest_can`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="count" hash="4b1b3013a2">
+<Summary>How many touchpoints Dana has, read through `relp-list`.</Summary>
+
+**When it runs.** The touchpoint test calls it before and after the refused requests.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the number.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="count">
+  <Step lines="1">The whole function.</Step>
+</Walkthrough>
+
+**If you changed this.** A refused request that still saved would go unnoticed.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="takePermission" hash="b416043646">
+<Summary>Takes Manage relationships from the signed-in `admin` through Settings › Permissions.</Summary>
+
+**When it runs.** At the start of the menu test.
+
+**What goes in / what comes out.** `page`, signed in as `admin`. It hands back nothing; it ends with "Saved." showing.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="takePermission">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="3">Unticks the Manage relationships box in the line for `admin@example.com`.</Step>
+  <Step lines="4-5">Presses Save, waits for the reload and expects "Saved.".</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The menu test couldn't check the page without the permission. [`givePermission`](#fn-givePermission) gives it back in the same test.
+
+**Related.** The opposite of [`givePermission`](#fn-givePermission).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="openPage" hash="b8a9a784d9">
+<Summary>Opens the Relationships page and waits until its lists are drawn.</Summary>
+
+**When it runs.** In every page test, and through [`openPanel`](#fn-openPanel).
+
+**What goes in / what comes out.** `page`, and `query`, more of the address (`&tab=contacts`, or a record's `#org-12`), empty by default. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="openPage">
+  <Step lines="1-2">The name. Opens `PAGE` with `query` after it.</Step>
+  <Step lines="3">Waits until the count line holds a number, which [`render`](/codebase/careers-industry-core/assets/relationships-js/#fn-render) writes once the index has loaded.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A test could look at the list before it is drawn and see "Loading…".
+
+**Related.** Used before [`search`](#fn-search).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="search" hash="d0c5a58147">
+<Summary>Types a search into the page's box and waits for its count line.</Summary>
+
+**When it runs.** In the search, markup and phone tests, and the panel's markup test.
+
+**What goes in / what comes out.** `page`, and `q`, the words. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="search">
+  <Step lines="1-2">The name. Fills the search box.</Step>
+  <Step lines="3">Waits until the count line says "for “…”" with the trimmed words, which shows the 150-millisecond wait is over and the list is drawn.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the wait, a test would read the list of the search before.
+
+**Related.** The search box's handler is in [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="namesUnder" hash="3f52e42406">
+<Summary>Gives the names listed under one heading while searching, "Organizations" or "Contacts".</Summary>
+
+**When it runs.** In the search and phone tests, and the panel's markup test.
+
+**What goes in / what comes out.** `page`, and `heading`. It hands back a promise of the names, in order.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="namesUnder">
+  <Step lines="1-2">The name. The text of every name button in the list right after the heading with exactly that text.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The search test checks which heading a record is under through it.
+
+**Related.** [`listed`](#fn-listed) reads the whole list.
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="listed" hash="74410f0607">
+<Summary>Gives the names of every row the list shows.</Summary>
+
+**When it runs.** In the segments test, after each segment, type, tag or class year.
+
+**What goes in / what comes out.** `page`. It hands back a promise of the names, in order.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="listed">
+  <Step lines="1-2">The name. The text of every name button in the list.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The segments test checks what each choice shows through it.
+
+**Related.** [`namesUnder`](#fn-namesUnder) reads one heading's part.
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="openPanel" hash="fb67ceb687">
+<Summary>Opens the page at a record's address and waits for its panel's name.</Summary>
+
+**When it runs.** In the panel tests.
+
+**What goes in / what comes out.** `page`; `hash`, such as `#org-12`; and `name`, the heading to wait for. It hands back the panel's locator.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="openPanel">
+  <Step lines="1-2">The name. Opens the page with the address ending in `hash` ([`openPage`](#fn-openPage)).</Step>
+  <Step lines="3-5">Waits until the panel's heading `#cic-rel-p-name` says `name`, which shows the panel has loaded, and hands the panel back.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A test could act on the panel while it says "Loading…".
+
+**Related.** Uses [`openPage`](#fn-openPage).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="foldButton" hash="b7f4e69016">
+<Summary>Finds a fold's toggle button in the panel by the fold's key.</Summary>
+
+**When it runs.** In the panel tests, to open a fold or check whether it is open.
+
+**What goes in / what comes out.** `panel`, and `key`: `log`, `touchpoints`, `notes`, `contacts`, `members` or `details`. It hands back a locator.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="foldButton">
+  <Step lines="1-2">The name. The `.cic-rel-p__ft` button in the section with that `data-fold`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests read `aria-expanded` and the summary from this button.
+
+**Related.** Used by [`openFold`](#fn-openFold).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="openFold" hash="b7293f0072">
+<Summary>Opens a fold of the panel unless it is already open.</Summary>
+
+**When it runs.** In the panel tests, before using a fold's fields.
+
+**What goes in / what comes out.** `panel`, and `key`. It hands back nothing; it ends with the fold open.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="openFold">
+  <Step lines="1-2">The name, and the fold's button from [`foldButton`](#fn-foldButton).</Step>
+  <Step lines="3">Presses it only when `aria-expanded` isn't `true`: the panel remembers open folds, so pressing blindly could close one.</Step>
+  <Step lines="4-5">Expects it open, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A test could close a fold the panel remembered open and then not find its fields.
+
+**Related.** Uses [`foldButton`](#fn-foldButton).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="apToday" hash="06ba8e88d8">
+<Summary>Today's date as the panel writes it, such as "Dec. 7, 2026".</Summary>
+
+**When it runs.** In the touchpoint, note and connected Contact tests.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the date.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="apToday">
+  <Step lines="1-2">The name. Today's `Y-m-d` from the helpers' `day(0)`, split in three.</Step>
+  <Step lines="3">The month's AP abbreviation, the day without a leading zero, and the year, as [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate) writes them.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It must stay the same as `relDate`, or the date checks would fail.
+
+**Related.** Mirrors [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="count~2" hash="0897c9e02f">
+<Summary>How many touchpoints Acme has, read through `relp-list`.</Summary>
+
+**When it runs.** The panel's touchpoint test calls it before and after the refused log, and after the one that saves.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the number.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="count~2">
+  <Step lines="1">The whole function.</Step>
+</Walkthrough>
+
+**If you changed this.** A refused log that still saved would go unnoticed.
+
+**Related.** The route test's [`count`](#fn-count) does the same for Dana.
+</Function>

@@ -1,0 +1,753 @@
+/*! Careers & Industry Core: the Relationships page's side panel. It shows one Organization or Contact from
+    ci/v1/rel/org/{id} or ci/v1/rel/contact/{id} (inc/relationships/rest.php) and saves touchpoints, notes, Contacts and
+    details through the same routes. It runs after relationships.js and uses its helpers (relEsc, relDate, relSince,
+    relClassLine) and cicRel.api, cicRel.open and cicRel.refresh. */
+
+/* The panel's pure helpers. They are top-level so dev/checks.php can lift and run them. */
+
+/** Whether a fold starts open: what staff last chose for this kind of record (saved['org:notes'] true or false), else dflt. */
+function relFoldOpen(saved, kind, fold, dflt) {
+  var v = saved && typeof saved === 'object' ? saved[[kind, fold].join(':')] : undefined;
+  return typeof v === 'boolean' ? v : !!dflt;
+}
+
+/** A touchpoint's line on a panel: "Email with Dana Lee" on an Organization, "Email at Acme Studio" on a Contact, else "Email". */
+function relTpLine(row, on) {
+  var kind = row.kindLabel || '', who = row.contactName || '', where = row.orgName || '';
+  if (on === 'org' && who) return kind + ' with ' + who;
+  if (on === 'contact' && where) return kind + ' at ' + where;
+  return kind;
+}
+
+/** The text a closed fold shows on its right. */
+function relFoldSummary(fold, data) {
+  var d = data || {}, list = function (k) { return Array.isArray(d[k]) ? d[k] : []; };
+  if (fold === 'log') return 'Date, type, what happened';
+  if (fold === 'details') return d.kind === 'contact' ? 'Profile, work, contact and address' : 'Name, website, location and email domains';
+  if (fold === 'touchpoints') {
+    var tps = list('touchpoints'), n = tps.length, latest = '';
+    tps.forEach(function (t) { if (String(t.date || '') > latest) latest = String(t.date || ''); });
+    return n ? n + ', latest ' + relDate(latest) : 'None yet';
+  }
+  if (fold === 'notes') { var notes = list('notes').length; return notes ? String(notes) : 'None yet'; }
+  if (fold === 'members') { var members = list('members').length; return members ? String(members) : 'None'; }
+  if (fold === 'contacts') {
+    var people = list('contacts'), more = people.length - 3;
+    if (!people.length) return 'None';
+    return people.slice(0, 3).map(function (c) { return c.name || '(No name)'; }).join(', ') + (more > 0 ? ' +' + more : '');
+  }
+  return '';
+}
+
+/**
+ * The line a connected Contact's Details open with: "Connected to Dana Lee’s account (dana@acme.com). Their name, email,
+ * phone, job title and Organization come from their account and only they can change them.", naming only the fields
+ * in locked (cic_contact_locked()), in the order of the form.
+ */
+function relConnected(name, email, locked) {
+  var LABELS = [['name', 'name'], ['email', 'email'], ['phone', 'phone'], ['title', 'job title'], ['org', 'Organization'], ['class_year', 'class year'], ['degree', 'degree']];
+  var lock = Array.isArray(locked) ? locked : [];
+  var fields = LABELS.filter(function (x) { return lock.indexOf(x[0]) !== -1; }).map(function (x) { return x[1]; });
+  var list = fields.length > 1 ? fields.slice(0, -1).join(', ') + ' and ' + fields[fields.length - 1] : fields.join('');
+  var line = 'Connected to ' + String(name || '') + '’s account (' + String(email || '') + ').';
+  return list ? line + ' Their ' + list + ' come from their account and only they can change them.' : line;
+}
+
+(function () {
+  'use strict';
+  var R = window.cicRel = window.cicRel || {};
+  var el = document.getElementById('cic-rel-panel'), scrim = document.getElementById('cic-rel-scrim');
+  if (!el) return;
+  var KINDS = R.kinds || {}, DEGREES = R.degrees || {}, TYPE = R.types || { employer: 'Employer', community: 'Community' }, REL = R.rels || {};
+  var TODAY = R.today || '';
+  var FAIL = 'Something went wrong. Reload the page and try again.';
+  var GONE = 'That record isn’t there any more.';
+  var BAD = 'Not saved. Check the fields marked below.';
+  var KEY = 'cicRelFolds';
+  var FOLDS = { org: ['log', 'touchpoints', 'notes', 'contacts', 'members', 'details'], contact: ['log', 'touchpoints', 'notes', 'details'] };
+  var TITLES = { log: 'Log a touchpoint', touchpoints: 'Touchpoints', notes: 'Notes', contacts: 'Contacts', members: 'Members', details: 'Details' };
+  var LOSE = 'Close without saving? What you typed will be lost.';
+  // the state: which record, its panel, which folds are open, the Contact form and the note being edited, and who opened it
+  var P = { kind: '', id: 0, data: null, open: {}, cform: null, nedit: 0, opener: null, back: null, seq: 0, busy: 0 };
+
+  var $ = function (s, r) { return (r || el).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || el).querySelectorAll(s)); };
+  /** A route's path: rel/org/12. */
+  function path() { return ['rel'].concat(Array.prototype.slice.call(arguments)).join('/'); }
+  function isOpen() { return !el.hidden; }
+  function motion() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
+  function attr(name, v) { return ' ' + name + '="' + relEsc(v) + '"'; }
+  /** A list of items, each drawn by fn. */
+  function items(list, fn) { return ['<ul class="cic-rel-p__items">', list.map(fn).join(''), '</ul>'].join(''); }
+  /** A link to a record's panel: #org-12. */
+  function link(kind, id, name, cls) { return '<a' + (cls ? attr('class', cls) : '') + attr('href', ['#' + kind, id].join('-')) + '>' + relEsc(name) + '</a>'; }
+
+  /* ---------- Fold memory ---------- */
+
+  function saved() {
+    try { return JSON.parse(window.localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  /** Keeps an open or close staff chose, for every record of this kind. */
+  function remember(fold, on) {
+    var s = saved();
+    s[[P.kind, fold].join(':')] = on;
+    try { window.localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* private browsing: not kept */ }
+  }
+  /** Each fold's default: Log open with no touchpoints; Touchpoints, Notes and Contacts open when they have any. */
+  function dflt(fold, d) {
+    if (fold === 'log') return !d.touchpoints.length;
+    if (fold === 'touchpoints') return d.touchpoints.length > 0;
+    if (fold === 'notes') return d.notes.length > 0 || (d.kept || []).length > 0;
+    if (fold === 'contacts') return (d.contacts || []).length > 0;
+    return false;
+  }
+
+  /* ---------- Small pieces of markup ---------- */
+
+  function opt(v, label, on) { return '<option' + attr('value', v) + (on ? ' selected' : '') + '>' + relEsc(label) + '</option>'; }
+  function inp(id, name, value, type, more) {
+    return '<input type="' + relEsc(type || 'text') + '"' + attr('id', id) + attr('name', name) + attr('value', value) + (more || '') + '>';
+  }
+  function area(id, name, value, ph, rows) {
+    return '<textarea' + attr('id', id) + attr('name', name) + attr('rows', rows || 3) + (ph ? attr('placeholder', ph) : '') + '>' + relEsc(value) + '</textarea>';
+  }
+  function sel(id, name, options, value) {
+    var list = options.map(function (o) { return opt(o[0], o[1], String(o[0]) === String(value)); }).join('');
+    return '<select' + attr('id', id) + attr('name', name) + '>' + list + '</select>';
+  }
+  /** A labelled field; the field's errors are added in it. */
+  function fld(label, id, name, control, help) {
+    var h = help ? '<p class="cic-rel-p__help"' + attr('id', id + '-help') + '>' + relEsc(help) + '</p>' : '';
+    if (help) control = control.replace(/^<(\w+)/, '<$1' + attr('aria-describedby', id + '-help'));
+    return '<div class="cic-rel-p__field"' + attr('data-name', name) + '><label' + attr('for', id) + '>' + relEsc(label) + '</label>' + control + h + '</div>';
+  }
+  /** A field its account owns: its value as text. */
+  function locked(label, value) {
+    return '<div class="cic-rel-p__field is-locked"><span class="cic-rel-p__label">' + relEsc(label) + '</span><span class="cic-rel-p__value">' + relEsc(value || 'None') + '</span></div>';
+  }
+  function btn(text, p, id, cls) {
+    return '<button type="button" class="' + relEsc(cls || 'button') + '"' + attr('data-p', p) + (id ? attr('data-id', id) : '') + '>' + relEsc(text) + '</button>';
+  }
+
+  /* ---------- The panel's parts ---------- */
+
+  /** The top bar: the kind of record, the status line and Close. Drawn once per record, so the status line stays. */
+  function bar(kind) {
+    return '<div class="cic-rel-p__bar"><span class="cic-rel-p__kind">' + relEsc(kind === 'contact' ? 'Contact' : 'Organization') + '</span>' +
+      '<p class="cic-rel-p__status" role="status" id="cic-rel-p-status"></p>' +
+      '<button type="button" class="cic-rel-p__close" data-p="close" aria-label="Close"><span aria-hidden="true">×</span></button></div>' +
+      '<div class="cic-rel-p__scroll" id="cic-rel-p-scroll"></div>';
+  }
+
+  /** The header: name, sub line, the Relationship (an Organization), the last touchpoint and the two main buttons. */
+  function head(d) {
+    var h = '<h2 id="cic-rel-p-name" class="cic-rel-p__name" tabindex="-1">' + relEsc(d.name || '(No name)') + '</h2>', sub;
+    if (d.kind === 'org') {
+      sub = [TYPE[d.type] || TYPE.employer, d.loc].filter(Boolean).map(relEsc).join(' · ');
+    } else {
+      var org = d.org ? link('org', d.org, d.orgName, 'cic-rel-p__org') : '';
+      var work = d.title && org ? relEsc(d.title) + ' at ' + org : d.title ? relEsc(d.title) : org;
+      var city = d.address ? d.address.city : '';
+      sub = [relEsc(relClassLine(d)), work, relEsc(city)].filter(Boolean).join(' · ');
+    }
+    if (sub) h += '<p class="cic-rel-p__sub">' + sub + '</p>';
+    if (d.kind === 'org') {
+      h += '<div class="cic-rel-p__rel" data-name="relationship"><label class="screen-reader-text" for="cic-rel-p-rel">Relationship</label>';
+      if (d.rel === 'partner') {
+        h += '<select id="cic-rel-p-rel" disabled aria-describedby="cic-rel-p-rel-help">' + opt('partner', REL.partner || 'Partner', true) + '</select>' +
+          '<p class="cic-rel-p__help" id="cic-rel-p-rel-help">Partner while it has a Partnership level (' + relEsc(d.level) + ').</p>';
+      } else {
+        h += '<select id="cic-rel-p-rel" data-was="' + relEsc(d.rel) + '">' + ['prospect', 'engaged', 'dormant'].map(function (r) { return opt(r, REL[r] || r, r === d.rel); }).join('') + '</select>';
+      }
+      h += '</div>';
+    }
+    h += '<p class="cic-rel-p__last">' + relEsc(relSince(d.last, TODAY)) + '</p>';
+    h += '<p class="cic-rel-p__acts">' + btn('Log touchpoint', 'log', 0, 'button button-primary') + ' ' + btn('Add note', 'note') + '</p>';
+    return '<div class="cic-rel-p__head">' + h + '</div>';
+  }
+
+  /** One fold: a button with the title and, while closed, the summary; then its body. */
+  function fold(f, d) {
+    var on = !!P.open[f], id = 'cic-rel-p-f-' + f;
+    return '<section class="cic-rel-p__fold' + (on ? ' is-open' : '') + '"' + attr('data-fold', f) + '>' +
+      '<h3 class="cic-rel-p__fh"><button type="button" class="cic-rel-p__ft" data-p="fold"' + attr('aria-expanded', on) + attr('aria-controls', id) + '>' +
+      '<span class="cic-rel-p__chev" aria-hidden="true"></span><span class="cic-rel-p__fl">' + relEsc(TITLES[f]) + '</span>' +
+      '<span class="cic-rel-p__fs">' + relEsc(relFoldSummary(f, d)) + '</span></button></h3>' +
+      '<div class="cic-rel-p__fb"' + attr('id', id) + (on ? '' : ' hidden') + '>' + BODY[f](d) + '</div></section>';
+  }
+
+  /** A form's end: where refusals that belong to no field go, and its buttons. */
+  function formEnd(buttons) {
+    return '<p class="cic-rel-p__formerr" hidden></p><p class="cic-rel-p__btns">' + buttons + '</p>';
+  }
+  function submit(text, id) { return '<button type="submit" class="button button-primary"' + (id ? attr('id', id) : '') + '>' + relEsc(text) + '</button>'; }
+
+  var BODY = {
+    log: function (d) {
+      var kinds = Object.keys(KINDS).map(function (k) { return [k, KINDS[k]]; });
+      var with_ = '';
+      if (d.kind === 'org' && d.contacts.length) {
+        with_ = fld('With', 'cic-rel-p-tp-contact', 'contact', sel('cic-rel-p-tp-contact', 'contact', [['0', 'No one in particular']].concat(d.contacts.map(function (c) { return [c.id, c.name || '(No name)']; })), '0'));
+      }
+      var ph = d.kind === 'org' ? 'Talked through spring internship needs.' : 'Agreed to do a portfolio review in March.';
+      return '<form class="cic-rel-p__form" data-form="log" novalidate><div class="cic-rel-p__two">' +
+        fld('Date', 'cic-rel-p-tp-date', 'date', inp('cic-rel-p-tp-date', 'date', TODAY, 'date', attr('max', TODAY))) +
+        fld('Type', 'cic-rel-p-tp-kind', 'kind', sel('cic-rel-p-tp-kind', 'kind', kinds, kinds.length ? kinds[0][0] : '')) + '</div>' +
+        with_ + fld('What happened', 'cic-rel-p-tp-summary', 'summary', area('cic-rel-p-tp-summary', 'summary', '', ph, 3)) +
+        formEnd(submit('Log touchpoint', 'cic-rel-p-tp-go')) + '</form>';
+    },
+    touchpoints: function (d) {
+      if (!d.touchpoints.length) return '<p class="cic-rel-p__empty">Nothing logged yet.</p>';
+      return items(d.touchpoints, function (t) {
+        return '<li class="cic-rel-p__item cic-rel-p__tp"><div class="cic-rel-p__date">' + relEsc(relDate(t.date)) + '</div><div class="cic-rel-p__what">' +
+          '<div class="cic-rel-p__line">' + relEsc(relTpLine(t, d.kind)) + '</div>' +
+          (t.summary ? '<div class="cic-rel-p__text">' + relEsc(t.summary) + '</div>' : '') +
+          '<div class="cic-rel-p__by">Logged by ' + relEsc(t.by) + '</div></div>' +
+          '<div class="cic-rel-p__btns">' + btn('Delete', 'tp-del', t.id, 'button-link cic-rel-p__del') + '</div></li>';
+      });
+    },
+    notes: function (d) {
+      var h = '';
+      if ((d.kept || []).length) {
+        var kept = d.kept.map(function (k) {
+          var at = relDate(k.at), field = k.field, staff = k.staff, account = k.account;
+          return '<li>' + relEsc(at + ': ' + field + ': ' + staff + ' (account: ' + account + ')') + '</li>';
+        }).join('');
+        h += '<div class="cic-rel-p__kept"><h4>To review</h4><p>These were the Contact’s details when it connected to the account, where they differed:</p><ul>' + kept + '</ul></div>';
+      }
+      h += '<form class="cic-rel-p__form" data-form="note" novalidate>' + fld('New note', 'cic-rel-p-note', 'text', area('cic-rel-p-note', 'text', '', '', 3)) +
+        formEnd(submit('Add note', 'cic-rel-p-note-go')) + '</form>';
+      if (d.notes.length) {
+        h += items(d.notes, function (n) {
+          var id = ['cic-rel-p-n', n.id].join('-');
+          if (P.nedit === n.id) {
+            return '<li class="cic-rel-p__item cic-rel-p__note"><form class="cic-rel-p__form" data-form="note-edit"' + attr('data-id', n.id) + ' novalidate>' +
+              fld('Edit note', id, 'text', area(id, 'text', n.text, '', 4)) +
+              formEnd(submit('Save note') + ' ' + btn('Cancel', 'n-cancel', n.id)) + '</form></li>';
+          }
+          var meta = [n.by, relDate(n.at)].filter(Boolean).join(', ') + (n.edited ? ', edited' : '');
+          return '<li class="cic-rel-p__item cic-rel-p__note"><div class="cic-rel-p__what"><div class="cic-rel-p__text">' + relEsc(n.text) + '</div>' +
+            '<div class="cic-rel-p__by">' + relEsc(meta) + '</div></div>' +
+            '<div class="cic-rel-p__btns">' + btn('Edit', 'n-edit', n.id, 'button button-small') + btn('Delete', 'n-del', n.id, 'button-link cic-rel-p__del') + '</div></li>';
+        });
+      }
+      return h;
+    },
+    contacts: function (d) {
+      var h = items(d.contacts, function (c) {
+        if (P.cform === c.id) return '<li class="cic-rel-p__item">' + contactForm(c) + '</li>';
+        var reach = [c.email, c.phone].filter(Boolean).map(relEsc).join(' · ');
+        return '<li class="cic-rel-p__item cic-rel-p__person"><div class="cic-rel-p__what">' +
+          '<button type="button" class="cic-rel__name" data-p="open"' + attr('data-id', c.id) + '>' + relEsc(c.name || '(No name)') + '</button>' +
+          (c.title ? ' <span class="cic-rel-p__muted">' + relEsc(c.title) + '</span>' : '') +
+          (reach ? '<div class="cic-rel-p__muted">' + reach + '</div>' : '') + '</div><div class="cic-rel-p__btns">' +
+          btn('Edit', 'c-edit', c.id, 'button button-small') +
+          ((c.locked || []).indexOf('org') === -1 ? btn('Remove', 'c-remove', c.id, 'button-link cic-rel-p__del') : '') + '</div></li>';
+      });
+      if (!d.contacts.length) h = '';
+      return h + (P.cform === 'new' ? contactForm(null) : '<p>' + btn('Add a contact', 'c-add') + '</p>');
+    },
+    members: function (d) {
+      if (!d.members.length) return '<p class="cic-rel-p__empty">No one has signed up from this Organization yet.</p>';
+      return items(d.members, function (m) {
+        var st = String(m.status || ''), status = st.charAt(0).toUpperCase() + st.slice(1);
+        return '<li class="cic-rel-p__item"><div class="cic-rel-p__what"><strong>' + relEsc(m.name) + '</strong>' +
+          (m.title ? ' <span class="cic-rel-p__muted">' + relEsc(m.title) + '</span>' : '') +
+          '<div class="cic-rel-p__muted">' + [m.email, status].filter(Boolean).map(relEsc).join(' · ') + '</div></div></li>';
+      });
+    },
+    details: function (d) { return d.kind === 'org' ? orgDetails(d) : contactDetails(d); }
+  };
+
+  /** The Contacts fold's form, editing a Contact in place or adding one; fields its account owns show as text. */
+  function contactForm(c) {
+    var lock = c ? c.locked || [] : [], v = c || {};
+    var f = [['name', 'Name', 'text'], ['title', 'Job title', 'text'], ['email', 'Email', 'email'], ['phone', 'Phone', 'tel']].map(function (x) {
+      var id = 'cic-rel-p-c-' + x[0];
+      return lock.indexOf(x[0]) !== -1 ? locked(x[1], v[x[0]]) : fld(x[1], id, x[0], inp(id, x[0], v[x[0]] || '', x[2]));
+    }).join('');
+    return '<form class="cic-rel-p__form cic-rel-p__cform" data-form="contact"' + attr('data-id', c ? c.id : 0) + ' novalidate>' + f +
+      formEnd(submit(c ? 'Save contact' : 'Add contact') + ' ' + btn('Cancel', 'c-cancel', c ? c.id : 0)) + '</form>';
+  }
+
+  function orgDetails(d) {
+    return '<form class="cic-rel-p__form" data-form="details" novalidate>' +
+      fld('Name', 'cic-rel-p-d-name', 'name', inp('cic-rel-p-d-name', 'name', d.name)) +
+      fld('Website', 'cic-rel-p-d-site', 'site', inp('cic-rel-p-d-site', 'site', d.site, 'url')) +
+      fld('Location', 'cic-rel-p-d-loc', 'loc', inp('cic-rel-p-d-loc', 'loc', d.loc)) +
+      fld('Email domains', 'cic-rel-p-d-domains', 'domains', area('cic-rel-p-d-domains', 'domains', (d.domains || []).join('\n'), '', 3), 'One per line. People who sign up with these get matched to this Organization.') +
+      formEnd(submit('Save details') + ' <a class="cic-rel-p__edit"' + attr('href', d.edit) + '>Open the full edit screen</a>') + '</form>';
+  }
+
+  /** The Organization select: "None" and every Organization in the index, and the Contact's own if it isn't there. */
+  function orgOptions(d) {
+    var orgs = ((R.data && R.data.orgs) || []).map(function (o) { return [o.id, o.name || '(No name)']; });
+    if (d.org && !orgs.some(function (o) { return o[0] === d.org; })) orgs.push([d.org, d.orgName]);
+    orgs.sort(function (a, b) { return String(a[1]).localeCompare(String(b[1])); });
+    return [['0', 'None']].concat(orgs);
+  }
+
+  function contactDetails(d) {
+    var a = d.address || {}, lock = d.locked || [], h = '';
+    var values = { name: d.name, email: d.email, phone: d.phone, linkedin: d.linkedin, title: d.title, org: d.org || 0, class_year: d.classYear, degree: d.degree,
+      street: a.street, city: a.city, region: a.region, postcode: a.postcode, country: a.country, tags: (d.tags || []).join(', ') };
+    var shown = { org: d.org ? d.orgName : '', degree: DEGREES[d.degree] || '' };
+    if (d.account) {
+      var who = d.account.name, email = d.account.email;
+      h += '<p class="cic-rel-p__note-box">' + relEsc(relConnected(who, email, lock)) + '</p>';
+    }
+    var degrees = [['', 'None']].concat(Object.keys(DEGREES).map(function (k) { return [k, DEGREES[k]]; }));
+    var FIELDS = [
+      ['name', 'Name'], ['email', 'Email', 'email'], ['phone', 'Phone', 'tel'], ['linkedin', 'LinkedIn', 'url'], ['title', 'Job title'],
+      ['org', 'Organization', 'org'], ['class_year', 'Class year', 'year', 'For alumni. Current students can’t be Contacts.'], ['degree', 'Degree', 'degree'],
+      ['street', 'Street'], ['city', 'City'], ['region', 'State or region'], ['postcode', 'Postal code'], ['country', 'Country'],
+      ['tags', 'Tags', 'text', 'Separate tags with commas.']
+    ];
+    h += FIELDS.map(function (x) {
+      var k = x[0], id = ['cic-rel-p-d', k.replace('_', '-')].join('-'), type = x[2] || 'text', v = values[k] == null ? '' : values[k];
+      if (lock.indexOf(k) !== -1) return locked(x[1], k in shown ? shown[k] : v);
+      var control = type === 'org' ? sel(id, k, orgOptions(d), v) : type === 'degree' ? sel(id, k, degrees, v) :
+        type === 'year' ? inp(id, k, v, 'text', ' inputmode="numeric" maxlength="4"') : inp(id, k, v, type);
+      return fld(x[1], id, k, control, x[3]);
+    }).join('');
+    var past = (d.pastOrgs || []).map(function (o) {
+      var known = R.data && R.data.orgs && R.data.orgs.some(function (x) { return x.id === o.id; });
+      return '<li>' + (known ? link('org', o.id, o.name) : relEsc(o.name)) + '</li>';
+    }).join('');
+    h += '<div class="cic-rel-p__field cic-rel-p__past"><span class="cic-rel-p__label">Past organizations</span>' +
+      (past ? '<ul>' + past + '</ul>' : '<span class="cic-rel-p__value">None</span>') + '</div>';
+    return '<form class="cic-rel-p__form" data-form="details" novalidate>' + h +
+      formEnd(submit('Save details') + ' <a class="cic-rel-p__edit"' + attr('href', d.edit) + '>Open the full edit screen</a>') + '</form>';
+  }
+
+  /* ---------- Drawing ---------- */
+
+  /** What has the focus, as a selector to find it again after a redraw. */
+  function focusKey() {
+    var a = document.activeElement;
+    if (!a || !el.contains(a)) return '';
+    if (a.id) return ['#', a.id].join('');
+    var p = a.getAttribute('data-p'), id = a.getAttribute('data-id');
+    return p ? '[data-p="' + p + '"]' + (id ? '[data-id="' + id + '"]' : '') : '';
+  }
+
+  /**
+   * Draws the header and the folds from P.data. What staff typed in a form stays, except in the forms named in fresh
+   * (the one just saved); so does the scroll and, when it is still there, the focus.
+   */
+  function drawBody(fresh) {
+    var box = $('#cic-rel-p-scroll'), d = P.data;
+    if (!box || !d) return;
+    fresh = fresh || [];
+    var keep = {}, top = box.scrollTop, fk = focusKey();
+    $$('[data-form] [id]', box).forEach(function (f) {
+      if (fresh.indexOf(f.closest('[data-form]').getAttribute('data-form')) === -1 && 'value' in f) keep[f.id] = f.value;
+    });
+    box.innerHTML = head(d) + FOLDS[d.kind].map(function (f) { return fold(f, d); }).join('');
+    Object.keys(keep).forEach(function (id) {
+      var f = document.getElementById(id);
+      if (f && box.contains(f)) f.value = keep[id];
+    });
+    box.scrollTop = top;
+    var back = fk ? $(fk, box) : null;
+    if (back) back.focus({ preventScroll: true });
+  }
+
+  function say(text) {
+    var s = $('#cic-rel-p-status');
+    if (s) s.textContent = text;
+  }
+
+  /** Shows a message where the record was: it isn't there any more, or the panel couldn't load. */
+  function sorry(text) {
+    var box = $('#cic-rel-p-scroll');
+    P.data = null;
+    if (box) box.innerHTML = '<h2 id="cic-rel-p-name" class="cic-rel-p__name" tabindex="-1">' + relEsc(text) + '</h2>';
+    var h = $('#cic-rel-p-name');
+    if (h) h.focus();
+  }
+
+  function setFold(f, on) {
+    P.open[f] = on;
+    var s = $('[data-fold="' + f + '"]');
+    if (!s) return;
+    s.classList.toggle('is-open', on);
+    $('.cic-rel-p__ft', s).setAttribute('aria-expanded', String(on));
+    $('.cic-rel-p__fb', s).hidden = !on;
+  }
+
+  /** Opens a fold, scrolls it into view (smoothly unless reduced motion) and puts the focus in one of its fields. */
+  function reveal(f, focusId) {
+    setFold(f, true);
+    var s = $('[data-fold="' + f + '"]'), t = document.getElementById(focusId);
+    if (s) s.scrollIntoView({ behavior: motion(), block: 'start' });
+    if (t) t.focus({ preventScroll: true });
+  }
+
+  /* ---------- Saving ---------- */
+
+  function clearErrors(scope) {
+    $$('.cic-rel-p__err', scope).forEach(function (e) { e.parentNode.removeChild(e); });
+    $$('[aria-invalid]', scope).forEach(function (c) {
+      c.removeAttribute('aria-invalid');
+      var by = (c.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && !/-err$/.test(x); }).join(' ');
+      if (by) c.setAttribute('aria-describedby', by); else c.removeAttribute('aria-describedby');
+    });
+    $$('.cic-rel-p__formerr', scope).forEach(function (e) { e.textContent = ''; e.hidden = true; });
+  }
+
+  /** Puts each refusal under its field (aria-invalid, aria-describedby); one for no field goes at the form's end. The scope
+      may be the field's own box, as the Relationship's is. */
+  function showErrors(scope, fields) {
+    var first = null;
+    Object.keys(fields).forEach(function (k) {
+      var match = '[data-name="' + k + '"]', box = scope.matches(match) ? scope : $(match, scope), c = box ? $('input, select, textarea', box) : null, msg = String(fields[k]);
+      if (!c) {
+        var end = $('.cic-rel-p__formerr', scope);
+        if (end) { end.textContent = [end.textContent, msg].filter(Boolean).join(' '); end.hidden = false; }
+        return;
+      }
+      var p = document.createElement('p'), eid = [c.id, 'err'].join('-');
+      p.className = 'cic-rel-p__err';
+      p.id = eid;
+      p.textContent = msg;
+      box.appendChild(p);
+      c.setAttribute('aria-invalid', 'true');
+      c.setAttribute('aria-describedby', ((c.getAttribute('aria-describedby') || '') + ' ' + eid).trim());
+      first = first || c;
+    });
+    if (first) first.focus();
+  }
+
+  /**
+   * Sends a save from a form (or the header): "Saving…", the buttons off until it is answered. A refusal goes under its
+   * fields; a record that's gone says so and reloads the panel; anything else says to reload. Resolves with the answer,
+   * or null when it failed or staff have since opened another record (then the lists are refreshed here, as the save
+   * still happened).
+   */
+  function send(scope, route, body, method) {
+    var n = P.seq;
+    clearErrors(scope);
+    say('Saving…');
+    var buttons = $$('button', scope).filter(function (b) { return !b.disabled; });
+    buttons.forEach(function (b) { b.disabled = true; });
+    P.busy++;
+    return R.api(route, { method: method || 'POST', body: body }).then(function (d) {
+      P.busy--;
+      buttons.forEach(function (b) { b.disabled = false; });
+      if (n === P.seq) return d;
+      R.refresh(); // saved, but staff have moved on to another record: the lists still follow, the panel isn't redrawn
+      return null;
+    }, function (e) {
+      P.busy--;
+      buttons.forEach(function (b) { b.disabled = false; });
+      if (n !== P.seq) return null;
+      var fields = e.data && e.data.fields;
+      if (e.status === 400 && fields && typeof fields === 'object') { showErrors(scope, fields); say(BAD); }
+      else if (e.status === 404) { say(GONE); reload(); }
+      else say(FAIL);
+      return null;
+    });
+  }
+
+  /** Fetches the open record's panel again and redraws it, keeping what staff typed. */
+  function reload(fresh) {
+    var n = P.seq;
+    return R.api(path(P.kind, P.id)).then(function (d) {
+      if (n !== P.seq) return;
+      P.data = d;
+      drawBody(fresh);
+    }, function (e) {
+      if (n === P.seq) sorry(e.status === 404 ? GONE : FAIL);
+    });
+  }
+
+  /** Takes a panel a save answered with, when it is the one on screen; otherwise fetches the one on screen. */
+  function took(panel, fresh) {
+    if (panel && panel.kind === P.kind && panel.id === P.id) { P.data = panel; drawBody(fresh); return Promise.resolve(); }
+    return reload(fresh);
+  }
+
+  /** Where a touchpoint or note is about: this record, as org or contact. */
+  function about(body) {
+    body.org = P.kind === 'org' ? P.id : body.org || 0;
+    body.contact = P.kind === 'contact' ? P.id : body.contact || 0;
+    body.from = P.kind;
+    body.from_id = P.id;
+    return body;
+  }
+
+  function val(form, name) { var f = form.elements[name]; return f ? String(f.value) : ''; }
+
+  var SUBMIT = {
+    log: function (form) {
+      var body = about({ date: val(form, 'date'), kind: val(form, 'kind'), summary: val(form, 'summary'), contact: parseInt(val(form, 'contact'), 10) || 0 });
+      if (!body.summary.trim()) { clearErrors(form); showErrors(form, { summary: 'Add a line about what happened.' }); say(BAD); return; }
+      send(form, path('touchpoints'), body).then(function (panel) {
+        if (!panel) return;
+        P.open.touchpoints = true;
+        took(panel, ['log']).then(function () { say('Touchpoint logged.'); });
+        R.refresh();
+      });
+    },
+    note: function (form) {
+      var body = about({ text: val(form, 'text') });
+      if (!body.text.trim()) { clearErrors(form); showErrors(form, { text: 'Write the note first.' }); say(BAD); return; }
+      send(form, path('notes'), body).then(function (panel) {
+        if (!panel) return;
+        P.open.notes = true;
+        took(panel, ['note']).then(function () { say('Saved.'); });
+      });
+    },
+    'note-edit': function (form) {
+      var id = parseInt(form.getAttribute('data-id'), 10), text = val(form, 'text');
+      if (!text.trim()) { clearErrors(form); showErrors(form, { text: 'Write the note first.' }); say(BAD); return; }
+      send(form, path('notes', id), { text: text }).then(function (r) {
+        if (!r || !r.note) return;
+        P.data.notes = P.data.notes.map(function (n) { return n.id === id ? r.note : n; });
+        P.nedit = 0;
+        drawBody(['note-edit']);
+        focusOn('[data-p="n-edit"][data-id="' + id + '"]');
+        say('Saved.');
+      });
+    },
+    contact: function (form) {
+      var id = parseInt(form.getAttribute('data-id'), 10) || 0, body = {};
+      ['name', 'title', 'email', 'phone'].forEach(function (k) { if (form.elements[k]) body[k] = val(form, k); });
+      if (!id) body.org = P.id;
+      send(form, id ? path('contact', id) : path('contacts'), body).then(function (r) {
+        if (!r) return;
+        P.cform = null;
+        reload(['contact']).then(function () {
+          focusOn(id ? '[data-p="open"][data-id="' + id + '"]' : '[data-p="c-add"]');
+          say('Saved.');
+        });
+        R.refresh();
+      });
+    },
+    details: function (form) {
+      var d = P.data, body = {};
+      $$('input, select, textarea', form).forEach(function (f) { if (f.name) body[f.name] = f.name === 'org' ? parseInt(f.value, 10) || 0 : String(f.value); });
+      send(form, path(d.kind, d.id), body).then(function (panel) {
+        if (!panel) return;
+        took(panel, ['details']).then(function () { say('Saved.'); });
+        R.refresh();
+      });
+    }
+  };
+
+  function focusOn(selector) {
+    var t = $(selector);
+    if (t) t.focus();
+  }
+
+  /**
+   * Where the focus goes once a row is deleted: the next row's Delete, else the previous row's, else the fold's button.
+   * Worked out before the delete, while the row is still there.
+   */
+  function afterDelete(fold, p, id) {
+    var del = $(['[data-p="', p, '"][data-id="', id, '"]'].join('')), li = del ? del.closest('li') : null, toggle = ['[data-fold="', fold, '"] .cic-rel-p__ft'].join('');
+    var rows = li ? [li.nextElementSibling, li.previousElementSibling] : [];
+    for (var i = 0; i < rows.length; i++) {
+      var b = rows[i] ? $(['[data-p="', p, '"]'].join(''), rows[i]) : null;
+      if (b) return ['[data-p="', p, '"][data-id="', b.getAttribute('data-id'), '"]'].join('');
+    }
+    return toggle;
+  }
+
+  /** Deletes a touchpoint or note after a confirm, then reloads the panel and keeps the focus in it. */
+  function remove(what, id, question) {
+    if (!window.confirm(question)) return;
+    var to = what === 'touchpoints' ? afterDelete('touchpoints', 'tp-del', id) : afterDelete('notes', 'n-del', id);
+    send($('#cic-rel-p-scroll'), path(what, id), null, 'DELETE').then(function (r) {
+      if (!r) return;
+      reload().then(function () { focusOn(to); say('Deleted.'); });
+      R.refresh();
+    });
+  }
+
+  /* ---------- Opening and closing ---------- */
+
+  /**
+   * Opens a record's panel. Called by relationships.js when the address names one (#org-12, #contact-34). The opener is
+   * kept when it is outside the panel, so closing goes back to the row that started it, even after records linked from
+   * inside the panel.
+   */
+  function open(kind, id, opener) {
+    kind = kind === 'contact' ? 'contact' : 'org';
+    id = parseInt(id, 10) || 0;
+    var was = isOpen();
+    if (opener && !el.contains(opener)) {
+      P.opener = opener;
+      var ok = opener.getAttribute('data-open'), oid = opener.getAttribute('data-id');
+      P.back = ok ? '#cic-rel-list [data-open="' + ok + '"][data-id="' + oid + '"]' : null;
+    } else if (!was) { P.opener = null; P.back = null; }
+    if (was && P.kind === kind && P.id === id && P.data) return;
+    P.kind = kind;
+    P.id = id;
+    P.data = null;
+    P.cform = null;
+    P.nedit = 0;
+    var n = ++P.seq;
+    el.innerHTML = bar(kind);
+    $('#cic-rel-p-scroll').innerHTML = '<h2 id="cic-rel-p-name" class="cic-rel-p__name" tabindex="-1">Loading…</h2>';
+    if (!was) {
+      el.hidden = false;
+      if (scrim) scrim.hidden = false;
+      document.documentElement.classList.add('cic-rel-locked');
+      window.requestAnimationFrame(function () { el.classList.add('is-in'); });
+    }
+    $('.cic-rel-p__close').focus();
+    R.api(path(kind, id)).then(function (d) {
+      if (n !== P.seq) return;
+      P.data = d;
+      var s = saved();
+      P.open = {};
+      FOLDS[kind].forEach(function (f) { P.open[f] = relFoldOpen(s, kind, f, dflt(f, d)); });
+      drawBody();
+      $('#cic-rel-p-name').focus();
+    }, function (e) {
+      if (n === P.seq) sorry(e.status === 404 ? GONE : FAIL);
+    });
+  }
+
+  /** Closes the panel, takes #org-12 off the address and gives the focus back to what opened it (or that row). */
+  function close() {
+    if (!isOpen()) return;
+    var kind = P.kind, id = P.id, opener = P.opener, back = P.back;
+    P.seq++;
+    P.kind = '';
+    P.id = 0;
+    P.data = null;
+    P.opener = null;
+    P.back = null;
+    R.opener = null;
+    el.classList.remove('is-in');
+    el.hidden = true;
+    el.innerHTML = '';
+    if (scrim) scrim.hidden = true;
+    document.documentElement.classList.remove('cic-rel-locked');
+    if (/^#(org|contact)-\d+$/.test(location.hash)) {
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+    }
+    var to = opener && opener.isConnected ? opener : null;
+    to = to || (back && document.querySelector(back)) || document.querySelector('#cic-rel-list [data-open="' + kind + '"][data-id="' + id + '"]') || document.getElementById('cic-rel-q');
+    if (to) to.focus();
+  }
+
+  /** Whether a form in the panel holds something typed but not saved: a field that differs from how it was drawn. The
+      Relationship saves as soon as it changes, so it doesn't count. */
+  function typed() {
+    return $$('[data-form] input, [data-form] select, [data-form] textarea').some(function (f) {
+      if (f.tagName !== 'SELECT') return f.value !== f.defaultValue;
+      var drawn = Array.prototype.filter.call(f.options, function (o) { return o.defaultSelected; })[0] || f.options[0];
+      return !!drawn && f.value !== drawn.value;
+    });
+  }
+
+  /**
+   * Escape, Close and the scrim: closes, but with something typed and not saved, asks first. Cancel keeps the panel
+   * open with the focus where it was.
+   */
+  function leave() {
+    if (!isOpen()) return;
+    var at = document.activeElement;
+    if (typed() && !window.confirm(LOSE)) {
+      if (at && el.contains(at)) at.focus();
+      return;
+    }
+    close();
+  }
+
+  /**
+   * Draws the open record again from the panel data it has, keeping what staff typed. relationships.js calls it when
+   * the index arrives or its Organizations change, so the Organization select and past organizations list them all.
+   * Not while a save is out: its answer redraws, and a refusal's messages go in the form on screen.
+   */
+  function redraw() {
+    if (isOpen() && P.data && !P.busy) drawBody();
+  }
+
+  R.panel = { open: open, close: close, redraw: redraw };
+
+  /* ---------- Events ---------- */
+
+  el.addEventListener('click', function (ev) {
+    var t = ev.target.closest('[data-p]');
+    if (!t || !el.contains(t)) return;
+    var p = t.getAttribute('data-p'), id = parseInt(t.getAttribute('data-id'), 10) || 0, d = P.data;
+    if (p === 'close') return leave();
+    if (!d) return;
+    if (p !== 'fold') say(''); // the last save's message is about that save, not what staff do next
+    if (p === 'fold') {
+      var f = t.closest('[data-fold]').getAttribute('data-fold'), on = !P.open[f];
+      setFold(f, on);
+      return remember(f, on);
+    }
+    if (p === 'log') return reveal('log', 'cic-rel-p-tp-summary');
+    if (p === 'note') return reveal('notes', 'cic-rel-p-note');
+    if (p === 'open') return R.open('contact', id, t);
+    if (p === 'tp-del') return remove('touchpoints', id, 'Delete this touchpoint? This can’t be undone.');
+    if (p === 'n-del') return remove('notes', id, 'Delete this note? This can’t be undone.');
+    if (p === 'n-edit' || p === 'n-cancel') {
+      P.nedit = p === 'n-edit' ? id : 0;
+      drawBody();
+      return focusOn(p === 'n-edit' ? '#cic-rel-p-n-' + id : '[data-p="n-edit"][data-id="' + id + '"]');
+    }
+    if (p === 'c-edit' || p === 'c-add' || p === 'c-cancel') {
+      P.cform = p === 'c-edit' ? id : p === 'c-add' ? 'new' : null;
+      drawBody();
+      if (P.cform !== null) return focusOn('.cic-rel-p__cform input');
+      return focusOn(id ? '[data-p="c-edit"][data-id="' + id + '"]' : '[data-p="c-add"]');
+    }
+    if (p === 'c-remove') {
+      var c = d.contacts.filter(function (x) { return x.id === id; })[0];
+      if (!c) return;
+      var who = c.name, org = d.name;
+      if (!window.confirm('Remove ' + who + ' from ' + org + '? They stay a Contact, with ' + org + ' under past organizations.')) return;
+      send(t.closest('li'), path('contact', id), { org: 0 }).then(function (r) {
+        if (!r) return;
+        reload().then(function () { focusOn('[data-p="c-add"]'); say('Saved.'); });
+        R.refresh();
+      });
+    }
+  });
+
+  el.addEventListener('submit', function (ev) {
+    var form = ev.target.closest('[data-form]'), which = form && form.getAttribute('data-form');
+    ev.preventDefault();
+    if (which && SUBMIT[which] && P.data) SUBMIT[which](form);
+  });
+
+  // the Relationship saves on change; Partner can't be chosen here
+  el.addEventListener('change', function (ev) {
+    if (ev.target.id !== 'cic-rel-p-rel' || !P.data) return;
+    var s = ev.target, scope = s.closest('.cic-rel-p__rel');
+    s.disabled = true; // off until it is answered, as the buttons are
+    send(scope, path('org', P.id), { relationship: s.value }).then(function (panel) {
+      s.disabled = false;
+      if (!panel) { s.value = s.getAttribute('data-was'); s.focus(); return; }
+      took(panel).then(function () { focusOn('#cic-rel-p-rel'); say('Saved.'); });
+      R.refresh();
+    });
+  });
+
+  // Escape closes (asking first when something is typed); Tab stays inside the panel while it is open
+  document.addEventListener('keydown', function (ev) {
+    if (!isOpen()) return;
+    if (ev.key === 'Escape') { ev.preventDefault(); leave(); return; }
+    if (ev.key !== 'Tab') return;
+    var all = $$('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]')
+      .filter(function (x) { return x.offsetParent !== null || x === document.activeElement; });
+    if (!all.length) return;
+    var first = all[0], last = all[all.length - 1], a = document.activeElement;
+    if (!el.contains(a)) { ev.preventDefault(); first.focus(); } else if (ev.shiftKey && (a === first || a.id === 'cic-rel-p-name')) { ev.preventDefault(); last.focus(); } else if (!ev.shiftKey && a === last) { ev.preventDefault(); first.focus(); }
+  });
+
+  if (scrim) scrim.addEventListener('click', leave);
+
+  // going back to an address without a record closes the panel
+  window.addEventListener('hashchange', function () {
+    if (isOpen() && !/^#(org|contact)-\d+$/.test(location.hash)) close();
+  });
+})();

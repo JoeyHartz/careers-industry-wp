@@ -39,7 +39,7 @@ It adds these hooks:
 |---|---|---|
 | `init` | [`cic_contact_register`](#fn-cic_contact_register) | Registers the post type and its Tags. |
 | `user_has_cap` (a filter), with all four <Term k="argument">arguments</Term> | [`cic_contact_grant_cap`](#fn-cic_contact_grant_cap) | Grants the Contacts capability to people with Manage relationships, and to no one else. |
-| `before_delete_post` | [`cic_contact_deleting`](#fn-cic_contact_deleting) | Logs a Contact deleted for good. |
+| `before_delete_post` | [`cic_contact_deleting`](#fn-cic_contact_deleting) | Logs a Contact deleted for good. ([`cic_tp_contact_deleting`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_contact_deleting) in `touchpoints.php` runs on the same hook and deletes the touchpoints and notes about the Contact alone.) |
 | `pre_delete_post` (a filter), with both arguments | [`cic_contact_keep_trash`](#fn-cic_contact_keep_trash) | Stops WordPress's daily emptying of the Trash from deleting a Contact. |
 
 ## Functions
@@ -146,7 +146,7 @@ It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_clean" hash="80264b0e22">
 <Summary>Cleans a Contact's fields as staff typed them, and lists the refusals. It checks shape only.</Summary>
 
-**When it runs.** The helper route `contact-make` in `tests/e2e/mu-plugins/ci-e2e.php` calls it, and the Contact's edit box does ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)). It is a pure function.
+**When it runs.** The helper route `contact-make` in `tests/e2e/mu-plugins/ci-e2e.php` calls it, and the Contact's edit box does ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)), and so does the Relationships page's panel ([`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save)). It is a pure function.
 
 **What goes in / what comes out.** `$in`, the fields typed, under the keys `email`, `phone`, `linkedin`, `title`, `org`, `class_year`, `degree`, `street`, `city`, `region`, `postcode` and `country`; `$locked`, keys to leave alone (an account's own fields, once a Contact is connected); and `$now`, the current year. It hands back `[ $fields, $errors ]`: the cleaned fields, only for the keys given and not locked, with the five address keys together under `address`; and the refusals, as the lines of a notice. A refused field is left out of `$fields`. The checks that need the database (a student's email, another Contact's email, an Organization that exists) are [`cic_contact_validate`](#fn-cic_contact_validate)'s.
 
@@ -226,7 +226,7 @@ It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_get" hash="e2ec21dc80">
 <Summary>Reads everything stored about a Contact, in one place.</Summary>
 
-**When it runs.** The staff screens in [`contacts-admin.php`](/codebase/careers-industry-core/inc/relationships/contacts-admin/), the connecting code in [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/), and the helper route `contact` in `tests/e2e/mu-plugins/ci-e2e.php` call it.
+**When it runs.** The staff screens in [`contacts-admin.php`](/codebase/careers-industry-core/inc/relationships/contacts-admin/), the connecting code in [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/), the Relationships page's panels in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/), [`cic_tp_about`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about), and the helper route `contact` in `tests/e2e/mu-plugins/ci-e2e.php` call it.
 
 **What goes in / what comes out.** `$cid`, the post ID. It hands back `[]` for anything that isn't a Contact. Otherwise an <Term k="array">array</Term> with `id`, `name` (the title), `email`, `phone`, `linkedin`, `title`, `org`, `past_orgs`, `class_year`, `degree`, `address` (the five parts), `tags` (their names), `user`, `connected`, `kept`, `maybe`, `not` and `invite`.
 
@@ -241,13 +241,13 @@ It adds these hooks:
 
 **If you changed this.** What the staff screens and the test routes read would change with it.
 
-**Related.** Nothing in the plugin calls it yet.
+**Related.** Its callers are named under "When it runs".
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_save_fields" hash="2eb6d3ea2e">
 <Summary>Writes a Contact's cleaned fields to its post meta. A changed Organization moves the old one to the past Organizations. It never deletes the Contact.</Summary>
 
-**When it runs.** The helper route `contact-make` in `tests/e2e/mu-plugins/ci-e2e.php` calls it. The Contact's edit box calls it too ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)), and so does [`cic_contact_copy`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_copy) when it copies a connected account's values in.
+**When it runs.** The helper route `contact-make` in `tests/e2e/mu-plugins/ci-e2e.php` calls it. The Contact's edit box calls it too ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)), and so does [`cic_contact_copy`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_copy) when it copies a connected account's values in, and the Relationships page's panel ([`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save)).
 
 **What goes in / what comes out.** `$cid`, the Contact's post ID, and `$fields`, what [`cic_contact_clean`](#fn-cic_contact_clean) handed back. Only the keys given are written. Nothing comes back.
 
@@ -267,7 +267,7 @@ It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_validate" hash="e1970d2d5f">
 <Summary>The checks on a Contact's fields that need the database: a student account's email, another Contact's email, and an Organization that isn't one or is newly chosen from the Trash.</Summary>
 
-**When it runs.** The Contact's edit box ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)) calls it, after [`cic_contact_clean`](#fn-cic_contact_clean).
+**When it runs.** The Contact's edit box ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)) calls it, after [`cic_contact_clean`](#fn-cic_contact_clean), and so does the Relationships page's panel ([`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save)).
 
 **What goes in / what comes out.** `$cid`, the Contact being saved, and `$fields`, the cleaned fields. It hands back the refusals as the lines of a notice, or an empty list.
 
@@ -298,7 +298,7 @@ It adds these hooks:
   <Step lines="14">Otherwise it writes `contact_deleted` with the Contact's name (`cic_ptitle`). The subject is the Contact's post ID, which is why both actions are in `CIC_LOG_ORG_ACTIONS`.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would lose the record of who deleted which Contact. The detail is shown only to people with Manage relationships ([`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail)).
+**If you changed this.** Staff would lose the record of who deleted which Contact. The detail is shown only to people with Manage relationships ([`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail)). This line also stands for the touchpoints and notes [`cic_tp_contact_deleting`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_contact_deleting) deletes with the Contact, which aren't logged one by one.
 
 **Related.** Calls `cic_log` and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle) in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log).
 </Function>

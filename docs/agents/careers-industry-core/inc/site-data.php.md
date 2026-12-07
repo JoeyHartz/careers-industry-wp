@@ -33,6 +33,7 @@ Throws away the saved copy of the site data, so the next page visit builds it ag
   - `careers-industry-core/inc/pathways.php#cic_pathways_convert`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_set`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
   - `careers-industry-core/inc/seed.php#cic_seed_all`
 - Writes:
   - transient `cic_site_data`: deleted

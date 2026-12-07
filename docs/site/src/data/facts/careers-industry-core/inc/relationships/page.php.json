@@ -1,0 +1,69 @@
+{
+ "cic_rel_page_menu": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_menu"
+   }
+  ],
+  "assumes": [
+   "WordPress adds no item, and refuses the address, for anyone without cic_manage_relationships, which only cic_contact_grant_cap() grants."
+  ]
+ },
+ "cic_rel_page_config": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "CIC_TP_KINDS, CIC_REL_VALUES, CIC_ACCT_MAJORS"
+   }
+  ],
+  "assumes": [
+   "today is the site's date (wp_date), not the browser's."
+  ]
+ },
+ "cic_rel_page_assets": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_enqueue_scripts"
+   }
+  ],
+  "calls": [
+   "cic_rel_page_config"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "assets/relationships.css and assets/relationships.js (handles cic-relationships)",
+    "note": "on the Relationships page only"
+   },
+   {
+    "kind": "output",
+    "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact }",
+    "note": "an inline script before relationships.js, with JSON_HEX_TAG"
+   }
+  ],
+  "assumes": [
+   "The page's hook name is asked of get_plugin_page_hook(), because it starts with the Careers & Industry menu's title, which changes with the count it shows."
+  ]
+ },
+ "cic_rel_page": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Careers & Industry › Relationships (admin.php?page=cic-relationships)"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "the page and list tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the page's frame: heading, tabs, search box, #cic-rel-bars, #cic-rel-count (role=status, the list's live region; the panel has its own, #cic-rel-p-status), #cic-rel-list, #cic-rel-scrim, #cic-rel-panel"
+   }
+  ]
+ }
+}

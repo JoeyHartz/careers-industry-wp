@@ -1,0 +1,374 @@
+{
+ "cic_rel_rest_can": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/index", "note": "and every other ci/v1/rel/ route, as its permission_callback" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+  ],
+  "sends": [
+   { "kind": "response", "name": "401 rest_forbidden \"Sign in first.\"", "note": "signed out, or no X-WP-Nonce" },
+   { "kind": "response", "name": "403 cic_rel_forbidden \"You need Manage relationships for this.\"" }
+  ]
+ },
+ "cic_rel_private": {
+  "sends": [
+   { "kind": "header", "name": "Cache-Control: no-store, private", "note": "on answers and errors alike" }
+  ]
+ },
+ "cic_rel_missing": {
+  "sends": [
+   { "kind": "response", "name": "404 cic_rel_missing \"That record isn’t there any more.\"" }
+  ]
+ },
+ "cic_rel_find": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the \"Relationships: the staff routes\" checks" }
+  ]
+ },
+ "cic_rel_is": {
+  "reads": [
+   { "kind": "post", "name": "ci_org", "note": "or ci_contact: its type and status" }
+  ]
+ },
+ "cic_rel_contact_stati": {},
+ "cic_rel_day": {
+  "assumes": [
+   "The day is in the site's time zone (wp_date)."
+  ]
+ },
+ "cic_rel_index_data": {
+  "calls": [
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_last_dates",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
+   "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
+   "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
+   "cic_rel_contact_stati",
+   "cic_rel_find"
+  ],
+  "reads": [
+   { "kind": "user-meta", "name": "cic_org", "note": "every account with one, from one get_users" },
+   { "kind": "user-meta", "name": "cic_title" },
+   { "kind": "post", "name": "ci_contact", "note": "every one outside the Trash" },
+   { "kind": "post-meta", "name": "cic_contact_*" },
+   { "kind": "post", "name": "ci_org", "note": "through cic_orgs_all, Prospects and drafts included" },
+   { "kind": "post-meta", "name": "cic_org_site" },
+   { "kind": "post-meta", "name": "cic_org_loc" },
+   { "kind": "post-meta", "name": "cic_org_level" }
+  ],
+  "assumes": [
+   "Tags come from get_the_terms, which reads the term cache get_posts filled, so there is no query per Contact."
+  ]
+ },
+ "cic_rel_org_panel": {
+  "calls": [
+   "cic_rel_is",
+   "cic_rel_contact_stati",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_get",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_members",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
+   "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list"
+  ],
+  "reads": [
+   { "kind": "post-meta", "name": "cic_contact_org", "note": "to find its Contacts" },
+   { "kind": "post-meta", "name": "cic_org_level" },
+   { "kind": "post-meta", "name": "cic_org_loc" },
+   { "kind": "post-meta", "name": "cic_org_site" },
+   { "kind": "user-meta", "name": "cic_title" }
+  ]
+ },
+ "cic_rel_contact_panel": {
+  "calls": [
+   "cic_rel_is",
+   "cic_rel_day",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list"
+  ],
+  "reads": [
+   { "kind": "post-meta", "name": "cic_contact_*", "note": "through cic_contact_get, the kept values and the connection included" }
+  ],
+  "assumes": [
+   "`account` is null when the connected account no longer exists; `locked` then lists every account field (cic_contact_locked)."
+  ]
+ },
+ "cic_rel_org_save": {
+  "calls": [
+   "cic_rel_is",
+   "cic_rel_missing",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_details",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_members",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_get",
+   "careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice",
+   "careers-industry-core/inc/relationships/relationship.php#cic_rel_set",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_clean_details",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_save_details",
+   "careers-industry-core/inc/accounts/orgs.php#cic_clean_domains",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+  ],
+  "reads": [
+   { "kind": "request", "name": "name, relationship, site, loc, domains", "note": "each only when sent" }
+  ],
+  "writes": [
+   { "kind": "post", "name": "ci_org", "note": "the title, when the name changed" },
+   { "kind": "post-meta", "name": "cic_relationship", "note": "through cic_rel_set" },
+   { "kind": "post-meta", "name": "cic_org_site", "note": "through cic_org_save_details" },
+   { "kind": "post-meta", "name": "cic_org_loc", "note": "through cic_org_save_details" },
+   { "kind": "post-meta", "name": "cic_domains" }
+  ],
+  "sends": [
+   { "kind": "response", "name": "400 cic_invalid \"Not saved. Check the fields marked below.\"", "note": "with data.fields keyed by the body's names" }
+  ],
+  "assumes": [
+   "Never writes the Partnership level, Listed, In the Strip or the type: those stay on the edit screen.",
+   "Every refusal is found before anything is written, so a refused request saves nothing."
+  ]
+ },
+ "cic_rel_contact_field": {},
+ "cic_rel_contact_save": {
+  "calls": [
+   "cic_rel_is",
+   "cic_rel_missing",
+   "cic_rel_contact_field",
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_clean",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "reads": [
+   { "kind": "request", "name": "name and the fields in CIC_REL_CONTACT_KEYS", "note": "each only when sent; tags comma-separated" }
+  ],
+  "writes": [
+   { "kind": "post", "name": "ci_contact", "note": "a new published one, or the title when the name changed and isn't locked" },
+   { "kind": "post-meta", "name": "cic_contact_*", "note": "through cic_contact_save_fields" },
+   { "kind": "other", "name": "ci_contact_tag terms", "note": "replaced when tags is sent" }
+  ],
+  "sends": [
+   { "kind": "event", "name": "cic_contact_saved", "note": "after every save, so matching runs" },
+   { "kind": "response", "name": "400 cic_invalid \"Not saved. Check the fields marked below.\"", "note": "with data.fields keyed by the body's names" }
+  ],
+  "assumes": [
+   "The order is cic_contact_box_save's: locked, clean, validate, refuse on any error, save the fields, tags, cic_contact_saved."
+  ]
+ },
+ "cic_rel_from_panel": {
+  "calls": [
+   "cic_rel_org_panel",
+   "cic_rel_contact_panel"
+  ],
+  "assumes": [
+   "$about comes from cic_rel_about, so a record that is gone was already a 404; the body's from_id isn't read."
+  ]
+ },
+ "cic_rel_body": {
+  "reads": [
+   { "kind": "request", "name": "the named parameters" }
+  ]
+ },
+ "cic_rel_rest_index": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/index" }
+  ],
+  "calls": [
+   "cic_rel_index_data",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { orgs, contacts, tags, years }" }
+  ]
+ },
+ "cic_rel_rest_org": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/org/(?P<id>\\d+)" }
+  ],
+  "calls": [
+   "cic_rel_org_panel",
+   "cic_rel_missing",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 the Organization panel, or 404" }
+  ]
+ },
+ "cic_rel_rest_org_save": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/org/(?P<id>\\d+)" }
+  ],
+  "calls": [
+   "cic_rel_org_save",
+   "cic_rel_body",
+   "cic_rel_org_panel",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 the Organization panel, 400 or 404" }
+  ]
+ },
+ "cic_rel_rest_contact": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/contact/(?P<id>\\d+)" }
+  ],
+  "calls": [
+   "cic_rel_contact_panel",
+   "cic_rel_missing",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 the Contact panel, or 404" }
+  ]
+ },
+ "cic_rel_rest_contact_save": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/contact/(?P<id>\\d+)" }
+  ],
+  "calls": [
+   "cic_rel_contact_save",
+   "cic_rel_body",
+   "cic_rel_contact_panel",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 the Contact panel, 400 or 404" }
+  ]
+ },
+ "cic_rel_rest_contact_add": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/contacts" }
+  ],
+  "calls": [
+   "cic_rel_contact_save",
+   "cic_rel_body",
+   "cic_rel_contact_panel",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "201 { id, panel }, or 400" }
+  ]
+ },
+ "cic_rel_about": {
+  "reads": [
+   { "kind": "request", "name": "org and contact", "note": "0 when not sent" }
+  ],
+  "calls": [
+   "cic_rel_is",
+   "cic_rel_missing",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad"
+  ],
+  "sends": [
+   { "kind": "response", "name": "404 cic_rel_missing", "note": "an org or contact sent that isn't a live record" },
+   { "kind": "response", "name": "400 \"Choose an Organization or a Contact for this.\"", "note": "neither named; the message is also under fields.org" }
+  ]
+ },
+ "cic_rel_rest_tp_add": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/touchpoints" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean",
+   "cic_rel_about",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "cic_rel_body",
+   "cic_rel_from_panel",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "201 the panel it was logged from, 404 for a record sent that is gone, or 400" }
+  ]
+ },
+ "cic_rel_deleted": {
+  "calls": [
+   "cic_rel_missing"
+  ],
+  "assumes": [
+   "Only cic_rel_missing means the record isn’t there; any other error, such as cic_tp_not_deleted’s 500, is passed on with its own status."
+  ]
+ },
+ "cic_rel_rest_tp_delete": {
+  "triggers": [
+   { "kind": "rest", "name": "DELETE /ci/v1/rel/touchpoints/(?P<id>\\d+)" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete",
+   "cic_rel_deleted",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { deleted: true }, 404, or 500 when WordPress couldn’t delete it" }
+  ]
+ },
+ "cic_rel_rest_note_add": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/notes" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean",
+   "cic_rel_about",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_note_add",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "cic_rel_body",
+   "cic_rel_from_panel",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "201 the panel it was added from, 404 for a record sent that is gone, or 400" }
+  ]
+ },
+ "cic_rel_rest_note_save": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/notes/(?P<id>\\d+)" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_note_update",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_note_row",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "cic_rel_body",
+   "cic_rel_missing",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { note }, 400 or 404" }
+  ]
+ },
+ "cic_rel_rest_note_delete": {
+  "triggers": [
+   { "kind": "rest", "name": "DELETE /ci/v1/rel/notes/(?P<id>\\d+)" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete",
+   "cic_rel_deleted",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { deleted: true }, 404, or 500 when WordPress couldn’t delete it" }
+  ]
+ },
+ "cic_rel_args": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the \"Relationships: the staff routes\" checks" }
+  ]
+ },
+ "cic_rel_rest_routes": {
+  "triggers": [
+   { "kind": "hook", "name": "rest_api_init" }
+  ],
+  "calls": [
+   "cic_rel_args"
+  ],
+  "assumes": [
+   "Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private."
+  ]
+ }
+}

@@ -3701,7 +3701,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, admin, then contacts-admin', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'admin', 'contacts-admin' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -3800,7 +3800,7 @@ check( 'relationships: the upgrade takes Organizations of every status', false =
 if ( ! defined( 'CIC_LOG_REL_ACTIONS' ) && preg_match( '/^const CIC_LOG_REL_ACTIONS = (\[.*?\]);/m', $core1, $crm ) ) {
 	define( 'CIC_LOG_REL_ACTIONS', eval( 'return ' . $crm[1] . ';' ) );
 }
-check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change and the four Contact actions', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased' ] === CIC_LOG_REL_ACTIONS );
+check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions and the two deletes from the Relationships page', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted' ] === CIC_LOG_REL_ACTIONS );
 $conPriv = block( (string) file_get_contents( "$core/privacy.php" ), "cic-contacts'] =", '[' );
 check( 'relationships: cic_priv_groups has the cic-contacts group, labelled Contacts', false !== strpos( (string) file_get_contents( "$core/privacy.php" ), "\$g['cic-contacts'] = [\n\t\t'Contacts'," ) );
 check( 'relationships: the Contacts export names no staff-only field (tags, kept, maybe, not, invitation)', '' !== $conPriv && 0 === count( array_filter( [ 'cic_contact_kept', 'cic_contact_maybe', 'cic_contact_not', 'cic_contact_invite', 'ci_contact_tag', "'tags'", "'kept'", "'maybe'", "'not'", "'invite'", "'connected'" ], fn( $n ) => false !== strpos( $conPriv, $n ) ) ) );
@@ -3927,7 +3927,7 @@ if ( '' !== $ctSrc ) {
 			$ctCapIn[] = basename( (string) $cf );
 		}
 	}
-	check( 'contacts: cic_manage_relationships is named only in contacts.php and the Tags menu item in admin-menu.php (' . implode( ', ', $ctCapIn ) . ')', [ 'admin-menu.php', 'contacts.php' ] === ( sort( $ctCapIn ) ? $ctCapIn : [] ) );
+	check( 'contacts: cic_manage_relationships is named only in contacts.php, touchpoints.php, the Tags menu item in admin-menu.php and the Relationships page (' . implode( ', ', $ctCapIn ) . ')', [ 'admin-menu.php', 'contacts.php', 'page.php', 'touchpoints.php' ] === ( sort( $ctCapIn ) ? $ctCapIn : [] ) );
 	check( 'contacts: in contacts.php only the registration and the grant name cic_manage_relationships', substr_count( $ctSrc, 'cic_manage_relationships' ) === substr_count( $ctReg, 'cic_manage_relationships' ) + substr_count( fn_body( $ctFile, 'cic_contact_grant_cap' ), 'cic_manage_relationships' ) );
 	// the log
 	foreach ( [ 'contact_connected' => 'Contact connected to an account', 'contact_invited' => 'Contact invited to sign up', 'contact_deleted' => 'Contact deleted', 'contact_erased' => 'Contact erased' ] as $ca => $cl ) {
@@ -4069,7 +4069,7 @@ $cnBox = fn_body( $caFile, 'cic_contact_box' );
 check( 'contacts screens: a stored Organization in the trash stays in the select, chosen, marked "(in the trash)"', false !== strpos( $cnBox, "'trash' === get_post_status(" ) && false !== strpos( $cnBox, ' (in the trash)' ) );
 check( 'contacts: the context checks accept the stored Organization even when it is in the trash', false !== strpos( fn_body( $ctFile, 'cic_contact_validate' ), "(int) get_post_meta( \$cid, 'cic_contact_org', true )" ) );
 $caMenu = (string) file_get_contents( "$core/admin-menu.php" );
-check( 'contacts screens: the menu order has Contacts then Tags after Accounts', (bool) preg_match( "/'cic-accounts', 'edit\.php\?post_type=ci_contact', 'edit-tags\.php\?taxonomy=ci_contact_tag&post_type=ci_contact', 'cic-advising'/", $caMenu ) );
+check( 'contacts screens: the menu order has Contacts then Tags after Accounts and Relationships', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact', 'edit-tags\.php\?taxonomy=ci_contact_tag&post_type=ci_contact', 'cic-advising'/", $caMenu ) );
 check( 'contacts screens: Tags is a submenu under Collections for Manage relationships', false !== strpos( $caMenu, "'cic_manage_relationships', 'edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact'" ) );
 check( 'contacts screens: the Tags screen opens the Collections menu', false !== strpos( $caMenu, "'ci_contact_tag'" ) );
 // No Contact data in the site's data, the REST routes, the directory, the Alumni page or emails
@@ -4080,6 +4080,294 @@ foreach ( [ 'site-data.php', 'accounts/rest.php', 'accounts/directory.php', 'acc
 }
 check( 'contacts: no Contact in the site data, REST, directory, Alumni or email files (' . implode( ', ', $ctNoLeak ) . ')', ! $ctNoLeak );
 $GLOBALS['__admins'] = [];
+
+// ---------- Relationships: touchpoints and notes ----------
+$tpFile = "$core/relationships/touchpoints.php";
+$tpSrc  = (string) @file_get_contents( $tpFile );
+check( 'touchpoints: inc/relationships/touchpoints.php exists', '' !== $tpSrc );
+if ( '' !== $tpSrc ) {
+	if ( ! defined( 'CIC_TP_KINDS' ) && preg_match( '/^const CIC_TP_KINDS = (\[.*?\]);/ms', $tpSrc, $tpk ) ) {
+		define( 'CIC_TP_KINDS', eval( 'return ' . $tpk[1] . ';' ) );
+	}
+	check( 'touchpoints: CIC_TP_KINDS is the 16 kinds in order, Email first', defined( 'CIC_TP_KINDS' ) && [ 'email' => 'Email', 'call' => 'Call', 'meeting' => 'Meeting', 'studio_visit' => 'Studio visit', 'campus_visit' => 'Campus visit', 'portfolio_review' => 'Portfolio review', 'career_fair' => 'Career fair', 'guest_critique' => 'Guest critique', 'guest_lecture' => 'Guest lecture', 'mentoring' => 'Mentoring', 'sponsored_project' => 'Sponsored project', 'community_project' => 'Community project', 'event' => 'Event', 'gift' => 'Gift or donation', 'thank_you' => 'Thank-you', 'other' => 'Other' ] === CIC_TP_KINDS );
+	lift( $tpFile, 'cic_tp_text' );
+	lift( $tpFile, 'cic_tp_clean' );
+	lift( $tpFile, 'cic_note_clean' );
+	if ( ! function_exists( 'wp_check_invalid_utf8' ) ) {
+		function wp_check_invalid_utf8( $s, $strip = false ) { return mb_check_encoding( (string) $s, 'UTF-8' ) ? (string) $s : ( $strip ? (string) @iconv( 'UTF-8', 'UTF-8//IGNORE', (string) $s ) : '' ); } // a stand-in: WordPress's drops invalid bytes with $strip
+	}
+	// the text is kept as written: nothing but trimming, line endings, invalid UTF-8 and the length cut
+	$tpBody = fn_body( $tpFile, 'cic_tp_text' ) . fn_body( $tpFile, 'cic_tp_clean' ) . fn_body( $tpFile, 'cic_note_clean' );
+	check( 'touchpoints: the cleaners take nothing out of the text (no sanitize_*_field, kses or tag stripping)', '' !== $tpBody && ! array_filter( [ 'sanitize_text', 'sanitize_textarea', 'strip_tags', 'wp_strip_all_tags', 'wp_kses', 'esc_' ], fn( $f ) => false !== strpos( $tpBody, $f ) ) && false !== strpos( fn_body( $tpFile, 'cic_tp_text' ), 'wp_check_invalid_utf8( $text, true )' ) );
+	foreach ( [ 'Budget under <5k, call back', 'Emailed Dana <dana@acme.com>', 'a%20b', '<b>x</b>', 'AT&T &amp; co' ] as $tpRaw ) {
+		[ $tpF, $tpE ] = cic_tp_clean( [ 'kind' => 'email', 'summary' => $tpRaw ], '2026-12-07' );
+		[ $tpN, $tpNE ] = cic_note_clean( [ 'text' => $tpRaw ] );
+		check( "touchpoints: \"$tpRaw\" is kept exactly, as a summary and as a note", $tpRaw === $tpF['summary'] && [] === $tpE && $tpRaw === $tpN['text'] && [] === $tpNE );
+	}
+	check( 'touchpoints: CRLF and CR line endings become LF', "a\nb\nc" === cic_tp_clean( [ 'kind' => 'email', 'summary' => "a\r\nb\rc" ], '2026-12-07' )[0]['summary'] && "a\nb" === cic_note_clean( [ 'text' => "a\r\nb" ] )[0]['text'] );
+	check( 'touchpoints: invalid UTF-8 is dropped, the rest kept', 'ab' === cic_tp_text( "a\xC3b", 100 ) );
+	check( 'touchpoints: whitespace only is still refused, markup only is not', [ 'text' => 'Write the note first.' ] === cic_note_clean( [ 'text' => "  \r\n\t" ] )[1] && [] === cic_note_clean( [ 'text' => '<img src=x>' ] )[1] );
+	$tpLate = 'Date: use a date no later than today.';
+	$tpReal = 'Date: use a real date.';
+	[ $tpF, $tpE ] = cic_tp_clean( [ 'date' => '', 'kind' => 'email', 'summary' => ' Hi ' ], '2026-12-07' );
+	check( 'touchpoints: an empty date is today, the summary is trimmed, and there are no errors', [ 'date' => '2026-12-07', 'kind' => 'email', 'summary' => 'Hi' ] === $tpF && [] === $tpE );
+	[ $tpF, $tpE ] = cic_tp_clean( [ 'date' => '2026-12-07', 'kind' => 'call', 'summary' => 'x' ], '2026-12-07' );
+	check( 'touchpoints: today is allowed', '2026-12-07' === $tpF['date'] && [] === $tpE );
+	foreach ( [ [ '2026-12-08', $tpLate ], [ '2026-02-30', $tpReal ], [ '12/01/2026', $tpReal ], [ '1949-12-31', $tpReal ], [ '1950-01-01', null ] ] as [ $td, $tw ] ) {
+		[ , $tpE ] = cic_tp_clean( [ 'date' => $td, 'kind' => 'email', 'summary' => 'x' ], '2026-12-07' );
+		check( "touchpoints: the date \"$td\" gives " . ( $tw ?? 'no error' ), ( $tw ?? null ) === ( $tpE['date'] ?? null ) );
+	}
+	[ , $tpE ] = cic_tp_clean( [ 'date' => '', 'kind' => 'nope', 'summary' => 'x' ], '2026-12-07' );
+	check( 'touchpoints: an unknown kind gives the Type text', [ 'kind' => 'Type: choose one from the list.' ] === $tpE );
+	[ , $tpE ] = cic_tp_clean( [ 'date' => '', 'kind' => 'email', 'summary' => '  ' ], '2026-12-07' );
+	check( 'touchpoints: an empty summary gives "Add a line about what happened."', [ 'summary' => 'Add a line about what happened.' ] === $tpE );
+	[ $tpF, $tpE ] = cic_tp_clean( [ 'date' => '', 'kind' => 'email', 'summary' => str_repeat( 'a', 2500 ) ], '2026-12-07' );
+	check( 'touchpoints: a 2,500-character summary is cut to 2,000, with no error', 2000 === mb_strlen( $tpF['summary'] ) && [] === $tpE );
+	[ $tpF, $tpE ] = cic_tp_clean( [], '2026-12-07' );
+	check( 'touchpoints: nothing given gives the kind and summary errors and no PHP notice', [ 'kind', 'summary' ] === array_keys( $tpE ) && [ 'date', 'kind', 'summary' ] === array_keys( $tpF ) );
+	[ $tpF, $tpE ] = cic_note_clean( [ 'text' => '  ' ] );
+	check( 'notes: an empty note gives "Write the note first."', [ 'text' => 'Write the note first.' ] === $tpE );
+	[ $tpF, $tpE ] = cic_note_clean( [ 'text' => str_repeat( 'b', 6000 ) ] );
+	check( 'notes: 6,000 characters are cut to 5,000, with no error', 5000 === mb_strlen( $tpF['text'] ) && [] === $tpE );
+	[ $tpF, $tpE ] = cic_note_clean( [ 'text' => " Line one\nLine two " ] );
+	check( 'notes: a note keeps its line breaks and is trimmed', [ 'text' => "Line one\nLine two" ] === $tpF && [] === $tpE );
+	// the post types
+	$tpReg = fn_body( $tpFile, 'cic_tp_register' );
+	foreach ( [ 'ci_touchpoint' => [ "[ 'cic_touchpoint', 'cic_touchpoints' ]", 'Touchpoints', 'Touchpoint' ], 'ci_rel_note' => [ "[ 'cic_rel_note', 'cic_rel_notes' ]", 'Notes', 'Note' ] ] as $tpT => [ $tpCt, $tpPl, $tpSg ] ) {
+		$tpPt = preg_replace( "/\s+/", " ", block( $tpReg, "register_post_type(\n\t\t'$tpT'", "(" ) );
+		foreach ( [ "'public' => false", "'publicly_queryable' => false", "'exclude_from_search' => true", "'show_in_rest' => false", "'show_in_nav_menus' => false", "'has_archive' => false", "'rewrite' => false", "'query_var' => false", "'show_ui' => false", "'show_in_menu' => false", "'supports' => [ 'editor', 'author' ]", "'delete_with_user' => false", "'can_export' => false", "'map_meta_cap' => true", "'capability_type' => $tpCt", "'name' => '$tpPl'", "'singular_name' => '$tpSg'", "'capabilities' => \$caps" ] as $tpNeed ) {
+			check( "touchpoints: $tpT is registered with $tpNeed", false !== strpos( preg_replace( '/ +/', ' ', $tpPt ), $tpNeed ) );
+		}
+	}
+	check( 'touchpoints: every primitive capability of both post types is cic_manage_relationships', 12 === count( array_filter( [ 'edit_posts', 'edit_others_posts', 'edit_private_posts', 'edit_published_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_others_posts', 'delete_private_posts', 'delete_published_posts', 'create_posts', 'read' ], fn( $c ) => false !== strpos( $tpReg, "'$c'" ) ) ) && false !== strpos( $tpReg, "= 'cic_manage_relationships';" ) );
+	check( 'touchpoints: the post types are registered on init', false !== strpos( $tpSrc, "add_action( 'init', 'cic_tp_register' );" ) );
+	check( 'touchpoints: in touchpoints.php only the registration names cic_manage_relationships', substr_count( $tpSrc, 'cic_manage_relationships' ) === substr_count( $tpReg, 'cic_manage_relationships' ) );
+	// deleting
+	foreach ( [ 'cic_tp_delete' => [ 'ci_touchpoint', 'touchpoint_deleted' ], 'cic_note_delete' => [ 'ci_rel_note', 'note_deleted' ] ] as $tpFn => [ $tpT, $tpA ] ) {
+		$tpB = fn_body( $tpFile, $tpFn );
+		check( "touchpoints: $tpFn refuses anything not a $tpT, deletes for good, returns the 500 when that failed, and only then logs $tpA as \$by", in_order( strpos( $tpB, "'$tpT' !== get_post_type(" ), strpos( $tpB, 'if ( ! wp_delete_post( $id, true ) ) {' ), strpos( $tpB, 'return cic_tp_not_deleted();' ), strpos( $tpB, "cic_log( '$tpA'," ) ) && false !== strpos( $tpB, ', $by )' ) );
+	}
+	lift( $tpFile, 'cic_tp_not_deleted' );
+	$tpNd = cic_tp_not_deleted();
+	check( 'touchpoints: a failed delete is a 500 cic_rel_not_deleted that says to reload', 'cic_rel_not_deleted' === $tpNd->c && 'That couldn’t be deleted. Reload the page and try again.' === $tpNd->m && 500 === ( $tpNd->d['status'] ?? 0 ) );
+	check( 'touchpoints: touchpoint_deleted\'s detail is the kind\'s label and the date', false !== strpos( fn_body( $tpFile, 'cic_tp_delete' ), ". ', ' ." ) && false !== strpos( fn_body( $tpFile, 'cic_tp_delete' ), 'CIC_TP_KINDS[' ) );
+	check( 'touchpoints: note_deleted has no detail', false !== strpos( fn_body( $tpFile, 'cic_note_delete' ), "cic_log( 'note_deleted', \$subject, '', \$by )" ) );
+	$tpDelFns = [ 'cic_tp_delete', 'cic_note_delete', 'cic_tp_erase_for_contact', 'cic_tp_contact_deleting' ];
+	$tpDelIn  = array_sum( array_map( fn( $f ) => substr_count( fn_body( $tpFile, $f ), 'wp_delete_post' ), $tpDelFns ) );
+	check( 'touchpoints: wp_delete_post is only in cic_tp_delete, cic_note_delete, cic_tp_erase_for_contact and cic_tp_contact_deleting', $tpDelIn >= 4 && substr_count( $tpSrc, 'wp_delete_post' ) === $tpDelIn );
+	$tpIds = fn_body( $tpFile, 'cic_tp_ids_for_contact' );
+	check( 'touchpoints: cic_tp_ids_for_contact finds touchpoints and notes by their contact meta in any status, and with $alone keeps those with no Organization', false !== strpos( $tpIds, "'ci_touchpoint' => 'cic_tp_'" ) && false !== strpos( $tpIds, "'ci_rel_note'   => 'cic_note_'" ) && false !== strpos( $tpIds, "\$prefix . 'contact'" ) && false !== strpos( $tpIds, 'get_post_stati()' ) && false !== strpos( $tpIds, "! \$alone || ! (int) get_post_meta( (int) \$id, \$prefix . 'org', true )" ) );
+	$tpEr = fn_body( $tpFile, 'cic_tp_erase_for_contact' );
+	check( 'touchpoints: the Erasure deletes every touchpoint and note of the Contact for good, those about an Organization too, and logs nothing', false !== strpos( $tpEr, 'cic_tp_ids_for_contact( $cid, false )' ) && false !== strpos( $tpEr, 'wp_delete_post( $id, true )' ) && false === strpos( $tpEr, 'cic_log(' ) );
+	$tpCd = fn_body( $tpFile, 'cic_tp_contact_deleting' );
+	check( 'touchpoints: deleting a Contact for good deletes its touchpoints and notes about it alone, not during an Erasure, and logs nothing', false !== strpos( $tpSrc, "add_action( 'before_delete_post', 'cic_tp_contact_deleting' );" ) && false !== strpos( $tpCd, "'ci_contact' !== get_post_type( \$id )" ) && false !== strpos( $tpCd, "'auto-draft' === get_post_status( \$id )" ) && in_order( strpos( $tpCd, "\$GLOBALS['cic_contact_erasing']" ), strpos( $tpCd, 'cic_tp_ids_for_contact( $id, true )' ), strpos( $tpCd, 'wp_delete_post( $tp, true )' ) ) && false === strpos( $tpCd, 'cic_log(' ) );
+	// the rules that need WordPress, by their source
+	$tpAb = fn_body( $tpFile, 'cic_tp_about' );
+	check( 'touchpoints: cic_tp_about checks each record is a ci_org or ci_contact not in the Trash, and fills the Organization only with $fill', false !== strpos( $tpAb, "'ci_org'" ) && false !== strpos( $tpAb, "'ci_contact'" ) && false !== strpos( $tpAb, "'trash'" ) && false !== strpos( $tpAb, 'if ( $fill' ) && false !== strpos( $tpAb, 'cic_contact_get(' ) && false !== strpos( $tpAb, "'Choose an Organization or a Contact for this.'" ) && false !== strpos( $tpAb, "'cic_invalid'" ) );
+	check( 'touchpoints: the last dates come from one query, not one per record', 1 === substr_count( fn_body( $tpFile, 'cic_tp_last_dates' ), '$wpdb->get_results(' ) && false !== strpos( fn_body( $tpFile, 'cic_tp_last_dates' ), 'MAX(' ) && false !== strpos( fn_body( $tpFile, 'cic_tp_last_dates' ), "'publish'" ) );
+	foreach ( [ 'cic_tp_row' => [ 'id', 'date', 'kind', 'kindLabel', 'summary', 'org', 'orgName', 'contact', 'contactName', 'by' ], 'cic_note_row' => [ 'id', 'text', 'at', 'edited', 'org', 'contact', 'by' ] ] as $tpFn => $tpKeys ) {
+		check( "touchpoints: $tpFn gives " . implode( ', ', $tpKeys ), ! array_filter( $tpKeys, fn( $k ) => false === strpos( fn_body( $tpFile, $tpFn ), "'$k'" ) ) );
+	}
+	check( 'touchpoints: a row names a gone author "A former staff member" and a gone record "a deleted …"', false !== strpos( $tpSrc, "'A former staff member'" ) && false !== strpos( $tpSrc, "'a deleted Organization'" ) && false !== strpos( $tpSrc, "'a deleted Contact'" ) );
+	check( 'touchpoints: saving keeps the text as written (kses doesn\'t re-encode it) and puts the filters back', false !== strpos( $tpSrc, 'kses_remove_filters();' ) && false !== strpos( $tpSrc, 'kses_init_filters();' ) );
+	foreach ( [ 'cic_tp_add', 'cic_note_add' ] as $tpFn ) {
+		check( "touchpoints: $tpFn saves a published post", false !== strpos( fn_body( $tpFile, $tpFn ), "'post_status'  => 'publish'" ) );
+	}
+}
+// the log
+foreach ( [ 'touchpoint_deleted' => 'Touchpoint deleted', 'note_deleted' => 'Note deleted' ] as $tpA => $tpL ) {
+	check( "touchpoints: $tpA is in CIC_LOG_ORG_ACTIONS and CIC_LOG_REL_ACTIONS", in_array( $tpA, $org_log, true ) && false !== strpos( (string) block( $core1, 'const CIC_LOG_ORG_ACTIONS', '[' ), "'$tpA'" ) && defined( 'CIC_LOG_REL_ACTIONS' ) && in_array( $tpA, CIC_LOG_REL_ACTIONS, true ) );
+	check( "touchpoints: $tpA is labelled \"$tpL\"", $tpL === cic_log_label( $tpA ) );
+	check( "touchpoints: the activity log's Filter list has $tpA", false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_activity' ), "'$tpA'" ) );
+}
+// privacy and the wipe
+$tpPriv = block( (string) file_get_contents( "$core/privacy.php" ), "cic-contacts'] =", '[' );
+$tpExp  = block( $tpPriv, 'function ( $email, $u ) {', '{' );
+$tpErs  = block( $tpPriv, 'function ( $email, $u, $must = false ) {', '{' );
+check( 'touchpoints: the cic-contacts eraser erases the Contact\'s touchpoints and notes before the Contact', in_order( strpos( $tpErs, 'cic_tp_erase_for_contact( $p->ID )' ), strpos( $tpErs, 'wp_delete_post(' ) ) );
+check( 'touchpoints: the cic-contacts exporter names neither post type nor their meta', '' !== $tpExp && false === strpos( $tpExp, 'ci_touchpoint' ) && false === strpos( $tpExp, 'ci_rel_note' ) && false === strpos( $tpExp, 'cic_tp_' ) && false === strpos( $tpExp, 'cic_note_' ) );
+check( 'touchpoints: uninstalling removes touchpoints and notes', in_array( 'ci_touchpoint', $list( 'CIC_WIPE_POST_TYPES' ), true ) && in_array( 'ci_rel_note', $list( 'CIC_WIPE_POST_TYPES' ), true ) );
+$tpNoLeak = [];
+foreach ( [ 'site-data.php', 'accounts/rest.php', 'accounts/directory.php', 'accounts/alumni.php', 'emails.php' ] as $tf ) {
+	$ts = (string) file_get_contents( "$core/$tf" );
+	if ( false !== strpos( $ts, 'ci_touchpoint' ) || false !== strpos( $ts, 'ci_rel_note' ) ) $tpNoLeak[] = $tf;
+}
+check( 'touchpoints: no touchpoint or note in the site data, REST, directory, Alumni or email files (' . implode( ', ', $tpNoLeak ) . ')', ! $tpNoLeak );
+$tpLoop = block( $relMain, "foreach ( [ 'core', 'relationship'", '[' );
+check( 'touchpoints: the module loads touchpoints after connect and before admin', in_order( strpos( $tpLoop, "'connect'" ), strpos( $tpLoop, "'touchpoints'" ), strpos( $tpLoop, "'admin'" ) ) );
+
+// ---------- Relationships: the staff routes (ci/v1/rel/…) ----------
+$rrFile = "$core/relationships/rest.php";
+$rrSrc  = (string) @file_get_contents( $rrFile );
+check( 'rel routes: inc/relationships/rest.php exists', '' !== $rrSrc );
+if ( '' !== $rrSrc ) {
+	lift( $rrFile, 'cic_rel_find' );
+	check( 'rel routes: cic_rel_find lowercases, drops empty parts and collapses spaces', 'acme studio dana@acme.com' === cic_rel_find( [ 'Acme  Studio', '', 'DANA@Acme.com' ] ) );
+	check( 'rel routes: cic_rel_find keeps non-ASCII letters, lowercased, and trims tabs and line breaks', 'école ñandú 2019' === cic_rel_find( [ "  École\tÑandú\n", 2019, '   ' ] ) );
+	check( 'rel routes: cic_rel_find of nothing is empty', '' === cic_rel_find( [] ) && '' === cic_rel_find( [ '', ' ' ] ) );
+	// every route: the one permission callback, a named callback, and every answer through cic_rel_private()
+	preg_match_all( '/register_rest_route\(/', $rrSrc, $rrM, PREG_OFFSET_CAPTURE );
+	$rrRoutes = [];
+	$rrCbs    = [];
+	foreach ( $rrM[0] as [ , $rrAt ] ) {
+		$rrB        = block( substr( $rrSrc, $rrAt ), 'register_rest_route(', '(' );
+		$rrRoutes[] = $rrB;
+		if ( preg_match_all( "/'callback'\s*=> '(cic_rel_rest_[a-z_]+)'/", $rrB, $rrC ) ) {
+			$rrCbs = array_merge( $rrCbs, $rrC[1] );
+		}
+	}
+	check( 'rel routes: there are eight route paths, each under /rel/ in ci/v1', 8 === count( $rrRoutes ) && 8 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
+	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 11 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
+	$rrCan = fn_body( $rrFile, 'cic_rel_rest_can' );
+	check( 'rel routes: cic_rel_rest_can asks cic_rel_can(), 401 "Sign in first." signed out, 403 cic_rel_forbidden otherwise', false !== strpos( $rrCan, 'cic_rel_can()' ) && false !== strpos( $rrCan, "'rest_forbidden', 'Sign in first.', [ 'status' => 401 ]" ) && false !== strpos( $rrCan, "'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ]" ) );
+	$rrBad = array_filter( array_unique( $rrCbs ), fn( $cb ) => '' === fn_body( $rrFile, $cb ) || substr_count( fn_body( $rrFile, $cb ), 'return ' ) !== substr_count( fn_body( $rrFile, $cb ), 'return cic_rel_private(' ) );
+	check( 'rel routes: every callback answers only through cic_rel_private() (' . implode( ', ', $rrBad ) . ')', ! $rrBad );
+	$rrDel = fn_body( $rrFile, 'cic_rel_deleted' );
+	check( 'rel routes: a delete answers { deleted: true }, the 404 for a missing record and the failed delete\'s own 500 otherwise', false !== strpos( $rrDel, "'cic_rel_missing' === \$done->get_error_code() ? cic_rel_missing() : \$done" ) && false !== strpos( $rrDel, "[ 'deleted' => true ]" ) && 2 === substr_count( $rrSrc, 'cic_rel_private( cic_rel_deleted( cic_' ) );
+	check( 'rel routes: cic_rel_private answers no-store, private, errors too', false !== strpos( fn_body( $rrFile, 'cic_rel_private' ), "header( 'Cache-Control', 'no-store, private' )" ) && false !== strpos( fn_body( $rrFile, 'cic_rel_private' ), 'rest_convert_error_to_response(' ) );
+	check( 'rel routes: the routes are registered on rest_api_init', false !== strpos( $rrSrc, "add_action( 'rest_api_init', 'cic_rel_rest_routes' );" ) );
+	$rrCs = fn_body( $rrFile, 'cic_rel_contact_save' );
+	check( 'rel routes: cic_rel_contact_save runs the Contact box\'s order: locked, clean, validate, save the fields, then cic_contact_saved', in_order( strpos( $rrCs, 'cic_contact_locked(' ), strpos( $rrCs, 'cic_contact_clean(' ), strpos( $rrCs, 'cic_contact_validate(' ), strpos( $rrCs, 'cic_contact_save_fields(' ), strpos( $rrCs, "wp_set_object_terms(" ), strpos( $rrCs, "do_action( 'cic_contact_saved'" ) ) );
+	check( 'rel routes: cic_rel_contact_save refuses everything on any error before it writes anything', in_order( strpos( $rrCs, 'cic_contact_validate(' ), strpos( $rrCs, 'return cic_bad(' ), strpos( $rrCs, 'wp_insert_post(' ), strpos( $rrCs, 'cic_contact_save_fields(' ) ) );
+	check( 'rel routes: cic_rel_contact_save takes the name only when it isn\'t locked', false !== strpos( $rrCs, "! in_array( 'name', \$locked, true )" ) );
+	$rrOs = fn_body( $rrFile, 'cic_rel_org_save' );
+	check( 'rel routes: cic_rel_org_save cleans the Relationship with cic_rel_clean_choice() before cic_rel_set()', in_order( strpos( $rrOs, 'cic_rel_clean_choice(' ), strpos( $rrOs, 'cic_rel_set(' ) ) );
+	check( 'rel routes: cic_rel_org_save never names the Partnership level, Listed, In the Strip or type', '' !== $rrOs && ! array_filter( [ 'cic_org_level', 'cic_org_listed', 'cic_org_strip', 'cic_type' ], fn( $k ) => false !== strpos( $rrOs, $k ) ) );
+	check( 'rel routes: cic_rel_org_save gives cic_org_clean_details() only site and loc, and refuses before it saves', false !== strpos( $rrOs, "array_intersect_key( \$in, array_flip( [ 'site', 'loc' ] ) )" ) && in_order( strpos( $rrOs, 'return cic_bad(' ), strpos( $rrOs, 'wp_update_post(' ) ) && in_order( strpos( $rrOs, 'return cic_bad(' ), strpos( $rrOs, 'cic_org_save_details(' ) ) );
+	check( 'rel routes: cic_rel_org_save uses the Relationship box\'s refusal texts', false !== strpos( $rrOs, "'It has Members, so it can’t be a Prospect.'" ) && false !== strpos( $rrOs, "'Partner, because it has a Partnership level.'" ) );
+	check( 'rel routes: a missing record is 404 cic_rel_missing "That record isn’t there any more."', false !== strpos( $rrSrc, "new WP_Error( 'cic_rel_missing', 'That record isn’t there any more.', [ 'status' => 404 ] )" ) );
+	$rrAb = fn_body( $rrFile, 'cic_rel_about' );
+	check( 'rel routes: cic_rel_about answers 404 cic_rel_missing for an org or contact that was sent and isn\'t a live record, before cic_tp_about()', in_order( strpos( $rrAb, "cic_rel_is( \$org, 'ci_org' )" ), strpos( $rrAb, 'return cic_rel_missing()' ), strpos( $rrAb, 'cic_tp_about(' ) ) && false !== strpos( $rrAb, "cic_rel_is( \$contact, 'ci_contact' )" ) );
+	check( 'rel routes: cic_rel_about puts "Choose an Organization or a Contact for this." under fields.org when the body names no record', false !== strpos( $rrAb, "'org' => \$msg ] + \$errors" ) );
+	check( 'rel routes: adding a touchpoint or a note goes through cic_rel_about, never cic_tp_about() directly', false !== strpos( fn_body( $rrFile, 'cic_rel_rest_tp_add' ), 'cic_rel_about(' ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_note_add' ), 'cic_rel_about(' ) && 1 === substr_count( $rrSrc, 'cic_tp_about( $' ) );
+	check( 'rel routes: rest.php never names the Contacts capability (cic_rel_can() is the gate)', false === strpos( $rrSrc, 'cic_manage_relationships' ) );
+	lift( $rrFile, 'cic_rel_args' );
+	check( 'rel routes: cic_rel_args makes each text a string and each ID a non-negative integer, so a forged array is refused', [ 'a' => [ 'type' => 'string' ], 'b' => [ 'type' => 'integer', 'minimum' => 0 ] ] === cic_rel_args( [ 'a' ], [ 'b' ] ) );
+	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args', 10 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) );
+}
+$rrIn = [];
+foreach ( [ "$ROOT/careers-industry-core", "$ROOT/careers-industry" ] as $rrDir ) {
+	foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $rrDir, FilesystemIterator::SKIP_DOTS ) ) as $cf ) {
+		if ( 'php' === $cf->getExtension() && preg_match( "#'/rel/#", (string) file_get_contents( (string) $cf ) ) ) {
+			$rrIn[] = substr( (string) $cf, strlen( "$ROOT/" ) );
+		}
+	}
+}
+check( 'rel routes: the /rel/ routes are registered only in inc/relationships/rest.php (' . implode( ', ', $rrIn ) . ')', [ 'careers-industry-core/inc/relationships/rest.php' ] === $rrIn );
+
+// ---------- Relationships: the Relationships page (lists and search) ----------
+$rpFile = "$core/relationships/page.php";
+$rpSrc  = (string) @file_get_contents( $rpFile );
+$rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
+check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
+check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+$rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
+check( 'rel page: the menu order has Relationships after Accounts and before Contacts', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
+$rpM = fn_body( $rpFile, 'cic_rel_page_menu' );
+check( 'rel page: the menu item is "Relationships" under Collections, slug cic-relationships, for cic_manage_relationships', false !== strpos( $rpM, "add_submenu_page( 'cic-collections', 'Relationships', 'Relationships', 'cic_manage_relationships', 'cic-relationships', 'cic_rel_page' )" ) && false !== strpos( $rpSrc, "add_action( 'admin_menu', 'cic_rel_page_menu' );" ) );
+$rpA = fn_body( $rpFile, 'cic_rel_page_assets' );
+check( 'rel page: the assets load only on the page\'s own hook', false !== strpos( $rpSrc, "add_action( 'admin_enqueue_scripts', 'cic_rel_page_assets' );" ) && in_order( strpos( $rpA, "get_plugin_page_hook( 'cic-relationships', 'cic-collections' ) !== \$hook" ), strpos( $rpA, 'return;' ), strpos( $rpA, 'wp_enqueue_script(' ) ) );
+check( 'rel page: script and style handles cic-relationships, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships', CIC_URL . 'assets/relationships.js', [], CIC_VERSION, true )" ) && false !== strpos( $rpA, "wp_enqueue_style( 'cic-relationships', CIC_URL . 'assets/relationships.css', [], CIC_VERSION )" ) );
+check( 'rel page: window.cicRel comes before the script, with JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE', false !== strpos( $rpA, "wp_add_inline_script( 'cic-relationships', 'window.cicRel = ' . wp_json_encode( cic_rel_page_config(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' )" ) );
+$rpC = fn_body( $rpFile, 'cic_rel_page_config' );
+check( 'rel page: the config has rest, nonce, today, kinds, rels, degrees, types, editOrg and editContact', 9 === count( array_filter( [ 'rest', 'nonce', 'today', 'kinds', 'rels', 'degrees', 'types', 'editOrg', 'editContact' ], fn( $k ) => false !== strpos( $rpC, "'$k'" ) ) ) && false !== strpos( $rpC, "esc_url_raw( rest_url( 'ci/v1/' ) )" ) && false !== strpos( $rpC, "wp_create_nonce( 'wp_rest' )" ) && false !== strpos( $rpC, "wp_date( 'Y-m-d' )" ) );
+$rpP = fn_body( $rpFile, 'cic_rel_page' );
+check( 'rel page: the shell has the heading, the tabs, the search box, the count line as the only live region and the empty panel', false !== strpos( $rpP, '<h1>Relationships</h1>' ) && false !== strpos( $rpP, 'role="tablist"' ) && false !== strpos( $rpP, 'Search Organizations and Contacts by name, email or employer' ) && false !== strpos( $rpP, 'id="cic-rel-count" role="status"' ) && false === strpos( $rpP, 'aria-live' ) && 1 === substr_count( $rpP, 'role="status"' ) && false !== strpos( $rpP, 'id="cic-rel-panel"' ) && false !== strpos( $rpP, 'id="cic-rel-scrim"' ) );
+check( 'rel page: the page refuses without the capability, even when called', false !== strpos( $rpP, "current_user_can( 'cic_manage_relationships' )" ) );
+// the pure helpers of relationships.js, lifted and run in node
+$rpFns = '';
+foreach ( [ 'relEsc', 'relMatch', 'relDays', 'relSince', 'relDate', 'relQuiet', 'relClassLine' ] as $rpName ) {
+	$rpOne = js_fn_src( $rpJs, $rpName );
+	check( "rel page: $rpName() is a top-level function in relationships.js", '' !== $rpOne );
+	$rpFns .= $rpOne . "\n";
+}
+$rpD   = fn( $n ) => gmdate( 'Y-m-d', strtotime( "2026-12-07 -$n days UTC" ) );
+$rpOut = js_run(
+	$rpFns . 'var T = "2026-12-07"; console.log(JSON.stringify({'
+	. 'esc: relEsc("<img src=x onerror=\"a\">&\'"),'
+	. 'm1: relMatch("e2e acme studio dana@acme.com design director", "  DANA@acm "), m2: relMatch("dana lee", "lee dana"), m3: relMatch("dana lee", "dana x"), m4: relMatch("dana lee", ""),'
+	. 's0: relSince("", T), s1: relSince(T, T), s2: relSince("' . $rpD( 1 ) . '", T), s3: relSince("' . $rpD( 59 ) . '", T), s4: relSince("' . $rpD( 100 ) . '", T), s5: relSince("' . $rpD( 800 ) . '", T),'
+	. 'dst: relDays("2026-03-01", "2026-03-15"), dstS: relSince("2026-03-01", "2026-03-15"), dstB: relDays("2026-10-25", "2026-11-08"),'
+	. 'd1: relDate("2026-12-04"), d2: relDate("2026-09-09"), d3: relDate("2026-06-01"), d4: relDate("2026-03-03"),'
+	. 'q90: relQuiet({ rel: "engaged", last: "' . $rpD( 90 ) . '" }, T), q89: relQuiet({ rel: "engaged", last: "' . $rpD( 89 ) . '" }, T), qNone: relQuiet({ rel: "engaged", last: "" }, T), qPartner: relQuiet({ rel: "partner", last: "" }, T),'
+	. 'qProspect: relQuiet({ rel: "prospect", last: "" }, T), qDormant: relQuiet({ rel: "dormant", last: "" }, T),'
+	. 'c1: relClassLine({ classYear: "2019", degree: "gd" }), c2: relClassLine({ classYear: "2019", degree: "" }), c3: relClassLine({ classYear: "", degree: "gd" }), c4: relClassLine({ classYear: "2005", degree: "id" })'
+	. '}));'
+);
+check( 'rel page: node ran the helpers', is_array( $rpOut ) );
+$rpOut = is_array( $rpOut ) ? $rpOut : [];
+check( 'rel page: relEsc leaves no < > " or \'', isset( $rpOut['esc'] ) && ! preg_match( '/[<>"\']/', $rpOut['esc'] ) && false !== strpos( $rpOut['esc'], '&amp;' ) );
+check( 'rel page: relMatch ignores case and extra spaces and matches part of an email', true === ( $rpOut['m1'] ?? null ) );
+check( 'rel page: relMatch takes the words in any order, needs every one, and an empty search matches', true === ( $rpOut['m2'] ?? null ) && false === ( $rpOut['m3'] ?? null ) && true === ( $rpOut['m4'] ?? null ) );
+check( 'rel page: relSince says "No touchpoints yet", "today" and "1 day ago"', 'No touchpoints yet' === ( $rpOut['s0'] ?? '' ) && 'Last touchpoint today' === ( $rpOut['s1'] ?? '' ) && 'Last touchpoint 1 day ago' === ( $rpOut['s2'] ?? '' ) );
+check( 'rel page: relSince counts days under 60, months under 730, then years', 'Last touchpoint 59 days ago' === ( $rpOut['s3'] ?? '' ) && 'Last touchpoint 3 months ago' === ( $rpOut['s4'] ?? '' ) && 'Last touchpoint 2 years ago' === ( $rpOut['s5'] ?? '' ) );
+check( 'rel page: relDays counts whole days across the clock changes', 14 === ( $rpOut['dst'] ?? null ) && 'Last touchpoint 14 days ago' === ( $rpOut['dstS'] ?? '' ) && 14 === ( $rpOut['dstB'] ?? null ) );
+check( 'rel page: relDate writes AP dates', 'Dec. 4, 2026' === ( $rpOut['d1'] ?? '' ) && 'Sept. 9, 2026' === ( $rpOut['d2'] ?? '' ) && 'June 1, 2026' === ( $rpOut['d3'] ?? '' ) && 'March 3, 2026' === ( $rpOut['d4'] ?? '' ) );
+check( 'rel page: relQuiet is Partner or Engaged with no touchpoint in 90 days or none', true === ( $rpOut['q90'] ?? null ) && false === ( $rpOut['q89'] ?? null ) && true === ( $rpOut['qNone'] ?? null ) && true === ( $rpOut['qPartner'] ?? null ) && false === ( $rpOut['qProspect'] ?? null ) && false === ( $rpOut['qDormant'] ?? null ) );
+check( 'rel page: relClassLine is "GD ’19", "Class of 2019" or nothing', 'GD ’19' === ( $rpOut['c1'] ?? '' ) && 'Class of 2019' === ( $rpOut['c2'] ?? '' ) && '' === ( $rpOut['c3'] ?? null ) && 'ID ’05' === ( $rpOut['c4'] ?? '' ) );
+// markup goes through relEsc(): no property of a record is joined into a string without it (a heuristic; spec 43's markup test is the real guard)
+check( 'rel page: relationships.js builds its markup with relEsc()', substr_count( $rpJs, 'relEsc(' ) > 10 && false !== strpos( $rpJs, '.innerHTML = ' ) );
+preg_match_all( "/'\s*\+\s*(?!relEsc\()[A-Za-z_$][\w$]*\.[A-Za-z_$]/", $rpJs, $rpRaw1 );
+preg_match_all( "/[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\s*\+\s*'/", $rpJs, $rpRaw2 );
+check( 'rel page: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $rpRaw1[0], $rpRaw2[0] ) ) . ')', ! $rpRaw1[0] && ! $rpRaw2[0] );
+check( 'rel page: the API sends the nonce, JSON, same-origin credentials and no-store', false !== strpos( $rpJs, "'X-WP-Nonce'" ) && false !== strpos( $rpJs, "credentials: 'same-origin'" ) && false !== strpos( $rpJs, "cache: 'no-store'" ) );
+check( 'rel page: the search waits 150 ms after typing', (bool) preg_match( '/setTimeout\(function \(\) \{[^}]*\}, 150\)/', $rpJs ) );
+
+// ---------- Relationships: the side panel ----------
+$rsJs = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships-panel.js" );
+check( 'rel panel: assets/relationships-panel.js exists', '' !== $rsJs );
+check( 'rel panel: the script is enqueued as cic-relationships-panel after cic-relationships, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships-panel', CIC_URL . 'assets/relationships-panel.js', [ 'cic-relationships' ], CIC_VERSION, true )" ) );
+check( 'rel panel: the panel is a modal dialog labelled by its name heading', false !== strpos( $rpP, 'id="cic-rel-panel" role="dialog" aria-modal="true" aria-labelledby="cic-rel-p-name"' ) && false !== strpos( $rsJs, 'id="cic-rel-p-name"' ) );
+check( 'rel panel: the panel has its own status line', false !== strpos( $rsJs, 'class="cic-rel-p__status" role="status"' ) );
+$rsFns = '';
+foreach ( [ 'relFoldOpen', 'relTpLine', 'relFoldSummary', 'relConnected' ] as $rsName ) {
+	$rsOne = js_fn_src( $rsJs, $rsName );
+	check( "rel panel: $rsName() is a top-level function in relationships-panel.js", '' !== $rsOne );
+	$rsFns .= $rsOne . "\n";
+}
+$rsOut = js_run(
+	js_fn_src( $rpJs, 'relDate' ) . "\n" . $rsFns . 'var five = ["Ana", "Ben", "Cy", "Di", "Ed"].map(function (n) { return { name: n }; }); console.log(JSON.stringify({'
+	. 'f1: relFoldOpen({ "org:details": true }, "org", "details", false), f2: relFoldOpen({}, "org", "details", false), f3: relFoldOpen({ "org:details": false }, "org", "details", true), f4: relFoldOpen(null, "contact", "notes", true), f5: relFoldOpen({ "org:details": "yes" }, "org", "details", false),'
+	. 't1: relTpLine({ kindLabel: "Email", contactName: "Dana Lee", orgName: "Acme Studio" }, "org"), t2: relTpLine({ kindLabel: "Email", contactName: "Dana Lee", orgName: "Acme Studio" }, "contact"), t3: relTpLine({ kindLabel: "Email", contactName: "", orgName: "" }, "org"), t4: relTpLine({ kindLabel: "Call", contactName: "", orgName: "" }, "contact"),'
+	. 'u1: relFoldSummary("touchpoints", { touchpoints: [ { date: "2026-12-04" }, { date: "2026-11-02" } ] }), u2: relFoldSummary("touchpoints", { touchpoints: [] }), u3: relFoldSummary("contacts", { contacts: five }), u4: relFoldSummary("contacts", { contacts: five.slice(0, 2) }), u5: relFoldSummary("contacts", { contacts: [] }),'
+	. 'u6: relFoldSummary("notes", { notes: [ {}, {}, {} ] }), u7: relFoldSummary("notes", { notes: [] }), u8: relFoldSummary("members", { members: [ {} ] }), u9: relFoldSummary("members", { members: [] }),'
+	. 'u10: relFoldSummary("log", {}), u11: relFoldSummary("details", { kind: "org" }), u12: relFoldSummary("details", { kind: "contact" }),'
+	. 'c1: relConnected("Dana Lee", "dana@acme.com", ["name", "email", "phone", "title", "class_year", "degree"]), c2: relConnected("Sam Ortiz", "sam@acme.com", ["org", "title", "phone", "email", "name"]), c3: relConnected("Ana", "ana@x.com", []), c4: relConnected("Ana", "ana@x.com", ["degree", "org", "name", "email", "phone", "title", "class_year"])'
+	. '}));'
+);
+check( 'rel panel: node ran the panel helpers', is_array( $rsOut ) );
+$rsOut = is_array( $rsOut ) ? $rsOut : [];
+check( 'rel panel: relFoldOpen takes a remembered true or false over the default, and the default otherwise', true === ( $rsOut['f1'] ?? null ) && false === ( $rsOut['f2'] ?? null ) && false === ( $rsOut['f3'] ?? null ) && true === ( $rsOut['f4'] ?? null ) && false === ( $rsOut['f5'] ?? null ) );
+check( 'rel panel: relTpLine says "Email with Dana Lee" on an Organization, "Email at Acme Studio" on a Contact, else the kind', 'Email with Dana Lee' === ( $rsOut['t1'] ?? '' ) && 'Email at Acme Studio' === ( $rsOut['t2'] ?? '' ) && 'Email' === ( $rsOut['t3'] ?? '' ) && 'Call' === ( $rsOut['t4'] ?? '' ) );
+check( 'rel panel: the Touchpoints summary is "2, latest Dec. 4, 2026" or "None yet"', '2, latest Dec. 4, 2026' === ( $rsOut['u1'] ?? '' ) && 'None yet' === ( $rsOut['u2'] ?? '' ) );
+check( 'rel panel: the Contacts summary is the first three names and " +{n}", or "None"', 'Ana, Ben, Cy +2' === ( $rsOut['u3'] ?? '' ) && 'Ana, Ben' === ( $rsOut['u4'] ?? '' ) && 'None' === ( $rsOut['u5'] ?? '' ) );
+check( 'rel panel: the Notes and Members summaries are the count, or "None yet" and "None"', '3' === ( $rsOut['u6'] ?? '' ) && 'None yet' === ( $rsOut['u7'] ?? '' ) && '1' === ( $rsOut['u8'] ?? '' ) && 'None' === ( $rsOut['u9'] ?? '' ) );
+check( 'rel panel: the Log and Details summaries are fixed', 'Date, type, what happened' === ( $rsOut['u10'] ?? '' ) && 'Name, website, location and email domains' === ( $rsOut['u11'] ?? '' ) && 'Profile, work, contact and address' === ( $rsOut['u12'] ?? '' ) );
+check( 'rel panel: relConnected names an alumna\'s locked fields: name, email, phone, job title, class year and degree', 'Connected to Dana Lee’s account (dana@acme.com). Their name, email, phone, job title, class year and degree come from their account and only they can change them.' === ( $rsOut['c1'] ?? '' ) );
+check( 'rel panel: relConnected names an employer Member\'s locked fields, Organization included, in the form\'s order', 'Connected to Sam Ortiz’s account (sam@acme.com). Their name, email, phone, job title and Organization come from their account and only they can change them.' === ( $rsOut['c2'] ?? '' ) );
+check( 'rel panel: relConnected with nothing locked is the first sentence alone; with all seven, all in order', 'Connected to Ana’s account (ana@x.com).' === ( $rsOut['c3'] ?? '' ) && 'Connected to Ana’s account (ana@x.com). Their name, email, phone, job title, Organization, class year and degree come from their account and only they can change them.' === ( $rsOut['c4'] ?? '' ) );
+check( 'rel panel: the connected line is built from the panel\'s locked list', false !== strpos( $rsJs, 'relEsc(relConnected(who, email, lock))' ) );
+check( 'rel panel: Escape, Close and the scrim go through leave()', (bool) preg_match( "/ev\.key === 'Escape'[^\n]*leave\(\)/", $rsJs ) && false !== strpos( $rsJs, "if (p === 'close') return leave();" ) && false !== strpos( $rsJs, "scrim.addEventListener('click', leave)" ) );
+$rsLeave = js_fn_src( $rsJs, 'leave' );
+check( 'rel panel: leave() asks "Close without saving? What you typed will be lost." when something is typed, and Cancel keeps the panel and the focus', false !== strpos( $rsJs, "'Close without saving? What you typed will be lost.'" ) && false !== strpos( $rsLeave, 'typed() && !window.confirm(LOSE)' ) && false !== strpos( $rsLeave, 'at.focus()' ) && before( $rsLeave, 'window.confirm(LOSE)', 'close()' ) );
+$rsTyped = js_fn_src( $rsJs, 'typed' );
+check( 'rel panel: typed() compares each form field with how it was drawn (defaultValue, the option drawn selected)', false !== strpos( $rsTyped, 'f.defaultValue' ) && false !== strpos( $rsTyped, 'o.defaultSelected' ) && false !== strpos( $rsTyped, '[data-form] input' ) );
+$rsRedraw = js_fn_src( $rsJs, 'redraw' );
+check( 'rel panel: redraw() draws the open record again, keeping what was typed, but not while a save is out', false !== strpos( $rsRedraw, 'P.data && !P.busy' ) && false !== strpos( $rsRedraw, 'drawBody()' ) && false !== strpos( $rsJs, 'P.busy++;' ) && 2 === substr_count( $rsJs, 'P.busy--;' ) );
+check( 'rel page: the index redraws the open panel when its Organizations change, the first load included', (bool) preg_match( '/if \(orgs !== orgsWere && R\.panel[^\n]*R\.panel\.redraw\(\);/', $rpJs ) );
+check( 'rel panel: the Relationship select is off while it saves', (bool) preg_match( '/s\.disabled = true;[^\n]*\n\s*send\([^\n]*\n\s*s\.disabled = false;/', $rsJs ) );
+check( 'rel panel: a save answered after staff moved to another record still refreshes the lists', (bool) preg_match( '/if \(n === P\.seq\) return d;\s*R\.refresh\(\);/', $rsJs ) );
+$rsClose = js_fn_src( $rsJs, 'close' );
+check( 'rel panel: closing gives the focus back to what opened the panel', '' !== $rsClose && false !== strpos( $rsClose, '.focus(' ) && false !== strpos( $rsClose, 'opener' ) );
+check( 'rel panel: fold memory is localStorage cicRelFolds', false !== strpos( $rsJs, "'cicRelFolds'" ) && false !== strpos( $rsJs, 'localStorage' ) );
+check( 'rel panel: relationships-panel.js defines cicRel.panel with open, close and redraw', false !== strpos( $rsJs, 'R.panel = { open: open, close: close, redraw: redraw }' ) );
+check( 'rel panel: saves refresh the lists, and a gone record says so', substr_count( $rsJs, 'R.refresh()' ) >= 1 && false !== strpos( $rsJs, 'That record isn’t there any more.' ) );
+// markup goes through relEsc() (a heuristic; spec 43's markup tests are the real guard)
+check( 'rel panel: relationships-panel.js builds its markup with relEsc()', substr_count( $rsJs, 'relEsc(' ) > 20 && false !== strpos( $rsJs, '.innerHTML = ' ) );
+preg_match_all( "/'\s*\+\s*(?!relEsc\()[A-Za-z_$][\w$]*\.[A-Za-z_$]/", $rsJs, $rsRaw1 );
+preg_match_all( "/[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\s*\+\s*'/", $rsJs, $rsRaw2 );
+check( 'rel panel: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $rsRaw1[0], $rsRaw2[0] ) ) . ')', ! $rsRaw1[0] && ! $rsRaw2[0] );
+check( 'rel page: a failed index load is said in the count line too, so it is announced', false !== strpos( $rpJs, 'countEl.textContent = FAIL;' ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

@@ -240,6 +240,22 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first, f
 **Related.** Used by the lifted [`cic_contact_keep_trash`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_keep_trash).
 </Function>
 
+<Function file="dev/checks.php" name="wp_check_invalid_utf8" hash="a9d3b57c2c">
+<Summary>A stand-in for WordPress's `wp_check_invalid_utf8`, which checks that text is valid UTF-8. With `$strip`, it drops the bytes that aren't, as WordPress does.</Summary>
+
+**When it runs.** When [`cic_tp_text`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text), lifted from `relationships/touchpoints.php`, cleans a summary or note, in the touchpoints checks. It is declared inside `if ( ! function_exists( 'wp_check_invalid_utf8' ) )`, after the lifts, because `wp_shim.php` has none.
+
+**What goes in / what comes out.** `$s`, the text, and `$strip`. It hands back the text unchanged when it is valid UTF-8. Otherwise it hands back the text with the bad bytes dropped (`iconv` with `//IGNORE`) when `$strip` is true, or `''`.
+
+<Walkthrough file="dev/checks.php" name="wp_check_invalid_utf8">
+  <Step lines="1">Valid text as it is; otherwise the stripped copy or `''`. The `@` keeps `iconv`'s notice about the bad bytes from counting as a failed check.</Step>
+</Walkthrough>
+
+**If you changed this.** The check that `"a\xC3b"` comes back as `ab` would test the stand-in's behavior rather than WordPress's.
+
+**Related.** Used by the lifted [`cic_tp_text`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text).
+</Function>
+
 <Function file="dev/checks.php" name="cic_adv_opts" hash="a7a53e0885">
 <Summary>A stand-in for the advising settings. It hands back only the blocked dates, as the check set them.</Summary>
 

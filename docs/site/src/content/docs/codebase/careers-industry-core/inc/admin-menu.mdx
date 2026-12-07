@@ -16,7 +16,7 @@ import Stage from '../../../../../components/Stage.astro';
 
 When staff sign in to <Term k="wordpress">WordPress</Term>, the menu down the left side of the <Term k="dashboard">dashboard</Term> leads to every screen. This <Term k="file">file</Term> builds the two menus the <Term k="plugin">plugin</Term> adds, organized by job:
 
-- **Careers & Industry**, for running the program: Dashboard, Accounts, Contacts, Tags (for Contacts), Advising, Inquiries, Events, Reports and Settings.
+- **Careers & Industry**, for running the program: Dashboard, Accounts, Relationships, Contacts, Tags (for Contacts), Advising, Inquiries, Events, Reports and Settings.
 - **Site Content**, for what the public pages show: an overview, Pages, the collections (Student Portfolios, [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title), [Industries](/domain-words/#industry)), Majors, Menus and the theme's Site messages screen.
 
 Most items open a screen with tabs along the top, like Events › All events, Sign-ups and check-in, Portfolio reviews and Illinois Design Expo. This file draws those tabs, and puts each tab's own screen under them. It also draws two screens of its own: the Dashboard, which says what needs attention and whether the feeds and email work, and the Site Content overview.
@@ -54,7 +54,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 - It adds three hidden items, `cic-jobs`, `cic-signups` and `cic-site`. They show nothing. They exist so WordPress accepts those old addresses long enough for the redirect below to send them on.
 - It adds the Site Content menu (slug `cic-content`, at position 26) for anyone with `edit_posts`. Its items are the Overview ([`cic_content_page`](#fn-cic_content_page)), WordPress's Pages list (for `edit_pages`), the Majors list (for `manage_categories`) and Menus (for `edit_theme_options`). The collections join this menu by themselves when they are registered, and the theme adds its Site messages screen, `ci-footer`, for people who may change the theme's options.
 
-**The order** (`admin_menu` again, at priority 999, after everything else has added its items). For each of the two menus, it sorts the items into a fixed list: Dashboard, Accounts, Contacts, Tags, Advising, Inquiries, Events, Reports, Settings; and Overview, Pages, Student Portfolios, Pathways, Role Titles, Industries, Majors, Menus, Site messages. Anything not in the list goes at the end.
+**The order** (`admin_menu` again, at priority 999, after everything else has added its items). For each of the two menus, it sorts the items into a fixed list: Dashboard, Accounts, Relationships, Contacts, Tags, Advising, Inquiries, Events, Reports, Settings; and Overview, Pages, Student Portfolios, Pathways, Role Titles, Industries, Majors, Menus, Site messages. Anything not in the list goes at the end.
 
 **Tags for Contacts** (`admin_menu` at the default priority). WordPress doesn't list a taxonomy under a post type that sits in a menu of its own, so this adds a Tags item under Careers & Industry for the Contact Tags (`edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact`). It needs the capability `cic_manage_relationships`, so only people with Manage relationships see it and staff can rename or delete Tags. The filter `submenu_file` highlights it on its own screen.
 

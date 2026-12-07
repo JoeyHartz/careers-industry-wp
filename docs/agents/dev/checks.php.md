@@ -4,7 +4,7 @@ The seventh part of checks.php. The checks added by the audit of accounts, Event
 
 Page: `/codebase/checking-and-shipping/dev/checks/audit/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
 
-Documented: 34. With facts: 30.
+Documented: 35. With facts: 31.
 
 ## `fn_body`
 
@@ -143,6 +143,17 @@ A stand-in for WordPress's `wp_doing_cron`, which says whether the request is a 
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - global `__cron`
+
+## `wp_check_invalid_utf8`
+
+- Id: `dev/checks.php#wp_check_invalid_utf8`
+- Page: `/codebase/checking-and-shipping/dev/checks/audit/#fn-wp_check_invalid_utf8` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
+
+A stand-in for WordPress's `wp_check_invalid_utf8`, which checks that text is valid UTF-8. With `$strip`, it drops the bytes that aren't, as WordPress does.
+
+- Runs when:
+  - test `dev/checks.php`: the touchpoints checks, through the lifted `cic_tp_text`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
 
 ## `cic_adv_opts`
 

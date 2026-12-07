@@ -176,6 +176,9 @@ Reads a post's title as it is saved, without the "Private:" WordPress puts in fr
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name`
 - Reads:
   - post `any post type`: the raw `post_title` field, which never has the "Private:" prefix `get_the_title` adds
 - Assumes:
@@ -332,6 +335,7 @@ Says where an account stands: `approved`, or for an account in the Pending role,
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student`
 - Reads:
@@ -556,6 +560,8 @@ Writes one line in the activity log: what happened, to whom, by whom and the det
   - `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_set`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change_tell`
   - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_agree_terms`

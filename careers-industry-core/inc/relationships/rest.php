@@ -1,0 +1,710 @@
+<?php
+/**
+ * Relationships: the ci/v1/rel/… routes the Relationships page reads and writes, and the data they answer with.
+ * Staff-only.
+ *
+ * Every route asks cic_rel_rest_can(), so only someone cic_rel_can() says yes to (an Administrator given Manage
+ * relationships, with the module on) gets anything, and every answer, errors included, goes through cic_rel_private()
+ * so nothing is cached. The edits run the same cleaners and writers as the edit screens: an Organization's Relationship
+ * through cic_rel_clean_choice() and cic_rel_set(), its website and location through cic_org_clean_details(), and a
+ * Contact through the Contact box's own pipeline, so a connected Contact's account fields stay the account's.
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/** The permission callback of every ci/v1/rel/… route: 401 signed out, 403 without Manage relationships. */
+function cic_rel_rest_can() {
+	if ( ! is_user_logged_in() ) {
+		return new WP_Error( 'rest_forbidden', 'Sign in first.', [ 'status' => 401 ] );
+	}
+	return cic_rel_can() ? true : new WP_Error( 'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ] );
+}
+
+/** An answer of these routes, or an error as its response: never cached. */
+function cic_rel_private( $data, int $status = 200 ): WP_REST_Response {
+	$resp = is_wp_error( $data ) ? rest_convert_error_to_response( $data ) : new WP_REST_Response( $data, $status );
+	$resp->header( 'Cache-Control', 'no-store, private' );
+	return $resp;
+}
+
+/** The 404 for a record that isn't there (or is in the Trash). */
+function cic_rel_missing(): WP_Error {
+	return new WP_Error( 'cic_rel_missing', 'That record isn’t there any more.', [ 'status' => 404 ] );
+}
+
+/** One lowercase string to search: the non-empty parts joined with one space, runs of whitespace made one space. Pure. */
+function cic_rel_find( array $parts ): string {
+	$parts = array_filter( array_map( fn( $p ) => trim( (string) $p ), $parts ), fn( $p ) => '' !== $p );
+	return trim( (string) preg_replace( '/\s+/u', ' ', mb_strtolower( implode( ' ', $parts ) ) ) );
+}
+
+/** Whether a post is a record of $type the page shows: not in the Trash and not an auto-draft. */
+function cic_rel_is( int $id, string $type ): bool {
+	return $id > 0 && get_post_type( $id ) === $type && ! in_array( get_post_status( $id ), [ 'trash', 'auto-draft' ], true );
+}
+
+/** The post statuses of the Contacts the page shows: every one but the Trash and auto-drafts. */
+function cic_rel_contact_stati(): array {
+	return array_values( array_diff( array_keys( get_post_stati() ), [ 'trash', 'auto-draft' ] ) );
+}
+
+/** A site-time Y-m-d for a Unix time, or '' for none. */
+function cic_rel_day( int $ts ): string {
+	return $ts > 0 ? (string) wp_date( 'Y-m-d', $ts ) : '';
+}
+
+/**
+ * The lists the page loads once: every Organization cic_orgs_all() returns (Prospects included) and every Contact not
+ * in the Trash, each with a lowercase find string, and the Contacts' tags and class years. Members come from one
+ * get_users() and the last touchpoints from one query.
+ */
+function cic_rel_index_data(): array {
+	$last  = cic_tp_last_dates();
+	$users = get_users(
+		[
+			'meta_key' => 'cic_org', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		]
+	);
+	$mem   = [];
+	foreach ( $users as $u ) {
+		$oid = (int) get_user_meta( $u->ID, 'cic_org', true );
+		if ( $oid ) {
+			$mem[ $oid ][] = [ $u->display_name, $u->user_email, (string) get_user_meta( $u->ID, 'cic_title', true ) ];
+		}
+	}
+	$posts    = get_posts(
+		[
+			'post_type'   => 'ci_contact',
+			'post_status' => cic_rel_contact_stati(),
+			'numberposts' => -1,
+			'orderby'     => 'title',
+			'order'       => 'ASC',
+		]
+	);
+	$contacts = [];
+	$by_org   = [];
+	$tags     = [];
+	$years    = [];
+	foreach ( $posts as $p ) {
+		$m           = fn( $k ) => (string) get_post_meta( $p->ID, 'cic_contact_' . $k, true );
+		$org         = (int) $m( 'org' );
+		$terms       = get_the_terms( $p, 'ci_contact_tag' );
+		$names       = is_array( $terms ) ? array_values( array_map( fn( $t ) => (string) $t->name, $terms ) ) : [];
+		$oname       = cic_tp_name( $org, 'ci_org' );
+		$row         = [
+			'id'        => (int) $p->ID,
+			'name'      => (string) $p->post_title,
+			'email'     => $m( 'email' ),
+			'title'     => $m( 'title' ),
+			'org'       => $org,
+			'orgName'   => $oname,
+			'classYear' => $m( 'class_year' ),
+			'degree'    => $m( 'degree' ),
+			'tags'      => $names,
+			'connected' => (int) $m( 'user' ) > 0,
+			'last'      => $last['contact'][ (int) $p->ID ] ?? '',
+		];
+		$row['find'] = cic_rel_find( array_merge( [ $row['name'], $row['email'], $row['title'], $oname, $row['classYear'] ], $names ) );
+		$contacts[]  = $row;
+		if ( $org ) {
+			$by_org[ $org ][] = [ $row['name'], $row['email'], $row['title'] ];
+		}
+		$tags = array_merge( $tags, $names );
+		if ( '' !== $row['classYear'] ) {
+			$years[] = $row['classYear'];
+		}
+	}
+	$orgs = [];
+	foreach ( cic_orgs_all() as $o ) {
+		$oid    = (int) $o['id'];
+		$site   = (string) get_post_meta( $oid, 'cic_org_site', true );
+		$loc    = (string) get_post_meta( $oid, 'cic_org_loc', true );
+		$people = array_merge( $by_org[ $oid ] ?? [], $mem[ $oid ] ?? [] );
+		$orgs[] = [
+			'id'       => $oid,
+			'name'     => (string) $o['name'],
+			'type'     => 'community' === $o['type'] ? 'community' : 'employer',
+			'rel'      => cic_org_relationship( $oid ),
+			'level'    => (string) get_post_meta( $oid, 'cic_org_level', true ),
+			'loc'      => $loc,
+			'site'     => $site,
+			'domains'  => array_values( array_map( 'strval', $o['domains'] ) ),
+			'last'     => $last['org'][ $oid ] ?? '',
+			'contacts' => count( $by_org[ $oid ] ?? [] ),
+			'members'  => count( $mem[ $oid ] ?? [] ),
+			'find'     => cic_rel_find( array_merge( [ $o['name'] ], $o['domains'], [ $site, $loc ], ...$people ) ),
+		];
+	}
+	$tags = array_values( array_unique( $tags ) );
+	natcasesort( $tags );
+	$years = array_values( array_unique( $years ) );
+	rsort( $years, SORT_NUMERIC );
+	return [
+		'orgs'     => $orgs,
+		'contacts' => $contacts,
+		'tags'     => array_values( $tags ),
+		'years'    => $years,
+	];
+}
+
+/** The Organization panel: its details, Members, Contacts, touchpoints and notes; [] when it isn't an Organization or is in the Trash. */
+function cic_rel_org_panel( int $oid ): array {
+	if ( ! cic_rel_is( $oid, 'ci_org' ) ) {
+		return [];
+	}
+	$o        = cic_org_get( $oid );
+	$members  = array_map(
+		fn( $u ) => [
+			'id'     => (int) $u->ID,
+			'name'   => (string) $u->display_name,
+			'email'  => (string) $u->user_email,
+			'title'  => (string) get_user_meta( $u->ID, 'cic_title', true ),
+			'status' => (string) cic_user_status( $u ),
+		],
+		cic_org_members( $oid )
+	);
+	$contacts = [];
+	foreach ( get_posts(
+		[
+			'post_type'   => 'ci_contact',
+			'post_status' => cic_rel_contact_stati(),
+			'numberposts' => -1,
+			'orderby'     => 'title',
+			'order'       => 'ASC',
+			'fields'      => 'ids',
+			'meta_key'    => 'cic_contact_org', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'meta_value'  => $oid, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+		]
+	) as $cid ) {
+		$c          = cic_contact_get( (int) $cid );
+		$contacts[] = [
+			'id'        => (int) $cid,
+			'name'      => $c['name'],
+			'title'     => $c['title'],
+			'email'     => $c['email'],
+			'phone'     => $c['phone'],
+			'classYear' => $c['class_year'],
+			'locked'    => cic_contact_locked( (int) $cid ),
+		];
+	}
+	$tps = cic_tp_list( 'org', $oid );
+	return [
+		'kind'        => 'org',
+		'id'          => $oid,
+		'name'        => (string) $o['name'],
+		'type'        => 'community' === $o['type'] ? 'community' : 'employer',
+		'rel'         => cic_org_relationship( $oid ),
+		'level'       => (string) get_post_meta( $oid, 'cic_org_level', true ),
+		'loc'         => (string) get_post_meta( $oid, 'cic_org_loc', true ),
+		'site'        => (string) get_post_meta( $oid, 'cic_org_site', true ),
+		'domains'     => array_values( array_map( 'strval', $o['domains'] ) ),
+		'edit'        => admin_url( 'post.php?post=' . $oid . '&action=edit' ),
+		'members'     => $members,
+		'contacts'    => $contacts,
+		'touchpoints' => $tps,
+		'notes'       => cic_note_list( 'org', $oid ),
+		'last'        => $tps ? $tps[0]['date'] : '',
+	];
+}
+
+/** The Contact panel: its fields, what its account locks, the values kept at connecting, touchpoints and notes; [] when it isn't a Contact or is in the Trash. */
+function cic_rel_contact_panel( int $cid ): array {
+	if ( ! cic_rel_is( $cid, 'ci_contact' ) ) {
+		return [];
+	}
+	$c       = cic_contact_get( $cid );
+	$u       = $c['user'] ? get_userdata( $c['user'] ) : false;
+	$account = null;
+	if ( $u ) {
+		$account = [
+			'name'  => (string) $u->display_name,
+			'email' => (string) $u->user_email,
+			'how'   => (string) ( $c['connected']['how'] ?? '' ),
+			'at'    => cic_rel_day( (int) ( $c['connected']['at'] ?? 0 ) ),
+		];
+	}
+	$kept = [];
+	foreach ( $c['kept'] as $k ) {
+		foreach ( (array) ( $k['values'] ?? [] ) as $field => $v ) {
+			$kept[] = [
+				'at'      => cic_rel_day( (int) ( $k['at'] ?? 0 ) ),
+				'field'   => CIC_CONTACT_FIELD_LABELS[ $field ] ?? (string) $field,
+				'staff'   => (string) ( $v['staff'] ?? '' ),
+				'account' => (string) ( $v['account'] ?? '' ),
+			];
+		}
+	}
+	$tps = cic_tp_list( 'contact', $cid );
+	return [
+		'kind'        => 'contact',
+		'id'          => $cid,
+		'name'        => $c['name'],
+		'email'       => $c['email'],
+		'phone'       => $c['phone'],
+		'linkedin'    => $c['linkedin'],
+		'title'       => $c['title'],
+		'org'         => $c['org'],
+		'orgName'     => cic_tp_name( $c['org'], 'ci_org' ),
+		'pastOrgs'    => array_map(
+			fn( $id ) => [
+				'id'   => (int) $id,
+				'name' => cic_tp_name( (int) $id, 'ci_org' ),
+			],
+			$c['past_orgs']
+		),
+		'classYear'   => $c['class_year'],
+		'degree'      => $c['degree'],
+		'address'     => $c['address'],
+		'tags'        => $c['tags'],
+		'locked'      => cic_contact_locked( $cid ),
+		'account'     => $account,
+		'kept'        => $kept,
+		'edit'        => admin_url( 'post.php?post=' . $cid . '&action=edit' ),
+		'touchpoints' => $tps,
+		'notes'       => cic_note_list( 'contact', $cid ),
+		'last'        => $tps ? $tps[0]['date'] : '',
+	];
+}
+
+/**
+ * An Organization edited from its panel. Each of name, relationship, site, loc and domains is saved only when its key
+ * is in $in, and nothing is saved when any is refused. Partnership level, Listed, In the Strip and type are left alone:
+ * they stay on the edit screen.
+ *
+ * @return true|WP_Error cic_rel_missing (404), or cic_bad() with the refusals keyed by body name.
+ */
+function cic_rel_org_save( int $oid, array $in ) {
+	if ( ! cic_rel_is( $oid, 'ci_org' ) ) {
+		return cic_rel_missing();
+	}
+	$errors = [];
+	$name   = null;
+	if ( array_key_exists( 'name', $in ) ) {
+		$name = sanitize_text_field( (string) $in['name'] );
+		if ( '' === $name ) {
+			$errors['name'] = 'Name: add a name.';
+		}
+	}
+	$rel = '';
+	if ( array_key_exists( 'relationship', $in ) ) {
+		$choice  = sanitize_key( (string) $in['relationship'] );
+		$level   = cic_org_details( $oid )['level']; // read only, to judge the choice as the box does
+		$members = count( cic_org_members( $oid ) );
+		$rel     = cic_rel_clean_choice( $choice, $level, $members );
+		if ( $rel !== $choice ) {
+			if ( '' !== $level ) {
+				$errors['relationship'] = 'Partner, because it has a Partnership level.';
+			} elseif ( 'prospect' === $choice && $members > 0 ) {
+				$errors['relationship'] = 'It has Members, so it can’t be a Prospect.';
+			} else {
+				$errors['relationship'] = 'Relationship: choose Prospect, Engaged or Dormant.';
+			}
+		}
+	}
+	$details = [];
+	$part    = array_intersect_key( $in, array_flip( [ 'site', 'loc' ] ) );
+	if ( $part ) {
+		[ $details, $bad ] = cic_org_clean_details( array_map( 'strval', $part ), (string) cic_org_get( $oid )['type'], [], [] );
+		$errors           += $bad;
+	}
+	if ( $errors ) {
+		return cic_bad( 'Not saved. Check the fields marked below.', $errors );
+	}
+	$bust = false;
+	if ( null !== $name && cic_ptitle( $oid ) !== $name ) {
+		wp_update_post(
+			wp_slash(
+				[
+					'ID'         => $oid,
+					'post_title' => $name,
+				]
+			)
+		);
+		$bust = true;
+	}
+	if ( '' !== $rel ) {
+		cic_rel_set( $oid, $rel );
+	}
+	if ( $details ) {
+		cic_org_save_details( $oid, $details );
+	}
+	if ( array_key_exists( 'domains', $in ) ) {
+		update_post_meta( $oid, 'cic_domains', cic_clean_domains( preg_split( '/[\s,]+/', (string) $in['domains'], -1, PREG_SPLIT_NO_EMPTY ) ) );
+		$bust = true;
+	}
+	if ( $bust ) {
+		cic_bust_site_data();
+	}
+	return true;
+}
+
+/** The body name a Contact refusal belongs under, from the field label it starts with. */
+function cic_rel_contact_field( string $msg ): string {
+	foreach ( [
+		'Email:'        => 'email',
+		'LinkedIn:'     => 'linkedin',
+		'Class year:'   => 'class_year',
+		'Organization:' => 'org',
+	] as $label => $key ) {
+		if ( 0 === strpos( $msg, $label ) ) {
+			return $key;
+		}
+	}
+	return 'name';
+}
+
+/**
+ * A Contact edited from a panel, or made ($create) from one. Runs the Contact box's order: the fields its account
+ * locks, cic_contact_clean(), cic_contact_validate(), every refusal refuses everything, then cic_contact_save_fields(),
+ * the tags and cic_contact_saved (so a new or changed email is matched). The name is the title and is ignored while
+ * it is locked; a new Contact needs one, and is published.
+ *
+ * @return int|WP_Error The Contact's ID, cic_rel_missing (404), or cic_bad() with the refusals keyed by body name.
+ */
+function cic_rel_contact_save( int $cid, array $in, bool $create ) {
+	if ( $create ) {
+		$cid = 0;
+	} elseif ( ! cic_rel_is( $cid, 'ci_contact' ) ) {
+		return cic_rel_missing();
+	}
+	$locked              = cic_contact_locked( $cid );
+	$keys                = [ 'email', 'phone', 'linkedin', 'title', 'org', 'class_year', 'degree', 'street', 'city', 'region', 'postcode', 'country' ];
+	[ $fields, $errors ] = cic_contact_clean( array_map( 'strval', array_intersect_key( $in, array_flip( $keys ) ) ), $locked, (int) wp_date( 'Y' ) );
+	$errors              = array_merge( $errors, cic_contact_validate( $cid, $fields ) );
+	$refused             = [];
+	foreach ( $errors as $msg ) {
+		$key             = cic_rel_contact_field( $msg );
+		$refused[ $key ] = trim( ( $refused[ $key ] ?? '' ) . ' ' . $msg );
+	}
+	$name = null;
+	if ( ( $create || array_key_exists( 'name', $in ) ) && ! in_array( 'name', $locked, true ) ) {
+		$name = sanitize_text_field( (string) ( $in['name'] ?? '' ) );
+		if ( '' === $name ) {
+			$refused['name'] = 'Name: add a name.';
+		}
+	}
+	if ( $refused ) {
+		return cic_bad( 'Not saved. Check the fields marked below.', $refused );
+	}
+	if ( $create ) {
+		$cid = wp_insert_post(
+			wp_slash(
+				[
+					'post_type'   => 'ci_contact',
+					'post_status' => 'publish',
+					'post_title'  => $name,
+				]
+			),
+			true
+		);
+		if ( is_wp_error( $cid ) ) {
+			return $cid;
+		}
+	} elseif ( null !== $name && cic_ptitle( $cid ) !== $name ) {
+		wp_update_post(
+			wp_slash(
+				[
+					'ID'         => $cid,
+					'post_title' => $name,
+				]
+			)
+		);
+	}
+	cic_contact_save_fields( $cid, $fields );
+	if ( array_key_exists( 'tags', $in ) ) {
+		$tags = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', explode( ',', (string) $in['tags'] ) ), fn( $t ) => '' !== $t ) ) );
+		wp_set_object_terms( $cid, $tags, 'ci_contact_tag' );
+	}
+	do_action( 'cic_contact_saved', $cid );
+	return (int) $cid;
+}
+
+/**
+ * The panel a touchpoint or note was added from: its $from record ('org' or 'contact') as $about holds it, or the other
+ * when it isn't about one. The body's from_id is the same ID (the panel's own), so it is taken from $about, never trusted.
+ */
+function cic_rel_from_panel( string $from, array $about ): array {
+	$on = 'contact' === $from ? 'contact' : 'org';
+	$id = (int) $about[ $on ];
+	if ( ! $id ) {
+		$on = 'org' === $on ? 'contact' : 'org';
+		$id = (int) $about[ $on ];
+	}
+	return 'org' === $on ? cic_rel_org_panel( $id ) : cic_rel_contact_panel( $id );
+}
+
+/** The body values of $keys the request has, as sent (the route args have checked their types). */
+function cic_rel_body( WP_REST_Request $r, array $keys ): array {
+	return array_intersect_key( $r->get_params(), array_flip( $keys ) );
+}
+
+/** GET /rel/index. */
+function cic_rel_rest_index() {
+	return cic_rel_private( cic_rel_index_data() );
+}
+
+/** GET /rel/org/{id}. */
+function cic_rel_rest_org( WP_REST_Request $r ) {
+	$panel = cic_rel_org_panel( (int) $r['id'] );
+	return cic_rel_private( $panel ? $panel : cic_rel_missing() );
+}
+
+/** POST /rel/org/{id}: the edit, then the panel. */
+function cic_rel_rest_org_save( WP_REST_Request $r ) {
+	$done = cic_rel_org_save( (int) $r['id'], cic_rel_body( $r, [ 'name', 'relationship', 'site', 'loc', 'domains' ] ) );
+	return cic_rel_private( is_wp_error( $done ) ? $done : cic_rel_org_panel( (int) $r['id'] ) );
+}
+
+/** GET /rel/contact/{id}. */
+function cic_rel_rest_contact( WP_REST_Request $r ) {
+	$panel = cic_rel_contact_panel( (int) $r['id'] );
+	return cic_rel_private( $panel ? $panel : cic_rel_missing() );
+}
+
+/** The body names of a Contact edit. */
+const CIC_REL_CONTACT_KEYS = [ 'name', 'email', 'phone', 'linkedin', 'title', 'org', 'class_year', 'degree', 'street', 'city', 'region', 'postcode', 'country', 'tags' ];
+
+/** POST /rel/contact/{id}: the edit, then the panel. */
+function cic_rel_rest_contact_save( WP_REST_Request $r ) {
+	$done = cic_rel_contact_save( (int) $r['id'], cic_rel_body( $r, CIC_REL_CONTACT_KEYS ), false );
+	return cic_rel_private( is_wp_error( $done ) ? $done : cic_rel_contact_panel( (int) $done ) );
+}
+
+/** POST /rel/contacts: a new Contact; { id, panel }, 201. */
+function cic_rel_rest_contact_add( WP_REST_Request $r ) {
+	$id = cic_rel_contact_save( 0, cic_rel_body( $r, CIC_REL_CONTACT_KEYS ), true );
+	if ( is_wp_error( $id ) ) {
+		return cic_rel_private( $id );
+	}
+	return cic_rel_private(
+		[
+			'id'    => $id,
+			'panel' => cic_rel_contact_panel( $id ),
+		],
+		201
+	);
+}
+
+/**
+ * Who a new touchpoint or note is about, from the body's org and contact. An ID that was sent but isn't a live record
+ * (gone, the wrong type, in the Trash) is cic_rel_missing (404); a body that names neither is cic_bad() with the message
+ * under fields.org, after $errors. With $fill, an Organization filled from the Contact's own and gone is left off, as
+ * cic_tp_about() does.
+ *
+ * @return array|WP_Error { org, contact }.
+ */
+function cic_rel_about( WP_REST_Request $r, bool $fill, array $errors ) {
+	$org     = (int) $r['org'];
+	$contact = (int) $r['contact'];
+	if ( ( $org && ! cic_rel_is( $org, 'ci_org' ) ) || ( $contact && ! cic_rel_is( $contact, 'ci_contact' ) ) ) {
+		return cic_rel_missing();
+	}
+	$about = cic_tp_about( $org, $contact, $fill );
+	if ( is_wp_error( $about ) ) {
+		$msg = $about->get_error_message();
+		return cic_bad( $msg, [ 'org' => $msg ] + $errors );
+	}
+	return $about;
+}
+
+/** POST /rel/touchpoints: logs one as the signed-in staff member; the panel it was logged from, 201. */
+function cic_rel_rest_tp_add( WP_REST_Request $r ) {
+	[ $fields, $errors ] = cic_tp_clean( cic_rel_body( $r, [ 'date', 'kind', 'summary' ] ), wp_date( 'Y-m-d' ) );
+	$about               = cic_rel_about( $r, true, $errors );
+	if ( is_wp_error( $about ) ) {
+		return cic_rel_private( $about );
+	}
+	if ( $errors ) {
+		return cic_rel_private( cic_bad( 'Not saved. Check the fields marked below.', $errors ) );
+	}
+	$id = cic_tp_add( $fields, $about, get_current_user_id() );
+	if ( is_wp_error( $id ) ) {
+		return cic_rel_private( $id );
+	}
+	return cic_rel_private( cic_rel_from_panel( (string) $r['from'], $about ), 201 );
+}
+
+/**
+ * A delete's answer: [ 'deleted' => true ]; the 404 for anything that isn't there; the 500 "That couldn’t be deleted…"
+ * when WordPress didn't delete it.
+ *
+ * @param true|WP_Error $done What cic_tp_delete() or cic_note_delete() returned.
+ * @return array|WP_Error
+ */
+function cic_rel_deleted( $done ) {
+	if ( is_wp_error( $done ) ) {
+		return 'cic_rel_missing' === $done->get_error_code() ? cic_rel_missing() : $done;
+	}
+	return [ 'deleted' => true ];
+}
+
+/** DELETE /rel/touchpoints/{id}: deleted for good and logged. */
+function cic_rel_rest_tp_delete( WP_REST_Request $r ) {
+	return cic_rel_private( cic_rel_deleted( cic_tp_delete( (int) $r['id'], get_current_user_id() ) ) );
+}
+
+/** POST /rel/notes: adds one as the signed-in staff member; the panel it was added from, 201. */
+function cic_rel_rest_note_add( WP_REST_Request $r ) {
+	[ $clean, $errors ] = cic_note_clean( cic_rel_body( $r, [ 'text' ] ) );
+	$about              = cic_rel_about( $r, false, $errors );
+	if ( is_wp_error( $about ) ) {
+		return cic_rel_private( $about );
+	}
+	if ( $errors ) {
+		return cic_rel_private( cic_bad( 'Not saved. Check the fields marked below.', $errors ) );
+	}
+	$id = cic_note_add( $clean['text'], $about, get_current_user_id() );
+	if ( is_wp_error( $id ) ) {
+		return cic_rel_private( $id );
+	}
+	return cic_rel_private( cic_rel_from_panel( (string) $r['from'], $about ), 201 );
+}
+
+/** POST /rel/notes/{id}: the new text; { note }. */
+function cic_rel_rest_note_save( WP_REST_Request $r ) {
+	$id                 = (int) $r['id'];
+	[ $clean, $errors ] = cic_note_clean( cic_rel_body( $r, [ 'text' ] ) );
+	if ( 'ci_rel_note' !== get_post_type( $id ) ) {
+		return cic_rel_private( cic_rel_missing() );
+	}
+	if ( $errors ) {
+		return cic_rel_private( cic_bad( 'Not saved. Check the fields marked below.', $errors ) );
+	}
+	$done = cic_note_update( $id, $clean['text'] );
+	if ( is_wp_error( $done ) ) {
+		return cic_rel_private( $done );
+	}
+	return cic_rel_private( [ 'note' => cic_note_row( get_post( $id ) ) ] );
+}
+
+/** DELETE /rel/notes/{id}: deleted for good and logged. */
+function cic_rel_rest_note_delete( WP_REST_Request $r ) {
+	return cic_rel_private( cic_rel_deleted( cic_note_delete( (int) $r['id'], get_current_user_id() ) ) );
+}
+
+/** Route args: each named key a string, or an integer for $ints. A forged array is refused by WordPress (400). */
+function cic_rel_args( array $strings, array $ints = [] ): array {
+	$args = [];
+	foreach ( $strings as $k ) {
+		$args[ $k ] = [ 'type' => 'string' ];
+	}
+	foreach ( $ints as $k ) {
+		$args[ $k ] = [
+			'type'    => 'integer',
+			'minimum' => 0,
+		];
+	}
+	return $args;
+}
+
+/** Registers the ci/v1/rel/… routes. */
+function cic_rel_rest_routes(): void {
+	$ns      = 'ci/v1';
+	$id      = cic_rel_args( [], [ 'id' ] );
+	$contact = cic_rel_args( array_diff( CIC_REL_CONTACT_KEYS, [ 'org' ] ), [ 'org' ] );
+	register_rest_route(
+		$ns,
+		'/rel/index',
+		[
+			'methods'             => 'GET',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_index',
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/org/(?P<id>\d+)',
+		[
+			[
+				'methods'             => 'GET',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_org',
+				'args'                => $id,
+			],
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_org_save',
+				'args'                => $id + cic_rel_args( [ 'name', 'relationship', 'site', 'loc', 'domains' ] ),
+			],
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/contact/(?P<id>\d+)',
+		[
+			[
+				'methods'             => 'GET',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_contact',
+				'args'                => $id,
+			],
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_contact_save',
+				'args'                => $id + $contact,
+			],
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/contacts',
+		[
+			'methods'             => 'POST',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_contact_add',
+			'args'                => $contact,
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/touchpoints',
+		[
+			'methods'             => 'POST',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_tp_add',
+			'args'                => cic_rel_args( [ 'date', 'kind', 'summary', 'from' ], [ 'org', 'contact', 'from_id' ] ),
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/touchpoints/(?P<id>\d+)',
+		[
+			'methods'             => 'DELETE',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_tp_delete',
+			'args'                => $id,
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/notes',
+		[
+			'methods'             => 'POST',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_note_add',
+			'args'                => cic_rel_args( [ 'text', 'from' ], [ 'org', 'contact', 'from_id' ] ),
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/notes/(?P<id>\d+)',
+		[
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_note_save',
+				'args'                => $id + cic_rel_args( [ 'text' ] ),
+			],
+			[
+				'methods'             => 'DELETE',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_note_delete',
+				'args'                => $id,
+			],
+		]
+	);
+}
+add_action( 'rest_api_init', 'cic_rel_rest_routes' );

@@ -29,7 +29,7 @@ A person the program has a relationship with, who may or may not have an account
 _Avoid_: lead, person record
 
 **Touchpoint**:
-One logged interaction with an Organization or Contact: date, kind, summary. Staff-only.
+One logged interaction with an Organization or Contact: date, kind, summary. Staff-only. One touchpoint can be about an Organization and a Contact at once, and shows on both. Beside touchpoints, staff keep notes: free text they write on either, also staff-only.
 _Avoid_: interaction, activity
 
 **Partnership level**:
@@ -317,6 +317,8 @@ _Avoid_: expiry (that is Expired), archiving, clean-up (on its own)
 - A **Sponsorship Package** belongs to one Expo. A **Partnership level** (Supporter, Studio Partner, Program Partner) describes an Organization's year-round partnership and is unrelated.
 
 - **Relationship** is staff's view of where things stand with an Organization; **Partnership level** is the year-round partnership it has. Partner is the Relationship of exactly the Organizations with a level.
+
+- A **Touchpoint** never changes a **Relationship**: staff choose it, apart from the Partnership level and a Member joining a Prospect. Touchpoints and notes are staff's record about a person, so they are never in a privacy export, and an Erasure of a Contact deletes them. Deleting a Contact for good deletes the ones about that Contact alone; ones also about an Organization stay as the Organization's record.
 
 - **Review Notes** are for the student. **Session Survey** answers are for staff.
 
