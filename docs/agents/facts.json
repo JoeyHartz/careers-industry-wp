@@ -11781,6 +11781,7 @@
    "calledBy": [
     "careers-industry-core/inc/accounts/invites.php#cic_invite_send",
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_about",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
@@ -44010,6 +44011,43 @@
     "careers-industry-core/careers-industry-core.php#cic_activate"
    ]
   },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_about": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_about",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_about",
+   "pageHash": "c9356534dd",
+   "summary": "Works out who a new touchpoint or note is about, from the `org` and `contact` the panel sent: a 404 when one of them is gone, a refusal when neither is named.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about",
+    "careers-industry-core/inc/accounts/rest.php#cic_bad"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "org and contact",
+     "note": "0 when not sent"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "404 cic_rel_missing",
+     "note": "an org or contact sent that isn't a live record"
+    },
+    {
+     "kind": "response",
+     "name": "400 \"Choose an Organization or a Contact for this.\"",
+     "note": "neither named; the message is also under fields.org"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add"
+   ]
+  },
   "careers-industry-core/inc/relationships/rest.php#cic_rel_args": {
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_args",
@@ -44212,7 +44250,7 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel"
    ],
    "assumes": [
-    "$about comes from cic_tp_about; the body's from_id isn't read."
+    "$about comes from cic_rel_about, so a record that is gone was already a 404; the body's from_id isn't read."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
@@ -44293,6 +44331,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_about",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
@@ -44313,6 +44352,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_about",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact",
@@ -44602,7 +44642,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_note_add",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_add",
-   "pageHash": "f8dde8ab5a",
+   "pageHash": "866247b952",
    "summary": "Answers `POST /ci/v1/rel/notes`: adds a note as the signed-in staff member and answers with the panel it was added from, status 201, or the refusal.",
    "hasFacts": true,
    "triggers": [
@@ -44613,7 +44653,7 @@
    ],
    "calls": [
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean",
-    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_about",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_add",
     "careers-industry-core/inc/accounts/rest.php#cic_bad",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_body",
@@ -44623,7 +44663,7 @@
    "sends": [
     {
      "kind": "response",
-     "name": "201 the panel it was added from, or 400"
+     "name": "201 the panel it was added from, 404 for a record sent that is gone, or 400"
     }
    ]
   },
@@ -44756,7 +44796,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_tp_add",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_add",
-   "pageHash": "06b1deea4d",
+   "pageHash": "6903472d8e",
    "summary": "Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff member and answers with the panel it was logged from, status 201, or the refusal.",
    "hasFacts": true,
    "triggers": [
@@ -44767,7 +44807,7 @@
    ],
    "calls": [
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean",
-    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_about",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add",
     "careers-industry-core/inc/accounts/rest.php#cic_bad",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_body",
@@ -44777,7 +44817,7 @@
    "sends": [
     {
      "kind": "response",
-     "name": "201 the panel it was logged from, or 400"
+     "name": "201 the panel it was logged from, 404 for a record sent that is gone, or 400"
     }
    ]
   },
@@ -45005,8 +45045,7 @@
     }
    ],
    "calledBy": [
-    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
-    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add"
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_about"
    ]
   },
   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add": {

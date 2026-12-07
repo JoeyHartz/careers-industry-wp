@@ -486,12 +486,34 @@ function cic_rel_rest_contact_add( WP_REST_Request $r ) {
 	);
 }
 
+/**
+ * Who a new touchpoint or note is about, from the body's org and contact. An ID that was sent but isn't a live record
+ * (gone, the wrong type, in the Trash) is cic_rel_missing (404); a body that names neither is cic_bad() with the message
+ * under fields.org, after $errors. With $fill, an Organization filled from the Contact's own and gone is left off, as
+ * cic_tp_about() does.
+ *
+ * @return array|WP_Error { org, contact }.
+ */
+function cic_rel_about( WP_REST_Request $r, bool $fill, array $errors ) {
+	$org     = (int) $r['org'];
+	$contact = (int) $r['contact'];
+	if ( ( $org && ! cic_rel_is( $org, 'ci_org' ) ) || ( $contact && ! cic_rel_is( $contact, 'ci_contact' ) ) ) {
+		return cic_rel_missing();
+	}
+	$about = cic_tp_about( $org, $contact, $fill );
+	if ( is_wp_error( $about ) ) {
+		$msg = $about->get_error_message();
+		return cic_bad( $msg, [ 'org' => $msg ] + $errors );
+	}
+	return $about;
+}
+
 /** POST /rel/touchpoints: logs one as the signed-in staff member; the panel it was logged from, 201. */
 function cic_rel_rest_tp_add( WP_REST_Request $r ) {
 	[ $fields, $errors ] = cic_tp_clean( cic_rel_body( $r, [ 'date', 'kind', 'summary' ] ), wp_date( 'Y-m-d' ) );
-	$about               = cic_tp_about( (int) $r['org'], (int) $r['contact'], true );
+	$about               = cic_rel_about( $r, true, $errors );
 	if ( is_wp_error( $about ) ) {
-		return cic_rel_private( cic_bad( $about->get_error_message(), $errors ) );
+		return cic_rel_private( $about );
 	}
 	if ( $errors ) {
 		return cic_rel_private( cic_bad( 'Not saved. Check the fields marked below.', $errors ) );
@@ -512,9 +534,9 @@ function cic_rel_rest_tp_delete( WP_REST_Request $r ) {
 /** POST /rel/notes: adds one as the signed-in staff member; the panel it was added from, 201. */
 function cic_rel_rest_note_add( WP_REST_Request $r ) {
 	[ $clean, $errors ] = cic_note_clean( cic_rel_body( $r, [ 'text' ] ) );
-	$about              = cic_tp_about( (int) $r['org'], (int) $r['contact'], false );
+	$about              = cic_rel_about( $r, false, $errors );
 	if ( is_wp_error( $about ) ) {
-		return cic_rel_private( cic_bad( $about->get_error_message(), $errors ) );
+		return cic_rel_private( $about );
 	}
 	if ( $errors ) {
 		return cic_rel_private( cic_bad( 'Not saved. Check the fields marked below.', $errors ) );

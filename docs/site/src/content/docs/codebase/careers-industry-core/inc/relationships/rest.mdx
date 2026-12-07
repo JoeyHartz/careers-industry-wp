@@ -312,7 +312,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **What goes in / what comes out.** `$from`, `org` or `contact` as the panel sent it, and `$about`, what the touchpoint or note is about. It hands back that panel.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_from_panel">
-  <Step lines="1-3">The name. The record `$from` names, from what it is about. The body's `from_id` is the same ID, so the function reads it from `$about` and never trusts it.</Step>
+  <Step lines="1-3">The name. The record `$from` names, from what it is about. The body's `from_id` is not read: it is the same ID as the panel's own, which `$about` already holds, so it is never trusted. A record that is gone was already a 404 ([`cic_rel_about`](#fn-cic_rel_about)).</Step>
   <Step lines="4-9">When it isn't about that kind of record, the other one. Hands back the Organization's or the Contact's panel.</Step>
 </Walkthrough>
 
@@ -434,7 +434,26 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_add" hash="06b1deea4d">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_about" hash="c9356534dd">
+<Summary>Works out who a new touchpoint or note is about, from the `org` and `contact` the panel sent: a 404 when one of them is gone, a refusal when neither is named.</Summary>
+
+**When it runs.** [`cic_rel_rest_tp_add`](#fn-cic_rel_rest_tp_add) and [`cic_rel_rest_note_add`](#fn-cic_rel_rest_note_add) call it, after cleaning the other fields.
+
+**What goes in / what comes out.** `$r`, the request; `$fill`, true for a touchpoint (so it fills in the Contact's current Organization); and `$errors`, the field refusals so far. It hands back `{ org, contact }`, the 404 from [`cic_rel_missing`](#fn-cic_rel_missing), or a 400 from `cic_bad`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_about">
+  <Step lines="1-3">The name, and the two IDs the body sent (0 when it sent none).</Step>
+  <Step lines="4-6">An ID that was sent but isn't a live record of its kind (gone, the wrong type, in the Trash or an auto-draft) is the 404, "That record isn’t there any more.", checked with [`cic_rel_is`](#fn-cic_rel_is).</Step>
+  <Step lines="7-11">The rest is [`cic_tp_about`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about). Its only refusal now is a body that names neither: "Choose an Organization or a Contact for this." as the message and under `org`, so the form can show it by that field, with any field refusals after it.</Step>
+  <Step lines="12-13">Who it is about. With `$fill`, an Organization filled in from the Contact's own that is in the Trash is left off, so the touchpoint lands on the Contact only.</Step>
+</Walkthrough>
+
+**If you changed this.** Wrapping a gone record in `cic_bad` would answer 400, so the panel would show a field error rather than say the record is gone. `dev/checks.php` checks the 404 comes before `cic_tp_about`. Spec `43-relationships-page` sends a touchpoint and a note for a Contact in the Trash, a touchpoint for an Organization in the Trash and a note naming one, and gets 404 `cic_rel_missing` for each. Then it logs one from a Contact whose Organization is in the Trash, and gets 201 with the touchpoint on the Contact only.
+
+**Related.** The panel's `from_id` is not read: the panel to answer with comes from what this hands back ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_add" hash="6903472d8e">
 <Summary>Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff member and answers with the panel it was logged from, status 201, or the refusal.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
@@ -442,13 +461,13 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **What goes in / what comes out.** `$r`, the request, with `date`, `kind`, `summary`, `org`, `contact`, `from` and `from_id`. It hands back the response.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_add">
-  <Step lines="1-3">The name. The date, kind and summary go through [`cic_tp_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_clean) against today in the site's time zone. What it is about goes through [`cic_tp_about`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about) with `$fill` true, so a touchpoint from a Contact's panel is about its current Organization too.</Step>
-  <Step lines="4-9">About nothing: refused with "Choose an Organization or a Contact for this." as the message, plus any field refusals. A field refused: each under its field.</Step>
+  <Step lines="1-3">The name. The date, kind and summary go through [`cic_tp_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_clean) against today in the site's time zone. What it is about goes through [`cic_rel_about`](#fn-cic_rel_about) with `$fill` true, so a touchpoint from a Contact's panel is about its current Organization too.</Step>
+  <Step lines="4-9">A record that was sent and is gone: the 404. About nothing: refused with "Choose an Organization or a Contact for this." as the message and under `org`, plus any field refusals. A field refused: each under its field.</Step>
   <Step lines="10-13">Logs it through [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add), with the signed-in staff member as the one who logged it.</Step>
   <Step lines="14-15">The panel it was logged from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)), status 201.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec `43-relationships-page` logs one from a Contact's panel and finds it on both panels, sends an empty summary, tomorrow, a date before 1950, an unknown kind and no record, and checks nothing was saved.
+**If you changed this.** Spec `43-relationships-page` logs one from a Contact's panel and finds it on both panels, sends an empty summary, tomorrow, a date before 1950, an unknown kind and no record, and checks nothing was saved. It also sends one for a Contact and for an Organization in the Trash (404), and one from a Contact whose Organization is in the Trash, which lands on the Contact only (201).
 
 **Related.** Logging a touchpoint never changes a Relationship.
 </Function>
@@ -469,7 +488,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_note_add" hash="f8dde8ab5a">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_note_add" hash="866247b952">
 <Summary>Answers `POST /ci/v1/rel/notes`: adds a note as the signed-in staff member and answers with the panel it was added from, status 201, or the refusal.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
@@ -477,12 +496,12 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **What goes in / what comes out.** `$r`, the request, with `text`, `org`, `contact`, `from` and `from_id`. It hands back the response.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_note_add">
-  <Step lines="1-3">The name. The text goes through [`cic_note_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_clean). What it is about goes through [`cic_tp_about`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about) with `$fill` false, so a note from a Contact's panel stays on the Contact.</Step>
-  <Step lines="4-9">About nothing, or no text: refused, as for a touchpoint. No text reads "Write the note first."</Step>
+  <Step lines="1-3">The name. The text goes through [`cic_note_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_clean). What it is about goes through [`cic_rel_about`](#fn-cic_rel_about) with `$fill` false, so a note from a Contact's panel stays on the Contact.</Step>
+  <Step lines="4-9">A record that was sent and is gone: the 404. About nothing, or no text: refused, as for a touchpoint. No text reads "Write the note first."</Step>
   <Step lines="10-15">Adds it through [`cic_note_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_add), and answers with the panel it was added from, status 201.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec `43-relationships-page` adds one from a Contact's panel and checks it isn't on the Organization's.
+**If you changed this.** Spec `43-relationships-page` adds one from a Contact's panel and checks it isn't on the Organization's. It sends one for a Contact in the Trash, and one naming an Organization in the Trash, and gets the 404 for both.
 
 **Related.** None in this repository.
 </Function>

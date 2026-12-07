@@ -6,7 +6,7 @@ The Relationships page is a staff screen built in JavaScript. It doesn't get its
 
 Page: `/codebase/careers-industry-core/inc/relationships/rest/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Documented: 28. With facts: 28.
+Documented: 29. With facts: 29.
 
 ## `cic_rel_rest_can`
 
@@ -54,6 +54,7 @@ Turns an answer, or an error, into the route's response, and tells every browser
 The error for a record that isn't there any more: 404, "That record isn’t there any more."
 
 - Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact`
@@ -84,6 +85,7 @@ Makes one lowercase line of words to search, from a list of parts.
 Says whether an ID is a record of the given post type that the page shows: not in the Trash and not an unsaved draft.
 
 - Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
@@ -291,7 +293,7 @@ Picks the panel to answer with after a touchpoint or note is added: the one it w
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
 - Assumes:
-  - $about comes from cic_tp_about; the body's from_id isn't read.
+  - $about comes from cic_rel_about, so a record that is gone was already a 404; the body's from_id isn't read.
 
 ## `cic_rel_body`
 
@@ -414,6 +416,27 @@ Answers `POST /ci/v1/rel/contacts`: makes a Contact and answers with its ID and 
 - Sends:
   - response `201 { id, panel }, or 400`
 
+## `cic_rel_about`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_about` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Works out who a new touchpoint or note is about, from the `org` and `contact` the panel sent: a 404 when one of them is gone, a refusal when neither is named.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`
+  - `careers-industry-core/inc/accounts/rest.php#cic_bad`
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
+- Reads:
+  - request `org and contact`: 0 when not sent
+- Sends:
+  - response `404 cic_rel_missing`: an org or contact sent that isn't a live record
+  - response `400 "Choose an Organization or a Contact for this."`: neither named; the message is also under fields.org
+
 ## `cic_rel_rest_tp_add`
 
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
@@ -425,7 +448,7 @@ Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff 
   - rest `POST /ci/v1/rel/touchpoints`
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean`
-  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`
   - `careers-industry-core/inc/accounts/rest.php#cic_bad`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_body`
@@ -433,7 +456,7 @@ Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff 
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - response `201 the panel it was logged from, or 400`
+  - response `201 the panel it was logged from, 404 for a record sent that is gone, or 400`
 
 ## `cic_rel_rest_tp_delete`
 
@@ -463,7 +486,7 @@ Answers `POST /ci/v1/rel/notes`: adds a note as the signed-in staff member and a
   - rest `POST /ci/v1/rel/notes`
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean`
-  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_add`
   - `careers-industry-core/inc/accounts/rest.php#cic_bad`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_body`
@@ -471,7 +494,7 @@ Answers `POST /ci/v1/rel/notes`: adds a note as the signed-in staff member and a
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - response `201 the panel it was added from, or 400`
+  - response `201 the panel it was added from, 404 for a record sent that is gone, or 400`
 
 ## `cic_rel_rest_note_save`
 

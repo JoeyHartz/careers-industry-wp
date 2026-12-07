@@ -125,7 +125,7 @@ It adds one hook:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_about" hash="297dd330c4">
 <Summary>Works out what a touchpoint or note is about: an Organization, a Contact or both. It refuses a record that isn't there, and fills in a Contact's Organization for a touchpoint.</Summary>
 
-**When it runs.** The helper route `relp-seed` calls it for each touchpoint and note it makes, before [`cic_tp_add`](#fn-cic_tp_add) or [`cic_note_add`](#fn-cic_note_add). The routes that log a touchpoint and add a note ([`cic_rel_rest_tp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_add), with `$fill` true, and [`cic_rel_rest_note_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_add), with it false) do the same.
+**When it runs.** The helper route `relp-seed` calls it for each touchpoint and note it makes, before [`cic_tp_add`](#fn-cic_tp_add) or [`cic_note_add`](#fn-cic_note_add). The routes that log a touchpoint and add a note do the same through [`cic_rel_about`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_about) (with `$fill` true for a touchpoint and false for a note), which first answers 404 for an ID sent that is gone, so here its refusal is only for a request that names neither.
 
 **What goes in / what comes out.** `$org`, an Organization's ID or 0, `$contact`, a Contact's ID or 0, and `$fill`, true for a touchpoint and false for a note. It hands back `[ 'org' => …, 'contact' => … ]`, or a `WP_Error` with the code `cic_invalid` and the message "Choose an Organization or a Contact for this."
 

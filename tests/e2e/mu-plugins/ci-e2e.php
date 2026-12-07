@@ -4091,11 +4091,11 @@ add_action(
 		// Spec 43 (the Relationships page). Records it makes are marked with post meta cic_e2e_relp. relp-reset POST: deletes every
 		// touchpoint and note about a marked Organization or Contact, then every marked post (Organizations, Contacts and their
 		// Tags, touchpoints, notes), the module switch (back to on) and the admin's Manage relationships. relp-seed POST
-		// { orgs: [ { name, type?, rel?, level?, loc?, domains?, listed?, strip? } ], contacts: [ { name, email?, title?, org?, class_year?, degree?,
-		// tags? } ], touchpoints: [ { org?, contact?, date, kind, summary } ], notes: [ { org?, contact?, text } ] }, where org and
+		// { orgs: [ { name, type?, rel?, level?, loc?, domains?, listed?, strip?, trash? } ], contacts: [ { name, email?, title?, org?, class_year?, degree?,
+		// tags?, trash? } ], touchpoints: [ { org?, contact?, date, kind, summary } ], notes: [ { org?, contact?, text } ] }, where org and
 		// contact are indexes into the arrays before them: each made through the real writers (cic_org_create() then the level
 		// meta and cic_rel_set(); cic_contact_clean() and cic_contact_save_fields(); cic_tp_clean(), cic_tp_about() and
-		// cic_tp_add(); cic_note_add()), logged by the admin, and marked; { orgs, contacts, touchpoints, notes } (IDs), or 400 with
+		// cic_tp_add(); cic_note_add()), logged by the admin, and marked; those with trash are moved to the Trash last; { orgs, contacts, touchpoints, notes } (IDs), or 400 with
 		// the refusals. relp-list GET ?on=org|contact&id=: { touchpoints: cic_tp_list(), notes: cic_note_list() }. relp-erase
 		// POST { email }: runs the cic-contacts eraser callback (page 1) and returns its result.
 		register_rest_route(
@@ -4264,6 +4264,13 @@ add_action(
 						}
 						update_post_meta( $id, 'cic_e2e_relp', 1 );
 						$made['notes'][] = $id;
+					}
+					foreach ( [ 'orgs', 'contacts' ] as $kind ) {
+						foreach ( array_values( (array) $r[ $kind ] ) as $i => $x ) {
+							if ( ! empty( $x['trash'] ) && isset( $made[ $kind ][ $i ] ) ) {
+								wp_trash_post( $made[ $kind ][ $i ] );
+							}
+						}
 					}
 					return new WP_REST_Response( $made );
 				},

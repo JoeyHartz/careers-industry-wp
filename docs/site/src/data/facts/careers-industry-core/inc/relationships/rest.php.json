@@ -167,7 +167,7 @@
    "cic_rel_contact_panel"
   ],
   "assumes": [
-   "$about comes from cic_tp_about; the body's from_id isn't read."
+   "$about comes from cic_rel_about, so a record that is gone was already a 404; the body's from_id isn't read."
   ]
  },
  "cic_rel_body": {
@@ -255,13 +255,28 @@
    { "kind": "response", "name": "201 { id, panel }, or 400" }
   ]
  },
+ "cic_rel_about": {
+  "reads": [
+   { "kind": "request", "name": "org and contact", "note": "0 when not sent" }
+  ],
+  "calls": [
+   "cic_rel_is",
+   "cic_rel_missing",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad"
+  ],
+  "sends": [
+   { "kind": "response", "name": "404 cic_rel_missing", "note": "an org or contact sent that isn't a live record" },
+   { "kind": "response", "name": "400 \"Choose an Organization or a Contact for this.\"", "note": "neither named; the message is also under fields.org" }
+  ]
+ },
  "cic_rel_rest_tp_add": {
   "triggers": [
    { "kind": "rest", "name": "POST /ci/v1/rel/touchpoints" }
   ],
   "calls": [
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean",
-   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about",
+   "cic_rel_about",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add",
    "careers-industry-core/inc/accounts/rest.php#cic_bad",
    "cic_rel_body",
@@ -269,7 +284,7 @@
    "cic_rel_private"
   ],
   "sends": [
-   { "kind": "response", "name": "201 the panel it was logged from, or 400" }
+   { "kind": "response", "name": "201 the panel it was logged from, 404 for a record sent that is gone, or 400" }
   ]
  },
  "cic_rel_rest_tp_delete": {
@@ -291,7 +306,7 @@
   ],
   "calls": [
    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean",
-   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about",
+   "cic_rel_about",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_add",
    "careers-industry-core/inc/accounts/rest.php#cic_bad",
    "cic_rel_body",
@@ -299,7 +314,7 @@
    "cic_rel_private"
   ],
   "sends": [
-   { "kind": "response", "name": "201 the panel it was added from, or 400" }
+   { "kind": "response", "name": "201 the panel it was added from, 404 for a record sent that is gone, or 400" }
   ]
  },
  "cic_rel_rest_note_save": {

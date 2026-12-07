@@ -85,8 +85,7 @@ Works out what a touchpoint or note is about: an Organization, a Contact or both
 - Calls:
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
 - Called by:
-  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
-  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
 - Reads:
   - post `ci_org`
   - post `ci_contact`

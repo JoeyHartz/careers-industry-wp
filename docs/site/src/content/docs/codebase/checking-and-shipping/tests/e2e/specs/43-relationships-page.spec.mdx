@@ -68,9 +68,10 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **Logging and deleting a touchpoint.**
 
 1. A call logged from Dana's panel, with `org` 0, answers 201 with Dana's panel. The new row is about Acme too, its summary trimmed and its `<b>` kept, and it is first in Acme's panel, whose `last` is today.
-2. An empty summary, tomorrow, a date before 1950 and the kind `nope` each answer 400 with the field's refusal. No record answers 400 "Choose an Organization or a Contact for this.", and a list as the kind answers 400. Dana's count of touchpoints is unchanged ([`count`](#fn-count)).
+2. An empty summary, tomorrow, a date before 1950 and the kind `nope` each answer 400 with the field's refusal. No record answers 400 "Choose an Organization or a Contact for this.", as the message and under `org`, and a list as the kind answers 400. Dana's count of touchpoints is unchanged ([`count`](#fn-count)).
 3. "E2E Relp Solo", a Contact with no Organization, gets a touchpoint on the Contact only.
-4. Deleting the call answers `{ deleted: true }`. It is gone from both panels, `relp-log` shows "Touchpoint deleted" against Acme with the detail "Call, " and today, and deleting it again answers 404.
+4. A Contact in the Trash gets 404 `cic_rel_missing` for a touchpoint and a note, and so do a touchpoint for an Organization in the Trash and a note naming one. "E2E Relp Left", a Contact whose Organization is in the Trash, gets a touchpoint on the Contact only (201).
+5. Deleting the call answers `{ deleted: true }`. It is gone from both panels, `relp-log` shows "Touchpoint deleted" against Acme with the detail "Call, " and today, and deleting it again answers 404.
 
 **Notes are added, edited and deleted.**
 
@@ -136,7 +137,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="seed" hash="8f6b22e8fd">
 <Summary>Makes Organizations, Contacts, touchpoints and notes through the helper route `relp-seed`, and hands back their IDs.</Summary>
 
-**When it runs.** At the start of most tests, and in the touchpoint test for the Contact with no Organization.
+**When it runs.** At the start of most tests, and in the touchpoint test for the Contact with no Organization and the records in the Trash.
 
 **What goes in / what comes out.** `request`, Playwright's request maker, and `data`, the lists `relp-seed` takes. It hands back `{ orgs, contacts, touchpoints, notes }`, the IDs made, in the order sent.
 

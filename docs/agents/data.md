@@ -6595,6 +6595,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/expo/admin.php#cic_expo_do_checkin`
 
+### `org and contact`
+
+- Read by: `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
+
 ### `package_id, looking, disciplines, website, reps`
 
 - Read by: `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`, `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`

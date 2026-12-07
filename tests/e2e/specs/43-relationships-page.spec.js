@@ -230,7 +230,9 @@ test('logging and deleting a touchpoint', async ({ page, request }) => {
   }
   const none = await rel(page, 'POST', 'touchpoints', { kind: 'call', summary: 'About no one' });
   expect(none.status()).toBe(400);
-  expect((await none.json()).message).toBe('Choose an Organization or a Contact for this.');
+  const noneBody = await none.json();
+  expect(noneBody.message).toBe('Choose an Organization or a Contact for this.');
+  expect(noneBody.data.fields.org).toBe('Choose an Organization or a Contact for this.');
   expect((await rel(page, 'POST', 'touchpoints', { contact: acme.dana, kind: ['call'], summary: 'Forged' })).status()).toBe(400);
   expect(await count()).toBe(before);
 
@@ -241,6 +243,30 @@ test('logging and deleting a touchpoint', async ({ page, request }) => {
   const sp = await s.json();
   expect(sp.touchpoints).toHaveLength(1);
   expect(sp.touchpoints[0]).toMatchObject({ org: 0, orgName: '', contact: solo });
+
+  // a record that's gone (in the Trash) is 404 for a touchpoint and a note; a Contact whose Organization is in the
+  // Trash gets its touchpoint on the Contact only
+  const gone = await seed(request, {
+    orgs: [{ name: 'E2E Relp Gone Co', trash: 1 }],
+    contacts: [
+      { name: 'E2E Relp Gone', email: 'e2e.relp.gone@example.com', trash: 1 },
+      { name: 'E2E Relp Left', email: 'e2e.relp.left@example.com', org: 0 },
+    ],
+  });
+  const [goneC, leftC] = gone.contacts;
+  for (const [path, body] of [
+    ['touchpoints', { contact: goneC, kind: 'call', summary: 'Too late', from: 'contact', from_id: goneC }],
+    ['notes', { contact: goneC, text: 'Too late', from: 'contact', from_id: goneC }],
+    ['touchpoints', { org: gone.orgs[0], kind: 'call', summary: 'Too late', from: 'org', from_id: gone.orgs[0] }],
+    ['notes', { org: gone.orgs[0], contact: leftC, text: 'Too late', from: 'contact', from_id: leftC }],
+  ]) {
+    const res = await rel(page, 'POST', path, body);
+    expect(res.status(), `${path} ${JSON.stringify(body)}`).toBe(404);
+    expect((await res.json()).code).toBe('cic_rel_missing');
+  }
+  const left = await rel(page, 'POST', 'touchpoints', { contact: leftC, kind: 'email', summary: 'Still here', from: 'contact', from_id: leftC });
+  expect(left.status()).toBe(201);
+  expect((await left.json()).touchpoints[0]).toMatchObject({ org: 0, orgName: '', contact: leftC, summary: 'Still here' });
 
   // deleting: gone from both panels, and logged against the Organization
   const del = await rel(page, 'DELETE', `touchpoints/${tp.id}`);
