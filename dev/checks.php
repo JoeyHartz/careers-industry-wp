@@ -4090,8 +4090,23 @@ if ( '' !== $tpSrc ) {
 		define( 'CIC_TP_KINDS', eval( 'return ' . $tpk[1] . ';' ) );
 	}
 	check( 'touchpoints: CIC_TP_KINDS is the 16 kinds in order, Email first', defined( 'CIC_TP_KINDS' ) && [ 'email' => 'Email', 'call' => 'Call', 'meeting' => 'Meeting', 'studio_visit' => 'Studio visit', 'campus_visit' => 'Campus visit', 'portfolio_review' => 'Portfolio review', 'career_fair' => 'Career fair', 'guest_critique' => 'Guest critique', 'guest_lecture' => 'Guest lecture', 'mentoring' => 'Mentoring', 'sponsored_project' => 'Sponsored project', 'community_project' => 'Community project', 'event' => 'Event', 'gift' => 'Gift or donation', 'thank_you' => 'Thank-you', 'other' => 'Other' ] === CIC_TP_KINDS );
+	lift( $tpFile, 'cic_tp_text' );
 	lift( $tpFile, 'cic_tp_clean' );
 	lift( $tpFile, 'cic_note_clean' );
+	if ( ! function_exists( 'wp_check_invalid_utf8' ) ) {
+		function wp_check_invalid_utf8( $s, $strip = false ) { return mb_check_encoding( (string) $s, 'UTF-8' ) ? (string) $s : ( $strip ? (string) @iconv( 'UTF-8', 'UTF-8//IGNORE', (string) $s ) : '' ); } // a stand-in: WordPress's drops invalid bytes with $strip
+	}
+	// the text is kept as written: nothing but trimming, line endings, invalid UTF-8 and the length cut
+	$tpBody = fn_body( $tpFile, 'cic_tp_text' ) . fn_body( $tpFile, 'cic_tp_clean' ) . fn_body( $tpFile, 'cic_note_clean' );
+	check( 'touchpoints: the cleaners take nothing out of the text (no sanitize_*_field, kses or tag stripping)', '' !== $tpBody && ! array_filter( [ 'sanitize_text', 'sanitize_textarea', 'strip_tags', 'wp_strip_all_tags', 'wp_kses', 'esc_' ], fn( $f ) => false !== strpos( $tpBody, $f ) ) && false !== strpos( fn_body( $tpFile, 'cic_tp_text' ), 'wp_check_invalid_utf8( $text, true )' ) );
+	foreach ( [ 'Budget under <5k, call back', 'Emailed Dana <dana@acme.com>', 'a%20b', '<b>x</b>', 'AT&T &amp; co' ] as $tpRaw ) {
+		[ $tpF, $tpE ] = cic_tp_clean( [ 'kind' => 'email', 'summary' => $tpRaw ], '2026-12-07' );
+		[ $tpN, $tpNE ] = cic_note_clean( [ 'text' => $tpRaw ] );
+		check( "touchpoints: \"$tpRaw\" is kept exactly, as a summary and as a note", $tpRaw === $tpF['summary'] && [] === $tpE && $tpRaw === $tpN['text'] && [] === $tpNE );
+	}
+	check( 'touchpoints: CRLF and CR line endings become LF', "a\nb\nc" === cic_tp_clean( [ 'kind' => 'email', 'summary' => "a\r\nb\rc" ], '2026-12-07' )[0]['summary'] && "a\nb" === cic_note_clean( [ 'text' => "a\r\nb" ] )[0]['text'] );
+	check( 'touchpoints: invalid UTF-8 is dropped, the rest kept', 'ab' === cic_tp_text( "a\xC3b", 100 ) );
+	check( 'touchpoints: whitespace only is still refused, markup only is not', [ 'text' => 'Write the note first.' ] === cic_note_clean( [ 'text' => "  \r\n\t" ] )[1] && [] === cic_note_clean( [ 'text' => '<img src=x>' ] )[1] );
 	$tpLate = 'Date: use a date no later than today.';
 	$tpReal = 'Date: use a real date.';
 	[ $tpF, $tpE ] = cic_tp_clean( [ 'date' => '', 'kind' => 'email', 'summary' => ' Hi ' ], '2026-12-07' );

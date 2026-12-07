@@ -62,15 +62,20 @@ test('touchpoints and notes are on no public page', async ({ page, request }) =>
   expect(await me.text()).not.toContain('Zanzibar');
 });
 
+// staff's text as written: markup, an email in angle brackets, a less-than sign, an ampersand and %xx all stay; CRLF becomes LF
+const AS_WRITTEN = 'Emailed Dana <dana@acme.com>: budget under <5k, AT&T & a%20b';
+const NOTE_SENT = 'The studio is moving\r\n<b>soon</b>';
+const NOTE_KEPT = 'The studio is moving\n<b>soon</b>';
+
 test("an Erasure of a Contact removes its touchpoints and notes, and keeps the Organization's other ones", async ({ request }) => {
   const made = await seed(request, {
     orgs: [{ name: 'E2E Relp Erase Org' }],
     contacts: [{ name: 'E2E Relp Erin', email: 'e2e.relp.erase@example.com', org: 0 }],
     touchpoints: [
       { org: 0, contact: 0, date: '', kind: 'call', summary: 'Called Erin about the fair' },
-      { org: 0, date: '', kind: 'email', summary: 'Emailed the studio' },
+      { org: 0, date: '', kind: 'email', summary: AS_WRITTEN },
     ],
-    notes: [{ contact: 0, text: 'Erin prefers mornings' }, { org: 0, text: 'The studio is moving' }],
+    notes: [{ contact: 0, text: 'Erin prefers mornings' }, { org: 0, text: NOTE_SENT }],
   });
   const [oid] = made.orgs;
   const [cid] = made.contacts;
@@ -82,7 +87,7 @@ test("an Erasure of a Contact removes its touchpoints and notes, and keeps the O
   const contact = await (await request.get(`${R}relp-list?on=contact&id=${cid}`)).json();
   expect(contact.touchpoints.map((t) => t.id)).toEqual([both]);
   expect(contact.notes.map((n) => n.text)).toEqual(['Erin prefers mornings']);
-  expect(org.notes.map((n) => n.text)).toEqual(['The studio is moving']);
+  expect(org.notes.map((n) => n.text)).toEqual([NOTE_KEPT]);
 
   const erased = await request.post(R + 'relp-erase', { data: { email: 'e2e.relp.erase@example.com' } });
   expect(erased.ok()).toBeTruthy();
@@ -90,7 +95,8 @@ test("an Erasure of a Contact removes its touchpoints and notes, and keeps the O
 
   org = await (await request.get(`${R}relp-list?on=org&id=${oid}`)).json();
   expect(org.touchpoints.map((t) => t.id)).toEqual([orgOnly]);
-  expect(org.notes.map((n) => n.text)).toEqual(['The studio is moving']);
+  expect(org.touchpoints[0].summary).toBe(AS_WRITTEN);
+  expect(org.notes.map((n) => n.text)).toEqual([NOTE_KEPT]);
   const after = await (await request.get(`${R}relp-list?on=contact&id=${cid}`)).json();
   expect(after).toEqual({ touchpoints: [], notes: [] });
 });

@@ -12,6 +12,18 @@
    "`delete_with_user` false and `can_export` false: deleting a staff account keeps them, and Tools › Export leaves them out."
   ]
  },
+ "cic_tp_text": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: touchpoints and notes\" checks"
+   }
+  ],
+  "assumes": [
+   "Every place that shows the text escapes it: nothing but invalid UTF-8 is taken out."
+  ]
+ },
  "cic_tp_clean": {
   "triggers": [
    {
@@ -27,6 +39,9 @@
   ],
   "assumes": [
    "`$today` is today's date as `Y-m-d` in the site's time zone."
+  ],
+  "calls": [
+   "cic_tp_text"
   ]
  },
  "cic_note_clean": {
@@ -36,6 +51,9 @@
     "name": "dev/checks.php",
     "note": "lifted and run by the \"Relationships: touchpoints and notes\" checks"
    }
+  ],
+  "calls": [
+   "cic_tp_text"
   ]
  },
  "cic_tp_about": {
@@ -62,7 +80,7 @@
  },
  "cic_tp_insert": {
   "assumes": [
-   "The content is plain text already cleaned by `cic_tp_clean` or `cic_note_clean`, and escaped wherever it is shown."
+   "The content is staff's text as `cic_tp_text` keeps it, escaped wherever it is shown."
   ]
  },
  "cic_tp_add": {

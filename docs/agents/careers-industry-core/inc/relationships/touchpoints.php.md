@@ -6,7 +6,7 @@ A Touchpoint is one thing that happened with an Organization or a Contact: an em
 
 Page: `/codebase/careers-industry-core/inc/relationships/touchpoints/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/touchpoints.mdx`)
 
-Documented: 20. With facts: 20.
+Documented: 21. With facts: 21.
 
 ## `cic_tp_register`
 
@@ -23,6 +23,21 @@ Registers the post types `ci_touchpoint` and `ci_rel_note`, both private, with n
   - Not public, not queryable, not in search, REST, menus or sitemaps, no rewrite or query variable, and no screens (`show_ui` false).
   - `delete_with_user` false and `can_export` false: deleting a staff account keeps them, and Tools › Export leaves them out.
 
+## `cic_tp_text`
+
+- Id: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text`
+- Page: `/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/touchpoints.mdx`)
+
+Keeps staff's text as they wrote it: it only drops broken characters, evens out line endings, trims and cuts to a length.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the "Relationships: touchpoints and notes" checks
+- Called by:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean`
+- Assumes:
+  - Every place that shows the text escapes it: nothing but invalid UTF-8 is taken out.
+
 ## `cic_tp_clean`
 
 - Id: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean`
@@ -33,6 +48,8 @@ Cleans a touchpoint's date, kind and summary, and gives back each refusal under 
 - Runs when:
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the helper route `relp-seed`
   - test `dev/checks.php`: lifted and run by the "Relationships: touchpoints and notes" checks
+- Calls:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text`
 - Called by:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`
 - Assumes:
@@ -47,6 +64,8 @@ Cleans a note's text and refuses an empty one.
 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the "Relationships: touchpoints and notes" checks
+- Calls:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text`
 - Called by:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_add`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_update`
@@ -79,7 +98,7 @@ Saves a touchpoint or note post, new or changed, with its text exactly as cleane
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_update`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`
 - Assumes:
-  - The content is plain text already cleaned by `cic_tp_clean` or `cic_note_clean`, and escaped wherever it is shown.
+  - The content is staff's text as `cic_tp_text` keeps it, escaped wherever it is shown.
 
 ## `cic_tp_add`
 

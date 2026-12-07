@@ -44023,7 +44023,7 @@
    "file": "careers-industry-core/inc/relationships/touchpoints.php",
    "name": "cic_note_clean",
    "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_clean",
-   "pageHash": "ee3669fa63",
+   "pageHash": "b8143d5076",
    "summary": "Cleans a note's text and refuses an empty one.",
    "hasFacts": true,
    "triggers": [
@@ -44032,6 +44032,9 @@
      "name": "dev/checks.php",
      "note": "lifted and run by the \"Relationships: touchpoints and notes\" checks"
     }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text"
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_add",
@@ -44229,7 +44232,7 @@
    "file": "careers-industry-core/inc/relationships/touchpoints.php",
    "name": "cic_tp_clean",
    "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_clean",
-   "pageHash": "f9115c0e6e",
+   "pageHash": "efb6a53a78",
    "summary": "Cleans a touchpoint's date, kind and summary, and gives back each refusal under the name of its field.",
    "hasFacts": true,
    "triggers": [
@@ -44243,6 +44246,9 @@
      "name": "dev/checks.php",
      "note": "lifted and run by the \"Relationships: touchpoints and notes\" checks"
     }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text"
    ],
    "assumes": [
     "`$today` is today's date as `Y-m-d` in the site's time zone."
@@ -44331,7 +44337,7 @@
    "summary": "Saves a touchpoint or note post, new or changed, with its text exactly as cleaned.",
    "hasFacts": true,
    "assumes": [
-    "The content is plain text already cleaned by `cic_tp_clean` or `cic_note_clean`, and escaped wherever it is shown."
+    "The content is staff's text as `cic_tp_text` keeps it, escaped wherever it is shown."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_add",
@@ -44485,6 +44491,28 @@
    "calledBy": [
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete"
+   ]
+  },
+  "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text": {
+   "file": "careers-industry-core/inc/relationships/touchpoints.php",
+   "name": "cic_tp_text",
+   "page": "/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text",
+   "pageHash": "ef8b27fbb2",
+   "summary": "Keeps staff's text as they wrote it: it only drops broken characters, evens out line endings, trims and cuts to a length.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: touchpoints and notes\" checks"
+    }
+   ],
+   "assumes": [
+    "Every place that shows the text escapes it: nothing but invalid UTF-8 is taken out."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean"
    ]
   },
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions": {
@@ -88051,6 +88079,21 @@
    ],
    "assumes": [
     "Always `false`, for every later check too; `wp_shim.php` has no `user_can`."
+   ]
+  },
+  "dev/checks.php#wp_check_invalid_utf8": {
+   "file": "dev/checks.php",
+   "name": "wp_check_invalid_utf8",
+   "page": "/codebase/checking-and-shipping/dev/checks/audit/#fn-wp_check_invalid_utf8",
+   "pageHash": "a9d3b57c2c",
+   "summary": "A stand-in for WordPress's `wp_check_invalid_utf8`, which checks that text is valid UTF-8. With `$strip`, it drops the bytes that aren't, as WordPress does.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the touchpoints checks, through the lifted `cic_tp_text`"
+    }
    ]
   },
   "dev/checks.php#wp_delete_post": {

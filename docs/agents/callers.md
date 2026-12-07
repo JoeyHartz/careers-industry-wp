@@ -5804,6 +5804,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
 - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`
 
+## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text`
+
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean`
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean`
+
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert`
 
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event`

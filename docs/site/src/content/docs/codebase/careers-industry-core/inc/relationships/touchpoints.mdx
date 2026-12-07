@@ -65,19 +65,36 @@ It adds one hook:
 **Related.** The capability is granted by [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_clean" hash="f9115c0e6e">
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_text" hash="ef8b27fbb2">
+<Summary>Keeps staff's text as they wrote it: it only drops broken characters, evens out line endings, trims and cuts to a length.</Summary>
+
+**When it runs.** [`cic_tp_clean`](#fn-cic_tp_clean) calls it for a touchpoint's summary, and [`cic_note_clean`](#fn-cic_note_clean) for a note.
+
+**What goes in / what comes out.** `$text`, the text as sent, and `$max`, the most characters to keep. It hands back the text. It is a <Term k="pure-function">pure function</Term>: it reads nothing else.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_text">
+  <Step lines="1-2">The name. WordPress's `wp_check_invalid_utf8`, with `true`, drops any bytes that aren't valid UTF-8 text. Then each Windows line ending (`\r\n`) and old Mac one (`\r`) becomes `\n`.</Step>
+  <Step lines="3-4">Trims spaces and line breaks from both ends, and `mb_substr` cuts it to `$max` characters, counting characters rather than bytes.</Step>
+</Walkthrough>
+
+**If you changed this.** It takes nothing else out on purpose. `Budget under <5k`, `Emailed Dana <dana@acme.com>`, `a%20b` and even `<b>x</b>` are kept exactly, because every place that shows the text <Term k="escape">escapes</Term> it. WordPress's `sanitize_textarea_field` would have turned the first into `&lt;5k`, dropped the email and the `%20`, and taken the tags out. The touchpoints checks in `dev/checks.php` run each of these, and spec `43-relationships-page` saves one through the real WordPress and reads it back.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_clean" hash="efb6a53a78">
 <Summary>Cleans a touchpoint's date, kind and summary, and gives back each refusal under the name of its field.</Summary>
 
 **When it runs.** [`cic_tp_add`](#fn-cic_tp_add) runs it again on what it is given, to be sure. The helper route `relp-seed` runs it before it logs a touchpoint.
 
-**What goes in / what comes out.** `$in`, the fields as sent (`date`, `kind`, `summary`), and `$today`, today's date as `Y-m-d`. It hands back two lists: the cleaned fields, always with the keys `date`, `kind` and `summary`, and the refusals, keyed by field. It is a <Term k="pure-function">pure function</Term>: it reads nothing else.
+**What goes in / what comes out.** `$in`, the fields as sent (`date`, `kind`, `summary`), and `$today`, today's date as `Y-m-d`. It hands back two lists: the cleaned fields, always with the keys `date`, `kind` and `summary`, and the refusals, keyed by field. It is a pure function.
 
 <Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_clean">
   <Step lines="1-6">The name, and the date with spaces trimmed. An empty date is today.</Step>
   <Step lines="7-8">A date that isn't four digits, two and two joined by dashes, isn't a day on the calendar (`checkdate`), or is before Jan. 1, 1950, is refused with "Date: use a real date." So `2026-02-30`, `12/01/2026` and `1949-12-31` are all refused this way.</Step>
   <Step lines="9-11">A real date after `$today` is refused with "Date: use a date no later than today." Dates in this shape sort as text in date order, so `>` compares them.</Step>
   <Step lines="12-16">A kind that isn't a key of `CIC_TP_KINDS` is refused with "Type: choose one from the list." and kept as `''`.</Step>
-  <Step lines="17-20">The summary goes through WordPress's `sanitize_textarea_field`, which <Term k="sanitize">sanitizes</Term> it: it takes out tags and trims it, and keeps line breaks. `mb_substr` cuts it to 2,000 characters without refusing it. Nothing left is refused with "Add a line about what happened."</Step>
+  <Step lines="17-20">The summary goes through [`cic_tp_text`](#fn-cic_tp_text), which keeps it as written, with line breaks, and cuts it to 2,000 characters without refusing it. A summary of only spaces and line breaks is refused with "Add a line about what happened." Markup is text like any other, so a summary that is only a tag is kept.</Step>
   <Step lines="21-29">Hands back the fields, with a refused date as `''`, and the refusals.</Step>
 </Walkthrough>
 
@@ -86,7 +103,7 @@ It adds one hook:
 **Related.** The kinds are `CIC_TP_KINDS`, above. [`cic_note_clean`](#fn-cic_note_clean) does the same for a note.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_clean" hash="ee3669fa63">
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_clean" hash="b8143d5076">
 <Summary>Cleans a note's text and refuses an empty one.</Summary>
 
 **When it runs.** [`cic_note_add`](#fn-cic_note_add) and [`cic_note_update`](#fn-cic_note_update) run it on the text they are given.
@@ -94,12 +111,12 @@ It adds one hook:
 **What goes in / what comes out.** `$in`, with the text under `text`. It hands back two lists: `[ 'text' => … ]`, the cleaned text, and the refusals, keyed by field. It is a pure function.
 
 <Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_clean">
-  <Step lines="1-2">The name. The text goes through `sanitize_textarea_field`, as a touchpoint's summary does, and `mb_substr` cuts it to 5,000 characters.</Step>
+  <Step lines="1-2">The name. The text goes through [`cic_tp_text`](#fn-cic_tp_text), as a touchpoint's summary does, and is cut to 5,000 characters.</Step>
   <Step lines="3">Hands back the text, and "Write the note first." under `text` when nothing is left.</Step>
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** An empty note could be saved, or a long one kept whole. `dev/checks.php` runs it with spaces only, with 6,000 characters (5,000 come back) and with two lines.
+**If you changed this.** An empty note could be saved, or a long one kept whole. `dev/checks.php` runs it with spaces only, with 6,000 characters (5,000 come back), with two lines, with Windows line endings and with text holding `<`, `&` and `%`.
 
 **Related.** [`cic_tp_clean`](#fn-cic_tp_clean) cleans a touchpoint.
 </Function>
@@ -132,13 +149,13 @@ It adds one hook:
 **What goes in / what comes out.** `$post`, the post's fields for WordPress. With an `ID` it changes that post; without one it makes a new one. It hands back the post's ID, or a `WP_Error`.
 
 <Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_insert">
-  <Step lines="1-3">The name. It notes whether WordPress's content <Term k="filter">filter</Term> `wp_filter_post_kses` is on, then takes those filters off (`kses_remove_filters`). For a staff member without WordPress's `unfiltered_html`, they would turn a `&` in the text into `&amp;`. The text is already plain, and the page that shows it <Term k="escape">escapes</Term> it.</Step>
+  <Step lines="1-3">The name. It notes whether WordPress's content <Term k="filter">filter</Term> `wp_filter_post_kses` is on, then takes those filters off (`kses_remove_filters`). For a staff member without WordPress's `unfiltered_html`, they would take tags out of the text and turn a `&` into `&amp;`. The text is kept as written on purpose, and the page that shows it escapes it.</Step>
   <Step lines="4">`wp_update_post` for a post with an ID, `wp_insert_post` otherwise. The `true` makes either hand back a `WP_Error` when it fails.</Step>
   <Step lines="5-8">Puts the filters back if they were on, and hands back what WordPress gave.</Step>
   <Step lines="9">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Without taking the filters off, "AT&T" could be stored as "AT&amp;T" for some staff and shown that way. Leaving them off afterwards would let other saves in the same request skip WordPress's own cleaning, so the function puts back what it found. The theme's page wording saves work the same way.
+**If you changed this.** Without taking the filters off, "AT&T" could be stored as "AT&amp;T" for some staff and shown that way, and `Emailed Dana <dana@acme.com>` could lose the email. Leaving them off afterwards would let other saves in the same request skip WordPress's own cleaning, so the function puts back what it found. The theme's page wording saves work the same way.
 
 **Related.** WordPress's own `kses_remove_filters` and `kses_init_filters`.
 </Function>

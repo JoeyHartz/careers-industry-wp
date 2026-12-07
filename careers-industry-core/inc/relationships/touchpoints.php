@@ -95,8 +95,17 @@ function cic_tp_register(): void {
 add_action( 'init', 'cic_tp_register' );
 
 /**
+ * Staff's text as written: invalid UTF-8 dropped, line endings made \n, trimmed and cut to $max characters. Nothing else
+ * is taken out (no tags, no <, no %xx): every place that shows it escapes it. Pure.
+ */
+function cic_tp_text( string $text, int $max ): string {
+	$text = str_replace( [ "\r\n", "\r" ], "\n", wp_check_invalid_utf8( $text, true ) );
+	return mb_substr( trim( $text ), 0, $max );
+}
+
+/**
  * Cleans a touchpoint's fields. The date is a real Y-m-d from 1950-01-01 to $today (today when empty); the kind a key of
- * CIC_TP_KINDS; the summary plain text, trimmed and cut to 2,000 characters. Pure.
+ * CIC_TP_KINDS; the summary kept as written (cic_tp_text()), cut to 2,000 characters. Pure.
  *
  * @return array [ $fields, $errors ]: $fields with date, kind and summary; $errors keyed by field.
  */
@@ -116,7 +125,7 @@ function cic_tp_clean( array $in, string $today ): array {
 		$errors['kind'] = 'Type: choose one from the list.';
 		$kind           = '';
 	}
-	$summary = mb_substr( sanitize_textarea_field( (string) ( $in['summary'] ?? '' ) ), 0, 2000 );
+	$summary = cic_tp_text( (string) ( $in['summary'] ?? '' ), 2000 );
 	if ( '' === $summary ) {
 		$errors['summary'] = 'Add a line about what happened.';
 	}
@@ -131,12 +140,12 @@ function cic_tp_clean( array $in, string $today ): array {
 }
 
 /**
- * Cleans a note's text: plain text, trimmed, cut to 5,000 characters. Pure.
+ * Cleans a note's text: kept as written (cic_tp_text()), cut to 5,000 characters. Pure.
  *
  * @return array [ [ 'text' => … ], $errors ], $errors keyed by field.
  */
 function cic_note_clean( array $in ): array {
-	$text = mb_substr( sanitize_textarea_field( (string) ( $in['text'] ?? '' ) ), 0, 5000 );
+	$text = cic_tp_text( (string) ( $in['text'] ?? '' ), 5000 );
 	return [ [ 'text' => $text ], '' === $text ? [ 'text' => 'Write the note first.' ] : [] ];
 }
 
@@ -167,8 +176,8 @@ function cic_tp_about( int $org, int $contact, bool $fill ) {
 }
 
 /**
- * Saves a post of one of the two types, its content as written: the text is plain (cleaned by cic_tp_clean() or
- * cic_note_clean()) and escaped where it's shown, so kses mustn't re-encode it on the way in.
+ * Saves a post of one of the two types, its content as written: the text is kept as staff wrote it (cic_tp_text()) and
+ * escaped where it's shown, so kses mustn't strip or re-encode it on the way in.
  *
  * @return int|WP_Error The post ID.
  */

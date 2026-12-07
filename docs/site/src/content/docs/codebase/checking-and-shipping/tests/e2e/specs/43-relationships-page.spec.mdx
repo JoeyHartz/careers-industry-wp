@@ -27,7 +27,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). It defines two small functions, [`givePermission`](#fn-givePermission) and [`seed`](#fn-seed).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). Before the second test it keeps the texts `AS_WRITTEN`, `NOTE_SENT` and `NOTE_KEPT`. It defines two small functions, [`givePermission`](#fn-givePermission) and [`seed`](#fn-seed).
 
 - **Before and after the tests**, `relp-reset` deletes every record the helper routes made and every touchpoint and note about them, turns the module back on and takes Manage relationships from `admin`.
 
@@ -44,16 +44,17 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 **An Erasure of a Contact removes its touchpoints and notes, and keeps the Organization's other ones.**
 
-1. `seed` makes the Organization "E2E Relp Erase Org", the Contact "E2E Relp Erin" there with the email `e2e.relp.erase@example.com`, a call logged with both, an email logged with the Organization only, a note on the Contact and a note on the Organization.
-2. Before the Erasure, `relp-list` shows the call in both the Organization's and the Contact's lists, and the email only in the Organization's. Each note shows only on its own record.
+1. `seed` makes the Organization "E2E Relp Erase Org", the Contact "E2E Relp Erin" there with the email `e2e.relp.erase@example.com`, a call logged with both, an email logged with the Organization only, a note on the Contact and a note on the Organization. The email's summary, `AS_WRITTEN`, holds an address in angle brackets, a `<`, two `&` and a `%20`. The Organization's note, `NOTE_SENT`, has a Windows line ending and a `<b>` tag.
+2. Before the Erasure, `relp-list` shows the call in both the Organization's and the Contact's lists, and the email only in the Organization's. Each note shows only on its own record, and the Organization's note comes back as `NOTE_KEPT`: the same, with the line ending made `\n` and the tag kept.
 3. `relp-erase` runs the `cic-contacts` eraser for the Contact's email, which answers that it removed something.
-4. After it, the Organization's list holds only the email and the Organization's note. The call goes, though it was also about the Organization, because its text is about the person. The Contact's lists are empty.
+4. After it, the Organization's list holds only the email, its summary exactly `AS_WRITTEN`, and the Organization's note. The call goes, though it was also about the Organization, because its text is about the person. The Contact's lists are empty.
 
 ## If you changed this
 
 - **The privacy settings.** If [`cic_tp_register`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_register) made either post type public, queryable, searchable or shown in REST, the first test would find the text or get an answer other than 404.
 - **A student's data.** If [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) ever read touchpoints, the last check of the first test would find "Zanzibar".
 - **Filling in the Organization.** The second test logs the call with both IDs, so it doesn't depend on [`cic_tp_about`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about)'s fill. A change to the lists' sorting doesn't fail it either: it sorts the IDs before it compares them.
+- **Keeping the text as written.** If [`cic_tp_text`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text) took anything out, or the save let WordPress's kses filters run, step 2 or 4 of the second test would get a different summary or note.
 - **The Erasure.** If the `cic-contacts` eraser stopped calling [`cic_tp_erase_for_contact`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_erase_for_contact), or that function kept ones also about an Organization, step 4 of the second test would find the call.
 
 ## Functions
