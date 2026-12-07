@@ -1,12 +1,12 @@
 # tests/e2e/specs/42-contacts.spec.js
 
-The end-to-end test of Contacts. A Contact is on no public page, feed, sitemap, search or REST answer, and only an Administrator given Manage relationships, with the module on, can list or open one.
+The end-to-end test of Contacts. A Contact is on no public page, feed, sitemap, search or REST answer, only an Administrator given Manage relationships can open one, and an account connects to it without seeing anything staff-only.
 
-This file holds the end-to-end test of Contacts, staff's private record of a person. It makes one Contact with a Tag and looks for it everywhere a visitor, a student or the wrong staff member could see it. Its first comment says so in four lines. The file is serial, with a clean-up before and after.
+This file holds the end-to-end test of Contacts, staff's private record of a person. It makes one Contact with a Tag and looks for it everywhere a visitor, a student or the wrong staff member could see it, tests the staff screens, and then connects Contacts to accounts: by exact email, by staff confirming a near match, never for a student, one Contact to one account, and kept when the account is deleted. Its first comment says so in four lines. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
 
-Documented: 4. With facts: 4.
+Documented: 9. With facts: 9.
 
 ## `givePermission`
 
@@ -42,7 +42,7 @@ Checks that the signed-in person can't see Contacts: no menu link, and the list 
 The input or select in the Contact box for one field, found by the name the box gives it.
 
 - Runs when:
-  - test `tests/e2e/specs/42-contacts.spec.js`: the second and third tests
+  - test `tests/e2e/specs/42-contacts.spec.js`: the second and third tests, and the read-only check after connecting
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
   - The name matches the one cic_contact_box gives each field.
@@ -59,3 +59,72 @@ Presses Publish or Update on a Contact's edit screen and waits for the page to r
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `POST /wp-admin/post.php`: the Contact edit form, through the Publish or Update button
+
+## `formNonce`
+
+- Id: `tests/e2e/specs/42-contacts.spec.js#formNonce`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-formNonce` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
+
+A valid nonce for a staff form or link, for the person signed in, from the helper route `nonce`, as spec 41 forges its forms.
+
+- Runs when:
+  - test `tests/e2e/specs/42-contacts.spec.js`: trashing an Organization, and the forged form of a connected Contact
+- Calls:
+  - `tests/e2e/helpers.js#restNonce`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `GET /wp-json/ci-e2e/v1/nonce`: with the signed-in person's X-WP-Nonce
+
+## `edit`
+
+- Id: `tests/e2e/specs/42-contacts.spec.js#edit`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-edit` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
+
+A Contact's edit screen address.
+
+- Runs when:
+  - test `tests/e2e/specs/42-contacts.spec.js`: the connecting tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `getContact`
+
+- Id: `tests/e2e/specs/42-contacts.spec.js#getContact`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-getContact` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
+
+Everything stored about a Contact, read through the helper route `contact`.
+
+- Runs when:
+  - test `tests/e2e/specs/42-contacts.spec.js`: the connecting tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `GET /wp-json/ci-e2e/v1/contact`
+
+## `makeContact`
+
+- Id: `tests/e2e/specs/42-contacts.spec.js#makeContact`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-makeContact` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
+
+Makes a Contact through the helper route `contact-make` and hands back its ID.
+
+- Runs when:
+  - test `tests/e2e/specs/42-contacts.spec.js`: the connecting tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci-e2e/v1/contact-make`
+- Assumes:
+  - The helper route does not run cic_contact_saved, so the match happens when the account is made.
+
+## `makeAccount`
+
+- Id: `tests/e2e/specs/42-contacts.spec.js#makeAccount`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-makeAccount` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
+
+Makes an account through the helper route `contact-account`, its role set last as approval sets it, and hands back `{ id, login }`.
+
+- Runs when:
+  - test `tests/e2e/specs/42-contacts.spec.js`: the connecting tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci-e2e/v1/contact-account`
+- Assumes:
+  - The route sets the role last, so set_user_role runs the match as approval does.

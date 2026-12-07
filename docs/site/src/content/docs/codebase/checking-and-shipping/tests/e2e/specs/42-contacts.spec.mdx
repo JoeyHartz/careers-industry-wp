@@ -1,6 +1,6 @@
 ---
 title: 42-contacts.spec.js
-description: The end-to-end test of Contacts. A Contact is on no public page, feed, sitemap, search or REST answer, and only an Administrator given Manage relationships, with the module on, can list or open one.
+description: The end-to-end test of Contacts. A Contact is on no public page, feed, sitemap, search or REST answer, only an Administrator given Manage relationships can open one, and an account connects to it without seeing anything staff-only.
 source: tests/e2e/specs/42-contacts.spec.js
 ---
 
@@ -12,14 +12,15 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [Contacts](/domain-words/#contact), staff's private record of a person. It makes one Contact with a Tag and looks for it everywhere a visitor, a student or the wrong staff member could see it. Its first comment says so in four lines. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [Contacts](/domain-words/#contact), staff's private record of a person. It makes one Contact with a Tag and looks for it everywhere a visitor, a student or the wrong staff member could see it, tests the staff screens, and then connects Contacts to accounts: by exact email, by staff confirming a near match, never for a student, one Contact to one account, and kept when the account is deleted. Its first comment says so in four lines. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
 - The screens the second and third tests use, the Contact box and its save, are in [`relationships/contacts-admin.php`](/codebase/careers-industry-core/inc/relationships/contacts-admin/).
 - The Contact post type, its Tags and the one grant of their capability are in [`relationships/contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/). Who has Manage relationships is [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
-- It uses the test site's helper routes `contact-reset`, `contact-make`, `contact-org` and `contact`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#contacts)).
-- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- Connecting is [`relationships/connect.php`](/codebase/careers-industry-core/inc/relationships/connect/).
+- It uses the test site's helper routes `contact-reset`, `contact-make`, `contact-org`, `contact`, `contact-account`, `contact-convert`, `contact-profile`, `contact-delete-user` and `nonce`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#contacts)).
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), [`formLogin`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-formLogin), `USERS`, `restNonce`, `mail` and `clearMail` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/). It adds the account it makes to `USERS` as `contactAda`, so `formLogin` can sign it in.
 
 ## Before reading this
 
@@ -27,11 +28,11 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login` and `restNonce`, sets the file to run in order, and keeps the addresses `R` (the helper routes), `LIST` (the Contacts list), `PERMS` (Settings › Permissions) and `SETTINGS` (Settings › Relationships), the Contact's name `NAME` ("E2E Contact Zebedee") and its Tag `TAG` (`e2e-advisory`). It also defines two small functions, [`givePermission`](#fn-givePermission) and [`refused`](#fn-refused).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `LIST` (the Contacts list), `PERMS` (Settings › Permissions) and `SETTINGS` (Settings › Relationships), the Contact's name `NAME` ("E2E Contact Zebedee") and its Tag `TAG` (`e2e-advisory`). It also defines two small functions, [`givePermission`](#fn-givePermission) and [`refused`](#fn-refused). Before the second test come `ADD` (Add Contact), [`f`](#fn-f), [`formNonce`](#fn-formNonce) and [`save`](#fn-save); before the connecting tests, `ACTIVITY` (the activity log), `ADA_PASS` (the password of the account the first of them makes), [`edit`](#fn-edit), [`getContact`](#fn-getContact), [`makeContact`](#fn-makeContact), [`makeAccount`](#fn-makeAccount), and `ada`, which holds that first account's Contact, ID and login for the next two tests.
 
-- **Before and after the test**, `contact-reset` deletes every Contact the helper routes made and their Tags, deletes the option `cic_contact_told`, turns the module back on (it deletes the option `cic_rel_on`) and takes Manage relationships from `admin`.
+- **Before and after the tests**, `contact-reset` deletes every Contact and account the helper routes made, the Contacts' Tags and the test Organizations, deletes the option `cic_contact_told`, turns the module back on (it deletes the option `cic_rel_on`) and takes Manage relationships from `admin`.
 
-## The test
+## The tests
 
 **A Contact is on no public page and only staff with Manage relationships see it.**
 
@@ -52,6 +53,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 2. On Add Contact the test types the name, and fills in every field of the Contact box through [`f`](#fn-f): the email as ` Zebedee@Example.COM `, phone, a linkedin.com address, job title, Organization A, class year 2010, degree Graphic Design and the five address fields. It adds the Tag `e2e-advisory` in the Tags box and presses Publish ([`save`](#fn-save)).
 3. `contact` reads the Contact back: every value matches, the email is lowercased and trimmed, and the Tags are `e2e-advisory`.
 4. It changes the Organization to B and saves. "Past organizations" shows "E2E Org Alpha", and `contact` has `org` B and `past_orgs` `[A]`.
+5. It moves B to the Trash (WordPress's trash link, with a nonce from [`formNonce`](#fn-formNonce)) and opens the Contact again: the Organization select has "E2E Org Beta (in the trash)" chosen. It changes the phone and saves: no error, and `contact` still has `org` B with the new phone.
 
 **The screen refuses a future class year, a bad LinkedIn, a duplicate email and a student's email.**
 
@@ -62,11 +64,55 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
    - Email `OTHER@example.com`, in a different case from the other Contact's: "Email: the Contact E2E Contact Other already has this email."
    - Email `student@illinois.edu`, the `student` account's: "Email: student@illinois.edu belongs to a student account. Current students can’t be Contacts."
 
+**An exact email match connects automatically and staff are told.**
+
+1. [`makeContact`](#fn-makeContact) makes "Ada Staff" with the email `E2E.Ada@example.com ` (a capital and a space), phone 111 and the Tag; the mailbox is emptied.
+2. [`makeAccount`](#fn-makeAccount) makes an approved alumni account `e2e.ada@example.com`, "Ada Lovelace", phone 222, class of 2010, Graphic Design, with `ADA_PASS`. Its role is set last, so the match runs as at approval.
+3. The Contact is connected to it (`how` `email`, by 0), and now has the account's name, email, phone, class year and degree, still with its Tag. `cic_contact_kept` holds one entry: Name "Ada Staff" (account "Ada Lovelace") and Phone "111" (account "222").
+4. As `admin` with Manage relationships, the edit screen's "To review" box shows "Name: Ada Staff (account: Ada Lovelace)" and "Phone: 111 (account: 222)", and the Account box "by email".
+5. The Contacts list's notice says "Connected by matching email: Ada Lovelace (e2e.ada@example.com)"; "Got it" takes it away.
+6. The activity log, filtered to `contact_connected`, shows "Contact connected to an account" and "Ada Staff → e2e.ada@example.com (by email)".
+
+**Connecting shows the person nothing staff-only.**
+
+1. Signed in as the account through the `wp-login.php` form, its dashboard (the page's HTML and its text), `GET /wp-json/ci/v1/me` and the whole mailbox contain none of "Ada Staff", the Tag or "To review", nor 111 standing alone as text, an attribute or a JSON string. The logo's drawing and other specs' random titles hold those digits inside other numbers and words, so the test doesn't look for them there.
+2. No email went to `e2e.ada@example.com`: the mailbox was emptied before the account was made.
+
+**After connecting, profile fields are the account's and read-only.**
+
+1. As `admin`, the edit screen opens with "Connected to Ada Lovelace's account (e2e.ada@example.com). Their name, email, phone, job title, class year and degree come from their account and only they can change them.", has no Name input (`#title`) and no input for email, phone, job title, class year or degree, and still has LinkedIn.
+2. A forged form, sent straight to `post.php` with valid nonces from [`formNonce`](#fn-formNonce), posts the name "Forged Name", phone 999, class year 1999, a LinkedIn address and the city Urbana. The name, phone and class year stay the account's; LinkedIn and the city are saved.
+3. `contact-profile` sets the account's job title to "Head of Design": the Contact has it, and the edit screen shows it as text.
+
+**A near match waits for staff to confirm.**
+
+1. A Contact `ada.l@gmail.com` and an approved employer account `adal+work@gmail.com` ("Someone Else"): not connected, and the account is in `maybe`.
+2. The list's Account column says "To confirm"; the Account box says "Not connected." and lists "Someone Else (adal+work@gmail.com)".
+3. "Not this person" empties `maybe` and puts the account in `not`. When the account later changes its email to `adal+home@gmail.com` (still near), it isn't suggested again.
+4. A second employer account `ada.l@outlook.com` ("Ada Outlook") is suggested; "Connect" shows "Connected to Ada Outlook's account.", and the Contact is connected to it, `confirmed`, by the signed-in staff member, with no suggestions left and "confirmed by staff" in the Account box.
+
+**A student never becomes a Contact.**
+
+1. A Contact `e2e.stu@example.com` and a student account with that email: not connected, nothing suggested.
+2. A Contact `e2e.pend@example.com` and a pending account with that email that asked to be a student: the same.
+3. After `contact-convert` (the June conversion) the student is an alumni account, and the first Contact is connected to it by email.
+
+**One Contact, one account.**
+
+1. Contacts `e2e.one@example.com` and `e2e.two@example.com`, and an alumni account `e2e.one@example.com`, which connects to the first.
+2. The account changes its email to `e2e.two@example.com`. It stays with the first Contact, which now has the new email (the account owns it), and the second Contact stays unconnected with nothing suggested.
+
+**Deleting the account keeps the Contact.**
+
+1. A Contact with a Tag connects to a new alumni account with phone 333.
+2. After `contact-delete-user`, the Contact still exists with the account's name, its email, the phone 333 and its Tag, and is no longer connected (`user` 0, `connected` empty).
+
 ## If you changed this
 
 - **The privacy settings.** If [`cic_contact_register`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_register) made the post type or its Tags public, queryable, searchable or shown in REST, step 2 would find the name or get an answer other than 404.
 - **The capability.** If [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap) granted it to anyone else, the first check in `refused` would find the menu link.
 - **The boxes.** The second and third tests find each field by its `cic_contact_f[...]` name, the past Organizations by `#cic-contact-past` and the refusals by `.notice-error`, so renaming them in [`cic_contact_box`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box) fails here.
+- **Connecting.** The connecting tests read the stored Contact through `contact`, so a change to the rules in [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/) (who can connect, what is kept, what is copied) fails here, and the screen's `#cic-contact-kept`, `#cic-contact-account` and `span#cic-contact-title` are found by id.
 - **The words.** The test finds the refusal by WordPress's "Sorry, you are not allowed", the switch by "Turn on relationships" and the menu link by its address, so changing them fails here.
 
 ## Functions
@@ -140,4 +186,79 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **If you changed this.** The tests would read the Contact before the save finished.
 
 **Related.** The save is [`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save).
+</Function>
+
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="formNonce" hash="74fe0208d8">
+<Summary>A valid nonce for a staff form or link, for the person signed in, from the helper route `nonce`, as spec 41 forges its forms.</Summary>
+
+**When it runs.** To move an Organization to the Trash in the second test, and to forge the connected Contact's form.
+
+**What goes in / what comes out.** `page`, signed in, and `action`, the nonce's action (`trash-post_<id>`, `update-post_<id>`, `cic_contact_save`). It hands back the nonce.
+
+<Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="formNonce">
+  <Step lines="1">The name and the two inputs.</Step>
+  <Step lines="2">The REST nonce of the signed-in person, so the route makes the nonce for them.</Step>
+  <Step lines="3">Asks `nonce?action=` and hands back its `nonce`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A forged form with a nonce that isn't valid would be refused for that reason alone, and the test wouldn't show that the locked fields are ignored.
+</Function>
+
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="edit" hash="1e3b112bd2">
+<Summary>A Contact's edit screen address.</Summary>
+
+**When it runs.** Throughout the connecting tests.
+
+**What goes in / what comes out.** `id`, the Contact. It hands back `/wp-admin/post.php?post=<id>&action=edit`.
+
+<Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="edit">
+  <Step lines="1">The whole function.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests would open the wrong screen.
+</Function>
+
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="getContact" hash="bf17a61cf2">
+<Summary>Everything stored about a Contact, read through the helper route `contact`.</Summary>
+
+**When it runs.** After each step of the connecting tests.
+
+**What goes in / what comes out.** `request` and `id`. It hands back [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get)'s answer.
+
+<Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="getContact">
+  <Step lines="1">The whole function: `GET contact?id=` and its JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests would read the stored Contact some other way, or not at all.
+</Function>
+
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="makeContact" hash="e9659bd37a">
+<Summary>Makes a Contact through the helper route `contact-make` and hands back its ID.</Summary>
+
+**When it runs.** At the start of each connecting test.
+
+**What goes in / what comes out.** `request` and `data` (`name`, `email`, `phone`, `tags`…). It hands back the new Contact's ID.
+
+<Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="makeContact">
+  <Step lines="1">The whole function: `POST contact-make` and the `id` it answers.</Step>
+</Walkthrough>
+
+**If you changed this.** A Contact saved through the screen runs [`cic_contact_match_contact`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_match_contact); one made here doesn't, so each test's match happens when its account is made.
+</Function>
+
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="makeAccount" hash="75136f6d4e">
+<Summary>Makes an account through the helper route `contact-account`, its role set last as approval sets it, and hands back `{ id, login }`.</Summary>
+
+**When it runs.** In each connecting test, after the Contacts it should meet.
+
+**What goes in / what comes out.** `request` and `data` (`email`, `name`, `kind`, `status`, `req_role`, `class_year`, `program`, `phone`, `password`). It hands back the route's JSON.
+
+<Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="makeAccount">
+  <Step lines="1-2">Posts the data to `contact-account`.</Step>
+  <Step lines="3">Expects it to succeed, naming the data when it doesn't.</Step>
+  <Step lines="4-5">Hands back `{ id, login }`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every connecting test makes its accounts here.
 </Function>

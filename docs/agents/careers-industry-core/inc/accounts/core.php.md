@@ -169,6 +169,9 @@ Reads a post's title as it is saved, without the "Private:" WordPress puts in fr
   - `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`
   - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_copy`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
@@ -280,6 +283,7 @@ Says what kind of account this is, as one word the whole site uses: `admin`, `st
   - `careers-industry-core/inc/contact.php#cic_inquiry_allowed`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_kind`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student`
@@ -326,6 +330,8 @@ Says where an account stands: `approved`, or for an account in the Pending role,
   - `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_can`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_can`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student`
 - Reads:
@@ -424,6 +430,7 @@ Reads an account's profile (about, experience, education, portfolio link, phone 
   - `careers-industry-core/inc/accounts/reports.php#cic_report`
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
   - `careers-industry-core/inc/accounts/seniors.php#cic_seniors_missing_email`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values`
 - Reads:
   - user-meta `cic_profile`: filled out with empty `about`, `experience`, `education`, `portfolio`, `phone` and `personal_email`
 
@@ -542,6 +549,7 @@ Writes one line in the activity log: what happened, to whom, by whom and the det
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
   - `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`
   - `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`

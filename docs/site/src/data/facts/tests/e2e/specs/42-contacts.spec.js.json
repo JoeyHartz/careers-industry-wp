@@ -32,7 +32,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/42-contacts.spec.js",
-    "note": "the second and third tests"
+    "note": "the second and third tests, and the read-only check after connecting"
    }
   ],
   "assumes": [
@@ -53,6 +53,85 @@
     "name": "POST /wp-admin/post.php",
     "note": "the Contact edit form, through the Publish or Update button"
    }
+  ]
+ },
+ "formNonce": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "trashing an Organization, and the forged form of a connected Contact"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/nonce",
+    "note": "with the signed-in person's X-WP-Nonce"
+   }
+  ]
+ },
+ "edit": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "the connecting tests"
+   }
+  ]
+ },
+ "getContact": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "the connecting tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/contact"
+   }
+  ]
+ },
+ "makeContact": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "the connecting tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/contact-make"
+   }
+  ],
+  "assumes": [
+   "The helper route does not run cic_contact_saved, so the match happens when the account is made."
+  ]
+ },
+ "makeAccount": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "the connecting tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/contact-account"
+   }
+  ],
+  "assumes": [
+   "The route sets the role last, so set_user_role runs the match as approval does."
   ]
  }
 }

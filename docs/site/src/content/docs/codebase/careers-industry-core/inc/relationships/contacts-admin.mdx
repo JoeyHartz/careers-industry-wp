@@ -14,7 +14,7 @@ import Step from '../../../../../../components/Step.astro';
 
 This <Term k="file">file</Term> draws and saves the screens staff use for [Contacts](/domain-words/#contact), staff's private record of a person. The record itself, its rules and its reading and writing functions are in [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/); this file is the part staff see.
 
-- **The Contact edit screen** has three boxes. **Contact** holds the fields: Email, Phone, LinkedIn, Job title, Organization, Past organizations (a read-only list), Class year, Degree and the address. **Account** (in the side column) says whether the Contact is connected to an account. **To review** appears only when values were kept at connecting.
+- **The Contact edit screen** has three boxes. **Contact** holds the fields: Email, Phone, LinkedIn, Job title, Organization, Past organizations (a read-only list), Class year, Degree and the address. **Account** (in the side column) says whether the Contact is connected to an account and lists the near-match accounts waiting for staff, each with "Connect" and "Not this person". **To review** appears only when values were kept at connecting. A connected Contact's screen has no Name input: its name is its account's.
 - **The Contacts list** has the columns Name, Email, Organization, Class year, Tags and Account.
 - **A notice on the list** names the Contacts connected by matching email that staff haven't seen yet, with a "Got it" button.
 
@@ -24,7 +24,8 @@ Only people with Manage relationships can open any of it: the capability is gran
 
 - [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/) cleans and checks what the form sends ([`cic_contact_clean`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_clean), [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate)), writes it ([`cic_contact_save_fields`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_save_fields)) and reads a Contact ([`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get)).
 - The menu items are in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/): Contacts, and a Tags item after it so staff can rename or delete Tags, both under the Careers & Industry menu.
-- The Account box ends with the <Term k="action">action</Term> `cic_contact_account_box_after`, where a later part of the module adds near matches and the invitation. The "Got it" button posts to the admin-post action `cic_contact_told_seen`, whose handler also comes in that later part.
+- [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/) connects Contacts and accounts. It says which fields are locked ([`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked)), handles the "Connect", "Not this person" and "Got it" links and buttons drawn here, and listens to the action `cic_contact_saved` this file runs after a save.
+- The Account box ends with the <Term k="action">action</Term> `cic_contact_account_box_after`. This file hangs the near-match list on it ([`cic_contact_maybe_list`](#fn-cic_contact_maybe_list)); a later part of the module adds the invitation.
 - The end-to-end test [`42-contacts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/) adds and edits Contacts through these boxes.
 
 ## Before reading this
@@ -38,6 +39,7 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
 | Hook | Function | Why |
 |---|---|---|
 | `add_meta_boxes_ci_contact` | [`cic_contact_boxes`](#fn-cic_contact_boxes) | Adds the boxes. |
+| `cic_contact_account_box_after` | [`cic_contact_maybe_list`](#fn-cic_contact_maybe_list) | The near matches in the Account box. |
 | `save_post_ci_contact`, priority 10 | [`cic_contact_box_save`](#fn-cic_contact_box_save) | Saves the Contact box. |
 | `wp_insert_post_data` (a filter), with both arguments | [`cic_contact_keep_title`](#fn-cic_contact_keep_title) | Keeps a connected Contact's name. |
 | `manage_ci_contact_posts_columns` (a filter) | [`cic_contact_columns`](#fn-cic_contact_columns) | Sets the list's columns. |
@@ -46,8 +48,8 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
 
 ## Functions
 
-<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_boxes" hash="54f09fe014">
-<Summary>Adds the Contact, Account and (when there are kept values) To review boxes to the Contact edit screen.</Summary>
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_boxes" hash="5752b75eb0">
+<Summary>Adds the Contact, Account and (when there are kept values) To review boxes to the Contact edit screen, and takes away the Name input for a connected Contact.</Summary>
 
 **When it runs.** On `add_meta_boxes_ci_contact`, each time the edit or add screen for a Contact opens.
 
@@ -57,17 +59,18 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
   <Step lines="1">The name and the post.</Step>
   <Step lines="2">Adds "Contact" in the main column, at the top.</Step>
   <Step lines="3">Adds "Account" in the side column.</Step>
-  <Step lines="4-6">Adds "To review" in the main column only when [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get) finds kept values for the Contact. A new Contact has none.</Step>
-  <Step lines="7">The end of the function.</Step>
+  <Step lines="4-7">For a connected Contact, removes the post type's `title` support for this screen, so WordPress draws no Name input. The name is the account's; the Contact box's first line says whose.</Step>
+  <Step lines="8-10">Adds "To review" in the main column only when [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get) finds kept values for the Contact. A new Contact has none.</Step>
+  <Step lines="11">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A box would be missing from the screen; staff couldn't edit a field or see what was kept.
+**If you changed this.** A box would be missing from the screen; staff couldn't edit a field or see what was kept. The title support is removed only while drawing the screen: a save still keeps the stored title through [`cic_contact_keep_title`](#fn-cic_contact_keep_title).
 
 **Related.** The boxes are drawn by [`cic_contact_box`](#fn-cic_contact_box), [`cic_contact_account_box`](#fn-cic_contact_account_box) and [`cic_contact_kept_box`](#fn-cic_contact_kept_box).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_box" hash="bb4be5c802">
-<Summary>Draws the Contact box: a nonce and the fields. Once the Contact is connected, the fields an account owns show as text, not inputs.</Summary>
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_box" hash="adf01ff740">
+<Summary>Draws the Contact box: a nonce and the fields. Once the Contact is connected, the fields its account supplies show as text, not inputs.</Summary>
 
 **When it runs.** When the Contact edit screen draws its Contact box.
 
@@ -76,22 +79,23 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
 <Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_box">
   <Step lines="1">The name and the post.</Step>
   <Step lines="2-13">Reads the Contact. A new Contact has nothing stored yet, so empty values stand in.</Step>
-  <Step lines="14-15">Looks up the connected account, and makes `$locked` the list `CIC_CONTACT_ACCOUNT_FIELDS` when there is one, otherwise empty.</Step>
+  <Step lines="14-15">Looks up the connected account, and makes `$locked` the fields it supplies ([`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked)) when there is one, otherwise empty. An account without an Organization leaves the Organization to staff; one that isn't alumni leaves the class year and degree.</Step>
   <Step lines="16">Prints the nonce `cic_contact_nonce` for the action `cic_contact_save`, which [`cic_contact_box_save`](#fn-cic_contact_box_save) checks.</Step>
   <Step lines="17-19">When connected, opens with `Connected to {name}'s account ({email}). Their name, email, phone, job title, class year and degree come from their account and only they can change them.`</Step>
   <Step lines="20-28">Gets every Organization, any status but the trash (Prospects too: this is a staff screen), by title.</Step>
   <Step lines="29-32">`$cell` prints one table row with its label.</Step>
   <Step lines="33-38">`$input` makes a text input named `cic_contact_f[...]`, or the value as plain text (or "—" when empty) for a field in `$locked`.</Step>
   <Step lines="39-43">Opens the table and adds Email, Phone, LinkedIn and Job title. LinkedIn is never locked.</Step>
-  <Step lines="44-53">Organization: a select with "None" and every Organization, the current one chosen, or its name as text when locked.</Step>
-  <Step lines="54-55">Past organizations: a read-only list of names, or "—".</Step>
-  <Step lines="56">Class year, with the help "For alumni. Current students can't be Contacts." when it can be edited.</Step>
-  <Step lines="57-66">Degree: a select with "None" and the degrees in `CIC_ACCT_MAJORS`, or the degree's name as text when locked.</Step>
-  <Step lines="67-75">The address: Street, City, State or region, Postal code and Country, never locked.</Step>
-  <Step lines="76-77">Closes the table.</Step>
+  <Step lines="44-50">Organization: a select with "None" and every Organization, the current one chosen, or its name as text when locked.</Step>
+  <Step lines="51-57">When the stored Organization has gone to the trash, it is added at the end as `{name} (in the trash)`, chosen. Without it the select would show "None" and the next save would clear the Organization.</Step>
+  <Step lines="58-59">Past organizations: a read-only list of names, or "—".</Step>
+  <Step lines="60">Class year, with the help "For alumni. Current students can't be Contacts." when it can be edited.</Step>
+  <Step lines="61-70">Degree: a select with "None" and the degrees in `CIC_ACCT_MAJORS`, or the degree's name as text when locked.</Step>
+  <Step lines="71-79">The address: Street, City, State or region, Postal code and Country, never locked.</Step>
+  <Step lines="80-81">Closes the table.</Step>
 </Walkthrough>
 
-**If you changed this.** Every value goes out through `esc_html`, `esc_attr` or `selected`, and the checks in `dev/checks.php` look for a raw `echo` of a variable. A locked field drawn as an input would invite staff to edit what [`cic_contact_box_save`](#fn-cic_contact_box_save) ignores. Spec `42-contacts` fills in every field.
+**If you changed this.** Every value goes out through `esc_html`, `esc_attr` or `selected`, and the checks in `dev/checks.php` look for a raw `echo` of a variable. A locked field drawn as an input would invite staff to edit what [`cic_contact_box_save`](#fn-cic_contact_box_save) ignores. Spec `42-contacts` fills in every field, keeps an Organization that went to the trash, and checks a connected Contact shows no inputs for the account's fields. The job title's text has the id `cic-contact-title`, the same as the box's own heading, which WordPress gives `{box id}-title`.
 
 **Related.** Saved by [`cic_contact_box_save`](#fn-cic_contact_box_save).
 </Function>
@@ -108,13 +112,33 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
   <Step lines="2">Reads the Contact.</Step>
   <Step lines="3-10">When it has an account, prints `Connected {date}, {by invitation | by email | confirmed by staff}.` from `cic_contact_connected`.</Step>
   <Step lines="11-13">Otherwise prints "Not connected."</Step>
-  <Step lines="14">Runs the action `cic_contact_account_box_after` with the post, where a later part of the module adds near matches and the invitation form.</Step>
+  <Step lines="14">Runs the action `cic_contact_account_box_after` with the post: the near matches ([`cic_contact_maybe_list`](#fn-cic_contact_maybe_list)), and the invitation form a later part of the module adds.</Step>
   <Step lines="15">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would read the wrong state, and the later part of the module's buttons would not appear.
+**If you changed this.** Staff would read the wrong state, and the near matches would not appear.
 
 **Related.** Added by [`cic_contact_boxes`](#fn-cic_contact_boxes).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_maybe_list" hash="9729573b52">
+<Summary>In the Account box of an unconnected Contact: each near-match account waiting for staff, with "Connect" and "Not this person".</Summary>
+
+**When it runs.** On the action `cic_contact_account_box_after`, at the end of the Account box.
+
+**What goes in / what comes out.** `$post`, the Contact. It prints the list, or nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_maybe_list">
+  <Step lines="1-5">Stops for a connected Contact or one with no near matches (`cic_contact_maybe`).</Step>
+  <Step lines="6-11">For each suggested account that still exists.</Step>
+  <Step lines="12-17">Builds two links to `admin-post.php` with the Contact and the account: `cic_contact_connect` with the nonce `cic_contact_connect_<Contact ID>`, and `cic_contact_not` with `cic_contact_not_<Contact ID>`.</Step>
+  <Step lines="18">Prints `{name} ({email})` and the two links as buttons, "Connect" and "Not this person".</Step>
+  <Step lines="19-21">Closes the list.</Step>
+</Walkthrough>
+
+**If you changed this.** They are links, not forms, because the box sits inside the edit screen's own form, and a form can't hold another. Staff would otherwise have no way to confirm or dismiss a near match.
+
+**Related.** Handled by [`cic_contact_connect_post`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_connect_post) and [`cic_contact_not_post`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_not_post).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_kept_box" hash="2f1790b24e">
@@ -137,8 +161,8 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
 **Related.** Added by [`cic_contact_boxes`](#fn-cic_contact_boxes).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_box_save" hash="63672ab4a0">
-<Summary>Saves the Contact box. A refusal saves nothing from the box and shows in one error notice; the account's fields are never read once the Contact is connected.</Summary>
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_box_save" hash="53c3d2dc23">
+<Summary>Saves the Contact box. A refusal saves nothing from the box and shows in one error notice; the fields the account supplies are never read once the Contact is connected.</Summary>
 
 **When it runs.** On `save_post_ci_contact`, each time a Contact is saved.
 
@@ -149,21 +173,21 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
   <Step lines="3-5">Stops unless the form carries the nonce `cic_contact_nonce` for `cic_contact_save`. Saves that don't come from the box (quick edit, the Trash, a helper route) leave the fields alone.</Step>
   <Step lines="6-8">Stops unless the person can edit this post, and for an autosave or a revision.</Step>
   <Step lines="9">The posted fields.</Step>
-  <Step lines="10">`$locked` is `CIC_CONTACT_ACCOUNT_FIELDS` when the Contact has an account, otherwise empty.</Step>
+  <Step lines="10">`$locked` is the fields the Contact's account supplies ([`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked)), or none when it isn't connected.</Step>
   <Step lines="11-12">[`cic_contact_clean`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_clean) cleans the fields, leaving the locked ones out; [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate) adds its refusals.</Step>
   <Step lines="13-16">With any refusal, [`cic_flash`](/codebase/careers-industry-core/inc/helpers/#fn-cic_flash) shows them in one error notice, joined by spaces, and nothing from the box is saved. WordPress still saves the title.</Step>
   <Step lines="17">Otherwise [`cic_contact_save_fields`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_save_fields) writes them.</Step>
-  <Step lines="18">Runs the action `cic_contact_saved` with the ID, where a later part of the module looks for matching accounts.</Step>
+  <Step lines="18">Runs the action `cic_contact_saved` with the ID, where [`cic_contact_match_contact`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_match_contact) looks for the Contact's account.</Step>
   <Step lines="19">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Without the checks a forged post could change a Contact, and a locked field read from the form would let staff overwrite what the person owns. The checks in `dev/checks.php` look for the order of the checks, and spec `42-contacts` tries a future class year, a bad LinkedIn, a duplicate email and a student's email.
+**If you changed this.** Without the checks a forged post could change a Contact, and a locked field read from the form would let staff overwrite what the person owns. The checks in `dev/checks.php` look for the order of the checks, and spec `42-contacts` tries a future class year, a bad LinkedIn, a duplicate email and a student's email, and forges a post of a connected Contact's name, phone and class year.
 
 **Related.** Draws the form: [`cic_contact_box`](#fn-cic_contact_box).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_keep_title" hash="b587fbb90b">
-<Summary>Keeps a connected Contact's name: a save from the screen leaves the stored title as it is.</Summary>
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_keep_title" hash="e46ee9643b">
+<Summary>Keeps a connected Contact's name: a save from the screen leaves the stored title as it is. Only the copy of the account's name gets through.</Summary>
 
 **When it runs.** On the filter `wp_insert_post_data`, each time any post is inserted or updated.
 
@@ -172,11 +196,12 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
 <Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_keep_title">
   <Step lines="1">The name and the two inputs.</Step>
   <Step lines="2">The post's ID, 0 for a new post.</Step>
-  <Step lines="3-5">For a `ci_contact` that already has `cic_contact_user`, sets `post_title` to the one stored.</Step>
-  <Step lines="6-7">Hands the data back.</Step>
+  <Step lines="3-5">While the global `$GLOBALS['cic_contact_syncing']` is set, hands the data back untouched: that is [`cic_contact_copy`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_copy) writing the account's name.</Step>
+  <Step lines="6-8">Otherwise, for a `ci_contact` that already has `cic_contact_user`, sets `post_title` to the one stored.</Step>
+  <Step lines="9-10">Hands the data back.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff could rename a person whose account owns the name. Every other post type is untouched.
+**If you changed this.** Staff could rename a person whose account owns the name, or, without the flag, the Contact would never take the account's name. Every other post type is untouched. Spec `42-contacts` checks both: connecting renames the Contact, and a forged post of a new name doesn't.
 
 **Related.** Keeps what [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get) reads as `name`.
 </Function>
@@ -237,7 +262,7 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
   <Step lines="21">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would not be told when the site connected a Contact for them, or other staff screens would show the notice. The handler for the button is in a later part of the module, so for now the button posts to an action nothing handles.
+**If you changed this.** Staff would not be told when the site connected a Contact for them, or other staff screens would show the notice. The button is handled by [`cic_contact_told_seen_post`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_told_seen_post).
 
 **Related.** Reads the Contact with [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get).
 </Function>

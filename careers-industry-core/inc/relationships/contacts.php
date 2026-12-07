@@ -319,7 +319,7 @@ function cic_contact_save_fields( int $cid, array $fields ): void {
 
 /**
  * The checks that need WordPress: a student account's email, another Contact's email, and an Organization that isn't
- * one. Hands back the refusals as the notice's lines.
+ * one, or is in the trash unless it is the one already stored. Hands back the refusals as the notice's lines.
  */
 function cic_contact_validate( int $cid, array $fields ): array {
 	$errors = [];
@@ -335,7 +335,8 @@ function cic_contact_validate( int $cid, array $fields ): array {
 		}
 	}
 	$org = (int) ( $fields['org'] ?? 0 );
-	if ( $org && ( 'ci_org' !== get_post_type( $org ) || 'trash' === get_post_status( $org ) ) ) {
+	// the stored Organization may have gone to the trash since: unchanged, it is kept (the box still lists it)
+	if ( $org && ( 'ci_org' !== get_post_type( $org ) || ( 'trash' === get_post_status( $org ) && (int) get_post_meta( $cid, 'cic_contact_org', true ) !== $org ) ) ) {
 		$errors[] = 'Organization: choose one from the list.';
 	}
 	return $errors;

@@ -50,6 +50,7 @@ An email as Contacts store and match it: lowercased and trimmed, or `''` when it
 - Runs when:
   - test `dev/checks.php`: lifted and run by the "Relationships: Contacts" checks
 - Called by:
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean`
 
@@ -110,6 +111,8 @@ Says whether an account is a current student's: a Student, or a pending account 
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_user_kind`
 - Called by:
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
 - Reads:
   - user-meta `cic_req_role`: for a pending account
@@ -124,6 +127,7 @@ Finds the Contact with an email, so no two Contacts share one.
 - Calls:
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key`
 - Called by:
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
 - Reads:
   - post `ci_contact`: any status but `trash` and `auto-draft`
@@ -136,7 +140,15 @@ Finds the Contact with an email, so no two Contacts share one.
 
 Finds the Contact connected to an account.
 
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Runs when:
+  - call `careers-industry-core/inc/relationships/connect.php`: matching, syncing, eligibility and a deleted account
+- Called by:
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_meta_changed`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_role_set`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted`
 - Reads:
   - post `ci_contact`: any status but `trash` and `auto-draft`
   - post-meta `cic_contact_user`
@@ -151,11 +163,18 @@ Reads everything stored about a Contact, in one place.
 - Runs when:
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the helper route `contact`
 - Called by:
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_not_post`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_account_box`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box`
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
 - Reads:
   - post `ci_contact`
@@ -188,6 +207,7 @@ Writes a Contact's cleaned fields to its post meta. A changed Organization moves
 - Calls:
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_past`
 - Called by:
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_copy`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
 - Reads:
   - post-meta `cic_contact_org`
@@ -211,7 +231,7 @@ Writes a Contact's cleaned fields to its post meta. A changed Organization moves
 - Id: `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
 - Page: `/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/contacts.mdx`)
 
-The checks on a Contact's fields that need the database: a student account's email, another Contact's email, and an Organization that isn't one.
+The checks on a Contact's fields that need the database: a student account's email, another Contact's email, and an Organization that isn't one or is newly chosen from the Trash.
 
 - Calls:
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user`
@@ -222,8 +242,10 @@ The checks on a Contact's fields that need the database: a student account's ema
 - Reads:
   - table `wp_users`: the account with that email
   - post `ci_org`: the Organization given
+  - post-meta `cic_contact_org`: the stored Organization, accepted even in the trash
 - Assumes:
   - The email is already cleaned (lowercase and trimmed).
+  - An Organization in the trash is refused unless it is the one already stored.
 
 ## `cic_contact_deleting`
 

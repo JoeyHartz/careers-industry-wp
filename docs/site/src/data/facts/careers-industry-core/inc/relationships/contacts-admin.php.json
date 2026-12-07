@@ -8,6 +8,15 @@
   ],
   "calls": [
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_user"
+   }
+  ],
+  "assumes": [
+   "A connected Contact loses the title support for this screen only, so there is no Name input."
   ]
  },
  "cic_contact_box": {
@@ -25,7 +34,8 @@
   ],
   "calls": [
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
-   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_locked"
   ],
   "reads": [
    {
@@ -35,8 +45,8 @@
    }
   ],
   "assumes": [
-   "An unconnected Contact's account fields are inputs; a connected one's show as text.",
-   "The Organization select lists every ci_org but the trash, Prospects included."
+   "An unconnected Contact's account fields are inputs; a connected one shows the fields its account supplies as text.",
+   "The Organization select lists every ci_org but the trash, Prospects included, plus the stored one when it is in the trash, marked \"(in the trash)\"."
   ]
  },
  "cic_contact_account_box": {
@@ -51,7 +61,40 @@
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
   ],
   "assumes": [
-   "It runs the action cic_contact_account_box_after, where a later part adds near matches and the invitation form."
+   "It runs the action cic_contact_account_box_after: the near matches (cic_contact_maybe_list), and later the invitation form."
+  ]
+ },
+ "cic_contact_maybe_list": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "cic_contact_account_box_after"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "Connect and Not this person on a near match"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_maybe",
+    "note": "through cic_contact_get"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the near-match list",
+    "note": "links to admin-post.php?action=cic_contact_connect and cic_contact_not, each with its nonce"
+   }
+  ],
+  "assumes": [
+   "Nothing for a connected Contact or one with no near matches."
   ]
  },
  "cic_contact_kept_box": {
@@ -80,6 +123,7 @@
    }
   ],
   "calls": [
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_clean",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields",
@@ -88,7 +132,8 @@
   "reads": [
    {
     "kind": "post-meta",
-    "name": "cic_contact_user"
+    "name": "cic_contact_user",
+    "note": "through cic_contact_locked"
    }
   ],
   "writes": [
@@ -101,7 +146,7 @@
   "assumes": [
    "Saves that don't carry the nonce leave the fields alone.",
    "The title is saved by WordPress even when the box is refused.",
-   "It runs the action cic_contact_saved with the Contact's ID."
+   "It runs the action cic_contact_saved with the Contact's ID, where cic_contact_match_contact looks for its account."
   ]
  },
  "cic_contact_keep_title": {
@@ -116,10 +161,15 @@
    {
     "kind": "post-meta",
     "name": "cic_contact_user"
+   },
+   {
+    "kind": "global",
+    "name": "cic_contact_syncing",
+    "note": "set by cic_contact_copy while it writes the account's name"
    }
   ],
   "assumes": [
-   "Only a ci_contact with an account keeps its stored title."
+   "Only a ci_contact with an account keeps its stored title, and only when cic_contact_syncing isn't set."
   ]
  },
  "cic_contact_columns": {

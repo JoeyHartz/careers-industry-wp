@@ -18,10 +18,17 @@ const CIC_CONTACT_FIELD_LABELS = [
 	'degree'     => 'Degree',
 ];
 
-/** The boxes on the Contact edit screen: Contact, Account (side) and, when values were kept at connecting, To review. */
+/**
+ * The boxes on the Contact edit screen: Contact, Account (side) and, when values were kept at connecting, To review.
+ * A connected Contact's screen has no Name input.
+ */
 function cic_contact_boxes( $post ): void {
 	add_meta_box( 'cic-contact', 'Contact', 'cic_contact_box', 'ci_contact', 'normal', 'high' );
 	add_meta_box( 'cic-contact-account', 'Account', 'cic_contact_account_box', 'ci_contact', 'side', 'default' );
+	// A connected Contact's name is its account's: no Name input (the Contact box's first line names them).
+	if ( get_post_meta( (int) $post->ID, 'cic_contact_user', true ) ) {
+		remove_post_type_support( 'ci_contact', 'title' );
+	}
 	if ( ( cic_contact_get( (int) $post->ID )['kept'] ?? [] ) ) {
 		add_meta_box( 'cic-contact-kept', 'To review', 'cic_contact_kept_box', 'ci_contact', 'normal', 'default' );
 	}
@@ -43,7 +50,7 @@ function cic_contact_box( $post ): void {
 		'user'       => 0,
 	];
 	$u      = $c['user'] ? get_userdata( (int) $c['user'] ) : false;
-	$locked = $c['user'] ? CIC_CONTACT_ACCOUNT_FIELDS : [];
+	$locked = $c['user'] ? cic_contact_locked( (int) $post->ID ) : [];
 	wp_nonce_field( 'cic_contact_save', 'cic_contact_nonce' );
 	if ( $u ) {
 		echo '<p>' . esc_html( 'Connected to ' . $u->display_name . '’s account (' . $u->user_email . '). Their name, email, phone, job title, class year and degree come from their account and only they can change them.' ) . '</p>';
@@ -79,6 +86,10 @@ function cic_contact_box( $post ): void {
 		foreach ( $orgs as $o ) {
 			$org_html .= '<option value="' . (int) $o->ID . '"' . selected( (int) $c['org'], (int) $o->ID, false ) . '>' . esc_html( get_the_title( $o ) ) . '</option>';
 		}
+		// The stored Organization went to the trash: kept as a choice, so saving the box doesn't clear it.
+		if ( $c['org'] && 'trash' === get_post_status( (int) $c['org'] ) ) {
+			$org_html .= '<option value="' . (int) $c['org'] . '" selected="selected">' . esc_html( cic_ptitle( (int) $c['org'] ) . ' (in the trash)' ) . '</option>';
+		}
 		$org_html .= '</select>';
 	}
 	$cell( 'org', 'Organization', $org_html );
@@ -107,7 +118,7 @@ function cic_contact_box( $post ): void {
 	echo '</table>';
 }
 
-/** The Account box: whether the Contact is connected. Task 3 adds near matches and the invitation after it. */
+/** The Account box: whether the Contact is connected. Near matches (cic_contact_maybe_list()) and the invitation follow it. */
 function cic_contact_account_box( $post ): void {
 	$c = cic_contact_get( (int) $post->ID );
 	if ( $c && $c['user'] ) {
@@ -123,6 +134,33 @@ function cic_contact_account_box( $post ): void {
 	}
 	do_action( 'cic_contact_account_box_after', $post );
 }
+
+/**
+ * In the Account box of an unconnected Contact: each near-match account waiting for staff, "{name} ({email})", with
+ * "Connect" and "Not this person". Links, not forms, because the box sits inside the post's own form.
+ */
+function cic_contact_maybe_list( $post ): void {
+	$c = cic_contact_get( (int) $post->ID );
+	if ( ! $c || $c['user'] || ! $c['maybe'] ) {
+		return;
+	}
+	echo '<ul class="cic-contact-maybe">';
+	foreach ( $c['maybe'] as $uid ) {
+		$u = get_userdata( (int) $uid );
+		if ( ! $u ) {
+			continue;
+		}
+		$args = [
+			'cid' => (int) $post->ID,
+			'uid' => (int) $uid,
+		];
+		$conn = wp_nonce_url( add_query_arg( array_merge( [ 'action' => 'cic_contact_connect' ], $args ), admin_url( 'admin-post.php' ) ), 'cic_contact_connect_' . (int) $post->ID );
+		$not  = wp_nonce_url( add_query_arg( array_merge( [ 'action' => 'cic_contact_not' ], $args ), admin_url( 'admin-post.php' ) ), 'cic_contact_not_' . (int) $post->ID );
+		echo '<li>' . esc_html( $u->display_name . ' (' . $u->user_email . ')' ) . '<br><a class="button button-small" href="' . esc_url( $conn ) . '">Connect</a> <a class="button button-small" href="' . esc_url( $not ) . '">Not this person</a></li>';
+	}
+	echo '</ul>';
+}
+add_action( 'cic_contact_account_box_after', 'cic_contact_maybe_list' );
 
 /** The To review box: staff's values that differed from the account's when the Contact connected. */
 function cic_contact_kept_box( $post ): void {
@@ -150,7 +188,7 @@ function cic_contact_box_save( $post_id ): void {
 		return;
 	}
 	$in                  = wp_unslash( (array) ( $_POST['cic_contact_f'] ?? [] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value goes through cic_contact_clean()
-	$locked              = get_post_meta( $post_id, 'cic_contact_user', true ) ? CIC_CONTACT_ACCOUNT_FIELDS : [];
+	$locked              = cic_contact_locked( $post_id );
 	[ $fields, $errors ] = cic_contact_clean( $in, $locked, (int) wp_date( 'Y' ) );
 	$errors              = array_merge( $errors, cic_contact_validate( $post_id, $fields ) );
 	if ( $errors ) {
@@ -165,6 +203,9 @@ add_action( 'save_post_ci_contact', 'cic_contact_box_save', 10 );
 /** A connected Contact's name is its account's: a save from the screen keeps the stored title. */
 function cic_contact_keep_title( array $data, array $postarr ): array {
 	$id = (int) ( $postarr['ID'] ?? 0 );
+	if ( ! empty( $GLOBALS['cic_contact_syncing'] ) ) {
+		return $data; // cic_contact_copy() writing the account's name
+	}
 	if ( 'ci_contact' === ( $data['post_type'] ?? '' ) && $id && get_post_meta( $id, 'cic_contact_user', true ) ) {
 		$data['post_title'] = (string) get_post_field( 'post_title', $id, 'raw' );
 	}

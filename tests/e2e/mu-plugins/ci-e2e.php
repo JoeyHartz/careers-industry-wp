@@ -3753,8 +3753,9 @@ add_action(
 			]
 		);
 		// Spec 42 (Contacts). contact-reset POST: deletes every Contact contact-make made (meta cic_e2e_contact) or named "E2E Contact" and its Tags, the
+		// test Organizations (contact-org, trashed ones too), the accounts contact-account made (user meta cic_e2e_contact), the
 		// told list (cic_contact_told), the admin's Manage relationships and the module switch (back to on). contact-make
-		// POST { name, email?, class_year?, org?, tags?, status? (publish) }: a ci_contact marked cic_e2e_contact, its fields
+		// POST { name, email?, phone?, class_year?, org?, tags?, status? (publish) }: a ci_contact marked cic_e2e_contact, its fields
 		// through cic_contact_clean() and cic_contact_save_fields(), its Tags with wp_set_object_terms(); { id }, or 400 with
 		// the refusals. contact GET ?id=: cic_contact_get().
 		register_rest_route(
@@ -3794,7 +3795,7 @@ add_action(
 					$orgs = get_posts(
 						[
 							'post_type'   => 'ci_org',
-							'post_status' => 'any',
+							'post_status' => array_keys( get_post_stati() ), // the trash too: a test trashes one
 							'numberposts' => -1,
 							'fields'      => 'ids',
 							'meta_key'    => 'cic_e2e_contact_org', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
@@ -3802,6 +3803,15 @@ add_action(
 					);
 					foreach ( $orgs as $oid ) {
 						wp_delete_post( $oid, true );
+					}
+					require_once ABSPATH . 'wp-admin/includes/user.php';
+					foreach ( get_users(
+						[
+							'meta_key' => 'cic_e2e_contact', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+							'fields'   => 'ID',
+						]
+					) as $uid ) {
+						wp_delete_user( (int) $uid );
 					}
 					delete_option( 'cic_contact_told' );
 					delete_option( 'cic_rel_on' );
@@ -3821,7 +3831,7 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					$in = [];
-					foreach ( [ 'email', 'class_year', 'org' ] as $k ) {
+					foreach ( [ 'email', 'phone', 'class_year', 'org' ] as $k ) {
 						if ( null !== $r[ $k ] ) {
 							$in[ $k ] = (string) $r[ $k ];
 						}
@@ -3882,6 +3892,139 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					return new WP_REST_Response( cic_contact_get( (int) $r['id'] ) );
+				},
+			]
+		);
+		// contact-account POST { email, name, kind: alumni|employer|student, status? (approved|pending), req_role?,
+		// class_year?, program?, title?, phone?, password? }: an account marked cic_e2e_contact (contact-reset deletes it).
+		// Its meta is written first and its role last, so set_user_role runs as approval does: the kind's role when
+		// approved, ci_pending (with cic_req_role) when pending. { id, login }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/contact-account',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$kind  = in_array( $r['kind'], [ 'alumni', 'employer', 'student' ], true ) ? (string) $r['kind'] : 'alumni';
+					$email = sanitize_email( (string) $r['email'] );
+					$login = 'e2e-contact-' . substr( md5( $email ), 0, 10 );
+					$id    = wp_insert_user(
+						[
+							'user_login'   => $login,
+							'user_email'   => $email,
+							'user_pass'    => (string) ( $r['password'] ?: wp_generate_password( 20 ) ),
+							'display_name' => sanitize_text_field( (string) $r['name'] ),
+							'role'         => '',
+						]
+					);
+					if ( is_wp_error( $id ) ) {
+						return $id;
+					}
+					update_user_meta( $id, 'cic_e2e_contact', 1 );
+					// no cic_ext, as alum2: wp-login.php's form (formLogin) signs it in; external accounts must use /sign-in/
+					update_user_meta( $id, 'cic_onboarded', time() ); // signs in straight to the dashboard, as alum2 does
+					if ( function_exists( 'cic_record_agreement' ) ) {
+						cic_record_agreement( $id );
+					}
+					if ( $r['title'] ) {
+						update_user_meta( $id, 'cic_title', sanitize_text_field( (string) $r['title'] ) );
+					}
+					if ( $r['phone'] ) {
+						update_user_meta( $id, 'cic_profile', [ 'phone' => sanitize_text_field( (string) $r['phone'] ) ] );
+					}
+					if ( 'alumni' === $kind ) {
+						update_user_meta( $id, 'cic_alum_year', (int) $r['class_year'] );
+						update_user_meta( $id, 'cic_alum_program', (string) ( $r['program'] ?: 'gd' ) );
+					}
+					if ( 'student' === $kind ) {
+						update_user_meta( $id, 'cic_grad_year', (int) wp_date( 'Y' ) );
+						update_user_meta( $id, 'cic_major', (string) ( $r['program'] ?: 'gd' ) );
+					}
+					$u = get_userdata( $id );
+					if ( 'pending' === $r['status'] ) {
+						update_user_meta( $id, 'cic_req_role', (string) ( $r['req_role'] ?: $kind ) );
+						update_user_meta( $id, 'cic_status', 'pending' );
+						$u->set_role( 'ci_pending' );
+					} else {
+						update_user_meta( $id, 'cic_status', 'approved' );
+						$u->set_role( 'ci_' . $kind );
+					}
+					return new WP_REST_Response(
+						[
+							'id'    => $id,
+							'login' => $login,
+						]
+					);
+				},
+			]
+		);
+		// contact-convert POST { id }: confirms the student's personal email (their user_email) and runs the June
+		// conversion, cic_convert_to_alumni(). { ok } or the WP_Error.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/contact-convert',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					$u  = get_userdata( $id );
+					if ( ! $u ) {
+						return new WP_REST_Response( [ 'ok' => false ], 404 );
+					}
+					$p                   = cic_profile( $id );
+					$p['personal_email'] = strtolower( (string) $u->user_email );
+					update_user_meta( $id, 'cic_profile', $p );
+					update_user_meta( $id, 'cic_pemail_ok', $p['personal_email'] );
+					$res = cic_convert_to_alumni( $id, 'e2e' );
+					return is_wp_error( $res ) ? $res : new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
+		// contact-profile POST { id, title?, phone?, email? }: changes the account as the profile route does, through
+		// update_user_meta (cic_title, cic_profile) and wp_update_user (the email). { ok }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/contact-profile',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					if ( null !== $r['title'] ) {
+						update_user_meta( $id, 'cic_title', sanitize_text_field( (string) $r['title'] ) );
+					}
+					if ( null !== $r['phone'] ) {
+						$p          = cic_profile( $id );
+						$p['phone'] = sanitize_text_field( (string) $r['phone'] );
+						update_user_meta( $id, 'cic_profile', $p );
+					}
+					if ( null !== $r['email'] ) {
+						$res = wp_update_user(
+							[
+								'ID'         => $id,
+								'user_email' => sanitize_email( (string) $r['email'] ),
+							]
+						);
+						if ( is_wp_error( $res ) ) {
+							return $res;
+						}
+					}
+					return new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
+		// contact-delete-user POST { id }: deletes the account with wp_delete_user(). { ok }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/contact-delete-user',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					require_once ABSPATH . 'wp-admin/includes/user.php';
+					return new WP_REST_Response( [ 'ok' => wp_delete_user( (int) $r['id'] ) ] );
 				},
 			]
 		);

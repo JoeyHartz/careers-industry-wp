@@ -4486,6 +4486,7 @@
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind",
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_send",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting",
     "careers-industry-core/inc/relationships/core.php#cic_rel_role_changed",
     "careers-industry-core/inc/relationships/core.php#cic_rel_set_permission",
@@ -4717,7 +4718,8 @@
     "careers-industry-core/inc/accounts/directory.php#cic_dir_card",
     "careers-industry-core/inc/accounts/reports.php#cic_report",
     "careers-industry-core/inc/accounts/rest.php#cic_me_data",
-    "careers-industry-core/inc/accounts/seniors.php#cic_seniors_missing_email"
+    "careers-industry-core/inc/accounts/seniors.php#cic_seniors_missing_email",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_account_values"
    ]
   },
   "careers-industry-core/inc/accounts/core.php#cic_ptitle": {
@@ -4760,6 +4762,9 @@
     "careers-industry-core/inc/accounts/submissions.php#cic_prop_data",
     "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
     "careers-industry-core/inc/privacy.php#cic_priv_groups",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_copy",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting",
@@ -4855,6 +4860,7 @@
     "careers-industry-core/inc/contact.php#cic_inquiry_allowed",
     "careers-industry-core/inc/expo/registrations.php#cic_expo_kind",
     "careers-industry-core/inc/expo/returns.php#cic_expo_return_list",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_account_values",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok",
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student",
@@ -4971,6 +4977,8 @@
     "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_can",
     "careers-industry-core/inc/expo/registrations.php#cic_expo_can",
     "careers-industry-core/inc/expo/returns.php#cic_expo_return_list",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok",
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student"
    ]
@@ -10609,7 +10617,8 @@
     "careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update",
     "careers-industry-core/inc/expo/rest.php#cic_expo_rest_my_reg",
     "careers-industry-core/inc/expo/returns.php#cic_expo_return_list",
-    "careers-industry-core/inc/expo/returns.php#cic_expo_return_member"
+    "careers-industry-core/inc/expo/returns.php#cic_expo_return_member",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_account_values"
    ]
   },
   "careers-industry-core/inc/accounts/perms.php#cic_account_perms_section": {
@@ -38538,6 +38547,9 @@
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_not_post",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions"
    ]
@@ -38565,7 +38577,10 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save",
-    "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save"
+    "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_not_post",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post"
    ]
   },
   "careers-industry-core/inc/helpers.php#cic_http_get": {
@@ -41676,6 +41691,741 @@
     "Checks `manage_options` and the `cic_rel_settings` nonce before it writes."
    ]
   },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_account_values": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_account_values",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_account_values",
+   "pageHash": "a98e42d66a",
+   "summary": "The profile fields an account supplies to its Contact, as the Contact stores them.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/connect.php",
+     "note": "cic_contact_connect, cic_contact_sync and cic_contact_locked"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/accounts/core.php#cic_profile",
+    "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+    "careers-industry-core/inc/accounts/core.php#cic_user_kind"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_title"
+    },
+    {
+     "kind": "user-meta",
+     "name": "cic_profile",
+     "note": "the phone"
+    },
+    {
+     "kind": "user-meta",
+     "name": "cic_org",
+     "note": "through cic_user_org"
+    },
+    {
+     "kind": "user-meta",
+     "name": "cic_alum_year",
+     "note": "alumni only"
+    },
+    {
+     "kind": "user-meta",
+     "name": "cic_alum_program",
+     "note": "alumni only"
+    }
+   ],
+   "assumes": [
+    "org is in the result only when the account has an Organization; class_year and degree only for an alumni account.",
+    "The phone is cut to 40 characters and the job title to 120, as the Contact stores them."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_sync"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_add_maybe",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_add_maybe",
+   "pageHash": "d1a03d8af5",
+   "summary": "Suggests an account on an unconnected Contact, unless staff already said it isn't this person.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/connect.php",
+     "note": "cic_contact_match_account and cic_contact_match_contact"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_not"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_maybe"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_user"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_maybe",
+     "note": "the account added once"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_can_connect",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_can_connect",
+   "pageHash": "42593f5f1d",
+   "summary": "The eligibility rule: whether this account can connect to this Contact, or why not.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/connect.php",
+     "note": "cic_contact_connect and cic_contact_match_contact"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user",
+    "careers-industry-core/inc/accounts/core.php#cic_user_status",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
+    "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_user",
+     "note": "through cic_contact_get and cic_contact_for_user"
+    }
+   ],
+   "assumes": [
+    "Students, Administrators (manage_options) and accounts that are not approved are refused before the connection checks."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_connect": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_connect",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_connect",
+   "pageHash": "9ab7886d6e",
+   "summary": "Connects a Contact and an account: keeps staff's differing values to review, copies the account's in, and logs it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/connect.php",
+     "note": "cic_contact_match_account, cic_contact_match_contact and cic_contact_connect_post"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "connects by email and by staff confirming"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_account_values",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_differs",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_copy",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe",
+    "careers-industry-core/inc/accounts/core.php#cic_log",
+    "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+   ],
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_kept",
+     "note": "appended to, only when staff values differ"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_user"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_connected",
+     "note": "[ at, how, by ]"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_maybe",
+     "note": "deleted"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "log",
+     "name": "contact_connected",
+     "note": "\"<Contact name> → <account email> (by invitation|by email|confirmed)\", actor $by"
+    }
+   ],
+   "assumes": [
+    "It never deletes a Contact, a kept value, a tag or a past Organization.",
+    "It sends nothing to the person."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_connect_post",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_connect_post",
+   "pageHash": "9852c60e46",
+   "summary": "The \"Connect\" link on a near match: staff confirm the account.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "admin-post.php?action=cic_contact_connect",
+     "note": "the Connect link in the Account box"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "Connect on a near match"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
+    "careers-industry-core/inc/helpers.php#cic_flash",
+    "careers-industry-core/inc/helpers.php#cic_flash_back"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "cid, uid, _wpnonce"
+    }
+   ],
+   "assumes": [
+    "The nonce is cic_contact_connect_<Contact ID>, and the person must be able to edit the Contact."
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_copy": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_copy",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_copy",
+   "pageHash": "d0ec8549e5",
+   "summary": "Copies the account's values into the Contact: the fields as meta and the name as the post's title.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/connect.php",
+     "note": "cic_contact_connect and cic_contact_sync"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields",
+    "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+   ],
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_*",
+     "note": "the account-owned fields, through cic_contact_save_fields"
+    },
+    {
+     "kind": "post",
+     "name": "post_title",
+     "note": "only when the name differs"
+    },
+    {
+     "kind": "global",
+     "name": "cic_contact_syncing",
+     "note": "set only around its own wp_update_post"
+    }
+   ],
+   "assumes": [
+    "cic_contact_keep_title lets the title through only while cic_contact_syncing is set."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_sync"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_differs": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_differs",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_differs",
+   "pageHash": "0dda8aaa9f",
+   "summary": "Staff's values that differ from the account's, for the fields the account supplies.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/connect.php",
+     "note": "cic_contact_connect"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run on fixed values"
+    }
+   ],
+   "assumes": [
+    "Pure: it reads nothing stored.",
+    "An empty staff value, or a field the account does not supply, never differs."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_drop_maybe",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_drop_maybe",
+   "pageHash": "1381bb914c",
+   "summary": "Takes an account out of every Contact's suggestions.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/connect.php",
+     "note": "cic_contact_connect and cic_contact_user_deleted"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+   ],
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_maybe",
+     "note": "the account taken out; the key deleted when none are left"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_is_near": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_is_near",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_is_near",
+   "pageHash": "dc4dc4ad99",
+   "summary": "The near-match rule: whether a Contact and an account might be the same person, without being an exact match.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/connect.php",
+     "note": "cic_contact_match_account and cic_contact_match_contact"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run on fixed values"
+    }
+   ],
+   "assumes": [
+    "Pure: it reads nothing stored.",
+    "Equal emails are never near: that is the exact match.",
+    "The same local part (without dots or a +tag) counts on any domain, the same one included."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_locked": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_locked",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked",
+   "pageHash": "78b582087b",
+   "summary": "The fields staff can't change on a Contact: the ones its account supplies.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/contacts-admin.php",
+     "note": "cic_contact_box and cic_contact_box_save"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_account_values"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_user"
+    }
+   ],
+   "assumes": [
+    "An unconnected Contact locks nothing; a connected one locks the fields its account supplies; a missing account locks all seven."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box",
+    "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_match_account",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_match_account",
+   "pageHash": "853acf92f2",
+   "summary": "Looks for an account's Contact: by its invitation, then by exact email, then near matches.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/connect.php",
+     "note": "cic_contact_role_set and cic_contact_profile_updated"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "exact, near, student and one-account tests"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user",
+    "careers-industry-core/inc/accounts/core.php#cic_user_status",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_tell",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_is_near",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_email"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_user"
+    }
+   ],
+   "assumes": [
+    "cic_contact_for_invite (the invitation) is asked only when it exists.",
+    "Near candidates are every unconnected Contact not in the trash, compared in PHP."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_role_set"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_match_contact",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_match_contact",
+   "pageHash": "579eb08b04",
+   "summary": "After a staff save, looks for the Contact's account: the one with its email connects, near ones are suggested.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "cic_contact_saved",
+     "note": "after a staff save of the Contact box"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_tell",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_is_near",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe"
+   ],
+   "reads": [
+    {
+     "kind": "table",
+     "name": "users",
+     "note": "get_user_by email; get_users by email part and display name, 50 each"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_meta_changed": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_meta_changed",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_meta_changed",
+   "pageHash": "80ebfad074",
+   "summary": "When one of the account's copied user meta values changes, its Contact syncs.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "updated_user_meta",
+     "note": "three arguments"
+    },
+    {
+     "kind": "hook",
+     "name": "added_user_meta",
+     "note": "three arguments"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "contact-profile changes a job title"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_sync"
+   ],
+   "assumes": [
+    "Only cic_title, cic_profile, cic_org, cic_alum_year and cic_alum_program are acted on."
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_not_post": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_not_post",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_not_post",
+   "pageHash": "214df58a8a",
+   "summary": "The \"Not this person\" link: the account is no longer suggested for this Contact, and never will be again.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "admin-post.php?action=cic_contact_not",
+     "note": "the Not this person link in the Account box"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "Not this person on a near match"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+    "careers-industry-core/inc/helpers.php#cic_flash",
+    "careers-industry-core/inc/helpers.php#cic_flash_back"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "cid, uid, _wpnonce"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_not",
+     "note": "the account added"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_maybe",
+     "note": "the account taken out"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_profile_updated",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_profile_updated",
+   "pageHash": "93b5674e22",
+   "summary": "When an account is updated: a connected one syncs, any other is matched again if its email changed.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "profile_update",
+     "note": "with both arguments"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "contact-profile changes an email"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_sync",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_role_set": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_role_set",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_role_set",
+   "pageHash": "71e7a7a579",
+   "summary": "When an account's role changes: a connected account syncs its Contact, any other is matched.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "set_user_role",
+     "note": "approval, the June conversion, staff role changes"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "approval through contact-account, the conversion through contact-convert"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_sync",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_sync": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_sync",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_sync",
+   "pageHash": "e394cfb2e9",
+   "summary": "Brings a connected Contact's copy of the account's values up to date.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/connect.php",
+     "note": "cic_contact_role_set, cic_contact_profile_updated and cic_contact_meta_changed"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "a new job title reaches the Contact"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_copy",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_account_values"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_user"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_meta_changed",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_role_set"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_tell": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_tell",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_tell",
+   "pageHash": "3a519b697d",
+   "summary": "Adds a Contact connected by matching email to the list staff are told about.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/connect.php",
+     "note": "cic_contact_match_account and cic_contact_match_contact, after an email connection"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_contact_told"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "option",
+     "name": "cic_contact_told",
+     "note": "the Contact ID added once, not autoloaded"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact"
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_told_seen_post",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_told_seen_post",
+   "pageHash": "806c9a4cdb",
+   "summary": "The \"Got it\" button: staff have seen the Contacts connected by matching email.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "admin-post.php?action=cic_contact_told_seen",
+     "note": "Got it on the Contacts list notice"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "Got it clears the notice"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+    "careers-industry-core/inc/helpers.php#cic_flash",
+    "careers-industry-core/inc/helpers.php#cic_flash_back"
+   ],
+   "writes": [
+    {
+     "kind": "option",
+     "name": "cic_contact_told",
+     "note": "deleted"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted": {
+   "file": "careers-industry-core/inc/relationships/connect.php",
+   "name": "cic_contact_user_deleted",
+   "page": "/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_user_deleted",
+   "pageHash": "38a02aeae7",
+   "summary": "When an account is deleted, its Contact keeps every value and is no longer connected.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "deleted_user"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "contact-delete-user"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe"
+   ],
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_user",
+     "note": "deleted"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_connected",
+     "note": "deleted"
+    }
+   ],
+   "assumes": [
+    "The Contact and its values stay."
+   ]
+  },
   "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_account_box": {
    "file": "careers-industry-core/inc/relationships/contacts-admin.php",
    "name": "cic_contact_account_box",
@@ -41694,15 +42444,15 @@
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
    ],
    "assumes": [
-    "It runs the action cic_contact_account_box_after, where a later part adds near matches and the invitation form."
+    "It runs the action cic_contact_account_box_after: the near matches (cic_contact_maybe_list), and later the invitation form."
    ]
   },
   "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box": {
    "file": "careers-industry-core/inc/relationships/contacts-admin.php",
    "name": "cic_contact_box",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box",
-   "pageHash": "bb4be5c802",
-   "summary": "Draws the Contact box: a nonce and the fields. Once the Contact is connected, the fields an account owns show as text, not inputs.",
+   "pageHash": "adf01ff740",
+   "summary": "Draws the Contact box: a nonce and the fields. Once the Contact is connected, the fields its account supplies show as text, not inputs.",
    "hasFacts": true,
    "triggers": [
     {
@@ -41718,7 +42468,8 @@
    ],
    "calls": [
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
-    "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+    "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_locked"
    ],
    "reads": [
     {
@@ -41728,16 +42479,16 @@
     }
    ],
    "assumes": [
-    "An unconnected Contact's account fields are inputs; a connected one's show as text.",
-    "The Organization select lists every ci_org but the trash, Prospects included."
+    "An unconnected Contact's account fields are inputs; a connected one shows the fields its account supplies as text.",
+    "The Organization select lists every ci_org but the trash, Prospects included, plus the stored one when it is in the trash, marked \"(in the trash)\"."
    ]
   },
   "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save": {
    "file": "careers-industry-core/inc/relationships/contacts-admin.php",
    "name": "cic_contact_box_save",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save",
-   "pageHash": "63672ab4a0",
-   "summary": "Saves the Contact box. A refusal saves nothing from the box and shows in one error notice; the account's fields are never read once the Contact is connected.",
+   "pageHash": "53c3d2dc23",
+   "summary": "Saves the Contact box. A refusal saves nothing from the box and shows in one error notice; the fields the account supplies are never read once the Contact is connected.",
    "hasFacts": true,
    "triggers": [
     {
@@ -41752,6 +42503,7 @@
     }
    ],
    "calls": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_clean",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields",
@@ -41760,7 +42512,8 @@
    "reads": [
     {
      "kind": "post-meta",
-     "name": "cic_contact_user"
+     "name": "cic_contact_user",
+     "note": "through cic_contact_locked"
     }
    ],
    "writes": [
@@ -41773,15 +42526,15 @@
    "assumes": [
     "Saves that don't carry the nonce leave the fields alone.",
     "The title is saved by WordPress even when the box is refused.",
-    "It runs the action cic_contact_saved with the Contact's ID."
+    "It runs the action cic_contact_saved with the Contact's ID, where cic_contact_match_contact looks for its account."
    ]
   },
   "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes": {
    "file": "careers-industry-core/inc/relationships/contacts-admin.php",
    "name": "cic_contact_boxes",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_boxes",
-   "pageHash": "54f09fe014",
-   "summary": "Adds the Contact, Account and (when there are kept values) To review boxes to the Contact edit screen.",
+   "pageHash": "5752b75eb0",
+   "summary": "Adds the Contact, Account and (when there are kept values) To review boxes to the Contact edit screen, and takes away the Name input for a connected Contact.",
    "hasFacts": true,
    "triggers": [
     {
@@ -41791,6 +42544,15 @@
    ],
    "calls": [
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_user"
+    }
+   ],
+   "assumes": [
+    "A connected Contact loses the title support for this screen only, so there is no Name input."
    ]
   },
   "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column": {
@@ -41831,8 +42593,8 @@
    "file": "careers-industry-core/inc/relationships/contacts-admin.php",
    "name": "cic_contact_keep_title",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_keep_title",
-   "pageHash": "b587fbb90b",
-   "summary": "Keeps a connected Contact's name: a save from the screen leaves the stored title as it is.",
+   "pageHash": "e46ee9643b",
+   "summary": "Keeps a connected Contact's name: a save from the screen leaves the stored title as it is. Only the copy of the account's name gets through.",
    "hasFacts": true,
    "triggers": [
     {
@@ -41845,10 +42607,15 @@
     {
      "kind": "post-meta",
      "name": "cic_contact_user"
+    },
+    {
+     "kind": "global",
+     "name": "cic_contact_syncing",
+     "note": "set by cic_contact_copy while it writes the account's name"
     }
    ],
    "assumes": [
-    "Only a ci_contact with an account keeps its stored title."
+    "Only a ci_contact with an account keeps its stored title, and only when cic_contact_syncing isn't set."
    ]
   },
   "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box": {
@@ -41867,6 +42634,45 @@
    ],
    "calls": [
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+   ]
+  },
+  "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list": {
+   "file": "careers-industry-core/inc/relationships/contacts-admin.php",
+   "name": "cic_contact_maybe_list",
+   "page": "/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_maybe_list",
+   "pageHash": "9729573b52",
+   "summary": "In the Account box of an unconnected Contact: each near-match account waiting for staff, with \"Connect\" and \"Not this person\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "cic_contact_account_box_after"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "Connect and Not this person on a near match"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_maybe",
+     "note": "through cic_contact_get"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the near-match list",
+     "note": "links to admin-post.php?action=cic_contact_connect and cic_contact_not, each with its nonce"
+    }
+   ],
+   "assumes": [
+    "Nothing for a connected Contact or one with no near matches."
    ]
   },
   "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice": {
@@ -41918,6 +42724,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate"
    ]
   },
@@ -42007,6 +42814,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_clean"
    ]
@@ -42018,6 +42826,13 @@
    "pageHash": "bc826a097a",
    "summary": "Finds the Contact connected to an account.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/connect.php",
+     "note": "matching, syncing, eligibility and a deleted account"
+    }
+   ],
    "reads": [
     {
      "kind": "post",
@@ -42028,6 +42843,14 @@
      "kind": "post-meta",
      "name": "cic_contact_user"
     }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_meta_changed",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_role_set",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_user_deleted"
    ]
   },
   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get": {
@@ -42116,11 +42939,18 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_not_post",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_account_box",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box",
+    "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice"
    ]
   },
@@ -42169,6 +42999,8 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_match_account",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate"
    ]
   },
@@ -42309,6 +43141,7 @@
     "It deletes a meta key only when its new value is empty, and never the post."
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_copy",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save"
    ]
   },
@@ -42316,8 +43149,8 @@
    "file": "careers-industry-core/inc/relationships/contacts.php",
    "name": "cic_contact_validate",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate",
-   "pageHash": "fa1014a0ba",
-   "summary": "The checks on a Contact's fields that need the database: a student account's email, another Contact's email, and an Organization that isn't one.",
+   "pageHash": "24ce5451de",
+   "summary": "The checks on a Contact's fields that need the database: a student account's email, another Contact's email, and an Organization that isn't one or is newly chosen from the Trash.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user",
@@ -42334,10 +43167,16 @@
      "kind": "post",
      "name": "ci_org",
      "note": "the Organization given"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_org",
+     "note": "the stored Organization, accepted even in the trash"
     }
    ],
    "assumes": [
-    "The email is already cleaned (lowercase and trimmed)."
+    "The email is already cleaned (lowercase and trimmed).",
+    "An Organization in the trash is refused unless it is the one already stored."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save"
@@ -42396,6 +43235,7 @@
     "careers-industry-core/inc/accounts/core.php#cic_log_detail",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_box_add",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save",
+    "careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap"
    ]
@@ -88223,7 +89063,8 @@
     "tests/e2e/specs/38-career-interests.spec.js#cards",
     "tests/e2e/specs/38-career-interests.spec.js#me",
     "tests/e2e/specs/38-career-interests.spec.js#save",
-    "tests/e2e/specs/40-job-pay.spec.js#submit"
+    "tests/e2e/specs/40-job-pay.spec.js#submit",
+    "tests/e2e/specs/42-contacts.spec.js#formNonce"
    ]
   },
   "tests/e2e/helpers.js#runCron": {
@@ -99649,6 +100490,21 @@
     }
    ]
   },
+  "tests/e2e/specs/42-contacts.spec.js#edit": {
+   "file": "tests/e2e/specs/42-contacts.spec.js",
+   "name": "edit",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-edit",
+   "pageHash": "1e3b112bd2",
+   "summary": "A Contact's edit screen address.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "the connecting tests"
+    }
+   ]
+  },
   "tests/e2e/specs/42-contacts.spec.js#f": {
    "file": "tests/e2e/specs/42-contacts.spec.js",
    "name": "f",
@@ -99660,11 +100516,57 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/42-contacts.spec.js",
-     "note": "the second and third tests"
+     "note": "the second and third tests, and the read-only check after connecting"
     }
    ],
    "assumes": [
     "The name matches the one cic_contact_box gives each field."
+   ]
+  },
+  "tests/e2e/specs/42-contacts.spec.js#formNonce": {
+   "file": "tests/e2e/specs/42-contacts.spec.js",
+   "name": "formNonce",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-formNonce",
+   "pageHash": "74fe0208d8",
+   "summary": "A valid nonce for a staff form or link, for the person signed in, from the helper route `nonce`, as spec 41 forges its forms.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "trashing an Organization, and the forged form of a connected Contact"
+    }
+   ],
+   "calls": [
+    "tests/e2e/helpers.js#restNonce"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci-e2e/v1/nonce",
+     "note": "with the signed-in person's X-WP-Nonce"
+    }
+   ]
+  },
+  "tests/e2e/specs/42-contacts.spec.js#getContact": {
+   "file": "tests/e2e/specs/42-contacts.spec.js",
+   "name": "getContact",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-getContact",
+   "pageHash": "bf17a61cf2",
+   "summary": "Everything stored about a Contact, read through the helper route `contact`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "the connecting tests"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci-e2e/v1/contact"
+    }
    ]
   },
   "tests/e2e/specs/42-contacts.spec.js#givePermission": {
@@ -99687,6 +100589,54 @@
      "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
      "note": "the Manage relationships form on Settings › Permissions"
     }
+   ]
+  },
+  "tests/e2e/specs/42-contacts.spec.js#makeAccount": {
+   "file": "tests/e2e/specs/42-contacts.spec.js",
+   "name": "makeAccount",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-makeAccount",
+   "pageHash": "75136f6d4e",
+   "summary": "Makes an account through the helper route `contact-account`, its role set last as approval sets it, and hands back `{ id, login }`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "the connecting tests"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/contact-account"
+    }
+   ],
+   "assumes": [
+    "The route sets the role last, so set_user_role runs the match as approval does."
+   ]
+  },
+  "tests/e2e/specs/42-contacts.spec.js#makeContact": {
+   "file": "tests/e2e/specs/42-contacts.spec.js",
+   "name": "makeContact",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-makeContact",
+   "pageHash": "e9659bd37a",
+   "summary": "Makes a Contact through the helper route `contact-make` and hands back its ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "the connecting tests"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/contact-make"
+    }
+   ],
+   "assumes": [
+    "The helper route does not run cic_contact_saved, so the match happens when the account is made."
    ]
   },
   "tests/e2e/specs/42-contacts.spec.js#refused": {

@@ -1,9 +1,9 @@
 // Contacts: staff's record of a person, never public. A Contact is on no public page, feed, sitemap, search or REST
 // answer, and only an Administrator given Manage relationships (with the module on) can list or open one. Serial; the
-// helper route contact-reset deletes the Contacts this spec makes, takes Manage relationships from the admin and turns
-// the module back on.
+// helper route contact-reset deletes the Contacts and accounts this spec makes, takes Manage relationships from the
+// admin and turns the module back on.
 const { test, expect } = require('@playwright/test');
-const { login, restNonce } = require('../helpers');
+const { USERS, login, formLogin, restNonce, mail, clearMail } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -103,6 +103,12 @@ test('a Contact is on no public page and only staff with Manage relationships se
 const ADD = '/wp-admin/post-new.php?post_type=ci_contact';
 const f = (page, k) => page.locator('[name="cic_contact_f[' + k + ']"]');
 
+/** A nonce for a staff form or link, for the person signed in on page (the helper route nonce, as spec 41 forges). */
+async function formNonce(page, action) {
+  const h = { 'X-WP-Nonce': await restNonce(page) };
+  return (await (await page.request.get(R + 'nonce?action=' + action, { headers: h })).json()).nonce;
+}
+
 /** Publish or update the Contact on its edit screen. */
 async function save(page) {
   await Promise.all([page.waitForNavigation(), page.locator('#publish').click()]);
@@ -144,6 +150,17 @@ test('staff add and edit a Contact', async ({ page, request }) => {
   c = await (await request.get(R + 'contact?id=' + id)).json();
   expect(c.org).toBe(b);
   expect(c.past_orgs).toEqual([a]);
+
+  // the Organization goes to the trash: still chosen in the select, and saving the box keeps it
+  await page.request.get(`/wp-admin/post.php?post=${b}&action=trash&_wpnonce=${await formNonce(page, 'trash-post_' + b)}`);
+  await page.goto('/wp-admin/post.php?post=' + id + '&action=edit');
+  await expect(f(page, 'org').locator('option:checked')).toHaveText('E2E Org Beta (in the trash)');
+  await f(page, 'phone').fill('555-0101');
+  await save(page);
+  await expect(page.locator('.notice-error')).toHaveCount(0);
+  c = await (await request.get(R + 'contact?id=' + id)).json();
+  expect(c.org).toBe(b);
+  expect(c.phone).toBe('555-0101');
 });
 
 test("the screen refuses a future class year, a bad LinkedIn, a duplicate email and a student's email", async ({ page, request }) => {
@@ -168,4 +185,203 @@ test("the screen refuses a future class year, a bad LinkedIn, a duplicate email 
     expect(c.class_year).toBe('');
     expect(c.linkedin).toBe('');
   }
+});
+
+// ---------- Connecting a Contact and an account ----------
+const ACTIVITY = '/wp-admin/admin.php?page=cic-reports&tab=activity';
+const ADA_PASS = 'contact-ada-e2e-Pass1!';
+const edit = (id) => `/wp-admin/post.php?post=${id}&action=edit`;
+const getContact = async (request, id) => (await request.get(R + 'contact?id=' + id)).json();
+const makeContact = async (request, data) => (await (await request.post(R + 'contact-make', { data })).json()).id;
+/** An account through the helper (meta first, the role last, so set_user_role runs as approval does). */
+async function makeAccount(request, data) {
+  const r = await request.post(R + 'contact-account', { data });
+  expect(r.ok(), JSON.stringify(data)).toBeTruthy();
+  return r.json();
+}
+let ada = null; // { cid, uid, login }: the Contact and account the first test connects, used by the next two
+
+test('an exact email match connects automatically and staff are told', async ({ page, request }) => {
+  await request.post(R + 'contact-reset');
+  const cid = await makeContact(request, { name: 'Ada Staff', email: 'E2E.Ada@example.com ', phone: '111', tags: [TAG] });
+  await clearMail(request);
+  const acct = await makeAccount(request, { email: 'e2e.ada@example.com', name: 'Ada Lovelace', kind: 'alumni', phone: '222', class_year: 2010, program: 'gd', password: ADA_PASS });
+  ada = { cid, uid: acct.id, login: acct.login };
+
+  const c = await getContact(request, cid);
+  expect(c.user).toBe(acct.id);
+  expect(c.connected.how).toBe('email');
+  expect(c.connected.by).toBe(0);
+  expect(c).toMatchObject({ name: 'Ada Lovelace', email: 'e2e.ada@example.com', phone: '222', class_year: '2010', degree: 'gd' });
+  expect(c.tags).toEqual([TAG]); // connecting keeps staff's own fields
+  expect(c.kept).toHaveLength(1);
+  expect(c.kept[0].values).toEqual({ name: { staff: 'Ada Staff', account: 'Ada Lovelace' }, phone: { staff: '111', account: '222' } });
+
+  await login(page, 'admin');
+  await givePermission(page);
+  await page.goto(edit(cid));
+  await expect(page.locator('#cic-contact-kept')).toContainText('Name: Ada Staff (account: Ada Lovelace)');
+  await expect(page.locator('#cic-contact-kept')).toContainText('Phone: 111 (account: 222)');
+  await expect(page.locator('#cic-contact-account')).toContainText('by email');
+
+  await page.goto(LIST);
+  const told = page.locator('.notice-info', { hasText: 'Connected by matching email' });
+  await expect(told).toContainText('Connected by matching email: Ada Lovelace (e2e.ada@example.com)');
+  await Promise.all([page.waitForNavigation(), told.getByRole('button', { name: 'Got it' }).click()]);
+  await expect(page.locator('.notice-info', { hasText: 'Connected by matching email' })).toHaveCount(0);
+
+  await page.goto(ACTIVITY + '&act=contact_connected');
+  await expect(page.locator('body')).toContainText('Contact connected to an account');
+  await expect(page.locator('body')).toContainText('Ada Staff → e2e.ada@example.com (by email)');
+});
+
+test('connecting shows the person nothing staff-only', async ({ page, request }) => {
+  expect(ada).not.toBeNull();
+  USERS.contactAda = [ada.login, ADA_PASS];
+  await formLogin(page, 'contactAda'); // ends on their account dashboard
+  await page.waitForLoadState('networkidle');
+  const seen = [await page.content(), await page.locator('body').innerText()];
+  const me = await page.request.get('/wp-json/ci/v1/me', { headers: { 'X-WP-Nonce': await restNonce(page) } });
+  expect(me.status()).toBe(200);
+  seen.push(await me.text());
+  const all = await mail(request);
+  seen.push(JSON.stringify(all));
+  for (const text of seen) {
+    for (const staffOnly of ['Ada Staff', TAG, 'To review']) {
+      expect(text).not.toContain(staffOnly);
+    }
+    // staff's phone as a value of its own (text, an attribute or a JSON string), not digits inside another word or number
+    expect(text).not.toMatch(/(^|[\s>"])111([\s<"]|$)/);
+  }
+  // the mailbox was emptied before the account was made: nothing went to the person because of connecting
+  expect(all.filter((m) => JSON.stringify(m.to).includes('e2e.ada@example.com'))).toEqual([]);
+});
+
+test("after connecting, profile fields are the account's and read-only", async ({ page, request }) => {
+  expect(ada).not.toBeNull();
+  await login(page, 'admin');
+  await givePermission(page);
+  await page.goto(edit(ada.cid));
+  await expect(page.locator('#cic-contact')).toContainText('Connected to Ada Lovelace’s account (e2e.ada@example.com). Their name, email, phone, job title, class year and degree come from their account and only they can change them.');
+  await expect(page.locator('#title')).toHaveCount(0);
+  for (const k of ['email', 'phone', 'title', 'class_year', 'degree']) {
+    await expect(f(page, k)).toHaveCount(0);
+  }
+  await expect(f(page, 'linkedin')).toHaveCount(1);
+
+  // a forged (or stale) form: a new name, phone and class year change nothing; LinkedIn and the city save
+  const form = {
+    action: 'editpost',
+    post_ID: String(ada.cid),
+    post_type: 'ci_contact',
+    post_title: 'Forged Name',
+    _wpnonce: await formNonce(page, 'update-post_' + ada.cid),
+    cic_contact_nonce: await formNonce(page, 'cic_contact_save'),
+    'cic_contact_f[phone]': '999',
+    'cic_contact_f[class_year]': '1999',
+    'cic_contact_f[linkedin]': 'https://www.linkedin.com/in/ada',
+    'cic_contact_f[city]': 'Urbana',
+  };
+  expect((await page.request.post('/wp-admin/post.php', { form })).ok()).toBeTruthy();
+  let c = await getContact(request, ada.cid);
+  expect(c).toMatchObject({ name: 'Ada Lovelace', phone: '222', class_year: '2010', linkedin: 'https://www.linkedin.com/in/ada' });
+  expect(c.address.city).toBe('Urbana');
+
+  // the person changes their job title: the Contact follows
+  await request.post(R + 'contact-profile', { data: { id: ada.uid, title: 'Head of Design' } });
+  c = await getContact(request, ada.cid);
+  expect(c.title).toBe('Head of Design');
+  await page.goto(edit(ada.cid));
+  await expect(page.locator('span#cic-contact-title')).toHaveText('Head of Design'); // the box's heading is h2#cic-contact-title too
+});
+
+test('a near match waits for staff to confirm', async ({ page, request }) => {
+  await request.post(R + 'contact-reset');
+  const cid = await makeContact(request, { name: 'E2E Contact Near', email: 'ada.l@gmail.com' });
+  const first = await makeAccount(request, { email: 'adal+work@gmail.com', name: 'Someone Else', kind: 'employer' });
+  let c = await getContact(request, cid);
+  expect(c.user).toBe(0);
+  expect(c.maybe).toEqual([first.id]);
+
+  await login(page, 'admin');
+  await givePermission(page);
+  await page.goto(LIST);
+  await expect(page.locator(`#post-${cid} .column-cic_account`)).toHaveText('To confirm');
+  await page.goto(edit(cid));
+  const box = page.locator('#cic-contact-account');
+  await expect(box).toContainText('Not connected.');
+  await expect(box).toContainText('Someone Else (adal+work@gmail.com)');
+  await Promise.all([page.waitForNavigation(), box.getByRole('link', { name: 'Not this person' }).click()]);
+  c = await getContact(request, cid);
+  expect(c.maybe).toEqual([]);
+  expect(c.not).toEqual([first.id]);
+  // a later profile update (a new email, still near) doesn't bring it back
+  await request.post(R + 'contact-profile', { data: { id: first.id, email: 'adal+home@gmail.com' } });
+  expect((await getContact(request, cid)).maybe).toEqual([]);
+
+  const second = await makeAccount(request, { email: 'ada.l@outlook.com', name: 'Ada Outlook', kind: 'employer' });
+  expect((await getContact(request, cid)).maybe).toEqual([second.id]);
+  await page.goto(edit(cid));
+  await expect(box).toContainText('Ada Outlook (ada.l@outlook.com)');
+  await expect(box).not.toContainText('Someone Else');
+  await Promise.all([page.waitForNavigation(), box.getByRole('link', { name: 'Connect' }).click()]);
+  await expect(page.locator('.notice-success')).toContainText('Connected to Ada Outlook’s account.');
+  c = await getContact(request, cid);
+  expect(c.user).toBe(second.id);
+  expect(c.connected.how).toBe('confirmed');
+  expect(c.connected.by).toBeGreaterThan(0);
+  expect(c.maybe).toEqual([]);
+  await expect(page.locator('#cic-contact-account')).toContainText('confirmed by staff');
+});
+
+test('a student never becomes a Contact', async ({ request }) => {
+  await request.post(R + 'contact-reset');
+  const cid = await makeContact(request, { name: 'E2E Contact Student', email: 'e2e.stu@example.com' });
+  const stu = await makeAccount(request, { email: 'e2e.stu@example.com', name: 'Stu Dent', kind: 'student' });
+  let c = await getContact(request, cid);
+  expect(c.user).toBe(0);
+  expect(c.maybe).toEqual([]);
+
+  const pid = await makeContact(request, { name: 'E2E Contact Pending', email: 'e2e.pend@example.com' });
+  await makeAccount(request, { email: 'e2e.pend@example.com', name: 'Pen Ding', kind: 'alumni', status: 'pending', req_role: 'student' });
+  c = await getContact(request, pid);
+  expect(c.user).toBe(0);
+  expect(c.maybe).toEqual([]);
+
+  // the June conversion makes them alumni: now they connect by email
+  const conv = await request.post(R + 'contact-convert', { data: { id: stu.id } });
+  expect(conv.ok(), await conv.text()).toBeTruthy();
+  c = await getContact(request, cid);
+  expect(c.user).toBe(stu.id);
+  expect(c.connected.how).toBe('email');
+});
+
+test('one Contact, one account', async ({ request }) => {
+  await request.post(R + 'contact-reset');
+  const one = await makeContact(request, { name: 'E2E Contact One', email: 'e2e.one@example.com' });
+  const two = await makeContact(request, { name: 'E2E Contact Two', email: 'e2e.two@example.com' });
+  const acct = await makeAccount(request, { email: 'e2e.one@example.com', name: 'One Person', kind: 'alumni' });
+  expect((await getContact(request, one)).user).toBe(acct.id);
+
+  await request.post(R + 'contact-profile', { data: { id: acct.id, email: 'e2e.two@example.com' } });
+  const a = await getContact(request, one);
+  const b = await getContact(request, two);
+  expect(a.user).toBe(acct.id);
+  expect(a.email).toBe('e2e.two@example.com'); // the account's email: the account owns it
+  expect(b.user).toBe(0);
+  expect(b.maybe).toEqual([]);
+  expect(b.email).toBe('e2e.two@example.com');
+});
+
+test('deleting the account keeps the Contact', async ({ request }) => {
+  await request.post(R + 'contact-reset');
+  const cid = await makeContact(request, { name: 'E2E Contact Kept', email: 'e2e.kept@example.com', tags: [TAG] });
+  const acct = await makeAccount(request, { email: 'e2e.kept@example.com', name: 'Kept Person', kind: 'alumni', phone: '333' });
+  expect((await getContact(request, cid)).user).toBe(acct.id);
+  await request.post(R + 'contact-delete-user', { data: { id: acct.id } });
+  const c = await getContact(request, cid);
+  expect(c.id).toBe(cid);
+  expect(c).toMatchObject({ name: 'Kept Person', email: 'e2e.kept@example.com', phone: '333', user: 0 });
+  expect(c.connected).toEqual([]);
+  expect(c.tags).toEqual([TAG]);
 });

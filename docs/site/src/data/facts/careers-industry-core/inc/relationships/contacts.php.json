@@ -127,6 +127,13 @@
         "kind": "post-meta",
         "name": "cic_contact_user"
       }
+    ],
+    "triggers": [
+      {
+        "kind": "call",
+        "name": "careers-industry-core/inc/relationships/connect.php",
+        "note": "matching, syncing, eligibility and a deleted account"
+      }
     ]
   },
   "cic_contact_get": {
@@ -292,10 +299,16 @@
         "kind": "post",
         "name": "ci_org",
         "note": "the Organization given"
+      },
+      {
+        "kind": "post-meta",
+        "name": "cic_contact_org",
+        "note": "the stored Organization, accepted even in the trash"
       }
     ],
     "assumes": [
-      "The email is already cleaned (lowercase and trimmed)."
+      "The email is already cleaned (lowercase and trimmed).",
+      "An Organization in the trash is refused unless it is the one already stored."
     ]
   },
   "cic_contact_deleting": {

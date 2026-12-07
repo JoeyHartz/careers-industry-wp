@@ -22,7 +22,7 @@ Like the Relationship's rules beside it, these run whether the module is on or o
 
 - [`core.php`](/codebase/careers-industry-core/inc/relationships/core/) beside it says who has Manage relationships ([`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can)). [`cic_contact_grant_cap`](#fn-cic_contact_grant_cap) asks it before it grants the Contacts <Term k="capability">capability</Term>.
 - The name is the post's title. Everything else is <Term k="post-meta">post meta</Term> whose name starts `cic_contact_`, written by [`cic_contact_save_fields`](#fn-cic_contact_save_fields) and read by [`cic_contact_get`](#fn-cic_contact_get).
-- The staff screens that call the cleaning and saving functions are in [`contacts-admin.php`](/codebase/careers-industry-core/inc/relationships/contacts-admin/). The code that connects a Contact to an account comes in a later part of the module. The test helper routes in `tests/e2e/mu-plugins/ci-e2e.php` call them too, for spec `42-contacts`.
+- The staff screens that call the cleaning and saving functions are in [`contacts-admin.php`](/codebase/careers-industry-core/inc/relationships/contacts-admin/). The code that connects a Contact to an account is in [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/): it reads Contacts with [`cic_contact_get`](#fn-cic_contact_get), [`cic_contact_by_email`](#fn-cic_contact_by_email) and [`cic_contact_for_user`](#fn-cic_contact_for_user), refuses students with [`cic_contact_is_student_user`](#fn-cic_contact_is_student_user), and copies an account's values in through [`cic_contact_save_fields`](#fn-cic_contact_save_fields). The test helper routes in `tests/e2e/mu-plugins/ci-e2e.php` call them too, for spec `42-contacts`.
 - The activity log's four Contact actions are listed in `CIC_LOG_ORG_ACTIONS` and `CIC_LOG_REL_ACTIONS` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), which hide their details from staff without Manage relationships and keep them out of a privacy export.
 
 ## Before reading this
@@ -172,7 +172,7 @@ It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_is_student_user" hash="42ceb787de">
 <Summary>Says whether an account is a current student's: a Student, or a pending account that asked to be one.</Summary>
 
-**When it runs.** From [`cic_contact_validate`](#fn-cic_contact_validate), to refuse a student's email on a Contact.
+**When it runs.** From [`cic_contact_validate`](#fn-cic_contact_validate), to refuse a student's email on a Contact, and from [`cic_contact_can_connect`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_can_connect) and [`cic_contact_match_account`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_match_account), so a student's account is never connected or suggested.
 
 **What goes in / what comes out.** `$u`, an account or its ID. It hands back `true` or `false`; `false` for no such account.
 
@@ -190,7 +190,7 @@ It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_by_email" hash="c72886d769">
 <Summary>Finds the Contact with an email, so no two Contacts share one.</Summary>
 
-**When it runs.** From [`cic_contact_validate`](#fn-cic_contact_validate).
+**When it runs.** From [`cic_contact_validate`](#fn-cic_contact_validate), and from [`cic_contact_match_account`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_match_account) to find the exact match for an account's email.
 
 **What goes in / what comes out.** `$email`, and `$except`, a Contact to leave out (the one being saved; 0 for none). It hands back that Contact's post ID, or 0 when there is none or the email isn't one.
 
@@ -208,7 +208,7 @@ It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_for_user" hash="bc826a097a">
 <Summary>Finds the Contact connected to an account.</Summary>
 
-**When it runs.** Nothing calls it yet; connecting Contacts to accounts comes in a later part of the module.
+**When it runs.** Throughout [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/): to find an account's Contact when the account changes, to refuse a second connection ([`cic_contact_can_connect`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_can_connect)), and when an account is deleted.
 
 **What goes in / what comes out.** `$uid`, the account's ID. It hands back the post ID of the Contact whose `cic_contact_user` is that account, or 0.
 
@@ -218,7 +218,7 @@ It adds these hooks:
   <Step lines="17-18">Its ID, or 0.</Step>
 </Walkthrough>
 
-**If you changed this.** Nothing changes yet.
+**If you changed this.** An account's changes would stop reaching its Contact, and one account could connect to two Contacts.
 
 **Related.** Nothing calls it yet.
 </Function>
@@ -226,7 +226,7 @@ It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_get" hash="e2ec21dc80">
 <Summary>Reads everything stored about a Contact, in one place.</Summary>
 
-**When it runs.** The helper route `contact` in `tests/e2e/mu-plugins/ci-e2e.php` calls it. The staff screens will.
+**When it runs.** The staff screens in [`contacts-admin.php`](/codebase/careers-industry-core/inc/relationships/contacts-admin/), the connecting code in [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/), and the helper route `contact` in `tests/e2e/mu-plugins/ci-e2e.php` call it.
 
 **What goes in / what comes out.** `$cid`, the post ID. It hands back `[]` for anything that isn't a Contact. Otherwise an <Term k="array">array</Term> with `id`, `name` (the title), `email`, `phone`, `linkedin`, `title`, `org`, `past_orgs`, `class_year`, `degree`, `address` (the five parts), `tags` (their names), `user`, `connected`, `kept`, `maybe`, `not` and `invite`.
 
@@ -236,7 +236,7 @@ It adds these hooks:
   <Step lines="10-20">The fields: the ID, the title as the name, and the text fields from their `cic_contact_` meta, with the Organization as a whole number and the past Organizations as a list.</Step>
   <Step lines="21">The address, always with all five parts (`street`, `city`, `region`, `postcode` and `country`) as text, empty when not stored. Any other key stored in it is dropped.</Step>
   <Step lines="22">The Tags' names, or an empty list if WordPress couldn't read them.</Step>
-  <Step lines="23-30">What later parts of the module store: the connected account's ID (`cic_contact_user`), how and when it was connected, the values staff kept "to review", the near matches waiting for staff, the accounts staff said aren't this person, and the last invitation's row.</Step>
+  <Step lines="23-30">What [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/) stores: the connected account's ID (`cic_contact_user`), how and when it was connected, the values staff kept "to review", the near matches waiting for staff and the accounts staff said aren't this person; and the last invitation's row, which a later part of the module stores.</Step>
 </Walkthrough>
 
 **If you changed this.** What the staff screens and the test routes read would change with it.
@@ -247,7 +247,7 @@ It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_save_fields" hash="2eb6d3ea2e">
 <Summary>Writes a Contact's cleaned fields to its post meta. A changed Organization moves the old one to the past Organizations. It never deletes the Contact.</Summary>
 
-**When it runs.** The helper route `contact-make` in `tests/e2e/mu-plugins/ci-e2e.php` calls it. The Contact's edit box calls it too ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)).
+**When it runs.** The helper route `contact-make` in `tests/e2e/mu-plugins/ci-e2e.php` calls it. The Contact's edit box calls it too ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)), and so does [`cic_contact_copy`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_copy) when it copies a connected account's values in.
 
 **What goes in / what comes out.** `$cid`, the Contact's post ID, and `$fields`, what [`cic_contact_clean`](#fn-cic_contact_clean) handed back. Only the keys given are written. Nothing comes back.
 
@@ -264,8 +264,8 @@ It adds these hooks:
 **Related.** Calls [`cic_contact_past`](#fn-cic_contact_past).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_validate" hash="fa1014a0ba">
-<Summary>The checks on a Contact's fields that need the database: a student account's email, another Contact's email, and an Organization that isn't one.</Summary>
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_validate" hash="24ce5451de">
+<Summary>The checks on a Contact's fields that need the database: a student account's email, another Contact's email, and an Organization that isn't one or is newly chosen from the Trash.</Summary>
 
 **When it runs.** The Contact's edit box ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)) calls it, after [`cic_contact_clean`](#fn-cic_contact_clean).
 
@@ -275,11 +275,11 @@ It adds these hooks:
   <Step lines="1-4">The name, the two inputs, and the email, when one was given.</Step>
   <Step lines="5-8">An account with that email that [`cic_contact_is_student_user`](#fn-cic_contact_is_student_user) calls a student's gets "Email: ada@example.com belongs to a student account. Current students can’t be Contacts.", with the email in it.</Step>
   <Step lines="9-12">Another Contact with that email, found by [`cic_contact_by_email`](#fn-cic_contact_by_email) leaving this one out, gets "Email: the Contact Ada Lovelace already has this email.", with that Contact's name (`cic_ptitle`).</Step>
-  <Step lines="13-17">An Organization that isn't a `ci_org`, or is in the Trash, gets "Organization: choose one from the list."</Step>
-  <Step lines="18-19">Hands back the refusals.</Step>
+  <Step lines="13-18">An Organization that isn't a `ci_org` gets "Organization: choose one from the list.", and so does one in the Trash, unless it is the Organization already stored. That one went to the Trash after staff chose it; the Contact box still lists it, so saving the box keeps it rather than refusing.</Step>
+  <Step lines="19-20">Hands back the refusals.</Step>
 </Walkthrough>
 
-**If you changed this.** A current student could become a Contact, two Contacts could share an email, or a Contact could point at a post that isn't an Organization.
+**If you changed this.** A current student could become a Contact, two Contacts could share an email, or a Contact could point at a post that isn't an Organization. Refusing the stored Organization in the Trash would refuse every later save of that Contact's box.
 
 **Related.** Calls [`cic_contact_is_student_user`](#fn-cic_contact_is_student_user), [`cic_contact_by_email`](#fn-cic_contact_by_email) and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle).
 </Function>
