@@ -35,13 +35,14 @@ function cic_rel_page_config(): array {
 	];
 }
 
-/** Loads the page's script, style and config, on the Relationships page only. */
+/** Loads the page's scripts (the lists, then the side panel), style and config, on the Relationships page only. */
 function cic_rel_page_assets( string $hook ): void {
 	if ( get_plugin_page_hook( 'cic-relationships', 'cic-collections' ) !== $hook ) {
 		return;
 	}
 	wp_enqueue_style( 'cic-relationships', CIC_URL . 'assets/relationships.css', [], CIC_VERSION );
 	wp_enqueue_script( 'cic-relationships', CIC_URL . 'assets/relationships.js', [], CIC_VERSION, true );
+	wp_enqueue_script( 'cic-relationships-panel', CIC_URL . 'assets/relationships-panel.js', [ 'cic-relationships' ], CIC_VERSION, true );
 	wp_add_inline_script( 'cic-relationships', 'window.cicRel = ' . wp_json_encode( cic_rel_page_config(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
 }
 add_action( 'admin_enqueue_scripts', 'cic_rel_page_assets' );
@@ -72,7 +73,7 @@ function cic_rel_page(): void {
 			</div>
 		</div>
 		<div class="cic-rel__scrim" id="cic-rel-scrim" hidden></div>
-		<div class="cic-rel__panel" id="cic-rel-panel" hidden></div>
+		<div class="cic-rel__panel" id="cic-rel-panel" role="dialog" aria-modal="true" aria-labelledby="cic-rel-p-name" hidden></div>
 	</div>
 	<?php
 }

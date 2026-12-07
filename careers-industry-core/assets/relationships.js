@@ -239,17 +239,18 @@ function relClassLine(c) {
 
   R.render = render;
 
-  /** Fetches the index and draws the lists. On a failure the list says so. */
+  /** Fetches the index, keeps it as R.data and draws the lists. On a failure the count line and the list say so. */
   R.load = function () {
     return R.api('rel/index').then(function (d) {
       S.data = { orgs: d.orgs || [], contacts: d.contacts || [], tags: d.tags || [], years: d.years || [] };
+      R.data = S.data; // the panel's Organization select reads the list of Organizations from here
       S.byOrg = {};
       S.data.orgs.forEach(function (o) { S.byOrg[o.id] = o; });
       drawBars();
       render();
       return S.data;
     }, function () {
-      countEl.textContent = '';
+      countEl.textContent = FAIL; // the count line is the page's live region, so the failure is announced
       listEl.innerHTML = '<p class="cic-rel__empty">' + relEsc(FAIL) + '</p>';
     });
   };

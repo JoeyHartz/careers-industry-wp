@@ -4303,6 +4303,48 @@ check( 'rel page: no property is joined into a string without relEsc() (' . impl
 check( 'rel page: the API sends the nonce, JSON, same-origin credentials and no-store', false !== strpos( $rpJs, "'X-WP-Nonce'" ) && false !== strpos( $rpJs, "credentials: 'same-origin'" ) && false !== strpos( $rpJs, "cache: 'no-store'" ) );
 check( 'rel page: the search waits 150 ms after typing', (bool) preg_match( '/setTimeout\(function \(\) \{[^}]*\}, 150\)/', $rpJs ) );
 
+// ---------- Relationships: the side panel ----------
+$rsJs = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships-panel.js" );
+check( 'rel panel: assets/relationships-panel.js exists', '' !== $rsJs );
+check( 'rel panel: the script is enqueued as cic-relationships-panel after cic-relationships, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships-panel', CIC_URL . 'assets/relationships-panel.js', [ 'cic-relationships' ], CIC_VERSION, true )" ) );
+check( 'rel panel: the panel is a modal dialog labelled by its name heading', false !== strpos( $rpP, 'id="cic-rel-panel" role="dialog" aria-modal="true" aria-labelledby="cic-rel-p-name"' ) && false !== strpos( $rsJs, 'id="cic-rel-p-name"' ) );
+check( 'rel panel: the panel has its own status line', false !== strpos( $rsJs, 'class="cic-rel-p__status" role="status"' ) );
+$rsFns = '';
+foreach ( [ 'relFoldOpen', 'relTpLine', 'relFoldSummary' ] as $rsName ) {
+	$rsOne = js_fn_src( $rsJs, $rsName );
+	check( "rel panel: $rsName() is a top-level function in relationships-panel.js", '' !== $rsOne );
+	$rsFns .= $rsOne . "\n";
+}
+$rsOut = js_run(
+	js_fn_src( $rpJs, 'relDate' ) . "\n" . $rsFns . 'var five = ["Ana", "Ben", "Cy", "Di", "Ed"].map(function (n) { return { name: n }; }); console.log(JSON.stringify({'
+	. 'f1: relFoldOpen({ "org:details": true }, "org", "details", false), f2: relFoldOpen({}, "org", "details", false), f3: relFoldOpen({ "org:details": false }, "org", "details", true), f4: relFoldOpen(null, "contact", "notes", true), f5: relFoldOpen({ "org:details": "yes" }, "org", "details", false),'
+	. 't1: relTpLine({ kindLabel: "Email", contactName: "Dana Lee", orgName: "Acme Studio" }, "org"), t2: relTpLine({ kindLabel: "Email", contactName: "Dana Lee", orgName: "Acme Studio" }, "contact"), t3: relTpLine({ kindLabel: "Email", contactName: "", orgName: "" }, "org"), t4: relTpLine({ kindLabel: "Call", contactName: "", orgName: "" }, "contact"),'
+	. 'u1: relFoldSummary("touchpoints", { touchpoints: [ { date: "2026-12-04" }, { date: "2026-11-02" } ] }), u2: relFoldSummary("touchpoints", { touchpoints: [] }), u3: relFoldSummary("contacts", { contacts: five }), u4: relFoldSummary("contacts", { contacts: five.slice(0, 2) }), u5: relFoldSummary("contacts", { contacts: [] }),'
+	. 'u6: relFoldSummary("notes", { notes: [ {}, {}, {} ] }), u7: relFoldSummary("notes", { notes: [] }), u8: relFoldSummary("members", { members: [ {} ] }), u9: relFoldSummary("members", { members: [] }),'
+	. 'u10: relFoldSummary("log", {}), u11: relFoldSummary("details", { kind: "org" }), u12: relFoldSummary("details", { kind: "contact" })'
+	. '}));'
+);
+check( 'rel panel: node ran the panel helpers', is_array( $rsOut ) );
+$rsOut = is_array( $rsOut ) ? $rsOut : [];
+check( 'rel panel: relFoldOpen takes a remembered true or false over the default, and the default otherwise', true === ( $rsOut['f1'] ?? null ) && false === ( $rsOut['f2'] ?? null ) && false === ( $rsOut['f3'] ?? null ) && true === ( $rsOut['f4'] ?? null ) && false === ( $rsOut['f5'] ?? null ) );
+check( 'rel panel: relTpLine says "Email with Dana Lee" on an Organization, "Email at Acme Studio" on a Contact, else the kind', 'Email with Dana Lee' === ( $rsOut['t1'] ?? '' ) && 'Email at Acme Studio' === ( $rsOut['t2'] ?? '' ) && 'Email' === ( $rsOut['t3'] ?? '' ) && 'Call' === ( $rsOut['t4'] ?? '' ) );
+check( 'rel panel: the Touchpoints summary is "2, latest Dec. 4, 2026" or "None yet"', '2, latest Dec. 4, 2026' === ( $rsOut['u1'] ?? '' ) && 'None yet' === ( $rsOut['u2'] ?? '' ) );
+check( 'rel panel: the Contacts summary is the first three names and " +{n}", or "None"', 'Ana, Ben, Cy +2' === ( $rsOut['u3'] ?? '' ) && 'Ana, Ben' === ( $rsOut['u4'] ?? '' ) && 'None' === ( $rsOut['u5'] ?? '' ) );
+check( 'rel panel: the Notes and Members summaries are the count, or "None yet" and "None"', '3' === ( $rsOut['u6'] ?? '' ) && 'None yet' === ( $rsOut['u7'] ?? '' ) && '1' === ( $rsOut['u8'] ?? '' ) && 'None' === ( $rsOut['u9'] ?? '' ) );
+check( 'rel panel: the Log and Details summaries are fixed', 'Date, type, what happened' === ( $rsOut['u10'] ?? '' ) && 'Name, website, location and email domains' === ( $rsOut['u11'] ?? '' ) && 'Profile, work, contact and address' === ( $rsOut['u12'] ?? '' ) );
+check( 'rel panel: Escape closes the panel', (bool) preg_match( "/ev\.key === 'Escape'[^\n]*\n?[^\n]*close\(/", $rsJs ) );
+$rsClose = js_fn_src( $rsJs, 'close' );
+check( 'rel panel: closing gives the focus back to what opened the panel', '' !== $rsClose && false !== strpos( $rsClose, '.focus(' ) && false !== strpos( $rsClose, 'opener' ) );
+check( 'rel panel: fold memory is localStorage cicRelFolds', false !== strpos( $rsJs, "'cicRelFolds'" ) && false !== strpos( $rsJs, 'localStorage' ) );
+check( 'rel panel: relationships-panel.js defines cicRel.panel with open and close', false !== strpos( $rsJs, 'R.panel = { open: open, close: close }' ) );
+check( 'rel panel: saves refresh the lists, and a gone record says so', substr_count( $rsJs, 'R.refresh()' ) >= 1 && false !== strpos( $rsJs, 'That record isn’t there any more.' ) );
+// markup goes through relEsc() (a heuristic; spec 43's markup tests are the real guard)
+check( 'rel panel: relationships-panel.js builds its markup with relEsc()', substr_count( $rsJs, 'relEsc(' ) > 20 && false !== strpos( $rsJs, '.innerHTML = ' ) );
+preg_match_all( "/'\s*\+\s*(?!relEsc\()[A-Za-z_$][\w$]*\.[A-Za-z_$]/", $rsJs, $rsRaw1 );
+preg_match_all( "/[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\s*\+\s*'/", $rsJs, $rsRaw2 );
+check( 'rel panel: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $rsRaw1[0], $rsRaw2[0] ) ) . ')', ! $rsRaw1[0] && ! $rsRaw2[0] );
+check( 'rel page: a failed index load is said in the count line too, so it is announced', false !== strpos( $rpJs, 'countEl.textContent = FAIL;' ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
