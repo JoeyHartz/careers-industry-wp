@@ -606,3 +606,191 @@ From the session:
 - Wrap any bulk write in `cic_imp_batch()`.
 - Spec 44's `imp-reset` cleans up records named "E2E Imp …" and runs `relp-reset`. Seed through `relp-seed`.
 - Docker on this container: start `dockerd` detached. Rebuild the site (`npm run e2e:stop && npm run e2e:start`) before a full run, which takes about 27 minutes.
+
+### Phase 6: Staff tasks (2026-12-07)
+
+**Pull request:** [JoeyHartz/careers-industry-wp#62](https://github.com/JoeyHartz/careers-industry-wp/pull/62) (ready, not merged; `VERSION` unchanged). Plan: [`2026-12-07-relationships-phase-6-staff-tasks.md`](../plans/2026-12-07-relationships-phase-6-staff-tasks.md). Built in the worktree branch `worktree-relationships-phase-6-staff-tasks` and pushed to the session's branch `claude/adoring-shannon-llsl47`.
+
+**Shipped:**
+
+- Three new files in `careers-industry-core/inc/relationships/`, plus one asset. The module loop is now `[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' ]`.
+  - **`tasks.php`: the private post type `ci_task`.** No public page, no REST of its own, no UI, no revisions; every capability is `cic_manage_relationships`.
+    - **Meta:** `cic_task_due` (Y-m-d or empty), `cic_task_owner`, `cic_task_status` (`open` or `done`), `cic_task_done_on`, `cic_task_done_by`, `cic_task_event`, `cic_task_org`, `cic_task_contact`, `cic_task_repeat` (`[ every, unit, from, day ]`), `cic_task_next`, `cic_task_series` and `cic_task_overdue_mailed`.
+    - **Pure helpers:** `cic_task_clean()`, `cic_task_next_due()`, `cic_task_repeat_label()`, `cic_task_ap_date()`, `cic_task_due_line()` and `cic_task_with_day()`.
+    - **Lookups:** `cic_task_staff()`, `cic_task_owner_ok()`, `cic_task_events()` and `cic_task_about_ok()`.
+    - **Writers:** `cic_task_add()`, `cic_task_update( $id, $in, $by, $spawn = true )`, `cic_task_spawn()` and `cic_task_delete()`. The delete removes the task first, then logs `task_deleted`.
+    - **Readers:** `cic_task_row()` (which includes `modified`, Unix) and `cic_task_list()`, and `cic_task_open_counts()` for the "Open tasks" segment.
+    - **Privacy:** `cic_task_erase_for_contact()` and `cic_task_ids_for_contact()`. `cic_task_contact_deleting()` runs on `before_delete_post`.
+  - **`task-mail.php`:** the emails `task_weekly` and `task_overdue`, in the group "Staff tasks".
+    - Functions: `cic_task_mail_list()`, `cic_task_about_line()` and `cic_task_tick( $now )`, which is called from the `cic_acct_daily` closure.
+    - Stamps: user meta `cic_task_week_mailed` (the ISO week) and post meta `cic_task_overdue_mailed`.
+  - **`task-feed.php`:** `cic_task_feed_token()`, `cic_task_feed_url()` (`/?cic_tasks={uid}-{token}`), `cic_task_feed_parse()`, `cic_task_feed_entries()`, and `cic_task_feed_serve()` on `parse_request` at priority 1. The token is in user meta `cic_task_feed`. Entries are built by `cic_event_cal_entry()` and `cic_event_cal_text()` from `inc/events/calendar.php`.
+  - **`assets/relationships-tasks.js`:** the My tasks tab (`cicRel.tasks.show`, `relTaskGroup`) and the calendar section `#cic-rel-feed`.
+- **Routes,** all with `cic_rel_rest_can` and answered through `cic_rel_private()`:
+  - `GET rel/tasks?who=&event=` returns `{ open, done }`.
+  - `POST rel/tasks` adds a task.
+  - `POST rel/tasks/{id}` changes the keys present and returns `{ task, next }` or the panel.
+  - `DELETE rel/tasks/{id}` deletes the task.
+  - `GET` and `POST rel/tasks/feed` return the calendar link; `POST` resets it.
+  - `rel/touchpoints` takes `task_title` and `task_due` for a follow-up.
+  - Panels carry `tasks`. Helpers: `cic_rel_valid_who()` and `cic_rel_task_answer()`.
+- **Screens:**
+  - My tasks is the first of four tabs (`['tasks','orgs','contacts','io']`). `page.php` config gained `me`, `staff`, `events` and `feed`.
+  - The panel gained a Tasks fold and the follow-up toggle in Log a touchpoint. The top-level helpers `relTaskForm`, `relTaskBody`, `relTaskRepeat`, `relDueLine`, `relClearErrors`, `relShowErrors` and `relFormValues` are shared with My tasks.
+  - The Organizations list gained an "Open tasks" segment.
+  - The Event edit screen gained a Tasks box (`cic_task_event_box_add()`, `cic_task_event_box()`).
+- **CSV:** the `tasks` kind, "Staff tasks", with columns `id`, `title`, `due`, `assigned_to`, `status`, `repeat`, `notes`, `event`, `organization` and `contact`.
+  - New functions: `cic_task_repeat_cell()` and `cic_task_repeat_parse()` in `csv.php`; `cic_imp_plan_task()`, `cic_imp_write_task()`, `cic_imp_task_lookups()`, `cic_imp_contact_cell()` and `cic_imp_event_name()` in `import.php`.
+- **Log:** `task_deleted` ("Staff task deleted"), in `CIC_LOG_ORG_ACTIONS` and `CIC_LOG_REL_ACTIONS`, with the Filter list. Also changed: `privacy.php` (the eraser) and `uninstall-wipe.php` (`ci_task` in `CIC_WIPE_POST_TYPES`).
+- **Tests:**
+  - `dev/checks.php`: 2654 checks.
+  - End-to-end spec `45-staff-tasks` (32 tests), plus tasks tests in spec 44.
+  - New helper routes in `ci-e2e.php`: `task-reset`, `task-make`, `task-done`, `task-get`, `task-update`, `task-staff`, `task-erase`, `task-event`, `task-event-trash`, `task-tick` and `task-revoke`.
+  - Full suite on a rebuilt site at the docs close-out (e2b2223): 690 passed and 1 failed. The failure was spec 43's flaky search test (a scrim intercepted the click), and the 15 tests after it in that serial file didn't run. Spec 43 alone then passed 27 of 27. After the final review's fixes, spec 45 passes 32 of 32.
+- **Docs:**
+  - Codebase pages and facts for the three new files, the script and the changed entries.
+  - "Relationships: staff tasks (phase 6)" in `docs/developing.md`, with Known limits.
+  - A "Staff tasks" section in `docs/editing.md`, with the CSV column guide.
+  - `CONTEXT.md`'s Staff task entry, and `docs/agents/`.
+
+**Rulings:**
+
+From the plan:
+
+1. **Staff means an account with Manage relationships.** Assignees, email recipients and calendar links all need `cic_rel_can()`.
+2. **Every person with Manage relationships sees every task**, so tasks can be reassigned and covered. My tasks shows the signed-in person's by default, and "Assigned to" shows anyone's, everyone's, or "Needs a new owner".
+3. **A staff member who loses the permission or is deleted keeps their tasks.** Nothing reassigns them on its own. They get no emails, their calendar link stops working, and their open tasks show under "Needs a new owner".
+4. **A task can be about an Event, an Organization and a Contact at once**, each optional. From a Contact's panel it is about the Contact only. A task is about at most one of each.
+5. **Expos aren't Events**, so phase 6 attaches tasks to Events only. Phase 7's plans cover Expos.
+6. **Due dates are optional**, except on repeating tasks. Tasks without one list last and get no emails or calendar entries.
+7. **Two statuses, open and done.**
+8. **Repeats:** every 1 to 52 weeks or months, from the due date or from when it's done.
+   - The next due date is always after today.
+   - A monthly repeat keeps its first due date's day of the month, clamped in short months.
+   - Not built: "until" dates, semester repeats and "Skip this time".
+9. **Finishing creates the next task once**, guarded by `cic_task_next`. Reopening keeps the next task.
+10. **The Monday email** goes from the daily run on a Monday, to each staff member with open tasks due by Sunday or overdue. It goes once per ISO week, stamped only when queued.
+11. **The overdue email** goes once per due date, only for due dates within the last 7 days.
+12. **No email opt-out.** Both emails are editable in Settings › Email.
+13. **The calendar link is a query string on the home page**, served on `parse_request`.
+    - The token is stored as it is and compared with `hash_equals()`. Reset replaces it.
+    - It answers 404 for a bad token, someone who isn't staff, or the module switched off, and is never cached.
+14. **Tasks are never in a privacy export.** An Erasure of a Contact deletes the tasks about it. A staff delete of a record leaves its tasks, superseded for Contacts by ruling 23 (C1).
+15. **The follow-up task from "Log a touchpoint"** is sent with the touchpoint in one request, so a refused follow-up refuses both. It is assigned to the person logging it and is about the same records as the touchpoint, so a follow-up from a Contact is also about their current Organization. With no title it is "Follow up with {name}".
+16. **Imports never create a next task.** A row marked done sets today as the done date. Tasks match by `id`, then by being the same task (title, due, Event, Organization, Contact).
+17. **The Event edit screen's Tasks box only lists** the Event's tasks, and links to My tasks filtered to it.
+18. **Dates are site time** (`wp_date()`).
+19. **No plan-review pause**, as in phases 2 to 5. Joey reviews the plan in the pull request.
+
+From the session (as written in the ledger):
+
+20. (R-A) Task 3 builds the task form as a top-level `relTaskForm( task, opts )` in `relationships-panel.js` from the start, so Task 4 reuses it rather than moving it. It avoids a refactor between tasks. Cost if wrong: none.
+21. (R-B) A dead or trashed Event, Organization or Contact on a task is a 404 `cic_rel_missing`, following phase 4 ruling 23's pattern. The plan's "That Event isn't there any more." field text isn't used. One rule covers all three records. Cost if wrong: a 400 instead of a 404 is a small change. The final review narrowed it: only a link that changes is checked (ruling 34).
+22. Task 1 implementer rulings, accepted. They match the code's patterns; cost if wrong: wording tweaks.
+    - Curly apostrophes in all task wording ("Every month, from when it’s done").
+    - The next due date jumps to the first step after today. It is the same result as stepping one at a time, which can't reach today from decades ago within 500 steps.
+    - `cic_task_events()` sorts Events with no start last, then by title, then by ID.
+    - A status other than open or done is ignored, because the routes use `enum`. Finishing a done task changes nothing.
+    - The owner is checked only when it changes.
+    - An unknown repeat unit gets "Repeat every 1 to 52 weeks or months."
+    - A spawned task's author is the original's author.
+    - Delete or update on something that isn't a task is `cic_rel_missing()`.
+    - `task-erase` calls `relp-erase` through `rest_do_request`.
+    - `cic_task_row()` returns `[]` for something that isn't a task. `eventEdit` uses `admin_url()`, not `get_edit_post_link()`.
+23. (C1) A permanent staff delete of a Contact also deletes the tasks about that Contact alone (no Event or Organization).
+    - It runs on the existing `before_delete_post` hook and is skipped during an Erasure.
+    - Why: phase 4 ruling 27 does the same for touchpoints and notes, and otherwise an Erasure can never find text about the person.
+    - Cost if wrong: staff lose Contact-only to-dos when they permanently delete the Contact. They can trash it instead.
+    - It supersedes plan ruling 14's "a staff delete leaves its tasks" for Contacts only.
+24. (I2) The spawn is claimed with `add_option( 'cic_task_spawn_' . $id, '1', '', false )`.
+    - `option_name` has a unique index, so the INSERT is atomic. `cic_task_next` stays the record, and the option is deleted once `cic_task_next` is set: it is a lock, not a record.
+    - Why: the spec says "creates the next one once", and the plan's `add_post_meta` isn't atomic.
+    - Cost if wrong: a stray lock option after a fatal error mid-spawn. That task's next finish makes none (documented).
+25. The spawn claim's value is `'1'`, not `time()`. `add_option`'s ON DUPLICATE KEY UPDATE reports success when the value differs; a constant value makes a duplicate insert affect 0 rows. Cost if wrong: none.
+26. Task 2: `from_id` is ignored, and the panel comes from the task's own Organization or Contact. `who=0` lists everyone's. `repeat_every` is an integer argument. This follows phase 4 ruling 22's pattern; cost if wrong: small.
+27. Task 3: the "next due" message reads the finished task's `next` from the panel's tasks, with no route change. Cost if wrong: small.
+28. Task 4. These are reasonable reads of the brief; cost if wrong: small UI tweaks.
+    - `&event=` starts on Everyone.
+    - "Assigned to" lists other staff, with Me as its own option.
+    - "This week" is after today through the coming Sunday; on a Sunday, tomorrow is Later.
+    - The Event box is two functions, `cic_task_event_box_add()` and `cic_task_event_box()`.
+29. Task 5: cost if wrong: small.
+    - Curly apostrophes in email bodies and samples.
+    - The about line is plain text, because the engine escapes variables.
+    - An extra test route, `task-revoke`.
+    - A task overdue since yesterday is in both emails on a Monday.
+30. Task 6: cost if wrong: small.
+    - The calendar DESCRIPTION is the about line and the notes; `cic_event_cal_entry()` appends the url itself.
+    - All-day entries sit at noon in `cic_ev_tz()`.
+    - Curly apostrophes.
+31. Task 6 review: regenerating `docs/agents/` was plan-mandated to Task 8 (`npm run agents` once for the phase, as phase 5 did). Cost if wrong: none, because CI checks it before merge.
+32. Task 7 implementer rulings, accepted. Cost if wrong: small.
+    - Straight apostrophes in the CSV guide and problem texts, to match phase 5's strings. Task screens and emails keep curly ones.
+    - File names are `staff-tasks-…`.
+    - An unknown Event gets "Use its exact title.", because Events can't be imported.
+    - `cic_imp_noun( 'tasks' )` is "task".
+    - The own-record rule covers `assigned_to` and the about cells, so a former staff owner round-trips.
+    - A `same` match leaves title, due and the about cells out of the compare.
+    - Marking a task done or moving it to another owner from a file needs Overwrite (fill semantics: a task always has a status and an owner).
+    - `none` against a stored empty repeat is no change.
+    - An out-of-range repeat is refused by `cic_task_clean()`.
+    - Helper functions keep each function readable.
+    - `task-reset` deletes the Events `task-event` made.
+33. Final review fix wave. The fixer's choices, accepted:
+    - The wording for an owner who isn't staff is " (no longer staff)" in both My tasks and the panel. It replaces the panel's ". It needs a new owner."
+    - An overdue email whose title is only markup has the subject "Overdue: Untitled task".
+    - The task row gained `modified` (Unix, from `post_modified_gmt`) for the calendar's DTSTAMP and LAST-MODIFIED.
+34. Final review Important item, fixed: `cic_task_update()` checks an Event, Organization or Contact ID only when it differs from the stored one. A task about a trashed or deleted Event can now be edited, and a trashed Event reads "a deleted Event", as a deleted one does.
+35. Residual from the fix wave's re-review, parked (no second fix wave).
+    - The feed's LAST-MODIFIED and DTSTAMP follow `post_modified`, which changes on title or notes edits but not on meta-only edits (due date, owner, links, finishing or reopening).
+    - Parked because it is better than before, when the stamp never changed. Events solve it with a touched stamp, a small follow-up.
+    - Cost if wrong: a calendar app that trusts LAST-MODIFIED may keep a moved due date until its next full refresh.
+
+**Parked or left over:**
+
+- Ruling 35 (the calendar stamp on meta-only edits).
+- Known limits (1) to (9) in `docs/developing.md` (phase 6):
+  - the daily run drifts an hour across daylight saving;
+  - a stray spawn claim after a fatal error;
+  - the calendar cuts each description at 300 characters;
+  - one task can be in both Monday emails;
+  - a CSV row without `id` matches the first task with the same values.
+- Minor findings triaged by the final review as fine to ship:
+  - **Tests and code style:**
+    - `cic_task_spawn`'s return-count check is brittle.
+    - The new checks for `cic_task_update` and `cic_task_row` test source strings, not behaviour.
+    - `cic_task_feed_serve()` is untyped.
+    - e2e doesn't assert the feed's 404 headers.
+  - **Data and routes:**
+    - `cic_task_clean()` turns an array into "Array", but the routes type their arguments as strings.
+    - `who=0` lists everyone's tasks.
+    - `same` matching in the CSV ignores owner and status. This is the spec's definition, and it's documented.
+  - **Emails:**
+    - The first-name fallback is duplicated in two emails.
+    - There is no lock on concurrent daily runs, as with the other daily senders.
+  - **Screens:**
+    - Due lines drop the current year, while the "next due" message shows it.
+    - An Event over 90 days old filtered by `&event=` has an empty label in the add form's Event select.
+    - `#task-{id}` applies only on first draw, and done tasks over 30 days old aren't found.
+    - A failed GET of the calendar link shows nothing on screen, only in the live region.
+  - **Docs:** the `cic_task_update` docblock and a `task-feed.php` docblock line are long.
+- The fix wave was checked by `dev/checks.php` and spec 45, not a second full run.
+
+**For the next phase:**
+
+- **Phase 7 (Expos and Events plans):**
+  - Build tasks with `cic_task_add( $in, $by )` and change them with `cic_task_update( $id, $in, $by, $spawn )`. Pass `$spawn = false` for bulk or generated writes, as the import does.
+  - A task links to an Event with `cic_task_event`. Expos aren't Events, so an Expo plan needs its own link.
+  - Show an Event's tasks in the existing Event box (`cic_task_event_box()`), and link to My tasks with `&event={id}`.
+  - Use `cic_task_ap_date()` and `cic_task_due_line()` for due-date wording.
+- **Reuse:**
+  - Answer every task route through `cic_rel_private()` with `cic_rel_rest_can`.
+  - Read rows only through `cic_task_row()` and `cic_task_list()`.
+  - Delete only through `cic_task_delete()`, which logs.
+- **Email:** add new emails with `cic_email_def()` in the "Staff tasks" group, send through `cic_email_queue()`, and stamp only when queued. Hook daily work into `cic_task_tick()` or the `cic_acct_daily` closure.
+- **Feed:** new feed entries go through `cic_event_cal_entry()`. Pass `modified`, and consider a touched stamp (ruling 35).
+- **e2e:**
+  - Spec 45's `task-reset` deletes tasks titled "E2E Task …" and the Events `task-event` made.
+  - Seed with `task-make`, `task-staff` and `task-event`.
+  - Rebuild the site before a full run, which takes about 29 minutes.
+  - Spec 43's search test can flake in the full run.
