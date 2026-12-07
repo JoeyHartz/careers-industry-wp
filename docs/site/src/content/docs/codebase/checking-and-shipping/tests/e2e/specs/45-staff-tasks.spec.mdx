@@ -1,0 +1,113 @@
+---
+title: 45-staff-tasks.spec.js
+description: The end-to-end test of Staff tasks. Finishing a repeating task, reopening it and finishing it again makes the next task once, due after today; a task is on no public page, in no feed, search or /wp/v2 answer; and an Erasure of a Contact deletes the tasks about it and keeps the Organization's other ones.
+source: tests/e2e/specs/45-staff-tasks.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [Staff tasks](/domain-words/#staff-task), staff's private to-dos about an [Event](/domain-words/#event), an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact). It finishes a repeating task over and over and checks it makes one next task, looks for a task everywhere a visitor could see one, and erases a Contact and checks what goes with it. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
+
+## Where it fits
+
+- The post type, and the functions that add, change, finish and erase tasks, are in [`relationships/tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/).
+- The Erasure is the `cic-contacts` eraser in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
+- It uses the test site's helper routes `task-reset`, `task-make`, `task-done`, `task-get` and `task-erase`, and spec 43's `relp-seed`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#staff-tasks)).
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and `day` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/) tests touchpoints and notes the same way.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`make`](#fn-make).
+
+- **Before the tests**, `task-reset` deletes every task the tests made and the accounts `task-staff` made, then runs `relp-reset`, which deletes the seeded records, turns the module back on and takes Manage relationships from `admin`.
+- **After them**, `task-reset` again.
+
+## The tests
+
+**Finishing a repeating task creates the next one once.**
+
+1. Signed in as `admin`, with the permission ([`givePermission`](#fn-givePermission)): a task can only be assigned to staff.
+2. [`seed`](#fn-seed) makes the Organization "E2E Task Repeat Org", and [`make`](#fn-make) a weekly task about it, "E2E Task weekly check-in", due three weeks ago and counted from the due date.
+3. `task-done` finishes it three times, reopening it between: a double finish, a reopen and finish, as two tabs or a double click could.
+4. There is exactly one other task in its series. The first is done and names it as its next. The copy has the same title, owner and Organization, is open, says "Every week", is due after today and no more than a week from now (three weeks late doesn't make an overdue copy), has the first task as its series, and stores the repeat with the first due date's day of the month.
+
+**A task is never public.**
+
+1. Signed in with the permission, `seed` makes an Organization and `make` the task "E2E Task secret" about it, with the notes "E2E Task secret notes".
+2. Signed out, none of these has the title: `?post_type=ci_task`, the site's feed and the feed with `post_type=ci_task`, `?p=` with the task's ID, and `?post_type=ci_task&p=`. The search page `?s=E2E+Task+secret` repeats the words searched for, so there only the notes are looked for.
+3. WordPress's own search route, `/wp-json/wp/v2/search`, finds nothing; `/wp-json/wp/v2/ci_task` and the sitemap `wp-sitemap-posts-ci_task-1.xml` answer 404.
+
+**An Erasure of a Contact deletes the tasks about it.**
+
+1. Signed in with the permission, `seed` makes "E2E Task Erase Org" and the Contact "E2E Task Erase Person" (`e2e.task.erase@example.com`) at it. `make` makes three tasks: one about the Contact, one about both, one about the Organization alone.
+2. `task-erase` runs the `cic-contacts` eraser for the email, and it says something was removed.
+3. `task-get` answers 404 for the two tasks about the Contact, those about the Organization too: their text is about the person. The Organization's own task is still there, about no Contact.
+
+## Functions
+
+<Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="givePermission" hash="1a504267bd">
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 43 does.</Summary>
+
+**When it runs.** Each test calls it after `admin` signs in.
+
+**What goes in / what comes out.** `page`, signed in as `admin`. It hands back nothing; it ends with "Saved." showing.
+
+<Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="givePermission">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
+  <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
+  <Step lines="5">Expects the green "Saved." notice.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the permission, `admin` isn't staff, so `task-make` would refuse every task with "Choose a staff member with Manage relationships."
+
+**Related.** The same function is in [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-givePermission).
+</Function>
+
+<Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="seed" hash="8f6b22e8fd">
+<Summary>Makes Organizations and Contacts through spec 43's helper route `relp-seed`, and hands back their IDs.</Summary>
+
+**When it runs.** At the start of each test.
+
+**What goes in / what comes out.** `request`, Playwright's request maker, and `data`, the lists `relp-seed` takes. It hands back `{ orgs, contacts, touchpoints, notes }`, the IDs made, in the order sent.
+
+<Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="seed">
+  <Step lines="1-2">The name, and the request to `relp-seed` with `data` as its body.</Step>
+  <Step lines="3">Expects it to succeed. On a failure, the route's answer is the message.</Step>
+  <Step lines="4-5">Hands back the answer read as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests would fail at their start. `relp-reset`, which `task-reset` runs, deletes what it made.
+
+**Related.** The same function is in [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-seed).
+</Function>
+
+<Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="make" hash="9869b8ca4d">
+<Summary>Makes a task through the helper route `task-make`, which saves it the way the site does, and hands back its ID.</Summary>
+
+**When it runs.** Each test calls it for its tasks.
+
+**What goes in / what comes out.** `request` and `data`, the task: `title`, and any of `due`, `notes`, `owner`, `repeat`, `event`, `org`, `contact` and `status`. It hands back the new task's ID.
+
+<Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="make">
+  <Step lines="1-2">The name, and the request to `task-make`.</Step>
+  <Step lines="3">Expects it to succeed. A refusal, such as an owner who isn't staff, is the message.</Step>
+  <Step lines="4-5">Hands back the `id` from the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests would fail at their start.
+
+**Related.** `task-make` calls [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add).
+</Function>

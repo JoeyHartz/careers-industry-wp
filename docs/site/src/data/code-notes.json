@@ -1342,10 +1342,10 @@
  {
   "id": "activity-filter-misses-actions",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
-  "hash": "aaad134ddd",
+  "hash": "ad922a71ee",
   "kind": "question",
   "status": "open",
-  "summary": "The Activity log's filter lists 52 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted and note_deleted, and rel_import and rel_export were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
+  "summary": "The Activity log's filter lists 53 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, and rel_import and rel_export were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
   "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:860 (the list); :218, :237, :243, :299 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:772 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
   "found": "batch 3 (Accounts)"
  },
@@ -1452,7 +1452,7 @@
  {
   "id": "log-actions-without-labels",
   "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-  "hash": "e50be713c5",
+  "hash": "2a783379a6",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
@@ -2242,7 +2242,7 @@
  {
   "id": "priv-expo-erasers-ignore-ownership-guard",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "b1121b46e9",
+  "hash": "88a8b95f88",
   "kind": "bug",
   "status": "fixed",
   "summary": "When an account that never proved it owns its address is deleted, the delete_user closure passes an empty address to the erasers on purpose. But the Expo's Program and Expo Survey erasers look up the account's own email anyway, so data matched by that address (Program roles, co-presenter entries, Expo Survey rows) is erased even though it may belong to the real owner of the address.",
@@ -2252,7 +2252,7 @@
  {
   "id": "priv-secret-meta-constant-unused",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "b1121b46e9",
+  "hash": "88a8b95f88",
   "kind": "dead-code",
   "status": "open",
   "summary": "Nothing reads CIC_PRIV_SECRET_META. Its comment (\"erased, never exported\") is only half true: cic_2fa, cic_2fa_secret, cic_2fa_step and cic_fails are also in CIC_PRIV_KEEP_META, so the account eraser keeps them.",
@@ -2272,7 +2272,7 @@
  {
   "id": "priv-export-mixes-utc-and-local-times",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "b1121b46e9",
+  "hash": "88a8b95f88",
   "kind": "question",
   "status": "open",
   "summary": "Several export groups print stored UTC datetimes as they are, with no zone named (consent When, Event sign-up Signed up, invitation Sent, Reviewer sign-up Signed up, Review Session Booked, waitlist Joined, email Queued and Sent, activity When). The Expo group converts its UTC times to Chicago or the site's zone, so one export mixes clocks.",
@@ -2282,7 +2282,7 @@
  {
   "id": "priv-rev-erasers-count-failures-as-busy",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "b1121b46e9",
+  "hash": "88a8b95f88",
   "kind": "question",
   "status": "open",
   "summary": "The rev_reviewers and rev_sessions erasers count any cic_rev_change error other than cic_rev_none as busy. So a failed write (cic_rev_save) or a data-rule error is reported to staff as CIC_PRIV_REV_BUSY. During account deletion ($must), rev_sessions then returns early and leaves the student's sessions in place, pointing at an account that is about to be deleted.",
@@ -2292,7 +2292,7 @@
  {
   "id": "priv-log-eraser-matches-substring",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "b1121b46e9",
+  "hash": "88a8b95f88",
   "kind": "question",
   "status": "open",
   "summary": "The cic-log eraser blanks the detail of every activity log row whose detail contains the address anywhere, so erasing one address also empties rows about longer addresses that contain it (erasing `ann@…` also matches `joann@…`).",

@@ -1,0 +1,48 @@
+{
+ "givePermission": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+    "note": "each test, after admin signs in"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
+    "note": "the Manage relationships form on Settings › Permissions"
+   }
+  ]
+ },
+ "seed": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+    "note": "at the start of each test"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/relp-seed"
+   }
+  ]
+ },
+ "make": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+    "note": "each test, for its tasks"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/task-make"
+   }
+  ]
+ }
+}
