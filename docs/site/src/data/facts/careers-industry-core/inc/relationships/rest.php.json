@@ -40,6 +40,7 @@
  "cic_rel_index_data": {
   "calls": [
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_last_dates",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_open_counts",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
    "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
    "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
@@ -71,7 +72,8 @@
    "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
    "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list",
-   "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list"
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_list"
   ],
   "reads": [
    { "kind": "post-meta", "name": "cic_contact_org", "note": "to find its Contacts" },
@@ -89,7 +91,8 @@
    "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list",
-   "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list"
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_list"
   ],
   "reads": [
    { "kind": "post-meta", "name": "cic_contact_*", "note": "through cic_contact_get, the kept values and the connection included" }
@@ -382,7 +385,8 @@
    { "kind": "hook", "name": "rest_api_init" }
   ],
   "calls": [
-   "cic_rel_args"
+   "cic_rel_args",
+   "cic_rel_valid_who"
   ],
   "assumes": [
    "Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private."
@@ -430,6 +434,76 @@
   ],
   "assumes": [
    "cic_rel_rest_can has let the request in."
+  ]
+ },
+ "cic_rel_valid_who": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/tasks", "note": "as the validate_callback of who" }
+  ]
+ },
+ "cic_rel_task_answer": {
+  "calls": [
+   "cic_rel_from_panel"
+  ],
+  "assumes": [
+   "The body's from_id is never read: the panel is the task's own Organization (or Contact for a from of contact), else the other."
+  ]
+ },
+ "cic_rel_rest_tasks": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/tasks" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { open, done }" }
+  ]
+ },
+ "cic_rel_rest_task_add": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/tasks" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_add",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
+   "cic_rel_body",
+   "cic_rel_task_answer",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "201 the panel it was added from, else { task }; 404 for a record that is gone; or 400" }
+  ]
+ },
+ "cic_rel_rest_task_save": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/tasks/(?P<id>\\d+)" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_update",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
+   "cic_rel_body",
+   "cic_rel_task_answer",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 the panel, else { task, next }; 404; or 400" }
+  ]
+ },
+ "cic_rel_rest_task_delete": {
+  "triggers": [
+   { "kind": "rest", "name": "DELETE /ci/v1/rel/tasks/(?P<id>\\d+)" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_delete",
+   "cic_rel_deleted",
+   "cic_rel_task_answer",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 the panel, else { deleted: true }; 404; or 500 when WordPress couldn’t delete it" }
   ]
  }
 }

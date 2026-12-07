@@ -268,9 +268,8 @@ test('a panel lists its tasks and the index counts them', async ({ page, request
   expect(panel).toMatchObject({ kind: 'org', id: org });
   expect(panel.tasks.map((x) => x.title)).toEqual(['E2E Task panel call']);
   const id = panel.tasks[0].id;
-  const idx = async () => relOk(page, 'GET', 'index');
-  expect((await idx()).orgs.find((o) => o.id === org).tasks).toBe(1);
-  expect((await idx()).contacts.find((c) => c.id === contact).tasks).toBe(0);
+  expect((await relOk(page, 'GET', 'index')).orgs.find((o) => o.id === org).tasks).toBe(1);
+  expect((await relOk(page, 'GET', 'index')).contacts.find((c) => c.id === contact).tasks).toBe(0);
 
   // sent from the Contact's panel but about the Organization: it answers the Organization's panel
   const other = await relOk(page, 'POST', 'tasks', { title: 'E2E Task about the org', org, from: 'contact', from_id: contact }, 201);
@@ -278,7 +277,7 @@ test('a panel lists its tasks and the index counts them', async ({ page, request
   const cpanel = await relOk(page, 'POST', 'tasks', { title: 'E2E Task about the person', contact, from: 'contact', from_id: contact }, 201);
   expect(cpanel).toMatchObject({ kind: 'contact', id: contact });
   expect(cpanel.tasks.map((x) => x.title)).toEqual(['E2E Task about the person']);
-  expect((await idx()).contacts.find((c) => c.id === contact).tasks).toBe(1);
+  expect((await relOk(page, 'GET', 'index')).contacts.find((c) => c.id === contact).tasks).toBe(1);
 
   // a task about neither record answers its own row, even with a from
   const loose = await relOk(page, 'POST', 'tasks', { title: 'E2E Task about nothing', from: 'org', from_id: org }, 201);
@@ -288,13 +287,13 @@ test('a panel lists its tasks and the index counts them', async ({ page, request
   expect(done.kind).toBe('org');
   expect(done.tasks.find((x) => x.id === id)).toMatchObject({ status: 'done', doneOn: day(0) });
   expect(done.tasks.map((x) => x.status)).toEqual(['open', 'done']); // open first, then done
-  expect((await idx()).orgs.find((o) => o.id === org).tasks).toBe(1); // the other one is still open
+  expect((await relOk(page, 'GET', 'index')).orgs.find((o) => o.id === org).tasks).toBe(1); // the other one is still open
 
   const otherId = other.tasks.find((x) => x.title === 'E2E Task about the org').id;
   const gone = await relOk(page, 'DELETE', 'tasks/' + otherId + '?from=org&from_id=' + org);
   expect(gone).toMatchObject({ kind: 'org', id: org });
   expect(gone.tasks.map((x) => x.id)).toEqual([id]);
-  expect((await idx()).orgs.find((o) => o.id === org).tasks).toBe(0);
+  expect((await relOk(page, 'GET', 'index')).orgs.find((o) => o.id === org).tasks).toBe(0);
   expect(await relOk(page, 'DELETE', 'tasks/' + id)).toEqual({ deleted: true });
 });
 
