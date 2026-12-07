@@ -484,7 +484,8 @@ test('one search finds Organizations and Contacts by name, email or employer', a
   await search(page, 'Dana Lee');
   await page.locator('.cic-rel__name', { hasText: 'E2E Relp Dana Lee' }).click();
   await expect(page).toHaveURL(new RegExp(`#contact-${acme.dana}$`));
-  await page.locator('.cic-rel__link', { hasText: 'E2E Relp Acme Studio' }).click();
+  await page.keyboard.press('Escape'); // the panel is modal: closed, the list can be used again
+  await page.locator('#cic-rel-list .cic-rel__link', { hasText: 'E2E Relp Acme Studio' }).click();
   await expect(page).toHaveURL(new RegExp(`#org-${acme.oid}$`));
 });
 
@@ -589,4 +590,339 @@ test('a phone can search and scroll the segments', async ({ page }) => {
   expect(wide).toEqual([]);
   await search(page, 'relpacme.test');
   expect(await namesUnder(page, 'Contacts')).toEqual(['E2E Relp Dana Lee']);
+});
+
+// ---------- The side panel ----------
+const MK = '<img src=x onerror=window.__y=1>';
+
+/** The panel, after opening a record's address and waiting for its name. */
+async function openPanel(page, hash, name) {
+  await openPage(page, hash);
+  const panel = page.locator('#cic-rel-panel');
+  await expect(panel.locator('#cic-rel-p-name')).toHaveText(name);
+  return panel;
+}
+
+/** A fold's toggle button, by its key (log, touchpoints, notes, contacts, members, details). */
+function foldButton(panel, key) {
+  return panel.locator(`[data-fold="${key}"] .cic-rel-p__ft`);
+}
+
+/** Opens a fold when it is closed. */
+async function openFold(panel, key) {
+  const b = foldButton(panel, key);
+  if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click();
+  await expect(b).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** The AP date of today, as the panel writes it. */
+function apToday() {
+  const [y, m, d] = day(0).split('-');
+  return ['Jan.', 'Feb.', 'March', 'April', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'][m - 1] + ' ' + Number(d) + ', ' + y;
+}
+
+test('log a touchpoint without leaving the panel', async ({ page, request }) => {
+  await login(page, 'admin');
+  await openPage(page);
+  const row = page.locator('#cic-rel-list .cic-rel__row', { has: page.locator('.cic-rel__name', { hasText: 'E2E Relp Acme Studio' }) });
+  await expect(row).toContainText('90+ days quiet');
+  await row.locator('.cic-rel__name').click();
+  const panel = page.locator('#cic-rel-panel');
+  await expect(panel).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`#org-${acme.oid}$`));
+  await expect(panel).toHaveAttribute('role', 'dialog');
+  await expect(panel).toHaveAttribute('aria-modal', 'true');
+  await expect(panel.locator('#cic-rel-p-name')).toHaveText('E2E Relp Acme Studio');
+  await expect(panel.locator('#cic-rel-p-name')).toBeFocused();
+  await expect(panel.locator('.cic-rel-p__kind')).toHaveText('Organization');
+  await expect(panel.locator('.cic-rel-p__sub')).toHaveText('Employer · Chicago, IL');
+  await expect(panel.getByLabel('Relationship')).toHaveValue('engaged');
+  await expect(panel.locator('[data-fold="contacts"] .cic-rel__name')).toHaveText(['E2E Relp Dana Lee']);
+  await expect(panel.locator('.cic-rel-p__last')).toHaveText('Last touchpoint 3 months ago');
+  await expect(foldButton(panel, 'log')).toHaveAttribute('aria-expanded', 'false');
+  await expect(foldButton(panel, 'log')).toContainText('Date, type, what happened');
+
+  // "Log touchpoint" opens the fold and puts the focus in "What happened"
+  await panel.locator('.cic-rel-p__acts').getByRole('button', { name: 'Log touchpoint' }).click();
+  await expect(foldButton(panel, 'log')).toHaveAttribute('aria-expanded', 'true');
+  const what = panel.getByLabel('What happened', { exact: true });
+  await expect(what).toBeFocused();
+  await expect(what).toHaveAttribute('placeholder', 'Talked through spring internship needs.');
+  await expect(panel.getByLabel('Date', { exact: true })).toHaveValue(day(0));
+  await expect(panel.getByLabel('Type', { exact: true }).locator('option').first()).toHaveText('Email');
+
+  // empty: the field says so and nothing is logged
+  const count = async () => (await (await request.get(`${R}relp-list?on=org&id=${acme.oid}`)).json()).touchpoints.length;
+  const before = await count();
+  await panel.locator('#cic-rel-p-tp-go').click();
+  await expect(panel.locator('#cic-rel-p-tp-summary-err')).toHaveText('Add a line about what happened.');
+  await expect(what).toHaveAttribute('aria-invalid', 'true');
+  await expect(what).toHaveAttribute('aria-describedby', /cic-rel-p-tp-summary-err/);
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Not saved. Check the fields marked below.');
+  expect(await count()).toBe(before);
+
+  await panel.getByLabel('Type', { exact: true }).selectOption('call');
+  await panel.getByLabel('With', { exact: true }).selectOption({ label: 'E2E Relp Dana Lee' });
+  await what.fill('Talked about spring internships.');
+  await panel.locator('#cic-rel-p-tp-go').click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Touchpoint logged.');
+  await expect(foldButton(panel, 'touchpoints')).toHaveAttribute('aria-expanded', 'true');
+  const first = panel.locator('.cic-rel-p__tp').first();
+  await expect(first.locator('.cic-rel-p__line')).toHaveText('Call with E2E Relp Dana Lee');
+  await expect(first.locator('.cic-rel-p__text')).toHaveText('Talked about spring internships.');
+  await expect(first.locator('.cic-rel-p__date')).toHaveText(apToday());
+  await expect(first.locator('.cic-rel-p__by')).toHaveText(/^Logged by .+/);
+  await expect(what).toHaveValue('');
+  await expect(what).not.toHaveAttribute('aria-invalid', /.*/);
+  await expect(panel.locator('.cic-rel-p__last')).toHaveText('Last touchpoint today');
+  expect(await count()).toBe(before + 1);
+  // on Dana too, and the list behind follows
+  expect((await (await request.get(`${R}relp-list?on=contact&id=${acme.dana}`)).json()).touchpoints[0].summary).toBe('Talked about spring internships.');
+  await expect(row.locator('.cic-rel__last')).toHaveText('Last touchpoint today');
+  await expect(row).not.toContainText('90+ days quiet');
+});
+
+test('notes, and deleting with a confirm', async ({ page }) => {
+  await login(page, 'admin');
+  const panel = await openPanel(page, `#org-${acme.oid}`, 'E2E Relp Acme Studio');
+  await panel.locator('.cic-rel-p__acts').getByRole('button', { name: 'Add note' }).click();
+  const box = panel.getByLabel('New note', { exact: true });
+  await expect(box).toBeFocused();
+  await panel.locator('#cic-rel-p-note-go').click();
+  await expect(panel.locator('#cic-rel-p-note-err')).toHaveText('Write the note first.');
+  await box.fill('E2E Relp wants two interns.');
+  await panel.locator('#cic-rel-p-note-go').click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Saved.');
+  await expect(box).toHaveValue('');
+  const note = panel.locator('.cic-rel-p__note', { hasText: 'E2E Relp wants two interns.' });
+  await expect(note.locator('.cic-rel-p__by')).toHaveText(new RegExp(`, ${apToday().replace('.', '\\.')}$`));
+  await expect(foldButton(panel, 'notes')).toContainText('Notes');
+
+  // edit in place (a second later, so it reads as edited)
+  await page.waitForTimeout(1100);
+  await note.getByRole('button', { name: 'Edit' }).click();
+  const edit = panel.locator('form[data-form="note-edit"] textarea');
+  await expect(edit).toBeFocused();
+  await expect(edit).toHaveValue('E2E Relp wants two interns.');
+  await edit.fill('E2E Relp wants three interns.');
+  await panel.getByRole('button', { name: 'Save note' }).click();
+  const changed = panel.locator('.cic-rel-p__note', { hasText: 'E2E Relp wants three interns.' });
+  await expect(changed.locator('.cic-rel-p__by')).toHaveText(/, edited$/);
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Saved.');
+
+  // dismissing the confirm keeps it; accepting deletes it
+  let asked = '';
+  page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
+  await changed.getByRole('button', { name: 'Delete' }).click();
+  expect(asked).toBe('Delete this note? This can’t be undone.');
+  await expect(changed).toHaveCount(1);
+  page.once('dialog', (d) => d.accept());
+  await changed.getByRole('button', { name: 'Delete' }).click();
+  await expect(changed).toHaveCount(0);
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Deleted.');
+});
+
+test('links and keyboard', async ({ page }) => {
+  await login(page, 'admin');
+  // a link to a Contact opens its panel; its Organization opens that one's
+  const panel = await openPanel(page, `#contact-${acme.dana}`, 'E2E Relp Dana Lee');
+  await expect(panel.locator('.cic-rel-p__kind')).toHaveText('Contact');
+  await expect(panel.locator('.cic-rel-p__sub')).toHaveText('GD ’19 · Design director at E2E Relp Acme Studio');
+  await expect(panel.getByLabel('What happened', { exact: true })).toHaveAttribute('placeholder', 'Agreed to do a portfolio review in March.');
+  await expect(panel.locator('.cic-rel-p__tp').first().locator('.cic-rel-p__line')).toHaveText('Call at E2E Relp Acme Studio');
+  await panel.locator('a.cic-rel-p__org').click();
+  await expect(panel.locator('#cic-rel-p-name')).toHaveText('E2E Relp Acme Studio');
+  await expect(page).toHaveURL(new RegExp(`#org-${acme.oid}$`));
+  // Escape closes, takes the record off the address and puts the focus on its row
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  expect(new URL(page.url()).hash).toBe('');
+  const acmeRow = page.locator(`#cic-rel-list [data-open="org"][data-id="${acme.oid}"]`);
+  await expect(acmeRow).toBeFocused();
+
+  // opened from the row: the folds staff open stay open next time
+  await acmeRow.click();
+  await expect(panel.locator('#cic-rel-p-name')).toHaveText('E2E Relp Acme Studio');
+  await expect(foldButton(panel, 'members')).toHaveAttribute('aria-expanded', 'false');
+  await expect(foldButton(panel, 'members')).toContainText('None');
+  await foldButton(panel, 'members').click();
+  await expect(panel.locator('[data-fold="members"] .cic-rel-p__empty')).toHaveText('No one has signed up from this Organization yet.');
+  await foldButton(panel, 'contacts').click(); // closed by hand
+  // Tab stays in the panel
+  for (let i = 0; i < 40; i++) await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.getElementById('cic-rel-panel').contains(document.activeElement))).toBe(true);
+
+  // WCAG 2 A and AA on the open panel
+  await openFold(panel, 'details');
+  await page.addScriptTag({ content: AXE });
+  const v = await page.evaluate(async () => (await window.axe.run('#cic-rel-panel', { runOnly: ['wcag2a', 'wcag2aa'] })).violations
+    .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join('; ')));
+  expect(v, v.join('\n')).toEqual([]);
+
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await expect(panel).toBeHidden();
+  await expect(acmeRow).toBeFocused();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cicRelFolds')))).toMatchObject({ 'org:members': true, 'org:contacts': false });
+  await openPage(page);
+  await page.locator(`#cic-rel-list [data-open="org"][data-id="${acme.oid}"]`).click();
+  await expect(foldButton(panel, 'members')).toHaveAttribute('aria-expanded', 'true');
+  await expect(foldButton(panel, 'contacts')).toHaveAttribute('aria-expanded', 'false');
+  await expect(foldButton(panel, 'contacts')).toContainText('E2E Relp Dana Lee');
+  await page.evaluate(() => localStorage.removeItem('cicRelFolds'));
+  // a record that isn't there says so
+  await openPanel(page, '#org-999999999', 'That record isn’t there any more.');
+});
+
+test('edit details and Contacts in place', async ({ page, request }) => {
+  await login(page, 'admin');
+  const panel = await openPanel(page, `#org-${acme.oid}`, 'E2E Relp Acme Studio');
+  await openFold(panel, 'details');
+  await expect(foldButton(panel, 'details')).toContainText('Details');
+  const name = panel.getByLabel('Name', { exact: true });
+  await expect(panel.getByLabel('Email domains')).toHaveValue('relpacme.test');
+  await expect(panel.locator('#cic-rel-p-d-domains-help')).toHaveText('One per line. People who sign up with these get matched to this Organization.');
+  await expect(panel.getByRole('link', { name: 'Open the full edit screen' })).toHaveAttribute('href', new RegExp(`post\\.php\\?post=${acme.oid}&action=edit`));
+  // a refused save: the message under the field, and nothing saved
+  await name.fill('');
+  await panel.getByRole('button', { name: 'Save details' }).click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Not saved. Check the fields marked below.');
+  await expect(panel.locator('#cic-rel-p-d-name-err')).not.toBeEmpty();
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  expect((await (await request.get(`${R}relp-org?id=${acme.oid}`)).json()).name).toBe('E2E Relp Acme Studio');
+  await name.fill('E2E Relp Acme Studio');
+  await panel.getByLabel('Location', { exact: true }).fill('Evanston, IL');
+  await panel.getByRole('button', { name: 'Save details' }).click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Saved.');
+  await expect(panel.locator('.cic-rel-p__sub')).toHaveText('Employer · Evanston, IL');
+  await expect(name).not.toHaveAttribute('aria-invalid', /.*/);
+  // the Relationship saves on change
+  await panel.getByLabel('Relationship').selectOption('dormant');
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Saved.');
+  expect(await (await request.get(`${R}relp-org?id=${acme.oid}`)).json()).toMatchObject({ rel: 'dormant', loc: 'Evanston, IL' });
+
+  // a Contact edited in place
+  const contacts = panel.locator('[data-fold="contacts"]');
+  await openFold(panel, 'contacts');
+  await contacts.locator('.cic-rel-p__person', { hasText: 'E2E Relp Dana Lee' }).getByRole('button', { name: 'Edit' }).click();
+  await expect(contacts.getByLabel('Name', { exact: true })).toBeFocused();
+  await contacts.getByLabel('Job title', { exact: true }).fill('Head of design');
+  await contacts.getByRole('button', { name: 'Save contact' }).click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Saved.');
+  await expect(contacts.locator('.cic-rel-p__person', { hasText: 'E2E Relp Dana Lee' })).toContainText('Head of design');
+
+  // "Add a contact" makes one at this Organization; only one form is open at a time
+  await contacts.getByRole('button', { name: 'Add a contact' }).click();
+  await expect(contacts.locator('form')).toHaveCount(1);
+  await contacts.getByLabel('Name', { exact: true }).fill('E2E Relp Sam Ortiz');
+  await contacts.getByLabel('Email', { exact: true }).fill('e2e.relp.sam.acme@example.com');
+  await contacts.getByRole('button', { name: 'Add contact' }).click();
+  const sam = contacts.locator('.cic-rel-p__person', { hasText: 'E2E Relp Sam Ortiz' });
+  await expect(sam).toContainText('e2e.relp.sam.acme@example.com');
+  const made = (await (await rel(page, 'GET', 'index')).json()).contacts.find((c) => c.email === 'e2e.relp.sam.acme@example.com');
+  await request.post(R + 'relp-mark', { data: { id: made.id } });
+  expect(made.org).toBe(acme.oid);
+
+  // Remove: after the confirm, it moves to the Contact's past organizations
+  let asked = '';
+  page.once('dialog', (d) => { asked = d.message(); d.accept(); });
+  await sam.getByRole('button', { name: 'Remove' }).click();
+  await expect(sam).toHaveCount(0);
+  expect(asked).toBe('Remove E2E Relp Sam Ortiz from E2E Relp Acme Studio? They stay a Contact, with E2E Relp Acme Studio under past organizations.');
+  const samPanel = await openPanel(page, `#contact-${made.id}`, 'E2E Relp Sam Ortiz');
+  await openFold(samPanel, 'details');
+  await expect(samPanel.locator('.cic-rel-p__past')).toContainText('E2E Relp Acme Studio');
+  await expect(samPanel.getByLabel('Organization', { exact: true })).toHaveValue('0');
+
+  // a Partner: the Relationship can't be changed here
+  const pid = (await seed(request, { orgs: [{ name: 'E2E Relp Partner Co', level: 'Gold', rel: 'partner' }] })).orgs[0];
+  const p = await openPanel(page, `#org-${pid}`, 'E2E Relp Partner Co');
+  await expect(p.getByLabel('Relationship')).toBeDisabled();
+  await expect(p.getByLabel('Relationship')).toHaveValue('partner');
+  await expect(p.locator('#cic-rel-p-rel-help')).toHaveText('Partner while it has a Partnership level (Gold).');
+  // Acme back to Engaged for the specs after
+  await rel(page, 'POST', `org/${acme.oid}`, { relationship: 'engaged' });
+});
+
+test("a connected Contact's panel shows account fields read-only", async ({ page, request }) => {
+  await request.post(R + 'contact-reset');
+  const cid = (await (await request.post(R + 'contact-make', { data: { name: 'E2E Contact Relp Staff', email: 'e2e.relp.conn@example.com' } })).json()).id;
+  expect((await request.post(R + 'contact-account', { data: { email: 'e2e.relp.conn@example.com', name: 'E2E Relp Connie', kind: 'alumni', phone: '555-0100', class_year: 2012, program: 'gd', title: 'Art director' } })).ok()).toBeTruthy();
+  await login(page, 'admin');
+  await givePermission(page); // contact-reset takes Manage relationships away
+  const panel = await openPanel(page, `#contact-${cid}`, 'E2E Relp Connie');
+  // the values kept when it connected, at the top of Notes
+  await expect(panel.locator('.cic-rel-p__kept')).toContainText('These were the Contact’s details when it connected to the account, where they differed:');
+  await expect(panel.locator('.cic-rel-p__kept li')).toHaveText([`${apToday()}: Name: E2E Contact Relp Staff (account: E2E Relp Connie)`]);
+  await openFold(panel, 'details');
+  await expect(panel.locator('.cic-rel-p__note-box')).toHaveText('Connected to E2E Relp Connie’s account (e2e.relp.conn@example.com). Their name, email, phone, job title, class year and degree come from their account and only they can change them.');
+  for (const k of ['name', 'email', 'phone', 'title', 'class-year', 'degree']) await expect(panel.locator(`#cic-rel-p-d-${k}`), k).toHaveCount(0);
+  await expect(panel.locator('.is-locked', { hasText: 'Class year' })).toContainText('2012');
+  await expect(panel.locator('.is-locked', { hasText: 'Degree' })).toContainText('Graphic Design');
+  await panel.getByLabel('LinkedIn').fill('https://www.linkedin.com/in/connie-e2e');
+  await panel.getByLabel('Tags', { exact: true }).fill('E2E Relp alum, E2E Relp judge');
+  await panel.getByRole('button', { name: 'Save details' }).click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Saved.');
+  const got = await (await rel(page, 'GET', `contact/${cid}`)).json();
+  expect(got).toMatchObject({ name: 'E2E Relp Connie', linkedin: 'https://www.linkedin.com/in/connie-e2e', classYear: '2012' });
+  expect([...got.tags].sort()).toEqual(['E2E Relp alum', 'E2E Relp judge']);
+});
+
+test('markup in a summary and a note shows as text', async ({ page, request }) => {
+  const made = await seed(request, {
+    orgs: [{ name: 'E2E Relp Markup Org', raw_name: 'E2E Relp Org ' + MK, rel: 'engaged' }],
+    contacts: [{ name: 'E2E Relp Markup Person', raw_name: 'E2E Relp Person ' + MK, raw_tag: 'E2E Relp tag ' + MK, org: 0 }],
+    touchpoints: [{ contact: 0, date: '', kind: 'meeting', summary: 'Summary ' + MK + ' </script>' }],
+    notes: [{ contact: 0, text: 'Note ' + MK }],
+  });
+  await login(page, 'admin');
+  const panel = await openPanel(page, `#contact-${made.contacts[0]}`, 'E2E Relp Person ' + MK);
+  await expect(panel.locator('.cic-rel-p__sub')).toHaveText('E2E Relp Org ' + MK);
+  await expect(panel.locator('.cic-rel-p__tp .cic-rel-p__line')).toHaveText('Meeting at E2E Relp Org ' + MK);
+  await expect(panel.locator('.cic-rel-p__tp .cic-rel-p__text')).toHaveText('Summary ' + MK + ' </script>');
+  await expect(panel.locator('.cic-rel-p__note .cic-rel-p__text')).toHaveText('Note ' + MK);
+  await openFold(panel, 'details');
+  await expect(panel.getByLabel('Tags', { exact: true })).toHaveValue('E2E Relp tag ' + MK);
+  await panel.locator('a.cic-rel-p__org').click();
+  await expect(panel.locator('#cic-rel-p-name')).toHaveText('E2E Relp Org ' + MK);
+  await expect(panel.locator('.cic-rel-p__tp .cic-rel-p__line')).toHaveText('Meeting with E2E Relp Person ' + MK);
+  await expect(panel.locator('[data-fold="contacts"] .cic-rel__name')).toHaveText(['E2E Relp Person ' + MK]);
+  await openFold(panel, 'log');
+  await expect(panel.getByLabel('With', { exact: true }).locator('option').nth(1)).toHaveText('E2E Relp Person ' + MK);
+  // the Contact's row in the list, with its tag
+  await page.keyboard.press('Escape');
+  await search(page, 'relp person onerror');
+  expect(await namesUnder(page, 'Contacts')).toEqual(['E2E Relp Person ' + MK]);
+  await expect(page.locator('h2.cic-rel__h:text-is("Contacts") + ul .cic-rel__tag')).toHaveText(['E2E Relp tag ' + MK]);
+  await expect(page.locator('#cic-rel img')).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__y)).toBeUndefined();
+});
+
+test('the panel works on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await login(page, 'admin');
+  const panel = await openPanel(page, `#org-${acme.oid}`, 'E2E Relp Acme Studio');
+  // once it has slid in, it is the viewport's width
+  await expect.poll(async () => { const b = await panel.boundingBox(); return [Math.round(b.x), Math.round(b.width)]; }).toEqual([0, 375]);
+  const close = await panel.getByRole('button', { name: 'Close' }).boundingBox();
+  expect(close.width).toBeGreaterThanOrEqual(44);
+  expect(close.height).toBeGreaterThanOrEqual(44);
+  // the top bar stays in view while the panel scrolls to Details
+  await openFold(panel, 'details');
+  await panel.getByRole('button', { name: 'Save details' }).scrollIntoViewIfNeeded();
+  expect(await panel.locator('#cic-rel-p-scroll').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  const bar = await panel.locator('.cic-rel-p__bar').boundingBox();
+  expect(Math.round(bar.y)).toBe(0);
+  expect(await panel.getByLabel('Location', { exact: true }).evaluate((el) => getComputedStyle(el).fontSize)).toBe('16px');
+  const wide = await page.evaluate(() => [...document.querySelectorAll('#cic-rel-panel *')].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width && r.right > window.innerWidth + 1;
+  }).map((el) => el.tagName + '.' + el.className));
+  expect(wide).toEqual([]);
+  // and a touchpoint can be logged
+  await panel.locator('.cic-rel-p__acts').getByRole('button', { name: 'Log touchpoint' }).click();
+  await panel.getByLabel('What happened', { exact: true }).fill('Texted about the portfolio review.');
+  await panel.locator('#cic-rel-p-tp-go').click();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Touchpoint logged.');
+  await expect(panel.locator('.cic-rel-p__tp').first()).toContainText('Texted about the portfolio review.');
 });

@@ -4091,12 +4091,12 @@ add_action(
 		// Spec 43 (the Relationships page). Records it makes are marked with post meta cic_e2e_relp. relp-reset POST: deletes every
 		// touchpoint and note about a marked Organization or Contact, then every marked post (Organizations, Contacts and their
 		// Tags, touchpoints, notes), the module switch (back to on) and the admin's Manage relationships. relp-seed POST
-		// { orgs: [ { name, raw_name?, type?, rel?, level?, loc?, domains?, listed?, strip?, trash? } ], contacts: [ { name, email?, title?, org?, class_year?, degree?,
-		// tags?, trash? } ], touchpoints: [ { org?, contact?, date, kind, summary } ], notes: [ { org?, contact?, text } ] }, where org and
+		// { orgs: [ { name, raw_name?, type?, rel?, level?, loc?, domains?, listed?, strip?, trash? } ], contacts: [ { name, raw_name?, email?, title?, org?,
+		// class_year?, degree?, tags?, raw_tag?, trash? } ], touchpoints: [ { org?, contact?, date, kind, summary } ], notes: [ { org?, contact?, text } ] }, where org and
 		// contact are indexes into the arrays before them: each made through the real writers (cic_org_create() then the level
 		// meta and cic_rel_set(); cic_contact_clean() and cic_contact_save_fields(); cic_tp_clean(), cic_tp_about() and
-		// cic_tp_add(); cic_note_add()), logged by the admin, and marked; raw_name then replaces the Organization's title as
-		// written, markup and all, straight in the database; those with trash are moved to the Trash last; { orgs, contacts, touchpoints, notes } (IDs), or 400 with
+		// cic_tp_add(); cic_note_add()), logged by the admin, and marked; raw_name then replaces an Organization's or Contact's title
+		// as written, markup and all, straight in the database, and raw_tag adds a Contact tag named as written; those with trash are moved to the Trash last; { orgs, contacts, touchpoints, notes } (IDs), or 400 with
 		// the refusals. relp-list GET ?on=org|contact&id=: { touchpoints: cic_tp_list(), notes: cic_note_list() }. relp-erase
 		// POST { email }: runs the cic-contacts eraser callback (page 1) and returns its result.
 		register_rest_route(
@@ -4244,6 +4244,20 @@ add_action(
 						cic_contact_save_fields( $id, $fields );
 						if ( ! empty( $c['tags'] ) ) {
 							wp_set_object_terms( $id, array_map( 'sanitize_text_field', (array) $c['tags'] ), 'ci_contact_tag' );
+						}
+						if ( isset( $c['raw_name'] ) ) {
+							// a name with markup, as an import can leave one
+							$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, [ 'post_title' => (string) $c['raw_name'] ], [ 'ID' => $id ] );
+							clean_post_cache( $id );
+						}
+						if ( isset( $c['raw_tag'] ) ) {
+							// a tag with markup: made under a plain name, then renamed as written, straight in the database
+							$term = wp_insert_term( 'e2e-relp-raw-' . $id, 'ci_contact_tag' );
+							if ( ! is_wp_error( $term ) ) {
+								$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->terms, [ 'name' => (string) $c['raw_tag'] ], [ 'term_id' => (int) $term['term_id'] ] );
+								clean_term_cache( (int) $term['term_id'], 'ci_contact_tag' );
+								wp_set_object_terms( $id, [ (int) $term['term_id'] ], 'ci_contact_tag', true );
+							}
 						}
 					}
 					$about = function ( $x, $fill ) use ( $made ) {
