@@ -4547,8 +4547,8 @@ add_action(
 		);
 		// Spec 45 (staff tasks). Test tasks are titled "E2E Task …"; the accounts task-staff makes are marked cic_e2e_task.
 		// task-reset POST: deletes every ci_task titled "E2E Task…", owned by a marked account or about a record relp-reset
-		// cleans (cic_e2e_relp), the cic_task_week_mailed and cic_task_feed user meta of the admin and the marked accounts,
-		// and those accounts; then runs relp-reset; { deleted }. task-make POST { title, due?, owner? (default the admin),
+		// cleans (cic_e2e_relp), the Events task-event made (cic_e2e_relp), the cic_task_week_mailed and cic_task_feed user
+		// meta of the admin and the marked accounts, and those accounts; then runs relp-reset; { deleted }. task-make POST { title, due?, owner? (default the admin),
 		// notes?, repeat? { every, unit, from }, event?, org?, contact?, status? }: cic_task_add() as the admin, then
 		// cic_task_update() to done when status is done; { id }, or the refusal. task-done POST { id, times? (1), reopen? }:
 		// cic_task_update( id, [ status done ] ) times times as the admin, reopening between them with reopen; { next: the
@@ -4617,6 +4617,11 @@ add_action(
 					$tasks = array_values( array_unique( $tasks ) );
 					foreach ( $tasks as $id ) {
 						wp_delete_post( $id, true );
+					}
+					foreach ( $records as $id ) { // relp-reset removes the marked Organizations and Contacts; task-event's Events go here
+						if ( 'ci_event' === get_post_type( $id ) ) {
+							wp_delete_post( $id, true );
+						}
 					}
 					$admin = get_user_by( 'login', 'admin' );
 					foreach ( array_merge( $staff, $admin ? [ (int) $admin->ID ] : [] ) as $uid ) {

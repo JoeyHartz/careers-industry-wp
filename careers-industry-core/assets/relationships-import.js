@@ -258,7 +258,7 @@ function relImpButton(counts) {
     if (t.id === 'cic-io-preview') return preview('');
     if (t.id === 'cic-io-import') return run();
     if (t.id === 'cic-io-cancel') { clear(); $('#cic-io-preview').focus(); return; }
-    if (t.id === 'cic-io-template') return download(label(S.kind).toLowerCase() + '-template.csv', relCsvHeader(COLUMNS[S.kind]));
+    if (t.id === 'cic-io-template') return download(label(S.kind).toLowerCase().replace(/ /g, '-') + '-template.csv', relCsvHeader(COLUMNS[S.kind]));
     if (t.hasAttribute('data-skipped')) { S.skipped = !S.skipped; drawOut(); $('[data-skipped]').focus(); return; }
     if (t.hasAttribute('data-export')) return exportKind(t.getAttribute('data-export'));
   });
