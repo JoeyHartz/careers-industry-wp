@@ -1,12 +1,12 @@
 # tests/e2e/specs/44-relationships-import.spec.js
 
-The end-to-end test of exporting and importing Organizations, Contacts and touchpoints as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips.
+The end-to-end test of exporting and importing Organizations, Contacts and touchpoints as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips. The Import and export tab shows each kind's columns and a template, previews and imports from the screen, runs a stale preview again, shows markup as text, reads a Windows-1252 file with its note shown once, downloads exports, and fits a phone.
 
-This file holds the end-to-end test of importing and exporting Organizations, Contacts and touchpoints as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, and a name WordPress stored with `&amp;`. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
+This file holds the end-to-end test of importing and exporting Organizations, Contacts and touchpoints as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, and a name WordPress stored with `&amp;`. It also tests the Import and export tab on the Relationships page, through the screen: the column guide and the template download, a preview and an import, a refusal beside the input, a stale preview, markup as text, a Windows-1252 file, the three exports, and phone width. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
 
-Documented: 15. With facts: 15.
+Documented: 17. With facts: 17.
 
 ## `givePermission`
 
@@ -217,3 +217,29 @@ Posts to one of the import's routes as a form, with the bytes of a file as they 
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `POST /wp-json/ci/v1/rel/import/preview or import`: a form body with the file's bytes as they are
+
+## `openIo`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#openIo`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-openIo` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+Opens the Import and export tab as the signed-in admin and waits for it to be drawn.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: each screen test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - dom `the Import and export tab`
+
+## `chooseFile`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#chooseFile`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-chooseFile` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+Chooses a kind and a file on the Import and export tab.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: the screen tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - dom `the kind select and the file input`

@@ -42,6 +42,83 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/assets/admin.js#edges`
 
+## `careers-industry-core/assets/relationships-import.js#busy`
+
+- `careers-industry-core/assets/relationships-import.js#exportKind`
+- `careers-industry-core/assets/relationships-import.js#preview`
+- `careers-industry-core/assets/relationships-import.js#run`
+
+## `careers-industry-core/assets/relationships-import.js#bytes`
+
+- `careers-industry-core/assets/relationships-import.js#preview`
+
+## `careers-industry-core/assets/relationships-import.js#details`
+
+- `careers-industry-core/assets/relationships-import.js#line`
+
+## `careers-industry-core/assets/relationships-import.js#download`
+
+- `careers-industry-core/assets/relationships-import.js#exportKind`
+
+## `careers-industry-core/assets/relationships-import.js#draw`
+
+- `careers-industry-core/assets/relationships-import.js#show`
+
+## `careers-industry-core/assets/relationships-import.js#drawColumns`
+
+- `careers-industry-core/assets/relationships-import.js#draw`
+
+## `careers-industry-core/assets/relationships-import.js#drawOut`
+
+- `careers-industry-core/assets/relationships-import.js#clear`
+- `careers-industry-core/assets/relationships-import.js#preview`
+- `careers-industry-core/assets/relationships-import.js#refused`
+- `careers-industry-core/assets/relationships-import.js#run`
+
+## `careers-industry-core/assets/relationships-import.js#fieldErrors`
+
+- `careers-industry-core/assets/relationships-import.js#clear`
+- `careers-industry-core/assets/relationships-import.js#preview`
+- `careers-industry-core/assets/relationships-import.js#refused`
+
+## `careers-industry-core/assets/relationships-import.js#fieldErrors.set`
+
+- `careers-industry-core/assets/relationships-import.js#fieldErrors`
+
+## `careers-industry-core/assets/relationships-import.js#line`
+
+- `careers-industry-core/assets/relationships-import.js#drawOut`
+
+## `careers-industry-core/assets/relationships-import.js#preview`
+
+- `careers-industry-core/assets/relationships-import.js#run`
+
+## `careers-industry-core/assets/relationships-import.js#refused`
+
+- `careers-industry-core/assets/relationships-import.js#preview`
+- `careers-industry-core/assets/relationships-import.js#run`
+
+## `careers-industry-core/assets/relationships-import.js#relImpButton`
+
+- `careers-industry-core/assets/relationships-import.js#drawOut`
+
+## `careers-industry-core/assets/relationships-import.js#relImpChange`
+
+- `careers-industry-core/assets/relationships-import.js#details`
+
+## `careers-industry-core/assets/relationships-import.js#relImpCounts`
+
+- `careers-industry-core/assets/relationships-import.js#drawOut`
+
+## `careers-industry-core/assets/relationships-import.js#relImpDecode`
+
+- `careers-industry-core/assets/relationships-import.js#preview`
+
+## `careers-industry-core/assets/relationships-import.js#table`
+
+- `careers-industry-core/assets/relationships-import.js#drawColumns`
+- `careers-industry-core/assets/relationships-import.js#drawOut`
+
 ## `careers-industry-core/assets/relationships-panel.js#about`
 
 - `careers-industry-core/assets/relationships-panel.js#log~2`

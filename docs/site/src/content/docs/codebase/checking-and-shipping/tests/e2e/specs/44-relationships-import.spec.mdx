@@ -1,6 +1,6 @@
 ---
 title: 44-relationships-import.spec.js
-description: The end-to-end test of exporting and importing Organizations, Contacts and touchpoints as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips.
+description: The end-to-end test of exporting and importing Organizations, Contacts and touchpoints as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips. The Import and export tab shows each kind's columns and a template, previews and imports from the screen, runs a stale preview again, shows markup as text, reads a Windows-1252 file with its note shown once, downloads exports, and fits a phone.
 source: tests/e2e/specs/44-relationships-import.spec.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of importing and exporting [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, and a name WordPress stored with `&amp;`. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of importing and exporting [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, and a name WordPress stored with `&amp;`. It also tests the Import and export tab on the Relationships page, through the screen: the column guide and the template download, a preview and an import, a refusal beside the input, a stale preview, markup as text, a Windows-1252 file, the three exports, and phone width. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
@@ -27,7 +27,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed), [`rel`](#fn-rel), [`exportKind`](#fn-exportKind) and [`parseCsv`](#fn-parseCsv), and keeps `COLUMNS`, each kind's columns in order, and `FILES`, the start of each kind's file name. After the export tests it defines the import's helpers: [`toCsv`](#fn-toCsv), [`count`](#fn-count), [`preview`](#fn-preview), [`importFile`](#fn-importFile), [`rowAt`](#fn-rowAt), [`panel`](#fn-panel), [`exportOurs`](#fn-exportOurs), [`formBody`](#fn-formBody) and [`relForm`](#fn-relForm).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed), [`rel`](#fn-rel), [`exportKind`](#fn-exportKind) and [`parseCsv`](#fn-parseCsv), and keeps `COLUMNS`, each kind's columns in order, and `FILES`, the start of each kind's file name. After the export tests it defines the import's helpers: [`toCsv`](#fn-toCsv), [`count`](#fn-count), [`preview`](#fn-preview), [`importFile`](#fn-importFile), [`rowAt`](#fn-rowAt), [`panel`](#fn-panel), [`exportOurs`](#fn-exportOurs), [`formBody`](#fn-formBody) and [`relForm`](#fn-relForm). The screen tests add `IO_PAGE`, the tab's address (`&tab=io`), `fs`, and the helpers [`openIo`](#fn-openIo) and [`chooseFile`](#fn-chooseFile).
 
 - **Before the tests**, `imp-reset` deletes every record the tests made, turns the module back on and takes Manage relationships from `admin`, and spec 42's `contact-reset` clears the Contacts and accounts that spec's routes make (the import tests make a connected Contact with them).
 - **After them**, the same two again.
@@ -152,6 +152,49 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 3. Two new Contacts naming the Organization as `E2E Imp Smith & Sons` and as `E2E Imp Smith &amp; Sons` are both added, at that Organization. A row with its id and the name typed with `&` is skipped.
 4. A touchpoint naming the Organization and the Contact with `&` is added, and the touchpoints export previews with nothing to add.
 
+**The tab shows each kind's columns and a template.**
+
+1. On the Import and export tab, the headings are "Import" and "Export". Choosing Contacts lists one guide row per column, in order, each with its name in `code`.
+2. `name` says "(required)" and `email` does not; the email row says "Their email. Used to match the Contact."
+3. "Download the template" saves `contacts-template.csv`, whose text is a byte-order mark, the contacts columns joined by commas, and a line break.
+
+**Preview, then import, from the screen.**
+
+1. A two-row file of Contacts is chosen with Overwrite off. Preview says "2 to add, 0 to update, 0 to skip, 0 with problems" and both names are in the table.
+2. "Import 2 changes" says "2 added, 0 updated, 0 skipped, 0 with problems. Logged in the activity log." The Contact count is two higher and the log line reads "Contacts, people.csv: 2 added, …".
+3. On the Contacts tab, a search finds one of them.
+4. Back on the import tab, the same file previews as "0 to add, 0 to update, 2 to skip, 0 with problems": "Import 0 changes" is disabled, "Nothing to import." shows, and the table appears only after "Show the 2 skipped rows".
+
+**The screen shows refusals beside the inputs, and problems.**
+
+1. Preview with no file says "Choose a CSV file." beside the file input.
+2. A file with no `name` column gets the site's message beside the input.
+3. A Contact with an email that isn't one previews as "0 to add, 0 to update, 0 to skip, 1 with problems" with its problem in the table. Cancel empties the preview.
+
+**A changed site runs the preview again on the screen.**
+
+1. An Organization is previewed with Overwrite: "website: https://old.test → https://new.test".
+2. Its website is changed through `POST org/{id}`. "Import 1 change" then shows the site's message, "Something changed since the preview. Check the new preview, then import.", above a new preview that reads "website: https://changed.test → https://new.test". Nothing was written.
+
+**Markup in a file shows as text.**
+
+1. An Organization is seeded with a name stored with `<img …>` in it. A file gives its id, that name and a website, and a second row with markup in a name and a cell.
+2. The preview table contains the name as text. No `img` or `b` element exists on the tab, and no dialog opened.
+
+**A Windows-1252 file is read, and the preview says so once.**
+
+1. A semicolon file saved as Windows-1252 holds "E2E Imp Zoë". The preview shows exactly one note, "The file wasn't saved as UTF-8, so it was read as Windows-1252. Check accented letters in the preview.", and the name with its "ë".
+2. After the import, a search on the Contacts tab finds "E2E Imp Zoë".
+
+**Export from the screen downloads a CSV.**
+
+1. Each of "Export Organizations", "Export Contacts" and "Export touchpoints" downloads `organizations-{today}.csv`, `contacts-{today}.csv` or `touchpoints-{today}.csv`, whose first line (after the byte-order mark) is the kind's columns.
+
+**The tab works at phone width.**
+
+1. At 390 by 844, the select, file input, Preview and an Export button sit inside the screen.
+2. A preview's table scrolls inside its own box: the page doesn't scroll sideways, the box ends inside the screen, and "Import 1 change" is visible.
+
 ## If you changed this
 
 - **Who may export.** If [`cic_rel_rest_can`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can) let anyone else through, the first test would get a 200 or the seeded name.
@@ -163,6 +206,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 - **Matching and problems.** The matching and problems tests pin the plan's messages word for word, so a change to [`cic_imp_plan_org`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_org), [`cic_imp_plan_contact`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_contact), [`cic_imp_plan_tp`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_tp) or [`cic_imp_find`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_find) wording fails them, and so does a row that stops a whole file.
 - **Writing.** If [`cic_imp_write`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write) cleared a field from an empty cell, deleted a record, or wrote a connected Contact's locked field, the empty-cells, never-deletes or connected tests would see it.
 - **Address, past Organizations and names.** If [`cic_imp_write`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write) sent one address part alone, the street would be lost; if [`cic_imp_plan_contact`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_contact) didn't plan the past Organizations a move makes, the second import of the same file would change them again; if a name were compared or found undecoded, the `&amp;` test would see a change or a missing Organization.
+- **The tab.** If [`relImpDecode`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-relImpDecode) read a Windows-1252 file as UTF-8, or [`drawOut`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-drawOut) showed the note twice, the encoding test would fail; if [`details`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-details) or [`line`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-line) stopped using `relEsc`, the markup test would find an element; a rename of an id in the tab breaks every screen test.
 - **The token.** If [`cic_imp_apply`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_apply) stopped comparing the token, the stale-preview test would overwrite the website saved in between.
 
 ## Functions
@@ -423,4 +467,41 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **If you changed this.** Without the nonce the routes would answer 401.
 
 **Related.** [`rel`](#fn-rel) does the same with a JSON body.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="openIo" hash="b4f103272d">
+<Summary>Opens the Import and export tab as the signed-in admin and waits for it to be drawn.</Summary>
+
+**When it runs.** At the start of each screen test.
+
+**What goes in / what comes out.** `page`. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="openIo">
+  <Step lines="1-2">Goes to the Relationships page with `&tab=io`.</Step>
+  <Step lines="3">Waits for the tab to be the selected one.</Step>
+  <Step lines="4-5">The import panel is visible and the lists' panel is hidden.</Step>
+  <Step lines="6-7">Waits for the Preview button, which shows the tab has been drawn. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The address `&tab=io` and the ids `cic-rel-tab-io`, `cic-rel-io`, `cic-rel-body` and `cic-io-preview` come from [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/).
+
+**Related.** Used by every screen test. [`chooseFile`](#fn-chooseFile) comes next.
+</Function>
+
+<Function file="tests/e2e/specs/44-relationships-import.spec.js" name="chooseFile" hash="ba1e82e270">
+<Summary>Chooses a kind and a file on the Import and export tab.</Summary>
+
+**When it runs.** In the screen tests, after [`openIo`](#fn-openIo).
+
+**What goes in / what comes out.** `page`, `kind`, `csv` (text, written as UTF-8, or a `Buffer` of bytes as they are) and `name`, the file's name (`screen.csv` when not given). Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="chooseFile">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">Chooses the kind in "What the file holds".</Step>
+  <Step lines="3">Gives the file input a file with that name, the type `text/csv` and the bytes. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Passing a `Buffer` is how the encoding test sends a Windows-1252 file.
+
+**Related.** Used by the screen tests; [`toCsv`](#fn-toCsv) writes most of the text.
 </Function>

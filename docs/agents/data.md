@@ -1194,6 +1194,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#detailsBox`
 
+### `the Import and export tab`
+
+- Read by: `tests/e2e/specs/44-relationships-import.spec.js#openIo`
+
 ### `the Wording panel's box`
 
 - Written by: `careers-industry/assets/js/editor.js#FieldsCards.redraw`
@@ -1249,6 +1253,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the canvas's layer `#ly``
 
 - Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawOverlay`
+
+### `the chosen file`
+
+- Read by: `careers-industry-core/assets/relationships-import.js#bytes`
+
+### `the chosen file, kind and Overwrite`
+
+- Read by: `careers-industry-core/assets/relationships-import.js#preview`
 
 ### `the clicked button`
 
@@ -1342,6 +1354,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the group`
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.ciShow.set`
+
+### `the kind select and the file input`
+
+- Written by: `tests/e2e/specs/44-relationships-import.spec.js#chooseFile`
 
 ### `the last survey row`
 
@@ -4292,6 +4308,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/assets/relationships-panel.js#contactDetails`
 - Written by: `careers-industry-core/assets/relationships.js#R.load`
+
+### `window.cicRel.io.columns`
+
+- Read by: `careers-industry-core/assets/relationships-import.js#drawColumns`
+
+### `window.cicRel.io.kinds`
+
+- Read by: `careers-industry-core/assets/relationships-import.js#draw`
 
 ### `window.cicRel.opener`
 

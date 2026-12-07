@@ -1031,6 +1031,489 @@
     }
    ]
   },
+  "careers-industry-core/assets/relationships-import.js#$": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "$",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-$",
+   "pageHash": "a68cd54058",
+   "summary": "Finds the first element inside the tab that matches a selector.",
+   "hasFacts": true
+  },
+  "careers-industry-core/assets/relationships-import.js#busy": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "busy",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-busy",
+   "pageHash": "b69ffda22a",
+   "summary": "Turns every button in the tab off while a request is out, and on again after.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#exportKind",
+    "careers-industry-core/assets/relationships-import.js#preview",
+    "careers-industry-core/assets/relationships-import.js#run"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#bytes": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "bytes",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-bytes",
+   "pageHash": "dc8d4c16b4",
+   "summary": "Reads a file's bytes.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "the chosen file"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#preview"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#bytes.r.onload": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "bytes.r.onload",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-bytes-r-onload",
+   "pageHash": "bf204b0483",
+   "summary": "Passes the `FileReader`'s result on when it has finished.",
+   "hasFacts": true
+  },
+  "careers-industry-core/assets/relationships-import.js#clear": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "clear",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-clear",
+   "pageHash": "e7e83da071",
+   "summary": "Empties the preview or the result, and any messages.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "change on the kind, file or Overwrite, and click on Cancel"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-import.js#fieldErrors",
+    "careers-industry-core/assets/relationships-import.js#drawOut"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#details": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "details",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-details",
+   "pageHash": "326b27668a",
+   "summary": "Builds one row's Details cell: each change, what was kept, then each problem, one to a line.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-import.js#relImpChange"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#line"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#download": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "download",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-download",
+   "pageHash": "477a39c994",
+   "summary": "Saves text as a file by clicking a link to a Blob.",
+   "hasFacts": true,
+   "sends": [
+    {
+     "kind": "other",
+     "name": "a file download",
+     "note": "through a link to a Blob"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#exportKind"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#draw": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "draw",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-draw",
+   "pageHash": "0a1a2820b1",
+   "summary": "Draws the whole tab once: the Import form, empty places for the columns and the preview, and the Export buttons.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "the Import and export tab opening for the first time",
+     "note": "through show"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-import.js#drawColumns"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.io.kinds"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the tab's form and buttons",
+     "note": "into #cic-rel-io"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#show"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#drawColumns": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "drawColumns",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-drawColumns",
+   "pageHash": "9f0142b4f4",
+   "summary": "Draws the chosen kind's columns: the template link and a table of each column, what it holds and what it allows.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-import.js#table"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.io.columns"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the column guide and template link",
+     "note": "into #cic-io-cols"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#draw"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#drawOut": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "drawOut",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-drawOut",
+   "pageHash": "13fca3135c",
+   "summary": "Draws the preview, the result or a message: the file's notes, the counts line, the rows that matter and the buttons.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-import.js#relImpCounts",
+    "careers-industry-core/assets/relationships-import.js#relImpButton",
+    "careers-industry-core/assets/relationships-import.js#line",
+    "careers-industry-core/assets/relationships-import.js#table"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the preview or result",
+     "note": "into #cic-io-out"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#clear",
+    "careers-industry-core/assets/relationships-import.js#preview",
+    "careers-industry-core/assets/relationships-import.js#refused",
+    "careers-industry-core/assets/relationships-import.js#run"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#exportKind": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "exportKind",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-exportKind",
+   "pageHash": "99d64d4ee3",
+   "summary": "Downloads an export of one kind.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on an Export button"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-import.js#download",
+    "careers-industry-core/assets/relationships-import.js#busy"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/rel/export",
+     "note": "the site logs rel_export"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#fieldErrors": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "fieldErrors",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-fieldErrors",
+   "pageHash": "c989569d8c",
+   "summary": "Shows or clears the messages beside the select and the file input.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-import.js#fieldErrors.set"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#clear",
+    "careers-industry-core/assets/relationships-import.js#preview",
+    "careers-industry-core/assets/relationships-import.js#refused"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#fieldErrors.set": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "fieldErrors.set",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-fieldErrors-set",
+   "pageHash": "dbaa652707",
+   "summary": "Writes or clears one message and its input's `aria-invalid` and `aria-describedby`.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#fieldErrors"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#label": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "label",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-label",
+   "pageHash": "c78f4863aa",
+   "summary": "Gives a kind's words: \"Organizations\", \"Contacts\", \"Touchpoints\".",
+   "hasFacts": true
+  },
+  "careers-industry-core/assets/relationships-import.js#line": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "line",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-line",
+   "pageHash": "fde3bad518",
+   "summary": "Builds one row of the preview or result table: row number, result, record and details.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-import.js#details"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#drawOut"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#num": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "num",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-num",
+   "pageHash": "61039571ea",
+   "summary": "Reads a value as a whole number, 0 when it isn't one.",
+   "hasFacts": true
+  },
+  "careers-industry-core/assets/relationships-import.js#preview": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "preview",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-preview",
+   "pageHash": "d9465d3035",
+   "summary": "Reads the chosen file and asks the site for its preview.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Preview",
+     "note": "and again after a 409 from the import"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-import.js#bytes",
+    "careers-industry-core/assets/relationships-import.js#relImpDecode",
+    "careers-industry-core/assets/relationships-import.js#busy",
+    "careers-industry-core/assets/relationships-import.js#drawOut",
+    "careers-industry-core/assets/relationships-import.js#refused",
+    "careers-industry-core/assets/relationships-import.js#fieldErrors"
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "the chosen file, kind and Overwrite"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/import/preview",
+     "note": "kind, csv, overwrite"
+    }
+   ],
+   "assumes": [
+    "The file is under the site's limit; the route refuses a bigger one and the message is shown."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#run"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#refused": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "refused",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-refused",
+   "pageHash": "0cfc616a49",
+   "summary": "Shows what a route refused with: its field messages beside the inputs, or else its message above where the preview goes.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-import.js#fieldErrors",
+    "careers-industry-core/assets/relationships-import.js#drawOut"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#preview",
+    "careers-industry-core/assets/relationships-import.js#run"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#relCsvHeader": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "relCsvHeader",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-relCsvHeader",
+   "pageHash": "02cfd9bbff",
+   "summary": "Builds a template file's text: the column names in one line, after a byte-order mark.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel import checks"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#relImpButton": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "relImpButton",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-relImpButton",
+   "pageHash": "af26cbe22d",
+   "summary": "Words the Import button: \"Import 2 changes\", \"Import 1 change\", \"Import 0 changes\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel import checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#drawOut"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#relImpChange": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "relImpChange",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-relImpChange",
+   "pageHash": "f3e6ae7f0f",
+   "summary": "Writes one change of a row as a line: \"website: https://old.test → https://new.test\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel import checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#details"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#relImpCounts": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "relImpCounts",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-relImpCounts",
+   "pageHash": "97f5822972",
+   "summary": "Writes the counts line: \"3 to add, 1 to update, 40 to skip, 2 with problems\" for a preview, \"3 added, 1 updated, 40 skipped, 2 with problems\" once the import is done.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel import checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#drawOut"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#relImpCounts.n": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "relImpCounts.n",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-relImpCounts-n",
+   "pageHash": "f3de887667",
+   "summary": "Reads one count as a whole number.",
+   "hasFacts": true
+  },
+  "careers-industry-core/assets/relationships-import.js#relImpDecode": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "relImpDecode",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-relImpDecode",
+   "pageHash": "eddb6778ab",
+   "summary": "Turns a file's bytes into text: as UTF-8 when they are, as Windows-1252 when they are not, and says which.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run on UTF-8, Windows-1252 and a byte-order mark"
+    }
+   ],
+   "assumes": [
+    "TextDecoder knows windows-1252, as every current browser does."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#preview"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#run": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "run",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-run",
+   "pageHash": "cead9d5941",
+   "summary": "Imports the file the preview showed.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Import N changes"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-import.js#busy",
+    "careers-industry-core/assets/relationships-import.js#drawOut",
+    "careers-industry-core/assets/relationships-import.js#preview",
+    "careers-industry-core/assets/relationships-import.js#refused"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/import",
+     "note": "kind, csv, overwrite, token and name: the preview's, unchanged"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#show": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "show",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-show",
+   "pageHash": "ee78b7c70a",
+   "summary": "Draws the tab the first time it is shown.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/assets/relationships.js",
+     "note": "setTab calls cicRel.io.show()"
+    },
+    {
+     "kind": "page-load",
+     "name": "the Relationships page opened on &tab=io"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-import.js#draw"
+   ]
+  },
+  "careers-industry-core/assets/relationships-import.js#table": {
+   "file": "careers-industry-core/assets/relationships-import.js",
+   "name": "table",
+   "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-table",
+   "pageHash": "7fda69b1e6",
+   "summary": "Builds a table in a box that scrolls on its own, so a narrow screen never scrolls sideways.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-import.js#drawColumns",
+    "careers-industry-core/assets/relationships-import.js#drawOut"
+   ]
+  },
   "careers-industry-core/assets/relationships-panel.js#$": {
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "$",
@@ -2168,7 +2651,7 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "drawBars",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-drawBars",
-   "pageHash": "c361cf2dc6",
+   "pageHash": "7c8d1bd47c",
    "summary": "Draws the open tab's segment buttons and filters: the type buttons for Organizations, or the tag and class year selects for Contacts.",
    "hasFacts": true,
    "triggers": [
@@ -2438,7 +2921,7 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "render",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-render",
-   "pageHash": "986cca09b4",
+   "pageHash": "e4423fff0e",
    "summary": "Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters.",
    "hasFacts": true,
    "triggers": [
@@ -2490,8 +2973,8 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "setTab",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-setTab",
-   "pageHash": "0236c95123",
-   "summary": "Shows a tab's list, Organizations or Contacts, and keeps the choice in the page's address so a reload stays on it.",
+   "pageHash": "a66ecde7dd",
+   "summary": "Shows a tab: the Organizations list, the Contacts list or Import and export, and keeps the choice in the page's address so a reload stays on it.",
    "hasFacts": true,
    "triggers": [
     {
@@ -46027,8 +46510,8 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page",
-   "pageHash": "61d22f64ed",
-   "summary": "Prints the page's frame: the heading, the two tabs, the search box, empty places for the segments, the count line and the list, and the empty side panel.",
+   "pageHash": "733a45022e",
+   "summary": "Prints the page's frame: the heading, the three tabs, the search box, empty places for the segments, the count line and the list, and the empty side panel.",
    "hasFacts": true,
    "triggers": [
     {
@@ -46052,8 +46535,8 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page_assets",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets",
-   "pageHash": "32a9a15682",
-   "summary": "Loads the page's styles and its two scripts (the lists, then the side panel), and the settings before them, on the Relationships page and nowhere else.",
+   "pageHash": "1be23ffa87",
+   "summary": "Loads the page's styles and its three scripts (the lists, the side panel, then the Import and export tab), and the settings before them, on the Relationships page and nowhere else.",
    "hasFacts": true,
    "triggers": [
     {
@@ -46084,7 +46567,7 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page_config",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config",
-   "pageHash": "6ea5b9333d",
+   "pageHash": "4723dcb62f",
    "summary": "Gathers the settings the page's scripts need: where the routes are, a security code, today's date and the fixed lists of words.",
    "hasFacts": true,
    "reads": [
@@ -105451,6 +105934,27 @@
     }
    ]
   },
+  "tests/e2e/specs/44-relationships-import.spec.js#chooseFile": {
+   "file": "tests/e2e/specs/44-relationships-import.spec.js",
+   "name": "chooseFile",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-chooseFile",
+   "pageHash": "ba1e82e270",
+   "summary": "Chooses a kind and a file on the Import and export tab.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/44-relationships-import.spec.js",
+     "note": "the screen tests"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "the kind select and the file input"
+    }
+   ]
+  },
   "tests/e2e/specs/44-relationships-import.spec.js#count": {
    "file": "tests/e2e/specs/44-relationships-import.spec.js",
    "name": "count",
@@ -105603,6 +106107,27 @@
      "kind": "http",
      "name": "POST /wp-json/ci/v1/rel/import",
      "note": "with the preview's token"
+    }
+   ]
+  },
+  "tests/e2e/specs/44-relationships-import.spec.js#openIo": {
+   "file": "tests/e2e/specs/44-relationships-import.spec.js",
+   "name": "openIo",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-openIo",
+   "pageHash": "b4f103272d",
+   "summary": "Opens the Import and export tab as the signed-in admin and waits for it to be drawn.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/44-relationships-import.spec.js",
+     "note": "each screen test"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "the Import and export tab"
     }
    ]
   },

@@ -296,7 +296,7 @@ Draws the count line and the list from the state: the matches of a search across
 - Id: `careers-industry-core/assets/relationships.js#setTab`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-setTab` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Shows a tab's list, Organizations or Contacts, and keeps the choice in the page's address so a reload stays on it.
+Shows a tab: the Organizations list, the Contacts list or Import and export, and keeps the choice in the page's address so a reload stays on it.
 
 - Runs when:
   - page-load `the Relationships page`: with the address's tab
