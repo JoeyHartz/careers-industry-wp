@@ -1,7 +1,7 @@
 /*! Careers & Industry Core: the Relationships page's My tasks tab. It lists staff tasks from ci/v1/rel/tasks and adds, changes,
     finishes, reopens and deletes them through ci/v1/rel/tasks/{id} (inc/relationships/rest.php, tasks.php). It runs after
     relationships.js and relationships-panel.js and uses relEsc, relDays, relDate, relDueLine, relTaskForm, relTaskBody,
-    relTaskRepeat, relShowErrors, relClearErrors, relFormValues, cicRel.api and cicRel.refresh; relationships.js calls cicRel.tasks.show() when the tab opens. */
+    relTaskRepeat, relShowErrors, relClearErrors, relFormValues, cicRel.api, cicRel.feed and cicRel.refresh; relationships.js calls cicRel.tasks.show() when the tab opens. */
 
 /* The tab's pure helpers. They are top-level so dev/checks.php can lift and run them. */
 
@@ -33,7 +33,7 @@ function relTaskGroup(task, today) {
   // the state: whose tasks (me, all, none or a user ID), the Event they are filtered to (0 for any), the rows, the ID being
   // edited, whether the add form shows, whether the Done fold is open, whether the frame is drawn, the latest request's
   // number and whether the address's #task-{id} has been followed
-  var S = { who: 'me', event: 0, open: [], done: [], editing: 0, adding: false, fold: false, drawn: false, seq: 0, hashed: false };
+  var S = { who: 'me', event: 0, open: [], done: [], editing: 0, adding: false, fold: false, drawn: false, seq: 0, hashed: false, feedDrawn: false };
   var $ = function (s, r) { return (r || el).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || el).querySelectorAll(s)); };
 
@@ -148,6 +148,53 @@ function relTaskGroup(task, today) {
     if (f) relTaskRepeat(f);
   }
 
+  /** Says a line in the calendar section's live region. */
+  function feedSay(msg) {
+    var s = $('#cic-rel-feed-say');
+    if (s) s.textContent = msg || '';
+  }
+
+  /**
+   * The calendar section under My tasks, only while "Assigned to" is Me: the person's private link (read once from
+   * rel/tasks/feed, then kept), a Copy link button and a Reset the link button. Anyone with the link can read the tasks, so it
+   * is a field to copy from, never shown in a list or a message.
+   */
+  function drawFeed() {
+    var box = $('#cic-rel-feed');
+    if (!box) return;
+    var show = !!R.feed && S.who === 'me';
+    box.hidden = !show;
+    if (!show || S.feedDrawn) return;
+    S.feedDrawn = true;
+    box.innerHTML =
+      '<h3 class="cic-rel__h2" id="cic-rel-feed-h">Your calendar link</h3>' +
+      '<p>' + relEsc('Subscribe to this link in Outlook to see your open tasks with due dates on your calendar. Outlook checks it every few hours. Anyone with the link can see your tasks, so keep it to yourself.') + '</p>' +
+      '<p><label for="cic-rel-feed-url">Calendar link</label> <input type="text" class="large-text" id="cic-rel-feed-url" readonly value="Loading…"></p>' +
+      '<p><button type="button" class="button" data-t="feed-copy" disabled>Copy link</button> <button type="button" class="button" data-t="feed-reset" disabled>Reset the link</button></p>' +
+      '<p class="screen-reader-text" id="cic-rel-feed-say" role="status"></p>' +
+      '<p class="cic-rel-t__fmsg" id="cic-rel-feed-msg" aria-hidden="true"></p>';
+    R.api('rel/tasks/feed').then(function (d) { feedUrl(d.url); }, function () {
+      S.feedDrawn = false;
+      var f = $('#cic-rel-feed-url');
+      if (f) f.value = '';
+      feedSay(FAIL);
+    });
+  }
+
+  /** Puts the link in its field and turns the two buttons on. */
+  function feedUrl(url) {
+    var f = $('#cic-rel-feed-url');
+    if (f) f.value = String(url || '');
+    $$('[data-t="feed-copy"], [data-t="feed-reset"]').forEach(function (b) { b.disabled = false; });
+  }
+
+  /** Says a line both to the live region and on the screen under the buttons. */
+  function feedTell(msg) {
+    feedSay(msg);
+    var m = $('#cic-rel-feed-msg');
+    if (m) m.textContent = msg;
+  }
+
   /** Fetches the rows for the chosen person and Event and draws the list. Only the latest request draws. */
   function load() {
     var n = ++S.seq, path = ['rel/tasks?who=', encodeURIComponent(S.who), S.event ? '&event=' + String(S.event) : ''].join('');
@@ -231,6 +278,27 @@ function relTaskGroup(task, today) {
         R.refresh();
       });
     },
+    'feed-copy': function () {
+      var f = $('#cic-rel-feed-url');
+      if (!f || !f.value) return;
+      var ok = function () { feedTell('Copied.'); }, fail = function () { f.select(); feedTell('Select the link and copy it.'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(f.value).then(ok, fail);
+      else { f.select(); var done = false; try { done = document.execCommand('copy'); } catch (e) { done = false; } if (done) ok(); else fail(); }
+    },
+    'feed-reset': function () {
+      if (!window.confirm('Reset your calendar link? The old link stops working, and you’ll need to subscribe to the new one.')) return;
+      var buttons = $$('[data-t="feed-copy"], [data-t="feed-reset"]');
+      buttons.forEach(function (b) { b.disabled = true; });
+      R.api('rel/tasks/feed', { method: 'POST', body: {} }).then(function (d) {
+        feedUrl(d.url);
+        feedTell('Reset. Subscribe to the new link in Outlook.');
+        var b = $('[data-t="feed-reset"]');
+        if (b) b.focus();
+      }, function () {
+        buttons.forEach(function (b) { b.disabled = false; });
+        feedTell(FAIL);
+      });
+    },
     'delete': function (id) {
       if (!window.confirm('Delete this task? This can’t be undone.')) return;
       send($('[data-form="task-edit"]'), 'rel/tasks/' + id, 'DELETE').then(function (d) {
@@ -255,7 +323,7 @@ function relTaskGroup(task, today) {
   }, true);
 
   el.addEventListener('change', function (ev) {
-    if (ev.target.id === 'cic-rel-t-who') { S.who = ev.target.value; S.editing = 0; load(); return; }
+    if (ev.target.id === 'cic-rel-t-who') { S.who = ev.target.value; S.editing = 0; drawFeed(); load(); return; }
     if (ev.target.name === 'repeat_unit' && ev.target.form) relTaskRepeat(ev.target.form);
   });
 
@@ -295,6 +363,7 @@ function relTaskGroup(task, today) {
       if (ev) { S.event = ev; S.who = 'all'; }
       drawControls();
     }
+    drawFeed();
     load();
   }
 

@@ -666,6 +666,15 @@ function cic_rel_rest_tasks( WP_REST_Request $r ) {
 	return cic_rel_private( cic_task_list( $q ) );
 }
 
+/** GET /rel/tasks/feed: { url } of the signed-in staff member's private calendar link, making the token on first use. POST: the same with a new token, so the old link stops working. */
+function cic_rel_rest_task_feed( WP_REST_Request $r ) {
+	$uid = get_current_user_id();
+	if ( 'POST' === $r->get_method() ) {
+		cic_task_feed_token( $uid, true );
+	}
+	return cic_rel_private( [ 'url' => cic_task_feed_url( $uid ) ] );
+}
+
 /** POST /rel/tasks: adds one as the signed-in staff member; the panel it was added from, else { task }, 201. */
 function cic_rel_rest_task_add( WP_REST_Request $r ) {
 	$about = [
@@ -898,6 +907,24 @@ function cic_rel_rest_routes(): void {
 				'permission_callback' => 'cic_rel_rest_can',
 				'callback'            => 'cic_rel_rest_task_add',
 				'args'                => $task_in,
+			],
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/tasks/feed',
+		[
+			[
+				'methods'             => 'GET',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_task_feed',
+				'args'                => [],
+			],
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_task_feed',
+				'args'                => [],
 			],
 		]
 	);

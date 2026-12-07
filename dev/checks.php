@@ -3701,7 +3701,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -4370,6 +4370,45 @@ if ( '' !== $tmSrc ) {
 $tmE2e = (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" );
 check( 'task mail: the ci-e2e task-tick route runs cic_task_tick( at )', false !== strpos( $tmE2e, "'/task-tick'" ) && false !== strpos( $tmE2e, 'cic_task_tick(' ) );
 
+// ---------- Relationships: the private calendar link of a person's tasks ----------
+$tfFile = "$core/relationships/task-feed.php";
+$tfSrc  = (string) @file_get_contents( $tfFile );
+check( 'task feed: the module loads task-feed right after task-mail', false !== strpos( $tpLoop, "'task-mail', 'task-feed', " ) );
+check( 'task feed: inc/relationships/task-feed.php exists', '' !== $tfSrc );
+if ( '' !== $tfSrc ) {
+	foreach ( [ 'cic_task_feed_parse', 'cic_task_feed_entries' ] as $tfFn ) lift( $tfFile, $tfFn );
+	lift( "$core/relationships/task-mail.php", 'cic_task_about_line' );
+	lift( "$core/events.php", 'cic_ev_tz' );
+	if ( ! function_exists( 'admin_url' ) ) eval( 'function admin_url( $p = "" ) { return "https://example.com/wp-admin/" . $p; }' );
+	$tfTok = str_repeat( 'aB3', 10 ) . 'xy';
+	check( 'task feed: parse accepts {digits}-{32 letters and digits}', [ 12, $tfTok ] === cic_task_feed_parse( '12-' . $tfTok ) );
+	check( 'task feed: parse refuses a short token, a long one, extra parts, a non-numeric user, a bad character and nothing', [ 0, '' ] === cic_task_feed_parse( '12-' . substr( $tfTok, 1 ) ) && [ 0, '' ] === cic_task_feed_parse( '12-' . $tfTok . 'z' ) && [ 0, '' ] === cic_task_feed_parse( '12-' . $tfTok . '-x' ) && [ 0, '' ] === cic_task_feed_parse( 'ab-' . $tfTok ) && [ 0, '' ] === cic_task_feed_parse( '12-' . substr( $tfTok, 1 ) . '!' ) && [ 0, '' ] === cic_task_feed_parse( '' ) && [ 0, '' ] === cic_task_feed_parse( '-' . $tfTok ) && [ 0, '' ] === cic_task_feed_parse( "12-$tfTok\n" ) );
+	$tfRows = [
+		[ 'id' => 7, 'title' => 'Call Dana, re: "portfolio"; then', 'due' => '2026-12-09', 'status' => 'open', 'notes' => "first line\nsecond line", 'eventName' => '', 'orgName' => 'Acme', 'contactName' => 'Dana' ],
+		[ 'id' => 8, 'title' => 'Done one', 'due' => '2026-12-09', 'status' => 'done', 'notes' => '', 'eventName' => '', 'orgName' => '', 'contactName' => '' ],
+		[ 'id' => 9, 'title' => 'No date', 'due' => '', 'status' => 'open', 'notes' => '', 'eventName' => '', 'orgName' => '', 'contactName' => '' ],
+	];
+	$tfEnt = cic_task_feed_entries( $tfRows, 'careers.example' );
+	check( 'task feed: entries skip done rows and rows without a due date', 1 === count( $tfEnt ) && 'task-7@careers.example' === $tfEnt[0]['uid'] );
+	$tfE = $tfEnt[0] ?? [];
+	check( 'task feed: an entry is all day on the due date in the site\'s zone, with the task\'s title and link', ! empty( $tfE['allday'] ) && '2026-12-09 12:00' === ( new DateTimeImmutable( '@' . ( $tfE['start'] ?? 0 ) ) )->setTimezone( cic_ev_tz() )->format( 'Y-m-d H:i' ) && $tfE['title'] === $tfRows[0]['title'] && $tfE['tz'] instanceof DateTimeZone && false !== strpos( (string) ( $tfE['url'] ?? '' ), 'page=cic-relationships&tab=tasks#task-7' ) );
+	check( 'task feed: the description is the about line, then the notes, trimmed (the calendar entry adds the link)', "It’s about Acme, Dana.\n\nfirst line\nsecond line" === ( $tfE['desc'] ?? '' ) );
+	$tfIcs = cic_event_cal_text( array_map( 'cic_event_cal_entry', $tfEnt ), 'My tasks · Careers & Industry' );
+	check( 'task feed: the calendar text escapes commas, semicolons and line breaks, and dates the entry', false !== strpos( $tfIcs, 'SUMMARY:Call Dana\, re: "portfolio"\; then' ) && false !== strpos( $tfIcs, 'first line\nsecond line' ) && false !== strpos( $tfIcs, 'DTSTART;VALUE=DATE:20261209' ) && false !== strpos( $tfIcs, 'DTEND;VALUE=DATE:20261210' ) && false === strpos( $tfIcs, 'Done one' ) );
+	$tfServe = fn_body( $tfFile, 'cic_task_feed_serve' );
+	check( 'task feed: serve acts only for cic_tasks, compares with hash_equals, and asks cic_rel_on() and cic_rel_can()', '' !== $tfServe && in_order( strpos( $tfServe, "isset( \$_GET['cic_tasks'] )" ), strpos( $tfServe, 'hash_equals(' ), strpos( $tfServe, 'cic_rel_can(' ) ) && false !== strpos( $tfServe, 'cic_rel_on()' ) );
+	check( 'task feed: serve answers 404 "Not found." as text/plain, never cached, and the calendar 200 no-store, private with noindex', false !== strpos( $tfServe, 'status_header( 404 )' ) && false !== strpos( $tfServe, 'Not found.' ) && false !== strpos( $tfServe, 'Content-Type: text/plain' ) && false !== strpos( $tfServe, 'text/calendar; charset=utf-8' ) && 2 <= substr_count( $tfServe, 'Cache-Control: no-store, private' ) && false !== strpos( $tfServe, 'X-Robots-Tag: noindex' ) );
+	check( 'task feed: nothing here uses the public sender cic_event_cal_send()', false === strpos( $tfSrc, 'cic_event_cal_send(' ) );
+	check( 'task feed: serve is on parse_request at priority 1 and exits', (bool) preg_match( "/add_action\( 'parse_request', 'cic_task_feed_serve', 1 \);/", $tfSrc ) && false !== strpos( $tfServe, 'exit;' ) );
+	check( 'task feed: the token is wp_generate_password( 32, false ) in the cic_task_feed user meta, and there is a url function', false !== strpos( fn_body( $tfFile, 'cic_task_feed_token' ), 'wp_generate_password( 32, false )' ) && false !== strpos( fn_body( $tfFile, 'cic_task_feed_token' ), "'cic_task_feed'" ) && false !== strpos( $tfSrc, 'function cic_task_feed_url(' ) );
+}
+$tfRest = (string) file_get_contents( "$core/relationships/rest.php" );
+check( 'task feed: GET and POST /rel/tasks/feed are registered with cic_rel_rest_can and cic_rel_rest_task_feed', (bool) preg_match( "#'/rel/tasks/feed',\s*\[\s*\[\s*'methods'             => 'GET',\s*'permission_callback' => 'cic_rel_rest_can',\s*'callback'            => 'cic_rel_rest_task_feed',\s*'args'                => \[\],\s*\],\s*\[\s*'methods'             => 'POST',\s*'permission_callback' => 'cic_rel_rest_can',\s*'callback'            => 'cic_rel_rest_task_feed',\s*'args'                => \[\],#", $tfRest ) );
+check( 'task feed: the route answers { url } through cic_rel_private(), resetting only on POST', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_task_feed' ), "'POST' === \$r->get_method()" ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_task_feed' ), "cic_rel_private( [ 'url' => " ) );
+check( 'task feed: window.cicRel.feed is true', false !== strpos( fn_body( "$core/relationships/page.php", 'cic_rel_page_config' ), "'feed'        => true" ) );
+$tfJs = (string) file_get_contents( "$ROOT/careers-industry-core/assets/relationships-tasks.js" );
+check( 'task feed: My tasks draws the calendar section into #cic-rel-feed with its wording', false !== strpos( $tfJs, 'cic-rel-feed' ) && false !== strpos( $tfJs, 'Your calendar link' ) && false !== strpos( $tfJs, 'Subscribe to this link in Outlook to see your open tasks with due dates on your calendar. Outlook checks it every few hours. Anyone with the link can see your tasks, so keep it to yourself.' ) && false !== strpos( $tfJs, 'Copy link' ) && false !== strpos( $tfJs, 'Copied.' ) && false !== strpos( $tfJs, 'Reset the link' ) && false !== strpos( $tfJs, 'Reset your calendar link? The old link stops working, and you’ll need to subscribe to the new one.' ) && false !== strpos( $tfJs, 'Reset. Subscribe to the new link in Outlook.' ) && false !== strpos( $tfJs, 'rel/tasks/feed' ) );
+
 // ---------- Relationships: CSV ----------
 $csvFile = "$core/relationships/csv.php";
 $csvSrc  = (string) @file_get_contents( $csvFile );
@@ -4556,8 +4595,8 @@ if ( '' !== $rrSrc ) {
 			$rrCbs = array_merge( $rrCbs, $rrC[1] );
 		}
 	}
-	check( 'rel routes: there are thirteen route paths, each under /rel/ in ci/v1', 13 === count( $rrRoutes ) && 13 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
-	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 18 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
+	check( 'rel routes: there are fourteen route paths, each under /rel/ in ci/v1', 14 === count( $rrRoutes ) && 14 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
+	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 20 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
 	$rrCan = fn_body( $rrFile, 'cic_rel_rest_can' );
 	check( 'rel routes: cic_rel_rest_can asks cic_rel_can(), 401 "Sign in first." signed out, 403 cic_rel_forbidden otherwise', false !== strpos( $rrCan, 'cic_rel_can()' ) && false !== strpos( $rrCan, "'rest_forbidden', 'Sign in first.', [ 'status' => 401 ]" ) && false !== strpos( $rrCan, "'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ]" ) );
 	$rrBad = array_filter( array_unique( $rrCbs ), fn( $cb ) => '' === fn_body( $rrFile, $cb ) || substr_count( fn_body( $rrFile, $cb ), 'return ' ) !== substr_count( fn_body( $rrFile, $cb ), 'return cic_rel_private(' ) );
@@ -4583,7 +4622,7 @@ if ( '' !== $rrSrc ) {
 	check( 'rel routes: rest.php never names the Contacts capability (cic_rel_can() is the gate)', false === strpos( $rrSrc, 'cic_manage_relationships' ) );
 	lift( $rrFile, 'cic_rel_args' );
 	check( 'rel routes: cic_rel_args makes each text a string and each ID a non-negative integer, so a forged array is refused', [ 'a' => [ 'type' => 'string' ], 'b' => [ 'type' => 'integer', 'minimum' => 0 ] ] === cic_rel_args( [ 'a' ], [ 'b' ] ) );
-	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args', 17 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) );
+	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args', 19 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) );
 	// staff tasks (phase 6): four routes, tasks in both panels, counts in the index
 	foreach ( [ 'GET' => 'cic_rel_rest_tasks', 'POST' => 'cic_rel_rest_task_add', 'DELETE' => 'cic_rel_rest_task_delete' ] as $trM => $trCb ) {
 		check( "rel routes: $trM /rel/tasks… is registered with cic_rel_rest_can and $trCb", (bool) preg_match( "#'/rel/tasks[^']*',.*?'methods'             => '$trM',\\s*'permission_callback' => 'cic_rel_rest_can',\\s*'callback'            => '$trCb',#s", $rrSrc ) );
@@ -4614,7 +4653,7 @@ $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
-check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
 check( 'rel page: the menu order has Relationships after Accounts and before Contacts', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
 $rpM = fn_body( $rpFile, 'cic_rel_page_menu' );

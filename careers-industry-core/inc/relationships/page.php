@@ -17,7 +17,7 @@ function cic_rel_page_menu(): void {
 }
 add_action( 'admin_menu', 'cic_rel_page_menu' );
 
-/** What the script needs before it runs, as window.cicRel: the routes, the vocabularies, and for tasks the signed-in person (me), who can be assigned (staff) and the Events a task can be about (events). */
+/** What the script needs before it runs, as window.cicRel: the routes, the vocabularies, and for tasks the signed-in person (me), who can be assigned (staff), the Events a task can be about (events), and feed, which is true: the calendar link route exists. */
 function cic_rel_page_config(): array {
 	return [
 		'rest'        => esc_url_raw( rest_url( 'ci/v1/' ) ),
@@ -35,6 +35,7 @@ function cic_rel_page_config(): array {
 		'me'          => get_current_user_id(),
 		'staff'       => cic_task_staff(),
 		'events'      => cic_task_events(),
+		'feed'        => true,
 		'io'          => [
 			'kinds'   => CIC_IMP_KINDS,
 			'columns' => cic_imp_columns(),
