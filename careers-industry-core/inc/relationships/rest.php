@@ -583,6 +583,15 @@ function cic_rel_rest_note_delete( WP_REST_Request $r ) {
 	return cic_rel_private( cic_rel_deleted( cic_note_delete( (int) $r['id'], get_current_user_id() ) ) );
 }
 
+/** GET /rel/export: every record of the kind as a CSV file, logged as the signed-in staff member; { kind, filename, rows, csv }. */
+function cic_rel_rest_export( WP_REST_Request $r ) {
+	$kind = (string) $r['kind'];
+	if ( ! isset( CIC_IMP_KINDS[ $kind ] ) ) {
+		return cic_rel_private( cic_imp_bad_kind() );
+	}
+	return cic_rel_private( cic_imp_export( $kind, get_current_user_id() ) );
+}
+
 /** Route args: each named key a string, or an integer for $ints. A forged array is refused by WordPress (400). */
 function cic_rel_args( array $strings, array $ints = [] ): array {
 	$args = [];
@@ -704,6 +713,16 @@ function cic_rel_rest_routes(): void {
 				'callback'            => 'cic_rel_rest_note_delete',
 				'args'                => $id,
 			],
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/export',
+		[
+			'methods'             => 'GET',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_export',
+			'args'                => cic_rel_args( [ 'kind' ] ),
 		]
 	);
 }

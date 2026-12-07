@@ -3701,7 +3701,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, csv, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'csv', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -3800,7 +3800,7 @@ check( 'relationships: the upgrade takes Organizations of every status', false =
 if ( ! defined( 'CIC_LOG_REL_ACTIONS' ) && preg_match( '/^const CIC_LOG_REL_ACTIONS = (\[.*?\]);/m', $core1, $crm ) ) {
 	define( 'CIC_LOG_REL_ACTIONS', eval( 'return ' . $crm[1] . ';' ) );
 }
-check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions and the two deletes from the Relationships page', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted' ] === CIC_LOG_REL_ACTIONS );
+check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions, the two deletes from the Relationships page, and imports and exports', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'rel_import', 'rel_export' ] === CIC_LOG_REL_ACTIONS );
 $conPriv = block( (string) file_get_contents( "$core/privacy.php" ), "cic-contacts'] =", '[' );
 check( 'relationships: cic_priv_groups has the cic-contacts group, labelled Contacts', false !== strpos( (string) file_get_contents( "$core/privacy.php" ), "\$g['cic-contacts'] = [\n\t\t'Contacts'," ) );
 check( 'relationships: the Contacts export names no staff-only field (tags, kept, maybe, not, invitation)', '' !== $conPriv && 0 === count( array_filter( [ 'cic_contact_kept', 'cic_contact_maybe', 'cic_contact_not', 'cic_contact_invite', 'ci_contact_tag', "'tags'", "'kept'", "'maybe'", "'not'", "'invite'", "'connected'" ], fn( $n ) => false !== strpos( $conPriv, $n ) ) ) );
@@ -4264,6 +4264,38 @@ if ( '' !== $csvSrc ) {
 	check( 'csv: csv.php calls no get_, update_, add_, delete_ or wp_ function and no $wpdb (' . implode( ', ', $csvCalls ) . ')', ! $csvCalls );
 }
 
+// ---------- Relationships: import and export ----------
+$impFile = "$core/relationships/import.php";
+$impSrc  = (string) @file_get_contents( $impFile );
+check( 'import: inc/relationships/import.php exists', '' !== $impSrc );
+$impLoop = block( $relMain, "foreach ( [ 'core', 'relationship'", '[' );
+check( 'import: the module loads import after csv and before admin', in_order( strpos( $impLoop, "'csv'" ), strpos( $impLoop, "'import'" ), strpos( $impLoop, "'admin'" ) ) );
+$impDel = array_filter( [ 'wp_delete_post', 'wp_trash_post', 'delete_post_meta', 'wp_remove_object_terms' ], fn( $f ) => false !== strpos( $impSrc, $f ) );
+check( 'import: import.php never deletes or trashes a record, a meta or a tag (' . implode( ', ', $impDel ) . ')', '' !== $impSrc && ! $impDel );
+foreach ( [ 'rel_import' => 'Relationships imported', 'rel_export' => 'Relationships exported' ] as $impA => $impL ) {
+	check( "import: $impA is in CIC_LOG_REL_ACTIONS and not CIC_LOG_ORG_ACTIONS (its subject is 0)", defined( 'CIC_LOG_REL_ACTIONS' ) && in_array( $impA, CIC_LOG_REL_ACTIONS, true ) && ! in_array( $impA, $org_log, true ) );
+	check( "import: $impA is labelled \"$impL\"", $impL === cic_log_label( $impA ) );
+	check( "import: the activity log's Filter list has $impA", false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_activity' ), "'$impA'" ) );
+}
+if ( '' !== $impSrc ) {
+	$impIds = fn_body( $impFile, 'cic_imp_ids' );
+	check( 'import: cic_imp_ids takes Organizations from cic_orgs_all() and published Contacts and touchpoints only, in ascending order', false !== strpos( $impIds, 'cic_orgs_all()' ) && false !== strpos( $impIds, "'post_status'   => 'publish'" ) && false !== strpos( $impIds, "'ci_contact'" ) && false !== strpos( $impIds, "'ci_touchpoint'" ) && false !== strpos( $impIds, 'sort( $ids, SORT_NUMERIC )' ) );
+	$impVal = fn_body( $impFile, 'cic_imp_values' );
+	check( 'import: cic_imp_values keys every column of the kind, in order, as strings', false !== strpos( $impVal, 'cic_imp_columns()[ $kind ]' ) && false !== strpos( $impVal, '(string) ( $v[ $column ] ?? \'\' )' ) );
+	check( 'import: cic_imp_values reads the Relationship through cic_org_relationship() as its label, the website and location through cic_org_details()', false !== strpos( $impVal, 'CIC_REL_VALUES[ cic_org_relationship( $id ) ]' ) && false !== strpos( $impVal, "\$details['site']" ) && false !== strpos( $impVal, "\$details['loc']" ) );
+	check( 'import: cic_imp_values joins lists with "; " and writes alumni yes for a class year', 3 <= substr_count( $impVal, "implode( '; '," ) && false !== strpos( $impVal, "'' !== \$c['class_year'] ? 'yes' : ''" ) );
+	check( 'import: a touchpoint\'s contact is the Contact\'s email, or its name when it has none', false !== strpos( $impVal, "'' !== \$c['email'] ? \$c['email'] : \$c['name']" ) );
+	$impExp = fn_body( $impFile, 'cic_imp_export' );
+	check( 'import: cic_imp_export writes the header row, then a row per record, through cic_csv_write()', in_order( strpos( $impExp, '= [ $columns ];' ), strpos( $impExp, 'cic_imp_ids( $kind )' ), strpos( $impExp, 'cic_csv_write( $rows )' ) ) );
+	check( 'import: cic_imp_export logs rel_export "{Kind label}: {n} rows" about nothing, as $by', false !== strpos( $impExp, "cic_log( 'rel_export', 0, CIC_IMP_KINDS[ \$kind ] . ': ' . \$n . ' rows', \$by );" ) );
+	check( 'import: an export\'s file is named {kind label lowercased}-{Y-m-d}.csv', false !== strpos( $impExp, "strtolower( CIC_IMP_KINDS[ \$kind ] ) . '-' . wp_date( 'Y-m-d' ) . '.csv'" ) );
+	check( 'import: the kind refusal is cic_bad "Not imported. Check the fields marked below." with fields.kind', false !== strpos( fn_body( $impFile, 'cic_imp_bad_kind' ), "cic_bad( 'Not imported. Check the fields marked below.', [ 'kind' => 'Choose what the file holds: Organizations, Contacts or Touchpoints.' ] )" ) );
+}
+$impRest = (string) @file_get_contents( "$core/relationships/rest.php" );
+check( 'import: GET /rel/export is registered with cic_rel_rest_can, cic_rel_rest_export and a kind string', (bool) preg_match( "#'/rel/export',\s*\[\s*'methods'             => 'GET',\s*'permission_callback' => 'cic_rel_rest_can',\s*'callback'            => 'cic_rel_rest_export',\s*'args'                => cic_rel_args\( \[ 'kind' \] \),#", $impRest ) );
+$impRx = fn_body( "$core/relationships/rest.php", 'cic_rel_rest_export' );
+check( 'import: cic_rel_rest_export refuses an unknown kind before it exports, as the signed-in staff member', in_order( strpos( $impRx, 'isset( CIC_IMP_KINDS[ $kind ] )' ), strpos( $impRx, 'cic_imp_bad_kind()' ), strpos( $impRx, 'cic_imp_export( $kind, get_current_user_id() )' ) ) );
+
 // ---------- Relationships: the staff routes (ci/v1/rel/…) ----------
 $rrFile = "$core/relationships/rest.php";
 $rrSrc  = (string) @file_get_contents( $rrFile );
@@ -4284,8 +4316,8 @@ if ( '' !== $rrSrc ) {
 			$rrCbs = array_merge( $rrCbs, $rrC[1] );
 		}
 	}
-	check( 'rel routes: there are eight route paths, each under /rel/ in ci/v1', 8 === count( $rrRoutes ) && 8 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
-	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 11 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
+	check( 'rel routes: there are nine route paths, each under /rel/ in ci/v1', 9 === count( $rrRoutes ) && 9 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
+	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 12 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
 	$rrCan = fn_body( $rrFile, 'cic_rel_rest_can' );
 	check( 'rel routes: cic_rel_rest_can asks cic_rel_can(), 401 "Sign in first." signed out, 403 cic_rel_forbidden otherwise', false !== strpos( $rrCan, 'cic_rel_can()' ) && false !== strpos( $rrCan, "'rest_forbidden', 'Sign in first.', [ 'status' => 401 ]" ) && false !== strpos( $rrCan, "'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ]" ) );
 	$rrBad = array_filter( array_unique( $rrCbs ), fn( $cb ) => '' === fn_body( $rrFile, $cb ) || substr_count( fn_body( $rrFile, $cb ), 'return ' ) !== substr_count( fn_body( $rrFile, $cb ), 'return cic_rel_private(' ) );
@@ -4311,7 +4343,7 @@ if ( '' !== $rrSrc ) {
 	check( 'rel routes: rest.php never names the Contacts capability (cic_rel_can() is the gate)', false === strpos( $rrSrc, 'cic_manage_relationships' ) );
 	lift( $rrFile, 'cic_rel_args' );
 	check( 'rel routes: cic_rel_args makes each text a string and each ID a non-negative integer, so a forged array is refused', [ 'a' => [ 'type' => 'string' ], 'b' => [ 'type' => 'integer', 'minimum' => 0 ] ] === cic_rel_args( [ 'a' ], [ 'b' ] ) );
-	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args', 10 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) );
+	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args', 11 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) );
 }
 $rrIn = [];
 foreach ( [ "$ROOT/careers-industry-core", "$ROOT/careers-industry" ] as $rrDir ) {
@@ -4328,7 +4360,7 @@ $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
-check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, csv, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'csv', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
 check( 'rel page: the menu order has Relationships after Accounts and before Contacts', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
 $rpM = fn_body( $rpFile, 'cic_rel_page_menu' );
