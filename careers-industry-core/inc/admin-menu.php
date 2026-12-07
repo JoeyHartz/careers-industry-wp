@@ -5,6 +5,7 @@
  *  Careers & Industry   (running the program)
  *    Dashboard        what needs attention, and whether the feeds and email are working
  *    Accounts         review queue, all accounts, organizations, jobs & proposals, invitations, graduating, Administrators
+ *    Relationships    Organizations and Contacts, one search (needs Manage relationships; inc/relationships/page.php)
  *    Contacts         people the program knows (needs Manage relationships)
  *    Tags             the Contacts' tags (needs Manage relationships)
  *    Advising         requests and appointments
@@ -84,7 +85,7 @@ add_action(
 	function () {
 		global $submenu;
 		$order = [
-			'cic-collections' => [ 'cic-collections', 'cic-accounts', 'edit.php?post_type=ci_contact', 'edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact', 'cic-advising', 'edit.php?post_type=ci_inquiry', 'cic-events', 'cic-reports', 'cic-settings' ],
+			'cic-collections' => [ 'cic-collections', 'cic-accounts', 'cic-relationships', 'edit.php?post_type=ci_contact', 'edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact', 'cic-advising', 'edit.php?post_type=ci_inquiry', 'cic-events', 'cic-reports', 'cic-settings' ],
 			'cic-content'     => [ 'cic-content', 'edit.php?post_type=page', 'edit.php?post_type=ci_portfolio', 'edit.php?post_type=ci_pathway', 'edit.php?post_type=ci_role', 'edit.php?post_type=ci_industry', 'edit-tags.php?taxonomy=ci_major', 'nav-menus.php', 'ci-footer' ],
 		];
 		foreach ( $order as $parent => $slugs ) {

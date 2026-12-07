@@ -75,5 +75,93 @@
     "name": "GET /wp-json/ci-e2e/v1/relp-list"
    }
   ]
+ },
+ "takePermission": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "the menu test"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
+    "note": "the Manage relationships form, unticked"
+   }
+  ]
+ },
+ "openPage": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "every page test"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/admin.php?page=cic-relationships"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-count"
+   }
+  ]
+ },
+ "search": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "the search, markup and phone tests"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-q"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-count"
+   }
+  ]
+ },
+ "namesUnder": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "the search and phone tests"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "h2.cic-rel__h + ul .cic-rel__name"
+   }
+  ]
+ },
+ "listed": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "the segments test"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-list .cic-rel__name"
+   }
+  ]
  }
 }

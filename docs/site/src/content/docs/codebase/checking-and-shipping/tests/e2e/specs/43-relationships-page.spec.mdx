@@ -1,6 +1,6 @@
 ---
 title: 43-relationships-page.spec.js
-description: The end-to-end test of touchpoints, notes and the Relationships page's staff routes. Touchpoints and notes are on no public page, an Erasure removes a Contact's ones, and the ci/v1/rel/ routes refuse everyone without Manage relationships and save only what the rules allow.
+description: The end-to-end test of touchpoints, notes and the Relationships page. Touchpoints and notes are on no public page, an Erasure removes a Contact's ones, the ci/v1/rel/ routes refuse everyone without Manage relationships and save only what the rules allow, and the page's lists, search, segments and filters work, at phone width too.
 source: tests/e2e/specs/43-relationships-page.spec.js
 ---
 
@@ -12,12 +12,13 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [touchpoints](/domain-words/#touchpoint) and notes, staff's private record of what happened with an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact), and of the staff <Term k="route">routes</Term> the Relationships page reads and writes. It seeds records and looks for them everywhere a visitor or a student could see them, erases a Contact and checks what goes with it, then calls each route as every kind of person and checks what each one saves and refuses. Its first comment says so. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [touchpoints](/domain-words/#touchpoint) and notes, staff's private record of what happened with an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact), of the staff <Term k="route">routes</Term> the Relationships page reads and writes, and of the page itself. It seeds records and looks for them everywhere a visitor or a student could see them, erases a Contact and checks what goes with it, calls each route as every kind of person and checks what each one saves and refuses, then opens the page in a browser and uses its search, segments and filters. Its first comment says so. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
 - The post types, and the functions that add, list and erase touchpoints and notes, are in [`relationships/touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/).
 - The routes are in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
+- The page is [`relationships/page.php`](/codebase/careers-industry-core/inc/relationships/page/), drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and styled by [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
 - The Erasure is the `cic-contacts` eraser in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
 - It uses the test site's helper routes `relp-reset`, `relp-seed`, `relp-list`, `relp-erase`, `relp-switch`, `relp-mark`, `relp-org` and `relp-log`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#touchpoints-and-notes)). It also borrows spec 42's `contact-make`, `contact-account`, `contact` and `contact-reset`, and spec 41's `rel-link` and `rel-reset`.
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), `restNonce` and `day` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
@@ -28,7 +29,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). Before the second test it keeps the texts `AS_WRITTEN`, `NOTE_SENT` and `NOTE_KEPT`, and before the third the address `REL` (the staff routes) and `acme`, which the index test fills and the tests after it use. It defines three small functions, [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`rel`](#fn-rel).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). Before the second test it keeps the texts `AS_WRITTEN`, `NOTE_SENT` and `NOTE_KEPT`, and before the third the address `REL` (the staff routes) and `acme`, which the index test fills and the tests after it use. It defines three small functions, [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`rel`](#fn-rel). Before the page tests it keeps the page's address `PAGE` and the accessibility checker `AXE` (axe-core's script, read from its file), and defines [`takePermission`](#fn-takePermission), [`openPage`](#fn-openPage), [`search`](#fn-search), [`namesUnder`](#fn-namesUnder) and [`listed`](#fn-listed).
 
 - **Before the tests**, `relp-reset` deletes every record the helper routes made and every touchpoint and note about them, turns the module back on and takes Manage relationships from `admin`.
 - **After them**, `relp-reset` again, then spec 42's `contact-reset` (the connected Contact and its account) and spec 41's `rel-reset` (the Member `rel-link` made).
@@ -100,6 +101,42 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 2. A student's email (`student@illinois.edu`), next year as the class year, the new Contact's email again and no name are each refused under their field with phase 3's words, and none of them is in the lists.
 3. Sending `org` 0, as Remove does, leaves it without an Organization and with Acme under its past Organizations. A missing Contact answers 404.
 
+**The page is in the menu only with Manage relationships.**
+
+1. [`takePermission`](#fn-takePermission) takes the permission from `admin`. The Dashboard's menu then has no Relationships item, and the page's address shows "Sorry, you are not allowed to access this page." with no page frame.
+2. [`givePermission`](#fn-givePermission) gives it back. The item is there, named "Relationships", after Accounts and before Contacts in the Careers & Industry menu.
+3. The page ([`openPage`](#fn-openPage)) has the heading "Relationships", the search box's placeholder "Search Organizations and Contacts by name, email or employer", and the tabs "Organizations" and "Contacts".
+
+**One search finds Organizations and Contacts by name, email or employer.** It uses the records the index test made.
+
+1. [`search`](#fn-search) for `relpacme.test` lists Acme under "Organizations" and Dana under "Contacts" ([`namesUnder`](#fn-namesUnder)), and the count line says "2 matches for “relpacme.test”".
+2. `Dana Lee`, `lee dana` and `  DANA@relpACME ` (spaces, capitals, part of an email) each list Dana.
+3. `E2E Relp Acme`, the employer's name, lists Acme and, under Contacts, Dana. The segment bar has the class `is-idle`.
+4. `zzzz-nothing` gives "0 matches for “zzzz-nothing”" and the text "No Organization or Contact matches that search. Check the spelling, or search by email or employer."
+5. Pressing Dana's name sets the address to `#contact-{id}`, and pressing Acme in her row to `#org-{id}`.
+
+**Segments and filters.**
+
+1. `seed` adds "E2E Relp Sam Ortiz", class of 2008 in ID, with another tag.
+2. The segments read Active, Partners, Prospects, Quiet 90+ days, Dormant and All, each with a number, and Active is pressed. The type buttons read All types, Employers and Community.
+3. For each segment, pressing it presses it, the count line reads "\{its number\} of … Organizations", and the rows number its count (up to 100). Acme is in Active and Quiet 90+ days; the Prospect is in Prospects and All, and in none of the others ([`listed`](#fn-listed)).
+4. Acme's row reads "Employer · Chicago, IL", with the chips "Engaged" and "90+ days quiet", "1 Contact" and "Last touchpoint 3 months ago". Community hides it.
+5. Contacts puts `tab=contacts` in the address, shows the segments All, Alumni and With an account, and "… of … Contacts". Dana's row reads "GD ’19" and "Design director at E2E Relp Acme Studio", with her tag. Dana's tag lists her and not Sam; the class year 2008 lists Sam and not her. Sam is under Alumni and not under With an account.
+6. Opening the page with `&tab=contacts` shows Contacts.
+
+**Markup in names shows as text.**
+
+1. `seed` makes an Organization and, with `raw_name`, makes its stored name `E2E Relp <img src=x onerror=window.__x=1>`, straight in the database, as an import could.
+2. Searching `onerror` shows a row whose name is those characters, with no `<img>` in the list, and after a moment `window.__x` is still undefined: nothing ran.
+3. With a search for `E2E Relp` on screen, axe checks the page's frame for WCAG 2 A and AA problems and finds none.
+
+**A phone can search and scroll the segments.** At 375 by 800 pixels:
+
+1. The search box is nearly the screen's width and its text is 16 pixels.
+2. The segment bar is wider inside than it shows, so it scrolls sideways.
+3. The page isn't wider than the screen, and no element of the frame reaches past its right edge, except the segments inside their bar.
+4. A search for `relpacme.test` still lists Dana under Contacts.
+
 ## If you changed this
 
 - **The privacy settings.** If [`cic_tp_register`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_register) made either post type public, queryable, searchable or shown in REST, the first test would find the text or get an answer other than 404.
@@ -110,6 +147,9 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 - **Who may use the routes.** If [`cic_rel_rest_can`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can) let anyone else through, the refusals test would get a 200 or a seeded word.
 - **A connected Contact.** If [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save) stopped leaving out the locked fields, the connected Contact test would find the forged name, email, phone or class year.
 - **What the Organization edit touches.** If [`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save) wrote Listed, In the Strip, the level or the type, the last step of the Organization test would fail.
+- **The page's words and lists.** The page tests read the words [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) writes: the count lines, the empty text, the segments, the row lines. Changing one of those words means changing the test.
+- **Escaping.** If a row put a name in the page without [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), the markup test would find an `<img>` and `window.__x` set.
+- **The phone layout.** If [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/) let the segments wrap, or something grew wider than the screen, the phone test would fail.
 
 ## Functions
 
@@ -201,4 +241,94 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **If you changed this.** A refused request that still saved would go unnoticed.
 
 **Related.** None in this repository.
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="takePermission" hash="b416043646">
+<Summary>Takes Manage relationships from the signed-in `admin` through Settings › Permissions.</Summary>
+
+**When it runs.** At the start of the menu test.
+
+**What goes in / what comes out.** `page`, signed in as `admin`. It hands back nothing; it ends with "Saved." showing.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="takePermission">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="3">Unticks the Manage relationships box in the line for `admin@example.com`.</Step>
+  <Step lines="4-5">Presses Save, waits for the reload and expects "Saved.".</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The menu test couldn't check the page without the permission. [`givePermission`](#fn-givePermission) gives it back in the same test.
+
+**Related.** The opposite of [`givePermission`](#fn-givePermission).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="openPage" hash="b8a9a784d9">
+<Summary>Opens the Relationships page and waits until its lists are drawn.</Summary>
+
+**When it runs.** In every page test.
+
+**What goes in / what comes out.** `page`, and `query`, more of the address (`&tab=contacts`), empty by default. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="openPage">
+  <Step lines="1-2">The name. Opens `PAGE` with `query` after it.</Step>
+  <Step lines="3">Waits until the count line holds a number, which [`render`](/codebase/careers-industry-core/assets/relationships-js/#fn-render) writes once the index has loaded.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A test could look at the list before it is drawn and see "Loading…".
+
+**Related.** Used before [`search`](#fn-search).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="search" hash="d0c5a58147">
+<Summary>Types a search into the page's box and waits for its count line.</Summary>
+
+**When it runs.** In the search, markup and phone tests.
+
+**What goes in / what comes out.** `page`, and `q`, the words. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="search">
+  <Step lines="1-2">The name. Fills the search box.</Step>
+  <Step lines="3">Waits until the count line says "for “…”" with the trimmed words, which shows the 150-millisecond wait is over and the list is drawn.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the wait, a test would read the list of the search before.
+
+**Related.** The search box's handler is in [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="namesUnder" hash="3f52e42406">
+<Summary>Gives the names listed under one heading while searching, "Organizations" or "Contacts".</Summary>
+
+**When it runs.** In the search and phone tests.
+
+**What goes in / what comes out.** `page`, and `heading`. It hands back a promise of the names, in order.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="namesUnder">
+  <Step lines="1-2">The name. The text of every name button in the list right after the heading with exactly that text.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The search test checks which heading a record is under through it.
+
+**Related.** [`listed`](#fn-listed) reads the whole list.
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="listed" hash="74410f0607">
+<Summary>Gives the names of every row the list shows.</Summary>
+
+**When it runs.** In the segments test, after each segment, type, tag or class year.
+
+**What goes in / what comes out.** `page`. It hands back a promise of the names, in order.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="listed">
+  <Step lines="1-2">The name. The text of every name button in the list.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The segments test checks what each choice shows through it.
+
+**Related.** [`namesUnder`](#fn-namesUnder) reads one heading's part.
 </Function>

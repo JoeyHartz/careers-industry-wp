@@ -42,6 +42,96 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/assets/admin.js#edges`
 
+## `careers-industry-core/assets/relationships.js#$`
+
+- `careers-industry-core/assets/relationships.js#syncBars`
+
+## `careers-industry-core/assets/relationships.js#$$`
+
+- `careers-industry-core/assets/relationships.js#setTab`
+- `careers-industry-core/assets/relationships.js#syncBars`
+
+## `careers-industry-core/assets/relationships.js#R.api`
+
+- `careers-industry-core/assets/relationships.js#R.load`
+
+## `careers-industry-core/assets/relationships.js#R.load`
+
+- `careers-industry-core/assets/relationships.js#R.refresh`
+
+## `careers-industry-core/assets/relationships.js#contactRow`
+
+- `careers-industry-core/assets/relationships.js#rows`
+
+## `careers-industry-core/assets/relationships.js#drawBars`
+
+- `careers-industry-core/assets/relationships.js#R.load`
+- `careers-industry-core/assets/relationships.js#setTab`
+
+## `careers-industry-core/assets/relationships.js#filtered`
+
+- `careers-industry-core/assets/relationships.js#render`
+- `careers-industry-core/assets/relationships.js#syncBars`
+
+## `careers-industry-core/assets/relationships.js#fromHash`
+
+- `careers-industry-core/assets/relationships.js#R.open`
+
+## `careers-industry-core/assets/relationships.js#inSeg`
+
+- `careers-industry-core/assets/relationships.js#render`
+- `careers-industry-core/assets/relationships.js#syncBars`
+
+## `careers-industry-core/assets/relationships.js#orgRow`
+
+- `careers-industry-core/assets/relationships.js#rows`
+
+## `careers-industry-core/assets/relationships.js#relClassLine`
+
+- `careers-industry-core/assets/relationships.js#contactRow`
+
+## `careers-industry-core/assets/relationships.js#relDays`
+
+- `careers-industry-core/assets/relationships.js#relQuiet`
+- `careers-industry-core/assets/relationships.js#relSince`
+
+## `careers-industry-core/assets/relationships.js#relEsc`
+
+- `careers-industry-core/assets/relationships.js#R.load`
+- `careers-industry-core/assets/relationships.js#contactRow`
+- `careers-industry-core/assets/relationships.js#drawBars`
+- `careers-industry-core/assets/relationships.js#drawBars.opt`
+- `careers-industry-core/assets/relationships.js#orgRow`
+- `careers-industry-core/assets/relationships.js#render`
+- `careers-industry-core/assets/relationships.js#rows`
+
+## `careers-industry-core/assets/relationships.js#relMatch`
+
+- `careers-industry-core/assets/relationships.js#render`
+
+## `careers-industry-core/assets/relationships.js#relQuiet`
+
+- `careers-industry-core/assets/relationships.js#inSeg`
+- `careers-industry-core/assets/relationships.js#orgRow`
+
+## `careers-industry-core/assets/relationships.js#relSince`
+
+- `careers-industry-core/assets/relationships.js#contactRow`
+- `careers-industry-core/assets/relationships.js#orgRow`
+
+## `careers-industry-core/assets/relationships.js#render`
+
+- `careers-industry-core/assets/relationships.js#R.load`
+- `careers-industry-core/assets/relationships.js#setTab`
+
+## `careers-industry-core/assets/relationships.js#rows`
+
+- `careers-industry-core/assets/relationships.js#render`
+
+## `careers-industry-core/assets/relationships.js#syncBars`
+
+- `careers-industry-core/assets/relationships.js#render`
+
 ## `careers-industry-core/careers-industry-core.php#cic_schedule_cron`
 
 - `careers-industry-core/careers-industry-core.php#cic_activate`
@@ -5747,6 +5837,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
 
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
+
+## `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
+
+- `careers-industry-core/inc/relationships/page.php#cic_rel_page_assets`
 
 ## `careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect`
 

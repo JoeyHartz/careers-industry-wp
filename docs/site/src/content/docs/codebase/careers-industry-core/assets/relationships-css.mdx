@@ -1,0 +1,66 @@
+---
+title: relationships.css
+description: The styles of the Relationships page. WordPress's own tabs and buttons, with the plugin's rows, chips and link-like name buttons on top, and a layout for a phone where the search fills the width and the segments scroll sideways.
+source: careers-industry-core/assets/relationships.css
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+The Relationships page is drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) inside the frame [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints. This <Term k="file">file</Term> styles it. It keeps WordPress's own look: the tabs are WordPress's `nav-tab`s, the segments and filters are its `.button`s, with the chosen one `.button-primary`, in the staff member's own admin colors. What it adds is the list of rows, the small colored chips, the names that are buttons but read as links, and a layout for a phone.
+
+It is <Term k="css">CSS</Term> only, with no <Term k="function">functions</Term>. Every <Term k="selector">selector</Term> starts with `.cic-rel`, the class of the page's frame, so nothing here can change another screen, and the plugin's [`admin.css`](/codebase/careers-industry-core/assets/admin-css/), which loads on this page too, has no rule for these classes.
+
+## Where it fits
+
+[`cic_rel_page_assets`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets) loads it as `cic-relationships`, on the Relationships page only, with the plugin's version number.
+
+## Before reading this
+
+[CSS rules and selectors](/learn/01-html-and-css/03-css-rules-and-selectors/) and [Design tokens, layout and small screens](/learn/01-html-and-css/04-tokens-layout-and-small-screens/), in Part 1, cover selectors, flex layouts and <Term k="media-query">media queries</Term>.
+
+## The file, part by part
+
+<Code file="careers-industry-core/assets/relationships.css" />
+
+### Tabs and search
+
+The tabs are `<button>`s, not WordPress's usual links, so they get a pointer and the page's font, and the same blue focus ring as WordPress's controls. The search box is as wide as the frame, up to 640 pixels.
+
+### Segments and filters
+
+`.cic-rel__bars` puts the segment group and the filter group side by side, wrapping onto a second line when they don't fit. Inside each group the buttons stay on one line. A segment's count (`.cic-rel__n`) is a little lighter than its word. The selects are 150 to 220 pixels wide.
+
+While there is a search, the script adds `is-idle` and the segments and filters don't apply. Their buttons and selects turn grey on light grey, the chosen one included. The grey is dark enough to read (more than 4.5 to 1), because they still work: choosing one ends the search.
+
+### The count line and the list
+
+- `.cic-rel__rows` is a white box with WordPress's border, like a WordPress list table, and each `.cic-rel__row` a line in it, the record on the left and its counts and last touchpoint on the right.
+- `.cic-rel__main` may shrink (`min-width:0`) and breaks long words anywhere, so a long email address can't push the row wider than the screen.
+- `.cic-rel__h` is the "Organizations" and "Contacts" heading while searching. `.cic-rel__empty` is the box for an empty list or a failure.
+
+### Names that open a panel
+
+`.cic-rel__name` (a record's name) and `.cic-rel__link` (a Contact's Organization) are buttons, because they act on the page rather than go to another one. They look like WordPress's links: blue, no border or background, underlined on hover, with the blue focus ring.
+
+### Chips
+
+Small labels with rounded corners. The Relationship's chip has a color for each: Partner blue, Engaged green, Prospect grey, Dormant grey with a border. "90+ days quiet" is red, and "Account" blue. Tags are grey with a border. The colors are WordPress's own, darkened where needed so the words meet the 4.5 to 1 contrast the accessibility check in spec 43 asks for.
+
+### The side panel's place
+
+`[hidden]` on the panel and its scrim always hides them, whatever a later rule says. The panel's script adds its own styles.
+
+### Phone width
+
+At 782 pixels or less, WordPress's own point for small screens:
+
+- The search box fills the width, is 44 pixels tall, and its text and the selects' are 16 pixels. On an iPhone, a smaller size makes the page zoom in when the box is tapped.
+- The segments sit on a line of their own that scrolls sideways (`overflow-x:auto`) instead of wrapping, and the filters wrap under them, the two selects sharing a line.
+- A row's right side moves under it.
+
+## If you changed this
+
+A change shows when staff next load the page. The file's address carries the plugin's version number, so a browser may keep an old copy until the next release. Spec 43 checks the phone layout: at 375 pixels wide the search box fills the width with 16-pixel text, the segment bar scrolls sideways, and nothing is wider than the screen. Its accessibility check runs axe on the page, which catches colors without enough contrast.

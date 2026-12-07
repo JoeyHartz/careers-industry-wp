@@ -1,0 +1,69 @@
+/* Careers & Industry Core: the Relationships page (inc/relationships/page.php, drawn by relationships.js). Every rule is
+   under .cic-rel, so nothing here reaches another screen, and WordPress's own buttons, tabs and colors do the rest. */
+
+/* Tabs: WordPress's nav tabs, as buttons */
+.cic-rel .cic-rel__tabs { margin-bottom: 16px; }
+.cic-rel .nav-tab { cursor: pointer; font-family: inherit; }
+.cic-rel .nav-tab:focus { box-shadow: 0 0 0 2px #2271b1; outline: 2px solid transparent; }
+
+/* Search */
+.cic-rel__search { margin: 0 0 12px; }
+.cic-rel .cic-rel__q { width: 100%; max-width: 640px; min-height: 36px; padding: 4px 10px; font-size: 14px; }
+
+/* Segments and filters */
+.cic-rel__bars { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 8px; }
+.cic-rel__segs, .cic-rel__filters { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
+.cic-rel__segs .button, .cic-rel__filters .button { white-space: nowrap; }
+.cic-rel__n { margin-left: 2px; font-weight: 400; opacity: .85; }
+.cic-rel__filters select { min-width: 150px; max-width: 220px; }
+/* while searching, segments and filters don't apply: greyed, but still readable (and choosing one ends the search) */
+.cic-rel__bars.is-idle .button, .cic-rel__bars.is-idle .button-primary, .cic-rel__bars.is-idle select { background: #f6f7f7; border-color: #dcdcde; color: #50575e; box-shadow: none; text-shadow: none; }
+
+/* The count line and the list */
+.cic-rel__count { margin: 8px 0; color: #50575e; }
+.cic-rel__h { margin: 20px 0 8px; font-size: 14px; }
+.cic-rel__rows { margin: 0; padding: 0; list-style: none; background: #fff; border: 1px solid #c3c4c7; }
+.cic-rel__row { display: flex; justify-content: space-between; gap: 16px; margin: 0; padding: 12px 14px; border-top: 1px solid #dcdcde; }
+.cic-rel__row:first-child { border-top: 0; }
+.cic-rel__main { min-width: 0; overflow-wrap: anywhere; }
+.cic-rel__main > div { margin-top: 3px; }
+.cic-rel__main > .cic-rel__line { margin-top: 0; }
+.cic-rel__side { flex: none; max-width: 40%; color: #50575e; text-align: right; }
+.cic-rel__side > div + div { margin-top: 3px; }
+.cic-rel__sub, .cic-rel__email, .cic-rel__class { color: #50575e; }
+.cic-rel__empty { margin: 0; padding: 16px 14px; background: #fff; border: 1px solid #c3c4c7; }
+.cic-rel__more { margin: 12px 0 0; }
+
+/* A name or an Organization that opens its panel: a button that reads as a link */
+.cic-rel__name, .cic-rel__link { padding: 0; border: 0; background: none; color: #2271b1; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.cic-rel__name { font-size: 14px; font-weight: 600; }
+.cic-rel__link { text-decoration: underline; }
+.cic-rel__name:hover, .cic-rel__link:hover { color: #135e96; text-decoration: underline; }
+.cic-rel__name:focus, .cic-rel__link:focus { color: #043959; box-shadow: 0 0 0 2px #2271b1; outline: 2px solid transparent; border-radius: 2px; }
+
+/* Chips: the Relationship, 90+ days quiet, tags and Account */
+.cic-rel__chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cic-rel__chip, .cic-rel__tag { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; line-height: 1.7; }
+.cic-rel__chip { font-weight: 600; background: #f0f0f1; color: #3c434a; }
+.cic-rel__chip.is-partner, .cic-rel__chip.is-account { background: #f0f6fc; color: #135e96; }
+.cic-rel__chip.is-engaged { background: #edfaef; color: #005c12; }
+.cic-rel__chip.is-dormant { background: #f6f7f7; color: #50575e; box-shadow: inset 0 0 0 1px #c3c4c7; }
+.cic-rel__chip.is-quiet { background: #fcf0f1; color: #8a2424; }
+.cic-rel__tag { background: #f6f7f7; color: #3c434a; box-shadow: inset 0 0 0 1px #dcdcde; }
+.cic-rel__level { color: #50575e; font-size: 12px; }
+
+/* The side panel's place (relationships-panel.js fills and styles it) */
+.cic-rel__panel[hidden], .cic-rel__scrim[hidden] { display: none; }
+
+/* Phone width: the search fills the width, inputs are 16 px (smaller makes iOS zoom in), the segment bar scrolls sideways,
+   and a row's side moves under it */
+@media screen and (max-width: 782px) {
+	.cic-rel .cic-rel__q, .cic-rel__filters select { max-width: none; font-size: 16px; }
+	.cic-rel .cic-rel__q { min-height: 44px; }
+	.cic-rel__bars { display: block; }
+	.cic-rel__segs { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 2px 2px 6px; }
+	.cic-rel__filters { flex-wrap: wrap; margin-top: 8px; }
+	.cic-rel__filters select { flex: 1 1 140px; min-width: 0; }
+	.cic-rel__row { flex-direction: column; gap: 6px; }
+	.cic-rel__side { max-width: none; text-align: left; }
+}

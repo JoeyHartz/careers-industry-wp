@@ -1,0 +1,520 @@
+---
+title: relationships.js
+description: The script of the Relationships page. It loads every Organization and Contact once, then draws the lists, the segments with their counts, the filters and one search across both as staff type, and opens a record's panel through the page's address.
+source: careers-industry-core/assets/relationships.js
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+The Relationships page arrives from the <Term k="server">server</Term> as an empty frame (see [`page.php`](/codebase/careers-industry-core/inc/relationships/page/)). This <Term k="file">file</Term> fills it in the <Term k="browser">browser</Term>. It asks the site once for every [Organization](/domain-words/#organization) and [Contact](/domain-words/#contact), then does the rest itself, without asking again:
+
+- **Two lists**, under the tabs "Organizations" and "Contacts".
+- **Segments**, buttons with a live count each. For Organizations: "Active" (Partner or Engaged, the one shown first), "Partners", "Prospects", "Quiet 90+ days", "Dormant" and "All". For Contacts: "All", "Alumni" (has a class year) and "With an account".
+- **Filters.** Organizations by type ("All types", "Employers", "Community"); Contacts by a tag and a class year, each a select.
+- **One search** across both lists, by name, email or employer, as staff type. While there is a search, the list shows "Organizations" and "Contacts" headings with every match, whatever the tab, segment or filters, and the segment bar is greyed. Choosing a segment or filter then ends the search.
+- **A count line**: "11 of 13 Organizations", or "2 matches for “acme”".
+- **Paging**: the first 100 rows, then a button "Show 100 more" (or however many are left).
+
+A name in a row is a button that opens that record's side panel. The panel is drawn by a second script, added in a later part of the build. This file only sets the page's address to `#org-12` or `#contact-34` and, once the panel script has defined `cicRel.panel`, asks it to open.
+
+The file also holds the small helpers both scripts share, such as [`relEsc`](#fn-relEsc), which makes text safe to put in the page, and [`relSince`](#fn-relSince), which writes "Last touchpoint 3 months ago".
+
+## Where it fits
+
+- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the frame, loads this file on the Relationships page only, and puts `window.cicRel` before it: `rest` (where the routes are), `nonce`, `today` (the site's date), `kinds`, `rels`, `degrees`, `types`, `editOrg` and `editContact`.
+- The data comes from `GET ci/v1/rel/index`, answered by [`cic_rel_rest_index`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_index) in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/). Each record carries `find`, one lowercase line of its words to search, made by [`cic_rel_find`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_find).
+- Its styles are [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
+- [`api`](#fn-R-api) is written the way the theme's [`account.js`](/codebase/careers-industry/assets/js/account/shared/#fn-api) asks the site for data.
+
+## Before reading this
+
+[Changing the page: the DOM and events](/learn/02-javascript/03-the-page-and-events/) covers <Term k="event-listener">event listeners</Term> and <Term k="selector">selectors</Term>. Two ideas come up all through this file:
+
+- **Building HTML from text.** The rows are made as one long <Term k="string">string</Term> of <Term k="html">HTML</Term> and put in the page with `innerHTML`. Anything from the data, a name, an email or a tag, goes through [`relEsc`](#fn-relEsc) first, so a name like `<img src=x onerror=…>` shows as those characters and never runs. `dev/checks.php` looks for any value joined into a string without it.
+- **One state, drawn again.** Everything staff have chosen is kept in one object, `S`: the tab, the search, each tab's segment, the type, tag and class year, how many rows show, and the data. A click changes `S` and calls [`render`](#fn-render), which draws the count line and the list from `S` alone.
+
+## What runs when the file loads
+
+The seven helpers at the top, [`relEsc`](#fn-relEsc) to [`relClassLine`](#fn-relClassLine), are declared outside everything else, so the panel's script can use them and `dev/checks.php` can copy them out and run them.
+
+The rest is wrapped in `(function () { … })();`, a function that runs straight away, so its names stay inside it:
+
+1. `R` is `window.cicRel`, the settings `page.php` put there. [`R.api`](#fn-R-api) is added to it.
+2. It looks for `#cic-rel`, the page's frame, and stops if it isn't there.
+3. It keeps the settings it uses (`TODAY`, `REL`, `TYPE`), the page size `PAGE` (100), the segments `SEGS`, the types `TYPES`, the empty-list texts `EMPTY`, the failure text `FAIL`, the state `S` and the page's elements. It declares the functions below and adds `render`, `load`, `refresh` and `open` to `R`.
+4. It adds the listeners:
+   - **Typing in the search box** waits 150 milliseconds after the last key, then keeps the text in `S.q`, goes back to the first 100 rows and calls [`render`](#fn-render). The wait means a fast typist's list is drawn once, not at every letter.
+   - **A click** anywhere in the frame but the panel. A name or an Organization (`data-open`) calls [`R.open`](#fn-R-open). A tab calls [`setTab`](#fn-setTab). "Show … more" (`data-more`) shows 100 rows more, redraws, and puts the <Term k="focus">focus</Term> on the first new row's name, so someone using the keyboard carries on from there. A segment (`data-seg`) or a type (`data-type`) ends any search, keeps the choice in `S`, goes back to the first 100 rows and calls `render`.
+   - **A change** of the tag or class year select does the same with `S.tag` or `S.year`.
+   - **Keys on the tabs.** The left and right arrows move to the other tab, Home to Organizations and End to Contacts, as a tab list should.
+   - **A change of the address's `#…`** calls [`fromHash`](#fn-fromHash).
+5. It starts: the tab named in the address (`&tab=contacts`), or Organizations, through [`setTab`](#fn-setTab); then [`R.load`](#fn-R-load). It keeps [`fromHash`](#fn-fromHash) as `R.fromHash`, and runs it once the page has finished loading, after the panel's script has run, so a link to `#org-12` opens that panel.
+
+## Functions
+
+<Function file="careers-industry-core/assets/relationships.js" name="relEsc" hash="bbcfc8a3d0">
+<Summary>Makes text safe to put in HTML: `&`, `<`, `>`, `"` and `'` become their entities.</Summary>
+
+**When it runs.** For every value from the data that goes into a row, a button or a select, as the lists are drawn. The panel's script uses it too.
+
+**What goes in / what comes out.** `s`, anything. It hands back a string; `null` and `undefined` become `''`. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="relEsc">
+  <Step lines="1">The name and the value.</Step>
+  <Step lines="2">Makes the value a string and swaps each of the five characters for its entity, such as `&lt;` for `<`. The browser then shows the character instead of reading it as markup.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A name, note or tag with markup in it could run in a staff member's browser. `dev/checks.php` runs it on `<img src=x onerror="a">&'` and expects none of `<`, `>`, `"` or `'` left; spec 43 shows an Organization named `E2E Relp <img src=x onerror=window.__x=1>` and checks that the row shows those characters and no script ran.
+
+**Related.** The same function as `esc` in the theme's `account.js`.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="relMatch" hash="5dd86fb97c">
+<Summary>Says whether a record matches a search: every word typed must be somewhere in the record's words.</Summary>
+
+**When it runs.** In [`render`](#fn-render), for every Organization and Contact, while there is a search.
+
+**What goes in / what comes out.** `find`, the record's line of words, and `q`, what was typed. It hands back `true` or `false`. It is a pure function.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="relMatch">
+  <Step lines="1-2">The name. `words` is the search in lowercase, trimmed and split at every run of spaces; `hay` is the record's line in lowercase.</Step>
+  <Step lines="3-5">If any word isn't somewhere in `hay`, it is no match. An empty word (from an empty search) is skipped.</Step>
+  <Step lines="6-7">Every word was found, so it matches. An empty search matches everything.</Step>
+</Walkthrough>
+
+**If you changed this.** The search would find more or fewer records. Because each word is looked for on its own, "lee dana" finds "Dana Lee", "dana@acm" finds `dana@acme.com`, and "acme" finds both Acme and the people who work there (a Contact's line holds its Organization's name). `dev/checks.php` checks these, mixed case and extra spaces included.
+
+**Related.** The `find` lines come from [`cic_rel_find`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_find).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="relDays" hash="467c678f48">
+<Summary>Counts the whole days from one date to another.</Summary>
+
+**When it runs.** In [`relSince`](#fn-relSince) and [`relQuiet`](#fn-relQuiet).
+
+**What goes in / what comes out.** `from` and `to`, two dates as `Y-m-d`. It hands back a whole number, negative when `from` is later. It is a pure function.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="relDays">
+  <Step lines="1-2">The name, and each date split into year, month and day.</Step>
+  <Step lines="3">Makes each date midnight in UTC, the world clock with no <Term k="time-zone">time zone</Term> (`Date.UTC`, whose months count from 0), takes one from the other, and divides by the milliseconds in a day. UTC has no clock changes, so every day is 24 hours and a span across the March or November change still counts whole days.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Counting in local time would make a span across a clock change 13.96 days, or 14.04. `dev/checks.php` checks March 1 to March 15, 2026, and Oct. 25 to Nov. 8, 2026: 14 days each.
+
+**Related.** Called by [`relSince`](#fn-relSince) and [`relQuiet`](#fn-relQuiet).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="relSince" hash="9dcdd3eb99">
+<Summary>Writes a record's last touchpoint line: "No touchpoints yet", "Last touchpoint today", "Last touchpoint 1 day ago", or so many days, months or years ago.</Summary>
+
+**When it runs.** For every row, as the lists are drawn. The panel's header uses it too.
+
+**What goes in / what comes out.** `last`, the latest touchpoint's date (`''` for none), and `today`, the site's date. It hands back the line. It is a pure function.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="relSince">
+  <Step lines="1-2">The name. With no touchpoint, "No touchpoints yet".</Step>
+  <Step lines="3-4">`n`, the days since, from [`relDays`](#fn-relDays). Today, or a date after today, is "Last touchpoint today".</Step>
+  <Step lines="5-6">One day is "1 day ago"; under 60, "\{n\} days ago".</Step>
+  <Step lines="7-8">From 60 days, months (days divided by 30.4, rounded) up to 730 days, then years (divided by 365, rounded).</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The rows and the panel would say something else. `dev/checks.php` checks each step: none, today, 1 day, 59 days, 100 days ("3 months") and 800 days ("2 years").
+
+**Related.** Uses [`relDays`](#fn-relDays). Called by [`orgRow`](#fn-orgRow) and [`contactRow`](#fn-contactRow).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="relDate" hash="8837e9d23a">
+<Summary>Writes a date the way the site's words do: "Dec. 4, 2026", "Sept. 9, 2026", "June 1, 2026", "March 3, 2026".</Summary>
+
+**When it runs.** Not in this file's lists. It is here for the panel's script, which dates touchpoints and notes with it.
+
+**What goes in / what comes out.** `ymd`, a date as `Y-m-d`. It hands back the date in words, or `''` when it isn't one. It is a pure function.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="relDate">
+  <Step lines="1-2">The name, and the date split at the dashes.</Step>
+  <Step lines="3">`m`, the month's short name in AP style: March to July in full, September as "Sept.", the rest cut with a period.</Step>
+  <Step lines="4">The month, the day without a leading zero, a comma and the year; or `''` without a month and a day.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Dates in the panel would change. `docs/voice.md` sets the style; `dev/checks.php` checks four dates.
+
+**Related.** Used by the panel's script.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="relQuiet" hash="e209f427e2">
+<Summary>Says whether an Organization is quiet: a Partner or Engaged with no touchpoint in the last 90 days, or none at all.</Summary>
+
+**When it runs.** In [`orgRow`](#fn-orgRow), for the "90+ days quiet" chip, and in [`inSeg`](#fn-inSeg), for the "Quiet 90+ days" segment.
+
+**What goes in / what comes out.** `org`, an Organization from the index (its `rel` and `last`), and `today`. It hands back `true` or `false`. It is a pure function.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="relQuiet">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Quiet when the Relationship is Partner or Engaged, and there is no touchpoint or the latest was 90 days ago or more ([`relDays`](#fn-relDays)). A Prospect or a Dormant Organization is never quiet.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The chip and the segment would follow. `dev/checks.php` checks 90 days (quiet), 89 (not), none (quiet), and a Prospect and a Dormant with none (not).
+
+**Related.** Uses [`relDays`](#fn-relDays).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="relClassLine" hash="2385930769">
+<Summary>Writes a Contact's class line: "GD ’19" or "ID ’05" with a degree, "Class of 2019" without one, and nothing without a class year.</Summary>
+
+**When it runs.** In [`contactRow`](#fn-contactRow). The panel's header uses it too.
+
+**What goes in / what comes out.** `c`, a Contact (its `classYear` and `degree`). It hands back the line. It is a pure function.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="relClassLine">
+  <Step lines="1-2">The name. `y` is the class year as a string, and `yy` its last two digits.</Step>
+  <Step lines="3">No class year: nothing.</Step>
+  <Step lines="4">`d` is "GD" or "ID" for those two degrees. Any other degree, "Other" included, has no short form, so it is `''`.</Step>
+  <Step lines="5-6">"GD ’19", with a right single quote for the missing digits; or "Class of 2019". Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The rows and the panel would show the class differently. `dev/checks.php` checks the four cases.
+
+**Related.** Called by [`contactRow`](#fn-contactRow).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="R.api" hash="5b6682d66d">
+<Summary>Asks one of the site's `ci/v1/` routes, signed in as the staff member, and hands back its answer, or fails with the route's message, status and data.</Summary>
+
+**When it runs.** In [`R.load`](#fn-R-load), and in the panel's script for every panel and save.
+
+**What goes in / what comes out.** `path`, the route after `ci/v1/` (`rel/index`), and `opts`, which may hold `method` and `body`. It hands back a <Term k="promise">promise</Term> of the answer read as <Term k="json">JSON</Term>. When the answer isn't a success, the promise fails with an `Error` whose message is the route's, with `status` (such as 400 or 404) and `data` (for a 400, `data.fields` holds a message per field).
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="R.api">
+  <Step lines="1-2">The name, and `opts` made an object when none was given.</Step>
+  <Step lines="3-4">The headers: it wants JSON back, and with a `body` it sends JSON too.</Step>
+  <Step lines="5">The <Term k="nonce">nonce</Term> from the settings goes in `X-WP-Nonce`. Without it, WordPress treats the request as signed out and the route refuses.</Step>
+  <Step lines="6">Sends the request to the settings' `rest` plus `path`: GET unless a method or a body says otherwise, `cache: 'no-store'` so the browser never keeps a copy, and `credentials: 'same-origin'` so the sign-in cookie goes with it.</Step>
+  <Step lines="7-9">Reads the answer as JSON, or `{}` when it isn't JSON, and hands it back when the status is a success.</Step>
+  <Step lines="10-13">Otherwise fails with an error: the route's message (or "Something went wrong (…)" with the status), its `status` and its `data`.</Step>
+  <Step lines="14-16">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every request of both scripts goes through it. `dev/checks.php` checks the nonce header, `same-origin` and `no-store`.
+
+**Related.** Written as the theme's `account.js` asks for its data.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="$" hash="2c8e68cb93">
+<Summary>Finds the first element that matches a selector.</Summary>
+
+**When it runs.** As the script starts, to find the page's elements, and in [`syncBars`](#fn-syncBars).
+
+**What goes in / what comes out.** `s`, a <Term k="selector">selector</Term>, and `r`, where to look (the whole page when not given). It hands back the element, or `null`.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="$">
+  <Step lines="1">`querySelector` in `r`, or in the document.</Step>
+</Walkthrough>
+
+**If you changed this.** Every lookup in the file would follow.
+
+**Related.** [`$$`](#fn-$$) finds all of them.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="$$" hash="0c2c1ed4ea">
+<Summary>Finds every element that matches a selector, as a plain list.</Summary>
+
+**When it runs.** In [`syncBars`](#fn-syncBars), [`setTab`](#fn-setTab) and after "Show … more".
+
+**What goes in / what comes out.** `s`, a selector, and `r`, where to look. It hands back an <Term k="array">array</Term>.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="$$">
+  <Step lines="1">`querySelectorAll`, copied into a real array so `forEach` and `[i]` work on it.</Step>
+</Walkthrough>
+
+**If you changed this.** Every walk over the buttons would follow.
+
+**Related.** [`$`](#fn-$) finds one.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="inSeg" hash="6609dab22b">
+<Summary>Says whether a record is in a segment, such as "Active" or "Alumni".</Summary>
+
+**When it runs.** In [`render`](#fn-render), for the rows of the chosen segment, and in [`syncBars`](#fn-syncBars), for each segment's count.
+
+**What goes in / what comes out.** `kind` (`orgs` or `contacts`), `seg`, the segment's key, and `x`, the record. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="inSeg">
+  <Step lines="1-2">The name. "All" holds everything.</Step>
+  <Step lines="3">For Contacts: "Alumni" holds those with a class year, "With an account" those connected to an account.</Step>
+  <Step lines="4">"Active" holds Partners and Engaged Organizations.</Step>
+  <Step lines="5">"Quiet 90+ days" asks [`relQuiet`](#fn-relQuiet).</Step>
+  <Step lines="6-7">"Partners", "Prospects" and "Dormant" each hold one Relationship. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The segments and their counts would follow. Spec 43 checks that Acme is in Active and Quiet, the Prospect only in Prospects (and All), and that each count matches the rows shown.
+
+**Related.** Uses [`relQuiet`](#fn-relQuiet).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="filtered" hash="60e6306f2a">
+<Summary>Gives a list's records that pass its filters: the type for Organizations, the tag and class year for Contacts.</Summary>
+
+**When it runs.** In [`render`](#fn-render) and [`syncBars`](#fn-syncBars). The segments are counted after the filters, so a count always matches the rows its button shows.
+
+**What goes in / what comes out.** `kind`, `orgs` or `contacts`. It hands back an array.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="filtered">
+  <Step lines="1-2">The name, and the list from the data (empty before it has loaded).</Step>
+  <Step lines="3-4">An Organization passes with "All types" or its own type.</Step>
+  <Step lines="5">A Contact passes when no tag is chosen or it has that tag, and no class year is chosen or it has that one.</Step>
+  <Step lines="6-7">The end of the filter and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The lists and counts would follow. Spec 43 checks that the tag and class year selects narrow the Contacts.
+
+**Related.** Called by [`render`](#fn-render) and [`syncBars`](#fn-syncBars).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="orgRow" hash="beb5e01b9e">
+<Summary>Builds one Organization's row: its name as a button, its type and location, its Relationship, Partnership level and "90+ days quiet", and on the right its Contacts and last touchpoint.</Summary>
+
+**When it runs.** In [`rows`](#fn-rows), for each Organization shown.
+
+**What goes in / what comes out.** `o`, an Organization from the index. It hands back the row's HTML, every value through [`relEsc`](#fn-relEsc).
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="orgRow">
+  <Step lines="1-2">The name. `sub` is "Employer" or "Community" and the location, joined with " · " (the location only when there is one).</Step>
+  <Step lines="3">The Relationship chip, its class `is-partner`, `is-engaged` and so on, its word from the settings' `rels`.</Step>
+  <Step lines="4">For a Partner, the Partnership level, such as "Program Partner".</Step>
+  <Step lines="5">"90+ days quiet" when [`relQuiet`](#fn-relQuiet) says so.</Step>
+  <Step lines="6">"1 Contact", "\{n\} Contacts", or nothing when it has none.</Step>
+  <Step lines="7-10">The row: the name button (`data-open="org"` and its ID; "(No name)" if it has none), the type line and the chips, then on the right the Contacts and [`relSince`](#fn-relSince)'s line.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 43 checks Acme's row: "Employer · Chicago, IL", the chips "Engaged" and "90+ days quiet", "1 Contact" and "Last touchpoint 3 months ago".
+
+**Related.** Called by [`rows`](#fn-rows).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="contactRow" hash="6eb22d6500">
+<Summary>Builds one Contact's row: the name as a button with the class line, "\{Job title\} at \{Organization\}" with the Organization as a button, the email, the tags, "Account" when connected, and the last touchpoint.</Summary>
+
+**When it runs.** In [`rows`](#fn-rows), for each Contact shown.
+
+**What goes in / what comes out.** `c`, a Contact from the index. It hands back the row's HTML, every value through [`relEsc`](#fn-relEsc).
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="contactRow">
+  <Step lines="1-2">The name. `cls` is the class line from [`relClassLine`](#fn-relClassLine).</Step>
+  <Step lines="3-4">The Organization: a button that opens its panel when it is in the index, or its name as text when it isn't (one in the Trash, say).</Step>
+  <Step lines="5">The work line: "\{Job title\} at \{Organization\}", or whichever of the two there is.</Step>
+  <Step lines="6-7">A chip for each tag, and "Account" when the Contact is connected to an account.</Step>
+  <Step lines="8-14">The row: the name button (`data-open="contact"`) and class line, then each line only when it has something, and on the right [`relSince`](#fn-relSince)'s line.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 43 checks Dana's row: "GD ’19", "Design director at E2E Relp Acme Studio" and the tag.
+
+**Related.** Called by [`rows`](#fn-rows). `S.byOrg`, filled by [`R.load`](#fn-R-load), says which Organizations are in the index.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="rows" hash="5a8ac5ccee">
+<Summary>Builds a list of rows, the first ones up to the number showing, and a "Show \{n\} more" button when there are more.</Summary>
+
+**When it runs.** In [`render`](#fn-render): once for the tab's list, or once for each heading while searching.
+
+**What goes in / what comes out.** `kind`, `orgs` or `contacts`, and `list`, the records. It hands back HTML.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="rows">
+  <Step lines="1-2">The name. `row` is [`orgRow`](#fn-orgRow) or [`contactRow`](#fn-contactRow), `rest` how many don't show, and `more` how many the button adds: 100, or fewer when fewer are left.</Step>
+  <Step lines="3">The rows up to `S.shown`.</Step>
+  <Step lines="4-5">A list (`ul`) of them, then the button "Show \{n\} more" when some are left. Its `data-more` names the list.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A long list would be drawn all at once. Showing 100 at a time keeps the page quick when there are thousands of Contacts.
+
+**Related.** Uses [`orgRow`](#fn-orgRow) and [`contactRow`](#fn-contactRow).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="drawBars" hash="c361cf2dc6">
+<Summary>Draws the open tab's segment buttons and filters: the type buttons for Organizations, or the tag and class year selects for Contacts.</Summary>
+
+**When it runs.** In [`setTab`](#fn-setTab) and [`R.load`](#fn-R-load): when the tab or the data changes. It isn't drawn again for a click on a segment, so the button that was clicked keeps the focus; [`syncBars`](#fn-syncBars) updates it instead.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It replaces what is in `#cic-rel-bars`.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="drawBars">
+  <Step lines="1-2">The name. `kind` is the tab, `d` the data (or empty lists before it loads).</Step>
+  <Step lines="3-4">A tag or class year that is no longer in the data (its last Contact was edited, say) is let go, so the list isn't left empty for a choice the select can't show.</Step>
+  <Step lines="5">A button for each segment, `aria-pressed="false"` to start, with an empty place for its count.</Step>
+  <Step lines="6">The segments in a `role="group"` named "Relationship" or "Contacts", so a <Term k="screen-reader">screen reader</Term> says what they choose.</Step>
+  <Step lines="7-9">For Organizations, the type buttons in a group named "Type".</Step>
+  <Step lines="10-16">For Contacts, the two selects, each with a label only screen readers read: "Any tag" then each tag, and "Any class year" then each year, newest first. The current choice is selected.</Step>
+  <Step lines="17-18">Puts it in the page. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 43 checks the segments' words and order, the type buttons, and the selects.
+
+**Related.** Uses [`opt`](#fn-drawBars-opt). [`syncBars`](#fn-syncBars) fills in the counts and pressed states.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="drawBars.opt" hash="55305c2ebf">
+<Summary>Builds one option of a select.</Summary>
+
+**When it runs.** Inside [`drawBars`](#fn-drawBars), for each tag and class year and the two "Any" options.
+
+**What goes in / what comes out.** `v`, the value, `label`, the words, and `on`, whether it is chosen. It hands back an `<option>`, both values through [`relEsc`](#fn-relEsc).
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="drawBars.opt">
+  <Step lines="1">The option, `selected` when `on`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every option of the two selects would follow.
+
+**Related.** Inside [`drawBars`](#fn-drawBars).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="syncBars" hash="778b02f962">
+<Summary>Updates the segment and type buttons: each segment's count, which one is pressed, and the greyed look while there is a search.</Summary>
+
+**When it runs.** At the start of every [`render`](#fn-render).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="syncBars">
+  <Step lines="1-2">The name. `list` is the tab's records after its filters ([`filtered`](#fn-filtered)).</Step>
+  <Step lines="3-8">For each segment button: `aria-pressed` and WordPress's `button-primary` look on the chosen one, and its count, how many of `list` are in it ([`inSeg`](#fn-inSeg)).</Step>
+  <Step lines="9-13">For each type button: `aria-pressed` and `button-primary` on the chosen type.</Step>
+  <Step lines="14">The class `is-idle` while there is a search, which greys the buttons and selects.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 43 clicks each segment and checks that its count matches the count line and the rows.
+
+**Related.** Uses [`filtered`](#fn-filtered) and [`inSeg`](#fn-inSeg).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="render" hash="986cca09b4">
+<Summary>Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters.</Summary>
+
+**When it runs.** After every change: typing (after the wait), a click on a segment, type or "Show … more", a select, a tab, and each load. It is `cicRel.render` too.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It replaces the count line's text and the list.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="render">
+  <Step lines="1-3">The name. Before the data has loaded it does nothing. It updates the buttons first ([`syncBars`](#fn-syncBars)).</Step>
+  <Step lines="4-7">With a search: every Organization and every Contact [`relMatch`](#fn-relMatch) says matches, whatever the tab, segment or filters.</Step>
+  <Step lines="8">The count line: "\{n\} matches for “\{search\}”", or "1 match".</Step>
+  <Step lines="9-10">The heading "Organizations" with its rows and "Contacts" with its rows, each only when it has a match; with none, "No Organization or Contact matches that search. Check the spelling, or search by email or employer."</Step>
+  <Step lines="11-15">Without a search: the tab's records after its filters, in its segment. The count line is "\{n\} of \{total\} Organizations" (or Contacts), where the total is every record of the tab. With none, "No Organizations here. Choose All to see every one." or the same for Contacts.</Step>
+  <Step lines="16">The end of the two cases.</Step>
+  <Step lines="17-18">Puts the count line in as text and the list in as HTML. The search goes into the count line with `textContent`, which never reads it as markup.</Step>
+  <Step lines="19">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 43's search test checks the headings, the count line and the empty text; its segments test checks the counts.
+
+**Related.** Uses [`syncBars`](#fn-syncBars), [`relMatch`](#fn-relMatch), [`filtered`](#fn-filtered), [`inSeg`](#fn-inSeg) and [`rows`](#fn-rows).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="setTab" hash="0236c95123">
+<Summary>Shows a tab's list, Organizations or Contacts, and keeps the choice in the page's address so a reload stays on it.</Summary>
+
+**When it runs.** As the script starts (with the address's `tab`), on a click on a tab, and on the arrow keys, Home and End in the tab list.
+
+**What goes in / what comes out.** `tab`, `contacts` or anything else for Organizations, and `focus`, whether to move the focus to the tab (for the keys). Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="setTab">
+  <Step lines="1-3">The name. Keeps the tab, and goes back to the first 100 rows.</Step>
+  <Step lines="4-10">For each tab: `aria-selected`, `tabindex` (only the chosen tab is reached with Tab; the arrows move between them), and WordPress's `nav-tab-active` look. The tab panel is named by the chosen tab, and the tab gets the focus when asked.</Step>
+  <Step lines="11-15">Puts `&tab=contacts` in the address, or takes it out, with `history.replaceState`, which changes the address without loading the page or adding to the Back list. A browser that can't is left as it is.</Step>
+  <Step lines="16-18">Draws the tab's segments and filters ([`drawBars`](#fn-drawBars)) and its list ([`render`](#fn-render)). Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 43 checks that choosing Contacts puts `tab=contacts` in the address and that opening the page with it shows Contacts.
+
+**Related.** Uses [`drawBars`](#fn-drawBars) and [`render`](#fn-render).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="fromHash" hash="dd6aca9c9a">
+<Summary>Opens the panel the page's address names, such as `#org-12` or `#contact-34`, once the panel's script is there.</Summary>
+
+**When it runs.** When the address's `#…` changes, once after the page has loaded, and from [`R.open`](#fn-R-open) when the address already names that record.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="fromHash">
+  <Step lines="1-2">The name. Reads `org` or `contact` and the ID from the address's `#…`.</Step>
+  <Step lines="3">When it names one and `cicRel.panel.open` exists, asks it to open that record, passing the button that was clicked, if any, so the panel can give the focus back to it.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A link to a record's panel, from an email or another screen, would stop opening it. Until the panel's script is added, nothing opens.
+
+**Related.** Called by [`R.open`](#fn-R-open). Kept as `cicRel.fromHash`.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="R.load" hash="481ccef49f">
+<Summary>Asks the site for every Organization and Contact, keeps them, and draws the page.</Summary>
+
+**When it runs.** As the script starts, and from [`R.refresh`](#fn-R-refresh).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a promise of the data, or of nothing when the request failed.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="R.load">
+  <Step lines="1-2">The name. Asks `rel/index` through [`R.api`](#fn-R-api).</Step>
+  <Step lines="3">Keeps the four lists, each an empty list when missing.</Step>
+  <Step lines="4-5">`S.byOrg`: each Organization by its ID, so [`contactRow`](#fn-contactRow) can tell whether a Contact's Organization is in the index.</Step>
+  <Step lines="6-8">Draws the bars ([`drawBars`](#fn-drawBars)) and the list ([`render`](#fn-render)), and hands back the data.</Step>
+  <Step lines="9-12">On any failure, an empty count line and "Something went wrong. Reload the page and try again." in the list.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every list test in spec 43 waits for the count line this draws.
+
+**Related.** Uses [`R.api`](#fn-R-api), [`drawBars`](#fn-drawBars) and [`render`](#fn-render).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="R.refresh" hash="14e640b190">
+<Summary>Loads the lists again and redraws them, keeping the search, segment, filters, rows showing and where the page was scrolled to.</Summary>
+
+**When it runs.** From the panel's script, after each save, so the rows and counts follow the change.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a promise that settles once the page is redrawn.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="R.refresh">
+  <Step lines="1-2">The name, and how far the page is scrolled.</Step>
+  <Step lines="3">Loads again ([`R.load`](#fn-R-load)), then scrolls back. The choices are kept because they live in `S`, which a load doesn't touch.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** After a save, staff would lose their place in a long list.
+
+**Related.** Uses [`R.load`](#fn-R-load).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships.js" name="R.open" hash="558e34495a">
+<Summary>Opens a record's panel by setting the page's address to `#org-{id}` or `#contact-{id}`.</Summary>
+
+**When it runs.** On a click on a name in a row, or on a Contact's Organization. The panel's script can call it too.
+
+**What goes in / what comes out.** `kind`, `org` or `contact`; `id`; and `opener`, the button clicked. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships.js" name="R.open">
+  <Step lines="1-2">The name. Keeps the button as `cicRel.opener`.</Step>
+  <Step lines="3">The address's new end: `#contact-` or `#org-` and the ID as a whole number.</Step>
+  <Step lines="4">If the address already ends with it, there will be no change to hear, so it calls [`fromHash`](#fn-fromHash) itself. Otherwise it sets the address, and the change calls `fromHash`. Opening through the address means a panel can be linked to.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 43 clicks Dana's name and then Acme in her row, and checks the address ends `#contact-{id}` and then `#org-{id}`.
+
+**Related.** Uses [`fromHash`](#fn-fromHash).
+</Function>

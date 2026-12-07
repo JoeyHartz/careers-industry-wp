@@ -1,0 +1,300 @@
+{
+ "relEsc": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted with js_fn_src() and run with js_run() by the rel page checks"
+   }
+  ]
+ },
+ "relMatch": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the rel page checks"
+   }
+  ],
+  "assumes": [
+   "find is the index's lowercase line from cic_rel_find(); each word of the search is looked for on its own, in any order."
+  ]
+ },
+ "relDays": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run across the March and November clock changes"
+   }
+  ],
+  "assumes": [
+   "Both dates are Y-m-d; counting in UTC makes every day 24 hours."
+  ]
+ },
+ "relSince": {
+  "calls": [
+   "relDays"
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the rel page checks"
+   }
+  ],
+  "assumes": [
+   "today is the site's date from window.cicRel, so the line counts from the site's day, not the browser's."
+  ]
+ },
+ "relDate": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the rel page checks"
+   }
+  ],
+  "assumes": [
+   "Not used by this file's lists: it is shared with the panel's script."
+  ]
+ },
+ "relQuiet": {
+  "calls": [
+   "relDays"
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the rel page checks"
+   }
+  ]
+ },
+ "relClassLine": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the rel page checks"
+   }
+  ],
+  "assumes": [
+   "Only gd and id have a short form; any other degree, Other included, reads \"Class of {year}\"."
+  ]
+ },
+ "R.api": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.cicRel.rest and window.cicRel.nonce"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "/wp-json/ci/v1/{path}",
+    "note": "with X-WP-Nonce, credentials same-origin, cache no-store"
+   }
+  ]
+ },
+ "$": {},
+ "$$": {},
+ "inSeg": {
+  "calls": [
+   "relQuiet"
+  ]
+ },
+ "filtered": {},
+ "orgRow": {
+  "calls": [
+   "relEsc",
+   "relQuiet",
+   "relSince"
+  ]
+ },
+ "contactRow": {
+  "calls": [
+   "relEsc",
+   "relClassLine",
+   "relSince"
+  ]
+ },
+ "rows": {
+  "calls": [
+   "orgRow",
+   "contactRow",
+   "relEsc"
+  ]
+ },
+ "drawBars": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the Relationships page",
+    "note": "through setTab, then again when the index loads"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on a tab"
+   }
+  ],
+  "calls": [
+   "relEsc"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-bars"
+   }
+  ]
+ },
+ "drawBars.opt": {
+  "calls": [
+   "relEsc"
+  ]
+ },
+ "syncBars": {
+  "calls": [
+   "filtered",
+   "inSeg",
+   "$",
+   "$$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "[data-seg] and [data-type] aria-pressed, button-primary and counts; #cic-rel-bars.is-idle"
+   }
+  ]
+ },
+ "render": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "150 ms after the last key in #cic-rel-q"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on a segment, a type or Show … more; change of the tag or class year select"
+   }
+  ],
+  "calls": [
+   "syncBars",
+   "relMatch",
+   "filtered",
+   "inSeg",
+   "rows",
+   "relEsc"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-count text and #cic-rel-list"
+   }
+  ]
+ },
+ "setTab": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the Relationships page",
+    "note": "with the address's tab"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on a tab; ArrowLeft, ArrowRight, Home or End in the tab list"
+   }
+  ],
+  "calls": [
+   "drawBars",
+   "render",
+   "$$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby"
+   },
+   {
+    "kind": "other",
+    "name": "the address's tab parameter, through history.replaceState"
+   }
+  ]
+ },
+ "fromHash": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "hashchange"
+   },
+   {
+    "kind": "js-event",
+    "name": "DOMContentLoaded",
+    "note": "once, after the panel's script has run"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "location.hash, window.cicRel.panel and window.cicRel.opener"
+   }
+  ]
+ },
+ "R.load": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the Relationships page"
+   }
+  ],
+  "calls": [
+   "R.api",
+   "drawBars",
+   "render",
+   "relEsc"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/rel/index"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-list \"Something went wrong. Reload the page and try again.\"",
+    "note": "when the request fails"
+   }
+  ]
+ },
+ "R.refresh": {
+  "calls": [
+   "R.load"
+  ],
+  "assumes": [
+   "The search, segment, filters and rows shown live in the state, which a load doesn't reset."
+  ]
+ },
+ "R.open": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-open] in the lists"
+   }
+  ],
+  "calls": [
+   "fromHash"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "location.hash #org-{id} or #contact-{id}"
+   },
+   {
+    "kind": "global",
+    "name": "window.cicRel.opener"
+   }
+  ]
+ }
+}

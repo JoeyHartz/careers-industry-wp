@@ -10,6 +10,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `Careers & Industry › Advising`: `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
 - `Careers & Industry › Dashboard`: `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - `Careers & Industry › Events`: `careers-industry-core/inc/admin-menu.php#cic_events_hub`
+- `Careers & Industry › Relationships (admin.php?page=cic-relationships)`: `careers-industry-core/inc/relationships/page.php#cic_rel_page`
 - `Careers & Industry › Reports`: `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
 - `Careers & Industry › Reports, Reports tab`: `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports` (the `reports` tab of `cic_reports_hub` in admin-menu.php)
 - `Careers & Industry › Settings`: `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
@@ -534,6 +535,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `admin_action_delete`: `careers-industry-core/inc/events/lifecycle.php#cic_event_delete_count` (from a hook in `lifecycle.php`)
 - `admin_action_delete`: `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal` (from a hook in `lifecycle.php`)
 - `admin_action_trash`: `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal` (from a hook in `lifecycle.php`)
+- `admin_enqueue_scripts`: `careers-industry-core/inc/relationships/page.php#cic_rel_page_assets`
 - `admin_footer`: `careers-industry-core/inc/accounts/career-interests.php#cic_ci_counts` (this file's hook, on the Pathways and Industries list and edit screens)
 - `admin_footer`: `careers-industry-core/inc/events/admin.php#cic_event_restore_fields` (the Details box's Restore form (from a hook in `admin.php`))
 - `admin_footer`: `careers-industry-core/inc/events/series.php#cic_event_series_fields` (the Details box's Duplicate and Unlink forms (from a hook in `series.php`))
@@ -568,6 +570,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `admin_init`: `careers-industry/inc/site-text.php#ci_text_sitewide` (this file's anonymous function: which boxes to read)
 - `admin_init`: `careers-industry/inc/snippet.php#ci_snippet_from_excerpts` (added by name; does nothing once the flag `ci_snippet_v1` is set)
 - `admin_menu`: `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count` (the badge on the Inquiries menu entry, at priority 99, for `manage_options` only)
+- `admin_menu`: `careers-industry-core/inc/relationships/page.php#cic_rel_page_menu`
 - `admin_notices`: `careers-industry-core/inc/accounts/org-move.php#cic_org_move_pending` (the "Move the old partner lists" notice, in this file)
 - `admin_notices`: `careers-industry-core/inc/events/admin.php#cic_event_flash_show` (on the Trash list screen, `edit-ci_event` (from a hook in `admin.php`))
 - `admin_notices`: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
@@ -775,6 +778,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 ## js-event
 
+- `DOMContentLoaded`: `careers-industry-core/assets/relationships.js#fromHash` (once, after the panel's script has run)
 - `DOMContentLoaded`: `careers-industry/assets/js/sections/expo-live.js#reviewLinks` (when the page is still loading as the file starts)
 - `IntersectionObserver`: `careers-industry/assets/js/site.js#window.CI_SITE.fire` (an element scrolls into view)
 - `IntersectionObserver`: `careers-industry/assets/js/site.js#window.CI_SITE.typewriter.typeGo` (the box back on screen)
@@ -932,6 +936,10 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#toast`
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#val`
 - `click on [data-cic-ret-all]`: `careers-industry-core/assets/admin.js#count`
+- `click on [data-open] in the lists`: `careers-industry-core/assets/relationships.js#R.open`
+- `click on a segment, a type or Show … more; change of the tag or class year select`: `careers-industry-core/assets/relationships.js#render`
+- `click on a tab`: `careers-industry-core/assets/relationships.js#drawBars`
+- `click on a tab; ArrowLeft, ArrowRight, Home or End in the tab list`: `careers-industry-core/assets/relationships.js#setTab`
 - `click on an item of the **Add** menu`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.onClick`
 - `click on the Redo button`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.redo`
 - `click on the Undo button`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.undo`
@@ -944,6 +952,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dragend in [data-cic-sv-list]`: `careers-industry-core/assets/admin.js#edges`
 - `focusin on document`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.annHl` (the same, for tabbing)
 - `focusout of .acct-menu`: `careers-industry/assets/js/site.js#window.CI_SITE.set~2`
+- `hashchange`: `careers-industry-core/assets/relationships.js#fromHash`
 - `hashchange`: `careers-industry/assets/js/account.js#$`
 - `hashchange`: `careers-industry/assets/js/account.js#renderTab`
 - `hashchange`: `careers-industry/assets/js/account.js#tabFromHash`
@@ -1123,6 +1132,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `every theme page`: `careers-industry-core/inc/accounts/signin.php#cic_acct_front` (through the theme's `ci_front_data` (careers-industry/inc/setup.php), printed as `window.CI.acct`)
 - `every theme page`: `careers-industry-core/inc/accounts/signin.php#cic_me_front` (through the theme's `ci_front_data` (careers-industry/inc/setup.php), printed as `window.CI.me` before `site.js`)
 - `the Create an account page`: `careers-industry/assets/js/account.js#renderJoin` (the file's last line, by the `#view` element's `data-view`)
+- `the Relationships page`: `careers-industry-core/assets/relationships.js#R.load`
+- `the Relationships page`: `careers-industry-core/assets/relationships.js#drawBars` (through setTab, then again when the index loads)
+- `the Relationships page`: `careers-industry-core/assets/relationships.js#setTab` (with the address's tab)
 - `the Sign In page`: `careers-industry/assets/js/account.js#renderSignin` (the file's last line, by the `#view` element's `data-view`)
 - `the alumni.now section`: `careers-industry/assets/js/sections/alumni.js#alumniCards` (only when `A.ALUMNI` is not empty)
 - `the block editor`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi` (`window.CI_SITE` returns it when `CI.editor` is set)
@@ -1551,6 +1563,13 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 - `Playwright's globalSetup`: `tests/e2e/global-setup.js#module.exports` (named in `tests/e2e/playwright.config.js`; Playwright runs it once, before any spec)
 - `Playwright's globalTeardown`: `tests/e2e/global-teardown.js#module.exports` (named in `tests/e2e/playwright.config.js`; Playwright runs it once, after the specs)
+- `dev/checks.php`: `careers-industry-core/assets/relationships.js#relClassLine` (lifted and run by the rel page checks)
+- `dev/checks.php`: `careers-industry-core/assets/relationships.js#relDate` (lifted and run by the rel page checks)
+- `dev/checks.php`: `careers-industry-core/assets/relationships.js#relDays` (lifted and run across the March and November clock changes)
+- `dev/checks.php`: `careers-industry-core/assets/relationships.js#relEsc` (lifted with js_fn_src() and run with js_run() by the rel page checks)
+- `dev/checks.php`: `careers-industry-core/assets/relationships.js#relMatch` (lifted and run by the rel page checks)
+- `dev/checks.php`: `careers-industry-core/assets/relationships.js#relQuiet` (lifted and run by the rel page checks)
+- `dev/checks.php`: `careers-industry-core/assets/relationships.js#relSince` (lifted and run by the rel page checks)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/actas.php#cic_actas_start` (its source is read by the S5 "acting" checks)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/actas.php#cic_acting_admin` (its source is read by the S5 "acting" checks)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/admin.php#cic_queue_jobs` (reads its body for the pay boxes)
@@ -2562,15 +2581,22 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#refused` (for `admin` without the permission, with it but the module off, and for `editor`)
 - `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#save` (the second and third tests)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `careers-industry-core/inc/privacy.php#cic_priv_groups` (the cic-contacts eraser, through the `relp-erase` route)
+- `tests/e2e/specs/43-relationships-page.spec.js`: `careers-industry-core/inc/relationships/page.php#cic_rel_page` (the page and list tests)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact` (through the `relp-erase` route)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#count` (the touchpoint test, before and after the refused requests)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#givePermission` (the refusals, index and connected Contact tests, after admin signs in)
+- `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#listed` (the segments test)
+- `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#namesUnder` (the search and phone tests)
+- `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#openPage` (every page test)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#refuse` (the refusals test, five times)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#rel` (every route test)
+- `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#search` (the search, markup and phone tests)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#seed` (at the start of most tests)
+- `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#takePermission` (the menu test)
 
 ## timer
 
+- `150 ms after the last key in #cic-rel-q`: `careers-industry-core/assets/relationships.js#render`
 - `requestAnimationFrame`: `careers-industry/assets/js/site.js#window.CI_SITE.countTo.f` (each frame for 900 ms)
 - `setInterval, every second`: `careers-industry/assets/js/site.js#window.CI_SITE.tickCountdown` (started by `setupWidgets`)
 - `setTimeout`: `careers-industry/assets/js/site.js#window.CI_SITE.typewriter.step` (28 to 1600 ms between letters and phrases)

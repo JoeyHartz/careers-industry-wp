@@ -1031,6 +1031,522 @@
     }
    ]
   },
+  "careers-industry-core/assets/relationships.js#$": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "$",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-$",
+   "pageHash": "2c8e68cb93",
+   "summary": "Finds the first element that matches a selector.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#syncBars"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#$$": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "$$",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-$$",
+   "pageHash": "0c2c1ed4ea",
+   "summary": "Finds every element that matches a selector, as a plain list.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#setTab",
+    "careers-industry-core/assets/relationships.js#syncBars"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#R.api": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "R.api",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-R-api",
+   "pageHash": "5b6682d66d",
+   "summary": "Asks one of the site's `ci/v1/` routes, signed in as the staff member, and hands back its answer, or fails with the route's message, status and data.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.rest and window.cicRel.nonce"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "/wp-json/ci/v1/{path}",
+     "note": "with X-WP-Nonce, credentials same-origin, cache no-store"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#R.load"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#R.load": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "R.load",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-R-load",
+   "pageHash": "481ccef49f",
+   "summary": "Asks the site for every Organization and Contact, keeps them, and draws the page.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "page-load",
+     "name": "the Relationships page"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships.js#drawBars",
+    "careers-industry-core/assets/relationships.js#render",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-list \"Something went wrong. Reload the page and try again.\"",
+     "note": "when the request fails"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/rel/index"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#R.open": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "R.open",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-R-open",
+   "pageHash": "558e34495a",
+   "summary": "Opens a record's panel by setting the page's address to `#org-{id}` or `#contact-{id}`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on [data-open] in the lists"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#fromHash"
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "location.hash #org-{id} or #contact-{id}"
+    },
+    {
+     "kind": "global",
+     "name": "window.cicRel.opener"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#R.refresh": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "R.refresh",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh",
+   "pageHash": "14e640b190",
+   "summary": "Loads the lists again and redraws them, keeping the search, segment, filters, rows showing and where the page was scrolled to.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#R.load"
+   ],
+   "assumes": [
+    "The search, segment, filters and rows shown live in the state, which a load doesn't reset."
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#contactRow": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "contactRow",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-contactRow",
+   "pageHash": "6eb22d6500",
+   "summary": "Builds one Contact's row: the name as a button with the class line, \"\\{Job title\\} at \\{Organization\\}\" with the Organization as a button, the email, the tags, \"Account\" when connected, and the last touchpoint.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc",
+    "careers-industry-core/assets/relationships.js#relClassLine",
+    "careers-industry-core/assets/relationships.js#relSince"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#rows"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#drawBars": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "drawBars",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-drawBars",
+   "pageHash": "c361cf2dc6",
+   "summary": "Draws the open tab's segment buttons and filters: the type buttons for Organizations, or the tag and class year selects for Contacts.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "page-load",
+     "name": "the Relationships page",
+     "note": "through setTab, then again when the index loads"
+    },
+    {
+     "kind": "js-event",
+     "name": "click on a tab"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-bars"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#R.load",
+    "careers-industry-core/assets/relationships.js#setTab"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#drawBars.opt": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "drawBars.opt",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-drawBars-opt",
+   "pageHash": "55305c2ebf",
+   "summary": "Builds one option of a select.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#filtered": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "filtered",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-filtered",
+   "pageHash": "60e6306f2a",
+   "summary": "Gives a list's records that pass its filters: the type for Organizations, the tag and class year for Contacts.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#render",
+    "careers-industry-core/assets/relationships.js#syncBars"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#fromHash": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "fromHash",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-fromHash",
+   "pageHash": "dd6aca9c9a",
+   "summary": "Opens the panel the page's address names, such as `#org-12` or `#contact-34`, once the panel's script is there.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "hashchange"
+    },
+    {
+     "kind": "js-event",
+     "name": "DOMContentLoaded",
+     "note": "once, after the panel's script has run"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "location.hash, window.cicRel.panel and window.cicRel.opener"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#R.open"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#inSeg": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "inSeg",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-inSeg",
+   "pageHash": "6609dab22b",
+   "summary": "Says whether a record is in a segment, such as \"Active\" or \"Alumni\".",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relQuiet"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#render",
+    "careers-industry-core/assets/relationships.js#syncBars"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#orgRow": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "orgRow",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-orgRow",
+   "pageHash": "beb5e01b9e",
+   "summary": "Builds one Organization's row: its name as a button, its type and location, its Relationship, Partnership level and \"90+ days quiet\", and on the right its Contacts and last touchpoint.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc",
+    "careers-industry-core/assets/relationships.js#relQuiet",
+    "careers-industry-core/assets/relationships.js#relSince"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#rows"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relClassLine": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relClassLine",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relClassLine",
+   "pageHash": "2385930769",
+   "summary": "Writes a Contact's class line: \"GD ’19\" or \"ID ’05\" with a degree, \"Class of 2019\" without one, and nothing without a class year.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel page checks"
+    }
+   ],
+   "assumes": [
+    "Only gd and id have a short form; any other degree, Other included, reads \"Class of {year}\"."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#contactRow"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relDate": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relDate",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relDate",
+   "pageHash": "8837e9d23a",
+   "summary": "Writes a date the way the site's words do: \"Dec. 4, 2026\", \"Sept. 9, 2026\", \"June 1, 2026\", \"March 3, 2026\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel page checks"
+    }
+   ],
+   "assumes": [
+    "Not used by this file's lists: it is shared with the panel's script."
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relDays": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relDays",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relDays",
+   "pageHash": "467c678f48",
+   "summary": "Counts the whole days from one date to another.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run across the March and November clock changes"
+    }
+   ],
+   "assumes": [
+    "Both dates are Y-m-d; counting in UTC makes every day 24 hours."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#relQuiet",
+    "careers-industry-core/assets/relationships.js#relSince"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relEsc": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relEsc",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc",
+   "pageHash": "bbcfc8a3d0",
+   "summary": "Makes text safe to put in HTML: `&`, `<`, `>`, `\"` and `'` become their entities.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted with js_fn_src() and run with js_run() by the rel page checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#R.load",
+    "careers-industry-core/assets/relationships.js#contactRow",
+    "careers-industry-core/assets/relationships.js#drawBars",
+    "careers-industry-core/assets/relationships.js#drawBars.opt",
+    "careers-industry-core/assets/relationships.js#orgRow",
+    "careers-industry-core/assets/relationships.js#render",
+    "careers-industry-core/assets/relationships.js#rows"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relMatch": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relMatch",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relMatch",
+   "pageHash": "5dd86fb97c",
+   "summary": "Says whether a record matches a search: every word typed must be somewhere in the record's words.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel page checks"
+    }
+   ],
+   "assumes": [
+    "find is the index's lowercase line from cic_rel_find(); each word of the search is looked for on its own, in any order."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#render"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relQuiet": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relQuiet",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relQuiet",
+   "pageHash": "e209f427e2",
+   "summary": "Says whether an Organization is quiet: a Partner or Engaged with no touchpoint in the last 90 days, or none at all.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel page checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relDays"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#inSeg",
+    "careers-industry-core/assets/relationships.js#orgRow"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relSince": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relSince",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relSince",
+   "pageHash": "9dcdd3eb99",
+   "summary": "Writes a record's last touchpoint line: \"No touchpoints yet\", \"Last touchpoint today\", \"Last touchpoint 1 day ago\", or so many days, months or years ago.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the rel page checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relDays"
+   ],
+   "assumes": [
+    "today is the site's date from window.cicRel, so the line counts from the site's day, not the browser's."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#contactRow",
+    "careers-industry-core/assets/relationships.js#orgRow"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#render": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "render",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-render",
+   "pageHash": "986cca09b4",
+   "summary": "Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "timer",
+     "name": "150 ms after the last key in #cic-rel-q"
+    },
+    {
+     "kind": "js-event",
+     "name": "click on a segment, a type or Show … more; change of the tag or class year select"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#syncBars",
+    "careers-industry-core/assets/relationships.js#relMatch",
+    "careers-industry-core/assets/relationships.js#filtered",
+    "careers-industry-core/assets/relationships.js#inSeg",
+    "careers-industry-core/assets/relationships.js#rows",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-count text and #cic-rel-list"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#R.load",
+    "careers-industry-core/assets/relationships.js#setTab"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#rows": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "rows",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-rows",
+   "pageHash": "5a8ac5ccee",
+   "summary": "Builds a list of rows, the first ones up to the number showing, and a \"Show \\{n\\} more\" button when there are more.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#orgRow",
+    "careers-industry-core/assets/relationships.js#contactRow",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#render"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#setTab": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "setTab",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-setTab",
+   "pageHash": "0236c95123",
+   "summary": "Shows a tab's list, Organizations or Contacts, and keeps the choice in the page's address so a reload stays on it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "page-load",
+     "name": "the Relationships page",
+     "note": "with the address's tab"
+    },
+    {
+     "kind": "js-event",
+     "name": "click on a tab; ArrowLeft, ArrowRight, Home or End in the tab list"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#drawBars",
+    "careers-industry-core/assets/relationships.js#render",
+    "careers-industry-core/assets/relationships.js#$$"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby"
+    },
+    {
+     "kind": "other",
+     "name": "the address's tab parameter, through history.replaceState"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#syncBars": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "syncBars",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-syncBars",
+   "pageHash": "778b02f962",
+   "summary": "Updates the segment and type buttons: each segment's count, which one is pressed, and the greyed look while there is a search.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#filtered",
+    "careers-industry-core/assets/relationships.js#inSeg",
+    "careers-industry-core/assets/relationships.js#$",
+    "careers-industry-core/assets/relationships.js#$$"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "[data-seg] and [data-type] aria-pressed, button-primary and counts; #cic-rel-bars.is-idle"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#render"
+   ]
+  },
   "careers-industry-core/careers-industry-core.php#cic_activate": {
    "file": "careers-industry-core/careers-industry-core.php",
    "name": "cic_activate",
@@ -43690,6 +44206,100 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/page.php#cic_rel_page": {
+   "file": "careers-industry-core/inc/relationships/page.php",
+   "name": "cic_rel_page",
+   "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page",
+   "pageHash": "76729b594f",
+   "summary": "Prints the page's frame: the heading, the two tabs, the search box, empty places for the segments, the count line and the list, and the empty side panel.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "Careers & Industry › Relationships (admin.php?page=cic-relationships)"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the page and list tests"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the page's frame: heading, tabs, search box, #cic-rel-bars, #cic-rel-count, #cic-rel-list, #cic-rel-scrim, #cic-rel-panel"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/page.php#cic_rel_page_assets": {
+   "file": "careers-industry-core/inc/relationships/page.php",
+   "name": "cic_rel_page_assets",
+   "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets",
+   "pageHash": "2ce3ba4e13",
+   "summary": "Loads the page's styles and script, and the settings before the script, on the Relationships page and nowhere else.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "admin_enqueue_scripts"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/page.php#cic_rel_page_config"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "assets/relationships.css and assets/relationships.js (handles cic-relationships)",
+     "note": "on the Relationships page only"
+    },
+    {
+     "kind": "output",
+     "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact }",
+     "note": "an inline script before relationships.js, with JSON_HEX_TAG"
+    }
+   ],
+   "assumes": [
+    "The page's hook name is asked of get_plugin_page_hook(), because it starts with the Careers & Industry menu's title, which changes with the count it shows."
+   ]
+  },
+  "careers-industry-core/inc/relationships/page.php#cic_rel_page_config": {
+   "file": "careers-industry-core/inc/relationships/page.php",
+   "name": "cic_rel_page_config",
+   "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config",
+   "pageHash": "6ea5b9333d",
+   "summary": "Gathers the settings the page's scripts need: where the routes are, a security code, today's date and the fixed lists of words.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "other",
+     "name": "CIC_TP_KINDS, CIC_REL_VALUES, CIC_ACCT_MAJORS"
+    }
+   ],
+   "assumes": [
+    "today is the site's date (wp_date), not the browser's."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/page.php#cic_rel_page_assets"
+   ]
+  },
+  "careers-industry-core/inc/relationships/page.php#cic_rel_page_menu": {
+   "file": "careers-industry-core/inc/relationships/page.php",
+   "name": "cic_rel_page_menu",
+   "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_menu",
+   "pageHash": "7428a03826",
+   "summary": "Adds \"Relationships\" to the Careers & Industry menu, for people with Manage relationships.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "admin_menu"
+    }
+   ],
+   "assumes": [
+    "WordPress adds no item, and refuses the address, for anyone without cic_manage_relationships, which only cic_contact_grant_cap() grants."
    ]
   },
   "careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect": {
@@ -102540,6 +103150,75 @@
     }
    ]
   },
+  "tests/e2e/specs/43-relationships-page.spec.js#listed": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "listed",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-listed",
+   "pageHash": "74410f0607",
+   "summary": "Gives the names of every row the list shows.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the segments test"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-list .cic-rel__name"
+    }
+   ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#namesUnder": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "namesUnder",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-namesUnder",
+   "pageHash": "3f52e42406",
+   "summary": "Gives the names listed under one heading while searching, \"Organizations\" or \"Contacts\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the search and phone tests"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "h2.cic-rel__h + ul .cic-rel__name"
+    }
+   ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#openPage": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "openPage",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-openPage",
+   "pageHash": "b8a9a784d9",
+   "summary": "Opens the Relationships page and waits until its lists are drawn.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "every page test"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-count"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-admin/admin.php?page=cic-relationships"
+    }
+   ]
+  },
   "tests/e2e/specs/43-relationships-page.spec.js#refuse": {
    "file": "tests/e2e/specs/43-relationships-page.spec.js",
    "name": "refuse",
@@ -102583,6 +103262,33 @@
     }
    ]
   },
+  "tests/e2e/specs/43-relationships-page.spec.js#search": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "search",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-search",
+   "pageHash": "d0c5a58147",
+   "summary": "Types a search into the page's box and waits for its count line.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the search, markup and phone tests"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-count"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-q"
+    }
+   ]
+  },
   "tests/e2e/specs/43-relationships-page.spec.js#seed": {
    "file": "tests/e2e/specs/43-relationships-page.spec.js",
    "name": "seed",
@@ -102601,6 +103307,28 @@
     {
      "kind": "http",
      "name": "POST /wp-json/ci-e2e/v1/relp-seed"
+    }
+   ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#takePermission": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "takePermission",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-takePermission",
+   "pageHash": "b416043646",
+   "summary": "Takes Manage relationships from the signed-in `admin` through Settings › Permissions.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the menu test"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
+     "note": "the Manage relationships form, unticked"
     }
    ]
   },

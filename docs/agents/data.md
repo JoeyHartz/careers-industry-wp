@@ -114,6 +114,30 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `tests/e2e/specs/37-pathways.spec.js#save`
 
+### `#cic-rel-bars`
+
+- Written by: `careers-industry-core/assets/relationships.js#drawBars`
+
+### `#cic-rel-count`
+
+- Read by: `tests/e2e/specs/43-relationships-page.spec.js#openPage`, `tests/e2e/specs/43-relationships-page.spec.js#search`
+
+### `#cic-rel-count text and #cic-rel-list`
+
+- Written by: `careers-industry-core/assets/relationships.js#render`
+
+### `#cic-rel-list "Something went wrong. Reload the page and try again."`
+
+- Written by: `careers-industry-core/assets/relationships.js#R.load`
+
+### `#cic-rel-list .cic-rel__name`
+
+- Read by: `tests/e2e/specs/43-relationships-page.spec.js#listed`
+
+### `#cic-rel-q`
+
+- Written by: `tests/e2e/specs/43-relationships-page.spec.js#search`
+
 ### `#cic_event_details`
 
 - Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#unlink`
@@ -809,6 +833,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/site.js#window.CI_SITE.setupReveals`
 
+### `[data-seg] and [data-type] aria-pressed, button-primary and counts; #cic-rel-bars.is-idle`
+
+- Written by: `careers-industry-core/assets/relationships.js#syncBars`
+
 ### `[data-sv="label"] value`
 
 - Read by: `careers-industry-core/assets/admin.js#names`
@@ -828,6 +856,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `[name="cic_pub[site]"], #publish, #save-post`
 
 - Read by: `tests/e2e/specs/32-partner-orgs.spec.js#save`
+
+### `[role="tab"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby`
+
+- Written by: `careers-industry-core/assets/relationships.js#setTab`
 
 ### ``[data-k]` on the step's pages in the canvas`
 
@@ -984,6 +1016,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `h2`
 
 - Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#staffSees`
+
+### `h2.cic-rel__h + ul .cic-rel__name`
+
+- Read by: `tests/e2e/specs/43-relationships-page.spec.js#namesUnder`
 
 ### `h2.title`
 
@@ -3920,6 +3956,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry/assets/js/account.js#closeModal`
 - Written by: `careers-industry/assets/js/account.js#openDelete`, `careers-industry/assets/js/account.js#openModal`
 
+### `location.hash, window.cicRel.panel and window.cicRel.opener`
+
+- Read by: `careers-industry-core/assets/relationships.js#fromHash`
+
 ### `ms`
 
 - Read by: `tests/e2e/specs/30-expo-after.spec.js#ics`, `tests/e2e/specs/30-expo-after.spec.js#to`, `tests/e2e/specs/31-expo-return.spec.js#to`
@@ -4219,6 +4259,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `window.ciRestUrl`
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE`
+
+### `window.cicRel.opener`
+
+- Written by: `careers-industry-core/assets/relationships.js#R.open`
+
+### `window.cicRel.rest and window.cicRel.nonce`
+
+- Read by: `careers-industry-core/assets/relationships.js#R.api`
 
 ### `window.turnstile`
 
@@ -4583,6 +4631,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `CIC_STUDENT_TERMS_VERSION`
 
 - Read by: `careers-industry-core/inc/reviews/sessions.php#cic_rev_terms_ok`
+
+### `CIC_TP_KINDS, CIC_REL_VALUES, CIC_ACCT_MAJORS`
+
+- Read by: `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
 
 ### `CI_GITHUB_REPO`
 
@@ -4951,6 +5003,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/editor.js#ResumeLayoutPanel`, `careers-industry/assets/js/editor.js#ResumeLayoutPanel.save`
 
+### `location.hash #org-{id} or #contact-{id}`
+
+- Written by: `careers-industry-core/assets/relationships.js#R.open`
+
 ### `lock adv_book`
 
 - Written by: `careers-industry-core/inc/advising.php#cic_adv_create`
@@ -5176,6 +5232,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the address bar and history entry`
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#dropAfterFromUrl`, `careers-industry/assets/js/sections/expo-live.js#dropPanelFromUrl`, `careers-industry/assets/js/sections/expo-live.js#dropRepFromUrl`
+
+### `the address's tab parameter, through history.replaceState`
+
+- Written by: `careers-industry-core/assets/relationships.js#setTab`
 
 ### `the alum's account`
 

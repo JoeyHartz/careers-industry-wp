@@ -396,3 +396,193 @@ test('creating a Contact from the panel', async ({ page, request }) => {
   expect(await rm.json()).toMatchObject({ org: 0, orgName: '', pastOrgs: [{ id: acme.oid, name: 'E2E Relp Acme Studio' }] });
   expect((await rel(page, 'GET', 'contact/999999999')).status()).toBe(404);
 });
+
+// ---------- The Relationships page: lists and search ----------
+const PAGE = '/wp-admin/admin.php?page=cic-relationships';
+const AXE = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+
+/** Untick Manage relationships for the signed-in admin on Settings › Permissions. */
+async function takePermission(page) {
+  await page.goto(PERMS);
+  await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').uncheck();
+  await Promise.all([page.waitForNavigation(), page.locator('form:has(input[name="cic_rel_perm_do"]) button').click()]);
+  await expect(page.locator('.notice-success')).toContainText('Saved.');
+}
+
+/** Opens the page and waits for its lists. */
+async function openPage(page, query = '') {
+  await page.goto(PAGE + query);
+  await expect(page.locator('#cic-rel-count')).toContainText(/\d/);
+}
+
+/** Types a search and waits for its count line. */
+async function search(page, q) {
+  await page.fill('#cic-rel-q', q);
+  await expect(page.locator('#cic-rel-count')).toContainText(`for “${q.trim()}”`);
+}
+
+/** The names in one heading's list while searching (Organizations or Contacts). */
+function namesUnder(page, heading) {
+  return page.locator(`h2.cic-rel__h:text-is("${heading}") + ul .cic-rel__name`).allInnerTexts();
+}
+
+/** The names of the rows the list shows. */
+function listed(page) {
+  return page.locator('#cic-rel-list .cic-rel__name').allInnerTexts();
+}
+
+test('the page is in the menu only with Manage relationships', async ({ page }) => {
+  await login(page, 'admin');
+  await takePermission(page);
+  await page.goto('/wp-admin/');
+  await expect(page.locator('#adminmenu a[href="admin.php?page=cic-relationships"]')).toHaveCount(0);
+  await page.goto(PAGE);
+  await expect(page.locator('body')).toContainText('Sorry, you are not allowed to access this page.');
+  await expect(page.locator('#cic-rel')).toHaveCount(0);
+
+  await givePermission(page);
+  const item = page.locator('#adminmenu a[href="admin.php?page=cic-relationships"]');
+  await expect(item).toHaveText('Relationships');
+  // after Accounts and before Contacts
+  const order = await page.locator('#toplevel_page_cic-collections .wp-submenu a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  expect(order.indexOf('admin.php?page=cic-relationships')).toBeGreaterThan(order.indexOf('admin.php?page=cic-accounts'));
+  expect(order.indexOf('admin.php?page=cic-relationships')).toBeLessThan(order.indexOf('edit.php?post_type=ci_contact'));
+  await openPage(page);
+  await expect(page.locator('#cic-rel h1')).toHaveText('Relationships');
+  await expect(page.locator('#cic-rel-q')).toHaveAttribute('placeholder', 'Search Organizations and Contacts by name, email or employer');
+  await expect(page.locator('[role="tab"]')).toHaveText(['Organizations', 'Contacts']);
+});
+
+test('one search finds Organizations and Contacts by name, email or employer', async ({ page }) => {
+  await login(page, 'admin');
+  await openPage(page);
+  await search(page, 'relpacme.test');
+  expect(await namesUnder(page, 'Organizations')).toEqual(['E2E Relp Acme Studio']);
+  expect(await namesUnder(page, 'Contacts')).toEqual(['E2E Relp Dana Lee']);
+  await expect(page.locator('#cic-rel-count')).toHaveText('2 matches for “relpacme.test”');
+
+  for (const q of ['Dana Lee', 'lee dana', '  DANA@relpACME ']) {
+    await search(page, q);
+    expect(await namesUnder(page, 'Contacts'), q).toEqual(['E2E Relp Dana Lee']);
+  }
+  // the employer's name finds the Organization and, under Contacts, the people who work there
+  await search(page, 'E2E Relp Acme');
+  expect(await namesUnder(page, 'Organizations')).toEqual(['E2E Relp Acme Studio']);
+  expect(await namesUnder(page, 'Contacts')).toContain('E2E Relp Dana Lee');
+  // a search ignores the tab, segments and filters, and the segment bar shows as inactive
+  await expect(page.locator('#cic-rel-bars')).toHaveClass(/is-idle/);
+
+  await search(page, 'zzzz-nothing');
+  await expect(page.locator('#cic-rel-count')).toHaveText('0 matches for “zzzz-nothing”');
+  await expect(page.locator('#cic-rel-list')).toHaveText('No Organization or Contact matches that search. Check the spelling, or search by email or employer.');
+
+  // a name opens its panel's address
+  await search(page, 'Dana Lee');
+  await page.locator('.cic-rel__name', { hasText: 'E2E Relp Dana Lee' }).click();
+  await expect(page).toHaveURL(new RegExp(`#contact-${acme.dana}$`));
+  await page.locator('.cic-rel__link', { hasText: 'E2E Relp Acme Studio' }).click();
+  await expect(page).toHaveURL(new RegExp(`#org-${acme.oid}$`));
+});
+
+test('segments and filters', async ({ page, request }) => {
+  await seed(request, { contacts: [{ name: 'E2E Relp Sam Ortiz', email: 'e2e.relp.sam@example.com', class_year: '2008', degree: 'id', tags: ['E2E Relp judge'] }] });
+  await login(page, 'admin');
+  await openPage(page);
+  const segs = page.locator('#cic-rel-bars [data-seg]');
+  await expect(segs).toHaveText([/^Active \d+$/, /^Partners \d+$/, /^Prospects \d+$/, /^Quiet 90\+ days \d+$/, /^Dormant \d+$/, /^All \d+$/]);
+  await expect(page.locator('#cic-rel-bars [aria-label="Relationship"] [aria-pressed="true"]')).toHaveText(/^Active/);
+  await expect(page.locator('#cic-rel-bars [data-type]')).toHaveText(['All types', 'Employers', 'Community']);
+  const where = {};
+  for (const label of ['Active', 'Partners', 'Prospects', 'Quiet 90+ days', 'Dormant', 'All']) {
+    const b = page.locator(`#cic-rel-bars [data-seg]:has-text("${label}")`).first();
+    await b.click();
+    await expect(b).toHaveAttribute('aria-pressed', 'true');
+    const n = Number((await b.locator('.cic-rel__n').innerText()).trim());
+    await expect(page.locator('#cic-rel-count')).toHaveText(new RegExp(`^${n} of \\d+ Organizations$`));
+    expect(await page.locator('.cic-rel__rows > li').count(), label).toBe(Math.min(n, 100));
+    where[label] = await listed(page);
+  }
+  expect(where.Active).toContain('E2E Relp Acme Studio');
+  expect(where['Quiet 90+ days']).toContain('E2E Relp Acme Studio');
+  for (const label of ['Active', 'Partners', 'Quiet 90+ days', 'Dormant']) expect(where[label], label).not.toContain('E2E Relp Prospect Co');
+  expect(where.Prospects).toContain('E2E Relp Prospect Co');
+  expect(where.All).toContain('E2E Relp Prospect Co');
+  // Acme's row: Employer and its location, Engaged, quiet, one Contact, the last touchpoint
+  await page.locator('[data-seg="active"]').click();
+  const row = page.locator('.cic-rel__row', { has: page.locator('.cic-rel__name', { hasText: 'E2E Relp Acme Studio' }) });
+  await expect(row.locator('.cic-rel__sub')).toHaveText('Employer · Chicago, IL');
+  await expect(row.locator('.cic-rel__chip')).toHaveText(['Engaged', '90+ days quiet']);
+  await expect(row.locator('.cic-rel__side')).toContainText('1 Contact');
+  await expect(row.locator('.cic-rel__last')).toHaveText('Last touchpoint 3 months ago');
+  // the type filter
+  await page.locator('[data-type="community"]').click();
+  await expect(page.locator('[data-type="community"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(await listed(page)).not.toContain('E2E Relp Acme Studio');
+  await page.locator('[data-type="all"]').click();
+
+  // Contacts: the tab is kept in the address, and the tag and class year narrow the list
+  await page.locator('[role="tab"]', { hasText: 'Contacts' }).click();
+  await expect(page).toHaveURL(/tab=contacts/);
+  await expect(page.locator('#cic-rel-bars [aria-label="Contacts"] [data-seg]')).toHaveText([/^All \d+$/, /^Alumni \d+$/, /^With an account \d+$/]);
+  await expect(page.locator('#cic-rel-count')).toHaveText(/^\d+ of \d+ Contacts$/);
+  const dana = page.locator('.cic-rel__row', { has: page.locator('.cic-rel__name', { hasText: 'E2E Relp Dana Lee' }) });
+  await expect(dana.locator('.cic-rel__class')).toHaveText('GD ’19');
+  await expect(dana.locator('.cic-rel__sub')).toHaveText('Design director at E2E Relp Acme Studio');
+  await expect(dana.locator('.cic-rel__tag')).toHaveText(['E2E Relp mentor']);
+  await page.selectOption('#cic-rel-tag', 'E2E Relp mentor');
+  expect(await listed(page)).toContain('E2E Relp Dana Lee');
+  expect(await listed(page)).not.toContain('E2E Relp Sam Ortiz');
+  await page.selectOption('#cic-rel-tag', '');
+  await page.selectOption('#cic-rel-year', '2008');
+  expect(await listed(page)).toContain('E2E Relp Sam Ortiz');
+  expect(await listed(page)).not.toContain('E2E Relp Dana Lee');
+  await page.locator('[data-seg="alumni"]').click();
+  expect(await listed(page)).toContain('E2E Relp Sam Ortiz');
+  await page.locator('[data-seg="account"]').click();
+  expect(await listed(page)).not.toContain('E2E Relp Sam Ortiz');
+  // a reload stays on Contacts
+  await openPage(page, '&tab=contacts');
+  await expect(page.locator('[role="tab"][aria-selected="true"]')).toHaveText('Contacts');
+});
+
+test('markup in names shows as text', async ({ page, request }) => {
+  const NAME = 'E2E Relp <img src=x onerror=window.__x=1>';
+  await seed(request, { orgs: [{ name: 'E2E Relp Markup', raw_name: NAME, rel: 'engaged' }] });
+  await login(page, 'admin');
+  await openPage(page);
+  await search(page, 'onerror');
+  await expect(page.locator('#cic-rel-list .cic-rel__name')).toHaveText([NAME]);
+  await expect(page.locator('#cic-rel-list img')).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__x)).toBeUndefined();
+
+  // WCAG 2 A and AA on the page itself
+  await search(page, 'E2E Relp');
+  await page.addScriptTag({ content: AXE });
+  const v = await page.evaluate(async () => (await window.axe.run('#cic-rel', { runOnly: ['wcag2a', 'wcag2aa'] })).violations
+    .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join('; ')));
+  expect(v, v.join('\n')).toEqual([]);
+});
+
+test('a phone can search and scroll the segments', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await login(page, 'admin');
+  await openPage(page);
+  const box = await page.locator('#cic-rel-q').boundingBox();
+  expect(box.width).toBeGreaterThan(375 - 48);
+  expect(await page.locator('#cic-rel-q').evaluate((el) => getComputedStyle(el).fontSize)).toBe('16px');
+  expect(await page.locator('.cic-rel__segs').evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  const wide = await page.evaluate(() => {
+    const out = [];
+    if (document.documentElement.scrollWidth > window.innerWidth) out.push('page ' + document.documentElement.scrollWidth);
+    document.querySelectorAll('#cic-rel *').forEach((el) => {
+      if (el.closest('.cic-rel__segs') && !el.matches('.cic-rel__segs')) return; // the segments scroll inside their bar
+      const r = el.getBoundingClientRect();
+      if (r.width && r.right > window.innerWidth + 1) out.push(el.tagName + '.' + el.className + ' ' + Math.round(r.right));
+    });
+    return out;
+  });
+  expect(wide).toEqual([]);
+  await search(page, 'relpacme.test');
+  expect(await namesUnder(page, 'Contacts')).toEqual(['E2E Relp Dana Lee']);
+});

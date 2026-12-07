@@ -3701,7 +3701,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, admin, contacts-admin, then rest', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin', 'rest' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -3927,7 +3927,7 @@ if ( '' !== $ctSrc ) {
 			$ctCapIn[] = basename( (string) $cf );
 		}
 	}
-	check( 'contacts: cic_manage_relationships is named only in contacts.php, touchpoints.php and the Tags menu item in admin-menu.php (' . implode( ', ', $ctCapIn ) . ')', [ 'admin-menu.php', 'contacts.php', 'touchpoints.php' ] === ( sort( $ctCapIn ) ? $ctCapIn : [] ) );
+	check( 'contacts: cic_manage_relationships is named only in contacts.php, touchpoints.php, the Tags menu item in admin-menu.php and the Relationships page (' . implode( ', ', $ctCapIn ) . ')', [ 'admin-menu.php', 'contacts.php', 'page.php', 'touchpoints.php' ] === ( sort( $ctCapIn ) ? $ctCapIn : [] ) );
 	check( 'contacts: in contacts.php only the registration and the grant name cic_manage_relationships', substr_count( $ctSrc, 'cic_manage_relationships' ) === substr_count( $ctReg, 'cic_manage_relationships' ) + substr_count( fn_body( $ctFile, 'cic_contact_grant_cap' ), 'cic_manage_relationships' ) );
 	// the log
 	foreach ( [ 'contact_connected' => 'Contact connected to an account', 'contact_invited' => 'Contact invited to sign up', 'contact_deleted' => 'Contact deleted', 'contact_erased' => 'Contact erased' ] as $ca => $cl ) {
@@ -4069,7 +4069,7 @@ $cnBox = fn_body( $caFile, 'cic_contact_box' );
 check( 'contacts screens: a stored Organization in the trash stays in the select, chosen, marked "(in the trash)"', false !== strpos( $cnBox, "'trash' === get_post_status(" ) && false !== strpos( $cnBox, ' (in the trash)' ) );
 check( 'contacts: the context checks accept the stored Organization even when it is in the trash', false !== strpos( fn_body( $ctFile, 'cic_contact_validate' ), "(int) get_post_meta( \$cid, 'cic_contact_org', true )" ) );
 $caMenu = (string) file_get_contents( "$core/admin-menu.php" );
-check( 'contacts screens: the menu order has Contacts then Tags after Accounts', (bool) preg_match( "/'cic-accounts', 'edit\.php\?post_type=ci_contact', 'edit-tags\.php\?taxonomy=ci_contact_tag&post_type=ci_contact', 'cic-advising'/", $caMenu ) );
+check( 'contacts screens: the menu order has Contacts then Tags after Accounts and Relationships', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact', 'edit-tags\.php\?taxonomy=ci_contact_tag&post_type=ci_contact', 'cic-advising'/", $caMenu ) );
 check( 'contacts screens: Tags is a submenu under Collections for Manage relationships', false !== strpos( $caMenu, "'cic_manage_relationships', 'edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact'" ) );
 check( 'contacts screens: the Tags screen opens the Collections menu', false !== strpos( $caMenu, "'ci_contact_tag'" ) );
 // No Contact data in the site's data, the REST routes, the directory, the Alumni page or emails
@@ -4244,6 +4244,64 @@ foreach ( [ "$ROOT/careers-industry-core", "$ROOT/careers-industry" ] as $rrDir 
 	}
 }
 check( 'rel routes: the /rel/ routes are registered only in inc/relationships/rest.php (' . implode( ', ', $rrIn ) . ')', [ 'careers-industry-core/inc/relationships/rest.php' ] === $rrIn );
+
+// ---------- Relationships: the Relationships page (lists and search) ----------
+$rpFile = "$core/relationships/page.php";
+$rpSrc  = (string) @file_get_contents( $rpFile );
+$rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
+check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
+check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+$rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
+check( 'rel page: the menu order has Relationships after Accounts and before Contacts', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
+$rpM = fn_body( $rpFile, 'cic_rel_page_menu' );
+check( 'rel page: the menu item is "Relationships" under Collections, slug cic-relationships, for cic_manage_relationships', false !== strpos( $rpM, "add_submenu_page( 'cic-collections', 'Relationships', 'Relationships', 'cic_manage_relationships', 'cic-relationships', 'cic_rel_page' )" ) && false !== strpos( $rpSrc, "add_action( 'admin_menu', 'cic_rel_page_menu' );" ) );
+$rpA = fn_body( $rpFile, 'cic_rel_page_assets' );
+check( 'rel page: the assets load only on the page\'s own hook', false !== strpos( $rpSrc, "add_action( 'admin_enqueue_scripts', 'cic_rel_page_assets' );" ) && in_order( strpos( $rpA, "get_plugin_page_hook( 'cic-relationships', 'cic-collections' ) !== \$hook" ), strpos( $rpA, 'return;' ), strpos( $rpA, 'wp_enqueue_script(' ) ) );
+check( 'rel page: script and style handles cic-relationships, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships', CIC_URL . 'assets/relationships.js', [], CIC_VERSION, true )" ) && false !== strpos( $rpA, "wp_enqueue_style( 'cic-relationships', CIC_URL . 'assets/relationships.css', [], CIC_VERSION )" ) );
+check( 'rel page: window.cicRel comes before the script, with JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE', false !== strpos( $rpA, "wp_add_inline_script( 'cic-relationships', 'window.cicRel = ' . wp_json_encode( cic_rel_page_config(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' )" ) );
+$rpC = fn_body( $rpFile, 'cic_rel_page_config' );
+check( 'rel page: the config has rest, nonce, today, kinds, rels, degrees, types, editOrg and editContact', 9 === count( array_filter( [ 'rest', 'nonce', 'today', 'kinds', 'rels', 'degrees', 'types', 'editOrg', 'editContact' ], fn( $k ) => false !== strpos( $rpC, "'$k'" ) ) ) && false !== strpos( $rpC, "esc_url_raw( rest_url( 'ci/v1/' ) )" ) && false !== strpos( $rpC, "wp_create_nonce( 'wp_rest' )" ) && false !== strpos( $rpC, "wp_date( 'Y-m-d' )" ) );
+$rpP = fn_body( $rpFile, 'cic_rel_page' );
+check( 'rel page: the shell has the heading, the tabs, the search box, a polite list region and the empty panel', false !== strpos( $rpP, '<h1>Relationships</h1>' ) && false !== strpos( $rpP, 'role="tablist"' ) && false !== strpos( $rpP, 'Search Organizations and Contacts by name, email or employer' ) && false !== strpos( $rpP, 'aria-live="polite"' ) && false !== strpos( $rpP, 'id="cic-rel-panel"' ) && false !== strpos( $rpP, 'id="cic-rel-scrim"' ) );
+check( 'rel page: the page refuses without the capability, even when called', false !== strpos( $rpP, "current_user_can( 'cic_manage_relationships' )" ) );
+// the pure helpers of relationships.js, lifted and run in node
+$rpFns = '';
+foreach ( [ 'relEsc', 'relMatch', 'relDays', 'relSince', 'relDate', 'relQuiet', 'relClassLine' ] as $rpName ) {
+	$rpOne = js_fn_src( $rpJs, $rpName );
+	check( "rel page: $rpName() is a top-level function in relationships.js", '' !== $rpOne );
+	$rpFns .= $rpOne . "\n";
+}
+$rpD   = fn( $n ) => gmdate( 'Y-m-d', strtotime( "2026-12-07 -$n days UTC" ) );
+$rpOut = js_run(
+	$rpFns . 'var T = "2026-12-07"; console.log(JSON.stringify({'
+	. 'esc: relEsc("<img src=x onerror=\"a\">&\'"),'
+	. 'm1: relMatch("e2e acme studio dana@acme.com design director", "  DANA@acm "), m2: relMatch("dana lee", "lee dana"), m3: relMatch("dana lee", "dana x"), m4: relMatch("dana lee", ""),'
+	. 's0: relSince("", T), s1: relSince(T, T), s2: relSince("' . $rpD( 1 ) . '", T), s3: relSince("' . $rpD( 59 ) . '", T), s4: relSince("' . $rpD( 100 ) . '", T), s5: relSince("' . $rpD( 800 ) . '", T),'
+	. 'dst: relDays("2026-03-01", "2026-03-15"), dstS: relSince("2026-03-01", "2026-03-15"), dstB: relDays("2026-10-25", "2026-11-08"),'
+	. 'd1: relDate("2026-12-04"), d2: relDate("2026-09-09"), d3: relDate("2026-06-01"), d4: relDate("2026-03-03"),'
+	. 'q90: relQuiet({ rel: "engaged", last: "' . $rpD( 90 ) . '" }, T), q89: relQuiet({ rel: "engaged", last: "' . $rpD( 89 ) . '" }, T), qNone: relQuiet({ rel: "engaged", last: "" }, T), qPartner: relQuiet({ rel: "partner", last: "" }, T),'
+	. 'qProspect: relQuiet({ rel: "prospect", last: "" }, T), qDormant: relQuiet({ rel: "dormant", last: "" }, T),'
+	. 'c1: relClassLine({ classYear: "2019", degree: "gd" }), c2: relClassLine({ classYear: "2019", degree: "" }), c3: relClassLine({ classYear: "", degree: "gd" }), c4: relClassLine({ classYear: "2005", degree: "id" })'
+	. '}));'
+);
+check( 'rel page: node ran the helpers', is_array( $rpOut ) );
+$rpOut = is_array( $rpOut ) ? $rpOut : [];
+check( 'rel page: relEsc leaves no < > " or \'', isset( $rpOut['esc'] ) && ! preg_match( '/[<>"\']/', $rpOut['esc'] ) && false !== strpos( $rpOut['esc'], '&amp;' ) );
+check( 'rel page: relMatch ignores case and extra spaces and matches part of an email', true === ( $rpOut['m1'] ?? null ) );
+check( 'rel page: relMatch takes the words in any order, needs every one, and an empty search matches', true === ( $rpOut['m2'] ?? null ) && false === ( $rpOut['m3'] ?? null ) && true === ( $rpOut['m4'] ?? null ) );
+check( 'rel page: relSince says "No touchpoints yet", "today" and "1 day ago"', 'No touchpoints yet' === ( $rpOut['s0'] ?? '' ) && 'Last touchpoint today' === ( $rpOut['s1'] ?? '' ) && 'Last touchpoint 1 day ago' === ( $rpOut['s2'] ?? '' ) );
+check( 'rel page: relSince counts days under 60, months under 730, then years', 'Last touchpoint 59 days ago' === ( $rpOut['s3'] ?? '' ) && 'Last touchpoint 3 months ago' === ( $rpOut['s4'] ?? '' ) && 'Last touchpoint 2 years ago' === ( $rpOut['s5'] ?? '' ) );
+check( 'rel page: relDays counts whole days across the clock changes', 14 === ( $rpOut['dst'] ?? null ) && 'Last touchpoint 14 days ago' === ( $rpOut['dstS'] ?? '' ) && 14 === ( $rpOut['dstB'] ?? null ) );
+check( 'rel page: relDate writes AP dates', 'Dec. 4, 2026' === ( $rpOut['d1'] ?? '' ) && 'Sept. 9, 2026' === ( $rpOut['d2'] ?? '' ) && 'June 1, 2026' === ( $rpOut['d3'] ?? '' ) && 'March 3, 2026' === ( $rpOut['d4'] ?? '' ) );
+check( 'rel page: relQuiet is Partner or Engaged with no touchpoint in 90 days or none', true === ( $rpOut['q90'] ?? null ) && false === ( $rpOut['q89'] ?? null ) && true === ( $rpOut['qNone'] ?? null ) && true === ( $rpOut['qPartner'] ?? null ) && false === ( $rpOut['qProspect'] ?? null ) && false === ( $rpOut['qDormant'] ?? null ) );
+check( 'rel page: relClassLine is "GD ’19", "Class of 2019" or nothing', 'GD ’19' === ( $rpOut['c1'] ?? '' ) && 'Class of 2019' === ( $rpOut['c2'] ?? '' ) && '' === ( $rpOut['c3'] ?? null ) && 'ID ’05' === ( $rpOut['c4'] ?? '' ) );
+// markup goes through relEsc(): no property of a record is joined into a string without it (a heuristic; spec 43's markup test is the real guard)
+check( 'rel page: relationships.js builds its markup with relEsc()', substr_count( $rpJs, 'relEsc(' ) > 10 && false !== strpos( $rpJs, '.innerHTML = ' ) );
+preg_match_all( "/'\s*\+\s*(?!relEsc\()[A-Za-z_$][\w$]*\.[A-Za-z_$]/", $rpJs, $rpRaw1 );
+preg_match_all( "/[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\s*\+\s*'/", $rpJs, $rpRaw2 );
+check( 'rel page: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $rpRaw1[0], $rpRaw2[0] ) ) . ')', ! $rpRaw1[0] && ! $rpRaw2[0] );
+check( 'rel page: the API sends the nonce, JSON, same-origin credentials and no-store', false !== strpos( $rpJs, "'X-WP-Nonce'" ) && false !== strpos( $rpJs, "credentials: 'same-origin'" ) && false !== strpos( $rpJs, "cache: 'no-store'" ) );
+check( 'rel page: the search waits 150 ms after typing', (bool) preg_match( '/setTimeout\(function \(\) \{[^}]*\}, 150\)/', $rpJs ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

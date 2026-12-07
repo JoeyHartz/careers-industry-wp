@@ -1,0 +1,127 @@
+---
+title: page.php
+description: The Relationships page. Its menu item under Careers & Industry, the empty shell its script fills, and the script, styles and settings it loads, for people with Manage relationships only.
+source: careers-industry-core/inc/relationships/page.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+The Relationships page is where staff find and keep up with [Organizations](/domain-words/#organization) and [Contacts](/domain-words/#contact): one search across both, segments such as "Quiet 90+ days", filters, and a side panel for each record. It is the plugin's first staff screen built in <Term k="javascript">JavaScript</Term>: the page itself is an empty frame, and a script fills it with data it asks the site for.
+
+This <Term k="file">file</Term> is the part on the <Term k="server">server</Term>. It adds the menu item "Relationships", prints the frame, and loads the script and styles that fill it, with the settings the script needs. Only people with Manage relationships (the capability `cic_manage_relationships`) see the menu item or can open the page. Everyone else gets WordPress's "Sorry, you are not allowed to access this page."
+
+## Where it fits
+
+- The script that draws the lists is [`assets/relationships.js`](/codebase/careers-industry-core/assets/relationships-js/), and its styles are [`assets/relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
+- The script reads its data from `GET ci/v1/rel/index`, one of the staff <Term k="route">routes</Term> in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
+- The capability `cic_manage_relationships` is granted only by [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap), to an Administrator given Manage relationships while the module is on.
+- [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) puts the menu item in its place, after Accounts and before Contacts.
+- [`admin.php`](/codebase/careers-industry-core/inc/admin/) also loads [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) and [`admin.js`](/codebase/careers-industry-core/assets/admin-js/) here, as on every plugin screen. They don't clash: every rule in `relationships.css` starts with `.cic-rel`, and `admin.js` finds none of its own elements on this page.
+- Spec `43-relationships-page` opens the page as staff with and without the permission, and at phone width.
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains what runs where. A <Term k="hook">hook</Term> is how this file asks <Term k="wordpress">WordPress</Term> to run its functions when something happens.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. It adds two hooks:
+
+| Hook | Function | Why |
+|---|---|---|
+| `admin_menu` | [`cic_rel_page_menu`](#fn-cic_rel_page_menu) | Adds the menu item. |
+| `admin_enqueue_scripts` | [`cic_rel_page_assets`](#fn-cic_rel_page_assets) | Loads the script, styles and settings on this page only. |
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_menu" hash="7428a03826">
+<Summary>Adds "Relationships" to the Careers & Industry menu, for people with Manage relationships.</Summary>
+
+**When it runs.** On `admin_menu`, as every staff screen is built.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_menu">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2">Adds the item under the menu `cic-collections` (Careers & Industry): the screen's title and the item's label are both "Relationships", it needs `cic_manage_relationships`, its address is `admin.php?page=cic-relationships`, and [`cic_rel_page`](#fn-cic_rel_page) draws it. WordPress adds nothing for someone without the capability, so they have no item and the address is refused.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A different capability would show the page to other people. `dev/checks.php` checks the whole call, and spec 43 checks that an Administrator without the permission has no item and is refused at the address.
+
+**Related.** The order of the menu is set in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), whose list names `cic-relationships` after `cic-accounts`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_config" hash="6ea5b9333d">
+<Summary>Gathers the settings the page's scripts need: where the routes are, a security code, today's date and the fixed lists of words.</Summary>
+
+**When it runs.** [`cic_rel_page_assets`](#fn-cic_rel_page_assets) calls it once, as the page loads.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> that becomes `window.cicRel` in the <Term k="browser">browser</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_config">
+  <Step lines="1-2">The name, and the start of the array it hands back.</Step>
+  <Step lines="3">`rest`: the address the plugin's routes start with, `…/wp-json/ci/v1/`. The script adds `rel/index` and so on to it.</Step>
+  <Step lines="4">`nonce`: a <Term k="nonce">nonce</Term> for WordPress's REST API. The script sends it with every request, which is how WordPress knows the request comes from this signed-in person.</Step>
+  <Step lines="5">`today`: today's date in the site's time zone, as `Y-m-d`, so "Last touchpoint 3 days ago" counts from the site's today, not the computer's.</Step>
+  <Step lines="6-8">`kinds`, the touchpoint kinds ([`CIC_TP_KINDS`](/codebase/careers-industry-core/inc/relationships/touchpoints/)); `rels`, the Relationships and their words (`CIC_REL_VALUES`, from [`relationship.php`](/codebase/careers-industry-core/inc/relationships/relationship/)); and `degrees`, the degree programs (`CIC_ACCT_MAJORS`).</Step>
+  <Step lines="9-12">`types`: the words for an Organization's type, "Employer" and "Community".</Step>
+  <Step lines="13-14">`editOrg` and `editContact`: the start of a record's full edit screen address. Add the record's ID to it. The two are the same today.</Step>
+  <Step lines="15-16">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The scripts read these names. The lists come from the same constants the routes use, so the page's words and the saved values can't drift apart. `dev/checks.php` checks that all nine keys are there.
+
+**Related.** Called by [`cic_rel_page_assets`](#fn-cic_rel_page_assets).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_assets" hash="2ce3ba4e13">
+<Summary>Loads the page's styles and script, and the settings before the script, on the Relationships page and nowhere else.</Summary>
+
+**When it runs.** On `admin_enqueue_scripts`, on every staff screen. It stops at once on any screen but this one.
+
+**What goes in / what comes out.** `$hook`, the name WordPress gives the screen being built. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_assets">
+  <Step lines="1">The name, and the screen's name.</Step>
+  <Step lines="2-4">Asks WordPress for this page's screen name with `get_plugin_page_hook` and stops unless it is the one being built. The name can't be written out by hand: it starts with the Careers & Industry menu's title, which changes when the menu shows a count. For someone without the capability, the page isn't registered, so the answer is nothing and this stops too.</Step>
+  <Step lines="5">Loads [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/) as `cic-relationships`.</Step>
+  <Step lines="6">Loads [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) as `cic-relationships`, at the end of the page. Both carry the plugin's version (`CIC_VERSION`), so a browser fetches the new copy after an update.</Step>
+  <Step lines="7">Puts `window.cicRel = { … };` just before the script, from [`cic_rel_page_config`](#fn-cic_rel_page_config). `JSON_HEX_TAG` writes `<` and `>` as codes, so nothing in the settings can end the `<script>` early. The other flags keep the slashes and letters as they are, as the theme does for its own settings.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Loading on other screens would run the script there; it does nothing without `#cic-rel`, but it would cost a download. `dev/checks.php` checks that the screen test comes before the script is loaded, and that the settings use `JSON_HEX_TAG`.
+
+**Related.** Uses [`cic_rel_page_config`](#fn-cic_rel_page_config). The side panel's script, added later, loads here too.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page" hash="76729b594f">
+<Summary>Prints the page's frame: the heading, the two tabs, the search box, empty places for the segments, the count line and the list, and the empty side panel.</Summary>
+
+**When it runs.** When someone opens Careers & Industry › Relationships. WordPress has already checked the capability by then.
+
+**What goes in / what comes out.** Nothing goes in. It prints the <Term k="html">HTML</Term> and hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page">
+  <Step lines="1-4">The name. If the person doesn't have `cic_manage_relationships`, it stops with WordPress's own words, "Sorry, you are not allowed to access this page." WordPress checks this before calling it; this check is for any other way it could be called.</Step>
+  <Step lines="5">The search box's words, used for its label and its placeholder.</Step>
+  <Step lines="6-8">Leaves PHP to print HTML. The frame is a `.wrap` (WordPress's screen margin) with the class `cic-rel`, which every style in `relationships.css` starts with, and the heading "Relationships".</Step>
+  <Step lines="9-12">The tabs, "Organizations" and "Contacts". They are real buttons in a `role="tablist"`, styled as WordPress's own tabs (`nav-tab`). Organizations is chosen to start with; the script switches them.</Step>
+  <Step lines="13-17">The tab panel. In it, the search box, with a label only <Term k="screen-reader">screen readers</Term> read (`screen-reader-text`), and the placeholder "Search Organizations and Contacts by name, email or employer".</Step>
+  <Step lines="18-19">Empty places for the segments and filters (`#cic-rel-bars`) and the count line (`#cic-rel-count`), which the script fills.</Step>
+  <Step lines="20-23">The list's place, `#cic-rel-list`, marked `aria-live="polite"` so a screen reader says when it changes. Until the script has drawn it, it says "Loading…". A browser without JavaScript shows the `<noscript>` line instead.</Step>
+  <Step lines="24-26">The end of the tab panel, then an empty scrim and an empty side panel, both hidden. The panel's script fills them.</Step>
+  <Step lines="27-29">The end of the frame, back to PHP, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The script finds these elements by their IDs, so renaming one breaks the page. `dev/checks.php` checks for the heading, the tab list, the search words, the polite list and the panel; spec 43 checks the heading, the tabs and the placeholder on the page.
+
+**Related.** Named as the menu item's screen by [`cic_rel_page_menu`](#fn-cic_rel_page_menu). Filled by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/).
+</Function>

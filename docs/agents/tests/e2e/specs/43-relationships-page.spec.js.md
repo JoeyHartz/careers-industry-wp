@@ -1,12 +1,12 @@
 # tests/e2e/specs/43-relationships-page.spec.js
 
-The end-to-end test of touchpoints, notes and the Relationships page's staff routes. Touchpoints and notes are on no public page, an Erasure removes a Contact's ones, and the ci/v1/rel/ routes refuse everyone without Manage relationships and save only what the rules allow.
+The end-to-end test of touchpoints, notes and the Relationships page. Touchpoints and notes are on no public page, an Erasure removes a Contact's ones, the ci/v1/rel/ routes refuse everyone without Manage relationships and save only what the rules allow, and the page's lists, search, segments and filters work, at phone width too.
 
-This file holds the end-to-end test of touchpoints and notes, staff's private record of what happened with an Organization or a Contact, and of the staff routes the Relationships page reads and writes. It seeds records and looks for them everywhere a visitor or a student could see them, erases a Contact and checks what goes with it, then calls each route as every kind of person and checks what each one saves and refuses. Its first comment says so. The file is serial, with a clean-up before and after.
+This file holds the end-to-end test of touchpoints and notes, staff's private record of what happened with an Organization or a Contact, of the staff routes the Relationships page reads and writes, and of the page itself. It seeds records and looks for them everywhere a visitor or a student could see them, erases a Contact and checks what goes with it, calls each route as every kind of person and checks what each one saves and refuses, then opens the page in a browser and uses its search, segments and filters. Its first comment says so. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
 
-Documented: 5. With facts: 5.
+Documented: 10. With facts: 10.
 
 ## `givePermission`
 
@@ -74,3 +74,72 @@ How many touchpoints Dana has, read through `relp-list`.
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `GET /wp-json/ci-e2e/v1/relp-list`
+
+## `takePermission`
+
+- Id: `tests/e2e/specs/43-relationships-page.spec.js#takePermission`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-takePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
+
+Takes Manage relationships from the signed-in `admin` through Settings › Permissions.
+
+- Runs when:
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: the menu test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-admin/admin.php?page=cic-settings&tab=perms`: the Manage relationships form, unticked
+
+## `openPage`
+
+- Id: `tests/e2e/specs/43-relationships-page.spec.js#openPage`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-openPage` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
+
+Opens the Relationships page and waits until its lists are drawn.
+
+- Runs when:
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: every page test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - dom `#cic-rel-count`
+- Sends:
+  - http `GET /wp-admin/admin.php?page=cic-relationships`
+
+## `search`
+
+- Id: `tests/e2e/specs/43-relationships-page.spec.js#search`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-search` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
+
+Types a search into the page's box and waits for its count line.
+
+- Runs when:
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: the search, markup and phone tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - dom `#cic-rel-count`
+- Writes:
+  - dom `#cic-rel-q`
+
+## `namesUnder`
+
+- Id: `tests/e2e/specs/43-relationships-page.spec.js#namesUnder`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-namesUnder` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
+
+Gives the names listed under one heading while searching, "Organizations" or "Contacts".
+
+- Runs when:
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: the search and phone tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - dom `h2.cic-rel__h + ul .cic-rel__name`
+
+## `listed`
+
+- Id: `tests/e2e/specs/43-relationships-page.spec.js#listed`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-listed` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
+
+Gives the names of every row the list shows.
+
+- Runs when:
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: the segments test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - dom `#cic-rel-list .cic-rel__name`
