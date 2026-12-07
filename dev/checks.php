@@ -4435,6 +4435,7 @@ if ( '' !== $tkSrc ) {
 	check( 'task extras: cic_task_update checks an Expo only when it changes', false !== strpos( $txUp, "[ 'event', 'org', 'contact', 'expo' ]" ) && false !== strpos( $txUp, "\$moved['expo'] ?? 0" ) );
 	$txAdd = fn_body( $tkFile, 'cic_task_add' );
 	check( 'task extras: cic_task_add stores the Expo, checklist and links as meta, each only when there is one', false !== strpos( $txAdd, "'cic_task_expo'" ) && false !== strpos( $txAdd, "'cic_task_checklist'" ) && false !== strpos( $txAdd, "'cic_task_links'" ) );
+	check( 'task extras: the checklist and links are slashed before every meta write, so a backslash in them is kept', false !== strpos( $txAdd, "wp_slash( \$fields['checklist'] )" ) && false !== strpos( $txAdd, "wp_slash( \$fields['links'] )" ) && false !== strpos( $txUp, "update_post_meta( \$id, 'cic_task_' . \$k, wp_slash( \$fields[ \$k ] ) )" ) && 2 === substr_count( fn_body( $tkFile, 'cic_task_spawn' ), 'wp_slash(' ) - 2 );
 	check( 'task extras: cic_task_update deletes the checklist or links meta when it is emptied', false !== strpos( $txUp, "delete_post_meta( \$id, 'cic_task_' . \$k )" ) && false !== strpos( $txUp, "[ 'checklist', 'links' ]" ) );
 	$txRow = fn_body( $tkFile, 'cic_task_row' );
 	foreach ( [ 'expo', 'expoName', 'expoDate', 'expoEdit', 'checklist', 'links', 'auto', 'plan' ] as $txK ) {

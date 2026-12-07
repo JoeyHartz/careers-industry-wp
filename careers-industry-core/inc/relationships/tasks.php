@@ -447,8 +447,8 @@ function cic_task_add( array $in, array $about, int $by ) {
 		'cic_task_org'       => $org,
 		'cic_task_contact'   => $contact,
 		'cic_task_expo'      => $expo,
-		'cic_task_checklist' => $fields['checklist'],
-		'cic_task_links'     => $fields['links'],
+		'cic_task_checklist' => wp_slash( $fields['checklist'] ), // the meta writer unslashes, which would take a backslash out of the text
+		'cic_task_links'     => wp_slash( $fields['links'] ),
 	] as $k => $v ) {
 		if ( $v ) {
 			$meta[ $k ] = $v;
@@ -563,7 +563,7 @@ function cic_task_update( int $id, array $in, int $by, bool $spawn = true ) {
 			continue;
 		}
 		if ( $fields[ $k ] ) {
-			update_post_meta( $id, 'cic_task_' . $k, $fields[ $k ] );
+			update_post_meta( $id, 'cic_task_' . $k, wp_slash( $fields[ $k ] ) );
 		} else {
 			delete_post_meta( $id, 'cic_task_' . $k );
 		}
@@ -629,16 +629,18 @@ function cic_task_spawn( int $id ): int {
 	}
 	$links = get_post_meta( $id, 'cic_task_links', true );
 	if ( $links ) {
-		$meta['cic_task_links'] = $links;
+		$meta['cic_task_links'] = wp_slash( $links );
 	}
 	$items = get_post_meta( $id, 'cic_task_checklist', true );
 	if ( $items ) {
-		$meta['cic_task_checklist'] = array_map(
-			fn( $i ) => [
-				't'    => (string) $i['t'],
-				'done' => false,
-			],
-			(array) $items
+		$meta['cic_task_checklist'] = wp_slash(
+			array_map(
+				fn( $i ) => [
+					't'    => (string) $i['t'],
+					'done' => false,
+				],
+				(array) $items
+			)
 		);
 	}
 	$new = cic_tp_insert(

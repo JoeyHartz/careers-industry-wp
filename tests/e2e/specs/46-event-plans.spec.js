@@ -63,6 +63,10 @@ test('a task can be about an Expo, with a checklist and links', async ({ page, r
   const ticked = await relOk(page, 'POST', 'tasks/' + t.id, { checklist: [{ t: 'A', done: true }, { t: 'B', done: false }] });
   expect(ticked.task.checklist).toEqual([{ t: 'A', done: true }, { t: 'B', done: false }]);
 
+  // an item's text is kept as written, backslash and markup included
+  const odd = await relOk(page, 'POST', 'tasks/' + t.id, { checklist: ['C:\\temp <b>x</b>', { t: 'A', done: true }, { t: 'B', done: false }] });
+  expect(odd.task.checklist[0]).toEqual({ t: 'C:\\temp <b>x</b>', done: false });
+
   // a link that isn't a web address is refused, and nothing changes
   const bad = await rel(page, 'POST', 'tasks/' + t.id, { links: [{ url: 'javascript:alert(1)' }] });
   expect(bad.status()).toBe(400);
