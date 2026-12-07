@@ -113,7 +113,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds one hook: [`cic_task_fee
   <Step lines="20-23">Hands back the entries. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Titles and notes go in as written; [`cic_event_cal_entry`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_entry) removes tags and escapes commas, semicolons and line breaks, so markup in a title shows as plain text in the calendar. The builder also cuts a description at 300 characters. A check builds the calendar text from a title with a comma, quotes and a semicolon and notes with a line break.
+**If you changed this.** Titles and notes go in as written; [`cic_event_cal_entry`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_entry) removes tags and escapes commas, semicolons and line breaks, so tags in a title are removed from the calendar entry. The builder also cuts a description at 300 characters. A check builds the calendar text from a title with a comma, quotes and a semicolon and notes with a line break.
 
 **Related.** Calls [`cic_task_about_line`](/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_about_line). Called by [`cic_task_feed_serve`](#fn-cic_task_feed_serve).
 </Function>

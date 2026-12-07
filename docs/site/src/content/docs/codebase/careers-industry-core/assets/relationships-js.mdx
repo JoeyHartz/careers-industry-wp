@@ -27,7 +27,7 @@ The file also holds the small helpers both scripts share, such as [`relEsc`](#fn
 
 ## Where it fits
 
-- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the frame, loads this file on the Relationships page only, and puts `window.cicRel` before it: `rest` (where the routes are), `nonce`, `today` (the site's date), `kinds`, `rels`, `degrees`, `types`, `editOrg`, `editContact`, `io` (the import kinds and columns, for the third tab), and for tasks `me` (the signed-in person's ID), `staff` (who a task can be assigned to) and `events` (the Events a task can be about).
+- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the frame, loads this file on the Relationships page only, and puts `window.cicRel` before it: `rest` (where the routes are), `nonce`, `today` (the site's date), `kinds`, `rels`, `degrees`, `types`, `editOrg`, `editContact`, `io` (the import kinds and columns, for the Import and export tab), and for tasks `me` (the signed-in person's ID), `staff` (who a task can be assigned to) and `events` (the Events a task can be about).
 - The data comes from `GET ci/v1/rel/index`, answered by [`cic_rel_rest_index`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_index) in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/). Each record carries `find`, one lowercase line of its words to search, made by [`cic_rel_find`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_find).
 - Its styles are [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
 - [`api`](#fn-R-api) is written the way the theme's [`account.js`](/codebase/careers-industry/assets/js/account/shared/#fn-api) asks the site for data.

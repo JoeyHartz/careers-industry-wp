@@ -634,8 +634,8 @@ function cic_rel_valid_who( $v ): bool {
 const CIC_REL_TASK_KEYS = [ 'title', 'due', 'owner', 'notes', 'repeat_unit', 'repeat_every', 'repeat_from' ];
 
 /**
- * What a task route answers: the panel of the Organization (else the Contact) the task is about when the body names a
- * from of org or contact, as touchpoints and notes do, even when the body's from_id isn't one of the task's records;
+ * What a task route answers: the panel of the side the body's from names (org or contact), else the other side, of the
+ * records the task is about, as touchpoints and notes do, even when the body's from_id isn't one of the task's records;
  * else $plain, the task's own answer. $about is the task's { org, contact }.
  */
 function cic_rel_task_answer( WP_REST_Request $r, array $about, array $plain ): array {

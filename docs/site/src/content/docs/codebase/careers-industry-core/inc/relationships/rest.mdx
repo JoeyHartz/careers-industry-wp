@@ -598,7 +598,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_task_answer">
   <Step lines="1-2">The name. Only a `from` of `org` or `contact` asks for a panel.</Step>
-  <Step lines="3-9">Asks [`cic_rel_from_panel`](#fn-cic_rel_from_panel) for it, with the task's own Organization and Contact. A task made from a Contact's panel about the Contact alone answers the Contact's; one from an Organization's panel answers the Organization's. When the task isn't about the record the body names, it answers the panel of the Organization, else the Contact, the task is about, whatever `from_id` says.</Step>
+  <Step lines="3-9">Asks [`cic_rel_from_panel`](#fn-cic_rel_from_panel) for it, with the task's own Organization and Contact. A task made from a Contact's panel about the Contact alone answers the Contact's; one from an Organization's panel answers the Organization's. When the task isn't about the record the body names, it answers the panel of the side `from` names, else the other side, whichever the task is about, whatever `from_id` says.</Step>
   <Step lines="10-14">A panel with something in it is the answer. Nothing is, when the task is about neither (or its record is in the Trash): `$plain`.</Step>
 </Walkthrough>
 

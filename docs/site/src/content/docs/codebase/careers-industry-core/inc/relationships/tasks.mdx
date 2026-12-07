@@ -193,7 +193,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_due_line" hash="5aabf3cd41">
 <Summary>Says when a task is due, or when it was done: "Due today", "Due tomorrow", "Due Dec. 20", "Overdue since Dec. 3", "No due date" or "Done Dec. 5".</Summary>
 
-**When it runs.** Nothing in the plugin calls it yet; the task screens and emails later in this phase use it. The staff tasks checks in `dev/checks.php` run it.
+**When it runs.** When the Monday email lists a task ([`cic_task_mail_list`](/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_mail_list)) and when the Event edit screen's Tasks box lists one. The My tasks tab and the panels write the same line in JavaScript. The staff tasks checks in `dev/checks.php` run it.
 
 **What goes in / what comes out.** `$due`, `$status` (`open` or `done`), `$done_on` and `$today`. It hands back the line. It is a pure function.
 
@@ -246,7 +246,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_events" hash="e04c511041">
 <Summary>Lists the Events a task can be about: those not in the Trash that start no more than 90 days ago, or have no start yet, at most 200.</Summary>
 
-**When it runs.** Nothing in the plugin calls it yet; the task screens later in this phase list it in "Event".
+**When it runs.** When the Relationships page loads ([`page.php`](/codebase/careers-industry-core/inc/relationships/page/) puts it in `window.cicRel.events`, for the Event select of the task forms).
 
 **What goes in / what comes out.** Nothing goes in. It hands back `[ [ 'id', 'title', 'date' ] ]`, `date` being the Event's start as `Y-m-d` in [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), or `''` with no start. They are in order of start, the ones with none last, then title.
 
@@ -397,7 +397,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_list" hash="fc70dba4ee">
 <Summary>Lists tasks as rows, open ones by due date and those done in the last 30 days, filtered by owner, Event, Organization or Contact.</Summary>
 
-**When it runs.** Nothing in the plugin calls it yet; the routes and panels later in this phase do.
+**When it runs.** On `GET /rel/tasks` (My tasks), in the Organization's and Contact's panels, in the Event edit screen's Tasks box, and in the Monday email and the calendar link.
 
 **What goes in / what comes out.** `$q`: `owner` (an account ID, 0 for any), `none` (true for only open tasks whose owner isn't staff any more), and `event`, `org` and `contact` (IDs, 0 for any). It hands back `[ 'open' => rows, 'done' => rows ]`: open ones by due date (no due date last), then ID; done ones done in the last 30 days, newest first, at most 50.
 
@@ -419,7 +419,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_open_counts" hash="b19465c37b">
 <Summary>Counts the open tasks about each Organization and each Contact, in one database query.</Summary>
 
-**When it runs.** Nothing in the plugin calls it yet; the Relationships page's index later in this phase does.
+**When it runs.** When the Relationships page's index is built, for each row's open-task count and the Open tasks segment.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `[ 'org' => [ id => n ], 'contact' => [ id => n ] ]`; a record with no open task isn't listed.
 
@@ -437,7 +437,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_delete" hash="b1302446a5">
 <Summary>Deletes a task for good, then writes `task_deleted` in the activity log. When WordPress couldn't delete it, it logs nothing and hands back an error.</Summary>
 
-**When it runs.** Nothing in the plugin calls it yet; the staff route later in this phase does, when staff delete a task and confirm.
+**When it runs.** On `DELETE /rel/tasks/{id}`, when staff delete a task after the confirm.
 
 **What goes in / what comes out.** `$id`, the task, and `$by`, the staff member deleting it. It hands back `true`; the 404 `cic_rel_missing` for anything that isn't a task; or the 500 from [`cic_tp_not_deleted`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_not_deleted) when `wp_delete_post` failed.
 
