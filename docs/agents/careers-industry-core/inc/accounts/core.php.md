@@ -550,6 +550,7 @@ Writes one line in the activity log: what happened, to whom, by whom and the det
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
   - `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`
   - `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`

@@ -31,7 +31,7 @@ Like the Relationship's rules beside it, these run whether the module is on or o
 
 ## What runs when the file loads
 
-The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets the <Term k="constant">constant</Term> `CIC_CONTACT_ACCOUNT_FIELDS`: the seven profile fields an account owns once a Contact is connected to it (`name`, `email`, `phone`, `title`, `org`, `class_year` and `degree`). Nothing reads it yet; connecting comes in a later part of the module.
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets the <Term k="constant">constant</Term> `CIC_CONTACT_ACCOUNT_FIELDS`: the seven profile fields an account owns once a Contact is connected to it (`name`, `email`, `phone`, `title`, `org`, `class_year` and `degree`). [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/) reads it to say which fields are locked.
 
 It adds these hooks:
 
@@ -236,7 +236,7 @@ It adds these hooks:
   <Step lines="10-20">The fields: the ID, the title as the name, and the text fields from their `cic_contact_` meta, with the Organization as a whole number and the past Organizations as a list.</Step>
   <Step lines="21">The address, always with all five parts (`street`, `city`, `region`, `postcode` and `country`) as text, empty when not stored. Any other key stored in it is dropped.</Step>
   <Step lines="22">The Tags' names, or an empty list if WordPress couldn't read them.</Step>
-  <Step lines="23-30">What [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/) stores: the connected account's ID (`cic_contact_user`), how and when it was connected, the values staff kept "to review", the near matches waiting for staff and the accounts staff said aren't this person; and the last invitation's row, which a later part of the module stores.</Step>
+  <Step lines="23-30">What [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/) stores: the connected account's ID (`cic_contact_user`), how and when it was connected, the values staff kept "to review", the near matches waiting for staff and the accounts staff said aren't this person; and the last invitation's row ([`cic_contact_invite_post`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_invite_post) stores it).</Step>
 </Walkthrough>
 
 **If you changed this.** What the staff screens and the test routes read would change with it.

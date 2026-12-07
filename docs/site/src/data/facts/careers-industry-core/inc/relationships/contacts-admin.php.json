@@ -61,7 +61,7 @@
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
   ],
   "assumes": [
-   "It runs the action cic_contact_account_box_after: the near matches (cic_contact_maybe_list), and later the invitation form."
+   "It runs the action cic_contact_account_box_after: the near matches (cic_contact_maybe_list) and the invitation form (cic_contact_invite_form)."
   ]
  },
  "cic_contact_maybe_list": {
@@ -213,6 +213,63 @@
   ],
   "assumes": [
    "The Got it form posts to admin-post action cic_contact_told_seen with nonce cic_contact_told; its handler comes in a later part of the module."
+  ]
+ },
+ "cic_contact_invite_form": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "cic_contact_account_box_after"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "the invite button, and the has-an-account line"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the wording and the nonce"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_email",
+    "note": "through cic_contact_get"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the invite controls",
+    "note": "a role select, the nonce cic_contact_invite_<id> and the Invite to sign up button, joined to the footer form; or {email} has an account."
+   }
+  ],
+  "assumes": [
+   "Nothing for a connected Contact or one with no email.",
+   "The roles are Alumni, Employer Partner and Community Partner (CIC_INVITE_ROLE_LABELS without student)."
+  ]
+ },
+ "cic_contact_invite_form_footer": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_footer"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the empty form cic-contact-invite-form",
+    "note": "posting to admin-post.php?action=cic_contact_invite, printed only when the invite controls were"
+   }
+  ],
+  "assumes": [
+   "The controls name this form with their form attribute, because the Account box sits inside the post's own form and a form can't hold another."
   ]
  }
 }

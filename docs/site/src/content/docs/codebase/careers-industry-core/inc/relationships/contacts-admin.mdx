@@ -25,7 +25,7 @@ Only people with Manage relationships can open any of it: the capability is gran
 - [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/) cleans and checks what the form sends ([`cic_contact_clean`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_clean), [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate)), writes it ([`cic_contact_save_fields`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_save_fields)) and reads a Contact ([`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get)).
 - The menu items are in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/): Contacts, and a Tags item after it so staff can rename or delete Tags, both under the Careers & Industry menu.
 - [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/) connects Contacts and accounts. It says which fields are locked ([`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked)), handles the "Connect", "Not this person" and "Got it" links and buttons drawn here, and listens to the action `cic_contact_saved` this file runs after a save.
-- The Account box ends with the <Term k="action">action</Term> `cic_contact_account_box_after`. This file hangs the near-match list on it ([`cic_contact_maybe_list`](#fn-cic_contact_maybe_list)); a later part of the module adds the invitation.
+- The Account box ends with the <Term k="action">action</Term> `cic_contact_account_box_after`. This file hangs the near-match list ([`cic_contact_maybe_list`](#fn-cic_contact_maybe_list)) and the invitation form ([`cic_contact_invite_form`](#fn-cic_contact_invite_form)) on it.
 - The end-to-end test [`42-contacts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/) adds and edits Contacts through these boxes.
 
 ## Before reading this
@@ -40,6 +40,8 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
 |---|---|---|
 | `add_meta_boxes_ci_contact` | [`cic_contact_boxes`](#fn-cic_contact_boxes) | Adds the boxes. |
 | `cic_contact_account_box_after` | [`cic_contact_maybe_list`](#fn-cic_contact_maybe_list) | The near matches in the Account box. |
+| `cic_contact_account_box_after` | [`cic_contact_invite_form`](#fn-cic_contact_invite_form) | The invitation in the Account box. |
+| `admin_footer` | [`cic_contact_invite_form_footer`](#fn-cic_contact_invite_form_footer) | The empty form the invitation's controls belong to. |
 | `save_post_ci_contact`, priority 10 | [`cic_contact_box_save`](#fn-cic_contact_box_save) | Saves the Contact box. |
 | `wp_insert_post_data` (a filter), with both arguments | [`cic_contact_keep_title`](#fn-cic_contact_keep_title) | Keeps a connected Contact's name. |
 | `manage_ci_contact_posts_columns` (a filter) | [`cic_contact_columns`](#fn-cic_contact_columns) | Sets the list's columns. |
@@ -69,7 +71,7 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
 **Related.** The boxes are drawn by [`cic_contact_box`](#fn-cic_contact_box), [`cic_contact_account_box`](#fn-cic_contact_account_box) and [`cic_contact_kept_box`](#fn-cic_contact_kept_box).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_box" hash="adf01ff740">
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_box" hash="675c611316">
 <Summary>Draws the Contact box: a nonce and the fields. Once the Contact is connected, the fields its account supplies show as text, not inputs.</Summary>
 
 **When it runs.** When the Contact edit screen draws its Contact box.
@@ -95,7 +97,7 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
   <Step lines="80-81">Closes the table.</Step>
 </Walkthrough>
 
-**If you changed this.** Every value goes out through `esc_html`, `esc_attr` or `selected`, and the checks in `dev/checks.php` look for a raw `echo` of a variable. A locked field drawn as an input would invite staff to edit what [`cic_contact_box_save`](#fn-cic_contact_box_save) ignores. Spec `42-contacts` fills in every field, keeps an Organization that went to the trash, and checks a connected Contact shows no inputs for the account's fields. The job title's text has the id `cic-contact-title`, the same as the box's own heading, which WordPress gives `{box id}-title`.
+**If you changed this.** Every value goes out through `esc_html`, `esc_attr` or `selected`, and the checks in `dev/checks.php` look for a raw `echo` of a variable. A locked field drawn as an input would invite staff to edit what [`cic_contact_box_save`](#fn-cic_contact_box_save) ignores. Spec `42-contacts` fills in every field, keeps an Organization that went to the trash, and checks a connected Contact shows no inputs for the account's fields. Every field's id starts `cic-contact-f-` (`cic-contact-f-title`, for one). An id of `cic-contact-title` would be the box's own heading's, which WordPress gives `{box id}-title`, and the Job title label would point at the heading.
 
 **Related.** Saved by [`cic_contact_box_save`](#fn-cic_contact_box_save).
 </Function>
@@ -112,7 +114,7 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
   <Step lines="2">Reads the Contact.</Step>
   <Step lines="3-10">When it has an account, prints `Connected {date}, {by invitation | by email | confirmed by staff}.` from `cic_contact_connected`.</Step>
   <Step lines="11-13">Otherwise prints "Not connected."</Step>
-  <Step lines="14">Runs the action `cic_contact_account_box_after` with the post: the near matches ([`cic_contact_maybe_list`](#fn-cic_contact_maybe_list)), and the invitation form a later part of the module adds.</Step>
+  <Step lines="14">Runs the action `cic_contact_account_box_after` with the post: the near matches ([`cic_contact_maybe_list`](#fn-cic_contact_maybe_list)), and the invitation form ([`cic_contact_invite_form`](#fn-cic_contact_invite_form)).</Step>
   <Step lines="15">The end of the function.</Step>
 </Walkthrough>
 
@@ -139,6 +141,46 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
 **If you changed this.** They are links, not forms, because the box sits inside the edit screen's own form, and a form can't hold another. Staff would otherwise have no way to confirm or dismiss a near match.
 
 **Related.** Handled by [`cic_contact_connect_post`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_connect_post) and [`cic_contact_not_post`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_not_post).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_invite_form" hash="ed4a2f366f">
+<Summary>In the Account box of an unconnected Contact with an email: a role select and "Invite to sign up", or `{email} has an account.` when one has that email.</Summary>
+
+**When it runs.** On the action `cic_contact_account_box_after`, at the end of the Account box.
+
+**What goes in / what comes out.** `$post`, the Contact. It prints the controls, or one line, or nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_invite_form">
+  <Step lines="2">Reads the Contact.</Step>
+  <Step lines="3-5">Stops for a connected Contact or one with no email.</Step>
+  <Step lines="6-9">When an account has that email, prints `{email} has an account.` and stops. No form is offered: [`cic_contact_invite_post`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_invite_post) would refuse it.</Step>
+  <Step lines="10-14">Prints a select, "Invite as", with Alumni, Employer Partner and Community Partner (the names in `CIC_INVITE_ROLE_LABELS`, without Student).</Step>
+  <Step lines="15-16">Prints the Contact's ID and the nonce `cic_contact_invite_<Contact ID>` as hidden inputs.</Step>
+  <Step lines="17">Prints the button "Invite to sign up".</Step>
+  <Step lines="18">Notes that the footer form is needed.</Step>
+  <Step lines="19">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The box sits inside the edit screen's own form, and a form can't hold another, so every control here names the empty form [`cic_contact_invite_form_footer`](#fn-cic_contact_invite_form_footer) prints with its `form` attribute. Put a `<form>` in the box and the browser drops it, and the button would save the Contact instead. Spec `42-contacts` presses the button and checks the has-an-account line.
+
+**Related.** Handled by [`cic_contact_invite_post`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_invite_post).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_invite_form_footer" hash="72958ba56b">
+<Summary>Prints the empty form the invitation's controls belong to, outside the edit screen's own form.</Summary>
+
+**When it runs.** On `admin_footer`, on every admin screen.
+
+**What goes in / what comes out.** Nothing in. It prints one form, or nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_invite_form_footer">
+  <Step lines="2-4">Only when [`cic_contact_invite_form`](#fn-cic_contact_invite_form) printed its controls, prints a form `cic-contact-invite-form` that posts to `admin-post.php` with the action `cic_contact_invite`.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The button would do nothing, or save the Contact.
+
+**Related.** Used with [`cic_contact_invite_form`](#fn-cic_contact_invite_form).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_kept_box" hash="2f1790b24e">

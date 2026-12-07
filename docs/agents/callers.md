@@ -505,6 +505,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
 - `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`
 - `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
@@ -938,6 +939,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/invites.php#cic_invite_send`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
 
 ## `careers-industry-core/inc/accounts/invites.php#cic_invites_by`
 
@@ -5185,6 +5187,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_not_post`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
@@ -5195,6 +5198,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_not_post`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post`
 
@@ -5592,6 +5596,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
 
+## `careers-industry-core/inc/relationships/connect.php#cic_contact_for_invite`
+
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+
 ## `careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user`
 
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
@@ -5651,12 +5659,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe`
+- `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_not_post`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_account_box`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_invite_form`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`

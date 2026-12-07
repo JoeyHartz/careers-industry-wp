@@ -1,12 +1,12 @@
 # careers-industry-core/inc/relationships/connect.php
 
-Connecting a Contact and an account. The exact and near matches, the rules for who can connect, the copy of the account's values the Contact keeps, and the three buttons staff press.
+Connecting a Contact and an account. The invitation, exact and near matches, the rules for who can connect, the copy of the account's values the Contact keeps, and the buttons staff press.
 
 This file connects a Contact, staff's private record of a person, to that person's account on the site. Once they are connected, the person owns their profile: the Contact keeps a copy of the account's name, email, phone, job title and, when the account has them, its Organization, class year and degree, and staff can no longer change those.
 
 Page: `/codebase/careers-industry-core/inc/relationships/connect/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/connect.mdx`)
 
-Documented: 22. With facts: 22.
+Documented: 24. With facts: 24.
 
 ## `cic_contact_account_values`
 
@@ -145,7 +145,7 @@ Connects a Contact and an account: keeps staff's differing values to review, cop
   - post-meta `cic_contact_connected`: [ at, how, by ]
   - post-meta `cic_contact_maybe`: deleted
 - Sends:
-  - log `contact_connected`: "<Contact name> → <account email> (by invitation|by email|confirmed)", actor $by
+  - other `contact_connected`: "<Contact name> → <account email> (by invitation|by email|confirmed)", actor $by
 - Assumes:
   - It never deletes a Contact, a kept value, a tag or a past Organization.
   - It sends nothing to the person.
@@ -244,6 +244,27 @@ Takes an account out of every Contact's suggestions.
 - Writes:
   - post-meta `cic_contact_maybe`: the account taken out; the key deleted when none are left
 
+## `cic_contact_for_invite`
+
+- Id: `careers-industry-core/inc/relationships/connect.php#cic_contact_for_invite`
+- Page: `/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_for_invite` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/connect.mdx`)
+
+The Contact that invited this account: the one holding the invitation the account joined with.
+
+- Runs when:
+  - call `careers-industry-core/inc/relationships/connect.php`: cic_contact_match_account
+  - test `tests/e2e/specs/42-contacts.spec.js`: invite a Contact, and the account connects by invitation
+  - test `dev/checks.php`: reads the invites table by user_id
+- Called by:
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
+- Reads:
+  - table `cic_invites`: the rows whose user_id is the account
+  - post-meta `cic_contact_invite`
+  - post-meta `cic_contact_user`: only a Contact without one
+- Assumes:
+  - Contacts in the trash are left out, and so is one already connected.
+  - The join sets user_id on the invitation (cic_invite_attach), so the row is found once the person has signed up.
+
 ## `cic_contact_match_account`
 
 - Id: `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
@@ -258,6 +279,7 @@ Looks for an account's Contact: by its invitation, then by exact email, then nea
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user`
   - `careers-industry-core/inc/accounts/core.php#cic_user_status`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_for_invite`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_tell`
@@ -270,7 +292,7 @@ Looks for an account's Contact: by its invitation, then by exact email, then nea
   - post-meta `cic_contact_email`
   - post-meta `cic_contact_user`
 - Assumes:
-  - cic_contact_for_invite (the invitation) is asked only when it exists.
+  - cic_contact_for_invite (the invitation) is asked first, before the email.
   - Near candidates are every unconnected Contact not in the trash, compared in PHP.
   - An account with a Contact in the trash is already connected and is not matched.
 
@@ -445,6 +467,38 @@ The "Not this person" link: the account is no longer suggested for this Contact,
 - Writes:
   - post-meta `cic_contact_not`: the account added
   - post-meta `cic_contact_maybe`: the account taken out
+
+## `cic_contact_invite_post`
+
+- Id: `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
+- Page: `/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_invite_post` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/connect.mdx`)
+
+The "Invite to sign up" button: sends the Contact the site's invitation email and remembers the invitation on the Contact.
+
+- Runs when:
+  - admin `admin-post.php?action=cic_contact_invite`: the Invite to sign up button in the Account box
+  - test `tests/e2e/specs/42-contacts.spec.js`: invite a Contact, and the account connects by invitation
+- Calls:
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+  - `careers-industry-core/inc/accounts/invites.php#cic_invite_send`
+  - `careers-industry-core/inc/accounts/core.php#cic_log`
+  - `careers-industry-core/inc/helpers.php#cic_flash`
+  - `careers-industry-core/inc/helpers.php#cic_flash_back`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `cid, role, _wpnonce`
+  - table `cic_invites`: the newest row for the email
+- Writes:
+  - post-meta `cic_contact_invite`: the invitation row's ID
+  - other `contact_invited`: the email
+- Sends:
+  - email `invite_join`: to the Contact's email, by cic_invite_send, with its existing wording
+  - output `a notice`: Invitation sent to {email}. or the reason it wasn't
+- Assumes:
+  - The nonce is cic_contact_invite_<Contact ID>, and the person must be able to edit the Contact.
+  - The role is alumni, employer or community.
+  - An email that has an account is refused here, because cic_invite_send returns true without sending to one.
+  - cic_invite_send returns no row ID, so the newest row for the email is taken as the one it wrote.
 
 ## `cic_contact_told_seen_post`
 

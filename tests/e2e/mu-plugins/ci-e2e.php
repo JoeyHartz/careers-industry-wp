@@ -3813,6 +3813,8 @@ add_action(
 					) as $uid ) {
 						wp_delete_user( (int) $uid );
 					}
+					global $wpdb;
+					$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . cic_acct_tables()['invites'] . ' WHERE email LIKE %s', 'e2e.invitee%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
 					delete_option( 'cic_contact_told' );
 					delete_option( 'cic_rel_on' );
 					$admin = get_user_by( 'login', 'admin' );
@@ -4025,6 +4027,28 @@ add_action(
 				'callback'            => function ( WP_REST_Request $r ) {
 					require_once ABSPATH . 'wp-admin/includes/user.php';
 					return new WP_REST_Response( [ 'ok' => wp_delete_user( (int) $r['id'] ) ] );
+				},
+			]
+		);
+		// contact-join-approve POST { email }: approves the account that joined by invitation as staff do from Accounts. It marks the account
+		// cic_e2e_contact (contact-reset deletes it), takes it past "unverified" as confirming the email and setting up 2FA would, and
+		// runs cic_acct_decide(). { ok } or the error.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/contact-join-approve',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$u = get_user_by( 'email', sanitize_email( (string) $r['email'] ) );
+					if ( ! $u ) {
+						return new WP_Error( 'e2e_no_user', 'No such account.', [ 'status' => 404 ] );
+					}
+					update_user_meta( $u->ID, 'cic_e2e_contact', 1 );
+					update_user_meta( $u->ID, 'cic_email_ok', time() );
+					update_user_meta( $u->ID, 'cic_status', 'pending' );
+					$done = cic_acct_decide( $u->ID, true );
+					return is_wp_error( $done ) ? $done : new WP_REST_Response( [ 'ok' => true ] );
 				},
 			]
 		);

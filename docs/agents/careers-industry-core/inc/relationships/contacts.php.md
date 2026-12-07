@@ -164,12 +164,14 @@ Reads everything stored about a Contact, in one place.
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_drop_maybe`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_not_post`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_account_box`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column`
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_invite_form`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_maybe_list`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`

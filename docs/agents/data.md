@@ -4899,6 +4899,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/site-data.php#cic_majors_of`
 
+### `contact_invited`
+
+- Written by: `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
+
 ### `core/block-editor store`
 
 - Read by: `careers-industry/assets/js/editor.js#SectionEdit`, `careers-industry/assets/js/editor.js#StepEdit`, `careers-industry/assets/js/editor.js#useEditorInfo`
@@ -5905,12 +5909,13 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_contact_email`
 
-- Read by: `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+- Read by: `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_invite_form`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
 - Written by: `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields`
 
 ### `cic_contact_invite`
 
-- Read by: `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+- Read by: `careers-industry-core/inc/relationships/connect.php#cic_contact_for_invite`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+- Written by: `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
 
 ### `cic_contact_kept`
 
@@ -5954,7 +5959,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_contact_user`
 
-- Read by: `careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe`, `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`, `careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user`, `careers-industry-core/inc/relationships/connect.php#cic_contact_locked`, `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`, `careers-industry-core/inc/relationships/connect.php#cic_contact_sync`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_keep_title`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+- Read by: `careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe`, `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`, `careers-industry-core/inc/relationships/connect.php#cic_contact_for_invite`, `careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user`, `careers-industry-core/inc/relationships/connect.php#cic_contact_locked`, `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`, `careers-industry-core/inc/relationships/connect.php#cic_contact_sync`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_keep_title`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
 - Written by: `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`, `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
 
 ### `cic_decided`
@@ -6381,6 +6386,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `cic_type`
 
 - Read by: `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
+
+### `cid, role, _wpnonce`
+
+- Read by: `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
 
 ### `cid, uid, _wpnonce`
 
@@ -6918,6 +6927,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `SHOW TABLES`
 
 - Read by: `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe`
+
+### `cic_invites`
+
+- Read by: `careers-industry-core/inc/relationships/connect.php#cic_contact_for_invite`, `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
 
 ### `users`
 

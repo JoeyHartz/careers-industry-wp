@@ -187,6 +187,7 @@ Sends one invitation: checks the sender may invite that kind of account at that 
   - `careers-industry-core/inc/accounts/external.php#cic_join_url`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
 - Reads:
   - transient `cic_rl_invite_u<id>`: the sender's daily count, through `cic_rate_ok` (25 a day)
   - user-meta `cic_org`: the sender's organization, through `cic_user_org`

@@ -6,7 +6,7 @@ This file draws and saves the screens staff use for Contacts, staff's private re
 
 Page: `/codebase/careers-industry-core/inc/relationships/contacts-admin/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/contacts-admin.mdx`)
 
-Documented: 10. With facts: 10.
+Documented: 12. With facts: 12.
 
 ## `cic_contact_boxes`
 
@@ -59,7 +59,7 @@ Draws the Account box: when the Contact connected to an account and how, or "Not
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
-  - It runs the action cic_contact_account_box_after: the near matches (cic_contact_maybe_list), and later the invitation form.
+  - It runs the action cic_contact_account_box_after: the near matches (cic_contact_maybe_list) and the invitation form (cic_contact_invite_form).
 
 ## `cic_contact_maybe_list`
 
@@ -80,6 +80,43 @@ In the Account box of an unconnected Contact: each near-match account waiting fo
   - output `the near-match list`: links to admin-post.php?action=cic_contact_connect and cic_contact_not, each with its nonce
 - Assumes:
   - Nothing for a connected Contact or one with no near matches.
+
+## `cic_contact_invite_form`
+
+- Id: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_invite_form`
+- Page: `/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_invite_form` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/contacts-admin.mdx`)
+
+In the Account box of an unconnected Contact with an email: a role select and "Invite to sign up", or `{email} has an account.` when one has that email.
+
+- Runs when:
+  - hook `cic_contact_account_box_after`
+  - test `tests/e2e/specs/42-contacts.spec.js`: the invite button, and the has-an-account line
+  - test `dev/checks.php`: the wording and the nonce
+- Calls:
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - post-meta `cic_contact_email`: through cic_contact_get
+- Sends:
+  - output `the invite controls`: a role select, the nonce cic_contact_invite_<id> and the Invite to sign up button, joined to the footer form; or {email} has an account.
+- Assumes:
+  - Nothing for a connected Contact or one with no email.
+  - The roles are Alumni, Employer Partner and Community Partner (CIC_INVITE_ROLE_LABELS without student).
+
+## `cic_contact_invite_form_footer`
+
+- Id: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_invite_form_footer`
+- Page: `/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_invite_form_footer` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/contacts-admin.mdx`)
+
+Prints the empty form the invitation's controls belong to, outside the edit screen's own form.
+
+- Runs when:
+  - hook `admin_footer`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - output `the empty form cic-contact-invite-form`: posting to admin-post.php?action=cic_contact_invite, printed only when the invite controls were
+- Assumes:
+  - The controls name this form with their form attribute, because the Account box sits inside the post's own form and a form can't hold another.
 
 ## `cic_contact_kept_box`
 

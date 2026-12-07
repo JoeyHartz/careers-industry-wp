@@ -66,13 +66,13 @@ function cic_contact_box( $post ): void {
 	);
 	// Each cell is built from esc_html()/esc_attr()/selected() parts only.
 	$cell  = function ( $key, $label, $html ) {
-		echo '<tr><th scope="row"><label for="cic-contact-' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td>' . $html . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $html is built from escaped parts
+		echo '<tr><th scope="row"><label for="cic-contact-f-' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td>' . $html . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $html is built from escaped parts
 	};
 	$input = function ( $key, $type, $value, $locked_key = '' ) use ( $locked ) {
 		if ( '' !== $locked_key && in_array( $locked_key, $locked, true ) ) {
-			return '<span id="cic-contact-' . esc_attr( $key ) . '">' . ( '' === $value ? '—' : esc_html( $value ) ) . '</span>';
+			return '<span id="cic-contact-f-' . esc_attr( $key ) . '">' . ( '' === $value ? '—' : esc_html( $value ) ) . '</span>';
 		}
-		return '<input type="' . esc_attr( $type ) . '" class="regular-text" id="cic-contact-' . esc_attr( $key ) . '" name="cic_contact_f[' . esc_attr( $key ) . ']" value="' . esc_attr( $value ) . '">';
+		return '<input type="' . esc_attr( $type ) . '" class="regular-text" id="cic-contact-f-' . esc_attr( $key ) . '" name="cic_contact_f[' . esc_attr( $key ) . ']" value="' . esc_attr( $value ) . '">';
 	};
 	echo '<table class="form-table" role="presentation">';
 	$cell( 'email', 'Email', $input( 'email', 'email', $c['email'], 'email' ) );
@@ -80,9 +80,9 @@ function cic_contact_box( $post ): void {
 	$cell( 'linkedin', 'LinkedIn', $input( 'linkedin', 'url', $c['linkedin'] ) );
 	$cell( 'title', 'Job title', $input( 'title', 'text', $c['title'], 'title' ) );
 	if ( in_array( 'org', $locked, true ) ) {
-		$org_html = '<span id="cic-contact-org">' . ( $c['org'] ? esc_html( cic_ptitle( (int) $c['org'] ) ) : '—' ) . '</span>';
+		$org_html = '<span id="cic-contact-f-org">' . ( $c['org'] ? esc_html( cic_ptitle( (int) $c['org'] ) ) : '—' ) . '</span>';
 	} else {
-		$org_html = '<select id="cic-contact-org" name="cic_contact_f[org]"><option value="0">None</option>';
+		$org_html = '<select id="cic-contact-f-org" name="cic_contact_f[org]"><option value="0">None</option>';
 		foreach ( $orgs as $o ) {
 			$org_html .= '<option value="' . (int) $o->ID . '"' . selected( (int) $c['org'], (int) $o->ID, false ) . '>' . esc_html( get_the_title( $o ) ) . '</option>';
 		}
@@ -94,12 +94,12 @@ function cic_contact_box( $post ): void {
 	}
 	$cell( 'org', 'Organization', $org_html );
 	$past = array_map( fn( $id ) => esc_html( cic_ptitle( (int) $id ) ), $c['past_orgs'] );
-	$cell( 'past', 'Past organizations', '<span id="cic-contact-past">' . ( $past ? implode( ', ', $past ) : '—' ) . '</span>' );
+	$cell( 'past', 'Past organizations', '<span id="cic-contact-f-past">' . ( $past ? implode( ', ', $past ) : '—' ) . '</span>' );
 	$cell( 'class_year', 'Class year', $input( 'class_year', 'text', $c['class_year'], 'class_year' ) . ( in_array( 'class_year', $locked, true ) ? '' : '<p class="description">' . esc_html( 'For alumni. Current students can’t be Contacts.' ) . '</p>' ) );
 	if ( in_array( 'degree', $locked, true ) ) {
-		$deg = '<span id="cic-contact-degree">' . esc_html( CIC_ACCT_MAJORS[ $c['degree'] ] ?? '—' ) . '</span>';
+		$deg = '<span id="cic-contact-f-degree">' . esc_html( CIC_ACCT_MAJORS[ $c['degree'] ] ?? '—' ) . '</span>';
 	} else {
-		$deg = '<select id="cic-contact-degree" name="cic_contact_f[degree]"><option value="">None</option>';
+		$deg = '<select id="cic-contact-f-degree" name="cic_contact_f[degree]"><option value="">None</option>';
 		foreach ( CIC_ACCT_MAJORS as $k => $label ) {
 			$deg .= '<option value="' . esc_attr( $k ) . '"' . selected( $c['degree'], $k, false ) . '>' . esc_html( $label ) . '</option>';
 		}
@@ -161,6 +161,40 @@ function cic_contact_maybe_list( $post ): void {
 	echo '</ul>';
 }
 add_action( 'cic_contact_account_box_after', 'cic_contact_maybe_list' );
+
+/**
+ * In the Account box of an unconnected Contact with an email: a role select and "Invite to sign up", or "{email} has an
+ * account." when one has that email. The box sits inside the post's own form, so the controls join an empty form of
+ * their own (printed in the footer) through their form attribute instead of nesting one.
+ */
+function cic_contact_invite_form( $post ): void {
+	$c = cic_contact_get( (int) $post->ID );
+	if ( ! $c || $c['user'] || '' === $c['email'] ) {
+		return;
+	}
+	if ( get_user_by( 'email', $c['email'] ) ) {
+		echo '<p>' . esc_html( $c['email'] . ' has an account.' ) . '</p>';
+		return;
+	}
+	echo '<p><label for="cic-contact-invite-role">Invite as</label><br><select id="cic-contact-invite-role" name="role" form="cic-contact-invite-form">';
+	foreach ( [ 'alumni', 'employer', 'community' ] as $k ) {
+		echo '<option value="' . esc_attr( $k ) . '">' . esc_html( CIC_INVITE_ROLE_LABELS[ $k ] ) . '</option>';
+	}
+	echo '</select></p>';
+	echo '<input type="hidden" form="cic-contact-invite-form" name="cid" value="' . esc_attr( (string) (int) $post->ID ) . '">';
+	echo '<input type="hidden" form="cic-contact-invite-form" name="_wpnonce" value="' . esc_attr( wp_create_nonce( 'cic_contact_invite_' . (int) $post->ID ) ) . '">';
+	echo '<p><button type="submit" class="button" form="cic-contact-invite-form">Invite to sign up</button></p>';
+	$GLOBALS['cic_contact_invite_form'] = true;
+}
+add_action( 'cic_contact_account_box_after', 'cic_contact_invite_form' );
+
+/** The empty form the invite controls belong to, outside the post's own form. */
+function cic_contact_invite_form_footer(): void {
+	if ( ! empty( $GLOBALS['cic_contact_invite_form'] ) ) {
+		echo '<form id="cic-contact-invite-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="cic_contact_invite"></form>';
+	}
+}
+add_action( 'admin_footer', 'cic_contact_invite_form_footer' );
 
 /** The To review box: staff's values that differed from the account's when the Contact connected. */
 function cic_contact_kept_box( $post ): void {

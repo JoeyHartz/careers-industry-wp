@@ -1,6 +1,6 @@
 ---
 title: connect.php
-description: Connecting a Contact and an account. The exact and near matches, the rules for who can connect, the copy of the account's values the Contact keeps, and the three buttons staff press.
+description: Connecting a Contact and an account. The invitation, exact and near matches, the rules for who can connect, the copy of the account's values the Contact keeps, and the buttons staff press.
 source: careers-industry-core/inc/relationships/connect.php
 ---
 
@@ -14,6 +14,7 @@ import Step from '../../../../../../components/Step.astro';
 
 This <Term k="file">file</Term> connects a [Contact](/domain-words/#contact), staff's private record of a person, to that person's account on the site. Once they are connected, the person owns their profile: the Contact keeps a copy of the account's name, email, phone, job title and, when the account has them, its Organization, class year and degree, and staff can no longer change those.
 
+- **An invitation** is sent from the Contact's Account box ([`cic_contact_invite_post`](#fn-cic_contact_invite_post)). It is the site's ordinary invitation email, and the Contact remembers it. When the person signs up and is approved, the account connects to that Contact ([`cic_contact_for_invite`](#fn-cic_contact_for_invite)), before any email match.
 - **An exact match** connects on its own. When an account's email is a Contact's email (ignoring case and spaces), the account is approved, isn't a student's or an Administrator's, and neither side is connected yet, the two connect and staff see a notice on the Contacts list.
 - **A near match** waits for staff. An account with a similar email or the same name is listed on the Contact's Account box, with "Connect" and "Not this person".
 - **While connected**, every change to the account's name, email, phone, job title, Organization, class year or degree is copied to the Contact.
@@ -46,6 +47,7 @@ The file stops if `ABSPATH` isn't defined. It adds these hooks:
 | `delete_user` and `deleted_user` | [`cic_contact_user_deleted`](#fn-cic_contact_user_deleted) | An account being deleted, before its user meta goes, and once it is gone. |
 | `admin_post_cic_contact_connect` | [`cic_contact_connect_post`](#fn-cic_contact_connect_post) | The "Connect" link. |
 | `admin_post_cic_contact_not` | [`cic_contact_not_post`](#fn-cic_contact_not_post) | The "Not this person" link. |
+| `admin_post_cic_contact_invite` | [`cic_contact_invite_post`](#fn-cic_contact_invite_post) | The "Invite to sign up" button. |
 | `admin_post_cic_contact_told_seen` | [`cic_contact_told_seen_post`](#fn-cic_contact_told_seen_post) | The "Got it" button. |
 
 ## Functions
@@ -264,7 +266,27 @@ The file stops if `ABSPATH` isn't defined. It adds these hooks:
 **Related.** Called by [`cic_contact_connect`](#fn-cic_contact_connect) and [`cic_contact_disconnect`](#fn-cic_contact_disconnect).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_match_account" hash="c277753f8c">
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_for_invite" hash="339f39c8c7">
+<Summary>The Contact that invited this account: the one holding the invitation the account joined with.</Summary>
+
+**When it runs.** When [`cic_contact_match_account`](#fn-cic_contact_match_account) looks for an account's Contact, before it tries the email.
+
+**What goes in / what comes out.** `$uid`, the account. The Contact's ID, or 0.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_for_invite">
+  <Step lines="1-5">Nothing for an account ID below 1.</Step>
+  <Step lines="6-10">Reads the IDs of the invitation rows (`cic_invites`) whose `user_id` is this account, which the join sets when the person signs up with the invitation's link. None means 0.</Step>
+  <Step lines="11-32">Finds the first Contact, by ID, whose `cic_contact_invite` is one of those rows, that isn't connected and isn't in the trash.</Step>
+  <Step lines="33">Its ID, or 0.</Step>
+  <Step lines="34">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A person who signed up from a Contact's invitation would connect only if their email matched too, and one Contact in the trash would take the account.
+
+**Related.** The invitation is stored by [`cic_contact_invite_post`](#fn-cic_contact_invite_post).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_match_account" hash="18f41f7009">
 <Summary>Looks for an account's Contact: by its invitation, then by exact email, then near matches.</Summary>
 
 **When it runs.** When the account's role changes, and when its email changes, unless it is already connected.
@@ -273,11 +295,11 @@ The file stops if `ABSPATH` isn't defined. It adds these hooks:
 
 <Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_match_account">
   <Step lines="1-5">Stops for an account that is already connected (to any Contact, one in the trash included), a student's, an Administrator's or one that isn't approved.</Step>
-  <Step lines="6-11">When `cic_contact_for_invite()` exists (it comes with invitations), connects the Contact that invited this account, `invitation`.</Step>
-  <Step lines="12-16">Otherwise the Contact with the account's email ([`cic_contact_by_email`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_by_email)) connects, `email`, by the site, and staff are told ([`cic_contact_tell`](#fn-cic_contact_tell)).</Step>
-  <Step lines="17-30">Otherwise reads every unconnected Contact not in the trash. A database search for the email's start would miss dots, `+tag`s and typos, so they are compared here instead.</Step>
-  <Step lines="31-43">Each one that [`cic_contact_is_near`](#fn-cic_contact_is_near) the account's name and email gets it as a suggestion ([`cic_contact_add_maybe`](#fn-cic_contact_add_maybe)).</Step>
-  <Step lines="44">The end of the function.</Step>
+  <Step lines="6-9">Connects the Contact that invited this account ([`cic_contact_for_invite`](#fn-cic_contact_for_invite)), `invitation`, by the site. This comes first, so an invited person connects to the Contact that invited them even when another Contact has their email.</Step>
+  <Step lines="10-14">Otherwise the Contact with the account's email ([`cic_contact_by_email`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_by_email)) connects, `email`, by the site, and staff are told ([`cic_contact_tell`](#fn-cic_contact_tell)).</Step>
+  <Step lines="15-28">Otherwise reads every unconnected Contact not in the trash. A database search for the email's start would miss dots, `+tag`s and typos, so they are compared here instead.</Step>
+  <Step lines="29-41">Each one that [`cic_contact_is_near`](#fn-cic_contact_is_near) the account's name and email gets it as a suggestion ([`cic_contact_add_maybe`](#fn-cic_contact_add_maybe)).</Step>
+  <Step lines="42">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Accounts would stop connecting at approval or at the June conversion. Spec `42-contacts` covers the exact match, a near match, a student before and after conversion, and an account changing its email to another Contact's.
@@ -448,6 +470,30 @@ The file stops if `ABSPATH` isn't defined. It adds these hooks:
 **If you changed this.** A dismissed account would come back each time it changed.
 
 **Related.** [`cic_contact_add_maybe`](#fn-cic_contact_add_maybe) reads `cic_contact_not`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_invite_post" hash="8cc1b5ec59">
+<Summary>The "Invite to sign up" button: sends the Contact the site's invitation email and remembers the invitation on the Contact.</Summary>
+
+**When it runs.** When staff press the button in the Account box, through `admin-post.php?action=cic_contact_invite`.
+
+**What goes in / what comes out.** `cid` and `role` in the request, and the nonce. It sends staff back to the screen with a notice, and the person invited gets the `invite_join` email.
+
+<Walkthrough file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_invite_post">
+  <Step lines="2">The Contact from the request.</Step>
+  <Step lines="3">Checks the nonce `cic_contact_invite_<Contact ID>` before anything else.</Step>
+  <Step lines="4-6">Refuses unless the person can edit this Contact.</Step>
+  <Step lines="7-9">Reads the Contact, its email and the role.</Step>
+  <Step lines="10-17">Refuses, with a notice, a Contact that is already connected, one with no email, an email that already has an account (`{email} already has an account.`) and a role other than `alumni`, `employer` or `community`. [`cic_invite_send`](/codebase/careers-industry-core/inc/accounts/invites/#fn-cic_invite_send) would return true without sending to an address with an account, which would look like success.</Step>
+  <Step lines="18-21">Otherwise sends the invitation as the signed-in person. A refusal from it (its message) is shown as it is.</Step>
+  <Step lines="22-29">On success, reads the newest `cic_invites` row for that email, because `cic_invite_send` doesn't say which row it wrote, and stores its ID in `cic_contact_invite`.</Step>
+  <Step lines="30-31">Logs `contact_invited` with the email, and shows `Invitation sent to {email}.`</Step>
+  <Step lines="34">Back to the edit screen.</Step>
+</Walkthrough>
+
+**If you changed this.** A button without the nonce or the capability check would let anyone send invitations in the site's name. The only email sent is the existing invitation, to the person invited, with its existing wording; it never names the Contact. Spec `42-contacts` presses the button, reads the mailbox, joins with the link and approves the account.
+
+**Related.** The button is drawn by [`cic_contact_invite_form`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_invite_form); the account connects through [`cic_contact_for_invite`](#fn-cic_contact_for_invite).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_told_seen_post" hash="806c9a4cdb">

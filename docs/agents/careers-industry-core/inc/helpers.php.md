@@ -448,6 +448,7 @@ Saves a notice for the staff member signed in, to show once on the next screen t
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_not_post`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
@@ -469,6 +470,7 @@ Sends the browser back to the screen the form came from, and stops.
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_not_post`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post`
 - Reads:

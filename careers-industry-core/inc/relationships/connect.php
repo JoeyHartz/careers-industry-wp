@@ -268,6 +268,45 @@ function cic_contact_drop_maybe( int $uid ): void {
 }
 
 /**
+ * The Contact that invited this account: the one whose cic_contact_invite is the invitation (a cic_invites row) the
+ * account joined with, as long as it isn't connected and isn't in the trash. 0 when none.
+ */
+function cic_contact_for_invite( int $uid ): int {
+	global $wpdb;
+	if ( $uid < 1 ) {
+		return 0;
+	}
+	$tb  = cic_acct_tables()['invites'];
+	$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM $tb WHERE user_id = %d", $uid ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	if ( ! $ids ) {
+		return 0;
+	}
+	$found = get_posts(
+		[
+			'post_type'   => 'ci_contact',
+			'post_status' => array_values( array_diff( array_keys( get_post_stati() ), [ 'trash', 'auto-draft' ] ) ),
+			'numberposts' => 1,
+			'fields'      => 'ids',
+			'orderby'     => 'ID',
+			'order'       => 'ASC',
+			'meta_query'  => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				'relation' => 'AND',
+				[
+					'key'     => 'cic_contact_invite',
+					'value'   => $ids,
+					'compare' => 'IN',
+				],
+				[
+					'key'     => 'cic_contact_user',
+					'compare' => 'NOT EXISTS',
+				],
+			],
+		]
+	);
+	return $found ? (int) $found[0] : 0;
+}
+
+/**
  * Finds the Contact for an account that may now be connectable: by its invitation, then by exact email (connects and
  * tells staff), then near matches (suggested on the Contact). Nothing for an account already connected.
  */
@@ -276,11 +315,9 @@ function cic_contact_match_account( int $uid ): void {
 	if ( ! $u || cic_contact_ids_for_user( $uid ) || cic_contact_is_student_user( $u ) || user_can( $u, 'manage_options' ) || 'approved' !== cic_user_status( $u ) ) {
 		return;
 	}
-	if ( function_exists( 'cic_contact_for_invite' ) ) {
-		$cid = (int) cic_contact_for_invite( $uid );
-		if ( $cid && true === cic_contact_connect( $cid, $uid, 'invitation', 0 ) ) {
-			return;
-		}
+	$cid = cic_contact_for_invite( $uid );
+	if ( $cid && true === cic_contact_connect( $cid, $uid, 'invitation', 0 ) ) {
+		return;
 	}
 	$cid = cic_contact_by_email( (string) $u->user_email );
 	if ( $cid && true === cic_contact_connect( $cid, $uid, 'email', 0 ) ) {
@@ -526,3 +563,45 @@ function cic_contact_told_seen_post(): void {
 	cic_flash_back();
 }
 add_action( 'admin_post_cic_contact_told_seen', 'cic_contact_told_seen_post' );
+
+/**
+ * Handler for "Invite to sign up" in the Account box: sends the existing invitation email (invite_join) to the Contact's
+ * email, as the signed-in staff member, and keeps the invitation on the Contact so the account that joins with it
+ * connects (how: invitation). Refused when the Contact or its email already has an account.
+ */
+function cic_contact_invite_post(): void {
+	$cid = absint( $_REQUEST['cid'] ?? 0 );
+	check_admin_referer( 'cic_contact_invite_' . $cid );
+	if ( ! current_user_can( 'edit_post', $cid ) || 'ci_contact' !== get_post_type( $cid ) ) {
+		wp_die( 'Sorry, you are not allowed to do that.', 403 );
+	}
+	$c     = cic_contact_get( $cid );
+	$email = $c ? $c['email'] : '';
+	$role  = sanitize_key( (string) wp_unslash( $_REQUEST['role'] ?? '' ) );
+	if ( ! $c || $c['user'] ) {
+		cic_flash( false, 'This Contact is already connected to an account.' );
+	} elseif ( '' === $email ) {
+		cic_flash( false, 'Add an email to this Contact first.' );
+	} elseif ( get_user_by( 'email', $email ) ) {
+		cic_flash( false, $email . ' already has an account.' );
+	} elseif ( ! in_array( $role, [ 'alumni', 'employer', 'community' ], true ) ) {
+		cic_flash( false, 'Choose the kind of account to invite them to.' );
+	} else {
+		$r = cic_invite_send( get_current_user_id(), $email, $role );
+		if ( is_wp_error( $r ) ) {
+			cic_flash( false, $r->get_error_message() );
+		} else {
+			global $wpdb;
+			$tb = cic_acct_tables()['invites'];
+			// cic_invite_send() returns no row ID: the newest row for this email is the one it just wrote
+			$row = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $tb WHERE email = %s ORDER BY id DESC LIMIT 1", $email ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			if ( $row ) {
+				update_post_meta( $cid, 'cic_contact_invite', $row );
+			}
+			cic_log( 'contact_invited', $cid, $email, get_current_user_id() );
+			cic_flash( true, 'Invitation sent to ' . $email . '.' );
+		}
+	}
+	cic_flash_back();
+}
+add_action( 'admin_post_cic_contact_invite', 'cic_contact_invite_post' );

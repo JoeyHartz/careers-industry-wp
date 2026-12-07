@@ -19,8 +19,8 @@ This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end t
 - The screens the second and third tests use, the Contact box and its save, are in [`relationships/contacts-admin.php`](/codebase/careers-industry-core/inc/relationships/contacts-admin/).
 - The Contact post type, its Tags and the one grant of their capability are in [`relationships/contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/). Who has Manage relationships is [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
 - Connecting is [`relationships/connect.php`](/codebase/careers-industry-core/inc/relationships/connect/).
-- It uses the test site's helper routes `contact-reset`, `contact-make`, `contact-org`, `contact`, `contact-account`, `contact-convert`, `contact-profile`, `contact-delete-user` and `nonce`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#contacts)).
-- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), [`formLogin`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-formLogin), `USERS`, `restNonce`, `mail` and `clearMail` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/). It adds the account it makes to `USERS` as `contactAda`, so `formLogin` can sign it in.
+- It uses the test site's helper routes `contact-reset`, `contact-make`, `contact-org`, `contact`, `contact-account`, `contact-convert`, `contact-profile`, `contact-delete-user`, `contact-join-approve` and `nonce`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#contacts)).
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), [`formLogin`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-formLogin), `USERS`, `restNonce`, `mail`, `clearMail`, `waitForMail` and `linkIn` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/). It adds the account it makes to `USERS` as `contactAda`, so `formLogin` can sign it in.
 
 ## Before reading this
 
@@ -113,11 +113,21 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 2. The Contact goes to the Trash. A second Contact with the same email, saved on its edit screen, doesn't connect and suggests nothing. Restored, the first Contact still has the account.
 3. The Contact goes to the Trash again and the account is deleted (`contact-delete-user`). Restored, the Contact has the account's name and email, isn't connected, its Account box says "Not connected." and its phone field can be edited again.
 
+**Invite a Contact, and the account connects by invitation.**
+
+1. A Contact with the email `e2e.invitee@example.com` and class year 2019. The admin, given Manage relationships, opens it, chooses Alumni in "Invite as" and presses "Invite to sign up". The notice says "Invitation sent to e2e.invitee@example.com." and the Contact now stores an invitation (`invite`).
+2. The mailbox, emptied before, holds exactly one email, to that address, and nothing in it names the Contact.
+3. The test takes the `invite` token from the Join link in that email and posts to `/ci/v1/auth/join` with it, as an alum. The Contact isn't connected yet.
+4. `contact-join-approve` approves the account. The Contact is now connected with `how` `invitation`, and has the account's name "Ivy Invitee".
+5. The Account box says "by invitation" and has no button, and the Activity log has "Contact invited to sign up".
+
+**A Contact whose email has an account shows no invite form.** A pending account has the Contact's email, so the Contact stays unconnected, and its Account box says `{email} has an account.` with no "Invite to sign up" button.
+
 ## If you changed this
 
 - **The privacy settings.** If [`cic_contact_register`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_register) made the post type or its Tags public, queryable, searchable or shown in REST, step 2 would find the name or get an answer other than 404.
 - **The capability.** If [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap) granted it to anyone else, the first check in `refused` would find the menu link.
-- **The boxes.** The second and third tests find each field by its `cic_contact_f[...]` name, the past Organizations by `#cic-contact-past` and the refusals by `.notice-error`, so renaming them in [`cic_contact_box`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box) fails here.
+- **The boxes.** The second and third tests find each field by its `cic_contact_f[...]` name, the past Organizations by `#cic-contact-f-past` and the refusals by `.notice-error`, so renaming them in [`cic_contact_box`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box) fails here.
 - **Connecting.** The connecting tests read the stored Contact through `contact`, so a change to the rules in [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/) (who can connect, what is kept, what is copied) fails here, and the screen's `#cic-contact-kept`, `#cic-contact-account` and `span#cic-contact-title` are found by id.
 - **The words.** The test finds the refusal by WordPress's "Sorry, you are not allowed", the switch by "Turn on relationships" and the menu link by its address, so changing them fails here.
 

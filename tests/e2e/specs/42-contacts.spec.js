@@ -3,7 +3,7 @@
 // helper route contact-reset deletes the Contacts and accounts this spec makes, takes Manage relationships from the
 // admin and turns the module back on.
 const { test, expect } = require('@playwright/test');
-const { USERS, login, formLogin, restNonce, mail, clearMail } = require('../helpers');
+const { USERS, login, formLogin, restNonce, mail, clearMail, waitForMail, linkIn } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -146,7 +146,7 @@ test('staff add and edit a Contact', async ({ page, request }) => {
 
   await f(page, 'org').selectOption(String(b));
   await save(page);
-  await expect(page.locator('#cic-contact-past')).toHaveText('E2E Org Alpha');
+  await expect(page.locator('#cic-contact-f-past')).toHaveText('E2E Org Alpha');
   c = await (await request.get(R + 'contact?id=' + id)).json();
   expect(c.org).toBe(b);
   expect(c.past_orgs).toEqual([a]);
@@ -292,7 +292,7 @@ test("after connecting, profile fields are the account's and read-only", async (
   c = await getContact(request, ada.cid);
   expect(c.title).toBe('Head of Design');
   await page.goto(edit(ada.cid));
-  await expect(page.locator('span#cic-contact-title')).toHaveText('Head of Design'); // the box's heading is h2#cic-contact-title too
+  await expect(page.locator('#cic-contact-f-title')).toHaveText('Head of Design'); // its id isn't the box heading's (h2#cic-contact-title)
 });
 
 test('a near match waits for staff to confirm', async ({ page, request }) => {
@@ -420,4 +420,60 @@ test('a Contact in the trash still holds its account', async ({ page, request })
   await page.goto(edit(first));
   await expect(page.locator('#cic-contact-account')).toContainText('Not connected.');
   await expect(f(page, 'phone')).toHaveCount(1);
+});
+
+test('invite a Contact, and the account connects by invitation', async ({ page, request }) => {
+  await request.post(R + 'contact-reset');
+  const email = 'e2e.invitee@example.com';
+  const cid = await makeContact(request, { name: 'E2E Contact Invitee', email, class_year: 2019 });
+  await login(page, 'admin');
+  await givePermission(page);
+  await clearMail(request);
+
+  await page.goto(edit(cid));
+  const box = page.locator('#cic-contact-account');
+  await expect(box).toContainText('Not connected.');
+  await box.getByLabel('Invite as').selectOption('alumni');
+  await Promise.all([page.waitForNavigation(), box.getByRole('button', { name: 'Invite to sign up' }).click()]);
+  await expect(page.locator('.notice-success')).toContainText('Invitation sent to ' + email + '.');
+  expect((await getContact(request, cid)).invite).toBeGreaterThan(0);
+
+  // one email went to that address, the invitation, and none mentions the Contact
+  const m = await waitForMail(request, (x) => JSON.stringify(x.to).includes(email));
+  const all = await mail(request);
+  expect(all).toHaveLength(1);
+  expect(JSON.stringify(all)).not.toContain('Invitee');
+
+  // the person follows the link and signs up
+  const token = new URL(linkIn(m, /invite=/)).searchParams.get('invite');
+  const joined = await request.post('/wp-json/ci/v1/auth/join', { data: { role: 'alumni', first: 'Ivy', last: 'Invitee', email, program: 'gd', year: 2019, password: 'contact-invite-e2e-Pass1!', agree: true, invite: token } });
+  expect(joined.status(), await joined.text()).toBe(201);
+  expect((await getContact(request, cid)).user).toBe(0); // not connected until approved
+
+  // staff approve the account
+  expect((await request.post(R + 'contact-join-approve', { data: { email } })).ok()).toBeTruthy();
+  const c = await getContact(request, cid);
+  expect(c.user).toBeGreaterThan(0);
+  expect(c.connected.how).toBe('invitation');
+  expect(c).toMatchObject({ name: 'Ivy Invitee', email, class_year: '2019' });
+
+  await page.goto(edit(cid));
+  await expect(page.locator('#cic-contact-account')).toContainText('by invitation');
+  await expect(page.locator('#cic-contact-account')).not.toContainText('Invite to sign up');
+  await page.goto(ACTIVITY + '&act=contact_invited');
+  await expect(page.locator('body')).toContainText('Contact invited to sign up');
+});
+
+test('a Contact whose email has an account shows no invite form', async ({ page, request }) => {
+  await request.post(R + 'contact-reset');
+  const email = 'e2e.invitee.has@example.com';
+  const cid = await makeContact(request, { name: 'E2E Contact Has Account', email });
+  // a pending account holds the address but isn't connectable, so the Contact stays unconnected
+  await makeAccount(request, { email, name: 'Has Account', kind: 'alumni', status: 'pending' });
+  await login(page, 'admin');
+  await givePermission(page);
+  await page.goto(edit(cid));
+  const box = page.locator('#cic-contact-account');
+  await expect(box).toContainText(email + ' has an account.');
+  await expect(box.getByRole('button', { name: 'Invite to sign up' })).toHaveCount(0);
 });

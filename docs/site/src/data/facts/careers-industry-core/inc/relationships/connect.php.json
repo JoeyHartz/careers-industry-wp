@@ -191,7 +191,7 @@
   ],
   "sends": [
    {
-    "kind": "log",
+    "kind": "other",
     "name": "contact_connected",
     "note": "\"<Contact name> → <account email> (by invitation|by email|confirmed)\", actor $by"
    }
@@ -337,6 +337,7 @@
    "careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user",
    "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_for_invite",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email",
    "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
    "careers-industry-core/inc/relationships/connect.php#cic_contact_tell",
@@ -354,7 +355,7 @@
    }
   ],
   "assumes": [
-   "cic_contact_for_invite (the invitation) is asked only when it exists.",
+   "cic_contact_for_invite (the invitation) is asked first, before the email.",
    "Near candidates are every unconnected Contact not in the trash, compared in PHP.",
    "An account with a Contact in the trash is already connected and is not matched."
   ]
@@ -618,6 +619,107 @@
     "name": "cic_contact_told",
     "note": "deleted"
    }
+  ]
+ },
+ "cic_contact_for_invite": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/connect.php",
+    "note": "cic_contact_match_account"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "invite a Contact, and the account connects by invitation"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads the invites table by user_id"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "cic_invites",
+    "note": "the rows whose user_id is the account"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_invite"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_user",
+    "note": "only a Contact without one"
+   }
+  ],
+  "assumes": [
+   "Contacts in the trash are left out, and so is one already connected.",
+   "The join sets user_id on the invitation (cic_invite_attach), so the row is found once the person has signed up."
+  ]
+ },
+ "cic_contact_invite_post": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin-post.php?action=cic_contact_invite",
+    "note": "the Invite to sign up button in the Account box"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "invite a Contact, and the account connects by invitation"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+   "careers-industry-core/inc/accounts/invites.php#cic_invite_send",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/helpers.php#cic_flash",
+   "careers-industry-core/inc/helpers.php#cic_flash_back"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "cid, role, _wpnonce"
+   },
+   {
+    "kind": "table",
+    "name": "cic_invites",
+    "note": "the newest row for the email"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_invite",
+    "note": "the invitation row's ID"
+   },
+   {
+    "kind": "other",
+    "name": "contact_invited",
+    "note": "the email"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "invite_join",
+    "note": "to the Contact's email, by cic_invite_send, with its existing wording"
+   },
+   {
+    "kind": "output",
+    "name": "a notice",
+    "note": "Invitation sent to {email}. or the reason it wasn't"
+   }
+  ],
+  "assumes": [
+   "The nonce is cic_contact_invite_<Contact ID>, and the person must be able to edit the Contact.",
+   "The role is alumni, employer or community.",
+   "An email that has an account is refused here, because cic_invite_send returns true without sending to one.",
+   "cic_invite_send returns no row ID, so the newest row for the email is taken as the one it wrote."
   ]
  }
 }
