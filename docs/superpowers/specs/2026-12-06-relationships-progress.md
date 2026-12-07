@@ -440,3 +440,169 @@ From the session:
 - `cic_tp_last_dates()` gives each record's latest touchpoint day in one query.
 - Every new delete of a staff record should delete first, log after success, and return a `WP_Error` on failure (`cic_tp_not_deleted()`).
 - Docker on this container: start `dockerd` detached (`setsid -f`), and commit work early. A container restart mid-task lost uncommitted work in this session.
+
+### Phase 5: Import and export (2026-12-07)
+
+**Pull request:** [JoeyHartz/careers-industry-wp#61](https://github.com/JoeyHartz/careers-industry-wp/pull/61) (ready, not merged; `VERSION` unchanged). Plan: [`2026-12-07-relationships-phase-5-import-export.md`](../plans/2026-12-07-relationships-phase-5-import-export.md). Built in the worktree branch `worktree-relationships-phase-5-import-export` and pushed to the session's branch `claude/relationships-phase-5-import-export-lfei44`.
+
+**Shipped:**
+
+- Two new files in `careers-industry-core/inc/relationships/`, plus one asset. The module loop is now `[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' ]`.
+  - `csv.php`, pure: `CIC_IMP_KINDS` (`orgs`, `contacts`, `touchpoints`), `CIC_IMP_MAX_ROWS` (2,000), `CIC_IMP_MAX_BYTES` (3,000,000), `cic_imp_columns()` (the columns and their guide), `cic_csv_parse()`, `cic_csv_write()`, `cic_csv_unsafe()`, `cic_imp_header()`, `cic_imp_list()`, `cic_imp_flag()`, `cic_imp_date()`, `cic_imp_choice()`, `cic_imp_name_key()` and `cic_imp_merge()`.
+  - `import.php`:
+    - `cic_imp_values()` gives a record's cells exactly as the export writes them, and is what the import compares against. Also `cic_imp_ids()` and `cic_imp_export()`.
+    - Lookups and matchers: `cic_imp_lookups()`, `cic_imp_find()`, `cic_imp_own()`, `cic_imp_by_id()`.
+    - Planners: `cic_imp_plan()`, `cic_imp_plan_org()`, `cic_imp_plan_contact()`, `cic_imp_plan_tp()`.
+    - Writers: `cic_imp_apply()`, `cic_imp_write()`, `cic_imp_set_past()`, `cic_imp_made()`, `cic_imp_batch()`.
+  - `assets/relationships-import.js`: the "Import and export" tab (`#cic-rel-tab-io`, panel `#cic-rel-io`, `cicRel.io.show`), with the pure helpers `relImpCounts`, `relCsvHeader` and `relImpDecode`. `window.cicRel` gained `io` (`kinds`, `columns`).
+- Columns:
+  - `orgs`: `id`, `name`, `type`, `relationship`, `website`, `location`, `domains`.
+  - `contacts`: `id`, `name`, `email`, `phone`, `linkedin`, `title`, `organization`, `past_organizations`, `tags`, `alumni`, `class_year`, `degree`, `street`, `city`, `region`, `postcode`, `country`.
+  - `touchpoints`: `id`, `date`, `kind`, `summary`, `organization`, `contact`.
+- Routes, all with `cic_rel_rest_can` and answered through `cic_rel_private()`:
+  - `GET rel/export?kind=` returns `{ kind, filename, rows, csv }`.
+  - `POST rel/import/preview` (`kind`, `csv`, `overwrite` 0 or 1) returns the plan: `{ kind, overwrite, token, counts, notes, rows: [ { row, status, id, name, matched, changes, kept, problems } ] }`.
+  - `POST rel/import` (adds `token` and `name`) returns the result, with `logged: true`. It answers 409 `cic_rel_import_changed` when the plan differs from the preview's.
+- Log actions, both with subject 0, in `CIC_LOG_REL_ACTIONS`, with labels and the Filter list:
+  - `rel_import`: "{Kind}, {file}: a added, u updated, s skipped, p with problems", plus ", overwriting".
+  - `rel_export`: "{Kind}: n rows".
+- The import writes only through the existing writers: `cic_org_create()`, `cic_rel_org_save()`, `cic_rel_contact_save()` and `cic_tp_add()`. The one exception is `cic_imp_set_past()`, which writes `cic_contact_past_orgs`. There is no delete call anywhere in the import.
+- Tests:
+  - `dev/checks.php`: 2422 checks.
+  - End-to-end spec `44-relationships-import` (29 tests), with helper routes `imp-reset`, `imp-count` and `imp-log`. `relp-seed` gained an Organization's `site` and a Contact's `phone` and `status`.
+  - Full suite on a rebuilt site: 668 passed at the docs close-out (96aa3fb). After the final review fixes, specs 41 to 44 pass, 83 of 83.
+- Docs:
+  - Codebase pages and facts (`csv.mdx`, `import.mdx`, `relationships-import-js.mdx`, and the changed entries);
+  - "Relationships: import and export (phase 5)" in `docs/developing.md`, with Known limits;
+  - "Importing and exporting relationships" in `docs/editing.md`, with the column guide (a check keeps it equal to `cic_imp_columns()`);
+  - `CONTEXT.md`'s Export entry, which now separates the privacy Export from the staff "CSV export";
+  - the READMEs, the stale phase 1 lines in the codebase index pages, and `docs/agents/`.
+
+**Rulings:**
+
+From the plan:
+
+1. **Three kinds now, tasks in phase 6.** There's no task record yet. `cic_imp_columns()` is the one place phase 6 adds `tasks`.
+2. **An `id` column comes first in every kind.** An import matches by it first, then as the brief says: Organizations by email domain, then exact name; Contacts by email. An `id` that isn't a live record of that kind is a problem.
+3. **Matching details:**
+   - Names match with case and extra spaces ignored.
+   - A row matching more than one record is a problem.
+   - The Trash is never matched, updated or restored.
+   - A Contact with no email matches a Contact with the same name and no email.
+   - A touchpoint matches by `id`, or by being the same as an existing one (date, kind, Organization, Contact and summary).
+4. **Fill or overwrite, field by field.**
+   - Without Overwrite, only empty fields are filled; differing values are listed as kept.
+   - With Overwrite, differing values are replaced.
+   - **An empty cell never changes anything, and a missing column counts as empty cells.**
+   - Lists compare as sets.
+5. **Touchpoints are only ever added**, and an imported one is about exactly what its row names. The date is required.
+6. **What an import doesn't touch on an Organization:**
+   - Partnership level, Listed, In the Strip, summary and logo aren't columns.
+   - `type` is used only when adding.
+   - A new Organization is a Prospect unless its row says Engaged or Dormant.
+   - "Partner" is accepted only when the Partnership level already makes it Partner.
+   - A new Organization logs `org_created`, then `none → engaged` and `engaged → prospect`.
+7. **Connected Contacts.** The account's fields are never written; differing values are listed as kept.
+8. **Alumni rows.**
+   - The `alumni` column isn't stored; an export writes "yes" for a Contact with a class year.
+   - `alumni` yes with no class year is refused ("Alumni rows need a class year.").
+   - A future class year is refused by phase 3's rule.
+9. **Lists in a cell are separated by semicolons.** Tags and domains also accept commas.
+10. **Files the import reads:**
+    - UTF-8, with or without a byte-order mark; a file that isn't UTF-8 is read as Windows-1252, with a note.
+    - The delimiter the header row uses.
+    - Quoted cells. Blank rows are ignored, and unknown columns are ignored with a note.
+    - Dates written 2026-12-07 or 12/7/2026.
+    - Keys or labels for choices.
+11. **Formulas.** Exports go through `cic_csv_safe()`, and the import removes the `'` again.
+12. **Limits:** 2,000 rows and 3 MB a file. Each request plans the whole file.
+13. **Preview, then import, with a token.** Nothing is stored between the two; a changed plan is a 409.
+14. **Imports and exports are both logged.**
+15. **The column guide is on the screen and in `docs/editing.md`,** kept in step by a check. The template is the header row only.
+16. **The screen is a third tab on the Relationships page.**
+17. **No plan-review pause,** as in phases 2 to 4. Joey reviews the plan in the pull request.
+
+From the session:
+
+18. (A) Spec 44 also calls spec 42's `contact-reset`, which cleans up the accounts that `contact-account` makes.
+19. (B) Models:
+    - mid-tier for Tasks 1, 4 and 5 and their reviews;
+    - the most capable for Tasks 2 and 3 and their reviews, and for the final review and its fix wave.
+20. (C) The export's kind refusal says "Not exported. Check the fields marked below.", and the import routes say "Not imported. …". `cic_imp_bad_kind( $lead )` takes the first sentence.
+21. (D) An Organization name containing `;`, or a tag containing `;` or `,`, doesn't survive a round trip. This is a Known limit (code note `imp-list-cell-separator-in-a-name`), and there is no escaping scheme.
+22. (E) Contacts are exported and matched in every status `cic_rel_contact_stati()` lists (all but the Trash and auto-drafts), as the Relationships page lists them. The plan said published only; the code is the truth.
+23. (F) `CONTEXT.md`'s **Export** is the privacy Export. Where the word would be ambiguous, this feature is a "CSV export", and the entry says so. No new domain word.
+24. (G) The tab reads the file's bytes and decodes them in the browser, as UTF-8 or else as Windows-1252, then sends UTF-8 text.
+    - It shows the Windows-1252 note itself.
+    - Why: JSON can't carry raw bytes that aren't UTF-8.
+    - The server keeps its own fallback for other callers.
+25. (H) When a row changes a Contact's `organization`:
+    - the plan works out the past Organizations the save will produce;
+    - it merges the row's `past_organizations` against that list and shows the result as a change;
+    - the final list is written after the save.
+
+    The record ends as the preview said, and a second import changes nothing.
+26. (I) A long import:
+    - The import raises PHP's time limit to 300 s where the host allows it, and memory to the admin limit.
+    - It defers term counting and marks snapshots stale once, at the end. `cic_imp_batch()` holds `cic_snapshots_stale`'s listeners and puts them back in `finally`.
+    - Site-data busts stay per row.
+    - Measured through the web route, 2,000 new Organizations take 13 to 15 s and 2,000 new Contacts 17 to 18 s, so `CIC_IMP_MAX_ROWS` stays 2,000.
+27. (J) Shared names:
+    - A name cell that equals the matched record's own current value resolves to that record's stored ID without a lookup, so names two records share survive a round trip.
+    - A touchpoint's `contact` name is looked up only among Contacts with no email.
+    - A name that only Contacts with an email have gets "has an email here. Use their email to name them."
+28. Implementer rulings, accepted:
+    - CSV rows are numbered as spreadsheet records, with the header as row 1.
+    - A blank first row can't be read.
+    - An impossible date (2/30/2026) is left for `cic_tp_clean()` to refuse.
+    - A lone CR line ending becomes LF.
+    - `cic_csv_write()` writes CRLF without `fputcsv`'s PHP 8.1 `$eol` argument, because the plugin supports PHP 8.0.
+    - Organizations and Contacts in the Trash are written as empty reference cells.
+    - The email-to-Contact map is built in one query and keeps `cic_contact_by_email()`'s rules.
+    - `name` must be a column, but an empty name only matters on a row that adds a record. So an `email,title` file can update titles.
+    - `alumni` yes with an empty class year is fine when the record already has one.
+    - A Contact in the Trash that holds an email blocks a new Contact with it, through phase 3's duplicate rule.
+    - A row claims its keys even when it has problems, so a repeat is always reported.
+    - An empty file name logs as "a file".
+    - Overwrite replaces a Contact's tags with `wp_set_object_terms()`, as the panel's save does. No tag term is deleted.
+    - Sending one address part sends all five, the rest taken from the record, because the save replaces the whole address.
+    - Names and tags are compared with HTML entities decoded, and written only when the decoded values differ.
+    - A row whose Organization was created before a later write failed counts as added, with the failure in its problems. The screen shows problems on rows of any status.
+    - An empty old value reads "(empty)" in the preview.
+    - `&tab=io` in the address opens the tab.
+    - The markup test seeds a stored Organization name, because an import strips tags from the names it writes.
+    - A touchpoint row with no id and a shared name tries each candidate when looking for the same touchpoint.
+    - A past Organizations name that two of the Contact's own past Organizations share resolves to both of them.
+29. Minor findings the final review triaged as safe to ship, left as they are:
+    - A lone `\r` inside a quoted cell becomes `\n`.
+    - A new Contact that connects to an account automatically shows staff's typed values as added, then takes the account's. The page's Add does the same.
+    - With Overwrite, a past list that includes the new current Organization is stored as given.
+    - An empty past list is stored as `[]`.
+    - Fill mode can empty the past list when the row's new Organization was the only past one. This is the save's own rule, and the preview shows it.
+    - No end-to-end test for `overwrite=2`; the route refuses it.
+    - The tab:
+      - its inputs stay enabled during a request (the import still sends what was previewed);
+      - no test for clearing the preview when an input changes;
+      - a literal U+FEFF in `relCsvHeader`'s source;
+      - no 16px font on the select and file input on phones.
+    - Focusing the filled status line can make some screen readers read the counts twice.
+    - A touchpoint row with no id that names a shared name can match the first candidate's identical touchpoint as `same`. Nothing is written either way.
+
+**Parked or left over:**
+
+- The minor findings in ruling 29, and the Known limits in `docs/developing.md` (phase 5).
+- A fatal error or timeout part way through an import leaves the rows written so far, with no `rel_import` line. A new preview shows those rows as skipped.
+- Site-data busts still run for each Organization written, about 9 cheap queries each.
+- The final review's fix wave was checked by specs 41 to 44, not a second full run. It touched only the import code, its tab and the docs.
+
+**For the next phase:**
+
+- Phase 6 (staff tasks):
+  - Add `tasks` to `CIC_IMP_KINDS` and `cic_imp_columns()`, with guide wording. `docs/editing.md` must copy the wording; the check enforces it.
+  - Add a branch in `cic_imp_values()` and `cic_imp_ids()`, a planner beside `cic_imp_plan_tp()`, and a writer in `cic_imp_write()`.
+  - Keep "empty cells never change anything" and "never deletes".
+- Compare and export through `cic_imp_values()` only, so a round trip stays exact. A new column needs its value there and its cleaning in the planner, in the same form.
+- Write through the module's own writers, not meta directly. A partial write of grouped fields, such as the address, must send the whole group.
+- Wrap any bulk write in `cic_imp_batch()`.
+- Spec 44's `imp-reset` cleans up records named "E2E Imp …" and runs `relp-reset`. Seed through `relp-seed`.
+- Docker on this container: start `dockerd` detached. Rebuild the site (`npm run e2e:stop && npm run e2e:start`) before a full run, which takes about 27 minutes.
