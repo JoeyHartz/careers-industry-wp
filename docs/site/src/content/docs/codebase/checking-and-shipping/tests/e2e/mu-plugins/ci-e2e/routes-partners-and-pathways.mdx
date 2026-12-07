@@ -89,7 +89,8 @@ Spec `42-contacts` needs a Contact made the way the site saves one, and everythi
 
 | Path | Methods | What it does |
 |---|---|---|
-| `/contact-reset` | POST | Deletes for good every Contact of any status marked `cic_e2e_contact`, and then each Tag it had. Deletes the option `cic_contact_told`, the option `cic_rel_on` (the module goes back on, so a failed run can't leave it off for the other specs) and the `admin` account's `cic_rel_manage`. Answers `{ deleted }`, how many Contacts went. |
+| `/contact-reset` | POST | Deletes for good every Contact of any status marked `cic_e2e_contact`, or with "E2E Contact" in its name (one made through the screen isn't marked), and then each Tag it had, and every Organization `contact-org` made. Deletes the option `cic_contact_told`, the option `cic_rel_on` (the module goes back on, so a failed run can't leave it off for the other specs) and the `admin` account's `cic_rel_manage`. Answers `{ deleted }`, how many Contacts went. |
+| `/contact-org` | POST | Makes a published Organization titled `title`, marks it with `cic_e2e_contact_org` for `contact-reset`, and answers `{ id }`. |
 | `/contact-make` | POST | Cleans `email`, `class_year` and `org`, those given, through [`cic_contact_clean`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_clean), and answers 400 with `{ errors }` when it refuses one. Otherwise makes a Contact named `name`, published (or `draft`, `pending` or `private` with `status`), marks it, saves the fields through [`cic_contact_save_fields`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_save_fields) and gives it the Tags in `tags` with `wp_set_object_terms`. Answers `{ id }`. |
 | `/contact` | GET | For `?id=`, answers [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get): everything stored about that Contact, or `[]` for a post that isn't one. |
 

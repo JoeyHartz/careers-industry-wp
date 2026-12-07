@@ -4345,6 +4345,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry-core/careers-industry-core.php#cic_activate`
 
+### `cic_contact_told`
+
+- Read by: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
+
 ### `cic_convert_last`
 
 - Read by: `careers-industry-core/inc/accounts/convert.php#cic_accounts_graduating`
@@ -5864,6 +5868,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
 - Written by: `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
 
+### `cic_contact_*`
+
+- Read by: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
+- Written by: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
+
 ### `cic_contact_address`
 
 - Read by: `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
@@ -5931,7 +5940,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_contact_user`
 
-- Read by: `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+- Read by: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_keep_title`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
 
 ### `cic_decided`
 

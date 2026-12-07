@@ -99,3 +99,73 @@ test('a Contact is on no public page and only staff with Manage relationships se
   await login(page, 'editor');
   await refused(page, again.id);
 });
+
+const ADD = '/wp-admin/post-new.php?post_type=ci_contact';
+const f = (page, k) => page.locator('[name="cic_contact_f[' + k + ']"]');
+
+/** Publish or update the Contact on its edit screen. */
+async function save(page) {
+  await Promise.all([page.waitForNavigation(), page.locator('#publish').click()]);
+}
+
+test('staff add and edit a Contact', async ({ page, request }) => {
+  await request.post(R + 'contact-reset');
+  const a = (await (await request.post(R + 'contact-org', { data: { title: 'E2E Org Alpha' } })).json()).id;
+  const b = (await (await request.post(R + 'contact-org', { data: { title: 'E2E Org Beta' } })).json()).id;
+  await login(page, 'admin');
+  await givePermission(page);
+  await page.goto(ADD);
+  await page.fill('#title', NAME);
+  await f(page, 'email').fill(' Zebedee@Example.COM ');
+  await f(page, 'phone').fill('555-0100');
+  await f(page, 'linkedin').fill('https://www.linkedin.com/in/zebedee');
+  await f(page, 'title').fill('Art Director');
+  await f(page, 'org').selectOption(String(a));
+  await f(page, 'class_year').fill('2010');
+  await f(page, 'degree').selectOption('gd');
+  await f(page, 'street').fill('1 Main St');
+  await f(page, 'city').fill('Urbana');
+  await f(page, 'region').fill('IL');
+  await f(page, 'postcode').fill('61801');
+  await f(page, 'country').fill('USA');
+  await page.fill('#new-tag-ci_contact_tag', TAG);
+  await page.locator('input.tagadd').click();
+  await save(page);
+  const id = Number(new URL(page.url()).searchParams.get('post'));
+  expect(id).toBeGreaterThan(0);
+  let c = await (await request.get(R + 'contact?id=' + id)).json();
+  expect(c).toMatchObject({ name: NAME, email: 'zebedee@example.com', phone: '555-0100', linkedin: 'https://www.linkedin.com/in/zebedee', title: 'Art Director', org: a, class_year: '2010', degree: 'gd' });
+  expect(c.address).toEqual({ street: '1 Main St', city: 'Urbana', region: 'IL', postcode: '61801', country: 'USA' });
+  expect(c.tags).toEqual([TAG]);
+
+  await f(page, 'org').selectOption(String(b));
+  await save(page);
+  await expect(page.locator('#cic-contact-past')).toHaveText('E2E Org Alpha');
+  c = await (await request.get(R + 'contact?id=' + id)).json();
+  expect(c.org).toBe(b);
+  expect(c.past_orgs).toEqual([a]);
+});
+
+test("the screen refuses a future class year, a bad LinkedIn, a duplicate email and a student's email", async ({ page, request }) => {
+  await request.post(R + 'contact-make', { data: { name: 'E2E Contact Other', email: 'other@example.com' } });
+  const mine = (await (await request.post(R + 'contact-make', { data: { name: NAME, email: 'mine@example.com' } })).json()).id;
+  await login(page, 'admin');
+  await givePermission(page);
+  const now = new Date().getFullYear();
+  const cases = [
+    ['class_year', String(now + 1), 'Class year: use a year no later than ' + now + '. Current students can’t be Contacts.'],
+    ['linkedin', 'https://example.com/in/x', 'LinkedIn: use a linkedin.com address.'],
+    ['email', 'OTHER@example.com', 'Email: the Contact E2E Contact Other already has this email.'],
+    ['email', 'student@illinois.edu', 'Email: student@illinois.edu belongs to a student account. Current students can’t be Contacts.'],
+  ];
+  for (const [field, value, text] of cases) {
+    await page.goto('/wp-admin/post.php?post=' + mine + '&action=edit');
+    await f(page, field).fill(value);
+    await save(page);
+    await expect(page.locator('.notice-error')).toContainText(text);
+    const c = await (await request.get(R + 'contact?id=' + mine)).json();
+    expect(c.email).toBe('mine@example.com');
+    expect(c.class_year).toBe('');
+    expect(c.linkedin).toBe('');
+  }
+});

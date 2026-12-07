@@ -94,7 +94,8 @@ Cleans a Contact's fields as staff typed them, and lists the refusals. It checks
 - Calls:
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_year_ok`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
 - Assumes:
   - Shape only: the student-email, duplicate-email and Organization checks are `cic_contact_validate`'s.
   - A refused field is left out of `$fields`; the caller refuses the whole save when `$errors` isn't empty.
@@ -149,7 +150,13 @@ Reads everything stored about a Contact, in one place.
 
 - Runs when:
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the helper route `contact`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_account_box`
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes`
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column`
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box`
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
 - Reads:
   - post `ci_contact`
   - post-meta `cic_contact_email`
@@ -180,7 +187,8 @@ Writes a Contact's cleaned fields to its post meta. A changed Organization moves
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the helper route `contact-make`
 - Calls:
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_past`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
 - Reads:
   - post-meta `cic_contact_org`
   - post-meta `cic_contact_past_orgs`
@@ -209,7 +217,8 @@ The checks on a Contact's fields that need the database: a student account's ema
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
 - Reads:
   - table `wp_users`: the account with that email
   - post `ci_org`: the Organization given

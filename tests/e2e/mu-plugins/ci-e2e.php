@@ -3752,7 +3752,7 @@ add_action(
 				},
 			]
 		);
-		// Spec 42 (Contacts). contact-reset POST: deletes every Contact contact-make made (meta cic_e2e_contact) and its Tags, the
+		// Spec 42 (Contacts). contact-reset POST: deletes every Contact contact-make made (meta cic_e2e_contact) or named "E2E Contact" and its Tags, the
 		// told list (cic_contact_told), the admin's Manage relationships and the module switch (back to on). contact-make
 		// POST { name, email?, class_year?, org?, tags?, status? (publish) }: a ci_contact marked cic_e2e_contact, its fields
 		// through cic_contact_clean() and cic_contact_save_fields(), its Tags with wp_set_object_terms(); { id }, or 400 with
@@ -3773,12 +3773,35 @@ add_action(
 							'meta_key'    => 'cic_e2e_contact', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 						]
 					);
+					// a Contact made through the screen and not yet marked (a run that stopped early) is found by its name
+					$named = get_posts(
+						[
+							'post_type'   => 'ci_contact',
+							'post_status' => array_keys( get_post_stati() ),
+							'numberposts' => -1,
+							'fields'      => 'ids',
+							's'           => 'E2E Contact',
+						]
+					);
+					$made  = array_values( array_unique( array_merge( $made, $named ) ) );
 					foreach ( $made as $id ) {
 						$tags = wp_get_object_terms( $id, 'ci_contact_tag', [ 'fields' => 'ids' ] );
 						wp_delete_post( $id, true );
 						foreach ( is_wp_error( $tags ) ? [] : $tags as $t ) {
 							wp_delete_term( (int) $t, 'ci_contact_tag' );
 						}
+					}
+					$orgs = get_posts(
+						[
+							'post_type'   => 'ci_org',
+							'post_status' => 'any',
+							'numberposts' => -1,
+							'fields'      => 'ids',
+							'meta_key'    => 'cic_e2e_contact_org', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+						]
+					);
+					foreach ( $orgs as $oid ) {
+						wp_delete_post( $oid, true );
 					}
 					delete_option( 'cic_contact_told' );
 					delete_option( 'cic_rel_on' );
@@ -3823,6 +3846,30 @@ add_action(
 					if ( $r['tags'] ) {
 						wp_set_object_terms( $id, array_map( 'sanitize_text_field', (array) $r['tags'] ), 'ci_contact_tag' );
 					}
+					return new WP_REST_Response( [ 'id' => $id ] );
+				},
+			]
+		);
+		// contact-org POST { title }: a published ci_org marked cic_e2e_contact_org (contact-reset deletes it); { id }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/contact-org',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = wp_insert_post(
+						[
+							'post_type'   => 'ci_org',
+							'post_title'  => sanitize_text_field( (string) $r['title'] ),
+							'post_status' => 'publish',
+						],
+						true
+					);
+					if ( is_wp_error( $id ) ) {
+						return $id;
+					}
+					update_post_meta( $id, 'cic_e2e_contact_org', 1 );
 					return new WP_REST_Response( [ 'id' => $id ] );
 				},
 			]

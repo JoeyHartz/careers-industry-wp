@@ -169,6 +169,8 @@ Reads a post's title as it is saved, without the "Private:" WordPress puts in fr
   - `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`
   - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
 - Reads:

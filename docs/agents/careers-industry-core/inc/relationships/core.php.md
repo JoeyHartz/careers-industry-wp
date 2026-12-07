@@ -43,6 +43,7 @@ Says whether a person has Manage relationships: the module is on, they are an Ad
   - `careers-industry-core/inc/accounts/core.php#cic_log_detail`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_add`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap`
 - Reads:
   - user-meta `cic_rel_manage`: `'1'` when the person was given Manage relationships

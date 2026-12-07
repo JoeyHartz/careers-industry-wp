@@ -26,5 +26,33 @@
   "assumes": [
    "The person is signed in, and `id` is a Contact that exists."
   ]
+ },
+ "f": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "the second and third tests"
+   }
+  ],
+  "assumes": [
+   "The name matches the one cic_contact_box gives each field."
+  ]
+ },
+ "save": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "the second and third tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/post.php",
+    "note": "the Contact edit form, through the Publish or Update button"
+   }
+  ]
  }
 }

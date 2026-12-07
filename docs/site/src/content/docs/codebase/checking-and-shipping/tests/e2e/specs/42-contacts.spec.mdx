@@ -16,8 +16,9 @@ This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end t
 
 ## Where it fits
 
+- The screens the second and third tests use, the Contact box and its save, are in [`relationships/contacts-admin.php`](/codebase/careers-industry-core/inc/relationships/contacts-admin/).
 - The Contact post type, its Tags and the one grant of their capability are in [`relationships/contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/). Who has Manage relationships is [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
-- It uses the test site's helper routes `contact-reset`, `contact-make` and `contact`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#contacts)).
+- It uses the test site's helper routes `contact-reset`, `contact-make`, `contact-org` and `contact`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#contacts)).
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 
 ## Before reading this
@@ -45,10 +46,27 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 6. With "Turn on relationships" unticked and saved on Settings › Relationships: `refused` again.
 7. After `contact-reset` (the module back on) and a new Contact, signed in as `editor`: `refused`.
 
+**Staff add and edit a Contact.**
+
+1. `contact-reset`, then `contact-org` makes two Organizations, "E2E Org Alpha" (A) and "E2E Org Beta" (B). Signed in as `admin` and given Manage relationships ([`givePermission`](#fn-givePermission)).
+2. On Add Contact the test types the name, and fills in every field of the Contact box through [`f`](#fn-f): the email as ` Zebedee@Example.COM `, phone, a linkedin.com address, job title, Organization A, class year 2010, degree Graphic Design and the five address fields. It adds the Tag `e2e-advisory` in the Tags box and presses Publish ([`save`](#fn-save)).
+3. `contact` reads the Contact back: every value matches, the email is lowercased and trimmed, and the Tags are `e2e-advisory`.
+4. It changes the Organization to B and saves. "Past organizations" shows "E2E Org Alpha", and `contact` has `org` B and `past_orgs` `[A]`.
+
+**The screen refuses a future class year, a bad LinkedIn, a duplicate email and a student's email.**
+
+1. `contact-make` makes "E2E Contact Other" (`other@example.com`) and the test's Contact (`mine@example.com`). Signed in as `admin` with Manage relationships.
+2. For each of four cases the test opens the Contact's edit screen, types one value in the box, saves, and expects the error notice to contain the refusal's text. After each, `contact` shows the email still `mine@example.com`, no class year and no LinkedIn: nothing from the box was stored.
+   - Class year next year: "Class year: use a year no later than (this year). Current students can’t be Contacts."
+   - LinkedIn `https://example.com/in/x`: "LinkedIn: use a linkedin.com address."
+   - Email `OTHER@example.com`, in a different case from the other Contact's: "Email: the Contact E2E Contact Other already has this email."
+   - Email `student@illinois.edu`, the `student` account's: "Email: student@illinois.edu belongs to a student account. Current students can’t be Contacts."
+
 ## If you changed this
 
 - **The privacy settings.** If [`cic_contact_register`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_register) made the post type or its Tags public, queryable, searchable or shown in REST, step 2 would find the name or get an answer other than 404.
 - **The capability.** If [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap) granted it to anyone else, the first check in `refused` would find the menu link.
+- **The boxes.** The second and third tests find each field by its `cic_contact_f[...]` name, the past Organizations by `#cic-contact-past` and the refusals by `.notice-error`, so renaming them in [`cic_contact_box`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box) fails here.
 - **The words.** The test finds the refusal by WordPress's "Sorry, you are not allowed", the switch by "Turn on relationships" and the menu link by its address, so changing them fails here.
 
 ## Functions
@@ -90,4 +108,36 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **If you changed this.** All three refusals are checked here, so a looser check would let a leak through for each of them.
 
 **Related.** The capability it tests is granted by [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap).
+</Function>
+
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="f" hash="271f37e9ae">
+<Summary>The input or select in the Contact box for one field, found by the name the box gives it.</Summary>
+
+**When it runs.** Throughout the second and third tests.
+
+**What goes in / what comes out.** `page`, and `k`, a field's key such as `email`, `org` or `street`. It hands back the Playwright locator for `cic_contact_f[k]`.
+
+<Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="f">
+  <Step lines="1">The whole function: the locator for the element whose name is `cic_contact_f[` and the key and `]`.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests wouldn't find the fields. It must match the names [`cic_contact_box`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box) gives them.
+</Function>
+
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="save" hash="814d23fa17">
+<Summary>Presses Publish or Update on a Contact's edit screen and waits for the page to reload.</Summary>
+
+**When it runs.** Each time the second and third tests save a Contact.
+
+**What goes in / what comes out.** `page`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="save">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Clicks the button `#publish` and waits for the navigation that follows, so the save has finished (and any notice is showing) before the test goes on.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests would read the Contact before the save finished.
+
+**Related.** The save is [`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save).
 </Function>

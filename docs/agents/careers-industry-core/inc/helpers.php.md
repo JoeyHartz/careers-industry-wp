@@ -447,6 +447,7 @@ Saves a notice for the staff member signed in, to show once on the next screen t
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
+  - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 - Writes:
   - transient `cic_flash_<user ID>`: [ success|error|warning, text, html ] for 5 minutes

@@ -3701,7 +3701,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, then admin', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'admin' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, admin, then contacts-admin', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'admin', 'contacts-admin' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -3918,7 +3918,7 @@ if ( '' !== $ctSrc ) {
 			$ctCapIn[] = basename( (string) $cf );
 		}
 	}
-	check( 'contacts: cic_manage_relationships is named only in contacts.php (' . implode( ', ', $ctCapIn ) . ')', [ 'contacts.php' ] === $ctCapIn );
+	check( 'contacts: cic_manage_relationships is named only in contacts.php and the Tags menu item in admin-menu.php (' . implode( ', ', $ctCapIn ) . ')', [ 'admin-menu.php', 'contacts.php' ] === ( sort( $ctCapIn ) ? $ctCapIn : [] ) );
 	check( 'contacts: in contacts.php only the registration and the grant name cic_manage_relationships', substr_count( $ctSrc, 'cic_manage_relationships' ) === substr_count( $ctReg, 'cic_manage_relationships' ) + substr_count( fn_body( $ctFile, 'cic_contact_grant_cap' ), 'cic_manage_relationships' ) );
 	// the log
 	foreach ( [ 'contact_connected' => 'Contact connected to an account', 'contact_invited' => 'Contact invited to sign up', 'contact_deleted' => 'Contact deleted', 'contact_erased' => 'Contact erased' ] as $ca => $cl ) {
@@ -3944,6 +3944,32 @@ if ( '' !== $ctSrc ) {
 		check( "contacts: cic_contact_get gives $ck", false !== strpos( fn_body( $ctFile, 'cic_contact_get' ), "'$ck'" ) );
 	}
 }
+// ---------- Relationships: the Contacts screens ----------
+$caFile = "$core/relationships/contacts-admin.php";
+$caSrc  = (string) @file_get_contents( $caFile );
+check( 'contacts screens: inc/relationships/contacts-admin.php exists', '' !== $caSrc );
+if ( '' !== $caSrc ) {
+	$caSave = fn_body( $caFile, 'cic_contact_box_save' );
+	check( 'contacts screens: the box save checks the nonce, edit_post, autosave and revisions before writing', before( $caSave, "'cic_contact_nonce'", 'cic_contact_save_fields(' ) && before( $caSave, "'cic_contact_save'", 'cic_contact_save_fields(' ) && before( $caSave, "current_user_can( 'edit_post'", 'cic_contact_save_fields(' ) && before( $caSave, 'DOING_AUTOSAVE', 'cic_contact_save_fields(' ) && false !== strpos( $caSave, 'wp_is_post_revision(' ) );
+	check( 'contacts screens: a connected Contact locks CIC_CONTACT_ACCOUNT_FIELDS, otherwise nothing', false !== strpos( $caSave, 'CIC_CONTACT_ACCOUNT_FIELDS' ) && false !== strpos( $caSave, "'cic_contact_user'" ) && before( $caSave, 'cic_contact_clean(', 'cic_contact_validate(' ) );
+	check( 'contacts screens: errors save nothing from the box and flash them joined by a space', before( $caSave, 'cic_flash( false', 'cic_contact_save_fields(' ) && false !== strpos( $caSave, "implode( ' '," ) && false !== strpos( $caSave, "do_action( 'cic_contact_saved', \$post_id )" ) );
+	check( 'contacts screens: the hooks are on', false !== strpos( $caSrc, "add_action( 'save_post_ci_contact', 'cic_contact_box_save', 10 );" ) && false !== strpos( $caSrc, "add_action( 'add_meta_boxes_ci_contact', 'cic_contact_boxes' );" ) && false !== strpos( $caSrc, "add_filter( 'wp_insert_post_data', 'cic_contact_keep_title', 10, 2 );" ) && false !== strpos( $caSrc, "add_action( 'admin_notices', 'cic_contact_told_notice' );" ) );
+	check( 'contacts screens: the Account box offers the action Task 3 hooks', false !== strpos( fn_body( $caFile, 'cic_contact_account_box' ), "do_action( 'cic_contact_account_box_after', \$post )" ) );
+	check( 'contacts screens: the told notice is on the Contacts list for people with Manage relationships only', false !== strpos( fn_body( $caFile, 'cic_contact_told_notice' ), "'edit-ci_contact'" ) && false !== strpos( fn_body( $caFile, 'cic_contact_told_notice' ), 'cic_rel_can()' ) && false !== strpos( fn_body( $caFile, 'cic_contact_told_notice' ), 'cic_contact_told_seen' ) );
+	check( 'contacts screens: the title of a connected Contact is kept', false !== strpos( fn_body( $caFile, 'cic_contact_keep_title' ), "'cic_contact_user'" ) );
+	$caRaw = [];
+	foreach ( preg_split( '/\R/', $caSrc ) as $caLn => $caL ) {
+		if ( preg_match( '/\becho\s+\$|\bprint\s+\$|<\?=/', $caL ) ) {
+			$caRaw[] = $caLn + 1;
+		}
+	}
+	check( 'contacts screens: no echo of a raw variable (lines ' . implode( ',', $caRaw ) . ')', ! $caRaw );
+	check( 'contacts screens: every echo that holds a variable has an escaper on it', 0 === count( array_filter( preg_split( '/\R/', $caSrc ), fn( $l ) => preg_match( '/^\s*echo\s.*\$/', $l ) && ! preg_match( '/esc_html\(|esc_attr\(|esc_url\(|wp_kses/', $l ) && false === strpos( $l, 'phpcs:ignore' ) ) ) );
+}
+$caMenu = (string) file_get_contents( "$core/admin-menu.php" );
+check( 'contacts screens: the menu order has Contacts then Tags after Accounts', (bool) preg_match( "/'cic-accounts', 'edit\.php\?post_type=ci_contact', 'edit-tags\.php\?taxonomy=ci_contact_tag&post_type=ci_contact', 'cic-advising'/", $caMenu ) );
+check( 'contacts screens: Tags is a submenu under Collections for Manage relationships', false !== strpos( $caMenu, "'cic_manage_relationships', 'edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact'" ) );
+check( 'contacts screens: the Tags screen opens the Collections menu', false !== strpos( $caMenu, "'ci_contact_tag'" ) );
 // No Contact data in the site's data, the REST routes, the directory, the Alumni page or emails
 $ctNoLeak = [];
 foreach ( [ 'site-data.php', 'accounts/rest.php', 'accounts/directory.php', 'accounts/alumni.php', 'emails.php' ] as $cf ) {

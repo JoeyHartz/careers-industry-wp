@@ -1,0 +1,168 @@
+{
+ "cic_contact_boxes": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "add_meta_boxes_ci_contact"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ]
+ },
+ "cic_contact_box": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "add_meta_box callback",
+    "note": "the Contact box"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "adds and edits Contacts through the screen"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_*",
+    "note": "through cic_contact_get"
+   }
+  ],
+  "assumes": [
+   "An unconnected Contact's account fields are inputs; a connected one's show as text.",
+   "The Organization select lists every ci_org but the trash, Prospects included."
+  ]
+ },
+ "cic_contact_account_box": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "add_meta_box callback",
+    "note": "the Account box"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ],
+  "assumes": [
+   "It runs the action cic_contact_account_box_after, where a later part adds near matches and the invitation form."
+  ]
+ },
+ "cic_contact_kept_box": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "add_meta_box callback",
+    "note": "the To review box, only with kept values"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ]
+ },
+ "cic_contact_box_save": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "save_post_ci_contact",
+    "note": "priority 10"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "adds and edits Contacts through the screen"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_clean",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields",
+   "careers-industry-core/inc/helpers.php#cic_flash"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_user"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_*",
+    "note": "through cic_contact_save_fields, only when nothing is refused"
+   }
+  ],
+  "assumes": [
+   "Saves that don't carry the nonce leave the fields alone.",
+   "The title is saved by WordPress even when the box is refused.",
+   "It runs the action cic_contact_saved with the Contact's ID."
+  ]
+ },
+ "cic_contact_keep_title": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp_insert_post_data",
+    "note": "filter, with both arguments"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_user"
+   }
+  ],
+  "assumes": [
+   "Only a ci_contact with an account keeps its stored title."
+  ]
+ },
+ "cic_contact_columns": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "manage_ci_contact_posts_columns",
+    "note": "filter"
+   }
+  ]
+ },
+ "cic_contact_column": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "manage_ci_contact_posts_custom_column",
+    "note": "both arguments"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ]
+ },
+ "cic_contact_told_notice": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_notices"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_contact_told"
+   }
+  ],
+  "assumes": [
+   "The Got it form posts to admin-post action cic_contact_told_seen with nonce cic_contact_told; its handler comes in a later part of the module."
+  ]
+ }
+}

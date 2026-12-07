@@ -584,6 +584,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`
 - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
 - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column`
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
 
@@ -5173,6 +5175,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 
 ## `careers-industry-core/inc/helpers.php#cic_flash_back`
@@ -5537,10 +5540,23 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
 
+## `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean`
+
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
+
 ## `careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key`
 
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean`
+
+## `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_account_box`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
 
 ## `careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user`
 
@@ -5549,6 +5565,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/relationships/contacts.php#cic_contact_past`
 
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields`
+
+## `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields`
+
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
+
+## `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
+
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
 
 ## `careers-industry-core/inc/relationships/contacts.php#cic_contact_year_ok`
 
@@ -5559,6 +5583,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/core.php#cic_log_detail`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_add`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
+- `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap`
 
 ## `careers-industry-core/inc/relationships/core.php#cic_rel_on`

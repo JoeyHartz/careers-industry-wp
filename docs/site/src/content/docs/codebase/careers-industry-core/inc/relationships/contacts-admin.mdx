@@ -1,0 +1,243 @@
+---
+title: contacts-admin.php
+description: The Contacts screens in the dashboard. The Contact's edit boxes and the form that saves them, the list's columns, and the notice for Contacts connected by matching email.
+source: careers-industry-core/inc/relationships/contacts-admin.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> draws and saves the screens staff use for [Contacts](/domain-words/#contact), staff's private record of a person. The record itself, its rules and its reading and writing functions are in [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/); this file is the part staff see.
+
+- **The Contact edit screen** has three boxes. **Contact** holds the fields: Email, Phone, LinkedIn, Job title, Organization, Past organizations (a read-only list), Class year, Degree and the address. **Account** (in the side column) says whether the Contact is connected to an account. **To review** appears only when values were kept at connecting.
+- **The Contacts list** has the columns Name, Email, Organization, Class year, Tags and Account.
+- **A notice on the list** names the Contacts connected by matching email that staff haven't seen yet, with a "Got it" button.
+
+Only people with Manage relationships can open any of it: the capability is granted by [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap).
+
+## Where it fits
+
+- [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/) cleans and checks what the form sends ([`cic_contact_clean`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_clean), [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate)), writes it ([`cic_contact_save_fields`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_save_fields)) and reads a Contact ([`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get)).
+- The menu items are in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/): Contacts, and a Tags item after it so staff can rename or delete Tags, both under the Careers & Industry menu.
+- The Account box ends with the <Term k="action">action</Term> `cic_contact_account_box_after`, where a later part of the module adds near matches and the invitation. The "Got it" button posts to the admin-post action `cic_contact_told_seen`, whose handler also comes in that later part.
+- The end-to-end test [`42-contacts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/) adds and edits Contacts through these boxes.
+
+## Before reading this
+
+A <Term k="meta-box">meta box</Term> is a panel on a post's edit screen. A <Term k="hook">hook</Term> is how this file asks <Term k="wordpress">WordPress</Term> to run its functions when something happens.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">constant</Term> `CIC_CONTACT_FIELD_LABELS`, the names of the account-owned fields as the "To review" box prints them. It adds these hooks:
+
+| Hook | Function | Why |
+|---|---|---|
+| `add_meta_boxes_ci_contact` | [`cic_contact_boxes`](#fn-cic_contact_boxes) | Adds the boxes. |
+| `save_post_ci_contact`, priority 10 | [`cic_contact_box_save`](#fn-cic_contact_box_save) | Saves the Contact box. |
+| `wp_insert_post_data` (a filter), with both arguments | [`cic_contact_keep_title`](#fn-cic_contact_keep_title) | Keeps a connected Contact's name. |
+| `manage_ci_contact_posts_columns` (a filter) | [`cic_contact_columns`](#fn-cic_contact_columns) | Sets the list's columns. |
+| `manage_ci_contact_posts_custom_column`, with both arguments | [`cic_contact_column`](#fn-cic_contact_column) | Fills in one cell. |
+| `admin_notices` | [`cic_contact_told_notice`](#fn-cic_contact_told_notice) | The "connected by matching email" notice. |
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_boxes" hash="54f09fe014">
+<Summary>Adds the Contact, Account and (when there are kept values) To review boxes to the Contact edit screen.</Summary>
+
+**When it runs.** On `add_meta_boxes_ci_contact`, each time the edit or add screen for a Contact opens.
+
+**What goes in / what comes out.** `$post`, the Contact. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_boxes">
+  <Step lines="1">The name and the post.</Step>
+  <Step lines="2">Adds "Contact" in the main column, at the top.</Step>
+  <Step lines="3">Adds "Account" in the side column.</Step>
+  <Step lines="4-6">Adds "To review" in the main column only when [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get) finds kept values for the Contact. A new Contact has none.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A box would be missing from the screen; staff couldn't edit a field or see what was kept.
+
+**Related.** The boxes are drawn by [`cic_contact_box`](#fn-cic_contact_box), [`cic_contact_account_box`](#fn-cic_contact_account_box) and [`cic_contact_kept_box`](#fn-cic_contact_kept_box).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_box" hash="bb4be5c802">
+<Summary>Draws the Contact box: a nonce and the fields. Once the Contact is connected, the fields an account owns show as text, not inputs.</Summary>
+
+**When it runs.** When the Contact edit screen draws its Contact box.
+
+**What goes in / what comes out.** `$post`, the Contact. It prints the box and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_box">
+  <Step lines="1">The name and the post.</Step>
+  <Step lines="2-13">Reads the Contact. A new Contact has nothing stored yet, so empty values stand in.</Step>
+  <Step lines="14-15">Looks up the connected account, and makes `$locked` the list `CIC_CONTACT_ACCOUNT_FIELDS` when there is one, otherwise empty.</Step>
+  <Step lines="16">Prints the nonce `cic_contact_nonce` for the action `cic_contact_save`, which [`cic_contact_box_save`](#fn-cic_contact_box_save) checks.</Step>
+  <Step lines="17-19">When connected, opens with `Connected to {name}'s account ({email}). Their name, email, phone, job title, class year and degree come from their account and only they can change them.`</Step>
+  <Step lines="20-28">Gets every Organization, any status but the trash (Prospects too: this is a staff screen), by title.</Step>
+  <Step lines="29-32">`$cell` prints one table row with its label.</Step>
+  <Step lines="33-38">`$input` makes a text input named `cic_contact_f[...]`, or the value as plain text (or "—" when empty) for a field in `$locked`.</Step>
+  <Step lines="39-43">Opens the table and adds Email, Phone, LinkedIn and Job title. LinkedIn is never locked.</Step>
+  <Step lines="44-53">Organization: a select with "None" and every Organization, the current one chosen, or its name as text when locked.</Step>
+  <Step lines="54-55">Past organizations: a read-only list of names, or "—".</Step>
+  <Step lines="56">Class year, with the help "For alumni. Current students can't be Contacts." when it can be edited.</Step>
+  <Step lines="57-66">Degree: a select with "None" and the degrees in `CIC_ACCT_MAJORS`, or the degree's name as text when locked.</Step>
+  <Step lines="67-75">The address: Street, City, State or region, Postal code and Country, never locked.</Step>
+  <Step lines="76-77">Closes the table.</Step>
+</Walkthrough>
+
+**If you changed this.** Every value goes out through `esc_html`, `esc_attr` or `selected`, and the checks in `dev/checks.php` look for a raw `echo` of a variable. A locked field drawn as an input would invite staff to edit what [`cic_contact_box_save`](#fn-cic_contact_box_save) ignores. Spec `42-contacts` fills in every field.
+
+**Related.** Saved by [`cic_contact_box_save`](#fn-cic_contact_box_save).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_account_box" hash="ee8a49c5e9">
+<Summary>Draws the Account box: when the Contact connected to an account and how, or "Not connected."</Summary>
+
+**When it runs.** When the Contact edit screen draws its side column.
+
+**What goes in / what comes out.** `$post`, the Contact. It prints the box and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_account_box">
+  <Step lines="1">The name and the post.</Step>
+  <Step lines="2">Reads the Contact.</Step>
+  <Step lines="3-10">When it has an account, prints `Connected {date}, {by invitation | by email | confirmed by staff}.` from `cic_contact_connected`.</Step>
+  <Step lines="11-13">Otherwise prints "Not connected."</Step>
+  <Step lines="14">Runs the action `cic_contact_account_box_after` with the post, where a later part of the module adds near matches and the invitation form.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read the wrong state, and the later part of the module's buttons would not appear.
+
+**Related.** Added by [`cic_contact_boxes`](#fn-cic_contact_boxes).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_kept_box" hash="2f1790b24e">
+<Summary>Draws the To review box: the staff values that differed from the account's when the Contact connected.</Summary>
+
+**When it runs.** When the edit screen draws it, which [`cic_contact_boxes`](#fn-cic_contact_boxes) allows only when values were kept.
+
+**What goes in / what comes out.** `$post`, the Contact. It prints the box and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_kept_box">
+  <Step lines="1">The name and the post.</Step>
+  <Step lines="2">Reads the Contact.</Step>
+  <Step lines="3">Prints "These were the Contact's details when it connected to the account, where they differed:".</Step>
+  <Step lines="4-9">For each time values were kept, and each value in it, prints `{date}: {Field}: {staff value} (account: {account value})`.</Step>
+  <Step lines="10-11">Closes the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would lose the record of what they had typed before the account took over.
+
+**Related.** Added by [`cic_contact_boxes`](#fn-cic_contact_boxes).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_box_save" hash="63672ab4a0">
+<Summary>Saves the Contact box. A refusal saves nothing from the box and shows in one error notice; the account's fields are never read once the Contact is connected.</Summary>
+
+**When it runs.** On `save_post_ci_contact`, each time a Contact is saved.
+
+**What goes in / what comes out.** `$post_id`. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_box_save">
+  <Step lines="1-2">The name; the ID becomes a whole number.</Step>
+  <Step lines="3-5">Stops unless the form carries the nonce `cic_contact_nonce` for `cic_contact_save`. Saves that don't come from the box (quick edit, the Trash, a helper route) leave the fields alone.</Step>
+  <Step lines="6-8">Stops unless the person can edit this post, and for an autosave or a revision.</Step>
+  <Step lines="9">The posted fields.</Step>
+  <Step lines="10">`$locked` is `CIC_CONTACT_ACCOUNT_FIELDS` when the Contact has an account, otherwise empty.</Step>
+  <Step lines="11-12">[`cic_contact_clean`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_clean) cleans the fields, leaving the locked ones out; [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate) adds its refusals.</Step>
+  <Step lines="13-16">With any refusal, [`cic_flash`](/codebase/careers-industry-core/inc/helpers/#fn-cic_flash) shows them in one error notice, joined by spaces, and nothing from the box is saved. WordPress still saves the title.</Step>
+  <Step lines="17">Otherwise [`cic_contact_save_fields`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_save_fields) writes them.</Step>
+  <Step lines="18">Runs the action `cic_contact_saved` with the ID, where a later part of the module looks for matching accounts.</Step>
+  <Step lines="19">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the checks a forged post could change a Contact, and a locked field read from the form would let staff overwrite what the person owns. The checks in `dev/checks.php` look for the order of the checks, and spec `42-contacts` tries a future class year, a bad LinkedIn, a duplicate email and a student's email.
+
+**Related.** Draws the form: [`cic_contact_box`](#fn-cic_contact_box).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_keep_title" hash="b587fbb90b">
+<Summary>Keeps a connected Contact's name: a save from the screen leaves the stored title as it is.</Summary>
+
+**When it runs.** On the filter `wp_insert_post_data`, each time any post is inserted or updated.
+
+**What goes in / what comes out.** `$data`, the post as it will be saved, and `$postarr`, what was given. It hands back `$data`, with `post_title` set back to the stored one for a connected Contact.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_keep_title">
+  <Step lines="1">The name and the two inputs.</Step>
+  <Step lines="2">The post's ID, 0 for a new post.</Step>
+  <Step lines="3-5">For a `ci_contact` that already has `cic_contact_user`, sets `post_title` to the one stored.</Step>
+  <Step lines="6-7">Hands the data back.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could rename a person whose account owns the name. Every other post type is untouched.
+
+**Related.** Keeps what [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get) reads as `name`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_columns" hash="f4b5b917b1">
+<Summary>The Contacts list's columns: Name, Email, Organization, Class year, Tags and Account.</Summary>
+
+**When it runs.** On the filter `manage_ci_contact_posts_columns`, when the list draws.
+
+**What goes in / what comes out.** `$cols`, the usual columns. It hands back the new list, keeping only the checkbox from the old one.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_columns">
+  <Step lines="1">The name and the columns.</Step>
+  <Step lines="2-10">The checkbox, then Name (the title), Email, Organization, Class year, Tags (WordPress's own column for the taxonomy) and Account.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The list would show the wrong columns, or lose the Tags.
+
+**Related.** The cells are drawn by [`cic_contact_column`](#fn-cic_contact_column).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_column" hash="28f6916767">
+<Summary>Draws one cell of the Contacts list: Email, Organization, Class year or Account.</Summary>
+
+**When it runs.** On `manage_ci_contact_posts_custom_column`, once per cell of a column this file added.
+
+**What goes in / what comes out.** `$col`, the column, and `$post_id`. It prints the cell.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_column">
+  <Step lines="1">The name and the two inputs.</Step>
+  <Step lines="2-5">Reads the Contact, and stops if it can't.</Step>
+  <Step lines="6-7">Email, or "—".</Step>
+  <Step lines="8-9">The Organization's name, or "—".</Step>
+  <Step lines="10-11">The class year, or "—".</Step>
+  <Step lines="12-13">"Connected" when it has an account, "To confirm" when it has near matches waiting, otherwise "—".</Step>
+  <Step lines="14-15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read the wrong state from the list.
+
+**Related.** Columns set by [`cic_contact_columns`](#fn-cic_contact_columns).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_told_notice" hash="83c346116b">
+<Summary>On the Contacts list, names the Contacts connected by matching email that staff haven't seen yet, with a "Got it" button.</Summary>
+
+**When it runs.** On `admin_notices`, on every dashboard screen; it acts only on the Contacts list.
+
+**What goes in / what comes out.** Nothing goes in. It prints the notice, or nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_told_notice">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-5">Stops unless the screen is the Contacts list (`edit-ci_contact`) and the person has Manage relationships.</Step>
+  <Step lines="6-9">Reads the option `cic_contact_told`, and stops when it is empty.</Step>
+  <Step lines="10-17">For each Contact, prints `Connected by matching email: {name} ({email})` as a link to its edit screen.</Step>
+  <Step lines="18-20">Prints a form to `admin-post.php` with the action `cic_contact_told_seen`, the nonce `cic_contact_told` and the button "Got it".</Step>
+  <Step lines="21">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would not be told when the site connected a Contact for them, or other staff screens would show the notice. The handler for the button is in a later part of the module, so for now the button posts to an action nothing handles.
+
+**Related.** Reads the Contact with [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get).
+</Function>

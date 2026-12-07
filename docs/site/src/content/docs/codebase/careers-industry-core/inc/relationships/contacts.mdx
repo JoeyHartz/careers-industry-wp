@@ -22,7 +22,7 @@ Like the Relationship's rules beside it, these run whether the module is on or o
 
 - [`core.php`](/codebase/careers-industry-core/inc/relationships/core/) beside it says who has Manage relationships ([`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can)). [`cic_contact_grant_cap`](#fn-cic_contact_grant_cap) asks it before it grants the Contacts <Term k="capability">capability</Term>.
 - The name is the post's title. Everything else is <Term k="post-meta">post meta</Term> whose name starts `cic_contact_`, written by [`cic_contact_save_fields`](#fn-cic_contact_save_fields) and read by [`cic_contact_get`](#fn-cic_contact_get).
-- The staff screens that will call the cleaning and saving functions, and the code that connects a Contact to an account, come in later parts of the module. For now the test helper routes in `tests/e2e/mu-plugins/ci-e2e.php` call them, for spec `42-contacts`.
+- The staff screens that call the cleaning and saving functions are in [`contacts-admin.php`](/codebase/careers-industry-core/inc/relationships/contacts-admin/). The code that connects a Contact to an account comes in a later part of the module. The test helper routes in `tests/e2e/mu-plugins/ci-e2e.php` call them too, for spec `42-contacts`.
 - The activity log's four Contact actions are listed in `CIC_LOG_ORG_ACTIONS` and `CIC_LOG_REL_ACTIONS` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), which hide their details from staff without Manage relationships and keep them out of a privacy export.
 
 ## Before reading this
@@ -146,7 +146,7 @@ It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_clean" hash="80264b0e22">
 <Summary>Cleans a Contact's fields as staff typed them, and lists the refusals. It checks shape only.</Summary>
 
-**When it runs.** The helper route `contact-make` in `tests/e2e/mu-plugins/ci-e2e.php` calls it, and the Contact's edit box will. It is a pure function.
+**When it runs.** The helper route `contact-make` in `tests/e2e/mu-plugins/ci-e2e.php` calls it, and the Contact's edit box does ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)). It is a pure function.
 
 **What goes in / what comes out.** `$in`, the fields typed, under the keys `email`, `phone`, `linkedin`, `title`, `org`, `class_year`, `degree`, `street`, `city`, `region`, `postcode` and `country`; `$locked`, keys to leave alone (an account's own fields, once a Contact is connected); and `$now`, the current year. It hands back `[ $fields, $errors ]`: the cleaned fields, only for the keys given and not locked, with the five address keys together under `address`; and the refusals, as the lines of a notice. A refused field is left out of `$fields`. The checks that need the database (a student's email, another Contact's email, an Organization that exists) are [`cic_contact_validate`](#fn-cic_contact_validate)'s.
 
@@ -247,7 +247,7 @@ It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_save_fields" hash="2eb6d3ea2e">
 <Summary>Writes a Contact's cleaned fields to its post meta. A changed Organization moves the old one to the past Organizations. It never deletes the Contact.</Summary>
 
-**When it runs.** The helper route `contact-make` in `tests/e2e/mu-plugins/ci-e2e.php` calls it. The Contact's edit box will.
+**When it runs.** The helper route `contact-make` in `tests/e2e/mu-plugins/ci-e2e.php` calls it. The Contact's edit box calls it too ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)).
 
 **What goes in / what comes out.** `$cid`, the Contact's post ID, and `$fields`, what [`cic_contact_clean`](#fn-cic_contact_clean) handed back. Only the keys given are written. Nothing comes back.
 
@@ -267,7 +267,7 @@ It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_validate" hash="fa1014a0ba">
 <Summary>The checks on a Contact's fields that need the database: a student account's email, another Contact's email, and an Organization that isn't one.</Summary>
 
-**When it runs.** Nothing calls it yet; the Contact's edit box will, after [`cic_contact_clean`](#fn-cic_contact_clean).
+**When it runs.** The Contact's edit box ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)) calls it, after [`cic_contact_clean`](#fn-cic_contact_clean).
 
 **What goes in / what comes out.** `$cid`, the Contact being saved, and `$fields`, the cleaned fields. It hands back the refusals as the lines of a notice, or an empty list.
 

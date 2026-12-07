@@ -493,7 +493,11 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 ## hook
 
 - `activate_careers-industry-core/careers-industry-core.php`: `careers-industry-core/careers-industry-core.php#cic_activate` (`register_activation_hook`: staff press Activate on the Plugins screen, or `wp plugin activate careers-industry-core` (as `tests/e2e/setup.sh` does). Never on a one-click update.)
+- `add_meta_box callback`: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_account_box` (the Account box)
+- `add_meta_box callback`: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box` (the Contact box)
+- `add_meta_box callback`: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_kept_box` (the To review box, only with kept values)
 - `add_meta_boxes`: `careers-industry-core/inc/collections.php#cic_fields` (this file's anonymous function, to find the fields of the Details box for the post type)
+- `add_meta_boxes_ci_contact`: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes`
 - `add_meta_boxes_ci_org`: `careers-industry-core/inc/relationships/admin.php#cic_rel_box` (as the callback of the `cic-rel` box)
 - `add_meta_boxes_ci_org`: `careers-industry-core/inc/relationships/admin.php#cic_rel_box_add`
 - `added_post_meta`: `careers-industry-core/inc/events.php#cic_ev_site_bust` (only `_thumbnail_id` of a `ci_event` post (its photo))
@@ -538,6 +542,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `admin_menu`: `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count` (the badge on the Inquiries menu entry, at priority 99, for `manage_options` only)
 - `admin_notices`: `careers-industry-core/inc/accounts/org-move.php#cic_org_move_pending` (the "Move the old partner lists" notice, in this file)
 - `admin_notices`: `careers-industry-core/inc/events/admin.php#cic_event_flash_show` (on the Trash list screen, `edit-ci_event` (from a hook in `admin.php`))
+- `admin_notices`: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
 - `admin_notices`: `careers-industry/inc/snapshot.php#ci_snapshot_infos` (this file's anonymous function, when the count `ci_snap_due` must be worked out again)
 - `admin_notices`: `careers-industry/inc/snapshot.php#ci_snapshot_pages` (this file's anonymous function, when the count `ci_snap_due` must be worked out again)
 - `admin_notices`: `careers-industry/inc/snapshot.php#ci_snapshot_state` (this file's anonymous function, with each page's record from `ci_snapshot_infos`, when the count `ci_snap_due` must be worked out again)
@@ -618,6 +623,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `login_form_resetpass`: `careers-industry-core/inc/accounts/external.php#cic_ext_wp_reset_redirect`
 - `login_form_rp`: `careers-industry-core/inc/accounts/external.php#cic_ext_wp_reset_redirect`
 - `login_init`: `careers-industry-core/inc/security.php#cic_security_headers`
+- `manage_ci_contact_posts_columns`: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_columns` (filter)
+- `manage_ci_contact_posts_custom_column`: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_column` (both arguments)
 - `manage_ci_industry_posts_custom_column`: `careers-industry-core/inc/pathway-pages.php#cic_pp_url` (`collections.php`'s anonymous function, for the Page column)
 - `manage_ci_inquiry_posts_custom_column`: `careers-industry-core/inc/inquiries-admin.php#cic_inq_fields` (the From, Topic and Status columns, from the anonymous function in this file, which reads the parts for every column it draws)
 - `manage_ci_inquiry_posts_custom_column`: `careers-industry-core/inc/inquiries-admin.php#cic_inq_status` (the Status column)
@@ -645,6 +652,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `save_post`: `careers-industry-core/inc/collections.php#cic_role_sync_majors` (this file's anonymous function, for a Role Title, after its fields are stored)
 - `save_post`: `careers-industry-core/inc/pathway-pages.php#cic_pp_links_changed` (this file's anonymous function (priority 20), after `cic_pp_settle`)
 - `save_post`: `careers-industry-core/inc/pathway-pages.php#cic_pp_settle` (this file's anonymous function (priority 20, after the Details fields are stored at 10), for a Pathway or Industry, not during an autosave)
+- `save_post_ci_contact`: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save` (priority 10)
 - `save_post_ci_event`: `careers-industry-core/inc/events.php#cic_ev_site_bust` (priority 99, after the Details box has saved the facts)
 - `save_post_ci_event`: `careers-industry-core/inc/events/admin.php#cic_event_apply` (only when the request carries a valid `cic_event_nonce` and the user may manage options; not an autosave or revision)
 - `save_post_ci_inquiry`: `careers-industry-core/inc/inquiries-admin.php#cic_inq_set_status` (priority 20, from the details box's radio buttons, after its nonce `cic_inq_save` and `edit_post`)
@@ -723,6 +731,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `wp_head`: `careers-industry/inc/pages.php#ci_current_view` (an anonymous function in `inc/setup.php`, priority 2: the home page's italic font preload)
 - `wp_head`: `careers-industry/inc/setup.php#ci_has_local_inter` (an anonymous function in this file, priority 2: preload the text font, or connect early to Google Fonts)
 - `wp_head`: `careers-industry/inc/setup.php#ci_meta_description` (an anonymous function in this file, priority 1, printed as `<meta name="description">`; skipped when Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework is active (their version constant is defined))
+- `wp_insert_post_data`: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_keep_title` (filter, with both arguments)
 - `wp_login_failed`: `careers-industry-core/inc/security.php#cic_login_key` (a closure adds 1 to the count in this transient and sets it to expire 15 minutes from now (each failure restarts the 15 minutes))
 
 ## js-event
@@ -2461,8 +2470,12 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/41-relationships.spec.js`: `tests/e2e/specs/41-relationships.spec.js#postOrgForm.nonce` (inside `postOrgForm`)
 - `tests/e2e/specs/41-relationships.spec.js`: `tests/e2e/specs/41-relationships.spec.js#relOf` (the second, third and fourth tests, after each change)
 - `tests/e2e/specs/41-relationships.spec.js`: `tests/e2e/specs/41-relationships.spec.js#relOrg` (the second, third and fourth tests, once for each Organization they make)
+- `tests/e2e/specs/42-contacts.spec.js`: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box` (adds and edits Contacts through the screen)
+- `tests/e2e/specs/42-contacts.spec.js`: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save` (adds and edits Contacts through the screen)
+- `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#f` (the second and third tests)
 - `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#givePermission` (once, before the list is checked as a manager)
 - `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#refused` (for `admin` without the permission, with it but the module off, and for `editor`)
+- `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#save` (the second and third tests)
 
 ## timer
 

@@ -14,13 +14,14 @@ Being an Administrator isn't enough to have Manage relationships, because the pl
 
 ## The files
 
-The <Term k="plugin">plugin</Term>'s main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads them after the accounts folder, in this order: `core.php`, `relationship.php`, `contacts.php` and `admin.php`.
+The <Term k="plugin">plugin</Term>'s main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads them after the accounts folder, in this order: `core.php`, `relationship.php`, `contacts.php`, `admin.php` and `contacts-admin.php`.
 
 | File | Its job |
 |---|---|
 | [`core.php`](/codebase/careers-industry-core/inc/relationships/core/) | Whether the module is on, whether a person has Manage relationships, and giving or taking it away. |
 | [`relationship.php`](/codebase/careers-industry-core/inc/relationships/relationship/) | Each Organization's Relationship: the rules that read it and check a staff choice, [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set) (the one way it changes), the hooks that keep Partner in step with the Partnership level and make a Prospect Engaged when it gets a Member, and the one-time upgrade. Its rules run whether the module is on or off. |
 | [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/) | Contacts: the private post type `ci_contact` and its Tags, the one grant of their capability (through [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can)), the rules that clean a Contact's fields, the functions that read and write them, and the log line when one is deleted. Like the Relationship's, its rules run whether the module is on or off: the switch takes the capability away, and so the screens. |
+| [`contacts-admin.php`](/codebase/careers-industry-core/inc/relationships/contacts-admin/) | The Contacts screens: the Contact, Account and To review boxes and the form that saves them, the list's columns, and the notice for Contacts connected by matching email. |
 | [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/) | Settings › Relationships (the switch), the Manage relationships section of Settings › Permissions, and the two forms that save them. |
 
 ## How they call each other
