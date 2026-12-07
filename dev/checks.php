@@ -3701,7 +3701,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, csv, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'csv', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -4196,6 +4196,74 @@ check( 'touchpoints: no touchpoint or note in the site data, REST, directory, Al
 $tpLoop = block( $relMain, "foreach ( [ 'core', 'relationship'", '[' );
 check( 'touchpoints: the module loads touchpoints after connect and before admin', in_order( strpos( $tpLoop, "'connect'" ), strpos( $tpLoop, "'touchpoints'" ), strpos( $tpLoop, "'admin'" ) ) );
 
+// ---------- Relationships: CSV ----------
+$csvFile = "$core/relationships/csv.php";
+$csvSrc  = (string) @file_get_contents( $csvFile );
+check( 'csv: inc/relationships/csv.php exists', '' !== $csvSrc );
+if ( '' !== $csvSrc ) {
+	foreach ( [ 'CIC_IMP_KINDS', 'CIC_IMP_MAX_ROWS', 'CIC_IMP_MAX_BYTES' ] as $csvC ) {
+		if ( ! defined( $csvC ) && preg_match( '/^const ' . $csvC . '\s*=\s*(.*?);/ms', $csvSrc, $csvM ) ) define( $csvC, eval( 'return ' . $csvM[1] . ';' ) );
+	}
+	foreach ( [ 'cic_imp_columns', 'cic_csv_unsafe', 'cic_csv_parse', 'cic_csv_write', 'cic_imp_header', 'cic_imp_list', 'cic_imp_flag', 'cic_imp_date', 'cic_imp_choice', 'cic_imp_name_key', 'cic_imp_merge' ] as $csvFn ) lift( $csvFile, $csvFn );
+	check( 'csv: the kinds are Organizations, Contacts, Touchpoints in order, and the limits are 2000 rows and 3000000 bytes', defined( 'CIC_IMP_KINDS' ) && [ 'orgs' => 'Organizations', 'contacts' => 'Contacts', 'touchpoints' => 'Touchpoints' ] === CIC_IMP_KINDS && defined( 'CIC_IMP_MAX_ROWS' ) && 2000 === CIC_IMP_MAX_ROWS && defined( 'CIC_IMP_MAX_BYTES' ) && 3000000 === CIC_IMP_MAX_BYTES );
+	$csvBom = "\xEF\xBB\xBF";
+	$csvBad = "That file can't be read as CSV. Save it as CSV UTF-8 and try again.";
+	check( 'csv: parse strips a BOM, keeps spreadsheet row numbers, skips blank rows, reads quotes, commas and line breaks in quotes', [ [ 1 => [ 'name', 'website' ], 2 => [ 'Acme', 'https://acme.com' ], 4 => [ 'Smith, Jones', "line1\nline2" ] ], [], '' ] === cic_csv_parse( $csvBom . "name,website\r\nAcme,https://acme.com\r\n\r\n\"Smith, Jones\",\"line1\nline2\"\r\n" ) );
+	check( 'csv: parse reads LF and CR line endings', [ 1 => [ 'a', 'b' ], 2 => [ 'c', 'd' ] ] === cic_csv_parse( "a,b\nc,d" )[0] && [ 1 => [ 'a', 'b' ], 2 => [ 'c', 'd' ] ] === cic_csv_parse( "a,b\rc,d" )[0] );
+	check( 'csv: parse reads doubled quotes', [ 1 => [ 'a' ], 2 => [ 'say "hi"' ] ] === cic_csv_parse( "a\n\"say \"\"hi\"\"\"" )[0] );
+	check( 'csv: parse splits on a semicolon header', [ 1 => [ 'name', 'email' ], 2 => [ 'Dana', 'dana@acme.com' ] ] === cic_csv_parse( "name;email\nDana;dana@acme.com" )[0] );
+	check( 'csv: parse splits on a tab header', [ 1 => [ 'name', 'email' ], 2 => [ 'Dana', 'dana@acme.com' ] ] === cic_csv_parse( "name\temail\nDana\tdana@acme.com" )[0] );
+	check( 'csv: parse takes the delimiter from the header (not the data, not inside quotes), and a comma on a tie', [ 1 => [ 'name', 'note' ], 2 => [ 'Dana', 'a,b,c' ] ] === cic_csv_parse( "name;note\nDana;a,b,c" )[0] && [ 1 => [ 'a;b', 'c' ] ] === cic_csv_parse( "\"a;b\",c" )[0] && [ 1 => [ 'a', 'b;c' ] ] === cic_csv_parse( "a,b;c" )[0] );
+	[ $csvR, $csvN, $csvE ] = cic_csv_parse( "name\nJos\xE9" );
+	check( 'csv: parse reads Windows-1252 and says so', 'José' === ( $csvR[2][0] ?? '' ) && [ "The file wasn't saved as UTF-8, so it was read as Windows-1252. Check accented letters in the preview." ] === $csvN && '' === $csvE );
+	check( 'csv: parse of UTF-8 has no note', [] === cic_csv_parse( "name\nJos\xC3\xA9" )[1] );
+	check( 'csv: parse removes the guard apostrophe only before = + - @, tab or return', '+1 217-555-0100' === ( cic_csv_parse( "name\n'+1 217-555-0100" )[0][2][0] ?? '' ) && "'hello" === ( cic_csv_parse( "name\n'hello" )[0][2][0] ?? '' ) && '=1' === ( cic_csv_parse( "name\n'=1" )[0][2][0] ?? '' ) );
+	check( 'csv: parse trims cells', [ 1 => [ 'a', 'b' ], 2 => [ 'c d', 'e' ] ] === cic_csv_parse( " a , b \n c d ,e " )[0] );
+	check( 'csv: parse of nothing, or only a blank line, is the read error', [ [], [], $csvBad ] === cic_csv_parse( '' ) && [ [], [], $csvBad ] === cic_csv_parse( "\r\n" ) && $csvBad === cic_csv_parse( $csvBom )[2] );
+	$csvRows = [ [ 'name', 'note' ], [ '=SUM(1)', '@x' ], [ '-y', '+1 217' ], [ '-5', 'a "quote"' ], [ "two\nlines", '<img src=x onerror=alert(1)>' ], [ 'Smith, Jones', 'ünï' ] ];
+	$csvOut  = cic_csv_write( $csvRows );
+	check( 'csv: a round trip gives the rows back', array_combine( range( 1, count( $csvRows ) ), $csvRows ) === cic_csv_parse( $csvOut )[0] );
+	check( 'csv: write starts with the BOM, guards formulas, ends each line with CRLF', str_starts_with( $csvOut, $csvBom ) && ( false !== strpos( $csvOut, "\"'=SUM(1)\"" ) || false !== strpos( $csvOut, "'=SUM(1)" ) ) && "\r\n" === substr( $csvOut, -2 ) && 6 === substr_count( $csvOut, "\r\n" ) );
+	check( 'csv: write of nothing is only the BOM', $csvBom === cic_csv_write( [] ) );
+	[ $csvMap, $csvUnk, $csvMiss ] = cic_imp_header( 'contacts', [ 'Name', 'E-mail', 'Class Year', 'shoe size', 'name' ] );
+	check( 'csv: the header maps names ignoring case and spaces, lists unknown names as written, and a repeat keeps the first', [ 0 => 'name', 2 => 'class_year' ] === $csvMap && [ 'E-mail', 'shoe size' ] === $csvUnk && [] === $csvMiss );
+	check( 'csv: the header maps hyphens, spaces and underscores alike', [ 0 => 'past_organizations' ] === cic_imp_header( 'contacts', [ 'Past-Organizations' ] )[0] && [ 0 => 'past_organizations', 1 => 'name' ] === cic_imp_header( 'contacts', [ 'past organizations', ' NAME ' ] )[0] );
+	check( 'csv: a header lists the required columns it lacks', [ 'kind', 'summary' ] === cic_imp_header( 'touchpoints', [ 'date' ] )[2] && [ 'name' ] === cic_imp_header( 'orgs', [ 'id' ] )[2] );
+	check( 'csv: a list splits on semicolons, and commas when asked, trimmed and without repeats', [ 'acme.com', 'b.org' ] === cic_imp_list( 'acme.com, Acme.com; b.org', true ) && [ 'Smith, Jones', 'Acme' ] === cic_imp_list( 'Smith, Jones; Acme', false ) && [] === cic_imp_list( ' ; ,', true ) );
+	check( 'csv: a flag reads yes y true 1, no n false 0 and empty, and nothing else', true === cic_imp_flag( 'Yes' ) && true === cic_imp_flag( ' Y ' ) && true === cic_imp_flag( 'TRUE' ) && true === cic_imp_flag( '1' ) && false === cic_imp_flag( 'no' ) && false === cic_imp_flag( '0' ) && false === cic_imp_flag( '' ) && null === cic_imp_flag( 'maybe' ) );
+	check( 'csv: a date is Y-m-d, or n/j/Y, or n/j/y in the 2000s; anything else is unchanged', '2026-12-07' === cic_imp_date( '12/7/2026' ) && '2026-01-02' === cic_imp_date( '1/2/26' ) && '2026-12-07' === cic_imp_date( '2026-12-07' ) && '7 Dec' === cic_imp_date( '7 Dec' ) && '2/30/2026' === cic_imp_date( '2/30/2026' ) );
+	check( 'csv: a choice matches the key or the label, ignoring case, spaces and underscores', 'studio_visit' === cic_imp_choice( 'Studio Visit', CIC_TP_KINDS ) && 'studio_visit' === cic_imp_choice( 'studio_visit', CIC_TP_KINDS ) && 'gd' === cic_imp_choice( 'Graphic design', CIC_ACCT_MAJORS ) && 'gift' === cic_imp_choice( 'gift or donation', CIC_TP_KINDS ) && '' === cic_imp_choice( 'nope', CIC_TP_KINDS ) && '' === cic_imp_choice( '', CIC_TP_KINDS ) );
+	check( 'csv: a name key is lowercased with whitespace collapsed', 'acme studio' === cic_imp_name_key( "  Acme \t STUDIO\n" ) && 'école' === cic_imp_name_key( 'École' ) );
+	$csvCur = [ 'website' => '', 'location' => 'Chicago', 'tags' => 'A; b' ];
+	$csvIn  = [ 'website' => 'https://x.com', 'location' => 'Urbana', 'tags' => 'B; a', 'phone' => '' ];
+	check( 'csv: a merge without Overwrite fills the empty field, keeps the different one, and leaves lists that match and empty cells alone', [ [ 'website' => [ 'from' => '', 'to' => 'https://x.com' ] ], [ 'location' ] ] === cic_imp_merge( $csvCur, $csvIn, false, [ 'tags' ] ) );
+	[ $csvCh, $csvKp ] = cic_imp_merge( $csvCur, $csvIn, true, [ 'tags' ] );
+	check( 'csv: a merge with Overwrite replaces the different value, and still never touches lists that match or empty cells', [ 'website', 'location' ] === array_keys( $csvCh ) && [ 'from' => 'Chicago', 'to' => 'Urbana' ] === $csvCh['location'] && [] === $csvKp );
+	check( 'csv: a list that differs as a set changes, and a column missing from the record counts as empty', [ [ 'tags' => [ 'from' => 'A', 'to' => 'A; c' ] ], [] ] === cic_imp_merge( [ 'tags' => 'A' ], [ 'tags' => 'A; c' ], true, [ 'tags' ] ) && [ [ 'city' => [ 'from' => '', 'to' => 'X' ] ], [] ] === cic_imp_merge( [], [ 'city' => 'X' ], false, [] ) );
+	$csvCols = cic_imp_columns();
+	check( 'csv: the columns are the three kinds in order', [ 'orgs', 'contacts', 'touchpoints' ] === array_keys( $csvCols ) && array_keys( CIC_IMP_KINDS ) === array_keys( $csvCols ) );
+	check( 'csv: the organization columns', [ 'id', 'name', 'type', 'relationship', 'website', 'location', 'domains' ] === array_keys( $csvCols['orgs'] ?? [] ) );
+	check( 'csv: the contact columns', [ 'id', 'name', 'email', 'phone', 'linkedin', 'title', 'organization', 'past_organizations', 'tags', 'alumni', 'class_year', 'degree', 'street', 'city', 'region', 'postcode', 'country' ] === array_keys( $csvCols['contacts'] ?? [] ) );
+	check( 'csv: the touchpoint columns', [ 'id', 'date', 'kind', 'summary', 'organization', 'contact' ] === array_keys( $csvCols['touchpoints'] ?? [] ) );
+	$csvReq   = [];
+	$csvEmpty = [];
+	foreach ( $csvCols as $csvK => $csvCs ) {
+		foreach ( $csvCs as $csvName => $csvInfo ) {
+			if ( ! empty( $csvInfo['required'] ) ) $csvReq[] = "$csvK.$csvName";
+			if ( '' === trim( $csvInfo['meaning'] ?? '' ) || '' === trim( $csvInfo['allowed'] ?? '' ) ) $csvEmpty[] = "$csvK.$csvName";
+		}
+	}
+	check( 'csv: required is exactly orgs name, contacts name, touchpoints date, kind and summary', [ 'orgs.name', 'contacts.name', 'touchpoints.date', 'touchpoints.kind', 'touchpoints.summary' ] === $csvReq );
+	check( 'csv: every column has a meaning and an allowed (' . implode( ', ', $csvEmpty ) . ')', ! $csvEmpty && $csvCols );
+	check( 'csv: the touchpoint kind guide lists every kind label and the keys hint', 'Email, Call, Meeting, Studio visit, Campus visit, Portfolio review, Career fair, Guest critique, Guest lecture, Mentoring, Sponsored project, Community project, Event, Gift or donation, Thank-you, Other (or their keys, such as studio_visit).' === ( $csvCols['touchpoints']['kind']['allowed'] ?? '' ) );
+	check( 'csv: the guide wording for id, relationship, alumni, degree and region', "The record's number on this site. Leave it empty for a new record." === ( $csvCols['orgs']['id']['meaning'] ?? '' ) && "Prospect, Engaged or Dormant. Partner comes from a Partnership level and can't be set here. Empty means Prospect for a new Organization." === ( $csvCols['orgs']['relationship']['allowed'] ?? '' ) && 'yes or no. Empty means no.' === ( $csvCols['contacts']['alumni']['allowed'] ?? '' ) && 'gd, id or other (or Graphic Design, Industrial Design, Other).' === ( $csvCols['contacts']['degree']['allowed'] ?? '' ) && 'Their mailing address: state or region.' === ( $csvCols['contacts']['region']['meaning'] ?? '' ) );
+	$csvLoop = block( $relMain, "foreach ( [ 'core', 'relationship'", '[' );
+	check( 'csv: the module loads csv after touchpoints and before admin', in_order( strpos( $csvLoop, "'touchpoints'" ), strpos( $csvLoop, "'csv'" ), strpos( $csvLoop, "'admin'" ) ) );
+	$csvCalls = [];
+	foreach ( [ '/\b(get_|update_|add_|delete_|wp_)[a-z_]*\s*\(/', '/\$wpdb/' ] as $csvRe ) if ( preg_match( $csvRe, $csvSrc, $csvHit ) ) $csvCalls[] = $csvHit[0];
+	check( 'csv: csv.php calls no get_, update_, add_, delete_ or wp_ function and no $wpdb (' . implode( ', ', $csvCalls ) . ')', ! $csvCalls );
+}
+
 // ---------- Relationships: the staff routes (ci/v1/rel/…) ----------
 $rrFile = "$core/relationships/rest.php";
 $rrSrc  = (string) @file_get_contents( $rrFile );
@@ -4260,7 +4328,7 @@ $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
-check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, csv, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'csv', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
 check( 'rel page: the menu order has Relationships after Accounts and before Contacts', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
 $rpM = fn_body( $rpFile, 'cic_rel_page_menu' );

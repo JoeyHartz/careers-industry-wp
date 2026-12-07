@@ -1,0 +1,126 @@
+{
+ "cic_imp_columns": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: CSV\" checks"
+   }
+  ],
+  "assumes": [
+   "`CIC_TP_KINDS` is defined: the kind guide lists its labels."
+  ]
+ },
+ "cic_csv_unsafe": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: CSV\" checks"
+   }
+  ]
+ },
+ "cic_csv_parse": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: CSV\" checks"
+   }
+  ],
+  "calls": [
+   "cic_csv_unsafe"
+  ],
+  "assumes": [
+   "The caller has already refused a file over `CIC_IMP_MAX_BYTES` and a plan of more than `CIC_IMP_MAX_ROWS` data rows.",
+   "Row 1 is the header: a file whose first row is blank is unreadable, even when later rows hold data."
+  ]
+ },
+ "cic_csv_write": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: CSV\" checks, including the round trip through `cic_csv_parse`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_csv_safe"
+  ]
+ },
+ "cic_imp_header": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: CSV\" checks"
+   }
+  ],
+  "calls": [
+   "cic_imp_columns"
+  ]
+ },
+ "cic_imp_list": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: CSV\" checks"
+   }
+  ]
+ },
+ "cic_imp_flag": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: CSV\" checks"
+   }
+  ]
+ },
+ "cic_imp_date": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: CSV\" checks"
+   }
+  ],
+  "assumes": [
+   "The caller runs the result through `cic_tp_clean`, which refuses a date that isn't real or is in the future."
+  ]
+ },
+ "cic_imp_choice": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: CSV\" checks"
+   }
+  ]
+ },
+ "cic_imp_name_key": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: CSV\" checks"
+   }
+  ]
+ },
+ "cic_imp_merge": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: CSV\" checks"
+   }
+  ],
+  "calls": [
+   "cic_imp_list"
+  ],
+  "assumes": [
+   "Every value is a string, and a list column holds its parts joined with `; `."
+  ]
+ }
+}

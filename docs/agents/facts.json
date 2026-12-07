@@ -40031,7 +40031,8 @@
     "careers-industry-core/inc/expo/admin.php#cic_expo_csv",
     "careers-industry-core/inc/expo/day.php#cic_expo_report_csv",
     "careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_csv",
-    "careers-industry-core/inc/expo/survey.php#cic_expo_survey_csv"
+    "careers-industry-core/inc/expo/survey.php#cic_expo_survey_csv",
+    "careers-industry-core/inc/relationships/csv.php#cic_csv_write"
    ]
   },
   "careers-industry-core/inc/helpers.php#cic_feed_copy": {
@@ -45202,6 +45203,205 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save"
+   ]
+  },
+  "careers-industry-core/inc/relationships/csv.php#cic_csv_parse": {
+   "file": "careers-industry-core/inc/relationships/csv.php",
+   "name": "cic_csv_parse",
+   "page": "/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_parse",
+   "pageHash": "31a5bad7cb",
+   "summary": "Turns the text of a CSV file into rows keyed by their spreadsheet row number, tells staff when it had to guess the encoding, and says when the file can't be read.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: CSV\" checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/csv.php#cic_csv_unsafe"
+   ],
+   "assumes": [
+    "The caller has already refused a file over `CIC_IMP_MAX_BYTES` and a plan of more than `CIC_IMP_MAX_ROWS` data rows.",
+    "Row 1 is the header: a file whose first row is blank is unreadable, even when later rows hold data."
+   ]
+  },
+  "careers-industry-core/inc/relationships/csv.php#cic_csv_unsafe": {
+   "file": "careers-industry-core/inc/relationships/csv.php",
+   "name": "cic_csv_unsafe",
+   "page": "/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_unsafe",
+   "pageHash": "aa1369d535",
+   "summary": "Takes back the apostrophe an export puts in front of a cell that starts like a formula.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: CSV\" checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/csv.php#cic_csv_parse"
+   ]
+  },
+  "careers-industry-core/inc/relationships/csv.php#cic_csv_write": {
+   "file": "careers-industry-core/inc/relationships/csv.php",
+   "name": "cic_csv_write",
+   "page": "/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_write",
+   "pageHash": "6e8accf3c8",
+   "summary": "Turns rows into the text of a CSV file that Excel opens as UTF-8, with formulas made harmless.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: CSV\" checks, including the round trip through `cic_csv_parse`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/helpers.php#cic_csv_safe"
+   ]
+  },
+  "careers-industry-core/inc/relationships/csv.php#cic_imp_choice": {
+   "file": "careers-industry-core/inc/relationships/csv.php",
+   "name": "cic_imp_choice",
+   "page": "/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_choice",
+   "pageHash": "0d6dbb13be",
+   "summary": "Finds which option a cell names, by its key or its label.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: CSV\" checks"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/csv.php#cic_imp_columns": {
+   "file": "careers-industry-core/inc/relationships/csv.php",
+   "name": "cic_imp_columns",
+   "page": "/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns",
+   "pageHash": "cacaa4b73a",
+   "summary": "Every column of each kind of file, in the order of the template and the export, with what it means, what may go in it, and whether an import needs it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: CSV\" checks"
+    }
+   ],
+   "assumes": [
+    "`CIC_TP_KINDS` is defined: the kind guide lists its labels."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_header"
+   ]
+  },
+  "careers-industry-core/inc/relationships/csv.php#cic_imp_date": {
+   "file": "careers-industry-core/inc/relationships/csv.php",
+   "name": "cic_imp_date",
+   "page": "/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_date",
+   "pageHash": "bff8eebf31",
+   "summary": "Turns a date written as month, day and year into the form the site keeps, and leaves anything else for the touchpoint rules to refuse.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: CSV\" checks"
+    }
+   ],
+   "assumes": [
+    "The caller runs the result through `cic_tp_clean`, which refuses a date that isn't real or is in the future."
+   ]
+  },
+  "careers-industry-core/inc/relationships/csv.php#cic_imp_flag": {
+   "file": "careers-industry-core/inc/relationships/csv.php",
+   "name": "cic_imp_flag",
+   "page": "/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_flag",
+   "pageHash": "d616b89223",
+   "summary": "Reads a yes or no cell.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: CSV\" checks"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/csv.php#cic_imp_header": {
+   "file": "careers-industry-core/inc/relationships/csv.php",
+   "name": "cic_imp_header",
+   "page": "/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_header",
+   "pageHash": "db90c582b2",
+   "summary": "Says which column each cell of a file's header row is, which names it doesn't know, and which required columns are missing.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: CSV\" checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_columns"
+   ]
+  },
+  "careers-industry-core/inc/relationships/csv.php#cic_imp_list": {
+   "file": "careers-industry-core/inc/relationships/csv.php",
+   "name": "cic_imp_list",
+   "page": "/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_list",
+   "pageHash": "03c8df3787",
+   "summary": "Splits a cell that holds a list into its parts, without empty parts or repeats.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: CSV\" checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_merge"
+   ]
+  },
+  "careers-industry-core/inc/relationships/csv.php#cic_imp_merge": {
+   "file": "careers-industry-core/inc/relationships/csv.php",
+   "name": "cic_imp_merge",
+   "page": "/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_merge",
+   "pageHash": "870e64030d",
+   "summary": "Works out what a row would change on a record: fill what is empty, and replace what differs only when asked.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: CSV\" checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_list"
+   ],
+   "assumes": [
+    "Every value is a string, and a list column holds its parts joined with `; `."
+   ]
+  },
+  "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key": {
+   "file": "careers-industry-core/inc/relationships/csv.php",
+   "name": "cic_imp_name_key",
+   "page": "/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_name_key",
+   "pageHash": "2234f8b62b",
+   "summary": "Makes a name comparable: lowercase, one space between words, trimmed.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: CSV\" checks"
+    }
    ]
   },
   "careers-industry-core/inc/relationships/page.php#cic_rel_page": {

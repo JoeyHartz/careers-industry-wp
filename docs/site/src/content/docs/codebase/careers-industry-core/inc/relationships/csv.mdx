@@ -1,0 +1,253 @@
+---
+title: csv.php
+description: Reading and writing CSV for Relationships imports and exports. The three kinds of file and the columns each has, the reader and writer, and the small functions that read one cell (a list, a yes or no, a date, a choice, a name to match) and what a row would change on a record. None of it touches WordPress.
+source: careers-industry-core/inc/relationships/csv.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+Staff can bring [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) in from a spreadsheet, and take them out to one. Both ways go through a CSV file: plain text, one record to a line, cells separated by commas. This <Term k="file">file</Term> is the part that knows about CSV and about nothing else. It says which columns each kind of file has, turns a file's text into rows and rows into a file's text, and reads a single cell. It never reads or writes a record, an option or the database, and it calls no <Term k="wordpress">WordPress</Term> function, so the import and the export build on it and the checks run it on its own.
+
+## Where it fits
+
+- It calls [`cic_csv_safe`](/codebase/careers-industry-core/inc/helpers/) in `helpers.php`, the function every CSV export in the plugin uses to stop a spreadsheet running a cell as a formula, and reads the constants `CIC_TP_KINDS` ([`touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/)) in the column guide.
+- The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads it after `touchpoints.php`.
+- Nothing calls it yet but the checks in `dev/checks.php`. The import and the export use it next.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets three <Term k="constant">constants</Term>:
+
+| Constant | What it is |
+|---|---|
+| `CIC_IMP_KINDS` | What a file can hold, with the label staff read: `orgs` is Organizations, `contacts` is Contacts and `touchpoints` is Touchpoints, in that order. |
+| `CIC_IMP_MAX_ROWS` | 2000: the most data rows (not the header) one file can have. |
+| `CIC_IMP_MAX_BYTES` | 3,000,000: the most bytes one file can have. |
+
+It adds no hooks.
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_columns" hash="cacaa4b73a">
+<Summary>Every column of each kind of file, in the order of the template and the export, with what it means, what may go in it, and whether an import needs it.</Summary>
+
+**When it runs.** [`cic_imp_header`](#fn-cic_imp_header) runs it to know a kind's columns. The checks in `dev/checks.php` run it too.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `kind => column => [ 'meaning', 'allowed', 'required' ]` for `orgs`, `contacts` and `touchpoints`, in the order of `CIC_IMP_KINDS`. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_columns">
+  <Step lines="1-6">The name, and `$col`, which builds one column's entry from its meaning, what is allowed and whether it is required (it isn't, unless said).</Step>
+  <Step lines="7-9">The pieces more than one column shares: the `id` column (the record's number, empty for a new record), the text rule for the address columns, and the list of touchpoint kinds, each label from `CIC_TP_KINDS` followed by a note that the keys work too.</Step>
+  <Step lines="10-20">Starts the answer with the Organization columns: `id`, then `name` (required), `type`, `relationship`, `website`, `location` and `domains`.</Step>
+  <Step lines="21-39">The Contact columns: `id`, then `name` (required), `email`, `phone`, `linkedin`, `title`, `organization`, `past_organizations`, `tags`, `alumni`, `class_year`, `degree` and the five address columns `street`, `city`, `region`, `postcode` and `country`.</Step>
+  <Step lines="40-49">The touchpoint columns: `id`, then `date`, `kind` and `summary` (all three required), `organization` and `contact`. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The column order is the header row of the template and of the export, so reordering it changes both. The words are the guide staff read on the Import tab and in `docs/editing.md`, and a check keeps the two the same. Which columns are required decides which files an import refuses. `dev/checks.php` pins each kind's columns, which are required, and the wording of the ones that were fixed by the plan.
+
+**Related.** Phase 6 adds `tasks` here, and nowhere else.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_csv_unsafe" hash="aa1369d535">
+<Summary>Takes back the apostrophe an export puts in front of a cell that starts like a formula.</Summary>
+
+**When it runs.** [`cic_csv_parse`](#fn-cic_csv_parse) runs it on every cell it reads.
+
+**What goes in / what comes out.** `$c`, one cell. It hands back the cell without its first character when that is a `'` followed by `=`, `+`, `-`, `@`, a tab or a return, and the cell as it was otherwise. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_csv_unsafe">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Removes one leading `'` only when the next character is one of the six `cic_csv_safe` guards against. So `'+1 217-555-0100` becomes the phone number it was and `'hello` stays `'hello`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A phone number such as `+1 217-555-0100` would come back from an export with an apostrophe in front, or a cell that began with an apostrophe on purpose would lose it. The CSV checks run both.
+
+**Related.** [`cic_csv_safe`](/codebase/careers-industry-core/inc/helpers/) adds the apostrophe, and [`cic_csv_write`](#fn-cic_csv_write) calls it.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_csv_parse" hash="31a5bad7cb">
+<Summary>Turns the text of a CSV file into rows keyed by their spreadsheet row number, tells staff when it had to guess the encoding, and says when the file can't be read.</Summary>
+
+**When it runs.** The import and the preview will call it with the file's text. The checks in `dev/checks.php` run it now.
+
+**What goes in / what comes out.** `$text`, the file's whole text. It hands back three things: the rows (row number to a list of cells, with the header as row 1 and blank rows left out), the notes for staff, and an error that is empty unless the file can't be read. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_csv_parse">
+  <Step lines="1-3">The name, the one message used when a file can't be read, and the list of notes.</Step>
+  <Step lines="4-9">Takes off a byte-order mark if the file starts with one (Excel's "CSV UTF-8" adds it). Nothing left is the read error.</Step>
+  <Step lines="10-13">A file that isn't valid UTF-8 is read as Windows-1252, which is what Excel's plain "CSV" saves, and a note says so, so staff check the accented letters in the preview.</Step>
+  <Step lines="14">Makes every line ending the same: Windows (`\r\n`) and old Mac (`\r`) both become `\n`.</Step>
+  <Step lines="15-28">Counts commas, semicolons and tabs in the first row only, and only outside quotes: a quote turns counting off and the next one turns it on, and the first line break outside quotes stops it.</Step>
+  <Step lines="29-34">The delimiter is the comma unless the semicolon or the tab beats it, so a tie goes to the comma.</Step>
+  <Step lines="35-40">Puts the text in a temporary stream so PHP's `fgetcsv` can read it, with a counter for the row.</Step>
+  <Step lines="41-48">Reads one record at a time, with a double quote as the quote mark and no escape character (PHP's default one is deprecated, and CSV has none). Quoted cells can hold the delimiter, doubled quotes and line breaks. The counter goes up for every record, blank ones included, so it is the row number a spreadsheet shows. Each cell goes through [`cic_csv_unsafe`](#fn-cic_csv_unsafe) and is trimmed, and a row with nothing in any cell is left out.</Step>
+  <Step lines="49-53">No header row, because the first row is blank or nothing was read, is the read error. Otherwise hands back the rows, the notes and no error.</Step>
+  <Step lines="54">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A file Excel saved could be refused or read wrongly. The CSV checks run a byte-order mark, quoted cells with a comma and a line break, Windows, Unix and Mac line endings, semicolon and tab files, a Windows-1252 file, the apostrophe, and a round trip through [`cic_csv_write`](#fn-cic_csv_write).
+
+**Related.** [`cic_imp_header`](#fn-cic_imp_header) reads row 1 of what it hands back.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_csv_write" hash="6e8accf3c8">
+<Summary>Turns rows into the text of a CSV file that Excel opens as UTF-8, with formulas made harmless.</Summary>
+
+**When it runs.** The export will call it with the header row and the records. The checks in `dev/checks.php` run it now.
+
+**What goes in / what comes out.** `$rows`, a list of rows, each a list of cells. It hands back the file's text: a byte-order mark, then every row, with lines ending `\r\n`. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_csv_write">
+  <Step lines="1-2">The name, and a temporary stream to write to.</Step>
+  <Step lines="3-5">Writes each row with `fputcsv`: every cell goes through [`cic_csv_safe`](/codebase/careers-industry-core/inc/helpers/) as a string, so one starting `=`, `+`, `-`, `@`, a tab or a return gets an apostrophe in front. A cell is quoted when it holds a comma, a quote, a space or a line break. There is no escape character, and the line ends `\r\n`.</Step>
+  <Step lines="6-9">Reads the stream back, and hands back the byte-order mark followed by the text. The mark tells Excel the file is UTF-8, so accented letters survive.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Excel could show accented letters wrongly, or run a Contact's cell as a formula. The checks run the formula cases and read the output back through [`cic_csv_parse`](#fn-cic_csv_parse), which must give the same rows.
+
+**Related.** [`cic_csv_safe`](/codebase/careers-industry-core/inc/helpers/) is the one place the guard is written.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_header" hash="db90c582b2">
+<Summary>Says which column each cell of a file's header row is, which names it doesn't know, and which required columns are missing.</Summary>
+
+**When it runs.** The import and the preview will call it with row 1 of [`cic_csv_parse`](#fn-cic_csv_parse). The checks run it now.
+
+**What goes in / what comes out.** `$kind`, `orgs`, `contacts` or `touchpoints`, and `$header`, the header row's cells. It hands back three lists: the map from a cell's position to its column, the names it ignored (as written), and the required columns that aren't there. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_header">
+  <Step lines="1-4">The name, the kind's columns from [`cic_imp_columns`](#fn-cic_imp_columns), and empty lists for the map and the unknown names.</Step>
+  <Step lines="5-9">Goes through the header cells. A cell with no name is skipped.</Step>
+  <Step lines="10">Lowercases the name and turns runs of spaces and hyphens into one underscore, so `Class Year` and `class-year` are `class_year`.</Step>
+  <Step lines="11-12">A name that isn't a column of this kind is listed as unknown, as written. It is never guessed: `E-mail` isn't taken for `email`.</Step>
+  <Step lines="13-15">A known column is mapped, unless an earlier cell already was that column: a repeated column keeps the first.</Step>
+  <Step lines="16-22">Lists each required column that nothing was mapped to.</Step>
+  <Step lines="23-24">Hands back the map, the unknown names and the missing columns.</Step>
+</Walkthrough>
+
+**If you changed this.** A column could be guessed from a similar name, or a file without a required column could be accepted. The CSV checks run a repeated name, a name written with different case, spaces and hyphens, an unknown name and a touchpoints file with only a date.
+
+**Related.** [`cic_imp_columns`](#fn-cic_imp_columns) says which columns exist and which are required.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_list" hash="03c8df3787">
+<Summary>Splits a cell that holds a list into its parts, without empty parts or repeats.</Summary>
+
+**When it runs.** [`cic_imp_merge`](#fn-cic_imp_merge) runs it to compare lists. The import will call it for the domains, tags and past Organizations cells.
+
+**What goes in / what comes out.** `$cell`, the cell's text, and `$commas`, whether a comma separates parts as well as a semicolon. It hands back the parts, trimmed, in the order written. A part that repeats an earlier one in any case is dropped. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_list">
+  <Step lines="1-2">The name and the list so far.</Step>
+  <Step lines="3-9">Splits on semicolons, and on commas too when asked. Each part is trimmed. An empty one is dropped, and so is one whose lowercase form was already seen, so `Acme.com` after `acme.com` is dropped and the first spelling is kept.</Step>
+  <Step lines="10-11">Hands back the parts. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Organization names, which can hold commas, could be split in two (domains and tags accept commas, past Organizations don't), or a repeated tag could be saved twice. The checks run `acme.com, Acme.com; b.org` both ways and `Smith, Jones; Acme` with commas off.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_flag" hash="d616b89223">
+<Summary>Reads a yes or no cell.</Summary>
+
+**When it runs.** The import will call it for the `alumni` cell. The checks run it now.
+
+**What goes in / what comes out.** `$cell`. It hands back true for `yes`, `y`, `true` or `1`, false for `no`, `n`, `false`, `0` or an empty cell, and null for anything else, in any case. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_flag">
+  <Step lines="1-2">The name. The cell is trimmed and lowercased.</Step>
+  <Step lines="3-5">The four yes words are true.</Step>
+  <Step lines="6-7">The four no words, and an empty cell, are false, and everything else is null, so the caller can say the cell isn't yes or no.</Step>
+</Walkthrough>
+
+**If you changed this.** An empty alumni cell could become a problem, or a misspelled one be taken as no. The checks run `Yes`, empty and `maybe`.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_date" hash="bff8eebf31">
+<Summary>Turns a date written as month, day and year into the form the site keeps, and leaves anything else for the touchpoint rules to refuse.</Summary>
+
+**When it runs.** The import will call it for a touchpoint's `date` cell before [`cic_tp_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_clean). The checks run it now.
+
+**What goes in / what comes out.** `$cell`. For `n/j/Y` or `n/j/y` that is a real day it hands back `Y-m-d`: `12/7/2026` is `2026-12-07`, and `1/2/26` is `2026-01-02`, with two-digit years in the 2000s. Anything else comes back as it was, so `2026-12-07` stays, and `7 Dec` and `2/30/2026` are left for `cic_tp_clean` to refuse. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_date">
+  <Step lines="1-2">The name. Matches one or two digits, a slash, one or two digits, a slash, then two or four digits, with spaces allowed around it. The order is US: month first.</Step>
+  <Step lines="3-6">A two-digit year gets 2000 added.</Step>
+  <Step lines="7-9">When `checkdate` says it is a real day, hands back the year, month and day padded to `Y-m-d`.</Step>
+  <Step lines="10-12">Anything else, or a day that isn't on the calendar, is handed back unchanged.</Step>
+</Walkthrough>
+
+**If you changed this.** A date could be read day first, or a day that doesn't exist turned into another one. The checks run `12/7/2026`, `1/2/26`, `2026-12-07`, `7 Dec` and `2/30/2026`.
+
+**Related.** [`cic_tp_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_clean) is the one that refuses a date, and the one that says "no later than today".
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_choice" hash="0d6dbb13be">
+<Summary>Finds which option a cell names, by its key or its label.</Summary>
+
+**When it runs.** The import will call it for a touchpoint's kind, a Contact's degree and an Organization's Relationship. The checks run it now.
+
+**What goes in / what comes out.** `$cell`, and `$options`, a list of key to label such as `CIC_TP_KINDS`. It hands back the key whose key or label is the cell, ignoring case and treating spaces and underscores alike, so `Studio Visit` and `studio_visit` are both `studio_visit`. It hands back an empty string when the cell is empty or names nothing. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_choice">
+  <Step lines="1-2">The name, and `$norm`, which trims, lowercases and turns runs of spaces and underscores into one underscore.</Step>
+  <Step lines="3-6">Puts the cell in that form. An empty cell is no choice.</Step>
+  <Step lines="7-11">Walks the options and hands back the first key whose own form, or whose label's, equals the cell's.</Step>
+  <Step lines="12-13">Nothing matched: an empty string. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A label staff copy from the guide, such as `Graphic Design`, could stop working. The checks run a label, a key, a label in other case and a name that matches nothing.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_name_key" hash="2234f8b62b">
+<Summary>Makes a name comparable: lowercase, one space between words, trimmed.</Summary>
+
+**When it runs.** The import will call it for every name it matches, an Organization's, a Contact's and the Organization a Contact works for. The checks run it now.
+
+**What goes in / what comes out.** `$name`. It hands back the name with each run of whitespace (spaces, tabs, line breaks) turned into one space, trimmed and lowercased with accents kept: `École` is `école`. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_name_key">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Collapses whitespace, trims, and lowercases with `mb_strtolower`, which handles letters beyond ASCII.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `Acme  Studio` and `acme studio` would stop matching, and an import would add a duplicate Organization.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_merge" hash="870e64030d">
+<Summary>Works out what a row would change on a record: fill what is empty, and replace what differs only when asked.</Summary>
+
+**When it runs.** The import and the preview will call it for each row that matches a record. The checks run it now.
+
+**What goes in / what comes out.** `$current`, the record's values by column, `$incoming`, the row's, `$overwrite`, whether staff chose Overwrite, and `$lists`, the columns that hold lists. All values are strings, and a list is a string joined with `; `. It hands back `[ $changes, $kept ]`: `$changes` is column to `[ 'from' => …, 'to' => … ]`, and `$kept` lists the columns whose different value was left alone. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_merge">
+  <Step lines="1-3">The name, and two empty lists for what changes and what is kept.</Step>
+  <Step lines="4-8">`$set` turns a list cell into a sorted set of lowercase parts, so `A; b` and `B; a` are the same set.</Step>
+  <Step lines="9-14">Goes through the incoming columns. An empty cell never changes anything, so a file without a column, or with empty cells, can't clear a record.</Step>
+  <Step lines="15-18">Compares the two: a list column as sets, any other as exact strings. Equal values are left out of both lists.</Step>
+  <Step lines="19-23">A different value is a change when the record's own is empty, or when `$overwrite` is true.</Step>
+  <Step lines="24-26">Otherwise the column goes in `$kept`: the record has a value and staff didn't ask to replace it.</Step>
+  <Step lines="27-29">Hands back the changes and the kept columns.</Step>
+</Walkthrough>
+
+**If you changed this.** An import could clear data from an empty cell, overwrite without Overwrite, or report a list whose parts only moved as a change. The checks run a fill, a kept value, Overwrite, an empty cell, a list in another order and case, and a column the record doesn't have.
+
+**Related.** [`cic_imp_list`](#fn-cic_imp_list) reads the list columns.
+</Function>

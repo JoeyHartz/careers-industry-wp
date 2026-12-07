@@ -5437,6 +5437,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/day.php#cic_expo_report_csv`
 - `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_csv`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_csv`
+- `careers-industry-core/inc/relationships/csv.php#cic_csv_write`
 
 ## `careers-industry-core/inc/helpers.php#cic_feed_copy`
 
@@ -5990,6 +5991,18 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
 
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
+
+## `careers-industry-core/inc/relationships/csv.php#cic_csv_unsafe`
+
+- `careers-industry-core/inc/relationships/csv.php#cic_csv_parse`
+
+## `careers-industry-core/inc/relationships/csv.php#cic_imp_columns`
+
+- `careers-industry-core/inc/relationships/csv.php#cic_imp_header`
+
+## `careers-industry-core/inc/relationships/csv.php#cic_imp_list`
+
+- `careers-industry-core/inc/relationships/csv.php#cic_imp_merge`
 
 ## `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
 
