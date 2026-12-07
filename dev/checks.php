@@ -4201,7 +4201,7 @@ $tkFile = "$core/relationships/tasks.php";
 $tkSrc  = (string) @file_get_contents( $tkFile );
 check( 'tasks: inc/relationships/tasks.php exists', '' !== $tkSrc );
 if ( '' !== $tkSrc ) {
-	foreach ( [ 'cic_task_clean', 'cic_task_next_due', 'cic_task_repeat_label', 'cic_task_ap_date', 'cic_task_due_line', 'cic_task_with_day' ] as $tkFn ) {
+	foreach ( [ 'cic_task_clean', 'cic_task_clean_checklist', 'cic_task_clean_links', 'cic_task_next_due', 'cic_task_repeat_label', 'cic_task_ap_date', 'cic_task_due_line', 'cic_task_with_day' ] as $tkFn ) {
 		lift( $tkFile, $tkFn );
 	}
 	// cleaning
@@ -4218,7 +4218,7 @@ if ( '' !== $tkSrc ) {
 	[ $tkF, $tkE ] = cic_task_clean( [ 'title' => 'x', 'notes' => " Line one\r\nLine two <b>x</b> " . str_repeat( 'n', 6000 ) ], true );
 	check( 'tasks: notes are kept as written, with line breaks, cut to 5,000', 0 === strpos( $tkF['notes'], "Line one\nLine two <b>x</b> " ) && 5000 === mb_strlen( $tkF['notes'] ) && [] === $tkE );
 	[ $tkF, $tkE ] = cic_task_clean( [ 'title' => 'x' ], true );
-	check( 'tasks: a new task with only a title has no due date, no notes and no repeat', [ 'title' => 'x', 'due' => '', 'notes' => '', 'repeat' => [] ] === $tkF && [] === $tkE );
+	check( 'tasks: a new task with only a title has no due date, no notes, no repeat, no checklist and no links', [ 'title' => 'x', 'due' => '', 'notes' => '', 'repeat' => [], 'checklist' => [], 'links' => [] ] === $tkF && [] === $tkE );
 	[ , $tkE ] = cic_task_clean( [ 'title' => 'x', 'repeat_unit' => 'week' ], true );
 	check( 'tasks: a repeat with no due date is refused with "A repeating task needs a due date."', [ 'repeat' => 'A repeating task needs a due date.' ] === $tkE );
 	foreach ( [ '0', '53', 'two' ] as $tkEv ) {
@@ -4399,6 +4399,62 @@ if ( '' !== $tmSrc ) {
 }
 $tmE2e = (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" );
 check( 'task mail: the ci-e2e task-tick route runs cic_task_tick( at )', false !== strpos( $tmE2e, "'/task-tick'" ) && false !== strpos( $tmE2e, 'cic_task_tick(' ) );
+
+// ---------- Relationships: tasks for Expos, checklists and links ----------
+if ( '' !== $tkSrc ) {
+	foreach ( [ 'cic_task_clean_checklist', 'cic_task_clean_links' ] as $txFn ) {
+		lift( $tkFile, $txFn );
+	}
+	check( 'task extras: a checklist is trimmed, empty items dropped, strings and { t, done } both taken, done a bool', [ [ 't' => 'Book room', 'done' => false ], [ 't' => 'Order food', 'done' => true ] ] === cic_task_clean_checklist( [ ' Book room ', '', [ 't' => 'Order food', 'done' => 1 ] ] ) );
+	check( 'task extras: a checklist keeps at most 30 items', 30 === count( cic_task_clean_checklist( array_map( fn( $i ) => "Item $i", range( 1, 35 ) ) ) ) );
+	$txLong = cic_task_clean_checklist( [ str_repeat( 'a', 250 ) ] );
+	check( 'task extras: a 250-character checklist item is cut to 200', 200 === mb_strlen( $txLong[0]['t'] ?? '' ) );
+	check( 'task extras: a checklist that isn\'t an array, or done as "false" or 0, is no checklist or not done', [] === cic_task_clean_checklist( 'x' ) && [ [ 't' => 'A', 'done' => false ], [ 't' => 'B', 'done' => false ] ] === cic_task_clean_checklist( [ [ 't' => 'A', 'done' => 'false' ], [ 't' => 'B', 'done' => 0 ] ] ) );
+	[ $txL, $txE ] = cic_task_clean_links( [ [ 'url' => 'https://a.example/x', 'label' => ' Form ' ], [ 'url' => '' ] ] );
+	check( 'task extras: a link keeps its web address and trimmed label, an empty url is dropped, no error', [ [ 'url' => 'https://a.example/x', 'label' => 'Form' ] ] === $txL && '' === $txE );
+	[ $txL, $txE ] = cic_task_clean_links( [ [ 'url' => 'javascript:alert(1)' ] ] );
+	check( 'task extras: a javascript: link is refused with "Use web addresses that start with http:// or https://."', 'Use web addresses that start with http:// or https://.' === $txE );
+	foreach ( [ 'example.com', 'ftp://example.com/f', 'data:text/html,x', 'mailto:a@b.example' ] as $txU ) {
+		[ , $txE ] = cic_task_clean_links( [ [ 'url' => $txU ] ] );
+		check( "task extras: the link \"$txU\" is refused", 'Use web addresses that start with http:// or https://.' === $txE );
+	}
+	[ $txL, $txE ] = cic_task_clean_links( array_map( fn( $i ) => [ 'url' => "http://a.example/$i" ], range( 1, 12 ) ) );
+	check( 'task extras: links keep at most 10, a missing label is \'\'', 10 === count( $txL ) && '' === $txE && '' === $txL[0]['label'] && 'http://a.example/1' === $txL[0]['url'] );
+	[ $txL ] = cic_task_clean_links( [ [ 'url' => 'https://a.example/', 'label' => str_repeat( 'b', 150 ) ] ] );
+	check( 'task extras: a link\'s label is cut to 100', 100 === mb_strlen( $txL[0]['label'] ) );
+	[ $txF, $txE ] = cic_task_clean( [ 'title' => 'x', 'checklist' => [ 'A' ], 'links' => [ [ 'url' => 'https://a.example/' ] ] ], true );
+	check( 'task extras: cic_task_clean takes checklist and links through the cleaners', [ [ 't' => 'A', 'done' => false ] ] === ( $txF['checklist'] ?? null ) && [ [ 'url' => 'https://a.example/', 'label' => '' ] ] === ( $txF['links'] ?? null ) && [] === $txE );
+	[ $txF, $txE ] = cic_task_clean( [ 'links' => [ [ 'url' => 'javascript:alert(1)' ] ] ], false );
+	check( 'task extras: a refused link is the error links', [ 'links' => 'Use web addresses that start with http:// or https://.' ] === $txE );
+	[ $txF ] = cic_task_clean( [ 'notes' => 'n' ], false );
+	check( 'task extras: a change without checklist or links leaves them out', ! array_key_exists( 'checklist', $txF ) && ! array_key_exists( 'links', $txF ) );
+	// the source
+	$txAb = fn_body( $tkFile, 'cic_task_about_ok' );
+	check( 'task extras: cic_task_about_ok takes $expo and refuses an Expo cic_expo_get() doesn\'t find', false !== strpos( $txAb, 'function cic_task_about_ok( int $event, int $org, int $contact, int $expo = 0 )' ) && false !== strpos( $txAb, 'cic_expo_get( $expo )' ) );
+	$txUp = fn_body( $tkFile, 'cic_task_update' );
+	check( 'task extras: cic_task_update checks an Expo only when it changes', false !== strpos( $txUp, "[ 'event', 'org', 'contact', 'expo' ]" ) && false !== strpos( $txUp, "\$moved['expo'] ?? 0" ) );
+	$txAdd = fn_body( $tkFile, 'cic_task_add' );
+	check( 'task extras: cic_task_add stores the Expo, checklist and links as meta, each only when there is one', false !== strpos( $txAdd, "'cic_task_expo'" ) && false !== strpos( $txAdd, "'cic_task_checklist'" ) && false !== strpos( $txAdd, "'cic_task_links'" ) );
+	check( 'task extras: cic_task_update deletes the checklist or links meta when it is emptied', false !== strpos( $txUp, "delete_post_meta( \$id, 'cic_task_' . \$k )" ) && false !== strpos( $txUp, "[ 'checklist', 'links' ]" ) );
+	$txRow = fn_body( $tkFile, 'cic_task_row' );
+	foreach ( [ 'expo', 'expoName', 'expoDate', 'expoEdit', 'checklist', 'links', 'auto', 'plan' ] as $txK ) {
+		check( "task extras: cic_task_row gives $txK", false !== strpos( $txRow, "'$txK'" ) );
+	}
+	check( 'task extras: a row names a gone Expo "a deleted Expo", a gone template "a deleted template", and reads CIC_PLAN_CHECKS only when defined', false !== strpos( $txRow, "'a deleted Expo'" ) && false !== strpos( $txRow, "'a deleted template'" ) && false !== strpos( $txRow, "defined( 'CIC_PLAN_CHECKS' )" ) && false !== strpos( $txRow, "'ci_plan_tpl' === get_post_type(" ) && false !== strpos( $txRow, 'cic_expo_admin_url( $expo )' ) );
+	foreach ( [ 'tpl', 'step', 'offset', 'check' ] as $txK ) {
+		check( "task extras: a row's plan reads cic_task_$txK", false !== strpos( $txRow, "\$meta( '$txK' )" ) );
+	}
+	check( 'task extras: cic_task_list filters by expo like event', false !== strpos( fn_body( $tkFile, 'cic_task_list' ), "[ 'owner', 'event', 'expo', 'org', 'contact' ]" ) );
+	$txEx = fn_body( $tkFile, 'cic_task_expos' );
+	check( 'task extras: cic_task_expos lists Expos not past or cancelled, or started in the last 90 days, at most 50, with id, title and date', false !== strpos( $txEx, 'cic_expo_all()' ) && false !== strpos( $txEx, "'past'" ) && false !== strpos( $txEx, "'cancelled'" ) && false !== strpos( $txEx, '90 * DAY_IN_SECONDS' ) && false !== strpos( $txEx, '50' ) && false !== strpos( $txEx, "'date'" ) && false !== strpos( $txEx, 'cic_ev_tz()' ) );
+	$txSp = fn_body( $tkFile, 'cic_task_spawn' );
+	check( 'task extras: a repeat\'s next task keeps the Expo, the links and the checklist with nothing done', false !== strpos( $txSp, "'cic_task_expo'" ) && false !== strpos( $txSp, "'cic_task_links'" ) && false !== strpos( $txSp, "'done' => false" ) );
+	$txRest = (string) file_get_contents( "$core/relationships/rest.php" );
+	check( 'task extras: CIC_REL_TASK_KEYS has checklist and links', preg_match( '/^const CIC_REL_TASK_KEYS = \[([^\]]*)\]/m', $txRest, $txM ) && false !== strpos( $txM[1], "'checklist'" ) && false !== strpos( $txM[1], "'links'" ) );
+	check( 'task extras: the task routes take expo (an integer), checklist and links (arrays of objects, checklist items strings too)', false !== strpos( $txRest, "'event', 'expo', 'org', 'contact', 'from_id' ]" ) && false !== strpos( $txRest, "\$task_in['checklist']" ) && false !== strpos( $txRest, "\$task_in['links']" ) && false !== strpos( $txRest, "'type'       => [ 'object', 'string' ]" ) );
+	check( 'task extras: GET rel/tasks, POST rel/tasks and POST rel/tasks/{id} take expo', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_tasks' ), "'expo'  => (int) \$r['expo']" ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_task_add' ), "'expo'    => (int) \$r['expo']" ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_task_save' ), "'status', 'event', 'org', 'contact', 'expo'" ) );
+	check( 'task extras: window.cicRel has expos (cic_task_expos())', false !== strpos( fn_body( "$core/relationships/page.php", 'cic_rel_page_config' ), "'expos'       => cic_task_expos()," ) );
+}
 
 // ---------- Relationships: the private calendar link of a person's tasks ----------
 $tfFile = "$core/relationships/task-feed.php";

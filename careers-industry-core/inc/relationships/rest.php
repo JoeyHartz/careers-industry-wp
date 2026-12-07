@@ -630,8 +630,8 @@ function cic_rel_valid_who( $v ): bool {
 	return is_string( $v ) && ( in_array( $v, [ 'me', 'all', 'none' ], true ) || ctype_digit( $v ) );
 }
 
-/** The body names of a task's text fields and repeat, as cic_task_add() and cic_task_update() take them. */
-const CIC_REL_TASK_KEYS = [ 'title', 'due', 'owner', 'notes', 'repeat_unit', 'repeat_every', 'repeat_from' ];
+/** The body names of a task's text fields, repeat, checklist and links, as cic_task_add() and cic_task_update() take them. */
+const CIC_REL_TASK_KEYS = [ 'title', 'due', 'owner', 'notes', 'repeat_unit', 'repeat_every', 'repeat_from', 'checklist', 'links' ];
 
 /**
  * What a task route answers: the panel of the side the body's from names (org or contact), else the other side, of the
@@ -654,10 +654,13 @@ function cic_rel_task_answer( WP_REST_Request $r, array $about, array $plain ): 
 	return $plain;
 }
 
-/** GET /rel/tasks: { open, done } of tasks assigned to who (me, all, none for owners who aren't staff, or a user ID), about event when it is given. */
+/** GET /rel/tasks: { open, done } of tasks assigned to who (me, all, none for owners who aren't staff, or a user ID), about event and expo when they are given. */
 function cic_rel_rest_tasks( WP_REST_Request $r ) {
 	$who = (string) ( $r['who'] ?? 'me' );
-	$q   = [ 'event' => (int) $r['event'] ];
+	$q   = [
+		'event' => (int) $r['event'],
+		'expo'  => (int) $r['expo'],
+	];
 	if ( 'none' === $who ) {
 		$q['none'] = true;
 	} elseif ( 'all' !== $who ) {
@@ -681,6 +684,7 @@ function cic_rel_rest_task_add( WP_REST_Request $r ) {
 		'event'   => (int) $r['event'],
 		'org'     => (int) $r['org'],
 		'contact' => (int) $r['contact'],
+		'expo'    => (int) $r['expo'],
 	];
 	$id    = cic_task_add( cic_rel_body( $r, CIC_REL_TASK_KEYS ), $about, get_current_user_id() );
 	if ( is_wp_error( $id ) ) {
@@ -692,7 +696,7 @@ function cic_rel_rest_task_add( WP_REST_Request $r ) {
 /** POST /rel/tasks/{id}: each key present changes; the panel it was changed from, else { task, next } (next the task a finish made, or null). */
 function cic_rel_rest_task_save( WP_REST_Request $r ) {
 	$id   = (int) $r['id'];
-	$done = cic_task_update( $id, cic_rel_body( $r, array_merge( CIC_REL_TASK_KEYS, [ 'status', 'event', 'org', 'contact' ] ) ), get_current_user_id() );
+	$done = cic_task_update( $id, cic_rel_body( $r, array_merge( CIC_REL_TASK_KEYS, [ 'status', 'event', 'org', 'contact', 'expo' ] ) ), get_current_user_id() );
 	if ( is_wp_error( $done ) ) {
 		return cic_rel_private( $done );
 	}
@@ -874,9 +878,29 @@ function cic_rel_rest_routes(): void {
 			],
 		]
 	);
-	$task_in                 = cic_rel_args( [ 'title', 'due', 'notes', 'repeat_unit', 'repeat_from', 'from' ], [ 'owner', 'repeat_every', 'event', 'org', 'contact', 'from_id' ] );
+	$task_in                 = cic_rel_args( [ 'title', 'due', 'notes', 'repeat_unit', 'repeat_from', 'from' ], [ 'owner', 'repeat_every', 'event', 'expo', 'org', 'contact', 'from_id' ] );
 	$task_in['repeat_unit'] += [ 'enum' => [ '', 'week', 'month' ] ];
 	$task_in['repeat_from'] += [ 'enum' => [ 'due', 'done' ] ];
+	$task_in['checklist']    = [ // items { t, done }, or plain text
+		'type'  => 'array',
+		'items' => [
+			'type'       => [ 'object', 'string' ],
+			'properties' => [
+				't'    => [ 'type' => 'string' ],
+				'done' => [ 'type' => 'boolean' ],
+			],
+		],
+	];
+	$task_in['links']        = [
+		'type'  => 'array',
+		'items' => [
+			'type'       => 'object',
+			'properties' => [
+				'url'   => [ 'type' => 'string' ],
+				'label' => [ 'type' => 'string' ],
+			],
+		],
+	];
 	$task_status             = [
 		'status' => [
 			'type' => 'string',
@@ -897,6 +921,10 @@ function cic_rel_rest_routes(): void {
 						'validate_callback' => 'cic_rel_valid_who',
 					],
 					'event' => [
+						'type'    => 'integer',
+						'minimum' => 0,
+					],
+					'expo'  => [
 						'type'    => 'integer',
 						'minimum' => 0,
 					],
