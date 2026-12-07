@@ -54,6 +54,9 @@ An email as Contacts store and match it: lowercased and trimmed, or `''` when it
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
 
 ## `cic_contact_year_ok`
 
@@ -98,6 +101,7 @@ Cleans a Contact's fields as staff typed them, and lists the refusals. It checks
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_year_ok`
 - Called by:
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
 - Assumes:
   - Shape only: the student-email, duplicate-email and Organization checks are `cic_contact_validate`'s.
@@ -246,6 +250,7 @@ The checks on a Contact's fields that need the database: a student account's ema
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
 - Called by:
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
 - Reads:
   - table `wp_users`: the account with that email

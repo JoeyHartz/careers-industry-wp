@@ -22,6 +22,7 @@ Checks and tidies the details a Member may change, and says which fields have mi
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_apply`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_cuts`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
 - Reads:
   - request `site, loc, summary, focus, industries, majors`: from `$in`; every other key is ignored
@@ -177,6 +178,7 @@ Gathers everything the public pages and the Member's form know about one organiz
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_front`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields`
   - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
 - Reads:

@@ -57,6 +57,7 @@ Reads every Organization, A to Z by name.
   - `careers-industry-core/inc/accounts/reports.php#cic_report`
   - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_ids`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
 - Reads:
   - post `ci_org`: every one, `post_status` `any` (which leaves out the Trash and auto-drafts), by title A to Z; WordPress loads all their meta in one more query
@@ -78,6 +79,7 @@ Tidies a list of email domains: takes off a leading `https://`, `www.` or `@` an
   - `careers-industry-core/inc/accounts/external.php#cic_is_free_email`
 - Called by:
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_create`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
 - Assumes:
   - PURE apart from the `cic_free_domains` filter that `cic_is_free_email` applies.
@@ -100,6 +102,7 @@ Makes a new, published Organization with a name, a type and, if given, one email
   - `careers-industry-core/inc/accounts/core.php#cic_acct_decide`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`
   - `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
   - `careers-industry-core/inc/seed.php#cic_seed_employers`
 - Writes:
   - post `ci_org`: a new published post, titled with the cleaned name
@@ -200,6 +203,7 @@ Lists the accounts that belong to an Organization, by name.
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
 - Reads:

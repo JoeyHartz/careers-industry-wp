@@ -387,5 +387,49 @@
   "assumes": [
    "Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private."
   ]
+ },
+ "cic_rel_rest_import_preview": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/import/preview" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/import.php#cic_imp_bad_kind",
+   "careers-industry-core/inc/relationships/import.php#cic_imp_plan",
+   "cic_rel_private"
+  ],
+  "reads": [
+   { "kind": "request", "name": "kind" },
+   { "kind": "request", "name": "csv" },
+   { "kind": "request", "name": "overwrite" }
+  ],
+  "sends": [
+   { "kind": "response", "name": "the plan", "note": "never cached; 400 \"Not imported. …\" for an unknown kind" }
+  ],
+  "assumes": [
+   "cic_rel_rest_can has let the request in."
+  ]
+ },
+ "cic_rel_rest_import": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/import" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/import.php#cic_imp_bad_kind",
+   "careers-industry-core/inc/relationships/import.php#cic_imp_apply",
+   "cic_rel_private"
+  ],
+  "reads": [
+   { "kind": "request", "name": "kind" },
+   { "kind": "request", "name": "csv" },
+   { "kind": "request", "name": "overwrite" },
+   { "kind": "request", "name": "token" },
+   { "kind": "request", "name": "name" }
+  ],
+  "sends": [
+   { "kind": "response", "name": "the result", "note": "never cached; 400 \"Not imported. …\" for an unknown kind, 409 cic_rel_import_changed for a stale token" }
+  ],
+  "assumes": [
+   "cic_rel_rest_can has let the request in."
+  ]
  }
 }

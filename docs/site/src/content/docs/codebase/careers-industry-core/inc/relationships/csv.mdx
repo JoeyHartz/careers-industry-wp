@@ -18,7 +18,7 @@ Staff can bring [Organizations](/domain-words/#organization), [Contacts](/domain
 
 - It calls [`cic_csv_safe`](/codebase/careers-industry-core/inc/helpers/) in `helpers.php`, the function every CSV export in the plugin uses to stop a spreadsheet running a cell as a formula, and reads the constants `CIC_TP_KINDS` ([`touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/)) in the column guide.
 - The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads it after `touchpoints.php`.
-- [`import.php`](/codebase/careers-industry-core/inc/relationships/import/) uses it for the export: [`cic_imp_values`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values) and [`cic_imp_export`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_export) read the columns, and the export writes its file with [`cic_csv_write`](#fn-cic_csv_write). The checks in `dev/checks.php` run the rest; the import uses it next.
+- [`import.php`](/codebase/careers-industry-core/inc/relationships/import/) uses it for the export: [`cic_imp_values`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values) and [`cic_imp_export`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_export) read the columns, and the export writes its file with [`cic_csv_write`](#fn-cic_csv_write). The import uses the rest: [`cic_imp_plan`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan) reads the file and its header row, and the plan functions read each cell and compare a row with its record. The checks in `dev/checks.php` run all of it on its own.
 
 ## What runs when the file loads
 
@@ -75,7 +75,7 @@ It adds no hooks.
 <Function file="careers-industry-core/inc/relationships/csv.php" name="cic_csv_parse" hash="31a5bad7cb">
 <Summary>Turns the text of a CSV file into rows keyed by their spreadsheet row number, tells staff when it had to guess the encoding, and says when the file can't be read.</Summary>
 
-**When it runs.** The import and the preview will call it with the file's text. The checks in `dev/checks.php` run it now.
+**When it runs.** [`cic_imp_plan`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan), for the preview and the import, calls it with the file's text. The checks in `dev/checks.php` run it too.
 
 **What goes in / what comes out.** `$text`, the file's whole text. It hands back three things: the rows (row number to a list of cells, with the header as row 1 and blank rows left out), the notes for staff, and an error that is empty unless the file can't be read. It is a pure function.
 
@@ -119,7 +119,7 @@ It adds no hooks.
 <Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_header" hash="db90c582b2">
 <Summary>Says which column each cell of a file's header row is, which names it doesn't know, and which required columns are missing.</Summary>
 
-**When it runs.** The import and the preview will call it with row 1 of [`cic_csv_parse`](#fn-cic_csv_parse). The checks run it now.
+**When it runs.** [`cic_imp_plan`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan) calls it with row 1 of [`cic_csv_parse`](#fn-cic_csv_parse). The checks run it too.
 
 **What goes in / what comes out.** `$kind`, `orgs`, `contacts` or `touchpoints`, and `$header`, the header row's cells. It hands back three lists: the map from a cell's position to its column, the names it ignored (as written), and the required columns that aren't there. It is a pure function.
 
@@ -141,7 +141,7 @@ It adds no hooks.
 <Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_list" hash="03c8df3787">
 <Summary>Splits a cell that holds a list into its parts, without empty parts or repeats.</Summary>
 
-**When it runs.** [`cic_imp_merge`](#fn-cic_imp_merge) runs it to compare lists. The import will call it for the domains, tags and past Organizations cells.
+**When it runs.** [`cic_imp_merge`](#fn-cic_imp_merge) runs it to compare lists. The plan functions call it for the domains, tags and past Organizations cells, with commas allowed for domains and tags only.
 
 **What goes in / what comes out.** `$cell`, the cell's text, and `$commas`, whether a comma separates parts as well as a semicolon. It hands back the parts, trimmed, in the order written. A part that repeats an earlier one in any case is dropped. It is a pure function.
 
@@ -159,7 +159,7 @@ It adds no hooks.
 <Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_flag" hash="d616b89223">
 <Summary>Reads a yes or no cell.</Summary>
 
-**When it runs.** The import will call it for the `alumni` cell. The checks run it now.
+**When it runs.** [`cic_imp_plan_contact`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_contact) calls it for the `alumni` cell. The checks run it too.
 
 **What goes in / what comes out.** `$cell`. It hands back true for `yes`, `y`, `true` or `1`, false for `no`, `n`, `false`, `0` or an empty cell, and null for anything else, in any case. It is a pure function.
 
@@ -177,7 +177,7 @@ It adds no hooks.
 <Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_date" hash="bff8eebf31">
 <Summary>Turns a date written as month, day and year into the form the site keeps, and leaves anything else for the touchpoint rules to refuse.</Summary>
 
-**When it runs.** The import will call it for a touchpoint's `date` cell before [`cic_tp_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_clean). The checks run it now.
+**When it runs.** [`cic_imp_plan_tp`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_tp) calls it for a touchpoint's `date` cell before [`cic_tp_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_clean). The checks run it too.
 
 **What goes in / what comes out.** `$cell`. For `n/j/Y` or `n/j/y` that is a real day it hands back `Y-m-d`: `12/7/2026` is `2026-12-07`, and `1/2/26` is `2026-01-02`, with two-digit years in the 2000s. Anything else comes back as it was, so `2026-12-07` stays, and `7 Dec` and `2/30/2026` are left for `cic_tp_clean` to refuse. It is a pure function.
 
@@ -196,7 +196,7 @@ It adds no hooks.
 <Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_choice" hash="0d6dbb13be">
 <Summary>Finds which option a cell names, by its key or its label.</Summary>
 
-**When it runs.** The import will call it for a touchpoint's kind, a Contact's degree and an Organization's Relationship. The checks run it now.
+**When it runs.** The plan functions call it for a touchpoint's kind, a Contact's degree and an Organization's type and Relationship. The checks run it too.
 
 **What goes in / what comes out.** `$cell`, and `$options`, a list of key to label such as `CIC_TP_KINDS`. It hands back the key whose key or label is the cell, ignoring case and treating spaces and underscores alike, so `Studio Visit` and `studio_visit` are both `studio_visit`. It hands back an empty string when the cell is empty or names nothing. It is a pure function.
 
@@ -215,7 +215,7 @@ It adds no hooks.
 <Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_name_key" hash="2234f8b62b">
 <Summary>Makes a name comparable: lowercase, one space between words, trimmed.</Summary>
 
-**When it runs.** The import will call it for every name it matches, an Organization's, a Contact's and the Organization a Contact works for. The checks run it now.
+**When it runs.** [`cic_imp_lookups`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_lookups) calls it for every stored name, and the plan functions for every name a row matches: an Organization's, a Contact's and the Organization a Contact works for. The checks run it too.
 
 **What goes in / what comes out.** `$name`. It hands back the name with each run of whitespace (spaces, tabs, line breaks) turned into one space, trimmed and lowercased with accents kept: `École` is `école`. It is a pure function.
 
@@ -230,24 +230,24 @@ It adds no hooks.
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_merge" hash="870e64030d">
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_merge" hash="e5ab79c8ea">
 <Summary>Works out what a row would change on a record: fill what is empty, and replace what differs only when asked.</Summary>
 
-**When it runs.** The import and the preview will call it for each row that matches a record. The checks run it now.
+**When it runs.** The preview and the import call it, through the plan functions in [`import.php`](/codebase/careers-industry-core/inc/relationships/import/), for each row that matches a record. The checks run it too.
 
-**What goes in / what comes out.** `$current`, the record's values by column, `$incoming`, the row's, `$overwrite`, whether staff chose Overwrite, and `$lists`, the columns that hold lists. All values are strings, and a list is a string joined with `; `. It hands back `[ $changes, $kept ]`: `$changes` is column to `[ 'from' => …, 'to' => … ]`, and `$kept` lists the columns whose different value was left alone. It is a pure function.
+**What goes in / what comes out.** `$current`, the record's values by column, `$incoming`, the row's, `$overwrite`, whether staff chose Overwrite, and `$lists`, the columns that hold lists, each mapped to whether its parts may also be split on commas (`domains` and `tags` may; `past_organizations` may not, because an Organization's name can hold a comma). All values are strings, and a list is a string joined with `; `. It hands back `[ $changes, $kept ]`: `$changes` is column to `[ 'from' => …, 'to' => … ]`, and `$kept` lists the columns whose different value was left alone. It is a pure function.
 
 <Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_merge">
   <Step lines="1-3">The name, and two empty lists for what changes and what is kept.</Step>
-  <Step lines="4-8">`$set` turns a list cell into a sorted set of lowercase parts, so `A; b` and `B; a` are the same set.</Step>
+  <Step lines="4-8">`$set` turns a list cell into a sorted set of lowercase parts, split on semicolons, and on commas too when the column allows it, so `A; b` and `B; a` are the same set.</Step>
   <Step lines="9-14">Goes through the incoming columns. An empty cell never changes anything, so a file without a column, or with empty cells, can't clear a record.</Step>
-  <Step lines="15-18">Compares the two: a list column as sets, any other as exact strings. Equal values are left out of both lists.</Step>
+  <Step lines="15-18">Compares the two: a list column as sets, with that column's comma rule, any other as exact strings. Equal values are left out of both lists.</Step>
   <Step lines="19-23">A different value is a change when the record's own is empty, or when `$overwrite` is true.</Step>
   <Step lines="24-26">Otherwise the column goes in `$kept`: the record has a value and staff didn't ask to replace it.</Step>
   <Step lines="27-29">Hands back the changes and the kept columns.</Step>
 </Walkthrough>
 
-**If you changed this.** An import could clear data from an empty cell, overwrite without Overwrite, or report a list whose parts only moved as a change. The checks run a fill, a kept value, Overwrite, an empty cell, a list in another order and case, and a column the record doesn't have.
+**If you changed this.** An import could clear data from an empty cell, overwrite without Overwrite, or report a list whose parts only moved as a change. The checks run a fill, a kept value, Overwrite, an empty cell, a list in another order and case, a column the record doesn't have, and a past Organization `Smith, Jones` that is not the same as `Smith; Jones`.
 
 **Related.** [`cic_imp_list`](#fn-cic_imp_list) reads the list columns.
 </Function>

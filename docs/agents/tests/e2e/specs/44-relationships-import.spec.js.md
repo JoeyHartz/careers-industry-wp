@@ -1,12 +1,12 @@
 # tests/e2e/specs/44-relationships-import.spec.js
 
-The end-to-end test of exporting Organizations, Contacts and touchpoints as CSV files. The export refuses everyone without Manage relationships and a kind it doesn't know, each kind's file has the template's columns and one row per record with each value as an import reads it, every export is logged, and a formula or markup in a name comes out as plain text.
+The end-to-end test of exporting and importing Organizations, Contacts and touchpoints as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged.
 
-This file holds the end-to-end test of importing and exporting Organizations, Contacts and touchpoints as CSV files. So far it tests the export: who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text. Its first comment says so. The file is serial, with a clean-up before and after.
+This file holds the end-to-end test of importing and exporting Organizations, Contacts and touchpoints as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview and the log line. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
 
-Documented: 5. With facts: 5.
+Documented: 15. With facts: 15.
 
 ## `givePermission`
 
@@ -45,6 +45,9 @@ Calls one of the staff routes as whoever `page` is signed in as, with the nonce 
   - test `tests/e2e/specs/44-relationships-import.spec.js`: the refusals test
 - Called by:
   - `tests/e2e/specs/44-relationships-import.spec.js#exportKind`
+  - `tests/e2e/specs/44-relationships-import.spec.js#importFile`
+  - `tests/e2e/specs/44-relationships-import.spec.js#panel`
+  - `tests/e2e/specs/44-relationships-import.spec.js#preview`
 - Sends:
   - http `a ci/v1/rel/ route`: with X-WP-Nonce, as the signed-in page
 
@@ -59,7 +62,8 @@ Exports one kind as the signed-in `admin` and hands back the answer, after check
   - test `tests/e2e/specs/44-relationships-import.spec.js`: the column and formula tests
 - Calls:
   - `tests/e2e/specs/44-relationships-import.spec.js#rel`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `tests/e2e/specs/44-relationships-import.spec.js#exportOurs`
 - Sends:
   - http `GET /wp-json/ci/v1/rel/export?kind=`
 
@@ -72,4 +76,144 @@ Reads a CSV file's text into rows of cells, the way a spreadsheet would.
 
 - Runs when:
   - test `tests/e2e/specs/44-relationships-import.spec.js`: the column test, for each kind's file
+- Called by:
+  - `tests/e2e/specs/44-relationships-import.spec.js#exportOurs`
+
+## `toCsv`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#toCsv`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-toCsv` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+Writes rows back as a CSV file's text: every cell quoted, CRLF line endings.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: the import tests, for every file they build
+- Called by:
+  - `tests/e2e/specs/44-relationships-import.spec.js#exportOurs`
+
+## `count`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#count`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-count` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+How many Organizations, Contacts and touchpoints there are, the Trash included.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: before and after each import
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `GET /wp-json/ci-e2e/v1/imp-count`
+
+## `preview`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#preview`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-preview` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+Previews a file as the signed-in `admin` and hands back the plan, after checking it succeeded and isn't cached.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: the import tests
+- Calls:
+  - `tests/e2e/specs/44-relationships-import.spec.js#rel`
+- Called by:
+  - `tests/e2e/specs/44-relationships-import.spec.js#importFile`
+- Sends:
+  - http `POST /wp-json/ci/v1/rel/import/preview`
+
+## `importFile`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#importFile`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-importFile` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+Previews a file and then imports it with the preview's token, as the Import tab does, and hands back both answers.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: the import tests that write records
+- Calls:
+  - `tests/e2e/specs/44-relationships-import.spec.js#preview`
+  - `tests/e2e/specs/44-relationships-import.spec.js#rel`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci/v1/rel/import`: with the preview's token
+
+## `rowAt`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#rowAt`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-rowAt` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+Finds a plan's row by its spreadsheet row number.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: the matching and problems tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `panel`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#panel`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-panel` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+Reads a record's panel as the signed-in `admin`, to see what an import wrote.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: the import tests, after an import
+- Calls:
+  - `tests/e2e/specs/44-relationships-import.spec.js#rel`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `GET /wp-json/ci/v1/rel/org/{id} or contact/{id}`
+
+## `exportOurs`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#exportOurs`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-exportOurs` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+Exports a kind and keeps only the header and this spec's rows.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: the round-trip test, for each kind
+- Calls:
+  - `tests/e2e/specs/44-relationships-import.spec.js#exportKind`
+  - `tests/e2e/specs/44-relationships-import.spec.js#parseCsv`
+  - `tests/e2e/specs/44-relationships-import.spec.js#toCsv`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `formBody`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#formBody`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-formBody` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+Builds a form body (`application/x-www-form-urlencoded`) with each value's bytes as they are, so a Windows-1252 file arrives unchanged.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: the Excel test, through relForm
+- Calls:
+  - `tests/e2e/specs/44-relationships-import.spec.js#formBody.pct`
+- Called by:
+  - `tests/e2e/specs/44-relationships-import.spec.js#relForm`
+
+## `formBody.pct`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#formBody.pct`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-formBody-pct` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+Escapes each byte of a value for a form body, leaving letters, digits and `_.~-` as they are.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: inside formBody, for each value
+- Called by:
+  - `tests/e2e/specs/44-relationships-import.spec.js#formBody`
+
+## `relForm`
+
+- Id: `tests/e2e/specs/44-relationships-import.spec.js#relForm`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-relForm` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
+
+Posts to one of the import's routes as a form, with the bytes of a file as they are.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: the Excel test
+- Calls:
+  - `tests/e2e/specs/44-relationships-import.spec.js#formBody`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci/v1/rel/import/preview or import`: a form body with the file's bytes as they are

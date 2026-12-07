@@ -33,6 +33,7 @@ The rule for a staff choice: works out what to store when staff pick a Relations
   - test `dev/checks.php`: lifted and run by the "Relationships: the rules" checks
 - Called by:
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
 - Assumes:
   - Only the exact keys of `CIC_REL_VALUES` count; the caller passes the posted value unchanged.
@@ -49,6 +50,7 @@ Hands back an Organization's Relationship, as staff see it.
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_resolve`
 - Called by:
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
   - `careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined`

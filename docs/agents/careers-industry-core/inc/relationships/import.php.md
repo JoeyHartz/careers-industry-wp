@@ -1,12 +1,12 @@
 # careers-industry-core/inc/relationships/import.php
 
-Exporting Organizations, Contacts and touchpoints as CSV files for Relationships. Which records an export takes, each record's values in its kind's columns (in the form an import accepts), the export itself and its activity log line.
+Exporting and importing Organizations, Contacts and touchpoints as CSV files for Relationships. Which records an export takes, each record's values in its kind's columns, the export; and the import's plan (matching each row, cleaning it and comparing it with the record), its preview token, and the writes and log line of the import itself.
 
 Staff can take every Organization, every Contact or every touchpoint out of the site as a CSV file, to read in a spreadsheet or to change and bring back in. This file builds that file. For each record it works out the value of every column, written the way an import reads it: a Relationship as "Engaged", not `engaged`, a list of tags as `Advisory committee; Alumni board`, an Organization by its name, not its number. So a file exported and imported again changes nothing.
 
 Page: `/codebase/careers-industry-core/inc/relationships/import/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
 
-Documented: 5. With facts: 5.
+Documented: 21. With facts: 21.
 
 ## `cic_imp_bad_kind`
 
@@ -18,9 +18,12 @@ The refusal for an import or export that doesn't say which kind of record the fi
 - Calls:
   - `careers-industry-core/inc/accounts/rest.php#cic_bad`
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_export`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview`
 - Sends:
-  - response `400 cic_invalid with the caller's message`: "Not exported. …" from the export route; with `fields.kind` "Choose what the file holds: Organizations, Contacts or Touchpoints."
+  - response `400 cic_invalid with the caller's message`: "Not exported. …" from the export route, "Not imported. …" from the import routes and `cic_imp_plan`; with `fields.kind` "Choose what the file holds: Organizations, Contacts or Touchpoints."
 
 ## `cic_imp_org_name`
 
@@ -70,10 +73,14 @@ One record's values in its kind's columns, each written the way an import reads 
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_export`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
 - Reads:
   - post `ci_org`
   - post `ci_contact`
   - post `ci_touchpoint`
+  - other `ci_contact_tag`: a Contact's tag names, with `&amp;` and other entities decoded
 - Assumes:
   - The caller chose which records to ask about: a Contact in the Trash still has values here.
 
@@ -81,9 +88,9 @@ Known quirks:
 
 - **question, open** (`imp-list-cell-separator-in-a-name`, found relationships phase 5, task 2 (export)): An export joins a Contact's past Organizations and tags with "; ", and nothing stops an Organization name holding a semicolon, or a tag holding a semicolon or a comma (an import splits tags on both), so such a record would not come back the same from its own export.
 
-  The plan's ruling 9 chose semicolons because Organization names can hold commas. A name like "Smith; Jones" is still allowed by `cic_org_create` and the edit screen, and a tag like "Board, alumni" by the Tags screen. Rare at this site's size; the import (Task 3) would report the pieces as Organizations it can't find, or as two tags. Escaping the separator, or refusing it in names and tags, would close it.
+  The plan's ruling 9 chose semicolons because Organization names can hold commas. A name like "Smith; Jones" is still allowed by `cic_org_create` and the edit screen, and a tag like "Board, alumni" by the Tags screen. Rare at this site's size; the import reports the pieces of such a past Organization as Organizations it can't find (a problem on the row), and adds such a tag as two tags. Escaping the separator, or refusing it in names and tags, would close it.
 
-  Evidence: careers-industry-core/inc/relationships/import.php, `cic_imp_values` (`implode( '; ', ... )` for `past_organizations` and `tags`); careers-industry-core/inc/relationships/csv.php, `cic_imp_list` (splits on `;`, and on `,` when asked).
+  Evidence: careers-industry-core/inc/relationships/import.php, `cic_imp_values` (`implode( '; ', ... )` for `past_organizations` and `tags`); careers-industry-core/inc/relationships/csv.php, `cic_imp_list` (splits on `;`, and on `,` when asked); import.php, `cic_imp_plan_contact` (past Organizations on semicolons only, tags on both).
 
 ## `cic_imp_export`
 
@@ -104,3 +111,289 @@ Builds the CSV file of every record of a kind and writes the export in the activ
   - log `rel_export`: subject 0; detail "{Kind label}: {n} rows"; actor `$by`
 - Assumes:
   - The caller has checked the person has Manage relationships: the file holds staff-only records.
+
+## `cic_imp_bad_file`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_bad_file`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_bad_file` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+The refusal for a file the import can't use, with the reason under the file field.
+
+- Calls:
+  - `careers-industry-core/inc/accounts/rest.php#cic_bad`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
+- Sends:
+  - response `400 cic_invalid`: "Not imported. Check the fields marked below." with the reason under `fields.csv`
+
+## `cic_imp_lists`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_lists`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_lists` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Which columns of a kind hold lists, and whether a list in them may use commas as well as semicolons.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
+- Facts: checked, nothing to record.
+
+## `cic_imp_noun`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_noun`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_noun` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+What a problem calls a record of a kind: Organization, Contact or touchpoint.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
+- Facts: checked, nothing to record.
+
+## `cic_imp_tp_key`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_tp_key`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_tp_key` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+What makes two touchpoints the same: the same day, kind, summary, Organization and Contact.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
+- Facts: checked, nothing to record.
+
+## `cic_imp_lookups`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_lookups` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Reads, once per plan, everything a row is matched against: Organizations by name and domain, Contacts by email and name, and touchpoints.
+
+- Calls:
+  - `careers-industry-core/inc/accounts/orgs.php#cic_orgs_all`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_tp_key`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
+- Reads:
+  - post `ci_org`: through cic_orgs_all: every status but the Trash
+  - post `ci_contact`: every status but auto-draft, the Trash included, in one query (Contacts and touchpoints files)
+  - post-meta `cic_contact_email`
+  - post `ci_touchpoint`: published, in one query (touchpoints files only)
+  - post-meta `cic_tp_date`
+  - post-meta `cic_tp_kind`
+  - post-meta `cic_tp_org`
+  - post-meta `cic_tp_contact`
+
+## `cic_imp_find`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_find`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_find` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Finds the one Organization or Contact a name in a cell names, or says why it can't.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
+
+## `cic_imp_by_id`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_by_id` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+The record a row's `id` cell names, if it is a live record of the file's kind.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_noun`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
+- Reads:
+  - post `ci_org`
+  - post `ci_contact`
+
+## `cic_imp_plan_org`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_org` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Works out what one row of an Organizations file would do: which Organization it is, what it would change or keep, and any problem.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_choice`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_list`
+  - `careers-industry-core/inc/accounts/orgs.php#cic_clean_domains`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_clean_details`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
+  - `careers-industry-core/inc/relationships/relationship.php#cic_org_relationship`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_merge`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_lists`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_details`
+  - `careers-industry-core/inc/accounts/orgs.php#cic_org_members`
+  - `careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
+- Assumes:
+  - `$look` is from cic_imp_lookups in the same request.
+
+## `cic_imp_plan_contact`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_contact` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Works out what one row of a Contacts file would do, keeping the values a connected account owns.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_locked`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_choice`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_flag`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_find`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_list`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_merge`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_lists`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
+- Assumes:
+  - `$look` is from cic_imp_lookups in the same request, for a Contacts file.
+
+## `cic_imp_plan_tp`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_tp` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Works out what one row of a touchpoints file would do. A touchpoint is only ever added; one already on the site is skipped.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_choice`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_date`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_find`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_tp_key`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_merge`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
+- Assumes:
+  - `$look` is from cic_imp_lookups in the same request, for a touchpoints file, so it holds the Contacts and touchpoints.
+
+## `cic_imp_counts`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_counts`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_counts` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Counts a plan's rows by what happens to them: added, updated, skipped, with problems.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
+- Facts: checked, nothing to record.
+
+## `cic_imp_plan`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Works out what importing a file would do, row by row, without writing anything: the preview.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: through the preview and import routes
+- Calls:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_bad_kind`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_bad_file`
+  - `careers-industry-core/inc/relationships/csv.php#cic_csv_parse`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_header`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_noun`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_counts`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview`
+- Sends:
+  - response `400 cic_invalid`: an unknown kind (`fields.kind`), or a file too big, unreadable or missing a required column (`fields.csv`)
+- Assumes:
+  - The caller has checked the person has Manage relationships.
+
+## `cic_imp_error_text`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_error_text`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_error_text` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Turns a writer's refusal into one line for the row's problems.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
+- Facts: checked, nothing to record.
+
+## `cic_imp_set_past`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_set_past`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_set_past` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Stores a Contact's past Organizations as an import file lists them.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
+- Writes:
+  - post-meta `cic_contact_past_orgs`: Organization IDs, in the file's order
+
+## `cic_imp_write`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_write`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Writes one planned row to the site through the same code the Relationships page uses, only the columns that change.
+
+- Calls:
+  - `careers-industry-core/inc/accounts/orgs.php#cic_org_create`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_set_past`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
+- Writes:
+  - post `ci_org`: through cic_org_create and cic_rel_org_save
+  - post `ci_contact`: through cic_rel_contact_save
+  - post `ci_touchpoint`: through cic_tp_add
+- Assumes:
+  - `$row` and `$in` come from the same cic_imp_plan, and the row is added or updated.
+
+## `cic_imp_apply`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_apply` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+The import itself: plans the file again, refuses if it differs from the preview, writes the rows and logs it.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_error_text`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_counts`
+  - `careers-industry-core/inc/accounts/core.php#cic_log`
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import`
+- Sends:
+  - response `409 cic_rel_import_changed`: "Something changed since the preview. Check the new preview, then import." when the token differs; nothing written
+  - log `rel_import`: subject 0; detail "{Kind label}, {name}: {a} added, {u} updated, {s} skipped, {p} with problems", plus ", overwriting"; actor `$by`
+- Assumes:
+  - The caller has checked the person has Manage relationships.

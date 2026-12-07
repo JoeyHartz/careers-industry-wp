@@ -4,7 +4,7 @@
    "careers-industry-core/inc/accounts/rest.php#cic_bad"
   ],
   "sends": [
-   { "kind": "response", "name": "400 cic_invalid with the caller's message", "note": "\"Not exported. …\" from the export route; with `fields.kind` \"Choose what the file holds: Organizations, Contacts or Touchpoints.\"" }
+   { "kind": "response", "name": "400 cic_invalid with the caller's message", "note": "\"Not exported. …\" from the export route, \"Not imported. …\" from the import routes and `cic_imp_plan`; with `fields.kind` \"Choose what the file holds: Organizations, Contacts or Touchpoints.\"" }
   ]
  },
  "cic_imp_org_name": {
@@ -39,7 +39,8 @@
   "reads": [
    { "kind": "post", "name": "ci_org" },
    { "kind": "post", "name": "ci_contact" },
-   { "kind": "post", "name": "ci_touchpoint" }
+   { "kind": "post", "name": "ci_touchpoint" },
+   { "kind": "other", "name": "ci_contact_tag", "note": "a Contact's tag names, with `&amp;` and other entities decoded" }
   ],
   "assumes": [
    "The caller chose which records to ask about: a Contact in the Trash still has values here."
@@ -58,6 +59,170 @@
   ],
   "assumes": [
    "The caller has checked the person has Manage relationships: the file holds staff-only records."
+  ]
+ },
+ "cic_imp_bad_file": {
+  "calls": [
+   "careers-industry-core/inc/accounts/rest.php#cic_bad"
+  ],
+  "sends": [
+   { "kind": "response", "name": "400 cic_invalid", "note": "\"Not imported. Check the fields marked below.\" with the reason under `fields.csv`" }
+  ]
+ },
+ "cic_imp_lists": {},
+ "cic_imp_noun": {},
+ "cic_imp_tp_key": {},
+ "cic_imp_lookups": {
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key",
+   "cic_imp_tp_key"
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_org", "note": "through cic_orgs_all: every status but the Trash" },
+   { "kind": "post", "name": "ci_contact", "note": "every status but auto-draft, the Trash included, in one query (Contacts and touchpoints files)" },
+   { "kind": "post-meta", "name": "cic_contact_email" },
+   { "kind": "post", "name": "ci_touchpoint", "note": "published, in one query (touchpoints files only)" },
+   { "kind": "post-meta", "name": "cic_tp_date" },
+   { "kind": "post-meta", "name": "cic_tp_kind" },
+   { "kind": "post-meta", "name": "cic_tp_org" },
+   { "kind": "post-meta", "name": "cic_tp_contact" }
+  ]
+ },
+ "cic_imp_find": {
+  "calls": [
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key"
+  ]
+ },
+ "cic_imp_by_id": {
+  "calls": [
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "cic_imp_noun"
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_org" },
+   { "kind": "post", "name": "ci_contact" }
+  ]
+ },
+ "cic_imp_plan_org": {
+  "calls": [
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_choice",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_list",
+   "careers-industry-core/inc/accounts/orgs.php#cic_clean_domains",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_clean_details",
+   "cic_imp_by_id",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+   "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
+   "cic_imp_values",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_merge",
+   "cic_imp_lists",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_details",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_members",
+   "careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice"
+  ],
+  "assumes": [
+   "`$look` is from cic_imp_lookups in the same request."
+  ]
+ },
+ "cic_imp_plan_contact": {
+  "calls": [
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key",
+   "cic_imp_by_id",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+   "cic_imp_values",
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_clean",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_choice",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_flag",
+   "cic_imp_find",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_list",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_merge",
+   "cic_imp_lists",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate"
+  ],
+  "assumes": [
+   "`$look` is from cic_imp_lookups in the same request, for a Contacts file."
+  ]
+ },
+ "cic_imp_plan_tp": {
+  "calls": [
+   "cic_imp_by_id",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_choice",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_date",
+   "cic_imp_find",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key",
+   "cic_imp_tp_key",
+   "cic_imp_values",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_merge"
+  ],
+  "assumes": [
+   "`$look` is from cic_imp_lookups in the same request, for a touchpoints file, so it holds the Contacts and touchpoints."
+  ]
+ },
+ "cic_imp_counts": {},
+ "cic_imp_plan": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/44-relationships-import.spec.js", "note": "through the preview and import routes" }
+  ],
+  "calls": [
+   "cic_imp_bad_kind",
+   "cic_imp_bad_file",
+   "careers-industry-core/inc/relationships/csv.php#cic_csv_parse",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_header",
+   "cic_imp_lookups",
+   "cic_imp_noun",
+   "cic_imp_plan_org",
+   "cic_imp_plan_contact",
+   "cic_imp_plan_tp",
+   "cic_imp_counts"
+  ],
+  "sends": [
+   { "kind": "response", "name": "400 cic_invalid", "note": "an unknown kind (`fields.kind`), or a file too big, unreadable or missing a required column (`fields.csv`)" }
+  ],
+  "assumes": [
+   "The caller has checked the person has Manage relationships."
+  ]
+ },
+ "cic_imp_error_text": {},
+ "cic_imp_set_past": {
+  "writes": [
+   { "kind": "post-meta", "name": "cic_contact_past_orgs", "note": "Organization IDs, in the file's order" }
+  ]
+ },
+ "cic_imp_write": {
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_create",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
+   "cic_imp_set_past",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add"
+  ],
+  "writes": [
+   { "kind": "post", "name": "ci_org", "note": "through cic_org_create and cic_rel_org_save" },
+   { "kind": "post", "name": "ci_contact", "note": "through cic_rel_contact_save" },
+   { "kind": "post", "name": "ci_touchpoint", "note": "through cic_tp_add" }
+  ],
+  "assumes": [
+   "`$row` and `$in` come from the same cic_imp_plan, and the row is added or updated."
+  ]
+ },
+ "cic_imp_apply": {
+  "calls": [
+   "cic_imp_plan",
+   "cic_imp_write",
+   "cic_imp_error_text",
+   "cic_imp_counts",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "sends": [
+   { "kind": "response", "name": "409 cic_rel_import_changed", "note": "\"Something changed since the preview. Check the new preview, then import.\" when the token differs; nothing written" },
+   { "kind": "log", "name": "rel_import", "note": "subject 0; detail \"{Kind label}, {name}: {a} added, {u} updated, {s} skipped, {p} with problems\", plus \", overwriting\"; actor `$by`" }
+  ],
+  "assumes": [
+   "The caller has checked the person has Manage relationships."
   ]
  }
 }

@@ -38,5 +38,91 @@
   "triggers": [
    { "kind": "test", "name": "tests/e2e/specs/44-relationships-import.spec.js", "note": "the column test, for each kind's file" }
   ]
+ },
+ "toCsv": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/44-relationships-import.spec.js", "note": "the import tests, for every file they build" }
+  ]
+ },
+ "count": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/44-relationships-import.spec.js", "note": "before and after each import" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci-e2e/v1/imp-count" }
+  ]
+ },
+ "preview": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/44-relationships-import.spec.js", "note": "the import tests" }
+  ],
+  "calls": [
+   "rel"
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci/v1/rel/import/preview" }
+  ]
+ },
+ "importFile": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/44-relationships-import.spec.js", "note": "the import tests that write records" }
+  ],
+  "calls": [
+   "preview",
+   "rel"
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci/v1/rel/import", "note": "with the preview's token" }
+  ]
+ },
+ "rowAt": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/44-relationships-import.spec.js", "note": "the matching and problems tests" }
+  ]
+ },
+ "panel": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/44-relationships-import.spec.js", "note": "the import tests, after an import" }
+  ],
+  "calls": [
+   "rel"
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci/v1/rel/org/{id} or contact/{id}" }
+  ]
+ },
+ "exportOurs": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/44-relationships-import.spec.js", "note": "the round-trip test, for each kind" }
+  ],
+  "calls": [
+   "exportKind",
+   "parseCsv",
+   "toCsv"
+  ]
+ },
+ "formBody": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/44-relationships-import.spec.js", "note": "the Excel test, through relForm" }
+  ],
+  "calls": [
+   "formBody.pct"
+  ]
+ },
+ "formBody.pct": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/44-relationships-import.spec.js", "note": "inside formBody, for each value" }
+  ]
+ },
+ "relForm": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/44-relationships-import.spec.js", "note": "the Excel test" }
+  ],
+  "calls": [
+   "formBody"
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci/v1/rel/import/preview or import", "note": "a form body with the file's bytes as they are" }
+  ]
  }
 }

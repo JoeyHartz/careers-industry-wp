@@ -47,7 +47,8 @@ Turns the text of a CSV file into rows keyed by their spreadsheet row number, te
   - test `dev/checks.php`: lifted and run by the "Relationships: CSV" checks
 - Calls:
   - `careers-industry-core/inc/relationships/csv.php#cic_csv_unsafe`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
 - Assumes:
   - The caller has already refused a file over `CIC_IMP_MAX_BYTES` and a plan of more than `CIC_IMP_MAX_ROWS` data rows.
   - Row 1 is the header: a file whose first row is blank is unreadable, even when later rows hold data.
@@ -77,7 +78,8 @@ Says which column each cell of a file's header row is, which names it doesn't kn
   - test `dev/checks.php`: lifted and run by the "Relationships: CSV" checks
 - Calls:
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_columns`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
 
 ## `cic_imp_list`
 
@@ -90,6 +92,8 @@ Splits a cell that holds a list into its parts, without empty parts or repeats.
   - test `dev/checks.php`: lifted and run by the "Relationships: CSV" checks
 - Called by:
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_merge`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
 
 ## `cic_imp_flag`
 
@@ -100,7 +104,8 @@ Reads a yes or no cell.
 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the "Relationships: CSV" checks
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
 
 ## `cic_imp_date`
 
@@ -111,7 +116,8 @@ Turns a date written as month, day and year into the form the site keeps, and le
 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the "Relationships: CSV" checks
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
 - Assumes:
   - The caller runs the result through `cic_tp_clean`, which refuses a date that isn't real or is in the future.
 
@@ -124,7 +130,10 @@ Finds which option a cell names, by its key or its label.
 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the "Relationships: CSV" checks
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
 
 ## `cic_imp_name_key`
 
@@ -135,7 +144,11 @@ Makes a name comparable: lowercase, one space between words, trimmed.
 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the "Relationships: CSV" checks
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_find`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
 
 ## `cic_imp_merge`
 
@@ -148,6 +161,9 @@ Works out what a row would change on a record: fill what is empty, and replace w
   - test `dev/checks.php`: lifted and run by the "Relationships: CSV" checks
 - Calls:
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_list`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
 - Assumes:
   - Every value is a string, and a list column holds its parts joined with `; `.
