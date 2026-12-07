@@ -113,7 +113,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 2. `Dana Lee`, `lee dana` and `  DANA@relpACME ` (spaces, capitals, part of an email) each list Dana.
 3. `E2E Relp Acme`, the employer's name, lists Acme and, under Contacts, Dana. The segment bar has the class `is-idle`.
 4. `zzzz-nothing` gives "0 matches for “zzzz-nothing”" and the text "No Organization or Contact matches that search. Check the spelling, or search by email or employer."
-5. Pressing Dana's name sets the address to `#contact-{id}`, and pressing Acme in her row to `#org-{id}`.
+5. Pressing Dana's name sets the address to `#contact-{id}`. Escape closes her panel, which covers the list, and pressing Acme in her row sets it to `#org-{id}`.
 
 **Segments and filters.**
 
@@ -137,6 +137,58 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 3. The page isn't wider than the screen, and no element of the frame reaches past its right edge, except the segments inside their bar.
 4. A search for `relpacme.test` still lists Dana under Contacts.
 
+**Log a touchpoint without leaving the panel.** The panel tests use Acme and Dana from the index test.
+
+1. Acme's row says "90+ days quiet". Pressing its name opens the panel: the address ends `#org-{id}`, the panel is a modal dialog (`role="dialog"`, `aria-modal="true"`), and its heading, "E2E Relp Acme Studio", has the focus. The top bar says "Organization"; the sub line "Employer · Chicago, IL"; the Relationship select is Engaged; Dana is under Contacts; the last touchpoint line says "Last touchpoint 3 months ago". "Log a touchpoint" is closed, its summary "Date, type, what happened".
+2. "Log touchpoint" in the header opens that fold and puts the focus in "What happened", whose placeholder is "Talked through spring internship needs.". The date is today and the first type is Email.
+3. Pressing "Log touchpoint" with nothing written shows "Add a line about what happened." under the field, which is `aria-invalid` and described by it, and the status line says "Not saved. Check the fields marked below." No touchpoint was saved ([`count`](#fn-count~2)).
+4. Call, with Dana, "Talked about spring internships.": the status line says "Touchpoint logged.", Touchpoints opens, and its first row reads "Call with E2E Relp Dana Lee", the text, today's date ([`apToday`](#fn-apToday)) and "Logged by …". The form is empty again and the header says "Last touchpoint today".
+5. Dana has the touchpoint too, and Acme's row behind the panel says "Last touchpoint today" and no longer "90+ days quiet".
+
+**Notes, and deleting with a confirm.** On Acme's panel ([`openPanel`](#fn-openPanel)):
+
+1. "Add note" puts the focus in "New note". Adding nothing shows "Write the note first.".
+2. A note is added: "Saved.", the box empties, and the note shows with "{name}, {today}".
+3. A second later, "Edit" puts its text in a box with the focus; "Save note" saves the change, and the line now ends ", edited".
+4. "Delete" asks "Delete this note? This can’t be undone."; dismissing keeps the note, accepting deletes it and the status line says "Deleted.".
+
+**Links and keyboard.**
+
+1. Opening the page at `#contact-{Dana}` opens Dana's panel: "Contact", "GD ’19 · Design director at E2E Relp Acme Studio", the placeholder "Agreed to do a portfolio review in March.", and the call logged above as "Call at E2E Relp Acme Studio".
+2. The Organization link in her sub line opens Acme's panel and sets the address to `#org-{id}`.
+3. Escape closes the panel, takes the record off the address, and puts the focus on Acme's row in the list.
+4. Pressing Acme's row opens it again. Members is closed, summary "None"; opened, it says "No one has signed up from this Organization yet.". Contacts is closed by hand. Forty presses of Tab leave the focus in the panel.
+5. With Details open too, axe checks the open panel for WCAG 2 A and AA problems and finds none.
+6. Close puts the focus back on the row. `localStorage` holds `cicRelFolds` with `org:members` true and `org:contacts` false, and after a reload Acme's panel opens with Members open and Contacts closed, its summary naming Dana.
+7. `#org-999999999` shows "That record isn’t there any more.".
+
+**Edit details and Contacts in place.**
+
+1. On Acme's Details ([`openFold`](#fn-openFold)): "Email domains" holds `relpacme.test` with its help, and "Open the full edit screen" goes to Acme's edit screen. Saving with no name is refused: the status line, a message under Name, and the name in the database unchanged.
+2. The name back and the location "Evanston, IL": "Saved.", and the sub line follows. Choosing Dormant saves at once, and `relp-org` reads it back with the location.
+3. In Contacts, "Edit" on Dana opens her form with the focus on Name. A new job title saved shows in her row.
+4. "Add a contact" opens one form only. "E2E Relp Sam Ortiz" with an email is made at Acme (found in the index, marked with `relp-mark`).
+5. "Remove" asks "Remove E2E Relp Sam Ortiz from E2E Relp Acme Studio? They stay a Contact, with E2E Relp Acme Studio under past organizations."; accepted, Sam leaves the fold, and Sam's own panel lists Acme under "Past organizations", with "None" as the Organization.
+6. A Partner seeded with the level Gold has a disabled Relationship select on "Partner", with the help "Partner while it has a Partnership level (Gold).". Acme is set back to Engaged.
+
+**A connected Contact's panel shows account fields read-only.** With spec 42's `contact-make` and `contact-account` (the connected Contact), and the permission given again:
+
+1. The Notes fold starts with "To review" and the line "{today}: Name: E2E Contact Relp Staff (account: E2E Relp Connie)".
+2. Details says "Connected to E2E Relp Connie’s account (e2e.relp.conn@example.com). …", and has no input for name, email, phone, job title, class year or degree: class year shows "2012" and degree "Graphic Design" as text.
+3. LinkedIn and tags save, and the route reads them back with the account's name and class year unchanged.
+
+**Markup in a summary and a note shows as text.** `seed` makes an Organization and a Contact named with `<img src=x onerror=window.__y=1>` (`raw_name`), a tag named with it (`raw_tag`), a touchpoint whose summary has it and `</script>`, and a note.
+
+1. The Contact's panel shows its name, its Organization's name, the touchpoint line, the summary and the note as those characters, and the tag in the Tags box.
+2. The Organization's panel shows its name, "Meeting with …" and the Contact's name under Contacts and in the "With" select.
+3. Searching for the Contact lists its name and tag chip as text, there is no `<img>` on the page, and `window.__y` is still undefined.
+
+**The panel works on a phone.** At 375 by 800 pixels, on Acme's panel:
+
+1. Once it has slid in, the panel is at the left edge and 375 pixels wide. Close is at least 44 by 44 pixels.
+2. With Details open and its Save button scrolled into view, the panel has scrolled and the top bar is still at the top. Location's text is 16 pixels, and nothing in the panel is wider than the screen.
+3. A touchpoint logged from the header button shows in Touchpoints with "Touchpoint logged.".
+
 ## If you changed this
 
 - **The privacy settings.** If [`cic_tp_register`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_register) made either post type public, queryable, searchable or shown in REST, the first test would find the text or get an answer other than 404.
@@ -150,6 +202,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 - **The page's words and lists.** The page tests read the words [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) writes: the count lines, the empty text, the segments, the row lines. Changing one of those words means changing the test.
 - **Escaping.** If a row put a name in the page without [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), the markup test would find an `<img>` and `window.__x` set.
 - **The phone layout.** If [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/) let the segments wrap, or something grew wider than the screen, the phone test would fail.
+- **The panel's words and behaviour.** The panel tests read the words [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/) writes (the fold titles and summaries, the status line, the refusals, the confirms) and check where the focus goes. Changing one means changing the test. If the panel put a value in the page without [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), the second markup test would find an `<img>` and `window.__y` set.
 
 ## Functions
 
@@ -266,9 +319,9 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="openPage" hash="b8a9a784d9">
 <Summary>Opens the Relationships page and waits until its lists are drawn.</Summary>
 
-**When it runs.** In every page test.
+**When it runs.** In every page test, and through [`openPanel`](#fn-openPanel).
 
-**What goes in / what comes out.** `page`, and `query`, more of the address (`&tab=contacts`), empty by default. It hands back nothing.
+**What goes in / what comes out.** `page`, and `query`, more of the address (`&tab=contacts`, or a record's `#org-12`), empty by default. It hands back nothing.
 
 <Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="openPage">
   <Step lines="1-2">The name. Opens `PAGE` with `query` after it.</Step>
@@ -284,7 +337,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="search" hash="d0c5a58147">
 <Summary>Types a search into the page's box and waits for its count line.</Summary>
 
-**When it runs.** In the search, markup and phone tests.
+**When it runs.** In the search, markup and phone tests, and the panel's markup test.
 
 **What goes in / what comes out.** `page`, and `q`, the words. It hands back nothing.
 
@@ -302,7 +355,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="namesUnder" hash="3f52e42406">
 <Summary>Gives the names listed under one heading while searching, "Organizations" or "Contacts".</Summary>
 
-**When it runs.** In the search and phone tests.
+**When it runs.** In the search and phone tests, and the panel's markup test.
 
 **What goes in / what comes out.** `page`, and `heading`. It hands back a promise of the names, in order.
 
@@ -331,4 +384,91 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **If you changed this.** The segments test checks what each choice shows through it.
 
 **Related.** [`namesUnder`](#fn-namesUnder) reads one heading's part.
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="openPanel" hash="0000000000">
+<Summary>Opens the page at a record's address and waits for its panel's name.</Summary>
+
+**When it runs.** In the panel tests.
+
+**What goes in / what comes out.** `page`; `hash`, such as `#org-12`; and `name`, the heading to wait for. It hands back the panel's locator.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="openPanel">
+  <Step lines="1-2">The name. Opens the page with the address ending in `hash` ([`openPage`](#fn-openPage)).</Step>
+  <Step lines="3-5">Waits until the panel's heading `#cic-rel-p-name` says `name`, which shows the panel has loaded, and hands the panel back.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A test could act on the panel while it says "Loading…".
+
+**Related.** Uses [`openPage`](#fn-openPage).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="foldButton" hash="0000000000">
+<Summary>Finds a fold's toggle button in the panel by the fold's key.</Summary>
+
+**When it runs.** In the panel tests, to open a fold or check whether it is open.
+
+**What goes in / what comes out.** `panel`, and `key`: `log`, `touchpoints`, `notes`, `contacts`, `members` or `details`. It hands back a locator.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="foldButton">
+  <Step lines="1-2">The name. The `.cic-rel-p__ft` button in the section with that `data-fold`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests read `aria-expanded` and the summary from this button.
+
+**Related.** Used by [`openFold`](#fn-openFold).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="openFold" hash="0000000000">
+<Summary>Opens a fold of the panel unless it is already open.</Summary>
+
+**When it runs.** In the panel tests, before using a fold's fields.
+
+**What goes in / what comes out.** `panel`, and `key`. It hands back nothing; it ends with the fold open.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="openFold">
+  <Step lines="1-2">The name, and the fold's button from [`foldButton`](#fn-foldButton).</Step>
+  <Step lines="3">Presses it only when `aria-expanded` isn't `true`: the panel remembers open folds, so pressing blindly could close one.</Step>
+  <Step lines="4-5">Expects it open, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A test could close a fold the panel remembered open and then not find its fields.
+
+**Related.** Uses [`foldButton`](#fn-foldButton).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="apToday" hash="0000000000">
+<Summary>Today's date as the panel writes it, such as "Dec. 7, 2026".</Summary>
+
+**When it runs.** In the touchpoint, note and connected Contact tests.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the date.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="apToday">
+  <Step lines="1-2">The name. Today's `Y-m-d` from the helpers' `day(0)`, split in three.</Step>
+  <Step lines="3">The month's AP abbreviation, the day without a leading zero, and the year, as [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate) writes them.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It must stay the same as `relDate`, or the date checks would fail.
+
+**Related.** Mirrors [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="count~2" hash="0000000000">
+<Summary>How many touchpoints Acme has, read through `relp-list`.</Summary>
+
+**When it runs.** The panel's touchpoint test calls it before and after the refused log, and after the one that saves.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the number.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="count~2">
+  <Step lines="1">The whole function.</Step>
+</Walkthrough>
+
+**If you changed this.** A refused log that still saved would go unnoticed.
+
+**Related.** The route test's [`count`](#fn-count) does the same for Dana.
 </Function>

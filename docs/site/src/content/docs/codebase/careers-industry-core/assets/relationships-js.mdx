@@ -21,7 +21,7 @@ The Relationships page arrives from the <Term k="server">server</Term> as an emp
 - **A count line**: "11 of 13 Organizations", or "2 matches for “acme”". It is the page's only live region (`role="status"` in the frame), so a screen reader says the new count after each search or click; the list itself is not announced.
 - **Paging**: the first 100 rows, then a button "Show 100 more" (or however many are left).
 
-A name in a row is a button that opens that record's side panel. The panel is drawn by a second script, added in a later part of the build. This file only sets the page's address to `#org-12` or `#contact-34` and, once the panel script has defined `cicRel.panel`, asks it to open.
+A name in a row is a button that opens that record's side panel. The panel is drawn by a second script, [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/). This file only sets the page's address to `#org-12` or `#contact-34` and, once the panel script has defined `cicRel.panel`, asks it to open.
 
 The file also holds the small helpers both scripts share, such as [`relEsc`](#fn-relEsc), which makes text safe to put in the page, and [`relSince`](#fn-relSince), which writes "Last touchpoint 3 months ago".
 
@@ -456,13 +456,13 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A link to a record's panel, from an email or another screen, would stop opening it. Until the panel's script is added, nothing opens.
+**If you changed this.** A link to a record's panel, from an email or another screen, would stop opening it. Spec 43 opens Dana's panel from `#contact-{id}`.
 
 **Related.** Called by [`R.open`](#fn-R-open). Kept as `cicRel.fromHash`.
 </Function>
 
 <Function file="careers-industry-core/assets/relationships.js" name="R.load" hash="481ccef49f">
-<Summary>Asks the site for every Organization and Contact, keeps them, and draws the page.</Summary>
+<Summary>Asks the site for every Organization and Contact, keeps them (also as `cicRel.data`, for the panel), and draws the page.</Summary>
 
 **When it runs.** As the script starts, and from [`R.refresh`](#fn-R-refresh).
 
@@ -471,13 +471,14 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 <Walkthrough file="careers-industry-core/assets/relationships.js" name="R.load">
   <Step lines="1-2">The name. Asks `rel/index` through [`R.api`](#fn-R-api).</Step>
   <Step lines="3">Keeps the four lists, each an empty list when missing.</Step>
-  <Step lines="4-5">`S.byOrg`: each Organization by its ID, so [`contactRow`](#fn-contactRow) can tell whether a Contact's Organization is in the index.</Step>
-  <Step lines="6-8">Draws the bars ([`drawBars`](#fn-drawBars)) and the list ([`render`](#fn-render)), and hands back the data.</Step>
-  <Step lines="9-12">On any failure, an empty count line and "Something went wrong. Reload the page and try again." in the list.</Step>
-  <Step lines="13">The end of the function.</Step>
+  <Step lines="4">Shares them as `cicRel.data`. The panel's script reads every Organization from it for a Contact's "Organization" select, and to know which past Organizations it can link to.</Step>
+  <Step lines="5-6">`S.byOrg`: each Organization by its ID, so [`contactRow`](#fn-contactRow) can tell whether a Contact's Organization is in the index.</Step>
+  <Step lines="7-9">Draws the bars ([`drawBars`](#fn-drawBars)) and the list ([`render`](#fn-render)), and hands back the data.</Step>
+  <Step lines="10-13">On any failure, "Something went wrong. Reload the page and try again." in the count line and in the list. The count line is the page's live region, so a screen reader says it.</Step>
+  <Step lines="14">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every list test in spec 43 waits for the count line this draws.
+**If you changed this.** Every list test in spec 43 waits for the count line this draws. `dev/checks.php` checks that a failure is put in the count line.
 
 **Related.** Uses [`R.api`](#fn-R-api), [`drawBars`](#fn-drawBars) and [`render`](#fn-render).
 </Function>

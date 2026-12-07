@@ -1,6 +1,6 @@
 ---
 title: relationships.css
-description: The styles of the Relationships page. WordPress's own tabs and buttons, with the plugin's rows, chips and link-like name buttons on top, and a layout for a phone where the search fills the width and the segments scroll sideways.
+description: The styles of the Relationships page. WordPress's own tabs and buttons, with the plugin's rows, chips, link-like name buttons and the side panel on top, and a layout for a phone where the search fills the width, the segments scroll sideways and the panel fills the screen.
 source: careers-industry-core/assets/relationships.css
 ---
 
@@ -9,9 +9,9 @@ import Code from '../../../../../components/Code.astro';
 
 ## What this file is for
 
-The Relationships page is drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) inside the frame [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints. This <Term k="file">file</Term> styles it. It keeps WordPress's own look: the tabs are WordPress's `nav-tab`s, the segments and filters are its `.button`s, with the chosen one `.button-primary`, in the staff member's own admin colors. What it adds is the list of rows, the small colored chips, the names that are buttons but read as links, and a layout for a phone.
+The Relationships page is drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and its side panel by [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), inside the frame [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints. This <Term k="file">file</Term> styles it. It keeps WordPress's own look: the tabs are WordPress's `nav-tab`s, the segments and filters are its `.button`s, with the chosen one `.button-primary`, in the staff member's own admin colors. What it adds is the list of rows, the small colored chips, the names that are buttons but read as links, the side panel, and a layout for a phone.
 
-It is <Term k="css">CSS</Term> only, with no <Term k="function">functions</Term>. Every <Term k="selector">selector</Term> starts with `.cic-rel`, the class of the page's frame, so nothing here can change another screen, and the plugin's [`admin.css`](/codebase/careers-industry-core/assets/admin-css/), which loads on this page too, has no rule for these classes.
+It is <Term k="css">CSS</Term> only, with no <Term k="function">functions</Term>. Every class in it starts with `cic-rel`: most rules sit under `.cic-rel`, the class of the page's frame, and the panel's own pieces are named `cic-rel-p__…`. The one rule on something outside the frame, `html.cic-rel-locked`, applies only while the panel's script has put that class on the page. So nothing here can change another screen, and the plugin's [`admin.css`](/codebase/careers-industry-core/assets/admin-css/), which loads on this page too, has no rule for these classes.
 
 ## Where it fits
 
@@ -49,9 +49,16 @@ While there is a search, the script adds `is-idle` and the segments and filters 
 
 Small labels with rounded corners. The Relationship's chip has a color for each: Partner blue, Engaged green, Prospect grey, Dormant grey with a border. "90+ days quiet" is red, and "Account" blue. Tags are grey with a border. The colors are WordPress's own, darkened where needed so the words meet the 4.5 to 1 contrast the accessibility check in spec 43 asks for.
 
-### The side panel's place
+### The side panel
 
-`[hidden]` on the panel and its scrim always hides them, whatever a later rule says. The panel's script adds its own styles.
+- `[hidden]` on the panel and its scrim always hides them, whatever a later rule says.
+- `html.cic-rel-locked` stops the page behind from scrolling while the panel is open.
+- `.cic-rel__scrim` darkens everything under WordPress's admin bar; a click on it closes the panel. `.cic-rel__panel` is fixed on the right, 560 pixels wide, under the admin bar, and is a column: the top bar (`.cic-rel-p__bar`, the kind of record, the status line and a 44-pixel Close button) stays put, and `.cic-rel-p__scroll` scrolls under it. That is how the top bar stays in view however far down staff scroll.
+- The panel slides in from 24 pixels to the right as it fades in (`is-in`, added by the script). With reduced motion asked for (`prefers-reduced-motion`), it just appears.
+- The header: the name (`.cic-rel-p__name`, 20 pixels, with no focus ring: it takes the focus when the panel opens, so a screen reader starts there, but it isn't a control), the sub line, the Relationship select, the last touchpoint line and the two main buttons.
+- A fold (`.cic-rel-p__fold`) is a full-width button (`.cic-rel-p__ft`): a chevron that turns when open, the title, and its summary on the right (`.cic-rel-p__fs`), hidden while the fold is open. `scroll-margin-top` keeps a fold scrolled into view from touching the top bar.
+- Forms: labels above full-width fields, the Date and Type side by side (`.cic-rel-p__two`), help in grey, a refusal (`.cic-rel-p__err`) in red under its field, and the field itself with a red border (`[aria-invalid="true"]`). A Contact edited in place sits in a grey box (`.cic-rel-p__cform`). Fields an account owns show as text (`.is-locked`).
+- Rows in a fold (`.cic-rel-p__item`): a touchpoint's date on the left, its line, what happened (line breaks kept, `pre-wrap`) and who logged it, with Delete in red on the right. "To review" is a yellow box, and the connected sentence a blue one.
 
 ### Phone width
 
@@ -60,7 +67,8 @@ At 782 pixels or less, WordPress's own point for small screens:
 - The search box fills the width, is 44 pixels tall, and its text and the selects' are 16 pixels. On an iPhone, a smaller size makes the page zoom in when the box is tapped.
 - The segments sit on a line of their own that scrolls sideways (`overflow-x:auto`) instead of wrapping, and the filters wrap under them, the two selects sharing a line.
 - A row's right side moves under it.
+- The side panel fills the screen, over the admin bar, its top bar at the very top. Its inputs, selects and text boxes are 16 pixels and at least 40 tall, Date and Type stack, and a touchpoint's date goes on its own line above it.
 
 ## If you changed this
 
-A change shows when staff next load the page. The file's address carries the plugin's version number, so a browser may keep an old copy until the next release. Spec 43 checks the phone layout: at 375 pixels wide the search box fills the width with 16-pixel text, the segment bar scrolls sideways, and nothing is wider than the screen. Its accessibility check runs axe on the page, which catches colors without enough contrast.
+A change shows when staff next load the page. The file's address carries the plugin's version number, so a browser may keep an old copy until the next release. Spec 43 checks the phone layout: at 375 pixels wide the search box fills the width with 16-pixel text, the segment bar scrolls sideways, and nothing is wider than the screen; and the panel fills the 375 pixels, has a Close button at least 44 pixels square, keeps its top bar at the top after scrolling to Details, has 16-pixel inputs and nothing wider than the screen. Its accessibility checks run axe on the page and on the open panel, which catch colors without enough contrast.
