@@ -4,7 +4,7 @@
 
 **Goal:** Put the approved wording from the spec on every visitor-facing page, guide and message of the Careers & Industry site, carry it into pages that already hold saved wording, and make `docs/voice.md` part of the site's documentation.
 
-**Architecture:** Wording defaults live next to their code (`T()`/`TD()` in `site.js`, `guides.js` and `assets/js/sections/*.js`, `ci_t()` in PHP) and are collected into `careers-industry/inc/site-text.json` by `tools/site-text.js`. Phase 1 adds a voice check with a shrinking baseline, a one-time migration that moves saved page content from old defaults to new ones, and the voice guide's place in the docs. Phases 2 to 5 change the defaults page by page and shrink the baseline. Phase 6 builds the migration map, empties the baseline and releases.
+**Architecture:** Wording defaults live next to their code (`T()`/`TD()` in `site.js`, `guides.js` and `assets/js/sections/*.js`, `ci_t()` in PHP) and are collected into `careers-industry/inc/site-text.json` by `tools/site-text.js`. Phase 1 adds a voice check with a shrinking baseline, a one-time migration that moves saved page content from old defaults to new ones, and the voice guide's place in the docs. Phases 2 to 5 change the defaults page by page and shrink the baseline. Phase 6 builds the migration map, empties the baseline and releases the next minor version.
 
 **Tech Stack:** WordPress block theme and plugin (PHP 8.0+), vanilla JS, Node build tools, Playwright end-to-end tests, the Astro/Starlight Learn site in `docs/site`.
 
@@ -12,7 +12,7 @@
 
 ## Sessions and build order
 
-Each phase is one Claude Code session, one branch off `main` and one pull request. Merge each pull request before the next session starts. Don't change `VERSION` before Phase 6, so nothing is released half done.
+Each phase is one Claude Code session, one branch off `main` and one pull request. Merge each pull request before the next session starts. Other work, such as the relationships phases, can run between these phases, but never at the same time as one: only one session's pull request is open at a time, and every session starts from the latest `main`. Don't change `VERSION` before Phase 6, so nothing is released half done.
 
 | Phase | Session | Branch | Depends on |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Each phase is one Claude Code session, one branch off `main` and one pull reques
 | 3 | Events, Event Type pages, review events, surveys | `copy/3-events` | 1 |
 | 4 | Illinois Design Expo | `copy/4-expo` | 1 |
 | 5 | Partner pages, contact, site messages, page not found | `copy/5-partners` | 1 |
-| 6 | Migration map, empty baseline, full checks, release | `copy/6-release` | 2, 3, 4, 5 |
+| 6 | Migration map, empty baseline, full checks, release of the next minor version | `copy/6-release` | 2, 3, 4, 5 |
 
 Phases 2 to 5 touch different section files and can run in any order. They all edit `site-text.json` (generated) and `dev/voice-baseline.json`, so rebase on `main` and regenerate both before opening each pull request instead of hand-merging them.
 
@@ -118,7 +118,7 @@ Rules (name → what fails), applied to the default's text with nested arrays an
 - [ ] **Step 2: Run** `php dev/checks.php`. Expected: FAIL.
 - [ ] **Step 3: Implement** the snapshot copy, `tools/copy-migration.js` (with an empty map today: the defaults haven't changed yet), the PHP functions and the `init` hook.
 - [ ] **Step 4: Write the end-to-end spec** `40-copy-migration`: seed a page with one untouched section field, one edited field and a converted paragraph through the helper route, run the migration with a fixture map, and assert the page shows the new default, keeps the edit and has the new paragraph text. Run it and the checks. Expected: PASS. Add the spec to a shard in `tests/e2e/shard.sh`.
-- [ ] **Step 5: Docs.** A "Copy migration (1.55.0)" part in `docs/developing.md` (what it changes, what it never changes, how to run `npm run copy-map`), Codebase entries and facts for the new file and functions, `npm run agents`.
+- [ ] **Step 5: Docs.** A "Copy migration" part in `docs/developing.md`, headed with the version that will ship it (the next minor version after `VERSION` on `main`: 1.55.0 after 1.54.x). It says what the migration changes, what it never changes and how to run `npm run copy-map`, Codebase entries and facts for the new file and functions, `npm run agents`.
 - [ ] **Step 6: Commit** with "Add the one-time copy migration".
 
 ### Task 4: The voice guide in the site's documentation
@@ -260,7 +260,7 @@ Specs that cover these pages, checks, docs; whole-branch review; pull request "C
 
 - [ ] Run the whole end-to-end suite locally (this change reaches across every page), `vendor/bin/phpcs`, `php dev/checks.php`, `node tools/site-text.js --check`, `python3 tools/patterns.py --check`, `node tools/copy-migration.js --check`, `cd docs/site && npm run check`.
 - [ ] Sweep `docs/*.md`, the READMEs and the Learn site's prose for any quote of old wording (AGENTS.md step 3).
-- [ ] Put `1.55.0` in `VERSION`.
+- [ ] Put the next minor version in `VERSION`: read `VERSION` on the latest `main` and raise the middle number by one, last number 0 (1.54.0 becomes 1.55.0; 1.56.2 becomes 1.57.0). Use the same number in the "Copy migration" heading in `docs/developing.md` if it differs.
 - [ ] Whole-branch review, then open the pull request "Copy revision, phase 6: migration and release". Its description lists: what Joey does after updating the site (drag the Alumni sections into the new order if he wants it; check the Decisions list in the spec), and the pages the migration log shows as changed.
 
 ---
@@ -279,6 +279,6 @@ Paste one prompt to start each session. Start each session on the latest `main`.
 
 **Phase 6**
 
-> Use superpowers:subagent-driven-development to execute Phase 6 of `docs/superpowers/plans/2026-12-06-copy-revision.md`. Phases 1 to 5 are merged. Read the plan's header, Global Constraints, Review Focus and Phase 6. Work on branch `copy/6-release` from `main`. Run the whole end-to-end suite before the pull request. Put `1.55.0` in `VERSION` only in Task 3, and list in the pull request what Joey needs to do after updating the site.
+> Use superpowers:subagent-driven-development to execute Phase 6 of `docs/superpowers/plans/2026-12-06-copy-revision.md`. Phases 1 to 5 are merged. Read the plan's header, Global Constraints, Review Focus and Phase 6. Work on branch `copy/6-release` from `main`. Run the whole end-to-end suite before the pull request. Put the next minor version after the one in `VERSION` in `VERSION` only in Task 3, and list in the pull request what Joey needs to do after updating the site.
 
 **Before Phase 2:** if Joey changed the Claude Doc after this plan was written, export it again into the spec (the spec's first paragraph says how) and commit it on `main`.
