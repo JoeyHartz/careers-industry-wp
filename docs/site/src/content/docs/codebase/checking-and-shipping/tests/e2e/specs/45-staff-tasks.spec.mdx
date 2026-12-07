@@ -18,10 +18,11 @@ This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end t
 
 - The post type, and the functions that add, change, finish and erase tasks, are in [`relationships/tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/).
 - The Erasure is the `cic-contacts` eraser in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
+- The emails it checks are sent by [`cic_task_tick`](/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_tick) in [`relationships/task-mail.php`](/codebase/careers-industry-core/inc/relationships/task-mail/).
 - The routes it calls are in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): [`cic_rel_rest_tasks`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tasks), [`cic_rel_rest_task_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_add), [`cic_rel_rest_task_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_save) and [`cic_rel_rest_task_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_delete).
-- It uses the test site's helper routes `task-reset`, `task-make`, `task-done`, `task-update`, `task-get`, `task-staff`, `task-erase` and `task-event`, spec 43's `relp-seed`, `relp-mark`, `relp-log` and `relp-force-delete`, `rel-role`, and `event`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#staff-tasks)).
+- It uses the test site's helper routes `task-reset`, `task-make`, `task-done`, `task-update`, `task-get`, `task-staff`, `task-revoke`, `task-tick`, `task-erase` and `task-event`, spec 43's `relp-seed`, `relp-mark`, `relp-log` and `relp-force-delete`, `rel-role`, and `event`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#staff-tasks)).
 - The tab is drawn by [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/), and the Tasks box on an Event by [`cic_task_event_box`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box).
-- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), `restNonce` and `day` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), `restNonce`, `day`, `mail`, `clearMail` and `runCron` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 
 ## Before reading this
 
@@ -29,7 +30,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`make`](#fn-make), and, below the first tests, the route address `REL` and [`rel`](#fn-rel) and [`relOk`](#fn-relOk), which call a task route as the signed-in person. Below the route tests, for the panel tests: the page's address `PAGE`, the month names `MONTHS`, [`ap`](#fn-ap), [`openPanel`](#fn-openPanel), [`taskRows`](#fn-taskRows) and [`addForm`](#fn-addForm). Last, for the My tasks tests: the tab's address `TASKS`, [`openTasks`](#fn-openTasks) and [`groupOf`](#fn-groupOf); the Event test has a small function of its own, [`box`](#fn-box).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`make`](#fn-make), and, below the last tests, [`comingMonday`](#fn-comingMonday), [`tick`](#fn-tick) and [`mailsTo`](#fn-mailsTo) for the email tests, and, below the first tests, the route address `REL` and [`rel`](#fn-rel) and [`relOk`](#fn-relOk), which call a task route as the signed-in person. Below the route tests, for the panel tests: the page's address `PAGE`, the month names `MONTHS`, [`ap`](#fn-ap), [`openPanel`](#fn-openPanel), [`taskRows`](#fn-taskRows) and [`addForm`](#fn-addForm). Last, for the My tasks tests: the tab's address `TASKS`, [`openTasks`](#fn-openTasks) and [`groupOf`](#fn-groupOf); the Event test has a small function of its own, [`box`](#fn-box).
 
 - **Before the tests**, `task-reset` deletes every task the tests made and the accounts `task-staff` made, then runs `relp-reset`, which deletes the seeded records, turns the module back on and takes Manage relationships from `admin`.
 - **After them**, `task-reset` again.
@@ -179,6 +180,36 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 1. The window is 390 by 844. With the permission, `make` makes a long-titled overdue task that repeats monthly from when it is done.
 2. The tab shows its "Mark done" button. "Add task" opens the form and Repeats Monthly shows the Every field.
 3. Nothing is wider than the screen: not the page, and no element in the tab ends past the right edge.
+
+**The Monday email goes once, to the assigned person only.**
+
+1. `task-reset` first, so no task from an earlier test is in the way. With the permission, `task-staff` makes a second staff member. [`comingMonday`](#fn-comingMonday) works out the coming Monday in the site's time zone.
+2. `make` makes three tasks: one for `admin` due that Monday plus 2 days, one for `admin` due 3 weeks later, and one for the other person due Monday plus 3 days.
+3. [`tick`](#fn-tick) runs the daily task emails as at the Monday and then the mail queue. It queues two emails, "Your tasks this week", one to each address. The one to `admin` lists "E2E Task mine this week" and neither the other person's task nor the one three weeks away; the one to the other person lists only theirs.
+4. A second [`tick`](#fn-tick) at the same time queues none, and neither does one a day later (the Tuesday): no second Monday email in the same week, and none on a Tuesday.
+
+**No email for someone who lost the permission.**
+
+1. With the permission, `task-staff` makes a second staff member and `make` makes two tasks for them: one due the coming Monday plus a day, one due yesterday.
+2. `task-revoke` takes Manage relationships from them. The tasks stay theirs.
+3. A [`tick`](#fn-tick) at the Monday and one now both queue nothing, and no email goes to their address: neither the Monday email nor an overdue one.
+
+**The overdue email goes the morning after, once.**
+
+1. With the permission, a second staff member is given two tasks: "E2E Task due yesterday" and "E2E Task due ten days ago".
+2. A [`tick`](#fn-tick) now queues one overdue email, "Overdue: E2E Task due yesterday", to that person. The task due ten days ago is older than 7 days and gets none.
+3. A second [`tick`](#fn-tick) queues none.
+4. `task-update` moves the first task's due date to 2 days ago, as a person would. The next [`tick`](#fn-tick) queues the overdue email again.
+
+**Markup in a title is escaped in the email.**
+
+1. With the permission, `make` makes a task titled "E2E Task `<img src=x onerror=alert(1)>`" due the coming Monday plus a day.
+2. A [`tick`](#fn-tick) at the Monday queues the Monday email to `admin`. Its HTML has `&lt;img` in it and no `<img src=x`.
+
+**The module switched off sends nothing.**
+
+1. With the permission, `make` makes a task due yesterday and one due this week.
+2. `relp-switch` turns the module off. A [`tick`](#fn-tick) at the Monday answers zero for both and no email is captured. The test turns the module back on whatever happens.
 
 ## Functions
 
@@ -394,4 +425,55 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **If you changed this.** The box's ID is the one [`cic_task_event_box_add`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box_add) gives it.
 
 **Related.** Added by [`cic_task_event_box_add`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box_add) and drawn by [`cic_task_event_box`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box).
+</Function>
+
+<Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="comingMonday" hash="67564cfbc4">
+<Summary>Works out the coming Monday in the site's time zone, as a date, how many days away it is, and a Unix time on it.</Summary>
+
+**When it runs.** The email tests call it to tell [`tick`](#fn-tick) which morning to pretend it is.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ ymd, n, at }`: the date as `Y-m-d`, `n` days from today (1 to 7), and `at`, 13:00 UTC on that date, a Unix time.
+
+<Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="comingMonday">
+  <Step lines="1-3">The name. Tries each of the next 7 days, taking the date from the helper `day(n)`, which counts in Chicago time.</Step>
+  <Step lines="4">Splits the date into year, month and day.</Step>
+  <Step lines="5-7">Asks which weekday it is (Monday is 1). On a Monday, hands back the date, `n` and the Unix time; the end of the function. 13:00 UTC is 7:00 or 8:00 in Chicago depending on the season, so the date is the same Monday either way.</Step>
+</Walkthrough>
+
+**If you changed this.** Every task due date in the email tests is counted from `n`, so they pass on any day of the week.
+
+**Related.** Used with [`tick`](#fn-tick).
+</Function>
+
+<Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="tick" hash="6a70fc6105">
+<Summary>Runs the daily task emails as at a time, then the mail queue, and hands back what was queued.</Summary>
+
+**When it runs.** The email tests call it, more than once in some.
+
+**What goes in / what comes out.** `request`, and `at`, a Unix time (now when it is missing). It hands back `{ weekly, overdue }` from the test route `task-tick`.
+
+<Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="tick">
+  <Step lines="1-3">The name. Posts to `task-tick`, with `?at=` when a time was given, and checks it succeeded.</Step>
+  <Step lines="4-7">Runs the cron event `cic_acct_mailq`, which sends what was queued so the test's mailbox has it, and hands back the counts.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the queue run, `mail()` would find nothing.
+
+**Related.** Calls [`cic_task_tick`](/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_tick) through the route.
+</Function>
+
+<Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="mailsTo" hash="7d7eefba1a">
+<Summary>Lists the captured emails sent to one address.</Summary>
+
+**When it runs.** The email tests call it for `admin` and for the accounts `task-staff` makes.
+
+**What goes in / what comes out.** `request` and `to`, an address. It hands back the emails from `mail()` whose recipient is that address.
+
+<Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="mailsTo">
+  <Step lines="1">The whole function: reads the mailbox and keeps those sent to `to`.</Step>
+</Walkthrough>
+
+**If you changed this.** A test that expects no email to a person would pass for the wrong reason if this matched nothing; the tests that expect an email check it finds one.
+
+**Related.** Reads the captured mail through `mail` in [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 </Function>

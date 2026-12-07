@@ -43,7 +43,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 | `init` | [`cic_task_register`](#fn-cic_task_register) | Registers the post type. |
 | `before_delete_post` | [`cic_task_contact_deleting`](#fn-cic_task_contact_deleting) | When staff delete a Contact for good, deletes the tasks about that Contact alone. |
 
-The plugin loads it with the other relationships files, right after `touchpoints.php` and before `admin.php`, `rest.php` and `page.php`, whose functions it calls only while a request runs, never as the file loads.
+The plugin loads it with the other relationships files, right after `touchpoints.php`, then [`task-mail.php`](/codebase/careers-industry-core/inc/relationships/task-mail/), and before `admin.php`, `rest.php` and `page.php`, whose functions it calls only while a request runs, never as the file loads.
 
 ## Functions
 

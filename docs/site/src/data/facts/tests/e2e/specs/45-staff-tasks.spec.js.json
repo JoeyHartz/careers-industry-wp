@@ -58,5 +58,33 @@
  "addForm": {},
  "openTasks": {},
  "groupOf": {},
- "box": {}
+ "box": {},
+ "comingMonday": {},
+ "tick": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/45-staff-tasks.spec.js",
+    "note": "the email tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/task-tick"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/cron/cic_acct_mailq"
+   }
+  ]
+ },
+ "mailsTo": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the captured mail, GET /wp-json/ci-e2e/v1/mail"
+   }
+  ]
+ }
 }
