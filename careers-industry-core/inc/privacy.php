@@ -1064,8 +1064,8 @@ function cic_priv_groups() {
 			}
 			$items = [];
 			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, at, action, detail FROM {$t['log']} WHERE ( subject_id = %d AND " . cic_log_acct_sql() . ' ) OR actor_id = %d ORDER BY id', $u->ID, $u->ID ) ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				if ( 'org_relationship' === $r->action ) {
-					continue; // a Relationship is staff-only: a change to one isn't exported, not even that it happened
+				if ( in_array( $r->action, CIC_LOG_REL_ACTIONS, true ) ) {
+					continue; // Relationships and Contacts are staff-only: a change to one isn't exported, not even that it happened
 				}
 				$items[] = [
 					'group_id'    => 'cic-log',

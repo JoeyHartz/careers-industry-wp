@@ -181,7 +181,7 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 
 **Manage relationships** is a permission of its own at the end of Settings › Permissions: one checkbox for each Administrator. Being an Administrator is not enough to have it; only the people ticked there will see the Relationship on Organizations, and every change is logged (the activity log shows a Relationship change's detail only to them). Settings › Relationships turns the module on or off (on unless switched off; the section above is hidden while it is off). The switch hides screens, not rules: an Organization with a Partnership level is always Partner, and a Prospect that gets a Member becomes Engaged, either way.
 
-**Relationships module** (`inc/relationships/`: `core.php` the switch and permission, `relationship.php` the rules and the upgrade, `admin.php` the Settings tab, the Permissions section, the edit-screen box and the list column). See [Relationship and Prospects](../docs/editing.md#relationship-and-prospects).
+**Relationships module** (`inc/relationships/`: `core.php` the switch and permission, `relationship.php` the rules and the upgrade, `contacts.php` the Contact record (a private post type only people with Manage relationships can list or open), `admin.php` the Settings tab, the Permissions section, the edit-screen box and the list column). See [Relationship and Prospects](../docs/editing.md#relationship-and-prospects).
 
 ## Alumni, conversion and reporting (stage 3)
 

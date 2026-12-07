@@ -685,7 +685,7 @@
    }
   ],
   "assumes": [
-   "A row whose action is in `CIC_LOG_ORG_ACTIONS` holds an organization's ID in `subject_id`: its Account cell is \"—\"."
+   "A row whose action is in `CIC_LOG_ORG_ACTIONS` holds an Organization's or a Contact's post ID in `subject_id`: its Account cell is \"—\"."
   ]
  },
  "cic_accounts_activity": {
@@ -723,7 +723,7 @@
    }
   ],
   "assumes": [
-   "The filter offers 44 actions written out by hand (the last four are the Relationships ones); other logged actions show only under All activity."
+   "The filter offers 48 actions written out by hand (the last eight are the Relationships and Contact ones); other logged actions show only under All activity."
   ]
  },
  "cic_accounts_settings": {

@@ -25,7 +25,7 @@ A person with an account who belongs to an Organization.
 _Avoid_: rep, contact (a Contact is the staff record about a person; a Member is a kind of account), employee
 
 **Contact**:
-A person the program has a relationship with, who may or may not have an account. Staff-only.
+A person the program has a relationship with, who may or may not have an account. Staff-only. Never public and never in the directory; alumni are Contacts with a class year and degree; no current student can be one.
 _Avoid_: lead, person record
 
 **Touchpoint**:

@@ -89,7 +89,7 @@
    {
     "kind": "table",
     "name": "wp_term_taxonomy",
-    "note": "the `ci_major` rows"
+    "note": "the `ci_major` and `ci_contact_tag` rows"
    },
    {
     "kind": "other",
@@ -136,7 +136,7 @@
    {
     "kind": "table",
     "name": "wp_term_relationships, wp_term_taxonomy, wp_terms, wp_termmeta",
-    "note": "the `ci_major` taxonomy; a term or its meta only when no other taxonomy uses the term"
+    "note": "the `ci_major` and `ci_contact_tag` taxonomies; a term or its meta only when no other taxonomy uses the term"
    },
    {
     "kind": "user-meta",
@@ -175,7 +175,7 @@
    }
   ],
   "assumes": [
-   "The plugin's other files are not loaded: its post types and the `ci_major` taxonomy are not registered, so posts and terms are deleted with direct SQL.",
+   "The plugin's other files are not loaded: its post types and the `ci_major` and `ci_contact_tag` taxonomies are not registered, so posts and terms are deleted with direct SQL.",
    "With `$dry` true nothing changes: it gives back what would go (`tables`, `posts`, `post_types`, `pages`, `terms`, `roles`, `user_meta`, `options`, `folders`).",
    "The table prefix is the current site's (`$wpdb->prefix`); a multisite network's other sites are not visited."
   ]

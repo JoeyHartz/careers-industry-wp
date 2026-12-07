@@ -3752,6 +3752,92 @@ add_action(
 				},
 			]
 		);
+		// Spec 42 (Contacts). contact-reset POST: deletes every Contact contact-make made (meta cic_e2e_contact) and its Tags, the
+		// told list (cic_contact_told), the admin's Manage relationships and the module switch (back to on). contact-make
+		// POST { name, email?, class_year?, org?, tags?, status? (publish) }: a ci_contact marked cic_e2e_contact, its fields
+		// through cic_contact_clean() and cic_contact_save_fields(), its Tags with wp_set_object_terms(); { id }, or 400 with
+		// the refusals. contact GET ?id=: cic_contact_get().
+		register_rest_route(
+			'ci-e2e/v1',
+			'/contact-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					$made = get_posts(
+						[
+							'post_type'   => 'ci_contact',
+							'post_status' => array_keys( get_post_stati() ),
+							'numberposts' => -1,
+							'fields'      => 'ids',
+							'meta_key'    => 'cic_e2e_contact', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+						]
+					);
+					foreach ( $made as $id ) {
+						$tags = wp_get_object_terms( $id, 'ci_contact_tag', [ 'fields' => 'ids' ] );
+						wp_delete_post( $id, true );
+						foreach ( is_wp_error( $tags ) ? [] : $tags as $t ) {
+							wp_delete_term( (int) $t, 'ci_contact_tag' );
+						}
+					}
+					delete_option( 'cic_contact_told' );
+					delete_option( 'cic_rel_on' );
+					$admin = get_user_by( 'login', 'admin' );
+					if ( $admin ) {
+						delete_user_meta( $admin->ID, 'cic_rel_manage' );
+					}
+					return new WP_REST_Response( [ 'deleted' => count( $made ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/contact-make',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$in = [];
+					foreach ( [ 'email', 'class_year', 'org' ] as $k ) {
+						if ( null !== $r[ $k ] ) {
+							$in[ $k ] = (string) $r[ $k ];
+						}
+					}
+					[ $fields, $errors ] = cic_contact_clean( $in, [], (int) wp_date( 'Y' ) );
+					if ( $errors ) {
+						return new WP_REST_Response( [ 'errors' => $errors ], 400 );
+					}
+					$id = wp_insert_post(
+						[
+							'post_type'   => 'ci_contact',
+							'post_title'  => sanitize_text_field( (string) $r['name'] ),
+							'post_status' => in_array( $r['status'], [ 'publish', 'draft', 'pending', 'private' ], true ) ? $r['status'] : 'publish',
+						],
+						true
+					);
+					if ( is_wp_error( $id ) ) {
+						return $id;
+					}
+					update_post_meta( $id, 'cic_e2e_contact', 1 );
+					cic_contact_save_fields( $id, $fields );
+					if ( $r['tags'] ) {
+						wp_set_object_terms( $id, array_map( 'sanitize_text_field', (array) $r['tags'] ), 'ci_contact_tag' );
+					}
+					return new WP_REST_Response( [ 'id' => $id ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/contact',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					return new WP_REST_Response( cic_contact_get( (int) $r['id'] ) );
+				},
+			]
+		);
 		// Remove a partner from their organization, the way staff or a colleague does: ?login=<login>
 		register_rest_route(
 			'ci-e2e/v1',

@@ -707,7 +707,7 @@
    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
   ],
   "assumes": [
-   "The row's label is still shown; only an `org_relationship` row's detail is emptied, for anyone without Manage relationships."
+   "The row's label is still shown; only the detail of a row whose action is in `CIC_LOG_REL_ACTIONS` (`org_relationship` and the four `contact_` actions) is emptied, for anyone without Manage relationships."
   ]
  }
 }

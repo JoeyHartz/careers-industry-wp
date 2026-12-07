@@ -211,7 +211,7 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first, f
 <Function file="dev/checks.php" name="user_can" hash="8b83564512">
 <Summary>A stand-in for WordPress's `user_can`. It says an account can only when a check listed it in `$GLOBALS['__admins']`; otherwise it says it can't.</Summary>
 
-**When it runs.** When `cic_expo_who`, lifted from `expo/myexpo.php`, asks whether a person is staff, in the P13 checks, and when `cic_rel_can`, lifted from `relationships/core.php`, asks whether a person is an Administrator, in the Relationships checks. It is declared inside `if ( ! function_exists( 'user_can' ) )`, because `wp_shim.php` has no `user_can`.
+**When it runs.** When `cic_expo_who`, lifted from `expo/myexpo.php`, asks whether a person is staff, in the P13 checks, and when `cic_rel_can`, lifted from `relationships/core.php`, asks whether a person is an Administrator, in the Relationships checks and in the Contacts checks (through `cic_contact_grant_cap`, lifted from `relationships/contacts.php`). It is declared inside `if ( ! function_exists( 'user_can' ) )`, because `wp_shim.php` has no `user_can`.
 
 **What goes in / what comes out.** `$u`, an account's ID, and `$c`, a capability, which is ignored. It hands back `true` when `$u` is in `$GLOBALS['__admins']` (a list the Relationships checks set, and nothing else does), and `false` otherwise.
 
@@ -219,7 +219,7 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first, f
   <Step lines="1">It looks `$u` up in `$GLOBALS['__admins']`, which is empty unless a check set it, so nobody in the P13 checks is staff.</Step>
 </Walkthrough>
 
-**If you changed this.** Any later check whose lifted code asks `user_can` would get the new answer. In the P13 checks, it would make the person staff, and the Relationships checks of who has Manage relationships would change.
+**If you changed this.** Any later check whose lifted code asks `user_can` would get the new answer. In the P13 checks, it would make the person staff, and the Relationships and Contacts checks of who has Manage relationships would change.
 
 **Related.** One of the stand-ins listed under [`cic_expo_verified_email`](#fn-cic_expo_verified_email). `wp_shim.php` has `current_user_can`, which is a different function.
 </Function>

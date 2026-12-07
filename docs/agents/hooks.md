@@ -271,6 +271,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/pathway-pages.php#cic_pp_url` (the test-only `pp-state` route)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/pathways.php#cic_pathway_name` (the test-only routes that report Pathways and Role Titles)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/pathways.php#cic_pathways_convert` (the test-only route `POST /ci-e2e/v1/pathways-convert`)
+- `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean` (the helper route `contact-make`)
+- `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_get` (the helper route `contact`)
+- `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields` (the helper route `contact-make`)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/seed.php#cic_seed_data` (a test-only route that compares the Role Titles with the shipped file)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe` (the test-only `uninstall-dry` request, with `$dry` true (`tests/e2e/specs/16-privacy.spec.js`))
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry/inc/menus.php#ci_menu_add_page_item` (the test site's `POST /ci-e2e/v1/expo-menu?do=restore` remakes the Expo menu with it)
@@ -472,6 +475,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `upgrader_pre_download`: `careers-industry/inc/updater.php#CI_GitHub_Updater::download` (before WordPress downloads any update package)
 - `use_block_editor_for_post_type`: `careers-industry-core/inc/collections.php#cic_fields` (this file's anonymous function: a post type with fields gets the plain edit screen, not the block editor)
 - `user_has_cap`: `careers-industry-core/inc/accounts/perms.php#cic_can` (the closure in this file (priority 20) that decides the capabilities in `CIC_CAP_FEATURES` for anyone without `manage_options`)
+- `user_has_cap`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap` (with all four arguments)
 - `views_edit-ci_inquiry`: `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count` (the count beside New above the list)
 - `wp_insert_post_data`: `careers-industry-core/inc/events/lifecycle.php#cic_event_held` (records the refusal (from a hook in `lifecycle.php`))
 - `wp_insert_post_data`: `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_record` (from a hook in `lifecycle.php`)
@@ -540,6 +544,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `after_switch_theme`: `careers-industry/inc/pages.php#ci_create_pages` (when the theme is activated)
 - `all_admin_notices`: `careers-industry-core/inc/contact.php#cic_inquiry_recipients` (the "Sent to" note on the Inquiries list, from the anonymous function in this file)
 - `before_delete_post`: `careers-industry-core/inc/events/booking.php#cic_event_rev_delete` (an Event deleted permanently (from a hook in `lifecycle.php`))
+- `before_delete_post`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
 - `before_delete_post`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_deleting` (an anonymous function marks a `ci_org` being deleted for good)
 - `before_delete_post`: `careers-industry/inc/convert-admin.php#ci_conv_before_delete` (this file's anonymous function, for a page only)
 - `before_delete_post`: `careers-industry/inc/snapshot.php#ci_snapshot_delete` (this file's anonymous function, for a page only (deleted for good, not moved to the Trash))
@@ -592,6 +597,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `init`: `careers-industry-core/inc/events/routes.php#cic_event_bases` (priority 19, to add one rewrite rule per base page, and priority 21, to compare the bases' signature with the option `cic_event_rewrite`)
 - `init`: `careers-industry-core/inc/pathway-pages.php#cic_pp_base` (this file's anonymous function (priority 22), for the address rules)
 - `init`: `careers-industry-core/inc/pathways.php#cic_pathways_convert` (priority 30, after the collections (10) and the majors (20); every request, until the option `cic_pathways_v` is `'1'`)
+- `init`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_register`
 - `init`: `careers-industry-core/inc/reviews/events.php#cic_rev_page` (priority 20, the closure in this file that adds the rewrite rule for Review Event addresses and saves `cic_rev_rewrite`)
 - `init`: `careers-industry/inc/pages.php#ci_create_pages` (an anonymous function in this file, priority 30: once per theme version (`ci_pages_v`), and only when `ci_pages` is set but lacks a view `ci_page_defs()` now lists)
 - `init`: `careers-industry/inc/pages.php#ci_page_defs` (an anonymous function in this file, priority 30: compares its views with `ci_pages`)
@@ -1752,6 +1758,11 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/pathways.php#cic_pathway_name` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/pathways.php#cic_pathway_plan` (lifted and run by the checks, on made-up Role Titles and on `data/pathways.json`)
 - `dev/checks.php`: `careers-industry-core/inc/pathways.php#cic_pathway_similar` (lifted and run by the checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean` (lifted and run by the "Relationships: Contacts" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key` (lifted and run by the "Relationships: Contacts" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap` (lifted and run by the "Relationships: Contacts" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_past` (lifted and run by the "Relationships: Contacts" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_year_ok` (lifted and run by the "Relationships: Contacts" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/core.php#cic_rel_can` (lifted and run by the Relationships checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/core.php#cic_rel_on` (lifted and run by the Relationships checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice` (lifted and run by the "Relationships: the rules" checks)
@@ -2447,6 +2458,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/41-relationships.spec.js`: `tests/e2e/specs/41-relationships.spec.js#postOrgForm.nonce` (inside `postOrgForm`)
 - `tests/e2e/specs/41-relationships.spec.js`: `tests/e2e/specs/41-relationships.spec.js#relOf` (the second, third and fourth tests, after each change)
 - `tests/e2e/specs/41-relationships.spec.js`: `tests/e2e/specs/41-relationships.spec.js#relOrg` (the second, third and fourth tests, once for each Organization they make)
+- `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#givePermission` (once, before the list is checked as a manager)
+- `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#refused` (for `admin` without the permission, with it but the module off, and for `editor`)
 
 ## timer
 

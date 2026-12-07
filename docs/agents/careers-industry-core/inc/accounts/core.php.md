@@ -169,6 +169,8 @@ Reads a post's title as it is saved, without the "Private:" WordPress puts in fr
   - `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`
   - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
 - Reads:
   - post `any post type`: the raw `post_title` field, which never has the "Private:" prefix `get_the_title` adds
 - Assumes:
@@ -276,6 +278,7 @@ Says what kind of account this is, as one word the whole site uses: `admin`, `st
   - `careers-industry-core/inc/contact.php#cic_inquiry_allowed`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_kind`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student`
   - `careers-industry/inc/chrome.php#ci_account_button`
@@ -452,7 +455,7 @@ Gives the account one activity log line is about, or nothing when it is about no
 - Id: `careers-industry-core/inc/accounts/core.php#cic_log_detail`
 - Page: `/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/core.mdx`)
 
-Gives an activity log line's detail as a staff screen shows it. A Relationship change's detail shows only to people with Manage relationships; everyone else sees it empty.
+Gives an activity log line's detail as a staff screen shows it. The detail of a Relationships action (a Relationship change, or anything done to a Contact) shows only to people with Manage relationships; everyone else sees it empty.
 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the "Relationships: the rules" checks
@@ -462,7 +465,7 @@ Gives an activity log line's detail as a staff screen shows it. A Relationship c
   - `careers-industry-core/inc/accounts/admin.php#cic_log_table`
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_activity`
 - Assumes:
-  - The row's label is still shown; only an `org_relationship` row's detail is emptied, for anyone without Manage relationships.
+  - The row's label is still shown; only the detail of a row whose action is in `CIC_LOG_REL_ACTIONS` (`org_relationship` and the four `contact_` actions) is emptied, for anyone without Manage relationships.
 
 ## `cic_log`
 
@@ -537,6 +540,7 @@ Writes one line in the activity log: what happened, to whom, by whom and the det
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
   - `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`
   - `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_set`

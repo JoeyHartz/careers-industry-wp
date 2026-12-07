@@ -1,0 +1,30 @@
+{
+ "givePermission": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "once, before the list is checked as a manager"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
+    "note": "the Manage relationships form on Settings › Permissions"
+   }
+  ]
+ },
+ "refused": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "for `admin` without the permission, with it but the module off, and for `editor`"
+   }
+  ],
+  "assumes": [
+   "The person is signed in, and `id` is a Contact that exists."
+  ]
+ }
+}
