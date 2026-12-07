@@ -95,6 +95,18 @@
    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key"
   ]
  },
+ "cic_imp_own": {
+  "calls": [
+   "cic_imp_org_name",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key"
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_org", "note": "the title of each Organization in `$ids`, through cic_imp_org_name" }
+  ],
+  "assumes": [
+   "`$ids` are the record's own Organizations as stored, not a lookup of every Organization."
+  ]
+ },
  "cic_imp_by_id": {
   "calls": [
    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
@@ -135,6 +147,7 @@
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_clean",
    "careers-industry-core/inc/relationships/csv.php#cic_imp_choice",
    "careers-industry-core/inc/relationships/csv.php#cic_imp_flag",
+   "cic_imp_own",
    "cic_imp_find",
    "careers-industry-core/inc/relationships/csv.php#cic_imp_list",
    "careers-industry-core/inc/relationships/csv.php#cic_imp_merge",
@@ -145,7 +158,8 @@
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate"
   ],
   "assumes": [
-   "`$look` is from cic_imp_lookups in the same request, for a Contacts file."
+   "`$look` is from cic_imp_lookups in the same request, for a Contacts file.",
+   "A name cell is compared with the record's own Organization and past Organizations before it is looked up, so a shared name keeps the record's own."
   ]
  },
  "cic_imp_plan_tp": {
@@ -154,14 +168,20 @@
    "careers-industry-core/inc/relationships/csv.php#cic_imp_choice",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean",
    "careers-industry-core/inc/relationships/csv.php#cic_imp_date",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
    "cic_imp_find",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key",
    "cic_imp_tp_key",
+   "cic_imp_org_name",
    "cic_imp_values",
    "careers-industry-core/inc/relationships/csv.php#cic_imp_merge"
   ],
   "assumes": [
    "`$look` is from cic_imp_lookups in the same request, for a touchpoints file, so it holds the Contacts and touchpoints."
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_touchpoint", "note": "the matched touchpoint's own Organization and Contact, through cic_tp_row" }
   ]
  },
  "cic_imp_counts": {},
@@ -219,9 +239,21 @@
    "`$row` and `$in` come from the same cic_imp_plan, and the row is added or updated."
   ]
  },
+ "cic_imp_batch": {
+  "sends": [
+   { "kind": "event", "name": "cic_snapshots_stale", "note": "once, after the writes, with every view a write asked for; its listeners are held aside while they run" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "$wp_filter", "note": "the cic_snapshots_stale listeners, taken out and put back" }
+  ],
+  "assumes": [
+   "Nothing in `$writes` needs a page snapshot to be marked stale before it ends: they are marked once, after."
+  ]
+ },
  "cic_imp_apply": {
   "calls": [
    "cic_imp_plan",
+   "cic_imp_batch",
    "cic_imp_write",
    "cic_imp_error_text",
    "cic_imp_counts",

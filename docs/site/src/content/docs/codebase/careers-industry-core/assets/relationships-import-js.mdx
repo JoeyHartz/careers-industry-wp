@@ -14,11 +14,11 @@ import Step from '../../../../../components/Step.astro';
 
 On the Relationships page, the third tab, "Import and export", lets staff with Manage relationships bring [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) in from a CSV file, and take them out as one. This <Term k="file">file</Term> draws that tab and talks to the three <Term k="route">routes</Term> behind it. The tab, top to bottom:
 
-- **Import.** "What the file holds" (Organizations, Contacts or Touchpoints), "CSV file", the checkbox "Overwrite existing values", a line that says an import fills empty fields only, never deletes anything and treats empty cells as no change, and the Preview button.
+- **Import.** "What the file holds" (Organizations, Contacts or Touchpoints), "CSV file", the checkbox "Overwrite existing values", a line that says an import fills empty fields only, that Overwrite replaces whole lists (tags, domains, past Organizations), that an import never deletes a record and that empty cells change nothing, and the Preview button.
 - **Columns** for the chosen kind: "Download the template" (a header row only, such as `contacts-template.csv`) and a table of each column, what it holds and what it allows, with "(required)" on the ones a row can't do without.
-- **The preview**: a notes line when the file needed help (an unknown column was ignored, the encoding was fixed), the counts ("2 to add, 0 to update, 0 to skip, 0 with problems"), a table of the rows that matter (row, result, record, details), "Show the N skipped rows", and the buttons "Import N changes" and Cancel.
+- **The preview**: a notes line when the file needed help (an unknown column was ignored, the encoding was fixed), the counts ("2 to add, 0 to update, 0 to skip, 0 with problems"), which a screen reader announces and which takes the focus, a table of the rows that matter (row, result, record, details), "Show the N skipped rows", and the buttons "Import N changes" and Cancel.
 - **After the import**: the counts in their done form, "Logged in the activity log.", and any row with a problem; the lists behind the tab load again so they show the new records.
-- **Export.** "Export Organizations", "Export Contacts" and "Export touchpoints" each download the whole kind as a CSV file.
+- **Export.** "Export Organizations", "Export Contacts" and "Export touchpoints" each download the whole kind as a CSV file. The line above them says an import takes up to 2,000 rows, so a bigger export has to be split before it goes back in.
 
 ## Where it fits
 
@@ -226,7 +226,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`drawColumns`](#fn-drawColumns) and [`drawOut`](#fn-drawOut).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-import.js" name="draw" hash="0a1a2820b1">
+<Function file="careers-industry-core/assets/relationships-import.js" name="draw" hash="fbdc7386a1">
 <Summary>Draws the whole tab once: the Import form, empty places for the columns and the preview, and the Export buttons.</Summary>
 
 **When it runs.** The first time [`show`](#fn-show) runs.
@@ -240,12 +240,12 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="7-9">The "Import" heading and the form.</Step>
   <Step lines="10-13">The select "What the file holds" and the file input "CSV file" (`.csv`), each with a place for a message from the site beside it.</Step>
   <Step lines="14">The checkbox "Overwrite existing values".</Step>
-  <Step lines="15">The line that says an import fills empty fields only, never deletes, and that empty cells change nothing.</Step>
+  <Step lines="15">The line that says an import fills empty fields only; that with Overwrite a list in the file (tags, domains or past Organizations) replaces the whole list; that an import never deletes a record; and that empty cells change nothing.</Step>
   <Step lines="16-17">The Preview button, and the end of the form.</Step>
-  <Step lines="18-19">Empty places for the columns and the preview.</Step>
-  <Step lines="20-23">The "Export" heading, a line about the files, the buttons and a place for an error.</Step>
-  <Step lines="24-25">Remembers it is drawn, and draws the column guide for the chosen kind.</Step>
-  <Step lines="26">The end of the function.</Step>
+  <Step lines="18-20">An empty place for the columns, then the place for the preview: an empty top part, the counts line and an empty part for the rows. The counts line, `#cic-io-count`, is `role="status"` and is there from the start, empty, so a screen reader announces it each time [`drawOut`](#fn-drawOut) fills it; `tabindex="-1"` lets the tab move focus to it.</Step>
+  <Step lines="21-24">The "Export" heading; a line that says importing an export again changes nothing, and that an import takes up to 2,000 rows, so a bigger export has to be split first; the buttons; and a place for an error.</Step>
+  <Step lines="25-26">Remembers it is drawn, and draws the column guide for the chosen kind.</Step>
+  <Step lines="27">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Spec 44 finds every control here by its id, label or text, so a rename breaks it. Every value goes through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc).
@@ -374,28 +374,29 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Uses [`details`](#fn-details). Called by [`drawOut`](#fn-drawOut).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-import.js" name="drawOut" hash="13fca3135c">
+<Function file="careers-industry-core/assets/relationships-import.js" name="drawOut" hash="338aad4dbe">
 <Summary>Draws the preview, the result or a message: the file's notes, the counts line, the rows that matter and the buttons.</Summary>
 
 **When it runs.** After a preview, an import, Cancel, a refusal, a change of the skipped rows, and whenever the kind, file or Overwrite changes.
 
-**What goes in / what comes out.** Nothing goes in. It fills `#cic-io-out` from the state: the plan, whether it is a result, any message.
+**What goes in / what comes out.** Nothing goes in. It fills `#cic-io-out` (its top part, its rows part and its counts line) from the state: the plan, whether it is a result, any message.
 
 <Walkthrough file="careers-industry-core/assets/relationships-import.js" name="drawOut">
-  <Step lines="1-2">The name and the place.</Step>
-  <Step lines="3">With no plan, only a message (a refusal that isn't about a field, such as a server error), or nothing.</Step>
+  <Step lines="1-2">The name and the three places: the top part, the rows part and the counts line.</Step>
+  <Step lines="3">With no plan, empties the counts line and the rows, and shows only a message (a refusal that isn't about a field, such as a server error), or nothing.</Step>
   <Step lines="4">The counts, the rows, and the file's notes, without the encoding note the server may have repeated.</Step>
   <Step lines="5">When the tab read the file as Windows-1252, puts the encoding note first, once: "The file wasn't saved as UTF-8, so it was read as Windows-1252. Check accented letters in the preview."</Step>
   <Step lines="6-7">The rows to list: after an import, every row with a problem of any status; before it, every row but the skipped ones, unless "Show the N skipped rows" is on.</Step>
-  <Step lines="8-9">Starts the HTML, with the message above the preview (after a 409, "Something changed since the preview. Check the new preview, then import.").</Step>
-  <Step lines="10-11">The "Preview" or "Imported" heading and the notes.</Step>
-  <Step lines="12">The counts line, `role="status"`, from [`relImpCounts`](#fn-relImpCounts); after an import it ends "Logged in the activity log."</Step>
-  <Step lines="13-14">The rows table, or after an import with none, "No rows had problems."</Step>
-  <Step lines="15-20">Before the import: the "Show the N skipped rows" button, then "Import N changes" (off, with "Nothing to import.", when there is nothing to add or update) and Cancel.</Step>
-  <Step lines="21-22">Puts it in the page. The end of the function.</Step>
+  <Step lines="8-9">Starts the top part, with the message above the preview (after a 409, "Something changed since the preview. Check the new preview, then import.").</Step>
+  <Step lines="10-13">The "Preview" or "Imported" heading and the notes, into the top part.</Step>
+  <Step lines="14-15">The rows table, or after an import with none, "No rows had problems."</Step>
+  <Step lines="16-21">Before the import: the "Show the N skipped rows" button, then "Import N changes" (off, with "Nothing to import.", when there is nothing to add or update) and Cancel.</Step>
+  <Step lines="22">Into the rows part.</Step>
+  <Step lines="23-24">Last, the counts line from [`relImpCounts`](#fn-relImpCounts) (after an import it ends "Logged in the activity log."), written only when its words change, so showing the skipped rows doesn't announce the counts again.</Step>
+  <Step lines="25">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 44 checks the counts line, the table, the skipped rows, the disabled button and the note shown once.
+**If you changed this.** Spec 44 checks the counts line (the one `role="status"` on the tab, empty before a preview), the table, the skipped rows, the disabled button and the note shown once. A counts line drawn already filled, inside new HTML, is not reliably announced.
 
 **Related.** Uses [`relImpCounts`](#fn-relImpCounts), [`relImpButton`](#fn-relImpButton), [`line`](#fn-line) and [`table`](#fn-table).
 </Function>
@@ -475,7 +476,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Calls [`fieldErrors`](#fn-fieldErrors) and [`drawOut`](#fn-drawOut).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-import.js" name="preview" hash="d9465d3035">
+<Function file="careers-industry-core/assets/relationships-import.js" name="preview" hash="e06db6a104">
 <Summary>Reads the chosen file and asks the site for its preview.</Summary>
 
 **When it runs.** On a click on Preview, and after a 409 from the import (with that message).
@@ -489,16 +490,17 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="5">Turns the buttons off.</Step>
   <Step lines="6-9">Reads the bytes ([`bytes`](#fn-bytes)), decodes them ([`relImpDecode`](#fn-relImpDecode)) and keeps what will be sent: the kind, the UTF-8 text, Overwrite as 0 or 1, the file's name and whether it fell back. After a 409 it reuses what it sent.</Step>
   <Step lines="10-11">Sends `POST rel/import/preview` with the kind, text and Overwrite.</Step>
-  <Step lines="12-14">Keeps the plan as the preview, and draws it.</Step>
-  <Step lines="15">A refusal goes to [`refused`](#fn-refused); the buttons come back on. The end of the function.</Step>
+  <Step lines="12-13">Keeps the plan as the preview, and draws it.</Step>
+  <Step lines="14-15">Moves focus to the counts line, so keyboard and screen reader users land on the new preview.</Step>
+  <Step lines="16-17">A refusal goes to [`refused`](#fn-refused); the buttons come back on. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The preview and the import must send the exact same text and Overwrite value, or the token will not match; spec 44 imports from the screen and checks the 409 path.
+**If you changed this.** The preview and the import must send the exact same text and Overwrite value, or the token will not match; spec 44 imports from the screen, checks focus is on the counts line after Preview, and checks the 409 path.
 
 **Related.** Calls [`bytes`](#fn-bytes), [`relImpDecode`](#fn-relImpDecode), [`busy`](#fn-busy), [`drawOut`](#fn-drawOut) and [`refused`](#fn-refused). Called by [`run`](#fn-run).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-import.js" name="run" hash="cead9d5941">
+<Function file="careers-industry-core/assets/relationships-import.js" name="run" hash="33c37f8e9a">
 <Summary>Imports the file the preview showed.</Summary>
 
 **When it runs.** On a click on "Import N changes".
@@ -512,11 +514,12 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="5">Sends `POST rel/import` with the preview's kind, text and Overwrite, its token, and the file's name.</Step>
   <Step lines="6-7">Shows the result: the counts line in its done form and "Logged in the activity log.", with any row that has a problem.</Step>
   <Step lines="8-9">Loads the lists again ([`cicRel.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh)) so they show the new records, and turns the buttons on.</Step>
-  <Step lines="10-12">On an error, turns the buttons on; a 409 means the site changed since the preview, so it plans again and shows that message above the new preview.</Step>
-  <Step lines="13-15">Any other refusal goes to [`refused`](#fn-refused). The end of the function.</Step>
+  <Step lines="10">Moves focus to the counts line of the result.</Step>
+  <Step lines="11-13">On an error, turns the buttons on; a 409 means the site changed since the preview, so it plans again and shows that message above the new preview.</Step>
+  <Step lines="14-16">Any other refusal goes to [`refused`](#fn-refused). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 44 imports two Contacts from the screen and finds them in the Contacts list; another test changes a record between preview and import and checks the new preview and message.
+**If you changed this.** Spec 44 imports two Contacts from the screen, checks focus is on the counts line, and finds them in the Contacts list; another test changes a record between preview and import and checks the new preview and message.
 
 **Related.** Calls [`busy`](#fn-busy), [`drawOut`](#fn-drawOut), [`preview`](#fn-preview) and [`refused`](#fn-refused).
 </Function>

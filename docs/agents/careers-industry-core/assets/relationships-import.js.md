@@ -138,6 +138,7 @@ Draws the whole tab once: the Import form, empty places for the columns and the 
   - global `window.cicRel.io.kinds`
 - Sends:
   - output `the tab's form and buttons`: into #cic-rel-io
+  - output `the counts line #cic-io-count`: role="status", empty until drawOut fills it
 
 ## `drawColumns`
 
@@ -236,7 +237,8 @@ Draws the preview, the result or a message: the file's notes, the counts line, t
   - `careers-industry-core/assets/relationships-import.js#refused`
   - `careers-industry-core/assets/relationships-import.js#run`
 - Sends:
-  - output `the preview or result`: into #cic-io-out
+  - output `the preview or result`: into #cic-io-top and #cic-io-rows
+  - output `the counts line`: into #cic-io-count, after the rest, only when its words change
 
 ## `bytes`
 
@@ -309,6 +311,7 @@ Reads the chosen file and asks the site for its preview.
   - dom `the chosen file, kind and Overwrite`
 - Sends:
   - http `POST /wp-json/ci/v1/rel/import/preview`: kind, csv, overwrite
+  - output `focus on the counts line`: after the new preview is drawn
 - Assumes:
   - The file is under the site's limit; the route refuses a bigger one and the message is shown.
 
@@ -329,6 +332,7 @@ Imports the file the preview showed.
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `POST /wp-json/ci/v1/rel/import`: kind, csv, overwrite, token and name: the preview's, unchanged
+  - output `focus on the counts line`: after the result is drawn
 
 ## `download`
 

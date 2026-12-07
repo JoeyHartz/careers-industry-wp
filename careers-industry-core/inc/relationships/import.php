@@ -458,7 +458,9 @@ function cic_imp_plan_org( array $in, bool $overwrite, array $look ): array {
  * One Contact row planned, in cic_imp_plan_org()'s shape. Matched by id, then by email (never a Contact in the Trash:
  * cic_contact_validate() then refuses the email), then, for a row with no email, by name among the Contacts with no
  * email. Cleaned by cic_contact_clean(), leaving out the refusals of fields the account owns; those fields are never
- * changed, only kept. cic_contact_validate() judges the email and Organization only when they would be written.
+ * changed, only kept. cic_contact_validate() judges the email and Organization only when they would be written. An
+ * organization or past Organization the matched Contact already has keeps it by name (cic_imp_own()), even when another
+ * Organization shares the name; the name and tags are compared decoded and written as sanitize_text_field() leaves them.
  */
 function cic_imp_plan_contact( array $in, bool $overwrite, array $look ): array {
 	$problems   = [];
@@ -607,9 +609,11 @@ function cic_imp_plan_contact( array $in, bool $overwrite, array $look ): array 
 
 /**
  * One touchpoint row planned, in cic_imp_plan_org()'s shape. A new one needs a date, a kind, a summary and an
- * Organization or a Contact. The Organization is named by its name and the Contact by email or name, and nothing is
- * filled in from the Contact. A row matches by id, or by being the same as a published touchpoint (cic_imp_tp_key());
- * a matched touchpoint is never changed: what differs is kept, and only a cell that is there and wrong is a problem.
+ * Organization or a Contact. The Organization is named by its name and the Contact by email, or by name when it has no
+ * email, and nothing is filled in from the Contact. A row matches by id, or by being the same as a published touchpoint
+ * (cic_imp_tp_key(), tried with each record a shared name names); a matched touchpoint is never changed: what differs is
+ * kept, and only a cell that is there and wrong is a problem. On a row matched by id, a name the touchpoint already has
+ * is its own Organization or Contact, even when another record shares it.
  */
 function cic_imp_plan_tp( array $in, array $look ): array {
 	$problems            = [];

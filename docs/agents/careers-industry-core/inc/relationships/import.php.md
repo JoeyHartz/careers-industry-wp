@@ -6,7 +6,7 @@ Staff can take every Organization, every Contact or every touchpoint out of the 
 
 Page: `/codebase/careers-industry-core/inc/relationships/import/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
 
-Documented: 22. With facts: 22.
+Documented: 24. With facts: 24.
 
 ## `cic_imp_bad_kind`
 
@@ -35,7 +35,9 @@ An Organization's name for a cell, as staff typed it, or nothing when it is gone
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_own`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
 - Reads:
   - post `ci_org`: its type, status and title
@@ -201,6 +203,23 @@ Finds the one Organization or Contact a name in a cell names, or says why it can
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
 
+## `cic_imp_own`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_own`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_own` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Which of a Contact's own Organizations a name in a cell names, so a name another Organization shares still finds the Contact's own.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_org_name`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+- Reads:
+  - post `ci_org`: the title of each Organization in `$ids`, through cic_imp_org_name
+- Assumes:
+  - `$ids` are the record's own Organizations as stored, not a lookup of every Organization.
+
 ## `cic_imp_by_id`
 
 - Id: `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
@@ -261,6 +280,7 @@ Works out what one row of a Contacts file would do, keeping the values a connect
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean`
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_choice`
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_flag`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_own`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_find`
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_list`
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_merge`
@@ -273,6 +293,7 @@ Works out what one row of a Contacts file would do, keeping the values a connect
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
 - Assumes:
   - `$look` is from cic_imp_lookups in the same request, for a Contacts file.
+  - A name cell is compared with the record's own Organization and past Organizations before it is looked up, so a shared name keeps the record's own.
 
 ## `cic_imp_plan_tp`
 
@@ -286,13 +307,18 @@ Works out what one row of a touchpoints file would do. A touchpoint is only ever
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_choice`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean`
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_date`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_find`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_tp_key`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_org_name`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_merge`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
+- Reads:
+  - post `ci_touchpoint`: the matched touchpoint's own Organization and Contact, through cic_tp_row
 - Assumes:
   - `$look` is from cic_imp_lookups in the same request, for a touchpoints file, so it holds the Contacts and touchpoints.
 
@@ -396,6 +422,22 @@ Writes one planned row to the site through the same code the Relationships page 
 - Assumes:
   - `$row` and `$in` come from the same cic_imp_plan, and the row is added or updated.
 
+## `cic_imp_batch`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_batch`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_batch` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Runs an import's writes as one batch: more time and memory, and the work every record would repeat done once at the end.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
+- Reads:
+  - global `$wp_filter`: the cic_snapshots_stale listeners, taken out and put back
+- Sends:
+  - event `cic_snapshots_stale`: once, after the writes, with every view a write asked for; its listeners are held aside while they run
+- Assumes:
+  - Nothing in `$writes` needs a page snapshot to be marked stale before it ends: they are marked once, after.
+
 ## `cic_imp_apply`
 
 - Id: `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
@@ -405,6 +447,7 @@ The import itself: plans the file again, refuses if it differs from the preview,
 
 - Calls:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_batch`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_error_text`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_counts`

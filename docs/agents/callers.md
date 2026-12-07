@@ -6144,8 +6144,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/relationships/import.php#cic_imp_find`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`
+- `careers-industry-core/inc/relationships/import.php#cic_imp_own`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
+- `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
 
 ## `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
 
@@ -6161,6 +6163,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_export`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview`
+
+## `careers-industry-core/inc/relationships/import.php#cic_imp_batch`
+
+- `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
 
 ## `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
 
@@ -6210,8 +6216,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/import.php#cic_imp_org_name`
 
+- `careers-industry-core/inc/relationships/import.php#cic_imp_own`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+- `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
+
+## `careers-industry-core/inc/relationships/import.php#cic_imp_own`
+
+- `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
 
 ## `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
 
@@ -6505,6 +6517,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`
 
+- `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
 - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list`
 

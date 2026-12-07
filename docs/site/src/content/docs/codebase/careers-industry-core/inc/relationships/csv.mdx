@@ -215,7 +215,7 @@ It adds no hooks.
 <Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_name_key" hash="2234f8b62b">
 <Summary>Makes a name comparable: lowercase, one space between words, trimmed.</Summary>
 
-**When it runs.** [`cic_imp_lookups`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_lookups) calls it for every stored name, and the plan functions for every name a row matches: an Organization's, a Contact's and the Organization a Contact works for. The checks run it too.
+**When it runs.** [`cic_imp_lookups`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_lookups) calls it for every stored name, and the plan functions for every name a row matches: an Organization's, a Contact's, the Organizations a Contact works for or worked for, and a touchpoint's Organization and Contact, including [`cic_imp_own`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_own) when it compares a cell with a record's own Organizations. The checks run it too.
 
 **What goes in / what comes out.** `$name`. It hands back the name with each run of whitespace (spaces, tabs, line breaks) turned into one space, trimmed and lowercased with accents kept: `École` is `école`. It is a pure function.
 

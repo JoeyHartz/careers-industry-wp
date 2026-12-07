@@ -74,6 +74,11 @@
     "kind": "output",
     "name": "the tab's form and buttons",
     "note": "into #cic-rel-io"
+   },
+   {
+    "kind": "output",
+    "name": "the counts line #cic-io-count",
+    "note": "role=\"status\", empty until drawOut fills it"
    }
   ]
  },
@@ -134,7 +139,12 @@
    {
     "kind": "output",
     "name": "the preview or result",
-    "note": "into #cic-io-out"
+    "note": "into #cic-io-top and #cic-io-rows"
+   },
+   {
+    "kind": "output",
+    "name": "the counts line",
+    "note": "into #cic-io-count, after the rest, only when its words change"
    }
   ]
  },
@@ -181,6 +191,11 @@
     "kind": "http",
     "name": "POST /wp-json/ci/v1/rel/import/preview",
     "note": "kind, csv, overwrite"
+   },
+   {
+    "kind": "output",
+    "name": "focus on the counts line",
+    "note": "after the new preview is drawn"
    }
   ],
   "assumes": [
@@ -205,6 +220,11 @@
     "kind": "http",
     "name": "POST /wp-json/ci/v1/rel/import",
     "note": "kind, csv, overwrite, token and name: the preview's, unchanged"
+   },
+   {
+    "kind": "output",
+    "name": "focus on the counts line",
+    "note": "after the result is drawn"
    }
   ]
  },

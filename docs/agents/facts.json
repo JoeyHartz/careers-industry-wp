@@ -1131,7 +1131,7 @@
    "file": "careers-industry-core/assets/relationships-import.js",
    "name": "draw",
    "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-draw",
-   "pageHash": "0a1a2820b1",
+   "pageHash": "fbdc7386a1",
    "summary": "Draws the whole tab once: the Import form, empty places for the columns and the preview, and the Export buttons.",
    "hasFacts": true,
    "triggers": [
@@ -1155,6 +1155,11 @@
      "kind": "output",
      "name": "the tab's form and buttons",
      "note": "into #cic-rel-io"
+    },
+    {
+     "kind": "output",
+     "name": "the counts line #cic-io-count",
+     "note": "role=\"status\", empty until drawOut fills it"
     }
    ],
    "calledBy": [
@@ -1192,7 +1197,7 @@
    "file": "careers-industry-core/assets/relationships-import.js",
    "name": "drawOut",
    "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-drawOut",
-   "pageHash": "13fca3135c",
+   "pageHash": "338aad4dbe",
    "summary": "Draws the preview, the result or a message: the file's notes, the counts line, the rows that matter and the buttons.",
    "hasFacts": true,
    "calls": [
@@ -1205,7 +1210,12 @@
     {
      "kind": "output",
      "name": "the preview or result",
-     "note": "into #cic-io-out"
+     "note": "into #cic-io-top and #cic-io-rows"
+    },
+    {
+     "kind": "output",
+     "name": "the counts line",
+     "note": "into #cic-io-count, after the rest, only when its words change"
     }
    ],
    "calledBy": [
@@ -1301,7 +1311,7 @@
    "file": "careers-industry-core/assets/relationships-import.js",
    "name": "preview",
    "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-preview",
-   "pageHash": "d9465d3035",
+   "pageHash": "e06db6a104",
    "summary": "Reads the chosen file and asks the site for its preview.",
    "hasFacts": true,
    "triggers": [
@@ -1330,6 +1340,11 @@
      "kind": "http",
      "name": "POST /wp-json/ci/v1/rel/import/preview",
      "note": "kind, csv, overwrite"
+    },
+    {
+     "kind": "output",
+     "name": "focus on the counts line",
+     "note": "after the new preview is drawn"
     }
    ],
    "assumes": [
@@ -1457,7 +1472,7 @@
    "file": "careers-industry-core/assets/relationships-import.js",
    "name": "run",
    "page": "/codebase/careers-industry-core/assets/relationships-import-js/#fn-run",
-   "pageHash": "cead9d5941",
+   "pageHash": "33c37f8e9a",
    "summary": "Imports the file the preview showed.",
    "hasFacts": true,
    "triggers": [
@@ -1477,6 +1492,11 @@
      "kind": "http",
      "name": "POST /wp-json/ci/v1/rel/import",
      "note": "kind, csv, overwrite, token and name: the preview's, unchanged"
+    },
+    {
+     "kind": "output",
+     "name": "focus on the counts line",
+     "note": "after the result is drawn"
     }
    ]
   },
@@ -45941,19 +45961,22 @@
    "calledBy": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_find",
     "careers-industry-core/inc/relationships/import.php#cic_imp_lookups",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_own",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
-    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_org"
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_org",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp"
    ]
   },
   "careers-industry-core/inc/relationships/import.php#cic_imp_apply": {
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_apply",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_apply",
-   "pageHash": "44e98d16d0",
+   "pageHash": "601df568a4",
    "summary": "The import itself: plans the file again, refuses if it differs from the preview, writes the rows and logs it.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_batch",
     "careers-industry-core/inc/relationships/import.php#cic_imp_write",
     "careers-industry-core/inc/relationships/import.php#cic_imp_error_text",
     "careers-industry-core/inc/relationships/import.php#cic_imp_counts",
@@ -46021,6 +46044,34 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_export",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview"
+   ]
+  },
+  "careers-industry-core/inc/relationships/import.php#cic_imp_batch": {
+   "file": "careers-industry-core/inc/relationships/import.php",
+   "name": "cic_imp_batch",
+   "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_batch",
+   "pageHash": "473c652e42",
+   "summary": "Runs an import's writes as one batch: more time and memory, and the work every record would repeat done once at the end.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "$wp_filter",
+     "note": "the cic_snapshots_stale listeners, taken out and put back"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "event",
+     "name": "cic_snapshots_stale",
+     "note": "once, after the writes, with every view a write asked for; its listeners are held aside while they run"
+    }
+   ],
+   "assumes": [
+    "Nothing in `$writes` needs a page snapshot to be marked stale before it ends: they are marked once, after."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_apply"
    ]
   },
   "careers-industry-core/inc/relationships/import.php#cic_imp_by_id": {
@@ -46258,8 +46309,35 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_own",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp",
     "careers-industry-core/inc/relationships/import.php#cic_imp_values"
+   ]
+  },
+  "careers-industry-core/inc/relationships/import.php#cic_imp_own": {
+   "file": "careers-industry-core/inc/relationships/import.php",
+   "name": "cic_imp_own",
+   "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_own",
+   "pageHash": "8d7fc86ff3",
+   "summary": "Which of a Contact's own Organizations a name in a cell names, so a name another Organization shares still finds the Contact's own.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_org_name",
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "the title of each Organization in `$ids`, through cic_imp_org_name"
+    }
+   ],
+   "assumes": [
+    "`$ids` are the record's own Organizations as stored, not a lookup of every Organization."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact"
    ]
   },
   "careers-industry-core/inc/relationships/import.php#cic_imp_plan": {
@@ -46307,7 +46385,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_plan_contact",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_contact",
-   "pageHash": "4fce22df33",
+   "pageHash": "7e24d2a439",
    "summary": "Works out what one row of a Contacts file would do, keeping the values a connected account owns.",
    "hasFacts": true,
    "calls": [
@@ -46319,6 +46397,7 @@
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_clean",
     "careers-industry-core/inc/relationships/csv.php#cic_imp_choice",
     "careers-industry-core/inc/relationships/csv.php#cic_imp_flag",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_own",
     "careers-industry-core/inc/relationships/import.php#cic_imp_find",
     "careers-industry-core/inc/relationships/csv.php#cic_imp_list",
     "careers-industry-core/inc/relationships/csv.php#cic_imp_merge",
@@ -46329,7 +46408,8 @@
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate"
    ],
    "assumes": [
-    "`$look` is from cic_imp_lookups in the same request, for a Contacts file."
+    "`$look` is from cic_imp_lookups in the same request, for a Contacts file.",
+    "A name cell is compared with the record's own Organization and past Organizations before it is looked up, so a shared name keeps the record's own."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan"
@@ -46339,7 +46419,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_plan_org",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_org",
-   "pageHash": "75f4ac68f2",
+   "pageHash": "e01b5cc208",
    "summary": "Works out what one row of an Organizations file would do: which Organization it is, what it would change or keep, and any problem.",
    "hasFacts": true,
    "calls": [
@@ -46368,7 +46448,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_plan_tp",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_tp",
-   "pageHash": "ea62b2b088",
+   "pageHash": "e6a608ed57",
    "summary": "Works out what one row of a touchpoints file would do. A touchpoint is only ever added; one already on the site is skipped.",
    "hasFacts": true,
    "calls": [
@@ -46376,11 +46456,21 @@
     "careers-industry-core/inc/relationships/csv.php#cic_imp_choice",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean",
     "careers-industry-core/inc/relationships/csv.php#cic_imp_date",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row",
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
     "careers-industry-core/inc/relationships/import.php#cic_imp_find",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key",
     "careers-industry-core/inc/relationships/import.php#cic_imp_tp_key",
+    "careers-industry-core/inc/relationships/import.php#cic_imp_org_name",
     "careers-industry-core/inc/relationships/import.php#cic_imp_values",
     "careers-industry-core/inc/relationships/csv.php#cic_imp_merge"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_touchpoint",
+     "note": "the matched touchpoint's own Organization and Contact, through cic_tp_row"
+    }
    ],
    "assumes": [
     "`$look` is from cic_imp_lookups in the same request, for a touchpoints file, so it holds the Contacts and touchpoints."
@@ -48538,6 +48628,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp",
     "careers-industry-core/inc/relationships/import.php#cic_imp_values",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list"
    ]

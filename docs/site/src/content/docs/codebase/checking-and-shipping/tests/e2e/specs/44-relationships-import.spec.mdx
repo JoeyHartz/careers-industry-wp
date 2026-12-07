@@ -1,6 +1,6 @@
 ---
 title: 44-relationships-import.spec.js
-description: The end-to-end test of exporting and importing Organizations, Contacts and touchpoints as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips. The Import and export tab shows each kind's columns and a template, previews and imports from the screen, runs a stale preview again, shows markup as text, reads a Windows-1252 file with its note shown once, downloads exports, and fits a phone.
+description: The end-to-end test of exporting and importing Organizations, Contacts and touchpoints as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips; a name two records share round-trips on the record's own row, a name or tag with < or a typed &amp; is the same on every import, and a student's email makes no Contact. The Import and export tab shows each kind's columns and a template, previews and imports from the screen, runs a stale preview again, shows markup as text, reads a Windows-1252 file with its note shown once, downloads exports, and fits a phone.
 source: tests/e2e/specs/44-relationships-import.spec.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of importing and exporting [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, and a name WordPress stored with `&amp;`. It also tests the Import and export tab on the Relationships page, through the screen: the column guide and the template download, a preview and an import, a refusal beside the input, a stale preview, markup as text, a Windows-1252 file, the three exports, and phone width. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of importing and exporting [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, a name WordPress stored with `&amp;`, a name two records share, a name or tag with `<` or a typed `&amp;`, and a student account's email. It also tests the Import and export tab on the Relationships page, through the screen: the column guide and the template download, a preview and an import (with focus on the counts line), a refusal beside the input, a stale preview, markup as text, a Windows-1252 file, the three exports, and phone width. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
@@ -75,7 +75,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 **A new file adds records, and the same file again changes nothing.**
 
-1. Three files are imported with [`importFile`](#fn-importFile): three new Organizations (one a community organization with a website typed without `https://`, one whose name holds a comma), two new Contacts (an alumna at the first, with two past Organizations, one named with a comma and one in another case, two tags split by a comma, one holding `&`, the degree `Graphic Design`; and one whose email is typed in capitals) and two touchpoints (one by the alumna's email, one by the other Contact's name, its kind typed `Studio Visit`).
+1. Three files are imported with [`importFile`](#fn-importFile): three new Organizations (one a community organization with a website typed without `https://`, one whose name holds a comma), two new Contacts (an alumna at the first, with two past Organizations, one named with a comma and one in another case, two tags split by a comma, one holding `&`, the degree `Graphic Design`; and one whose email is typed in capitals) and two touchpoints (one by the alumna's email, one by the other Contact's email in lower case, its kind typed `Studio Visit`; a Contact with an email is named by it).
 2. Each plan adds every row, with no id and no match, and the import's counts are the plan's. Each written row has its new ID, and [`count`](#fn-count) grows by as many.
 3. The same file again finds and skips every row, and the counts don't move.
 4. Read back with [`panel`](#fn-panel): a new Organization is an employer and a Prospect unless the file says otherwise, the website gained `https://`, the alumna works at the first, has the class year and `gd`, her past Organizations are the one with a comma and the second, in that order, and her two tags are kept (`&amp;`, as WordPress stores it); the other Contact's email is lowercase and her studio visit has no Organization filled in.
@@ -152,6 +152,24 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 3. Two new Contacts naming the Organization as `E2E Imp Smith & Sons` and as `E2E Imp Smith &amp; Sons` are both added, at that Organization. A row with its id and the name typed with `&` is skipped.
 4. A touchpoint naming the Organization and the Contact with `&` is added, and the touchpoints export previews with nothing to add.
 
+**A name two records share round-trips on the row about the record, and nowhere new.**
+
+1. `seed` makes two Organizations named "E2E Imp Dup", a Contact at the second, two Contacts named "E2E Imp Same Name" (one with no email, one with an email), a meeting with the first Organization and the Contact, and a call with the Contact who has no email. The Contact is then moved to the first "E2E Imp Dup", so the second is a past Organization: both cells say "E2E Imp Dup".
+2. For each kind, [`exportOurs`](#fn-exportOurs) exports the file and [`importFile`](#fn-importFile) imports it with and without Overwrite: nothing added, updated or a problem, and the counts and the Contact's Organizations don't move.
+3. A touchpoints file with no ids that names "E2E Imp Dup" and the Contact's email finds the same meeting (`same`), whichever "E2E Imp Dup" it means.
+4. A new call naming "E2E Imp Same Name" is added for the Contact with no email (read back through `relp-list`). A call naming the Contact who has an email by name is a problem: "\"E2E Imp Dup Person\" has an email here. Use their email to name them."
+5. A new Contact at "E2E Imp Dup", and one with it as a past Organization, are problems ("\"E2E Imp Dup\" matches 2 Organizations. Use one that's unique."), and so is an existing Contact's row giving it "E2E Imp Dup" when it has neither.
+
+**A name or tag with < or a typed &amp; is the same on every import.**
+
+1. With Overwrite, an Organizations file adds "E2E Imp Less A < B" and "E2E Imp Lit Smith &amp; Sons" (shown as `A < B` and `Smith & Sons`), and a Contacts file adds "E2E Imp Less Jo < Al" with the tags `E2E Imp x<y` and `E2E Imp R &amp; D`.
+2. Each file and each export of it previews again, with and without Overwrite, with nothing to add or update and no problems; the export holds the name and the tag with `<`, and the counts don't move.
+
+**A student's email is a problem, and no Contact is made or given it.**
+
+1. `contact-account` makes a student account, `e2e.imp.stu@example.com`, and `seed` a Contact with no email.
+2. A Contacts file with a new row with that email in capitals, and the Contact's row with it, imports with Overwrite: both rows are problems that say "… belongs to a student account. Current students can’t be Contacts.", the result is two problems, the counts don't move, and the Contact still has no email.
+
 **The tab shows each kind's columns and a template.**
 
 1. On the Import and export tab, the headings are "Import" and "Export". Choosing Contacts lists one guide row per column, in order, each with its name in `code`.
@@ -160,8 +178,8 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 **Preview, then import, from the screen.**
 
-1. A two-row file of Contacts is chosen with Overwrite off. Preview says "2 to add, 0 to update, 0 to skip, 0 with problems" and both names are in the table.
-2. "Import 2 changes" says "2 added, 0 updated, 0 skipped, 0 with problems. Logged in the activity log." The Contact count is two higher and the log line reads "Contacts, people.csv: 2 added, …".
+1. A two-row file of Contacts is chosen with Overwrite off. The counts line, `#cic-io-count`, is there and empty. Preview says "2 to add, 0 to update, 0 to skip, 0 with problems" in it, the tab's only `role="status"`, and focus is on it; both names are in the table.
+2. "Import 2 changes" says "2 added, 0 updated, 0 skipped, 0 with problems. Logged in the activity log.", with focus on it again. The Contact count is two higher and the log line reads "Contacts, people.csv: 2 added, …".
 3. On the Contacts tab, a search finds one of them.
 4. Back on the import tab, the same file previews as "0 to add, 0 to update, 2 to skip, 0 with problems": "Import 0 changes" is disabled, "Nothing to import." shows, and the table appears only after "Show the 2 skipped rows".
 
@@ -207,6 +225,8 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 - **Writing.** If [`cic_imp_write`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write) cleared a field from an empty cell, deleted a record, or wrote a connected Contact's locked field, the empty-cells, never-deletes or connected tests would see it.
 - **Address, past Organizations and names.** If [`cic_imp_write`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write) sent one address part alone, the street would be lost; if [`cic_imp_plan_contact`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_contact) didn't plan the past Organizations a move makes, the second import of the same file would change them again; if a name were compared or found undecoded, the `&amp;` test would see a change or a missing Organization.
 - **The tab.** If [`relImpDecode`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-relImpDecode) read a Windows-1252 file as UTF-8, or [`drawOut`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-drawOut) showed the note twice, the encoding test would fail; if [`details`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-details) or [`line`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-line) stopped using `relEsc`, the markup test would find an element; a rename of an id in the tab breaks every screen test.
+- **Shared names, `<` and students.** If [`cic_imp_own`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_own) or [`cic_imp_plan_tp`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_tp) looked every name up, the "E2E Imp Dup" export would come back with "matches 2 Organizations"; if a name or tag were compared as `sanitize_text_field` leaves it, "A < B" would change on every import; if [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate) stopped refusing a student account's email, the student test would add a Contact.
+- **Focus and the live region.** If [`draw`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-draw) stopped drawing the empty counts line, or [`preview`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-preview) and [`run`](/codebase/careers-industry-core/assets/relationships-import-js/#fn-run) stopped moving focus to it, the screen test would fail.
 - **The token.** If [`cic_imp_apply`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_apply) stopped comparing the token, the stale-preview test would overwrite the website saved in between.
 
 ## Functions

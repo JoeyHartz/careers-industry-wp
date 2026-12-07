@@ -147,8 +147,10 @@ Makes a name comparable: lowercase, one space between words, trimmed.
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_find`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_own`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
 
 ## `cic_imp_merge`
 
