@@ -4236,10 +4236,12 @@ if ( '' !== $csvSrc ) {
 	check( 'csv: a name key is lowercased with whitespace collapsed', 'acme studio' === cic_imp_name_key( "  Acme \t STUDIO\n" ) && 'école' === cic_imp_name_key( 'École' ) );
 	$csvCur = [ 'website' => '', 'location' => 'Chicago', 'tags' => 'A; b' ];
 	$csvIn  = [ 'website' => 'https://x.com', 'location' => 'Urbana', 'tags' => 'B; a', 'phone' => '' ];
-	check( 'csv: a merge without Overwrite fills the empty field, keeps the different one, and leaves lists that match and empty cells alone', [ [ 'website' => [ 'from' => '', 'to' => 'https://x.com' ] ], [ 'location' ] ] === cic_imp_merge( $csvCur, $csvIn, false, [ 'tags' ] ) );
-	[ $csvCh, $csvKp ] = cic_imp_merge( $csvCur, $csvIn, true, [ 'tags' ] );
+	check( 'csv: a merge without Overwrite fills the empty field, keeps the different one, and leaves lists that match and empty cells alone', [ [ 'website' => [ 'from' => '', 'to' => 'https://x.com' ] ], [ 'location' ] ] === cic_imp_merge( $csvCur, $csvIn, false, [ 'tags' => true ] ) );
+	[ $csvCh, $csvKp ] = cic_imp_merge( $csvCur, $csvIn, true, [ 'tags' => true ] );
 	check( 'csv: a merge with Overwrite replaces the different value, and still never touches lists that match or empty cells', [ 'website', 'location' ] === array_keys( $csvCh ) && [ 'from' => 'Chicago', 'to' => 'Urbana' ] === $csvCh['location'] && [] === $csvKp );
-	check( 'csv: a list that differs as a set changes, and a column missing from the record counts as empty', [ [ 'tags' => [ 'from' => 'A', 'to' => 'A; c' ] ], [] ] === cic_imp_merge( [ 'tags' => 'A' ], [ 'tags' => 'A; c' ], true, [ 'tags' ] ) && [ [ 'city' => [ 'from' => '', 'to' => 'X' ] ], [] ] === cic_imp_merge( [], [ 'city' => 'X' ], false, [] ) );
+	check( 'csv: a list that differs as a set changes, and a column missing from the record counts as empty', [ [ 'tags' => [ 'from' => 'A', 'to' => 'A; c' ] ], [] ] === cic_imp_merge( [ 'tags' => 'A' ], [ 'tags' => 'A; c' ], true, [ 'tags' => true ] ) && [ [ 'city' => [ 'from' => '', 'to' => 'X' ] ], [] ] === cic_imp_merge( [], [ 'city' => 'X' ], false, [] ) );
+	check( 'csv: a list that takes no commas compares on semicolons only, so "Smith, Jones" is one name and differs from "Smith; Jones"', [ 'past_organizations' ] === array_keys( cic_imp_merge( [ 'past_organizations' => 'Smith; Jones' ], [ 'past_organizations' => 'Smith, Jones' ], true, [ 'past_organizations' => false ] )[0] ) && [ [], [] ] === cic_imp_merge( [ 'past_organizations' => 'Acme; Smith, Jones' ], [ 'past_organizations' => 'smith, jones; ACME' ], true, [ 'past_organizations' => false ] ) );
+	check( 'csv: a list that takes commas still compares "a, b" and "b; a" as the same set', [ [], [] ] === cic_imp_merge( [ 'tags' => 'a, b' ], [ 'tags' => 'B; A' ], true, [ 'tags' => true ] ) );
 	$csvCols = cic_imp_columns();
 	check( 'csv: the columns are the three kinds in order', [ 'orgs', 'contacts', 'touchpoints' ] === array_keys( $csvCols ) && array_keys( CIC_IMP_KINDS ) === array_keys( $csvCols ) );
 	check( 'csv: the organization columns', [ 'id', 'name', 'type', 'relationship', 'website', 'location', 'domains' ] === array_keys( $csvCols['orgs'] ?? [] ) );
@@ -4296,6 +4298,35 @@ check( 'import: GET /rel/export is registered with cic_rel_rest_can, cic_rel_res
 $impRx = fn_body( "$core/relationships/rest.php", 'cic_rel_rest_export' );
 check( 'import: cic_rel_rest_export refuses an unknown kind ("Not exported. …") before it exports, as the signed-in staff member', in_order( strpos( $impRx, 'isset( CIC_IMP_KINDS[ $kind ] )' ), strpos( $impRx, "cic_imp_bad_kind( 'Not exported. Check the fields marked below.' )" ), strpos( $impRx, 'cic_imp_export( $kind, get_current_user_id() )' ) ) );
 
+// the import: plan, preview and apply
+if ( '' !== $impSrc ) {
+	check( 'import: import.php defines cic_imp_plan, cic_imp_apply, cic_imp_write and cic_imp_set_past', '' !== fn_body( $impFile, 'cic_imp_plan' ) && '' !== fn_body( $impFile, 'cic_imp_apply' ) && '' !== fn_body( $impFile, 'cic_imp_write' ) && '' !== fn_body( $impFile, 'cic_imp_set_past' ) );
+	$impAp = fn_body( $impFile, 'cic_imp_apply' );
+	check( 'import: cic_imp_apply plans again and compares the token before it writes anything', in_order( strpos( $impAp, 'cic_imp_plan(' ), strpos( $impAp, "\$plan['token']" ), strpos( $impAp, 'cic_imp_write(' ) ) );
+	check( 'import: a token that differs is 409 cic_rel_import_changed with the plan\'s message', false !== strpos( $impAp, "new WP_Error( 'cic_rel_import_changed', 'Something changed since the preview. Check the new preview, then import.', [ 'status' => 409 ] )" ) );
+	check( 'import: cic_imp_apply writes only added and updated rows', false !== strpos( $impAp, "[ 'added', 'updated' ]" ) );
+	check( 'import: rel_import is logged once in import.php, by cic_imp_apply after its write loop', 1 === substr_count( $impSrc, "cic_log( 'rel_import'" ) && in_order( strpos( $impAp, 'cic_imp_write(' ), strpos( $impAp, "cic_log( 'rel_import'" ) ) );
+	check( 'import: the log detail is "{Kind label}, {name}: {a} added, {u} updated, {s} skipped, {p} with problems", plus ", overwriting"', false !== strpos( $impAp, "' added, '" ) && false !== strpos( $impAp, "' updated, '" ) && false !== strpos( $impAp, "' skipped, '" ) && false !== strpos( $impAp, "' with problems'" ) && false !== strpos( $impAp, "', overwriting'" ) );
+	$impWr = fn_body( $impFile, 'cic_imp_write' );
+	$impLk = array_filter( [ 'cic_contact_name', 'cic_contact_email', 'cic_contact_phone', 'cic_contact_title', 'cic_contact_org', 'cic_contact_class_year', 'cic_contact_degree', 'cic_contact_user' ], fn( $k ) => false !== strpos( $impWr, "'$k'" ) );
+	check( 'import: cic_imp_write never writes a Contact\'s account fields itself; it goes through cic_rel_contact_save (' . implode( ', ', $impLk ) . ')', '' !== $impWr && ! $impLk && false === strpos( $impWr, 'update_post_meta' ) && false !== strpos( $impWr, 'cic_rel_contact_save(' ) );
+	check( 'import: cic_imp_write adds an Organization through cic_org_create() and edits it through cic_rel_org_save(), a touchpoint through cic_tp_add() with cic_tp_about( …, false )', false !== strpos( $impWr, 'cic_org_create(' ) && false !== strpos( $impWr, 'cic_rel_org_save(' ) && false !== strpos( $impWr, 'cic_tp_add(' ) && false !== strpos( $impWr, ', false )' ) && false !== strpos( $impWr, 'cic_imp_set_past(' ) );
+	check( 'import: cic_imp_set_past writes only cic_contact_past_orgs', false !== strpos( fn_body( $impFile, 'cic_imp_set_past' ), "update_post_meta( \$cid, 'cic_contact_past_orgs'," ) && 1 === substr_count( $impSrc, 'update_post_meta(' ) );
+	$impPl = fn_body( $impFile, 'cic_imp_plan' );
+	check( 'import: cic_imp_plan refuses a file over the byte or row limit with the plan\'s message', false !== strpos( $impSrc, 'That file is too big. Split it into files of 2,000 rows or fewer.' ) && false !== strpos( $impPl, 'CIC_IMP_MAX_BYTES' ) && false !== strpos( $impPl, 'CIC_IMP_MAX_ROWS' ) );
+	check( 'import: the plan\'s token is md5 of the kind, overwrite and the rows as JSON', false !== strpos( $impSrc, 'md5( $kind . (int) $overwrite . wp_json_encode( $rows ) )' ) );
+	check( 'import: the plan reads through the real cleaners', ! array_filter( [ 'cic_org_clean_details(', 'cic_clean_domains(', 'cic_contact_clean(', 'cic_contact_validate(', 'cic_tp_clean(', 'cic_imp_merge(', 'cic_imp_header(', 'cic_csv_parse(', 'cic_rel_clean_choice(' ], fn( $f ) => false === strpos( $impSrc, $f ) ) );
+	check( 'import: past Organizations compare on semicolons only; tags and domains take commas too', false !== strpos( $impSrc, "'past_organizations' => false" ) && false !== strpos( $impSrc, "'tags'               => true" ) && false !== strpos( $impSrc, "'domains' => true" ) );
+	check( 'import: a tag\'s name is decoded from WordPress\'s entities (&amp;) in a record\'s values', false !== strpos( $impVal, 'wp_specialchars_decode(' ) );
+}
+check( 'import: POST /rel/import/preview is registered with cic_rel_rest_can, cic_rel_rest_import_preview, kind and csv strings and an overwrite integer', (bool) preg_match( "#'/rel/import/preview',\s*\[\s*'methods'             => 'POST',\s*'permission_callback' => 'cic_rel_rest_can',\s*'callback'            => 'cic_rel_rest_import_preview',\s*'args'                => cic_rel_args\( \[ 'kind', 'csv' \], \[ 'overwrite' \] \),#", $impRest ) );
+check( 'import: POST /rel/import is registered with cic_rel_rest_can, cic_rel_rest_import, kind, csv, token and name strings and an overwrite integer', (bool) preg_match( "#'/rel/import',\s*\[\s*'methods'             => 'POST',\s*'permission_callback' => 'cic_rel_rest_can',\s*'callback'            => 'cic_rel_rest_import',\s*'args'                => cic_rel_args\( \[ 'kind', 'csv', 'token', 'name' \], \[ 'overwrite' \] \),#", $impRest ) );
+foreach ( [ 'cic_rel_rest_import_preview' => 'cic_imp_plan(', 'cic_rel_rest_import' => 'cic_imp_apply(' ] as $impCb => $impCall ) {
+	$impB = fn_body( "$core/relationships/rest.php", $impCb );
+	check( "import: $impCb refuses an unknown kind (\"Not imported. …\") before it reads the file", in_order( strpos( $impB, 'isset( CIC_IMP_KINDS[ $kind ] )' ), strpos( $impB, "cic_imp_bad_kind( 'Not imported. Check the fields marked below.' )" ), strpos( $impB, $impCall ) ) );
+}
+check( 'import: the import is written as the signed-in staff member', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_import' ), 'get_current_user_id()' ) );
+
 // ---------- Relationships: the staff routes (ci/v1/rel/…) ----------
 $rrFile = "$core/relationships/rest.php";
 $rrSrc  = (string) @file_get_contents( $rrFile );
@@ -4316,8 +4347,8 @@ if ( '' !== $rrSrc ) {
 			$rrCbs = array_merge( $rrCbs, $rrC[1] );
 		}
 	}
-	check( 'rel routes: there are nine route paths, each under /rel/ in ci/v1', 9 === count( $rrRoutes ) && 9 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
-	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 12 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
+	check( 'rel routes: there are eleven route paths, each under /rel/ in ci/v1', 11 === count( $rrRoutes ) && 11 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
+	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 14 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
 	$rrCan = fn_body( $rrFile, 'cic_rel_rest_can' );
 	check( 'rel routes: cic_rel_rest_can asks cic_rel_can(), 401 "Sign in first." signed out, 403 cic_rel_forbidden otherwise', false !== strpos( $rrCan, 'cic_rel_can()' ) && false !== strpos( $rrCan, "'rest_forbidden', 'Sign in first.', [ 'status' => 401 ]" ) && false !== strpos( $rrCan, "'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ]" ) );
 	$rrBad = array_filter( array_unique( $rrCbs ), fn( $cb ) => '' === fn_body( $rrFile, $cb ) || substr_count( fn_body( $rrFile, $cb ), 'return ' ) !== substr_count( fn_body( $rrFile, $cb ), 'return cic_rel_private(' ) );
@@ -4343,7 +4374,7 @@ if ( '' !== $rrSrc ) {
 	check( 'rel routes: rest.php never names the Contacts capability (cic_rel_can() is the gate)', false === strpos( $rrSrc, 'cic_manage_relationships' ) );
 	lift( $rrFile, 'cic_rel_args' );
 	check( 'rel routes: cic_rel_args makes each text a string and each ID a non-negative integer, so a forged array is refused', [ 'a' => [ 'type' => 'string' ], 'b' => [ 'type' => 'integer', 'minimum' => 0 ] ] === cic_rel_args( [ 'a' ], [ 'b' ] ) );
-	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args', 11 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) );
+	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args', 13 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) );
 }
 $rrIn = [];
 foreach ( [ "$ROOT/careers-industry-core", "$ROOT/careers-industry" ] as $rrDir ) {

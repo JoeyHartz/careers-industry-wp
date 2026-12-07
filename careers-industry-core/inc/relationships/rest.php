@@ -592,6 +592,24 @@ function cic_rel_rest_export( WP_REST_Request $r ) {
 	return cic_rel_private( cic_imp_export( $kind, get_current_user_id() ) );
 }
 
+/** POST /rel/import/preview: what importing the file would do, writing nothing; the plan. */
+function cic_rel_rest_import_preview( WP_REST_Request $r ) {
+	$kind = (string) $r['kind'];
+	if ( ! isset( CIC_IMP_KINDS[ $kind ] ) ) {
+		return cic_rel_private( cic_imp_bad_kind( 'Not imported. Check the fields marked below.' ) );
+	}
+	return cic_rel_private( cic_imp_plan( $kind, (string) $r['csv'], (bool) $r['overwrite'] ) );
+}
+
+/** POST /rel/import: the import, written and logged as the signed-in staff member when the plan is still the preview's; the result. */
+function cic_rel_rest_import( WP_REST_Request $r ) {
+	$kind = (string) $r['kind'];
+	if ( ! isset( CIC_IMP_KINDS[ $kind ] ) ) {
+		return cic_rel_private( cic_imp_bad_kind( 'Not imported. Check the fields marked below.' ) );
+	}
+	return cic_rel_private( cic_imp_apply( $kind, (string) $r['csv'], (bool) $r['overwrite'], (string) $r['token'], (string) $r['name'], get_current_user_id() ) );
+}
+
 /** Route args: each named key a string, or an integer for $ints. A forged array is refused by WordPress (400). */
 function cic_rel_args( array $strings, array $ints = [] ): array {
 	$args = [];
@@ -723,6 +741,26 @@ function cic_rel_rest_routes(): void {
 			'permission_callback' => 'cic_rel_rest_can',
 			'callback'            => 'cic_rel_rest_export',
 			'args'                => cic_rel_args( [ 'kind' ] ),
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/import/preview',
+		[
+			'methods'             => 'POST',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_import_preview',
+			'args'                => cic_rel_args( [ 'kind', 'csv' ], [ 'overwrite' ] ),
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/import',
+		[
+			'methods'             => 'POST',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_import',
+			'args'                => cic_rel_args( [ 'kind', 'csv', 'token', 'name' ], [ 'overwrite' ] ),
 		]
 	);
 }

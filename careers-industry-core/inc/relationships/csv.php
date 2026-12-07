@@ -241,13 +241,15 @@ function cic_imp_name_key( string $name ): string {
 /**
  * What a row would do to a record: [ $changes, $kept ]. Only incoming columns with a value count. The same value (lists in
  * $lists as case-insensitive sets, the rest as strings) changes nothing; an empty current value is filled; a different one
- * is replaced when $overwrite is set and otherwise kept. $changes is column => [ from, to ], $kept a list of columns.
+ * is replaced when $overwrite is set and otherwise kept. $lists is column => whether its cells split on commas as well as
+ * semicolons (cic_imp_list()), so an Organization named "Smith, Jones" stays one item. $changes is column => [ from, to ],
+ * $kept a list of columns.
  */
 function cic_imp_merge( array $current, array $incoming, bool $overwrite, array $lists ): array {
 	$changes = [];
 	$kept    = [];
-	$set     = function ( string $v ): array {
-		$items = array_map( 'mb_strtolower', cic_imp_list( $v, true ) );
+	$set     = function ( string $v, bool $commas ): array {
+		$items = array_map( 'mb_strtolower', cic_imp_list( $v, $commas ) );
 		sort( $items );
 		return $items;
 	};
@@ -257,7 +259,7 @@ function cic_imp_merge( array $current, array $incoming, bool $overwrite, array 
 		if ( '' === trim( $to ) ) {
 			continue;
 		}
-		$same = in_array( $column, $lists, true ) ? $set( $from ) === $set( $to ) : $from === $to;
+		$same = array_key_exists( $column, $lists ) ? $set( $from, (bool) $lists[ $column ] ) === $set( $to, (bool) $lists[ $column ] ) : $from === $to;
 		if ( $same ) {
 			continue;
 		}
