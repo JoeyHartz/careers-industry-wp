@@ -131,7 +131,7 @@ Finds the Contact with an email, so no two Contacts share one.
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
 - Reads:
-  - post `ci_contact`: any status but `trash` and `auto-draft`
+  - post `ci_contact`: any status but `trash` (unless `$trashed`) and `auto-draft`
   - post-meta `cic_contact_email`
 
 ## `cic_contact_for_user`
@@ -263,6 +263,8 @@ Writes a line in the activity log when a Contact is deleted for good: `contact_d
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - global `cic_contact_erasing`: set by the Erasure (a later part of the module)
+- Writes:
+  - option `cic_contact_told`: the Contact's ID taken out, not autoloaded
 - Sends:
   - log `contact_deleted`: subject the Contact's post ID, detail its name
   - log `contact_erased`: subject the Contact's post ID, no detail, during an Erasure

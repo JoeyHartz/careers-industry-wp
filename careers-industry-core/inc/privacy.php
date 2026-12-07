@@ -1251,7 +1251,7 @@ function cic_privacy_settings() {
 	wp_nonce_field( 'cic_privacy_save' );
 	echo '<input type="hidden" name="action" value="cic_privacy_save">';
 	echo '<p><label><input type="checkbox" name="wipe" value="1"' . checked( (bool) get_option( 'cic_uninstall_wipe' ), true, false ) . '> Also delete all of its data</label></p>';
-	echo '<p class="description" style="max-width:720px">Off: deleting the plugin from Plugins leaves its data in place, so reinstalling it brings everything back. On: deleting it also removes every account’s profile and files, sign-ups, advising requests, inquiries, job postings, the partner and alumni lists, the policy pages it created and its settings. This can’t be undone. WordPress user accounts and the site’s pages stay.</p>';
+	echo '<p class="description" style="max-width:720px">Off: deleting the plugin from Plugins leaves its data in place, so reinstalling it brings everything back. On: deleting it also removes every account’s profile and files, sign-ups, advising requests, inquiries, job postings, the partner and alumni lists, Contacts and their Tags, the policy pages it created and its settings. This can’t be undone. WordPress user accounts and the site’s pages stay.</p>';
 	submit_button( 'Save' );
 	echo '</form>';
 }

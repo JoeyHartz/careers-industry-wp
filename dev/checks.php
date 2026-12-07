@@ -3894,6 +3894,10 @@ if ( '' !== $ctSrc ) {
 	check( 'contacts: cron can\'t delete a Contact for good (the Trash emptying)', false === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_contact' ] ) );
 	check( 'contacts: cron still deletes other posts', null === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_event' ] ) );
 	$GLOBALS['__cron'] = false;
+	$GLOBALS['__cron'] = true;
+	check( 'contacts: cron still deletes an auto-draft Contact (WordPress\'s own cleanup)', null === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_contact', 'post_status' => 'auto-draft' ] ) );
+	check( 'contacts: cron can\'t delete a trashed Contact either', false === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_contact', 'post_status' => 'trash' ] ) );
+	$GLOBALS['__cron'] = false;
 	check( 'contacts: staff deleting a Contact for good is left alone', null === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_contact' ] ) );
 	unset( $GLOBALS['__cron'] );
 	check( 'contacts: the Trash guard is on pre_delete_post with both arguments', false !== strpos( $ctSrc, "add_filter( 'pre_delete_post', 'cic_contact_keep_trash', 10, 2 );" ) );
@@ -3940,6 +3944,8 @@ if ( '' !== $ctSrc ) {
 	check( 'contacts: saving the Organization applies the past-Organizations rule', false !== strpos( $ctSave, 'cic_contact_past(' ) && false !== strpos( $ctSave, "'cic_contact_past_orgs'" ) );
 	check( 'contacts: saving never deletes the post', false === strpos( $ctSave, 'wp_delete_post' ) && false === strpos( $ctSrc, 'wp_delete_post' ) );
 	$ctVal = fn_body( $ctFile, 'cic_contact_validate' );
+	check( 'contacts: the duplicate-email check includes the trash, so restoring can\'t make two', false !== strpos( fn_body( $ctFile, 'cic_contact_validate' ), 'cic_contact_by_email( $email, $cid, true )' ) && false !== strpos( fn_body( $ctFile, 'cic_contact_by_email' ), 'bool $trashed' ) && false !== strpos( fn_body( $ctFile, 'cic_contact_by_email' ), '$trashed ? [ \'auto-draft\' ]' ) );
+	check( 'contacts: deleting or erasing a Contact drops its ID from the told list', false !== strpos( fn_body( $ctFile, 'cic_contact_deleting' ), "'cic_contact_told'" ) && before( fn_body( $ctFile, 'cic_contact_deleting' ), "'cic_contact_told'", "\$GLOBALS['cic_contact_erasing']" ) );
 	check( 'contacts: the context checks refuse a student\'s email, another Contact\'s and an Organization that isn\'t one', false !== strpos( $ctVal, 'cic_contact_is_student_user(' ) && false !== strpos( $ctVal, 'cic_contact_by_email(' ) && false !== strpos( $ctVal, "'ci_org' !== get_post_type(" ) && false !== strpos( $ctVal, 'belongs to a student account. Current students can’t be Contacts.' ) && false !== strpos( $ctVal, 'Email: the Contact ' ) && false !== strpos( $ctVal, 'Organization: choose one from the list.' ) );
 	$ctStu = fn_body( $ctFile, 'cic_contact_is_student_user' );
 	check( 'contacts: a student account is a student, or pending having asked for student', false !== strpos( $ctStu, '$k = cic_user_kind( $u );' ) && false !== strpos( $ctStu, "'student' === \$k" ) && false !== strpos( $ctStu, "'cic_req_role'" ) && false !== strpos( $ctStu, "'pending'" ) );
@@ -3961,6 +3967,8 @@ if ( '' !== $caSrc ) {
 	check( 'contacts screens: the hooks are on', false !== strpos( $caSrc, "add_action( 'save_post_ci_contact', 'cic_contact_box_save', 10 );" ) && false !== strpos( $caSrc, "add_action( 'add_meta_boxes_ci_contact', 'cic_contact_boxes' );" ) && false !== strpos( $caSrc, "add_filter( 'wp_insert_post_data', 'cic_contact_keep_title', 10, 2 );" ) && false !== strpos( $caSrc, "add_action( 'admin_notices', 'cic_contact_told_notice' );" ) );
 	check( 'contacts screens: the Account box offers the action Task 3 hooks', false !== strpos( fn_body( $caFile, 'cic_contact_account_box' ), "do_action( 'cic_contact_account_box_after', \$post )" ) );
 	check( 'contacts screens: the told notice is on the Contacts list for people with Manage relationships only', false !== strpos( fn_body( $caFile, 'cic_contact_told_notice' ), "'edit-ci_contact'" ) && false !== strpos( fn_body( $caFile, 'cic_contact_told_notice' ), 'cic_rel_can()' ) && false !== strpos( fn_body( $caFile, 'cic_contact_told_notice' ), 'cic_contact_told_seen' ) );
+	check( 'contacts screens: the told notice prints nothing when none of the listed Contacts still exist', false !== strpos( fn_body( $caFile, 'cic_contact_told_notice' ), 'ob_start()' ) && false !== strpos( fn_body( $caFile, 'cic_contact_told_notice' ), 'if ( ! $items )' ) );
+	check( 'privacy: the wipe description names Contacts', false !== strpos( file_get_contents( __DIR__ . '/../careers-industry-core/inc/privacy.php' ), 'the partner and alumni lists, Contacts and their Tags, the policy pages' ) );
 	check( 'contacts screens: the title of a connected Contact is kept', false !== strpos( fn_body( $caFile, 'cic_contact_keep_title' ), "'cic_contact_user'" ) );
 	$caRaw = [];
 	foreach ( preg_split( '/\R/', $caSrc ) as $caLn => $caL ) {

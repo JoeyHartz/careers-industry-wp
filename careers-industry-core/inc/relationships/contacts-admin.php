@@ -289,7 +289,7 @@ function cic_contact_told_notice(): void {
 	if ( ! $told ) {
 		return;
 	}
-	echo '<div class="notice notice-info"><ul>';
+	ob_start();
 	foreach ( $told as $id ) {
 		$c = cic_contact_get( $id );
 		if ( ! $c ) {
@@ -297,7 +297,11 @@ function cic_contact_told_notice(): void {
 		}
 		echo '<li><a href="' . esc_url( get_edit_post_link( $id, 'raw' ) ) . '">' . esc_html( 'Connected by matching email: ' . $c['name'] . ' (' . $c['email'] . ')' ) . '</a></li>';
 	}
-	echo '</ul><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="cic_contact_told_seen">';
+	$items = ob_get_clean();
+	if ( ! $items ) {
+		return; // every listed Contact is gone: nothing to tell
+	}
+	echo '<div class="notice notice-info"><ul>' . $items . '</ul><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="cic_contact_told_seen">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	wp_nonce_field( 'cic_contact_told' );
 	echo '<p><button class="button">Got it</button></p></form></div>';
 }

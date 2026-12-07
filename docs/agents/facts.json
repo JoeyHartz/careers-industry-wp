@@ -41337,7 +41337,7 @@
    "file": "careers-industry-core/inc/privacy.php",
    "name": "cic_privacy_settings",
    "page": "/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings",
-   "pageHash": "2336b4d753",
+   "pageHash": "dd5de0e773",
    "summary": "Draws the Personal data tab: a note on how to answer requests about personal data, and the form with the \"Also delete all of its data\" checkbox.",
    "hasFacts": true,
    "triggers": [
@@ -42963,7 +42963,7 @@
    "file": "careers-industry-core/inc/relationships/contacts-admin.php",
    "name": "cic_contact_told_notice",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_told_notice",
-   "pageHash": "83c346116b",
+   "pageHash": "195da2af65",
    "summary": "On the Contacts list, names the Contacts connected by matching email that staff haven't seen yet, with a \"Got it\" button.",
    "hasFacts": true,
    "triggers": [
@@ -42990,7 +42990,7 @@
    "file": "careers-industry-core/inc/relationships/contacts.php",
    "name": "cic_contact_by_email",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_by_email",
-   "pageHash": "c72886d769",
+   "pageHash": "61fdb4c446",
    "summary": "Finds the Contact with an email, so no two Contacts share one.",
    "hasFacts": true,
    "calls": [
@@ -43000,7 +43000,7 @@
     {
      "kind": "post",
      "name": "ci_contact",
-     "note": "any status but `trash` and `auto-draft`"
+     "note": "any status but `trash` (unless `$trashed`) and `auto-draft`"
     },
     {
      "kind": "post-meta",
@@ -43047,7 +43047,7 @@
    "file": "careers-industry-core/inc/relationships/contacts.php",
    "name": "cic_contact_deleting",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_deleting",
-   "pageHash": "7f67a71772",
+   "pageHash": "6ae5a98a92",
    "summary": "Writes a line in the activity log when a Contact is deleted for good: `contact_deleted` with its name, or `contact_erased` when a privacy Erasure is deleting it.",
    "hasFacts": true,
    "triggers": [
@@ -43065,6 +43065,13 @@
      "kind": "global",
      "name": "cic_contact_erasing",
      "note": "set by the Erasure (a later part of the module)"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "option",
+     "name": "cic_contact_told",
+     "note": "the Contact's ID taken out, not autoloaded"
     }
    ],
    "sends": [
@@ -43293,7 +43300,7 @@
    "file": "careers-industry-core/inc/relationships/contacts.php",
    "name": "cic_contact_keep_trash",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_keep_trash",
-   "pageHash": "d057cdf6ef",
+   "pageHash": "b3403b790e",
    "summary": "Keeps trashed Contacts until staff delete them for good: WordPress's daily emptying of the Trash is refused for a Contact.",
    "hasFacts": true,
    "triggers": [
@@ -43434,7 +43441,7 @@
    "file": "careers-industry-core/inc/relationships/contacts.php",
    "name": "cic_contact_validate",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate",
-   "pageHash": "24ce5451de",
+   "pageHash": "e1970d2d5f",
    "summary": "The checks on a Contact's fields that need the database: a student account's email, another Contact's email, and an Organization that isn't one or is newly chosen from the Trash.",
    "hasFacts": true,
    "calls": [
@@ -105374,7 +105381,7 @@
   {
    "id": "privacy-settings-list-leaves-out-groups",
    "unit": "careers-industry-core/inc/privacy.php#cic_privacy_settings",
-   "hash": "2336b4d753",
+   "hash": "dd5de0e773",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "Settings › Personal data says the export and erase tools cover \"the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, Contacts staff keep about the person, emails sent and the activity log\". They also cover job postings and studio proposals, the four portfolio review groups and the Illinois Design Expo.",

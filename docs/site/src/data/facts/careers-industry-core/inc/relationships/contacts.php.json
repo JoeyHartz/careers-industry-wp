@@ -108,7 +108,7 @@
       {
         "kind": "post",
         "name": "ci_contact",
-        "note": "any status but `trash` and `auto-draft`"
+        "note": "any status but `trash` (unless `$trashed`) and `auto-draft`"
       },
       {
         "kind": "post-meta",
@@ -327,6 +327,13 @@
         "kind": "global",
         "name": "cic_contact_erasing",
         "note": "set by the Erasure (a later part of the module)"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "option",
+        "name": "cic_contact_told",
+        "note": "the Contact's ID taken out, not autoloaded"
       }
     ],
     "sends": [

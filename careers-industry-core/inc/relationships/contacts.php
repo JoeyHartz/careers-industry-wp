@@ -209,8 +209,8 @@ function cic_contact_is_student_user( $u ): bool {
 	return 'student' === $k || ( 'pending' === $k && 'student' === get_user_meta( $u->ID, 'cic_req_role', true ) );
 }
 
-/** The ID of the Contact (any status but the trash) with this email, leaving out $except; 0 when there is none. */
-function cic_contact_by_email( string $email, int $except = 0 ): int {
+/** The ID of the Contact (any status but the trash, unless $trashed) with this email, leaving out $except; 0 when there is none. */
+function cic_contact_by_email( string $email, int $except = 0, bool $trashed = false ): int {
 	$key = cic_contact_email_key( $email );
 	if ( '' === $key ) {
 		return 0;
@@ -218,7 +218,7 @@ function cic_contact_by_email( string $email, int $except = 0 ): int {
 	$ids = get_posts(
 		[
 			'post_type'    => 'ci_contact',
-			'post_status'  => array_values( array_diff( array_keys( get_post_stati() ), [ 'trash', 'auto-draft' ] ) ),
+			'post_status'  => array_values( array_diff( array_keys( get_post_stati() ), $trashed ? [ 'auto-draft' ] : [ 'trash', 'auto-draft' ] ) ),
 			'numberposts'  => 1,
 			'fields'       => 'ids',
 			'orderby'      => 'ID',
@@ -329,7 +329,7 @@ function cic_contact_validate( int $cid, array $fields ): array {
 		if ( $u && cic_contact_is_student_user( $u ) ) {
 			$errors[] = 'Email: ' . $email . ' belongs to a student account. Current students can’t be Contacts.';
 		}
-		$other = cic_contact_by_email( $email, $cid );
+		$other = cic_contact_by_email( $email, $cid, true ); // the trash too: restoring a trashed Contact mustn't make two
 		if ( $other ) {
 			$errors[] = 'Email: the Contact ' . cic_ptitle( $other ) . ' already has this email.';
 		}
@@ -347,6 +347,11 @@ function cic_contact_deleting( int $id ): void {
 	if ( 'ci_contact' !== get_post_type( $id ) || 'auto-draft' === get_post_status( $id ) ) {
 		return;
 	}
+	// the told list holds only IDs of Contacts that exist
+	$told = (array) get_option( 'cic_contact_told', [] );
+	if ( in_array( $id, array_map( 'intval', $told ), true ) ) {
+		update_option( 'cic_contact_told', array_values( array_diff( array_map( 'intval', $told ), [ $id ] ) ), false );
+	}
 	if ( ! empty( $GLOBALS['cic_contact_erasing'] ) ) {
 		cic_log( 'contact_erased', $id, '' );
 		return;
@@ -357,10 +362,11 @@ add_action( 'before_delete_post', 'cic_contact_deleting' );
 
 /**
  * Nothing deletes on its own: WordPress's daily emptying of the Trash (wp_scheduled_delete, run by cron) would delete
- * a trashed Contact for good. Refused for a Contact during cron; trashed Contacts stay until staff delete them.
+ * a trashed Contact for good. Refused for a Contact during cron, except an auto-draft (WordPress's own cleanup of
+ * unsaved Add Contact visits); trashed Contacts stay until staff delete them.
  */
 function cic_contact_keep_trash( $delete, $post ) {
-	if ( $post && 'ci_contact' === $post->post_type && wp_doing_cron() ) {
+	if ( $post && 'ci_contact' === $post->post_type && 'auto-draft' !== ( $post->post_status ?? '' ) && wp_doing_cron() ) {
 		return false;
 	}
 	return $delete;

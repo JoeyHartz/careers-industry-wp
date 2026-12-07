@@ -187,22 +187,22 @@ It adds these hooks:
 **Related.** Calls [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind). Called by [`cic_contact_validate`](#fn-cic_contact_validate).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_by_email" hash="c72886d769">
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_by_email" hash="61fdb4c446">
 <Summary>Finds the Contact with an email, so no two Contacts share one.</Summary>
 
 **When it runs.** From [`cic_contact_validate`](#fn-cic_contact_validate), and from [`cic_contact_match_account`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_match_account) to find the exact match for an account's email.
 
-**What goes in / what comes out.** `$email`, and `$except`, a Contact to leave out (the one being saved; 0 for none). It hands back that Contact's post ID, or 0 when there is none or the email isn't one.
+**What goes in / what comes out.** `$email`; `$except`, a Contact to leave out (the one being saved; 0 for none); and `$trashed`, whether to look in the Trash too (false unless given). It hands back that Contact's post ID, or 0 when there is none or the email isn't one.
 
 <Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_by_email">
-  <Step lines="1-5">The name and the two inputs. The email goes through [`cic_contact_email_key`](#fn-cic_contact_email_key), so `Ada@Example.com ` finds `ada@example.com`; an email that isn't one finds nothing.</Step>
-  <Step lines="6-18">Asks WordPress for one Contact whose `cic_contact_email` is that key, of any status but the Trash and an unsaved draft (`auto-draft`), oldest first, leaving out `$except`.</Step>
+  <Step lines="1-5">The name and the three inputs. The email goes through [`cic_contact_email_key`](#fn-cic_contact_email_key), so `Ada@Example.com ` finds `ada@example.com`; an email that isn't one finds nothing.</Step>
+  <Step lines="6-18">Asks WordPress for one Contact whose `cic_contact_email` is that key, of any status but an unsaved draft (`auto-draft`) and, unless `$trashed`, the Trash, oldest first, leaving out `$except`.</Step>
   <Step lines="19-20">Its ID, or 0.</Step>
 </Walkthrough>
 
 **If you changed this.** Two Contacts could share an email, and matching a Contact to an account by email would no longer find one Contact.
 
-**Related.** Calls [`cic_contact_email_key`](#fn-cic_contact_email_key). Called by [`cic_contact_validate`](#fn-cic_contact_validate).
+**Related.** Calls [`cic_contact_email_key`](#fn-cic_contact_email_key). Called by [`cic_contact_validate`](#fn-cic_contact_validate), which includes the Trash so restoring a trashed Contact can't leave two with one email.
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_for_user" hash="bc826a097a">
@@ -264,7 +264,7 @@ It adds these hooks:
 **Related.** Calls [`cic_contact_past`](#fn-cic_contact_past).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_validate" hash="24ce5451de">
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_validate" hash="e1970d2d5f">
 <Summary>The checks on a Contact's fields that need the database: a student account's email, another Contact's email, and an Organization that isn't one or is newly chosen from the Trash.</Summary>
 
 **When it runs.** The Contact's edit box ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)) calls it, after [`cic_contact_clean`](#fn-cic_contact_clean).
@@ -274,7 +274,7 @@ It adds these hooks:
 <Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_validate">
   <Step lines="1-4">The name, the two inputs, and the email, when one was given.</Step>
   <Step lines="5-8">An account with that email that [`cic_contact_is_student_user`](#fn-cic_contact_is_student_user) calls a student's gets "Email: ada@example.com belongs to a student account. Current students can’t be Contacts.", with the email in it.</Step>
-  <Step lines="9-12">Another Contact with that email, found by [`cic_contact_by_email`](#fn-cic_contact_by_email) leaving this one out, gets "Email: the Contact Ada Lovelace already has this email.", with that Contact's name (`cic_ptitle`).</Step>
+  <Step lines="9-12">Another Contact with that email, in the Trash or not, found by [`cic_contact_by_email`](#fn-cic_contact_by_email) leaving this one out, gets "Email: the Contact Ada Lovelace already has this email.", with that Contact's name (`cic_ptitle`).</Step>
   <Step lines="13-18">An Organization that isn't a `ci_org` gets "Organization: choose one from the list.", and so does one in the Trash, unless it is the Organization already stored. That one went to the Trash after staff chose it; the Contact box still lists it, so saving the box keeps it rather than refusing.</Step>
   <Step lines="19-20">Hands back the refusals.</Step>
 </Walkthrough>
@@ -284,7 +284,7 @@ It adds these hooks:
 **Related.** Calls [`cic_contact_is_student_user`](#fn-cic_contact_is_student_user), [`cic_contact_by_email`](#fn-cic_contact_by_email) and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_deleting" hash="7f67a71772">
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_deleting" hash="6ae5a98a92">
 <Summary>Writes a line in the activity log when a Contact is deleted for good: `contact_deleted` with its name, or `contact_erased` when a privacy Erasure is deleting it.</Summary>
 
 **When it runs.** On WordPress's `before_delete_post` hook, for every post deleted for good (moving one to the Trash isn't deleting it).
@@ -293,8 +293,9 @@ It adds these hooks:
 
 <Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_deleting">
   <Step lines="1-4">The name and the ID. It stops for a post that isn't a Contact, and for an unsaved draft (`auto-draft`), which WordPress clears away by itself.</Step>
-  <Step lines="5-8">While the global `$GLOBALS['cic_contact_erasing']` is set, it writes `contact_erased` with no detail, so the log doesn't keep the name of a person whose data was erased. Nothing sets that global yet; the Erasure of Contacts comes in a later part of the module.</Step>
-  <Step lines="9-10">Otherwise it writes `contact_deleted` with the Contact's name (`cic_ptitle`). The subject is the Contact's post ID, which is why both actions are in `CIC_LOG_ORG_ACTIONS`.</Step>
+  <Step lines="5-9">Takes the Contact's ID out of the option `cic_contact_told` when it is listed there, so the told list only names Contacts that exist (an erased Contact's ID doesn't stay behind).</Step>
+  <Step lines="10-13">While the global `$GLOBALS['cic_contact_erasing']` is set, it writes `contact_erased` with no detail, so the log doesn't keep the name of a person whose data was erased. The Erasure of a Contact (`privacy.php`) sets it.</Step>
+  <Step lines="14">Otherwise it writes `contact_deleted` with the Contact's name (`cic_ptitle`). The subject is the Contact's post ID, which is why both actions are in `CIC_LOG_ORG_ACTIONS`.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff would lose the record of who deleted which Contact. The detail is shown only to people with Manage relationships ([`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail)).
@@ -302,20 +303,20 @@ It adds these hooks:
 **Related.** Calls `cic_log` and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle) in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_keep_trash" hash="d057cdf6ef">
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_keep_trash" hash="b3403b790e">
 <Summary>Keeps trashed Contacts until staff delete them for good: WordPress's daily emptying of the Trash is refused for a Contact.</Summary>
 
 **When it runs.** On WordPress's `pre_delete_post` filter, before any post is deleted for good. WordPress's <Term k="cron">cron</Term> task `wp_scheduled_delete` deletes posts that have been in the Trash longer than `EMPTY_TRASH_DAYS` (30 days unless the site sets it), and that is what this stops.
 
-**What goes in / what comes out.** `$delete`, what earlier filters decided (`null` to go ahead), and `$post`, the post about to be deleted. It hands back `false`, which makes WordPress keep the post, for a Contact while cron is running; otherwise `$delete` unchanged.
+**What goes in / what comes out.** `$delete`, what earlier filters decided (`null` to go ahead), and `$post`, the post about to be deleted. It hands back `false`, which makes WordPress keep the post, for a Contact while cron is running, unless it is an `auto-draft`; otherwise `$delete` unchanged.
 
 <Walkthrough file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_keep_trash">
   <Step lines="1">The name and the two inputs.</Step>
-  <Step lines="2-4">A Contact, while the request is a cron run (`wp_doing_cron`): refused. Nothing deletes a Contact on its own.</Step>
+  <Step lines="2-4">A Contact, while the request is a cron run (`wp_doing_cron`): refused. Nothing deletes a Contact on its own. An `auto-draft` Contact is let through: WordPress's own cron cleanup (`wp_delete_auto_drafts`) clears the unsaved drafts that each visit to Add Contact leaves, and they hold no data.</Step>
   <Step lines="5-6">Anything else, including staff pressing Delete Permanently, goes ahead as before.</Step>
 </Walkthrough>
 
-**If you changed this.** A Contact staff moved to the Trash would be deleted for good about a month later, with no one choosing to. The Contacts checks in `dev/checks.php` run it with and without cron, for a Contact and for another post.
+**If you changed this.** A Contact staff moved to the Trash would be deleted for good about a month later, with no one choosing to. The Contacts checks in `dev/checks.php` run it with and without cron, for a Contact (saved, trashed and auto-draft) and for another post.
 
 **Related.** [`cic_contact_deleting`](#fn-cic_contact_deleting) logs the deletes it lets through.
 </Function>

@@ -288,7 +288,7 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
 **Related.** Columns set by [`cic_contact_columns`](#fn-cic_contact_columns).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_told_notice" hash="83c346116b">
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_told_notice" hash="195da2af65">
 <Summary>On the Contacts list, names the Contacts connected by matching email that staff haven't seen yet, with a "Got it" button.</Summary>
 
 **When it runs.** On `admin_notices`, on every dashboard screen; it acts only on the Contacts list.
@@ -299,9 +299,10 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
   <Step lines="1">The name.</Step>
   <Step lines="2-5">Stops unless the screen is the Contacts list (`edit-ci_contact`) and the person has Manage relationships.</Step>
   <Step lines="6-9">Reads the option `cic_contact_told`, and stops when it is empty.</Step>
-  <Step lines="10-17">For each Contact, prints `Connected by matching email: {name} ({email})` as a link to its edit screen.</Step>
-  <Step lines="18-20">Prints a form to `admin-post.php` with the action `cic_contact_told_seen`, the nonce `cic_contact_told` and the button "Got it".</Step>
-  <Step lines="21">The end of the function.</Step>
+  <Step lines="10-18">Collects, for each Contact that still exists, `Connected by matching email: {name} ({email})` as a link to its edit screen.</Step>
+  <Step lines="19-21">Stops when none of the listed Contacts still exist, so no empty notice shows.</Step>
+  <Step lines="22-24">Prints the list inside the notice, then a form to `admin-post.php` with the action `cic_contact_told_seen`, the nonce `cic_contact_told` and the button "Got it".</Step>
+  <Step lines="25">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff would not be told when the site connected a Contact for them, or other staff screens would show the notice. The button is handled by [`cic_contact_told_seen_post`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_told_seen_post).

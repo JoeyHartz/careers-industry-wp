@@ -2262,7 +2262,7 @@
  {
   "id": "privacy-settings-list-leaves-out-groups",
   "unit": "careers-industry-core/inc/privacy.php#cic_privacy_settings",
-  "hash": "2336b4d753",
+  "hash": "dd5de0e773",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Settings › Personal data says the export and erase tools cover \"the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, Contacts staff keep about the person, emails sent and the activity log\". They also cover job postings and studio proposals, the four portfolio review groups and the Illinois Design Expo.",

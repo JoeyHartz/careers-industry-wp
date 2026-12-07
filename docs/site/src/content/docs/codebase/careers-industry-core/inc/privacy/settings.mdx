@@ -43,7 +43,7 @@ The redirect means that refreshing the page afterwards can't send the form a sec
 
 ## Functions
 
-<Function file="careers-industry-core/inc/privacy.php" name="cic_privacy_settings" hash="2336b4d753">
+<Function file="careers-industry-core/inc/privacy.php" name="cic_privacy_settings" hash="dd5de0e773">
 <Summary>Draws the Personal data tab: a note on how to answer requests about personal data, and the form with the "Also delete all of its data" checkbox.</Summary>
 
 **When it runs.** When staff open Settings › Personal data. The Settings page, made by `cic_settings_hub` in `inc/admin-menu.php`, runs the function named for the tab it shows.
@@ -58,7 +58,7 @@ The redirect means that refreshing the page afterwards can't send the form a sec
   <Step lines="7">`wp_nonce_field` adds the hidden nonce for the action `cic_privacy_save`.</Step>
   <Step lines="8">A hidden field, `action`, tells WordPress which code should take the form.</Step>
   <Step lines="9">The checkbox, named `wipe`. WordPress's `checked` adds `checked` to it when the option is on, so the box shows what is saved now.</Step>
-  <Step lines="10">A description of both choices. Off: deleting the plugin leaves its data, so reinstalling it brings everything back. On: deleting it also removes the plugin's data, the policy pages it created among them, and this can't be undone. WordPress's user accounts and the site's pages stay.</Step>
+  <Step lines="10">A description of both choices. Off: deleting the plugin leaves its data, so reinstalling it brings everything back. On: deleting it also removes the plugin's data (Contacts and their Tags among it), the policy pages it created among them, and this can't be undone. WordPress's user accounts and the site's pages stay.</Step>
   <Step lines="11-13">WordPress's `submit_button` prints the Save button, then the form is closed.</Step>
 </Walkthrough>
 
