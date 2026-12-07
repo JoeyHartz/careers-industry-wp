@@ -4255,6 +4255,16 @@ if ( '' !== $csvSrc ) {
 			if ( '' === trim( $csvInfo['meaning'] ?? '' ) || '' === trim( $csvInfo['allowed'] ?? '' ) ) $csvEmpty[] = "$csvK.$csvName";
 		}
 	}
+	$csvDoc  = (string) @file_get_contents( "$ROOT/docs/editing.md" );
+	$csvFrom = strpos( $csvDoc, "\n### Importing and exporting relationships\n" );
+	$csvSec  = false === $csvFrom ? '' : substr( $csvDoc, $csvFrom + 1, strpos( $csvDoc . "\n## ", "\n## ", $csvFrom ) - $csvFrom );
+	$csvMiss = [];
+	foreach ( $csvCols as $csvK => $csvCs ) {
+		foreach ( $csvCs as $csvName => $csvInfo ) {
+			if ( false === strpos( $csvSec, "`$csvName`" ) || false === strpos( $csvSec, (string) $csvInfo['allowed'] ) || false === strpos( $csvSec, (string) $csvInfo['meaning'] ) ) $csvMiss[] = "$csvK.$csvName";
+		}
+	}
+	check( 'csv: docs/editing.md "Importing and exporting relationships" has every column name with its meaning and allowed text from cic_imp_columns() (' . implode( ', ', $csvMiss ) . ')', '' !== $csvSec && ! $csvMiss );
 	check( 'csv: required is exactly orgs name, contacts name, touchpoints date, kind and summary', [ 'orgs.name', 'contacts.name', 'touchpoints.date', 'touchpoints.kind', 'touchpoints.summary' ] === $csvReq );
 	check( 'csv: every column has a meaning and an allowed (' . implode( ', ', $csvEmpty ) . ')', ! $csvEmpty && $csvCols );
 	check( 'csv: the touchpoint kind guide lists every kind label and the keys hint', 'Email, Call, Meeting, Studio visit, Campus visit, Portfolio review, Career fair, Guest critique, Guest lecture, Mentoring, Sponsored project, Community project, Event, Gift or donation, Thank-you, Other (or their keys, such as studio_visit).' === ( $csvCols['touchpoints']['kind']['allowed'] ?? '' ) );

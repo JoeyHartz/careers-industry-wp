@@ -217,6 +217,71 @@ A **Contact** is a person the program has a relationship with, who may or may no
 - **Notes.** A **note** is free text for you and your colleagues, on an Organization or a Contact. A note written on a Contact's panel stays on that Contact. Press **Edit** to change one in place. A Contact that connected to an account may show *To review*: the values you had that differed from the person's account.
 - **Editing in place.** The *Details* fold changes an Organization's name, website, location and email domains, or a Contact's profile, work, contact details, address and tags, with **Save details**. A refused field shows its reason under it and nothing is saved. An Organization's *Contacts* fold edits a Contact's name, job title, email and phone, adds a Contact, or removes one (it stays a Contact, with the Organization under its past organizations). A Contact connected to an account shows the account's fields as text: only the person can change them. The Partnership level, Listed, In the Strip, type, summary and logo stay on the Organization's own edit screen, linked from the panel as **Open the full edit screen**, and so do a Contact's full screen and its Account box.
 - **Deleting.** **Delete** on a touchpoint or a note asks first, then removes it for good. If the site couldn't delete it, the panel says "Something went wrong. Reload the page and try again." and nothing is logged. Besides Delete, they go only when a Contact goes: erasing a Contact deletes all of its touchpoints and notes, and deleting a Contact for good (emptying it from the Trash) deletes the ones about that Contact alone. Ones also about an Organization stay with the Organization, naming "a deleted Contact". Deleting an Organization or a staff account keeps them. Each Delete is in the activity log (*Touchpoint deleted*, *Note deleted*); its detail shows only to people with Manage relationships. A Contact's own *Contact deleted* line stands for the touchpoints and notes that went with it.
+- **Import and export.** The third tab moves Organizations, Contacts and touchpoints in and out as CSV files. See *Importing and exporting relationships* below.
+
+### Importing and exporting relationships
+
+The **Import and export** tab of the Relationships page moves Organizations, Contacts and touchpoints in and out as spreadsheet (CSV) files. It is staff only, like the rest of the page. Open it with the third tab, or with `admin.php?page=cic-relationships&tab=io`. A CSV export is not Export Personal Data: that gives one person their own data, and this is staff's own record of Organizations, Contacts and touchpoints.
+
+- **Exporting as CSV.** Press **Export Organizations**, **Export Contacts** or **Export touchpoints**. You get a file such as `organizations-2026-12-07.csv` with every record of that kind, one per row. Contacts include every Contact the Relationships page lists, in any status except the Trash. Records in the Trash are left out. Each export is in the activity log (*Relationships exported*).
+- **Template.** **Download the template**, under *Columns*, gives a file with only the column names for the kind you chose, so you can fill it in. An export has the same columns, so you can edit one and import it back: its `id` column tells the site which record each row is.
+- **Importing.** Choose what the file holds, choose the file, then press **Preview**. Nothing is saved yet. The preview counts the rows that would be added, updated or skipped, and lists each row with what would change. A row with a problem says why, and nothing is written for it. If the preview looks right, press **Import**. If something changed on the site since the preview, the site says so and shows a new preview instead. The result is the same table, and the import is in the activity log (*Relationships imported*) with the file's name.
+- **Files from Excel.** Save as *CSV UTF-8*. A file saved as plain *CSV* (Windows-1252) is read too, and a note says so: check accented letters in the preview. Commas, semicolons and tabs between columns all work. Dates can be 2026-12-07 or 12/7/2026. Column names ignore capitals, spaces and hyphens, and columns the site doesn't know are ignored with a note. In an export, a cell that starts with `=`, `+`, `-` or `@` has a `'` in front, so a spreadsheet doesn't run it as a formula, and an import takes the `'` off again.
+- **Fill or Overwrite.** An import only fills fields that are empty on the site: a different value is left alone and the row lists it as kept. Select **Overwrite existing values** to replace the site's values with the file's. Either way, an empty cell never changes anything, and a column left out of the file is the same as empty cells, so a file with only `name` and `website` changes only websites. Nothing is ever deleted: Overwrite replaces a Contact's tags, domains or past Organizations with the file's list, but it removes no tag from the site.
+- **Which record a row is.** A row with an `id` is that record. Otherwise an Organization matches by an email domain, then by its exact name; a Contact by email, or by name when the Contact has no email. Names ignore capitals and extra spaces. A row that matches two records, a domain on one Organization and a name on another, or a record in the Trash is a problem. An import never changes or restores anything in the Trash. The `name` column must be in every file, but an empty name cell only matters on a row that adds a record.
+- **New records.** A row that matches nothing adds a record. A new Organization is a Prospect unless its row says Engaged or Dormant, and is never Listed or In the Strip. Partnership level, Listed, In the Strip, the summary and the logo aren't columns: change them on the Organization's own screen.
+- **Contacts.** A Contact connected to an account keeps the fields the account owns; the row lists the differing values as kept. An alum row needs a class year (`alumni` yes with an empty class year is fine when the Contact already has one). When a row changes a Contact's Organization, the preview shows the past Organizations the save will produce, and the import writes that list.
+- **Touchpoints are only added.** A row with the same date, kind, Organization, Contact and summary as an existing touchpoint is skipped, so importing a file twice doesn't repeat it. A touchpoint is about exactly the Organization and Contact its row names; the Contact's current Organization isn't filled in. To change a touchpoint's wording, log a new one.
+- **Limits.** Up to 2,000 rows and 3 MB a file; split a bigger file. An Organization name that contains a semicolon, or a tag that contains a semicolon or a comma, doesn't survive an export and import: the row shows as a change. A name shared by two Organizations can't be used in a Contacts or Touchpoints file: use the `id`. Excel drops leading zeros from ZIP codes before the site sees them: format the column as text first. A file with only the column names imports as an empty file.
+
+#### The columns
+
+Every file has the columns of its kind, in this order. The `id` is empty for a new record.
+
+##### Organizations
+
+| Column | What it holds | Allowed values |
+|---|---|---|
+| `id` | The record's number on this site. Leave it empty for a new record. | A number from an export, or empty. |
+| `name` (required) | The Organization's name. | Text. Required. |
+| `type` | Employer or community organization. Used only when the import adds the Organization. | employer or community. Empty means employer. |
+| `relationship` | Where things stand. | Prospect, Engaged or Dormant. Partner comes from a Partnership level and can't be set here. Empty means Prospect for a new Organization. |
+| `website` | The Organization's website. | A web address, such as https://example.com. |
+| `location` | City and state, or where it is. | Text, up to 100 characters. |
+| `domains` | Email domains its people use. Used to match the Organization. | Domains separated by semicolons, such as acme.com; acme.co.uk. |
+
+##### Contacts
+
+| Column | What it holds | Allowed values |
+|---|---|---|
+| `id` | The record's number on this site. Leave it empty for a new record. | A number from an export, or empty. |
+| `name` (required) | The person's full name. | Text. Required. |
+| `email` | Their email. Used to match the Contact. | One email address. |
+| `phone` | Their phone number. | Text, up to 40 characters. |
+| `linkedin` | Their LinkedIn profile. | A linkedin.com address. |
+| `title` | Their job title. | Text, up to 120 characters. |
+| `organization` | Where they work now. | An Organization's exact name on this site, or empty. |
+| `past_organizations` | Where they worked before. | Exact Organization names separated by semicolons. |
+| `tags` | Roles and groups, such as Advisory committee. | Tags separated by semicolons. |
+| `alumni` | Whether the person is an alum. An alum needs a class year. | yes or no. Empty means no. |
+| `class_year` | The year they graduated. | A four-digit year from 1950 to this year. |
+| `degree` | The program they graduated from. | gd, id or other (or Graphic Design, Industrial Design, Other). |
+| `street` | Their mailing address: street. | Text, up to 120 characters. |
+| `city` | Their mailing address: city. | Text, up to 120 characters. |
+| `region` | Their mailing address: state or region. | Text, up to 120 characters. |
+| `postcode` | Their mailing address: ZIP or postal code. | Text, up to 120 characters. |
+| `country` | Their mailing address: country. | Text, up to 120 characters. |
+
+##### Touchpoints
+
+| Column | What it holds | Allowed values |
+|---|---|---|
+| `id` | The record's number on this site. Leave it empty for a new record. | A number from an export, or empty. |
+| `date` (required) | The day it happened. | A date such as 2026-12-07 (or 12/7/2026), no later than today. |
+| `kind` (required) | What kind of touchpoint it was. | Email, Call, Meeting, Studio visit, Campus visit, Portfolio review, Career fair, Guest critique, Guest lecture, Mentoring, Sponsored project, Community project, Event, Gift or donation, Thank-you, Other (or their keys, such as studio_visit). |
+| `summary` (required) | What happened, in a line or two. | Text, up to 2,000 characters. Required. |
+| `organization` | The Organization it was with. | An Organization's exact name on this site. Give this, a contact or both. |
+| `contact` | The Contact it was with. | The Contact's email, or their exact name if they have no email. |
 
 ## Pathways, Role Titles and Industries
 

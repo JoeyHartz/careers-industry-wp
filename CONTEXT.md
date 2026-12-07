@@ -291,7 +291,7 @@ What the site keeps about one person, found by their email address whether or no
 _Avoid_: user data, PII, records
 
 **Export**:
-A copy of a person's Personal Data that staff make when the person asks for one. Secrets, such as private links, and uploaded files themselves are left out.
+A copy of a person's Personal Data that staff make when the person asks for one. Secrets, such as private links, and uploaded files themselves are left out. The staff CSV export of relationship records (Organizations, Contacts or touchpoints, on the Relationships page) is not an Export: call it a "CSV export".
 _Avoid_: download, data dump, backup
 
 **Erasure**:
