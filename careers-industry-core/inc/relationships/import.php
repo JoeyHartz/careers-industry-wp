@@ -325,14 +325,11 @@ function cic_imp_by_id( string $kind, string $cell, array $look ): array {
 function cic_imp_plan_org( array $in, bool $overwrite, array $look ): array {
 	$problems = [];
 	$name     = sanitize_text_field( $in['name'] ?? '' );
-	if ( '' === $name ) {
-		$problems[] = 'Name: add a name.';
-	}
-	$types = [
+	$types    = [
 		'employer'  => 'Employer',
 		'community' => 'Community organization',
 	];
-	$type  = cic_imp_choice( $in['type'] ?? '', $types );
+	$type     = cic_imp_choice( $in['type'] ?? '', $types );
 	if ( '' !== trim( $in['type'] ?? '' ) && '' === $type ) {
 		$problems[] = 'type: use employer or community.';
 	}
@@ -385,6 +382,9 @@ function cic_imp_plan_org( array $in, bool $overwrite, array $look ): array {
 			$id      = (int) $by_name[0];
 			$matched = 'name';
 		}
+	}
+	if ( ! $id && '' === $name ) { // an empty cell changes nothing on a match, but a new record needs a name
+		$problems[] = 'Name: add a name.';
 	}
 	if ( 'partner' === $rel && ( ! $id || 'partner' !== cic_org_relationship( $id ) ) ) {
 		$problems[] = 'Partner comes from a Partnership level. Use Prospect, Engaged or Dormant.';
@@ -441,11 +441,8 @@ function cic_imp_plan_org( array $in, bool $overwrite, array $look ): array {
  * changed, only kept. cic_contact_validate() judges the email and Organization only when they would be written.
  */
 function cic_imp_plan_contact( array $in, bool $overwrite, array $look ): array {
-	$problems = [];
-	$name     = sanitize_text_field( $in['name'] ?? '' );
-	if ( '' === $name ) {
-		$problems[] = 'Name: add a name.';
-	}
+	$problems   = [];
+	$name       = sanitize_text_field( $in['name'] ?? '' );
 	$email_cell = trim( $in['email'] ?? '' );
 	$email      = cic_contact_email_key( $email_cell );
 
@@ -467,6 +464,9 @@ function cic_imp_plan_contact( array $in, bool $overwrite, array $look ): array 
 			$id      = (int) $same[0];
 			$matched = 'name';
 		}
+	}
+	if ( ! $id && '' === $name ) { // an empty cell changes nothing on a match, but a new record needs a name
+		$problems[] = 'Name: add a name.';
 	}
 	$current = $id ? cic_imp_values( 'contacts', $id ) : [];
 	$locked  = $id ? cic_contact_locked( $id ) : [];
@@ -548,12 +548,15 @@ function cic_imp_plan_contact( array $in, bool $overwrite, array $look ): array 
 }
 
 /**
- * One touchpoint row planned, in cic_imp_plan_org()'s shape. The date is required. The Organization is named by its
- * name and the Contact by email or name, and nothing is filled in from the Contact. A row matches by id, or by being
- * the same as a published touchpoint (cic_imp_tp_key()); a matched touchpoint is never changed: what differs is kept.
+ * One touchpoint row planned, in cic_imp_plan_org()'s shape. A new one needs a date, a kind, a summary and an
+ * Organization or a Contact. The Organization is named by its name and the Contact by email or name, and nothing is
+ * filled in from the Contact. A row matches by id, or by being the same as a published touchpoint (cic_imp_tp_key());
+ * a matched touchpoint is never changed: what differs is kept, and only a cell that is there and wrong is a problem.
  */
 function cic_imp_plan_tp( array $in, array $look ): array {
 	$problems            = [];
+	[ $id, $miss ]       = cic_imp_by_id( 'touchpoints', $in['id'] ?? '', $look );
+	$matched             = $id ? 'id' : '';
 	$date_cell           = trim( $in['date'] ?? '' );
 	$kind_cell           = trim( $in['kind'] ?? '' );
 	$kind                = cic_imp_choice( $kind_cell, CIC_TP_KINDS );
@@ -571,6 +574,21 @@ function cic_imp_plan_tp( array $in, array $look ): array {
 		$problems[]     = "Use the touchpoint's date, such as 2026-12-07.";
 	}
 	$problems = array_merge( $problems, array_values( $errors ) );
+	if ( $id ) { // nothing is written to a matched touchpoint, so only a value that is there and wrong is a problem
+		$problems = array_values(
+			array_intersect_key(
+				$errors,
+				array_filter(
+					[
+						'date'    => $date_cell,
+						'kind'    => $kind_cell,
+						'summary' => trim( $in['summary'] ?? '' ),
+					],
+					'strlen'
+				)
+			)
+		);
+	}
 
 	$org      = 0;
 	$contact  = 0;
@@ -596,27 +614,25 @@ function cic_imp_plan_tp( array $in, array $look ): array {
 				$problems[] = $bad;
 			}
 		}
-	} elseif ( '' === $org_cell ) {
+	} elseif ( '' === $org_cell && ! $id ) {
 		$problems[] = 'Choose an Organization or a Contact for this.';
 	}
 
-	$write         = [
+	$write    = [
 		'date'         => $fields['date'],
 		'kind'         => $fields['kind'],
 		'summary'      => $fields['summary'],
 		'organization' => $org,
 		'contact'      => $contact,
 	];
-	$incoming      = [
+	$incoming = [
 		'date'         => $fields['date'],
 		'kind'         => CIC_TP_KINDS[ $fields['kind'] ] ?? '',
 		'summary'      => $fields['summary'],
 		'organization' => $org ? $look['orgs']['name'][ $org ] : '',
 		'contact'      => $contact ? $look['contacts']['cell'][ $contact ] : '',
 	];
-	$key           = cic_imp_tp_key( $incoming );
-	[ $id, $miss ] = cic_imp_by_id( 'touchpoints', $in['id'] ?? '', $look );
-	$matched       = $id ? 'id' : '';
+	$key      = cic_imp_tp_key( $incoming );
 	if ( '' !== $miss ) {
 		$problems[] = $miss;
 	} elseif ( ! $id && ! $problems && isset( $look['tps']['same'][ $key ] ) ) {
