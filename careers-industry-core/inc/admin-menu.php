@@ -5,6 +5,8 @@
  *  Careers & Industry   (running the program)
  *    Dashboard        what needs attention, and whether the feeds and email are working
  *    Accounts         review queue, all accounts, organizations, jobs & proposals, invitations, graduating, Administrators
+ *    Contacts         people the program knows (needs Manage relationships)
+ *    Tags             the Contacts' tags (needs Manage relationships)
  *    Advising         requests and appointments
  *    Inquiries        messages from the contact form
  *    Events           all events · sign-ups and check-in · portfolio reviews · the Illinois Design Expo
