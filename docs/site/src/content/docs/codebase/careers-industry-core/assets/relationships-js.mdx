@@ -21,7 +21,7 @@ The Relationships page arrives from the <Term k="server">server</Term> as an emp
 - **A count line**: "11 of 13 Organizations", or "2 matches for “acme”". It is the list's live region (`role="status"` in the frame; the panel has its own status line, `#cic-rel-p-status`), so a screen reader says the new count after each search or click; the list itself is not announced.
 - **Paging**: the first 100 rows, then a button "Show 100 more" (or however many are left).
 
-A name in a row is a button that opens that record's side panel. The panel is drawn by a second script, [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/). This file only sets the page's address to `#org-12` or `#contact-34` and, once the panel script has defined `cicRel.panel`, asks it to open.
+A name in a row is a button that opens that record's side panel. The panel is drawn by a second script, [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/). This file only sets the page's address to `#org-12` or `#contact-34` and, once the panel script has defined `cicRel.panel`, asks it to open. When the lists arrive with Organizations the panel hasn't seen, it asks the panel to draw itself again, so a Contact's "Organization" select lists them all.
 
 The file also holds the small helpers both scripts share, such as [`relEsc`](#fn-relEsc), which makes text safe to put in the page, and [`relSince`](#fn-relSince), which writes "Last touchpoint 3 months ago".
 
@@ -47,7 +47,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 1. `R` is `window.cicRel`, the settings `page.php` put there. [`R.api`](#fn-R-api) is added to it.
 2. It looks for `#cic-rel`, the page's frame, and stops if it isn't there.
-3. It keeps the settings it uses (`TODAY`, `REL`, `TYPE`), the page size `PAGE` (100), the segments `SEGS`, the types `TYPES`, the empty-list texts `EMPTY`, the failure text `FAIL`, the state `S` and the page's elements. It declares the functions below and adds `render`, `load`, `refresh` and `open` to `R`.
+3. It keeps the settings it uses (`TODAY`, `REL`, `TYPE`), the page size `PAGE` (100), the segments `SEGS`, the types `TYPES`, the empty-list texts `EMPTY`, the failure text `FAIL`, the state `S`, the page's elements, and `orgsWere`, the Organizations of the last load, which [`R.load`](#fn-R-load) compares. It declares the functions below and adds `render`, `load`, `refresh` and `open` to `R`.
 4. It adds the listeners:
    - **Typing in the search box** waits 150 milliseconds after the last key, then keeps the text in `S.q`, goes back to the first 100 rows and calls [`render`](#fn-render). The wait means a fast typist's list is drawn once, not at every letter.
    - **A click** anywhere in the frame but the panel. A name or an Organization (`data-open`) calls [`R.open`](#fn-R-open). A tab calls [`setTab`](#fn-setTab). "Show … more" (`data-more`) shows 100 rows more, redraws, and puts the <Term k="focus">focus</Term> on the first new row's name, so someone using the keyboard carries on from there. A segment (`data-seg`) or a type (`data-type`) ends any search, keeps the choice in `S`, goes back to the first 100 rows and calls `render`.
@@ -461,8 +461,8 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Called by [`R.open`](#fn-R-open). Kept as `cicRel.fromHash`.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="R.load" hash="860b947c3b">
-<Summary>Asks the site for every Organization and Contact, keeps them (also as `cicRel.data`, for the panel), and draws the page.</Summary>
+<Function file="careers-industry-core/assets/relationships.js" name="R.load" hash="6bbcdbb451">
+<Summary>Asks the site for every Organization and Contact, keeps them (also as `cicRel.data`, for the panel), draws the page, and has an open panel drawn again when the Organizations changed.</Summary>
 
 **When it runs.** As the script starts, and from [`R.refresh`](#fn-R-refresh).
 
@@ -473,14 +473,16 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="3">Keeps the four lists, each an empty list when missing.</Step>
   <Step lines="4">Shares them as `cicRel.data`. The panel's script reads every Organization from it for a Contact's "Organization" select, and to know which past Organizations it can link to.</Step>
   <Step lines="5-6">`S.byOrg`: each Organization by its ID, so [`contactRow`](#fn-contactRow) can tell whether a Contact's Organization is in the index.</Step>
-  <Step lines="7-9">Draws the bars ([`drawBars`](#fn-drawBars)) and the list ([`render`](#fn-render)), and hands back the data.</Step>
-  <Step lines="10-13">On any failure, "Something went wrong. Reload the page and try again." in the count line and in the list. The count line is the list's live region, so a screen reader says it.</Step>
-  <Step lines="14">The end of the function.</Step>
+  <Step lines="7-8">Draws the bars ([`drawBars`](#fn-drawBars)) and the list ([`render`](#fn-render)).</Step>
+  <Step lines="9-11">The Organizations' IDs and names as one string. When it differs from the last load's (`orgsWere`, nothing before the first load), the open panel is drawn again through `cicRel.panel.redraw` ([`redraw`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-redraw)), keeping what staff typed. A panel opened from the address (`#contact-34`) can answer before this does, and would otherwise keep a Contact's "Organization" select with only "None" and its own. Loads that change no Organization, such as the one after each save, leave the panel alone.</Step>
+  <Step lines="12">Hands back the data.</Step>
+  <Step lines="13-16">On any failure, "Something went wrong. Reload the page and try again." in the count line and in the list. The count line is the list's live region, so a screen reader says it.</Step>
+  <Step lines="17">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every list test in spec 43 waits for the count line this draws. `dev/checks.php` checks that a failure is put in the count line.
+**If you changed this.** Every list test in spec 43 waits for the count line this draws, and one holds this request back until a Contact's panel has drawn, then checks its select lists every Organization. `dev/checks.php` checks that a failure is put in the count line, and that a change of Organizations redraws the panel.
 
-**Related.** Uses [`R.api`](#fn-R-api), [`drawBars`](#fn-drawBars) and [`render`](#fn-render).
+**Related.** Uses [`R.api`](#fn-R-api), [`drawBars`](#fn-drawBars), [`render`](#fn-render) and the panel's [`redraw`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-redraw).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships.js" name="R.refresh" hash="14e640b190">

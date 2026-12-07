@@ -59,6 +59,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/assets/relationships-panel.js#send`
 
+## `careers-industry-core/assets/relationships-panel.js#close`
+
+- `careers-industry-core/assets/relationships-panel.js#leave`
+
 ## `careers-industry-core/assets/relationships-panel.js#dflt`
 
 - `careers-industry-core/assets/relationships-panel.js#open`
@@ -67,8 +71,13 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/assets/relationships-panel.js#note-edit`
 - `careers-industry-core/assets/relationships-panel.js#open`
+- `careers-industry-core/assets/relationships-panel.js#redraw`
 - `careers-industry-core/assets/relationships-panel.js#reload`
 - `careers-industry-core/assets/relationships-panel.js#took`
+
+## `careers-industry-core/assets/relationships-panel.js#fld`
+
+- `careers-industry-core/assets/relationships-panel.js#contactDetails`
 
 ## `careers-industry-core/assets/relationships-panel.js#focusKey`
 
@@ -83,9 +92,37 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/assets/relationships-panel.js#drawBody`
 
+## `careers-industry-core/assets/relationships-panel.js#formEnd`
+
+- `careers-industry-core/assets/relationships-panel.js#contactDetails`
+
 ## `careers-industry-core/assets/relationships-panel.js#head`
 
 - `careers-industry-core/assets/relationships-panel.js#drawBody`
+
+## `careers-industry-core/assets/relationships-panel.js#inp`
+
+- `careers-industry-core/assets/relationships-panel.js#contactDetails`
+
+## `careers-industry-core/assets/relationships-panel.js#link`
+
+- `careers-industry-core/assets/relationships-panel.js#contactDetails`
+
+## `careers-industry-core/assets/relationships-panel.js#locked`
+
+- `careers-industry-core/assets/relationships-panel.js#contactDetails`
+
+## `careers-industry-core/assets/relationships-panel.js#orgOptions`
+
+- `careers-industry-core/assets/relationships-panel.js#contactDetails`
+
+## `careers-industry-core/assets/relationships-panel.js#redraw`
+
+- `careers-industry-core/assets/relationships.js#R.load`
+
+## `careers-industry-core/assets/relationships-panel.js#relConnected`
+
+- `careers-industry-core/assets/relationships-panel.js#contactDetails`
 
 ## `careers-industry-core/assets/relationships-panel.js#relFoldOpen`
 
@@ -107,6 +144,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/assets/relationships-panel.js#send`
 
+## `careers-industry-core/assets/relationships-panel.js#sel`
+
+- `careers-industry-core/assets/relationships-panel.js#contactDetails`
+
 ## `careers-industry-core/assets/relationships-panel.js#send`
 
 - `careers-industry-core/assets/relationships-panel.js#contact`
@@ -125,11 +166,19 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-panel.js#open`
 - `careers-industry-core/assets/relationships-panel.js#reload`
 
+## `careers-industry-core/assets/relationships-panel.js#submit`
+
+- `careers-industry-core/assets/relationships-panel.js#contactDetails`
+
 ## `careers-industry-core/assets/relationships-panel.js#took`
 
 - `careers-industry-core/assets/relationships-panel.js#details~2`
 - `careers-industry-core/assets/relationships-panel.js#log~2`
 - `careers-industry-core/assets/relationships-panel.js#note`
+
+## `careers-industry-core/assets/relationships-panel.js#typed`
+
+- `careers-industry-core/assets/relationships-panel.js#leave`
 
 ## `careers-industry-core/assets/relationships.js#$`
 
@@ -157,6 +206,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-panel.js#details~2`
 - `careers-industry-core/assets/relationships-panel.js#log~2`
 - `careers-industry-core/assets/relationships-panel.js#remove`
+- `careers-industry-core/assets/relationships-panel.js#send`
 
 ## `careers-industry-core/assets/relationships.js#contactRow`
 
@@ -6029,6 +6079,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
 
+## `careers-industry-core/inc/relationships/rest.php#cic_rel_deleted`
+
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete`
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete`
+
 ## `careers-industry-core/inc/relationships/rest.php#cic_rel_find`
 
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
@@ -6054,12 +6109,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_deleted`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact`
-- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
-- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete`
 
 ## `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 
@@ -6140,6 +6194,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
+## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_ids_for_contact`
+
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_contact_deleting`
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact`
+
 ## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert`
 
 - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_add`
@@ -6160,6 +6219,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
 - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`
+
+## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted`
+
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
+- `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`
 
 ## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_posts`
 

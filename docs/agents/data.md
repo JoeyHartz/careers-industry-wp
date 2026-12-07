@@ -1375,6 +1375,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.adopt`
 
+### `the panel's form fields`
+
+- Read by: `careers-industry-core/assets/relationships-panel.js#typed`
+
 ### `the pressed button`
 
 - Written by: `careers-industry/assets/js/sections/review-event.js#saveTimes`
@@ -1898,6 +1902,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/inc/blocks.php#ci_render_page_area`
 - Written by: `careers-industry/inc/blocks.php#ci_render_view`
+
+### `$GLOBALS['cic_contact_erasing']`
+
+- Read by: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_contact_deleting`
 
 ### `$GLOBALS['cic_event_bases']`
 
@@ -4282,6 +4290,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `window.cicRel.data`
 
+- Read by: `careers-industry-core/assets/relationships-panel.js#contactDetails`
 - Written by: `careers-industry-core/assets/relationships.js#R.load`
 
 ### `window.cicRel.opener`
@@ -4709,6 +4718,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `Organization`
 
 - Read by: `careers-industry-core/inc/expo/reps.php#cic_expo_rep_front`
+
+### `P.busy`
+
+- Written by: `careers-industry-core/assets/relationships-panel.js#send`
 
 ### `React refs `last`, `n` and `typed``
 
@@ -5633,7 +5646,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `ci_rel_note`
 
-- Written by: `careers-industry-core/inc/relationships/touchpoints.php#cic_note_add`, `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`, `careers-industry-core/inc/relationships/touchpoints.php#cic_note_update`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact`
+- Written by: `careers-industry-core/inc/relationships/touchpoints.php#cic_note_add`, `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`, `careers-industry-core/inc/relationships/touchpoints.php#cic_note_update`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_contact_deleting`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact`
 
 ### `ci_role`
 
@@ -5648,7 +5661,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `ci_touchpoint`
 
 - Read by: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_posts`
-- Written by: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact`
+- Written by: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_contact_deleting`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact`
 
 ### `nav_menu_item`
 
@@ -6184,12 +6197,12 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_note_contact`
 
-- Read by: `careers-industry-core/inc/relationships/touchpoints.php#cic_note_row`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact`
+- Read by: `careers-industry-core/inc/relationships/touchpoints.php#cic_note_row`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_ids_for_contact`
 - Written by: `careers-industry-core/inc/relationships/touchpoints.php#cic_note_add`
 
 ### `cic_note_org`
 
-- Read by: `careers-industry-core/inc/relationships/touchpoints.php#cic_note_row`
+- Read by: `careers-industry-core/inc/relationships/touchpoints.php#cic_note_row`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_ids_for_contact`
 - Written by: `careers-industry-core/inc/relationships/touchpoints.php#cic_note_add`
 
 ### `cic_org`
@@ -6302,7 +6315,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_tp_contact`
 
-- Read by: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject`
+- Read by: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_ids_for_contact`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject`
 - Written by: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`
 
 ### `cic_tp_date`
@@ -6317,7 +6330,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_tp_org`
 
-- Read by: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject`
+- Read by: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_ids_for_contact`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject`
 - Written by: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`
 
 ### `cic_type`

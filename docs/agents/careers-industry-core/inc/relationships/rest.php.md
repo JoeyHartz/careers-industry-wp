@@ -6,7 +6,7 @@ The Relationships page is a staff screen built in JavaScript. It doesn't get its
 
 Page: `/codebase/careers-industry-core/inc/relationships/rest/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Documented: 29. With facts: 29.
+Documented: 30. With facts: 30.
 
 ## `cic_rel_rest_can`
 
@@ -56,12 +56,11 @@ The error for a record that isn't there any more: 404, "That record isn’t ther
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_deleted`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact`
-  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
-  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete`
 - Sends:
   - response `404 cic_rel_missing "That record isn’t there any more."`
 
@@ -458,6 +457,21 @@ Answers `POST /ci/v1/rel/touchpoints`: logs a touchpoint as the signed-in staff 
 - Sends:
   - response `201 the panel it was logged from, 404 for a record sent that is gone, or 400`
 
+## `cic_rel_deleted`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_deleted`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_deleted` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Turns what a touchpoint or note delete handed back into the route's answer: `{ deleted: true }`, the 404, or the delete's own 500.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete`
+- Assumes:
+  - Only cic_rel_missing means the record isn’t there; any other error, such as cic_tp_not_deleted’s 500, is passed on with its own status.
+
 ## `cic_rel_rest_tp_delete`
 
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete`
@@ -469,11 +483,11 @@ Answers `DELETE /ci/v1/rel/touchpoints/{id}`: deletes it for good and logs it.
   - rest `DELETE /ci/v1/rel/touchpoints/(?P<id>\d+)`
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`
-  - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_deleted`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - response `200 { deleted: true }, or 404`
+  - response `200 { deleted: true }, 404, or 500 when WordPress couldn’t delete it`
 
 ## `cic_rel_rest_note_add`
 
@@ -528,11 +542,11 @@ Answers `DELETE /ci/v1/rel/notes/{id}`: deletes it for good and logs it.
   - rest `DELETE /ci/v1/rel/notes/(?P<id>\d+)`
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
-  - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_deleted`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - response `200 { deleted: true }, or 404`
+  - response `200 { deleted: true }, 404, or 500 when WordPress couldn’t delete it`
 
 ## `cic_rel_args`
 

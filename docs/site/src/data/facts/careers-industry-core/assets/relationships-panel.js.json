@@ -35,6 +35,19 @@
    "Dates are Y-m-d, so the latest is found by comparing them as text."
   ]
  },
+ "relConnected": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the rel panel checks"
+   }
+  ],
+  "assumes": [
+   "`locked` is cic_contact_locked(): name, email, phone and title always; org when the account has an Organization; class_year and degree for an alumni account.",
+   "The caller escapes what it hands back."
+  ]
+ },
  "saved": {
   "reads": [
    {
@@ -108,10 +121,19 @@
    "clearErrors",
    "showErrors",
    "say",
-   "reload"
+   "reload",
+   "careers-industry-core/assets/relationships.js#R.refresh"
   ],
   "assumes": [
-   "A 400 from cic_bad carries data.fields; a 404 is cic_rel_missing."
+   "A 400 from cic_bad carries data.fields; a 404 is cic_rel_missing.",
+   "A save answered after staff opened another record still happened, so the lists are refreshed, but its answer isn’t drawn."
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "P.busy",
+    "note": "counts saves still out, for redraw"
+   }
   ]
  },
  "reload": {
@@ -297,14 +319,6 @@
   "triggers": [
    {
     "kind": "js-event",
-    "name": "keydown Escape"
-   },
-   {
-    "kind": "js-event",
-    "name": "click on Close or the scrim"
-   },
-   {
-    "kind": "js-event",
     "name": "hashchange",
     "note": "to an address naming no record"
    },
@@ -329,9 +343,69 @@
    }
   ]
  },
+ "typed": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the panel's form fields",
+    "note": "value against defaultValue or the option drawn selected"
+   }
+  ]
+ },
+ "leave": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "keydown Escape"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on Close or the scrim"
+   }
+  ],
+  "calls": [
+   "typed",
+   "close"
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "window.confirm “Close without saving? What you typed will be lost.”",
+    "note": "only when something is typed"
+   }
+  ]
+ },
+ "redraw": {
+  "calls": [
+   "drawBody"
+  ],
+  "assumes": [
+   "Not while a save is out (P.busy): its answer draws the panel, and a refusal’s messages go in the form on screen."
+  ]
+ },
  "afterDelete": {
   "assumes": [
    "Each touchpoint or note row is an li in one list, with its Delete button carrying data-p and data-id."
+  ]
+ },
+ "contactDetails": {
+  "calls": [
+   "relConnected",
+   "orgOptions",
+   "locked",
+   "fld",
+   "sel",
+   "inp",
+   "link",
+   "formEnd",
+   "submit"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.cicRel.data",
+    "note": "the Organizations, for past Organizations' links"
+   }
   ]
  }
 }

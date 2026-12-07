@@ -50,10 +50,10 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 | `POST /ci/v1/rel/contact/{id}` | [`cic_rel_rest_contact_save`](#fn-cic_rel_rest_contact_save) | Saves the edit, then the panel. |
 | `POST /ci/v1/rel/contacts` | [`cic_rel_rest_contact_add`](#fn-cic_rel_rest_contact_add) | Makes a Contact: its ID and panel, status 201. |
 | `POST /ci/v1/rel/touchpoints` | [`cic_rel_rest_tp_add`](#fn-cic_rel_rest_tp_add) | Logs a touchpoint: the panel it was logged from, status 201. |
-| `DELETE /ci/v1/rel/touchpoints/{id}` | [`cic_rel_rest_tp_delete`](#fn-cic_rel_rest_tp_delete) | `{ deleted: true }`. |
+| `DELETE /ci/v1/rel/touchpoints/{id}` | [`cic_rel_rest_tp_delete`](#fn-cic_rel_rest_tp_delete) | `{ deleted: true }`, or a 500 when WordPress couldn't delete it. |
 | `POST /ci/v1/rel/notes` | [`cic_rel_rest_note_add`](#fn-cic_rel_rest_note_add) | Adds a note: the panel it was added from, status 201. |
 | `POST /ci/v1/rel/notes/{id}` | [`cic_rel_rest_note_save`](#fn-cic_rel_rest_note_save) | Changes a note's text: `{ note }`. |
-| `DELETE /ci/v1/rel/notes/{id}` | [`cic_rel_rest_note_delete`](#fn-cic_rel_rest_note_delete) | `{ deleted: true }`. |
+| `DELETE /ci/v1/rel/notes/{id}` | [`cic_rel_rest_note_delete`](#fn-cic_rel_rest_note_delete) | `{ deleted: true }`, or a 500 when WordPress couldn't delete it. |
 
 A record that isn't there, or is in the Trash, gets a 404 with the message "That record isn’t there any more."
 
@@ -472,15 +472,32 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** Logging a touchpoint never changes a Relationship.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_delete" hash="6668475ffa">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_deleted" hash="df6f18e4f5">
+<Summary>Turns what a touchpoint or note delete handed back into the route's answer: `{ deleted: true }`, the 404, or the delete's own 500.</Summary>
+
+**When it runs.** [`cic_rel_rest_tp_delete`](#fn-cic_rel_rest_tp_delete) and [`cic_rel_rest_note_delete`](#fn-cic_rel_rest_note_delete) call it, and send what it hands back through [`cic_rel_private`](#fn-cic_rel_private).
+
+**What goes in / what comes out.** `$done`, `true` or a `WP_Error` from [`cic_tp_delete`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_delete) or [`cic_note_delete`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_delete). It hands back `[ 'deleted' => true ]` or a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_deleted">
+  <Step lines="1-4">The name. An error with the code `cic_rel_missing` (not a touchpoint or note, or already gone) becomes the 404 from [`cic_rel_missing`](#fn-cic_rel_missing). Any other error, the 500 "That couldn’t be deleted. Reload the page and try again." from [`cic_tp_not_deleted`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_not_deleted), is passed on as it is.</Step>
+  <Step lines="5-6">Deleted: `{ deleted: true }`.</Step>
+</Walkthrough>
+
+**If you changed this.** A failed delete answering 404 would tell staff the record was gone when it is still there. The rel routes checks in `dev/checks.php` look for both answers.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_delete" hash="ea4dcc8121">
 <Summary>Answers `DELETE /ci/v1/rel/touchpoints/{id}`: deletes it for good and logs it.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. The panel sends it after staff confirm.
 
-**What goes in / what comes out.** `$r`, the request, with the ID. It hands back `{ deleted: true }`, or the 404.
+**What goes in / what comes out.** `$r`, the request, with the ID. It hands back `{ deleted: true }`, the 404, or a 500 when WordPress couldn't delete it.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_tp_delete">
-  <Step lines="1-4">The whole function. [`cic_tp_delete`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_delete) writes `touchpoint_deleted` in the activity log, as the signed-in staff member, and deletes it.</Step>
+  <Step lines="1-3">The whole function. [`cic_tp_delete`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_delete) deletes it and then writes `touchpoint_deleted` in the activity log, as the signed-in staff member. [`cic_rel_deleted`](#fn-cic_rel_deleted) turns what it handed back into the answer.</Step>
 </Walkthrough>
 
 **If you changed this.** Spec `43-relationships-page` deletes one, checks both panels and the activity log ("Touchpoint deleted"), and deletes it again for the 404.
@@ -524,15 +541,15 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_note_delete" hash="1a3c8abe23">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_note_delete" hash="8d4156a267">
 <Summary>Answers `DELETE /ci/v1/rel/notes/{id}`: deletes it for good and logs it.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. The panel sends it after staff confirm.
 
-**What goes in / what comes out.** `$r`, the request, with the ID. It hands back `{ deleted: true }`, or the 404.
+**What goes in / what comes out.** `$r`, the request, with the ID. It hands back `{ deleted: true }`, the 404, or a 500 when WordPress couldn't delete it.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_note_delete">
-  <Step lines="1-4">The whole function. [`cic_note_delete`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_delete) writes `note_deleted` in the activity log, as the signed-in staff member, and deletes it.</Step>
+  <Step lines="1-3">The whole function. [`cic_note_delete`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_delete) deletes it and then writes `note_deleted` in the activity log, as the signed-in staff member. [`cic_rel_deleted`](#fn-cic_rel_deleted) turns what it handed back into the answer.</Step>
 </Walkthrough>
 
 **If you changed this.** Spec `43-relationships-page` deletes one and checks the activity log says "Note deleted".

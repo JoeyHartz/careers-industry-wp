@@ -1,6 +1,6 @@
 ---
 title: touchpoints.php
-description: Touchpoints and notes, staff's private record of what happened with an Organization or a Contact. The two post types, the fixed list of kinds, the rules that clean them and say what each is about, the functions that add, list and delete them, and the Erasure of a Contact's ones.
+description: Touchpoints and notes, staff's private record of what happened with an Organization or a Contact. The two post types, the fixed list of kinds, the rules that clean them and say what each is about, the functions that add, list and delete them, the Erasure of a Contact's ones, and what goes when staff delete a Contact for good.
 source: careers-industry-core/inc/relationships/touchpoints.php
 ---
 
@@ -14,7 +14,7 @@ import Step from '../../../../../../components/Step.astro';
 
 A [Touchpoint](/domain-words/#touchpoint) is one thing that happened with an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact): an email, a call, a studio visit. A note is free text staff write about either. Both are staff-only. Neither is ever on a public page, in a feed, in search, in a REST answer, in an email or in a privacy export.
 
-This <Term k="file">file</Term> sets up both records. Each is a <Term k="post">post</Term> of a private <Term k="post-type">post type</Term>: `ci_touchpoint` or `ci_rel_note`. One touchpoint or note can be about an Organization, a Contact or both, and shows on each. The file holds the rules that clean them, the functions that save, list and delete them, and the Erasure that deletes a Contact's ones when the person asks.
+This <Term k="file">file</Term> sets up both records. Each is a <Term k="post">post</Term> of a private <Term k="post-type">post type</Term>: `ci_touchpoint` or `ci_rel_note`. One touchpoint or note can be about an Organization, a Contact or both, and shows on each. The file holds the rules that clean them, the functions that save, list and delete them, the Erasure that deletes a Contact's ones when the person asks, and the cleanup when staff delete a Contact for good: the ones about that Contact alone go with it.
 
 They have no screens of their own. The Relationships page makes, shows and deletes them, through the staff routes in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
 
@@ -24,7 +24,7 @@ They have no screens of their own. The Relationships page makes, shows and delet
 - The text is the post's content and the staff member who wrote it is the post's author. What it is about, and for a touchpoint its day and kind, are <Term k="post-meta">post meta</Term>: `cic_tp_date`, `cic_tp_kind`, `cic_tp_org` and `cic_tp_contact` for a touchpoint, `cic_note_org` and `cic_note_contact` for a note.
 - [`cic_tp_about`](#fn-cic_tp_about) reads a Contact's current Organization through [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get).
 - Deleting one writes `touchpoint_deleted` or `note_deleted` in the activity log through `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), which lists both in `CIC_LOG_ORG_ACTIONS` and `CIC_LOG_REL_ACTIONS`.
-- The `cic-contacts` eraser in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/) calls [`cic_tp_erase_for_contact`](#fn-cic_tp_erase_for_contact) before it deletes the Contact. The data wipe in [`uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/) removes both post types.
+- The `cic-contacts` eraser in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/) calls [`cic_tp_erase_for_contact`](#fn-cic_tp_erase_for_contact) before it deletes the Contact, and sets `$GLOBALS['cic_contact_erasing']` while it does, which [`cic_tp_contact_deleting`](#fn-cic_tp_contact_deleting) reads, as [`cic_contact_deleting`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_deleting) does. The data wipe in [`uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/) removes both post types.
 - The staff routes in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/) clean, add, list, edit and delete them through these functions.
 - The test helper routes `relp-seed`, `relp-list` and `relp-reset` in `tests/e2e/mu-plugins/ci-e2e.php` call these functions, for spec `43-relationships-page`.
 
@@ -36,11 +36,12 @@ They have no screens of their own. The Relationships page makes, shows and delet
 
 The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets the <Term k="constant">constant</Term> `CIC_TP_KINDS`: the kinds of touchpoint, each key with the label staff read, in the order the Type list shows them. Email comes first and Other last. The list is fixed: staff can't add a kind.
 
-It adds one hook:
+It adds two hooks:
 
 | Hook | Function | Why |
 |---|---|---|
 | `init` | [`cic_tp_register`](#fn-cic_tp_register) | Registers both post types. |
+| `before_delete_post` | [`cic_tp_contact_deleting`](#fn-cic_tp_contact_deleting) | A Contact deleted for good takes the touchpoints and notes about it alone. |
 
 ## Functions
 
@@ -383,44 +384,80 @@ It adds one hook:
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_delete" hash="49f2a9bc4b">
-<Summary>Deletes a touchpoint for good, and writes `touchpoint_deleted` in the activity log first.</Summary>
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_delete" hash="bac4b83048">
+<Summary>Deletes a touchpoint for good, then writes `touchpoint_deleted` in the activity log. When WordPress couldn't delete it, it logs nothing and hands back an error.</Summary>
 
 **When it runs.** [`cic_rel_rest_tp_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tp_delete) calls it, with the signed-in staff member as `$by`, when staff delete a touchpoint and confirm.
 
-**What goes in / what comes out.** `$id`, the touchpoint, and `$by`, the staff member deleting it. It hands back `true`, or a `WP_Error` with the code `cic_rel_missing` ("That record isn’t there any more.") for anything that isn't a touchpoint.
+**What goes in / what comes out.** `$id`, the touchpoint, and `$by`, the staff member deleting it. It hands back `true`; a `WP_Error` with the code `cic_rel_missing` ("That record isn’t there any more.") for anything that isn't a touchpoint; or the 500 from [`cic_tp_not_deleted`](#fn-cic_tp_not_deleted) when `wp_delete_post` failed.
 
 <Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_delete">
   <Step lines="1-4">The name. Anything that isn't a `ci_touchpoint` is refused, so it can't delete another kind of post.</Step>
-  <Step lines="5-6">The kind, and the record to log it against, from [`cic_tp_subject`](#fn-cic_tp_subject).</Step>
-  <Step lines="7">Writes `touchpoint_deleted`, with the kind's label and the day as its detail ("Call, 2026-12-01"), done by `$by`.</Step>
-  <Step lines="8-10">Deletes it for good (`wp_delete_post` with `true` skips the Trash) and hands back `true`.</Step>
+  <Step lines="5-7">Reads what the log line needs while the touchpoint is still there: the detail, the kind's label and the day ("Call, 2026-12-01"), and the record to log it against, from [`cic_tp_subject`](#fn-cic_tp_subject).</Step>
+  <Step lines="8-10">Deletes it for good (`wp_delete_post` with `true` skips the Trash). When WordPress hands back nothing, it stops with the 500, so the log never says something was deleted that wasn't.</Step>
+  <Step lines="11-13">Writes `touchpoint_deleted`, done by `$by`, and hands back `true`.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would lose the record of who deleted what. The detail is shown only to people with Manage relationships ([`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail)). The touchpoints checks in `dev/checks.php` check the order: the type check, then the log, then the delete.
+**If you changed this.** Staff would lose the record of who deleted what, or the log could name a delete that didn't happen. The detail is shown only to people with Manage relationships ([`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail)). The touchpoints checks in `dev/checks.php` check the order: the type check, the delete, the 500 when it failed, then the log.
 
-**Related.** Calls [`cic_tp_subject`](#fn-cic_tp_subject) and `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log).
+**Related.** Calls [`cic_tp_subject`](#fn-cic_tp_subject), [`cic_tp_not_deleted`](#fn-cic_tp_not_deleted) and `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_delete" hash="fcad868238">
-<Summary>Deletes a note for good, and writes `note_deleted` in the activity log first.</Summary>
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_delete" hash="23f68af039">
+<Summary>Deletes a note for good, then writes `note_deleted` in the activity log. When WordPress couldn't delete it, it logs nothing and hands back an error.</Summary>
 
 **When it runs.** [`cic_rel_rest_note_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_note_delete) calls it, with the signed-in staff member as `$by`, when staff delete a note and confirm.
 
-**What goes in / what comes out.** `$id`, the note, and `$by`, the staff member deleting it. It hands back `true`, or a `WP_Error` with the code `cic_rel_missing` for anything that isn't a note.
+**What goes in / what comes out.** `$id`, the note, and `$by`, the staff member deleting it. It hands back `true`; a `WP_Error` with the code `cic_rel_missing` for anything that isn't a note; or the 500 from [`cic_tp_not_deleted`](#fn-cic_tp_not_deleted) when `wp_delete_post` failed.
 
 <Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_note_delete">
   <Step lines="1-4">The name. Anything that isn't a `ci_rel_note` is refused.</Step>
-  <Step lines="5-6">Writes `note_deleted` against the note's Organization or Contact, with no detail, done by `$by`. A note's text can be long and personal, so the log doesn't keep it.</Step>
-  <Step lines="7-9">Deletes it for good and hands back `true`.</Step>
+  <Step lines="5">The record to log it against, read while the note is still there.</Step>
+  <Step lines="6-8">Deletes it for good. When WordPress hands back nothing, it stops with the 500 and logs nothing.</Step>
+  <Step lines="9-11">Writes `note_deleted` against the note's Organization or Contact, with no detail, done by `$by`, and hands back `true`. A note's text can be long and personal, so the log doesn't keep it.</Step>
 </Walkthrough>
 
-**If you changed this.** As for a touchpoint, staff would lose the record of the delete.
+**If you changed this.** As for a touchpoint, staff would lose the record of the delete, or the log could name one that didn't happen.
 
-**Related.** Calls [`cic_tp_subject`](#fn-cic_tp_subject) and `cic_log`.
+**Related.** Calls [`cic_tp_subject`](#fn-cic_tp_subject), [`cic_tp_not_deleted`](#fn-cic_tp_not_deleted) and `cic_log`.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_erase_for_contact" hash="c7cc3787dd">
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_not_deleted" hash="45f09cd37b">
+<Summary>The error a touchpoint or note delete hands back when WordPress didn't delete it: a 500 that tells staff to reload.</Summary>
+
+**When it runs.** [`cic_tp_delete`](#fn-cic_tp_delete) and [`cic_note_delete`](#fn-cic_note_delete) call it when `wp_delete_post` hands back nothing.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a `WP_Error` with the code `cic_rel_not_deleted`, the message "That couldn’t be deleted. Reload the page and try again." and the status 500.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_not_deleted">
+  <Step lines="1-3">Builds the error. [`cic_rel_deleted`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_deleted) passes it on as the route's answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The panel shows its own "Something went wrong. Reload the page and try again." for any 500, so the message is what a direct call to the route reads. The touchpoints checks in `dev/checks.php` check the code, the message and the status.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_ids_for_contact" hash="d6a8b401b4">
+<Summary>The IDs of every touchpoint and note about a Contact; or, with `$alone`, only those about no Organization.</Summary>
+
+**When it runs.** [`cic_tp_erase_for_contact`](#fn-cic_tp_erase_for_contact) calls it with `$alone` false, and [`cic_tp_contact_deleting`](#fn-cic_tp_contact_deleting) with `$alone` true.
+
+**What goes in / what comes out.** `$cid`, the Contact, and `$alone`. It hands back a list of post IDs, touchpoints first.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_ids_for_contact">
+  <Step lines="1-4">The name. No Contact: none.</Step>
+  <Step lines="5-9">The list to fill, and each post type with the start of its meta keys: `cic_tp_` for a touchpoint, `cic_note_` for a note.</Step>
+  <Step lines="10-20">For each type, the IDs of every post in any status whose `…contact` meta is this Contact.</Step>
+  <Step lines="21-28">Keeps each one, or with `$alone` only those whose `…org` meta is empty, and hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** An Erasure or a Contact's delete would find a different set. Both are tested in spec `43-relationships-page`.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_erase_for_contact" hash="5310400503">
 <Summary>Deletes for good every touchpoint and note about a Contact, during a privacy Erasure, without logging each one.</Summary>
 
 **When it runs.** The `cic-contacts` eraser in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups) calls it for each Contact, before it deletes the Contact.
@@ -428,13 +465,29 @@ It adds one hook:
 **What goes in / what comes out.** `$cid`, the Contact. It hands back how many it deleted.
 
 <Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_erase_for_contact">
-  <Step lines="1-4">The name. No Contact: nothing to do.</Step>
-  <Step lines="5-9">A count, and the meta that names the Contact for each post type.</Step>
-  <Step lines="10-20">For each type, the IDs of every post in any status whose meta is this Contact. That includes ones also about an Organization: their text is about the person.</Step>
-  <Step lines="21-26">Deletes each for good, counts the ones WordPress deleted, and hands back the count. It writes no log line: the Contact's own `contact_erased` line stands for them.</Step>
+  <Step lines="1-2">The name, and a count.</Step>
+  <Step lines="3-5">Every touchpoint and note whose Contact is this one, from [`cic_tp_ids_for_contact`](#fn-cic_tp_ids_for_contact). That includes ones also about an Organization: their text is about the person. Deletes each for good and counts the ones WordPress deleted.</Step>
+  <Step lines="6-7">Hands back the count. It writes no log line: the Contact's own `contact_erased` line stands for them.</Step>
 </Walkthrough>
 
 **If you changed this.** A person's Erasure would leave what staff wrote about them. Spec `43-relationships-page` erases a Contact and checks that its touchpoint and note are gone and the Organization's other ones stay.
 
-**Related.** Called by [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
+**Related.** Called by [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups). Calls [`cic_tp_ids_for_contact`](#fn-cic_tp_ids_for_contact).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_contact_deleting" hash="2e7ea50524">
+<Summary>When staff delete a Contact for good, deletes the touchpoints and notes about that Contact alone, which nothing could find once it is gone.</Summary>
+
+**When it runs.** On WordPress's `before_delete_post` hook, for any post deleted for good. Moving a Contact to the Trash doesn't run it; emptying the Trash or "Delete permanently" does. WordPress's daily emptying of the Trash never gets this far for a Contact, as [`cic_contact_keep_trash`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_keep_trash) refuses it.
+
+**What goes in / what comes out.** `$id`, the post being deleted. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_contact_deleting">
+  <Step lines="1-4">The name. It stops for anything that isn't a `ci_contact`, for an `auto-draft` (an Add Contact visit never saved), and during an Erasure (`$GLOBALS['cic_contact_erasing']`), which has already deleted all of them with [`cic_tp_erase_for_contact`](#fn-cic_tp_erase_for_contact).</Step>
+  <Step lines="5-8">Deletes for good each touchpoint and note about this Contact and no Organization, from [`cic_tp_ids_for_contact`](#fn-cic_tp_ids_for_contact). Those also about an Organization stay as that Organization's record, and their rows name "a deleted Contact". It writes no log line: the Contact's own `contact_deleted` line, from [`cic_contact_deleting`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_deleting), stands for them.</Step>
+</Walkthrough>
+
+**If you changed this.** Touchpoints and notes about a deleted Contact alone would stay in the database, shown nowhere, and no Erasure could find them, as an Erasure looks for the Contact by email. Spec `43-relationships-page` deletes a Contact for good and checks that its own touchpoint and note are gone and the one also about its Organization stays. The touchpoints checks in `dev/checks.php` check the hook, the three stops and that nothing is logged.
+
+**Related.** Calls [`cic_tp_ids_for_contact`](#fn-cic_tp_ids_for_contact). Runs beside [`cic_contact_deleting`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_deleting) on the same hook.
 </Function>

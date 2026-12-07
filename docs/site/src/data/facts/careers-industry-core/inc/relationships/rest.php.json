@@ -287,17 +287,25 @@
    { "kind": "response", "name": "201 the panel it was logged from, 404 for a record sent that is gone, or 400" }
   ]
  },
+ "cic_rel_deleted": {
+  "calls": [
+   "cic_rel_missing"
+  ],
+  "assumes": [
+   "Only cic_rel_missing means the record isn’t there; any other error, such as cic_tp_not_deleted’s 500, is passed on with its own status."
+  ]
+ },
  "cic_rel_rest_tp_delete": {
   "triggers": [
    { "kind": "rest", "name": "DELETE /ci/v1/rel/touchpoints/(?P<id>\\d+)" }
   ],
   "calls": [
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete",
-   "cic_rel_missing",
+   "cic_rel_deleted",
    "cic_rel_private"
   ],
   "sends": [
-   { "kind": "response", "name": "200 { deleted: true }, or 404" }
+   { "kind": "response", "name": "200 { deleted: true }, 404, or 500 when WordPress couldn’t delete it" }
   ]
  },
  "cic_rel_rest_note_add": {
@@ -340,11 +348,11 @@
   ],
   "calls": [
    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete",
-   "cic_rel_missing",
+   "cic_rel_deleted",
    "cic_rel_private"
   ],
   "sends": [
-   { "kind": "response", "name": "200 { deleted: true }, or 404" }
+   { "kind": "response", "name": "200 { deleted: true }, 404, or 500 when WordPress couldn’t delete it" }
   ]
  },
  "cic_rel_args": {

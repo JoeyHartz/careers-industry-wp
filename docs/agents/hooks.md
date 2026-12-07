@@ -584,6 +584,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `before_delete_post`: `careers-industry-core/inc/events/booking.php#cic_event_rev_delete` (an Event deleted permanently (from a hook in `lifecycle.php`))
 - `before_delete_post`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
 - `before_delete_post`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_deleting` (an anonymous function marks a `ci_org` being deleted for good)
+- `before_delete_post`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_contact_deleting`
 - `before_delete_post`: `careers-industry/inc/convert-admin.php#ci_conv_before_delete` (this file's anonymous function, for a page only)
 - `before_delete_post`: `careers-industry/inc/snapshot.php#ci_snapshot_delete` (this file's anonymous function, for a page only (deleted for good, not moved to the Trash))
 - `cic_contact_account_box_after`: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_invite_form`
@@ -853,7 +854,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on .ng-btn`: `careers-industry/assets/js/site.js#window.CI_SITE.openGroup`
 - `click on Add question, Delete, Move up or Move down`: `careers-industry-core/assets/admin.js#edges`
 - `click on Close (the ✕) or **Cancel**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.askClose`
-- `click on Close or the scrim`: `careers-industry-core/assets/relationships-panel.js#close`
+- `click on Close or the scrim`: `careers-industry-core/assets/relationships-panel.js#leave`
 - `click on Delete under a touchpoint or note`: `careers-industry-core/assets/relationships-panel.js#remove`
 - `click on Move up, Move down, Remove or + Add in a card's list`: `careers-industry/assets/js/editor.js#FieldsCards.redraw` (the button's listener in `field-editor.js` calls it after `set`)
 - `click on [data-ac]`: `careers-industry/assets/js/account.js#$`
@@ -980,7 +981,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `keydown Enter in #home-find`: `careers-industry/assets/js/site.js#window.CI_SITE.go`
 - `keydown Enter in the link address`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi.apply`
 - `keydown Enter in the link address`: `careers-industry/assets/js/editor.js#RichText.apply`
-- `keydown Escape`: `careers-industry-core/assets/relationships-panel.js#close`
+- `keydown Escape`: `careers-industry-core/assets/relationships-panel.js#leave`
 - `keydown Escape`: `careers-industry/assets/js/account.js#$`
 - `keydown Escape`: `careers-industry/assets/js/account.js#closeModal`
 - `keydown Escape`: `careers-industry/assets/js/site.js#window.CI_SITE.closeDrawer`
@@ -1575,6 +1576,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `Playwright's globalSetup`: `tests/e2e/global-setup.js#module.exports` (named in `tests/e2e/playwright.config.js`; Playwright runs it once, before any spec)
 - `Playwright's globalTeardown`: `tests/e2e/global-teardown.js#module.exports` (named in `tests/e2e/playwright.config.js`; Playwright runs it once, after the specs)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#close` (checks that it gives the focus back to the opener)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relConnected` (lifted and run by the rel panel checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relFoldOpen` (lifted with js_fn_src() and run with js_run() by the rel panel checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relFoldSummary` (lifted and run by the rel panel checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relTpLine` (lifted and run by the rel panel checks)
@@ -1872,6 +1874,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/relationships/rest.php#cic_rel_find` (lifted and run by the "Relationships: the staff routes" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean` (lifted and run by the "Relationships: touchpoints and notes" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean` (lifted and run by the "Relationships: touchpoints and notes" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted` (lifted and run by the touchpoints checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text` (lifted and run by the "Relationships: touchpoints and notes" checks)
 - `dev/checks.php`: `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_refusal` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/reviews/admin.php#cic_rev_settings_clean` (lifted and run by the checks)
@@ -2597,6 +2600,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/42-contacts.spec.js`: `tests/e2e/specs/42-contacts.spec.js#save` (the second and third tests)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `careers-industry-core/inc/privacy.php#cic_priv_groups` (the cic-contacts eraser, through the `relp-erase` route)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `careers-industry-core/inc/relationships/page.php#cic_rel_page` (the page and list tests)
+- `tests/e2e/specs/43-relationships-page.spec.js`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_contact_deleting` (through the `relp-force-delete` route)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact` (through the `relp-erase` route)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#count` (the touchpoint test, before and after the refused requests)
 - `tests/e2e/specs/43-relationships-page.spec.js`: `tests/e2e/specs/43-relationships-page.spec.js#givePermission` (the refusals, index and connected Contact tests, after admin signs in)

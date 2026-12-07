@@ -22,9 +22,9 @@ The panel, from top to bottom:
 
 What is open is remembered in the browser, per kind of record, under `cicRelFolds` in `localStorage`. Without a choice, "Log a touchpoint" is open when there are no touchpoints yet, Touchpoints, Notes and Contacts are open when they have any, and Members and Details are closed.
 
-Everything is saved through the staff <Term k="route">routes</Term> in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/). Details save with a button, not as staff type, so a refusal can be shown under its field before anything changes. After each save the panel redraws from what the site answered, and the list behind it is loaded again ([`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh)) so its rows and counts follow.
+Everything is saved through the staff <Term k="route">routes</Term> in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/). Details save with a button, not as staff type, so a refusal can be shown under its field before anything changes. After each save the panel redraws from what the site answered, and the list behind it is loaded again ([`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh)) so its rows and counts follow, even when staff have opened another record before the answer came. When the list's Organizations arrive or change, the open panel is drawn again ([`redraw`](#fn-redraw)), so a Contact opened straight from its address lists every Organization in its select.
 
-The panel is a modal dialog. While it is open, the page behind can't be scrolled or used, Tab moves only through the panel, and Escape, the × or a click on the dark scrim closes it and puts the <Term k="focus">focus</Term> back on the row that opened it.
+The panel is a modal dialog. While it is open, the page behind can't be scrolled or used, Tab moves only through the panel, and Escape, the × or a click on the dark scrim closes it and puts the <Term k="focus">focus</Term> back on the row that opened it. With something typed and not saved, those three ask first, "Close without saving? What you typed will be lost." ([`leave`](#fn-leave)).
 
 ## Where it fits
 
@@ -46,19 +46,19 @@ Three ideas run through it:
 
 ## What runs when the file loads
 
-The three pure helpers at the top, [`relFoldOpen`](#fn-relFoldOpen), [`relTpLine`](#fn-relTpLine) and [`relFoldSummary`](#fn-relFoldSummary), are declared outside everything else so `dev/checks.php` can copy them out and run them.
+The four pure helpers at the top, [`relFoldOpen`](#fn-relFoldOpen), [`relTpLine`](#fn-relTpLine), [`relFoldSummary`](#fn-relFoldSummary) and [`relConnected`](#fn-relConnected), are declared outside everything else so `dev/checks.php` can copy them out and run them.
 
 The rest is wrapped in a function that runs straight away:
 
 1. `R` is `window.cicRel`. It looks for the panel `#cic-rel-panel` and its scrim, and stops if there is no panel.
-2. It keeps the settings it uses (`KINDS`, `DEGREES`, `TYPE`, `REL`, `TODAY`); the three messages `FAIL` ("Something went wrong. Reload the page and try again."), `GONE` ("That record isn’t there any more.") and `BAD` ("Not saved. Check the fields marked below."); `KEY`, `cicRelFolds`; `FOLDS`, the folds of each kind in order; `TITLES`, their names; the connected sentence's end, `CONNECTED`; and the state `P`. It declares the functions below, and the two tables `BODY` (each fold's body: [`log`](#fn-log), [`touchpoints`](#fn-touchpoints), [`notes`](#fn-notes), [`contacts`](#fn-contacts), [`members`](#fn-members), [`details`](#fn-details)) and `SUBMIT` (each form's save: [`log`](#fn-log~2), [`note`](#fn-note), [`note-edit`](#fn-note-edit), [`contact`](#fn-contact), [`details`](#fn-details~2)).
-3. It sets `R.panel = { open: open, close: close }`.
+2. It keeps the settings it uses (`KINDS`, `DEGREES`, `TYPE`, `REL`, `TODAY`); the three messages `FAIL` ("Something went wrong. Reload the page and try again."), `GONE` ("That record isn’t there any more.") and `BAD` ("Not saved. Check the fields marked below."); `KEY`, `cicRelFolds`; `FOLDS`, the folds of each kind in order; `TITLES`, their names; `LOSE`, the question asked before closing with something typed ("Close without saving? What you typed will be lost."); and the state `P`, which also counts the saves still out (`busy`). It declares the functions below, and the two tables `BODY` (each fold's body: [`log`](#fn-log), [`touchpoints`](#fn-touchpoints), [`notes`](#fn-notes), [`contacts`](#fn-contacts), [`members`](#fn-members), [`details`](#fn-details)) and `SUBMIT` (each form's save: [`log`](#fn-log~2), [`note`](#fn-note), [`note-edit`](#fn-note-edit), [`contact`](#fn-contact), [`details`](#fn-details~2)).
+3. It sets `R.panel = { open: open, close: close, redraw: redraw }`.
 4. It adds the listeners:
-   - **A click in the panel** on anything with `data-p`. "close" closes. With a record drawn, any other clears the status line first (its message was about the last save), then: "fold" opens or closes that fold and remembers the choice ([`setFold`](#fn-setFold), [`remember`](#fn-remember)); "log" and "note", the header's buttons, open their fold and put the focus in "What happened" or "New note" ([`reveal`](#fn-reveal)); "open", a Contact's name in the Contacts fold, opens its panel through [`R.open`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-open); "tp-del" and "n-del" delete after a confirm ([`remove`](#fn-remove)); "n-edit" and "n-cancel" open or close a note's edit box; "c-edit", "c-add" and "c-cancel" open or close the Contact form, one at a time, and move the focus into it or back to its button; "c-remove" asks "Remove \{name\} from \{Organization\}? They stay a Contact, with \{Organization\} under past organizations." and then sends `org` 0 for that Contact, reloads the panel and the list.
+   - **A click in the panel** on anything with `data-p`. "close" closes, asking first when something is typed ([`leave`](#fn-leave)). With a record drawn, any other clears the status line first (its message was about the last save), then: "fold" opens or closes that fold and remembers the choice ([`setFold`](#fn-setFold), [`remember`](#fn-remember)); "log" and "note", the header's buttons, open their fold and put the focus in "What happened" or "New note" ([`reveal`](#fn-reveal)); "open", a Contact's name in the Contacts fold, opens its panel through [`R.open`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-open); "tp-del" and "n-del" delete after a confirm ([`remove`](#fn-remove)); "n-edit" and "n-cancel" open or close a note's edit box; "c-edit", "c-add" and "c-cancel" open or close the Contact form, one at a time, and move the focus into it or back to its button; "c-remove" asks "Remove \{name\} from \{Organization\}? They stay a Contact, with \{Organization\} under past organizations." and then sends `org` 0 for that Contact, reloads the panel and the list.
    - **A form sent** (Enter, or its submit button): stops the browser's own sending and calls the form's entry in `SUBMIT`.
-   - **A change of the Relationship select** sends `{ relationship }` to `POST rel/org/{id}`. Refused, the select goes back to its value before; saved, the header is drawn again from the answer, the status line says "Saved." and the list reloads.
-   - **A key anywhere** while the panel is open. Escape closes it. Tab and Shift+Tab wrap from the last control to the first and back, and a focus outside the panel is brought back in, so the keyboard can't reach the page behind a modal dialog.
-   - **A click on the scrim** closes.
+   - **A change of the Relationship select** turns the select off and sends `{ relationship }` to `POST rel/org/{id}`, so a second choice can't race the first. Refused, the select comes back on with its value before and the focus; saved, the header is drawn again from the answer, the focus goes back to the select, the status line says "Saved." and the list reloads.
+   - **A key anywhere** while the panel is open. Escape closes it, asking first when something is typed ([`leave`](#fn-leave)). Tab and Shift+Tab wrap from the last control to the first and back, and a focus outside the panel is brought back in, so the keyboard can't reach the page behind a modal dialog.
+   - **A click on the scrim** closes, asking first when something is typed ([`leave`](#fn-leave)).
    - **A change of the address** to one that names no record (the browser's Back button, say) closes.
 
 ## Functions
@@ -136,6 +136,25 @@ The rest is wrapped in a function that runs straight away:
 **If you changed this.** A panel missing a list would throw instead of saying "None".
 
 **Related.** Used only by [`relFoldSummary`](#fn-relFoldSummary).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relConnected" hash="4d6ef193b0">
+<Summary>The line a connected Contact's Details open with, naming only the fields its account owns.</Summary>
+
+**When it runs.** In [`contactDetails`](#fn-contactDetails), when the Contact is connected to an account.
+
+**What goes in / what comes out.** `name` and `email`, the account's; and `locked`, the panel's list of fields the account owns, from [`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked). It hands back plain text, which the caller escapes. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relConnected">
+  <Step lines="1-2">The name, and each field the account can own with the word the sentence uses for it, in the form's order: name, email, phone, job title, Organization, class year, degree.</Step>
+  <Step lines="3-4">The words for the fields in `locked`, in that order, whatever order `locked` is in.</Step>
+  <Step lines="5">Joined with commas, and "and" before the last: "name, email, phone, job title and Organization".</Step>
+  <Step lines="6-8">"Connected to \{name\}’s account (\{email\})." and, when something is locked, "Their \{fields\} come from their account and only they can change them." The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The sentence would claim fields are locked that staff can edit, or miss one they can't. Every account owns name, email, phone and job title; an account with an Organization owns it too, and an alumni account owns class year and degree. `dev/checks.php` runs it for an alumna (name, email, phone, job title, class year and degree), an employer Member (name, email, phone, job title and Organization), nothing locked, and all seven; spec 43 reads the alumna's line in the panel.
+
+**Related.** [`locked`](#fn-locked) draws the same fields as text.
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-panel.js" name="$" hash="27b60e29fd">
@@ -690,22 +709,22 @@ The rest is wrapped in a function that runs straight away:
 <Function file="careers-industry-core/assets/relationships-panel.js" name="orgOptions" hash="38c2d3ee4d">
 <Summary>The choices of a Contact's "Organization" select: "None", then every Organization, by name.</Summary>
 
-**When it runs.** In [`contactDetails`](#fn-contactDetails).
+**When it runs.** In [`contactDetails`](#fn-contactDetails), each time a Contact's panel is drawn, and again when the lists arrive ([`redraw`](#fn-redraw)).
 
 **What goes in / what comes out.** `d`, the Contact's panel. It hands back value and label pairs.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="orgOptions">
   <Step lines="1-2">The name. Every Organization in the lists `relationships.js` loaded (`R.data`).</Step>
-  <Step lines="3">The Contact's own when it isn't among them (the lists hadn't loaded yet, say), so the select never shows the wrong one.</Step>
+  <Step lines="3">The Contact's own when it isn't among them (the lists hadn't loaded yet, say), so the select never shows the wrong one. Once the lists arrive, [`R.load`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-load) has the panel drawn again with all of them.</Step>
   <Step lines="4-6">Sorted by name, after "None" (0). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Without the Contact's own Organization, saving Details would move it to "None".
+**If you changed this.** Without the Contact's own Organization, saving Details would move it to "None". Spec 43 holds the lists back, opens a Contact from its address, and checks the select has only "None" and its own Organization until they arrive, and every Organization after.
 
 **Related.** The lists come from [`R.load`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-load).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="contactDetails" hash="19b1d211c2">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="contactDetails" hash="f622fc37b5">
 <Summary>A Contact's Details: the connected sentence, every field (as text where its account owns it), the past Organizations, Save details and the edit screen link.</Summary>
 
 **When it runs.** In [`details`](#fn-details).
@@ -714,7 +733,7 @@ The rest is wrapped in a function that runs straight away:
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="contactDetails">
   <Step lines="1-5">The name. Each field's value, under the body name the route reads, and the text shown for a locked Organization (its name) and degree (its word).</Step>
-  <Step lines="6-9">When connected: "Connected to \{name\}’s account (\{email\}). Their name, email, phone, job title, class year and degree come from their account and only they can change them."</Step>
+  <Step lines="6-9">When connected, the line from [`relConnected`](#fn-relConnected), naming the fields in `locked`: for an alumna, "Connected to \{name\}’s account (\{email\}). Their name, email, phone, job title, class year and degree come from their account and only they can change them."</Step>
   <Step lines="10">The degrees: "None" and each program.</Step>
   <Step lines="11-16">The fields in order, with their labels: Name, Email, Phone, LinkedIn, Job title, Organization, Class year (help "For alumni. Current students can’t be Contacts."), Degree, Street, City, State or region, Postal code, Country, Tags (help "Separate tags with commas.").</Step>
   <Step lines="17-19">For each, its ID (`cic-rel-p-d-class-year`, say) and value. A locked field is [`locked`](#fn-locked) text.</Step>
@@ -873,7 +892,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** [`clearErrors`](#fn-clearErrors) takes them away.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="send" hash="eaf4613424">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="send" hash="b681d0803b">
 <Summary>Sends a save and handles a failure: "Saving…", the part's buttons off until the answer, then the refusals under their fields, the record gone, or "Something went wrong".</Summary>
 
 **When it runs.** For every save and delete.
@@ -883,11 +902,13 @@ The rest is wrapped in a function that runs straight away:
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="send">
   <Step lines="1-3">The name. Notes `P.seq` and clears old refusals.</Step>
   <Step lines="4-6">"Saving…", and turns off the part's buttons that were on, so a double press can't save twice.</Step>
-  <Step lines="7-9">Sends it through [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api). On an answer, the buttons come back, and the answer is handed on if the same record is still open.</Step>
-  <Step lines="10-13">On a failure, the buttons come back; a failure for a record no longer open is dropped.</Step>
-  <Step lines="14">A 400 with fields: each under its field ([`showErrors`](#fn-showErrors)) and "Not saved. Check the fields marked below."</Step>
-  <Step lines="15">A 404: "That record isn’t there any more.", and the panel is loaded again ([`reload`](#fn-reload)). If the record itself is gone, that shows the message in its place; if it was something in it (a Contact chosen in With, a deleted note), the panel shows what is left.</Step>
-  <Step lines="16-19">Anything else (a 400 without fields, a 403, no network): "Something went wrong. Reload the page and try again." The end of the function.</Step>
+  <Step lines="7">Counts the save as out (`P.busy`), so [`redraw`](#fn-redraw) waits for it.</Step>
+  <Step lines="8-11">Sends it through [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api). On an answer, the count goes down, the buttons come back, and the answer is handed on if the same record is still open.</Step>
+  <Step lines="12-13">Saved, but staff have opened another record since: the list behind is loaded again ([`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh)), as the save still happened, and `null` goes on, so the panel now showing isn't drawn from another record's answer.</Step>
+  <Step lines="14-17">On a failure, the count goes down and the buttons come back; a failure for a record no longer open is dropped.</Step>
+  <Step lines="18-19">A 400 with fields: each under its field ([`showErrors`](#fn-showErrors)) and "Not saved. Check the fields marked below."</Step>
+  <Step lines="20">A 404: "That record isn’t there any more.", and the panel is loaded again ([`reload`](#fn-reload)). If the record itself is gone, that shows the message in its place; if it was something in it (a Contact chosen in With, a deleted note), the panel shows what is left.</Step>
+  <Step lines="21-24">Anything else (a 400 without fields, a 403, a 500 such as a delete WordPress couldn't do, no network): "Something went wrong. Reload the page and try again." The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The wording is fixed by the plan; spec 43 reads each in the status line. It also moves an Organization to the Trash while its panel is open, logs a touchpoint, and expects "That record isn’t there any more." in the status line and as the heading.
@@ -1140,7 +1161,7 @@ The rest is wrapped in a function that runs straight away:
 <Function file="careers-industry-core/assets/relationships-panel.js" name="close" hash="26fb43d43c">
 <Summary>Closes the panel, takes the record off the address and gives the focus back to the row that opened it.</Summary>
 
-**When it runs.** On Escape, the ×, a click on the scrim, or an address that names no record.
+**When it runs.** From [`leave`](#fn-leave) on Escape, the × or a click on the scrim, and straight away on an address that names no record.
 
 **What goes in / what comes out.** Nothing goes in, and nothing comes back.
 
@@ -1155,4 +1176,56 @@ The rest is wrapped in a function that runs straight away:
 **If you changed this.** Keyboard and screen reader users would be dropped at the top of the page each time they close a panel. Spec 43 presses Escape and Close and checks Acme's row has the focus; `dev/checks.php` checks this function gives the focus back.
 
 **Related.** [`open`](#fn-open) is the opposite.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="typed" hash="7a139e32aa">
+<Summary>Says whether a form in the panel holds something typed and not saved.</Summary>
+
+**When it runs.** In [`leave`](#fn-leave), when staff press Escape, the × or the scrim.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="typed">
+  <Step lines="1-2">The name. Every field in a form (`[data-form]`) in the panel. The Relationship select isn't in a form: it saves as soon as it changes, so there is nothing to lose.</Step>
+  <Step lines="3">A box or text area counts when its value differs from the one it was drawn with (`defaultValue`). A redraw puts back what staff typed without changing that, so typed text still counts after one.</Step>
+  <Step lines="4-7">A select counts when its value differs from the option drawn as chosen, or the first option when none was. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Closing could throw away a half-written touchpoint without asking, or ask when nothing was typed. Spec 43 types in "What happened" and presses Escape, and closes a panel with nothing typed without being asked.
+
+**Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="leave" hash="c7faa63ac3">
+<Summary>Closes the panel for Escape, the × and the scrim, but with something typed and not saved, asks first.</Summary>
+
+**When it runs.** On Escape while the panel is open, a press of the × (`data-p="close"`), and a click on the scrim.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="leave">
+  <Step lines="1-3">The name. Stops if the panel is closed. Notes what has the focus.</Step>
+  <Step lines="4-7">Something typed ([`typed`](#fn-typed)): asks "Close without saving? What you typed will be lost." Cancel keeps the panel as it is and puts the focus back where it was.</Step>
+  <Step lines="8-9">Nothing typed, or OK: [`close`](#fn-close). The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** One stray Escape would lose a note staff were halfway through. Spec 43 types, presses Escape and Cancel and finds the text and the focus still there, has the scrim ask too, then OK closes; and the × with a note typed asks and closes. `dev/checks.php` checks Escape, the × and the scrim all go through here. An address that names no record (the browser's Back button) still closes without asking.
+
+**Related.** [`close`](#fn-close) does the closing.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="redraw" hash="352a53c171">
+<Summary>Draws the open record again from the data it has, keeping what staff typed, unless a save is still out.</Summary>
+
+**When it runs.** [`R.load`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-load) in `relationships.js` calls it, as `cicRel.panel.redraw`, when the list's Organizations differ from the last load, the first load included.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="redraw">
+  <Step lines="1-3">With a record open and drawn and no save out, [`drawBody`](#fn-drawBody) draws it again: the Organization select ([`orgOptions`](#fn-orgOptions)) and past Organizations now list everything in `R.data`. What staff typed, the scroll and the focus stay. While a save is out it waits: the save's answer draws the panel anyway, and a refusal's messages must go into the form on screen.</Step>
+</Walkthrough>
+
+**If you changed this.** A Contact opened from a link or a reload, when its panel answers before the lists, would offer only "None" and its own Organization, and its past Organizations wouldn't be links. Spec 43 holds the lists back to check exactly that.
+
+**Related.** [`drawBody`](#fn-drawBody) does the drawing.
 </Function>

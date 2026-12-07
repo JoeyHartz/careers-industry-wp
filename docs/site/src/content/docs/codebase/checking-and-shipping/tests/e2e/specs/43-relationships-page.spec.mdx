@@ -20,7 +20,7 @@ This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end t
 - The routes are in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
 - The page is [`relationships/page.php`](/codebase/careers-industry-core/inc/relationships/page/), drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and styled by [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
 - The Erasure is the `cic-contacts` eraser in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
-- It uses the test site's helper routes `relp-reset`, `relp-seed`, `relp-list`, `relp-erase`, `relp-switch`, `relp-mark`, `relp-org`, `relp-log` and `relp-trash`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#touchpoints-and-notes)). It also borrows spec 42's `contact-make`, `contact-account`, `contact` and `contact-reset`, and spec 41's `rel-link` and `rel-reset`.
+- It uses the test site's helper routes `relp-reset`, `relp-seed`, `relp-list`, `relp-erase`, `relp-switch`, `relp-mark`, `relp-org`, `relp-log`, `relp-trash` and `relp-force-delete`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#touchpoints-and-notes)). It also borrows spec 42's `contact-make`, `contact-account`, `contact` and `contact-reset`, and spec 41's `rel-link` and `rel-reset`.
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), `restNonce` and `day` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 
 ## Before reading this
@@ -51,6 +51,13 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 2. Before the Erasure, `relp-list` shows the call in both the Organization's and the Contact's lists, and the email only in the Organization's. Each note shows only on its own record, and the Organization's note comes back as `NOTE_KEPT`: the same, with the line ending made `\n` and the tag kept.
 3. `relp-erase` runs the `cic-contacts` eraser for the Contact's email, which answers that it removed something.
 4. After it, the Organization's list holds only the email, its summary exactly `AS_WRITTEN`, and the Organization's note. The call goes, though it was also about the Organization, because its text is about the person. The Contact's lists are empty.
+
+**Deleting a Contact for good deletes its own touchpoints and notes, and keeps the Organization's.**
+
+1. `seed` makes "E2E Relp Gone Org" and the Contact "E2E Relp Gone Person" with no Organization, a call about the Contact alone, a meeting about both, and a note of each kind.
+2. `relp-force-delete` deletes the Contact for good, as "Delete permanently" from the Trash does.
+3. The Contact's lists now hold only the meeting and the note about both: the ones about the Contact alone are gone ([`cic_tp_contact_deleting`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_contact_deleting)). The Organization keeps the meeting, now naming "a deleted Contact", and its note.
+4. The activity log's newest line about the Contact is `contact_deleted` with its name, and there is no `touchpoint_deleted` or `note_deleted` line: the one line stands for them.
 
 **The relationship routes refuse anyone without Manage relationships.**
 
@@ -179,7 +186,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **A connected Contact's panel shows account fields read-only.** With spec 42's `contact-make` and `contact-account` (the connected Contact), and the permission given again:
 
 1. The Notes fold starts with "To review" and the line "\{today\}: Name: E2E Contact Relp Staff (account: E2E Relp Connie)".
-2. Details says "Connected to E2E Relp Connie’s account (e2e.relp.conn@example.com). …", and has no input for name, email, phone, job title, class year or degree: class year shows "2012" and degree "Graphic Design" as text.
+2. Details says "Connected to E2E Relp Connie’s account (e2e.relp.conn@example.com). Their name, email, phone, job title, class year and degree come from their account and only they can change them.", the fields an alumni account with no Organization owns, and has no input for name, email, phone, job title, class year or degree: class year shows "2012" and degree "Graphic Design" as text.
 3. LinkedIn and tags save, and the route reads them back with the account's name and class year unchanged.
 
 **Markup in a summary and a note shows as text.** `seed` makes an Organization and a Contact named with `<img src=x onerror=window.__y=1>` (`raw_name`), a tag named with it (`raw_tag`), a touchpoint whose summary has it and `</script>`, and a note.
@@ -187,6 +194,22 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 1. The Contact's panel shows its name, its Organization's name, the touchpoint line, the summary and the note as those characters, and the tag in the Tags box.
 2. The Organization's panel shows its name, "Meeting with …" and the Contact's name under Contacts and in the "With" select.
 3. Searching for the Contact lists its name and tag chip as text, there is no `<img>` on the page, and `window.__y` is still undefined.
+
+**A Contact's panel opened from the address lists every Organization once the index arrives.** `seed` makes three Organizations and "E2E Relp Late Person" at the second. The test holds back `rel/index` with `page.route` and opens the page at `#contact-{id}`.
+
+1. The panel answers first: its "Organization" select has only "None" and E2E Relp Late Beta. The test types a city and leaves the focus there.
+2. The index is let through. Once the count line is drawn, the select lists all three Organizations with Beta still chosen, and the city and the focus are as they were ([`redraw`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-redraw)).
+3. Escape asks before closing, as the city is typed, and OK closes.
+
+**Closing with something typed asks first.** On Acme's panel:
+
+1. "Log touchpoint", and "E2E Relp half a thought" in "What happened". Escape asks "Close without saving? What you typed will be lost."; Cancel leaves the panel open with the text, and the focus in the box.
+2. A click on the scrim asks the same, and Cancel keeps the panel.
+3. Escape again, and OK, closes it.
+4. Opened again, a note typed in "New note" and Close pressed: it asks, and OK closes.
+5. Opened again with nothing typed, Escape closes without asking ([`leave`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-leave)).
+
+**The Relationship select is off while it saves.** A fresh Engaged Organization, E2E Relp Slow Save Co. The test holds back its `POST rel/org/{id}`. Choosing Dormant turns the select off until the answer; then "Saved.", the select is on again with Dormant, and has the focus.
 
 **The panel works on a phone.** At 375 by 800 pixels, on Acme's panel:
 
@@ -200,6 +223,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 - **A student's data.** If [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) ever read touchpoints, the last check of the first test would find "Zanzibar".
 - **Filling in the Organization.** The second test logs the call with both IDs, so it doesn't depend on [`cic_tp_about`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about)'s fill. A change to the lists' sorting doesn't fail it either: it sorts the IDs before it compares them. The touchpoint test does depend on the fill: a call from Dana alone must be about Acme too.
 - **Keeping the text as written.** If [`cic_tp_text`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text) took anything out, or the save let WordPress's kses filters run, step 2 or 4 of the second test would get a different summary or note.
+- **Deleting a Contact.** If [`cic_tp_contact_deleting`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_contact_deleting) stopped running, step 3 of the Contact delete test would find the call and note about the Contact alone; if it deleted those also about an Organization, the Organization would lose its meeting.
 - **The Erasure.** If the `cic-contacts` eraser stopped calling [`cic_tp_erase_for_contact`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_erase_for_contact), or that function kept ones also about an Organization, step 4 of the second test would find the call.
 - **Who may use the routes.** If [`cic_rel_rest_can`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can) let anyone else through, the refusals test would get a 200 or a seeded word.
 - **A connected Contact.** If [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save) stopped leaving out the locked fields, the connected Contact test would find the forged name, email, phone or class year.

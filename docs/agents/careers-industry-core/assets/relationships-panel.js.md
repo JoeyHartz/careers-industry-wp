@@ -6,7 +6,7 @@ On the Relationships page, pressing a name in the list opens a panel on the righ
 
 Page: `/codebase/careers-industry-core/assets/relationships-panel-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Documented: 60. With facts: 21.
+Documented: 64. With facts: 26.
 
 ## `relFoldOpen`
 
@@ -56,6 +56,21 @@ The text a closed fold shows on its right.
 One of the panel's lists, or an empty list when it isn't one.
 
 - Facts: none recorded yet.
+
+## `relConnected`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relConnected`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relConnected` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The line a connected Contact's Details open with, naming only the fields its account owns.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the rel panel checks
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#contactDetails`
+- Assumes:
+  - `locked` is cic_contact_locked(): name, email, phone and title always; org when the account has an Organization; class_year and degree for an alumni account.
+  - The caller escapes what it hands back.
 
 ## `$`
 
@@ -127,6 +142,8 @@ Builds a list of rows, each drawn by a function.
 
 A link to a record's panel, `#org-12`, with its name as the text.
 
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#contactDetails`
 - Facts: none recorded yet.
 
 ## `saved`
@@ -184,6 +201,8 @@ One `<option>` of a select.
 
 One `<input>`, with its ID, name, value and type.
 
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#contactDetails`
 - Facts: none recorded yet.
 
 ## `area`
@@ -202,6 +221,8 @@ One `<textarea>`, with its ID, name, text, placeholder and height.
 
 One `<select>` from a list of value and label pairs, with one chosen.
 
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#contactDetails`
 - Facts: none recorded yet.
 
 ## `fld`
@@ -211,6 +232,8 @@ One `<select>` from a list of value and label pairs, with one chosen.
 
 A labelled field: its label, its control and any help, in a box its refusals are added to.
 
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#contactDetails`
 - Facts: none recorded yet.
 
 ## `locked`
@@ -220,6 +243,8 @@ A labelled field: its label, its control and any help, in a box its refusals are
 
 A field its account owns: its label and its value as text, not an input.
 
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#contactDetails`
 - Facts: none recorded yet.
 
 ## `btn`
@@ -271,6 +296,8 @@ One fold: a button with its title and summary, and its body, hidden while closed
 
 The end of a form: a place for a refusal that belongs to no field, then the buttons.
 
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#contactDetails`
 - Facts: none recorded yet.
 
 ## `submit`
@@ -280,6 +307,8 @@ The end of a form: a place for a refusal that belongs to no field, then the butt
 
 A form's main button, the one that sends it.
 
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#contactDetails`
 - Facts: none recorded yet.
 
 ## `log`
@@ -361,6 +390,8 @@ An Organization's Details: Name, Website, Location and Email domains, Save detai
 
 The choices of a Contact's "Organization" select: "None", then every Organization, by name.
 
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#contactDetails`
 - Facts: none recorded yet.
 
 ## `contactDetails`
@@ -370,7 +401,19 @@ The choices of a Contact's "Organization" select: "None", then every Organizatio
 
 A Contact's Details: the connected sentence, every field (as text where its account owns it), the past Organizations, Save details and the edit screen link.
 
-- Facts: none recorded yet.
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#relConnected`
+  - `careers-industry-core/assets/relationships-panel.js#orgOptions`
+  - `careers-industry-core/assets/relationships-panel.js#locked`
+  - `careers-industry-core/assets/relationships-panel.js#fld`
+  - `careers-industry-core/assets/relationships-panel.js#sel`
+  - `careers-industry-core/assets/relationships-panel.js#inp`
+  - `careers-industry-core/assets/relationships-panel.js#link`
+  - `careers-industry-core/assets/relationships-panel.js#formEnd`
+  - `careers-industry-core/assets/relationships-panel.js#submit`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `window.cicRel.data`: the Organizations, for past Organizations' links
 
 ## `focusKey`
 
@@ -397,6 +440,7 @@ Draws the header and the folds from `P.data`, keeping what staff typed (except i
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#note-edit`
   - `careers-industry-core/assets/relationships-panel.js#open`
+  - `careers-industry-core/assets/relationships-panel.js#redraw`
   - `careers-industry-core/assets/relationships-panel.js#reload`
   - `careers-industry-core/assets/relationships-panel.js#took`
 - Writes:
@@ -483,6 +527,7 @@ Sends a save and handles a failure: "Saving…", the part's buttons off until th
   - `careers-industry-core/assets/relationships-panel.js#showErrors`
   - `careers-industry-core/assets/relationships-panel.js#say`
   - `careers-industry-core/assets/relationships-panel.js#reload`
+  - `careers-industry-core/assets/relationships.js#R.refresh`
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#contact`
   - `careers-industry-core/assets/relationships-panel.js#details~2`
@@ -490,8 +535,11 @@ Sends a save and handles a failure: "Saving…", the part's buttons off until th
   - `careers-industry-core/assets/relationships-panel.js#note`
   - `careers-industry-core/assets/relationships-panel.js#note-edit`
   - `careers-industry-core/assets/relationships-panel.js#remove`
+- Writes:
+  - other `P.busy`: counts saves still out, for redraw
 - Assumes:
   - A 400 from cic_bad carries data.fields; a 404 is cic_rel_missing.
+  - A save answered after staff opened another record still happened, so the lists are refreshed, but its answer isn’t drawn.
 
 ## `reload`
 
@@ -711,12 +759,54 @@ Opens a record's panel: shows it, says "Loading…", fetches it and draws it wit
 Closes the panel, takes the record off the address and gives the focus back to the row that opened it.
 
 - Runs when:
-  - js-event `keydown Escape`
-  - js-event `click on Close or the scrim`
   - js-event `hashchange`: to an address naming no record
   - test `dev/checks.php`: checks that it gives the focus back to the opener
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#leave`
 - Writes:
   - dom `#cic-rel-panel and #cic-rel-scrim hidden`
   - other `location.hash removed with history.replaceState`
   - global `window.cicRel.opener`
+
+## `typed`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#typed`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-typed` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Says whether a form in the panel holds something typed and not saved.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#leave`
+- Reads:
+  - dom `the panel's form fields`: value against defaultValue or the option drawn selected
+
+## `leave`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#leave`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-leave` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Closes the panel for Escape, the × and the scrim, but with something typed and not saved, asks first.
+
+- Runs when:
+  - js-event `keydown Escape`
+  - js-event `click on Close or the scrim`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#typed`
+  - `careers-industry-core/assets/relationships-panel.js#close`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - other `window.confirm “Close without saving? What you typed will be lost.”`: only when something is typed
+
+## `redraw`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#redraw`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-redraw` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Draws the open record again from the data it has, keeping what staff typed, unless a save is still out.
+
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#drawBody`
+- Called by:
+  - `careers-industry-core/assets/relationships.js#R.load`
+- Assumes:
+  - Not while a save is out (P.busy): its answer draws the panel, and a refusal’s messages go in the form on screen.

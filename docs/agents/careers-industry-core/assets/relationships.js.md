@@ -330,7 +330,7 @@ Opens the panel the page's address names, such as `#org-12` or `#contact-34`, on
 - Id: `careers-industry-core/assets/relationships.js#R.load`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-R-load` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Asks the site for every Organization and Contact, keeps them (also as `cicRel.data`, for the panel), and draws the page.
+Asks the site for every Organization and Contact, keeps them (also as `cicRel.data`, for the panel), draws the page, and has an open panel drawn again when the Organizations changed.
 
 - Runs when:
   - page-load `the Relationships page`
@@ -339,6 +339,7 @@ Asks the site for every Organization and Contact, keeps them (also as `cicRel.da
   - `careers-industry-core/assets/relationships.js#drawBars`
   - `careers-industry-core/assets/relationships.js#render`
   - `careers-industry-core/assets/relationships.js#relEsc`
+  - `careers-industry-core/assets/relationships-panel.js#redraw`
 - Called by:
   - `careers-industry-core/assets/relationships.js#R.refresh`
 - Writes:
@@ -361,6 +362,7 @@ Loads the lists again and redraws them, keeping the search, segment, filters, ro
   - `careers-industry-core/assets/relationships-panel.js#details~2`
   - `careers-industry-core/assets/relationships-panel.js#log~2`
   - `careers-industry-core/assets/relationships-panel.js#remove`
+  - `careers-industry-core/assets/relationships-panel.js#send`
 - Assumes:
   - The search, segment, filters and rows shown live in the state, which a load doesn't reset.
 

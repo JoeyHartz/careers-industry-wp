@@ -39,7 +39,7 @@ It adds these hooks:
 |---|---|---|
 | `init` | [`cic_contact_register`](#fn-cic_contact_register) | Registers the post type and its Tags. |
 | `user_has_cap` (a filter), with all four <Term k="argument">arguments</Term> | [`cic_contact_grant_cap`](#fn-cic_contact_grant_cap) | Grants the Contacts capability to people with Manage relationships, and to no one else. |
-| `before_delete_post` | [`cic_contact_deleting`](#fn-cic_contact_deleting) | Logs a Contact deleted for good. |
+| `before_delete_post` | [`cic_contact_deleting`](#fn-cic_contact_deleting) | Logs a Contact deleted for good. ([`cic_tp_contact_deleting`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_contact_deleting) in `touchpoints.php` runs on the same hook and deletes the touchpoints and notes about the Contact alone.) |
 | `pre_delete_post` (a filter), with both arguments | [`cic_contact_keep_trash`](#fn-cic_contact_keep_trash) | Stops WordPress's daily emptying of the Trash from deleting a Contact. |
 
 ## Functions
@@ -298,7 +298,7 @@ It adds these hooks:
   <Step lines="14">Otherwise it writes `contact_deleted` with the Contact's name (`cic_ptitle`). The subject is the Contact's post ID, which is why both actions are in `CIC_LOG_ORG_ACTIONS`.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would lose the record of who deleted which Contact. The detail is shown only to people with Manage relationships ([`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail)).
+**If you changed this.** Staff would lose the record of who deleted which Contact. The detail is shown only to people with Manage relationships ([`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail)). This line also stands for the touchpoints and notes [`cic_tp_contact_deleting`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_contact_deleting) deletes with the Contact, which aren't logged one by one.
 
 **Related.** Calls `cic_log` and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle) in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log).
 </Function>

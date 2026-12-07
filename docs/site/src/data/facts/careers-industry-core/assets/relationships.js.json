@@ -252,7 +252,8 @@
    "R.api",
    "drawBars",
    "render",
-   "relEsc"
+   "relEsc",
+   "careers-industry-core/assets/relationships-panel.js#redraw"
   ],
   "sends": [
    {

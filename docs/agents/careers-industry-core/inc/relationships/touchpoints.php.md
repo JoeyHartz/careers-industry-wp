@@ -1,12 +1,12 @@
 # careers-industry-core/inc/relationships/touchpoints.php
 
-Touchpoints and notes, staff's private record of what happened with an Organization or a Contact. The two post types, the fixed list of kinds, the rules that clean them and say what each is about, the functions that add, list and delete them, and the Erasure of a Contact's ones.
+Touchpoints and notes, staff's private record of what happened with an Organization or a Contact. The two post types, the fixed list of kinds, the rules that clean them and say what each is about, the functions that add, list and delete them, the Erasure of a Contact's ones, and what goes when staff delete a Contact for good.
 
 A Touchpoint is one thing that happened with an Organization or a Contact: an email, a call, a studio visit. A note is free text staff write about either. Both are staff-only. Neither is ever on a public page, in a feed, in search, in a REST answer, in an email or in a privacy export.
 
 Page: `/codebase/careers-industry-core/inc/relationships/touchpoints/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/touchpoints.mdx`)
 
-Documented: 21. With facts: 21.
+Documented: 24. With facts: 24.
 
 ## `cic_tp_register`
 
@@ -303,38 +303,75 @@ Which record a deleted touchpoint or note is logged against: its Organization, o
 - Id: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`
 - Page: `/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_delete` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/touchpoints.mdx`)
 
-Deletes a touchpoint for good, and writes `touchpoint_deleted` in the activity log first.
+Deletes a touchpoint for good, then writes `touchpoint_deleted` in the activity log. When WordPress couldn't delete it, it logs nothing and hands back an error.
 
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete`
 - Writes:
   - post `ci_touchpoint`: deleted for good
 - Sends:
-  - log `touchpoint_deleted`: subject the Organization or else the Contact; detail "{Kind}, {Y-m-d}"; actor `$by`
+  - log `touchpoint_deleted`: subject the Organization or else the Contact; detail "{Kind}, {Y-m-d}"; actor `$by`; written only after the delete succeeded
 - Assumes:
   - The caller has checked the person may manage relationships and has confirmed the delete.
+  - `wp_delete_post` hands back a falsy value when it didn’t delete, and then nothing is logged.
 
 ## `cic_note_delete`
 
 - Id: `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
 - Page: `/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_delete` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/touchpoints.mdx`)
 
-Deletes a note for good, and writes `note_deleted` in the activity log first.
+Deletes a note for good, then writes `note_deleted` in the activity log. When WordPress couldn't delete it, it logs nothing and hands back an error.
 
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete`
 - Writes:
   - post `ci_rel_note`: deleted for good
 - Sends:
-  - log `note_deleted`: subject the Organization or else the Contact; no detail; actor `$by`
+  - log `note_deleted`: subject the Organization or else the Contact; no detail; actor `$by`; written only after the delete succeeded
 - Assumes:
   - The caller has checked the person may manage relationships and has confirmed the delete.
+  - `wp_delete_post` hands back a falsy value when it didn’t delete, and then nothing is logged.
+
+## `cic_tp_not_deleted`
+
+- Id: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted`
+- Page: `/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_not_deleted` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/touchpoints.mdx`)
+
+The error a touchpoint or note delete hands back when WordPress didn't delete it: a 500 that tells staff to reload.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the touchpoints checks
+- Called by:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`
+- Sends:
+  - response `500 cic_rel_not_deleted`: “That couldn’t be deleted. Reload the page and try again.”
+
+## `cic_tp_ids_for_contact`
+
+- Id: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_ids_for_contact`
+- Page: `/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_ids_for_contact` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/touchpoints.mdx`)
+
+The IDs of every touchpoint and note about a Contact; or, with `$alone`, only those about no Organization.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_contact_deleting`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_erase_for_contact`
+- Reads:
+  - post-meta `cic_tp_contact`
+  - post-meta `cic_note_contact`
+  - post-meta `cic_tp_org`: with $alone
+  - post-meta `cic_note_org`: with $alone
+- Assumes:
+  - An Organization ID of 0 or empty meta means the post is about no Organization.
 
 ## `cic_tp_erase_for_contact`
 
@@ -345,13 +382,34 @@ Deletes for good every touchpoint and note about a Contact, during a privacy Era
 
 - Runs when:
   - test `tests/e2e/specs/43-relationships-page.spec.js`: through the `relp-erase` route
+- Calls:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_ids_for_contact`
 - Called by:
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
-- Reads:
-  - post-meta `cic_tp_contact`
-  - post-meta `cic_note_contact`
 - Writes:
   - post `ci_touchpoint`: deleted for good, any status
   - post `ci_rel_note`: deleted for good, any status
 - Assumes:
   - It runs inside an Erasure, whose `contact_erased` log line stands for these deletes.
+
+## `cic_tp_contact_deleting`
+
+- Id: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_contact_deleting`
+- Page: `/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_contact_deleting` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/touchpoints.mdx`)
+
+When staff delete a Contact for good, deletes the touchpoints and notes about that Contact alone, which nothing could find once it is gone.
+
+- Runs when:
+  - hook `before_delete_post`
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: through the `relp-force-delete` route
+- Calls:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_ids_for_contact`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `$GLOBALS['cic_contact_erasing']`: set by the cic-contacts eraser; then it does nothing
+- Writes:
+  - post `ci_touchpoint`: deleted for good, only those about the Contact and no Organization
+  - post `ci_rel_note`: deleted for good, only those about the Contact and no Organization
+- Assumes:
+  - It runs only when a Contact is deleted for good: trashing doesn't fire before_delete_post, and cic_contact_keep_trash stops cron's emptying of the Trash first.
+  - The Contact's contact_deleted log line, from cic_contact_deleting, stands for these deletes.
