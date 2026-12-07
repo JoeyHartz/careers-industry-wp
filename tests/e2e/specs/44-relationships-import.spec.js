@@ -1134,6 +1134,35 @@ test('a tasks file adds tasks, and the same file again changes nothing', async (
   expect((await importFile(page, 'tasks', finish, 1))[0].counts.skipped).toBe(2);
 });
 
+test('a repeat in a row with no due cell is judged against the task\'s due date', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const id = await makeTask(request, { title: 'E2E Task Imp repeat only', due: day(4) });
+
+  // the task doesn't repeat, so a repeat fills without Overwrite
+  const fill = toCsv([['id', 'title', 'repeat'], [String(id), '', 'every 2 weeks']]);
+  const [plan, result] = await importFile(page, 'tasks', fill);
+  expect(plan.rows[0].changes, JSON.stringify(plan.rows)).toEqual([{ column: 'repeat', from: '', to: 'every 2 weeks' }]);
+  expect(plan.rows[0].problems).toEqual([]);
+  expect(result.counts).toEqual({ added: 0, updated: 1, skipped: 0, problems: 0 });
+  expect((await getTask(request, id)).row).toMatchObject({ due: day(4), repeat: { every: 2, unit: 'week', from: 'due' } });
+
+  // now it repeats: a different repeat is kept without Overwrite, and replaces it with Overwrite
+  const change = toCsv([['id', 'title', 'repeat'], [String(id), '', 'every month from completion']]);
+  const kept = await preview(page, 'tasks', change);
+  expect(kept.counts).toEqual({ added: 0, updated: 0, skipped: 1, problems: 0 });
+  expect(kept.rows[0].kept).toEqual(['repeat']);
+  const [over, done] = await importFile(page, 'tasks', change, 1);
+  expect(over.rows[0].changes).toEqual([{ column: 'repeat', from: 'every 2 weeks', to: 'every month from completion' }]);
+  expect(done.counts).toEqual({ added: 0, updated: 1, skipped: 0, problems: 0 });
+  expect((await getTask(request, id)).row.repeat).toEqual({ every: 1, unit: 'month', from: 'done' });
+
+  // a task with no due date still can't repeat
+  const undated = await makeTask(request, { title: 'E2E Task Imp repeat undated' });
+  const refused = await preview(page, 'tasks', toCsv([['id', 'title', 'repeat'], [String(undated), '', 'every week']]));
+  expect(refused.rows[0].problems).toEqual(['A repeating task needs a due date.']);
+});
+
 test('a task row\'s problems', async ({ page, request }) => {
   await login(page, 'admin');
   await givePermission(page);

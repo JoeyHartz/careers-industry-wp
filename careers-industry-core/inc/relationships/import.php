@@ -945,11 +945,13 @@ function cic_imp_plan_task( array $in, bool $overwrite, array $look ): array {
 		$current = cic_imp_values( 'tasks', $id );
 	}
 
-	// cleaned again with the task's due date when the row has none, so a repeat is judged against the due date it will have
+	// cleaned again with the task's due date when the row has none, so a repeat is judged against the due date it will
+	// have, and kept from that run (the first one drops a repeat with no due date)
 	if ( '' === $due_cell && '' !== ( $current['due'] ?? '' ) ) {
 		$clean['due'] = $current['due'];
 	}
-	[ , $errors ] = cic_task_clean( $clean, true );
+	[ $judged, $errors ] = cic_task_clean( $clean, true );
+	$fields['repeat']    = $judged['repeat'];
 	if ( $id ) { // an empty cell changes nothing on a match, but a new task needs a title
 		unset( $errors['title'] );
 	}
