@@ -368,7 +368,7 @@ test('a new file adds records, and the same file again changes nothing', async (
     touchpoints: toCsv([
       ['date', 'kind', 'summary', 'organization', 'contact'],
       [day(-1), 'meeting', 'E2E Imp new lunch', 'E2E Imp New One', 'e2e.imp.alum@example.com'],
-      [day(-2), 'Studio Visit', 'E2E Imp new visit', '', 'E2E Imp New Pat'],
+      [day(-2), 'Studio Visit', 'E2E Imp new visit', '', 'e2e.imp.pat@example.com'],
     ]),
   };
   const grew = { orgs: 3, contacts: 2, touchpoints: 2 };
@@ -725,6 +725,105 @@ test('a name WordPress stored with &amp; round-trips and resolves', async ({ pag
   expect((await preview(page, 'touchpoints', await exportOurs(page, 'touchpoints'))).counts).toMatchObject({ added: 0, problems: 0 });
 });
 
+test('a name two records share round-trips on the row about the record, and nowhere new', async ({ page, request }) => {
+  const made = await seed(request, {
+    orgs: [{ name: 'E2E Imp Dup' }, { name: 'E2E Imp Dup' }],
+    contacts: [
+      { name: 'E2E Imp Dup Person', email: 'e2e.imp.dup@example.com', org: 1 },
+      { name: 'E2E Imp Same Name' },
+      { name: 'E2E Imp Same Name', email: 'e2e.imp.same@example.com' },
+    ],
+    touchpoints: [
+      { org: 0, contact: 0, date: day(-2), kind: 'meeting', summary: 'E2E Imp dup meeting' },
+      { contact: 1, date: day(-2), kind: 'call', summary: 'E2E Imp same name call' },
+    ],
+  });
+  const [dupA, dupB] = made.orgs;
+  const [person, noEmail] = made.contacts;
+  await login(page, 'admin');
+  await givePermission(page);
+  // at the first E2E Imp Dup now, so the second is a past Organization: both cells name "E2E Imp Dup"
+  const moved = await rel(page, 'POST', 'contact/' + person, { org: dupA });
+  expect(moved.status(), await moved.text()).toBe(200);
+  expect(await panel(page, 'contact', person)).toMatchObject({ org: dupA, pastOrgs: [{ id: dupB }] });
+  const before = await count(request);
+  for (const kind of ['orgs', 'contacts', 'touchpoints']) {
+    const csv = await exportOurs(page, kind);
+    expect(csv).toContain('E2E Imp Dup');
+    for (const overwrite of [0, 1]) {
+      const [plan, done] = await importFile(page, kind, csv, overwrite);
+      const bad = JSON.stringify(plan.rows.filter((r) => r.status !== 'skipped'));
+      expect(plan.counts, kind + ' ' + overwrite + ': ' + bad).toMatchObject({ added: 0, updated: 0, problems: 0 });
+      expect(done.counts, kind + ' ' + overwrite).toMatchObject({ added: 0, updated: 0, problems: 0 });
+    }
+  }
+  expect(await count(request)).toEqual(before);
+  expect(await panel(page, 'contact', person)).toMatchObject({ org: dupA, pastOrgs: [{ id: dupB }] });
+  // a touchpoint file without ids: the same touchpoint is found, whichever E2E Imp Dup it names
+  const tpHead = ['date', 'kind', 'summary', 'organization', 'contact'];
+  const same = toCsv([tpHead, [day(-2), 'Meeting', 'E2E Imp dup meeting', 'E2E Imp Dup', 'e2e.imp.dup@example.com']]);
+  expect((await preview(page, 'touchpoints', same)).rows[0]).toMatchObject({ status: 'skipped', matched: 'same', problems: [] });
+  // a Contact's name in a touchpoint is looked up among the Contacts with no email
+  const named = toCsv([tpHead, [day(-1), 'Call', 'E2E Imp a new call', '', 'E2E Imp Same Name']]);
+  const [tp] = await importFile(page, 'touchpoints', named);
+  expect(tp.rows[0], JSON.stringify(tp.rows[0])).toMatchObject({ status: 'added', problems: [] });
+  const list = await (await request.get(R + 'relp-list?on=contact&id=' + noEmail)).json();
+  expect(list.touchpoints.map((t) => t.summary)).toContain('E2E Imp a new call');
+  const byName = toCsv([tpHead, [day(-1), 'Call', 'E2E Imp another call', '', 'E2E Imp Dup Person']]);
+  expect((await preview(page, 'touchpoints', byName)).rows[0].problems).toEqual(['"E2E Imp Dup Person" has an email here. Use their email to name them.']);
+  // a shared name still can't name a record for a new reference
+  const fresh = toCsv([['name', 'email', 'organization', 'past_organizations'], ['E2E Imp Dup Newcomer', 'e2e.imp.dup.new@example.com', 'E2E Imp Dup', ''], ['E2E Imp Dup Newcomer Two', 'e2e.imp.dup.new2@example.com', '', 'E2E Imp Dup']]);
+  const plan = await preview(page, 'contacts', fresh);
+  expect(plan.counts).toMatchObject({ added: 0, problems: 2 });
+  for (const row of plan.rows) expect(row.problems).toContain('"E2E Imp Dup" matches 2 Organizations. Use one that\'s unique.');
+  // and an existing Contact's row naming it where the record doesn't already have it is a problem too
+  const other = toCsv([['id', 'name', 'organization'], [noEmail, 'E2E Imp Same Name', 'E2E Imp Dup']]);
+  expect((await preview(page, 'contacts', other)).rows[0].status).toBe('problem');
+});
+
+test('a name or tag with < or a typed &amp; is the same on every import', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const orgs = toCsv([['name', 'website'], ['E2E Imp Less A < B', 'https://less.test'], ['E2E Imp Lit Smith &amp; Sons', 'https://lit.test']]);
+  const contacts = toCsv([['name', 'email', 'tags'], ['E2E Imp Less Jo < Al', 'e2e.imp.less@example.com', 'E2E Imp x<y; E2E Imp R &amp; D']]);
+  const [po] = await importFile(page, 'orgs', orgs, 1);
+  expect(po.counts, JSON.stringify(po.rows)).toMatchObject({ added: 2, problems: 0 });
+  expect(po.rows.map((r) => r.name)).toEqual(['E2E Imp Less A < B', 'E2E Imp Lit Smith & Sons']);
+  const [pc] = await importFile(page, 'contacts', contacts, 1);
+  expect(pc.counts, JSON.stringify(pc.rows)).toMatchObject({ added: 1, problems: 0 });
+  const before = await count(request);
+  for (const overwrite of [0, 1]) {
+    for (const [kind, file] of [['orgs', orgs], ['contacts', contacts]]) {
+      for (const csv of [file, await exportOurs(page, kind)]) {
+        const plan = await preview(page, kind, csv, overwrite);
+        expect(plan.counts, kind + ' ' + overwrite + ': ' + JSON.stringify(plan.rows.filter((r) => r.status !== 'skipped'))).toMatchObject({ added: 0, updated: 0, problems: 0 });
+      }
+    }
+  }
+  const exported = await exportOurs(page, 'contacts');
+  expect(exported).toContain('E2E Imp Less Jo < Al');
+  expect(exported).toContain('E2E Imp x<y');
+  expect(await count(request)).toEqual(before);
+});
+
+test('a student\'s email is a problem, and no Contact is made or given it', async ({ page, request }) => {
+  const stu = await request.post(R + 'contact-account', { data: { email: 'e2e.imp.stu@example.com', name: 'E2E Imp Stu Dent', kind: 'student' } });
+  expect(stu.ok(), await stu.text()).toBeTruthy();
+  const { contacts } = await seed(request, { contacts: [{ name: 'E2E Imp Stu Nomail' }] });
+  await login(page, 'admin');
+  await givePermission(page);
+  const before = await count(request);
+  const csv = toCsv([['id', 'name', 'email'], ['', 'E2E Imp Stu New', 'E2E.IMP.STU@example.com'], [contacts[0], 'E2E Imp Stu Nomail', 'e2e.imp.stu@example.com']]);
+  const [plan, done] = await importFile(page, 'contacts', csv, 1);
+  for (const row of plan.rows) {
+    expect(row.status, JSON.stringify(row)).toBe('problem');
+    expect(row.problems.join(' ')).toContain('belongs to a student account. Current students can’t be Contacts.');
+  }
+  expect(done.counts).toEqual({ added: 0, updated: 0, skipped: 0, problems: 2 });
+  expect(await count(request)).toEqual(before);
+  expect((await panel(page, 'contact', contacts[0])).email).toBe('');
+});
+
 // ---------- the Import and export tab ----------
 
 const IO_PAGE = '/wp-admin/admin.php?page=cic-relationships&tab=io';
@@ -769,14 +868,19 @@ test('preview, then import, from the screen', async ({ page, request }) => {
   await openIo(page);
   const csv = toCsv([['name', 'email'], ['E2E Imp Screen One', 'e2e.imp.screen1@example.com'], ['E2E Imp Screen Two', 'e2e.imp.screen2@example.com']]);
   await chooseFile(page, 'contacts', csv, 'people.csv');
+  await expect(page.locator('#cic-io-count[role="status"]')).toBeEmpty();
   await page.getByRole('button', { name: 'Preview' }).click();
   await expect(page.locator('#cic-io-out [role="status"]')).toHaveText('2 to add, 0 to update, 0 to skip, 0 with problems');
+  // the counts line is the one live region, there before the preview, and focus moves to it
+  await expect(page.locator('#cic-rel-io [role="status"]')).toHaveCount(1);
+  await expect(page.locator('#cic-io-count')).toBeFocused();
   const table = page.locator('#cic-io-out .cic-rel__plan');
   await expect(table).toContainText('E2E Imp Screen One');
   await expect(table).toContainText('E2E Imp Screen Two');
   const before = await (await request.get(R + 'imp-count')).json();
   await page.getByRole('button', { name: 'Import 2 changes' }).click();
   await expect(page.locator('#cic-io-out [role="status"]')).toHaveText('2 added, 0 updated, 0 skipped, 0 with problems. Logged in the activity log.');
+  await expect(page.locator('#cic-io-count')).toBeFocused();
   expect((await (await request.get(R + 'imp-count')).json()).contacts).toBe(before.contacts + 2);
   const [log] = await (await request.get(R + 'imp-log?action=rel_import')).json();
   expect(log.detail).toBe('Contacts, people.csv: 2 added, 0 updated, 0 skipped, 0 with problems');
