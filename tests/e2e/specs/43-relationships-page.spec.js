@@ -995,6 +995,103 @@ test('markup in a summary and a note shows as text', async ({ page, request }) =
   expect(await page.evaluate(() => window.__y)).toBeUndefined();
 });
 
+test("a Contact's panel opened from the address lists every Organization once the index arrives", async ({ page, request }) => {
+  const made = await seed(request, {
+    orgs: [{ name: 'E2E Relp Late Alpha' }, { name: 'E2E Relp Late Beta' }, { name: 'E2E Relp Late Gamma' }],
+    contacts: [{ name: 'E2E Relp Late Person', email: 'e2e.relp.late@example.com', org: 1 }],
+  });
+  await login(page, 'admin');
+  // the index is held until the panel has drawn
+  let release;
+  const held = new Promise((r) => { release = r; });
+  await page.route('**/ci/v1/rel/index**', async (route) => { await held; await route.continue(); });
+  await page.goto(PAGE + `#contact-${made.contacts[0]}`);
+  const panel = page.locator('#cic-rel-panel');
+  await expect(panel.locator('#cic-rel-p-name')).toHaveText('E2E Relp Late Person');
+  await openFold(panel, 'details');
+  const orgSelect = panel.getByLabel('Organization', { exact: true });
+  await expect(orgSelect.locator('option')).toHaveText(['None', 'E2E Relp Late Beta']);
+  await panel.getByLabel('City', { exact: true }).fill('E2E Relp typed city');
+  await panel.getByLabel('City', { exact: true }).focus();
+  release();
+  await expect(page.locator('#cic-rel-count')).toContainText(/\d/);
+  // every Organization is in the select now; what was typed, the choice and the focus stay
+  const names = await orgSelect.locator('option').allInnerTexts();
+  for (const n of ['E2E Relp Late Alpha', 'E2E Relp Late Beta', 'E2E Relp Late Gamma']) expect(names).toContain(n);
+  await expect(orgSelect).toHaveValue(String(made.orgs[1]));
+  await expect(panel.getByLabel('City', { exact: true })).toHaveValue('E2E Relp typed city');
+  await expect(panel.getByLabel('City', { exact: true })).toBeFocused();
+  await page.unroute('**/ci/v1/rel/index**');
+  // closing now asks, as the city is typed and not saved
+  page.once('dialog', (d) => d.accept());
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+});
+
+test('closing with something typed asks first', async ({ page }) => {
+  await login(page, 'admin');
+  const panel = await openPanel(page, `#org-${acme.oid}`, 'E2E Relp Acme Studio');
+  await panel.locator('.cic-rel-p__acts').getByRole('button', { name: 'Log touchpoint' }).click();
+  const what = panel.getByLabel('What happened', { exact: true });
+  await what.fill('E2E Relp half a thought');
+  // Escape, then Cancel: still open, with the text and the focus
+  let asked = '';
+  page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
+  await page.keyboard.press('Escape');
+  await expect.poll(() => asked).toBe('Close without saving? What you typed will be lost.');
+  await expect(panel).toBeVisible();
+  await expect(what).toHaveValue('E2E Relp half a thought');
+  await expect(what).toBeFocused();
+  // the scrim asks too
+  asked = '';
+  page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
+  await page.locator('#cic-rel-scrim').click({ position: { x: 20, y: 300 } });
+  await expect.poll(() => asked).toBe('Close without saving? What you typed will be lost.');
+  await expect(panel).toBeVisible();
+  // Escape, then OK: closed
+  page.once('dialog', (d) => d.accept());
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  // the Close button with something typed: OK closes
+  await openPanel(page, `#org-${acme.oid}`, 'E2E Relp Acme Studio');
+  await panel.locator('.cic-rel-p__acts').getByRole('button', { name: 'Add note' }).click();
+  await panel.getByLabel('New note', { exact: true }).fill('E2E Relp unsent note');
+  asked = '';
+  page.once('dialog', (d) => { asked = d.message(); d.accept(); });
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await expect(panel).toBeHidden();
+  expect(asked).toBe('Close without saving? What you typed will be lost.');
+  // nothing typed: Escape closes without asking
+  await openPanel(page, `#org-${acme.oid}`, 'E2E Relp Acme Studio');
+  asked = '';
+  page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  expect(asked).toBe('');
+  page.removeAllListeners('dialog');
+});
+
+test('the Relationship select is off while it saves', async ({ page, request }) => {
+  const made = await seed(request, { orgs: [{ name: 'E2E Relp Slow Save Co', rel: 'engaged' }] });
+  await login(page, 'admin');
+  const panel = await openPanel(page, `#org-${made.orgs[0]}`, 'E2E Relp Slow Save Co');
+  let release;
+  const held = new Promise((r) => { release = r; });
+  await page.route(`**/ci/v1/rel/org/${made.orgs[0]}`, async (route) => {
+    if (route.request().method() === 'POST') await held;
+    await route.continue();
+  });
+  const select = panel.getByLabel('Relationship');
+  await select.selectOption('dormant');
+  await expect(select).toBeDisabled();
+  release();
+  await expect(panel.locator('#cic-rel-p-status')).toHaveText('Saved.');
+  await expect(select).toBeEnabled();
+  await expect(select).toHaveValue('dormant');
+  await expect(select).toBeFocused();
+  await page.unroute(`**/ci/v1/rel/org/${made.orgs[0]}`);
+});
+
 test('the panel works on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await login(page, 'admin');

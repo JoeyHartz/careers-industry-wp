@@ -4320,7 +4320,7 @@ check( 'rel panel: the script is enqueued as cic-relationships-panel after cic-r
 check( 'rel panel: the panel is a modal dialog labelled by its name heading', false !== strpos( $rpP, 'id="cic-rel-panel" role="dialog" aria-modal="true" aria-labelledby="cic-rel-p-name"' ) && false !== strpos( $rsJs, 'id="cic-rel-p-name"' ) );
 check( 'rel panel: the panel has its own status line', false !== strpos( $rsJs, 'class="cic-rel-p__status" role="status"' ) );
 $rsFns = '';
-foreach ( [ 'relFoldOpen', 'relTpLine', 'relFoldSummary' ] as $rsName ) {
+foreach ( [ 'relFoldOpen', 'relTpLine', 'relFoldSummary', 'relConnected' ] as $rsName ) {
 	$rsOne = js_fn_src( $rsJs, $rsName );
 	check( "rel panel: $rsName() is a top-level function in relationships-panel.js", '' !== $rsOne );
 	$rsFns .= $rsOne . "\n";
@@ -4331,7 +4331,8 @@ $rsOut = js_run(
 	. 't1: relTpLine({ kindLabel: "Email", contactName: "Dana Lee", orgName: "Acme Studio" }, "org"), t2: relTpLine({ kindLabel: "Email", contactName: "Dana Lee", orgName: "Acme Studio" }, "contact"), t3: relTpLine({ kindLabel: "Email", contactName: "", orgName: "" }, "org"), t4: relTpLine({ kindLabel: "Call", contactName: "", orgName: "" }, "contact"),'
 	. 'u1: relFoldSummary("touchpoints", { touchpoints: [ { date: "2026-12-04" }, { date: "2026-11-02" } ] }), u2: relFoldSummary("touchpoints", { touchpoints: [] }), u3: relFoldSummary("contacts", { contacts: five }), u4: relFoldSummary("contacts", { contacts: five.slice(0, 2) }), u5: relFoldSummary("contacts", { contacts: [] }),'
 	. 'u6: relFoldSummary("notes", { notes: [ {}, {}, {} ] }), u7: relFoldSummary("notes", { notes: [] }), u8: relFoldSummary("members", { members: [ {} ] }), u9: relFoldSummary("members", { members: [] }),'
-	. 'u10: relFoldSummary("log", {}), u11: relFoldSummary("details", { kind: "org" }), u12: relFoldSummary("details", { kind: "contact" })'
+	. 'u10: relFoldSummary("log", {}), u11: relFoldSummary("details", { kind: "org" }), u12: relFoldSummary("details", { kind: "contact" }),'
+	. 'c1: relConnected("Dana Lee", "dana@acme.com", ["name", "email", "phone", "title", "class_year", "degree"]), c2: relConnected("Sam Ortiz", "sam@acme.com", ["org", "title", "phone", "email", "name"]), c3: relConnected("Ana", "ana@x.com", []), c4: relConnected("Ana", "ana@x.com", ["degree", "org", "name", "email", "phone", "title", "class_year"])'
 	. '}));'
 );
 check( 'rel panel: node ran the panel helpers', is_array( $rsOut ) );
@@ -4342,11 +4343,24 @@ check( 'rel panel: the Touchpoints summary is "2, latest Dec. 4, 2026" or "None 
 check( 'rel panel: the Contacts summary is the first three names and " +{n}", or "None"', 'Ana, Ben, Cy +2' === ( $rsOut['u3'] ?? '' ) && 'Ana, Ben' === ( $rsOut['u4'] ?? '' ) && 'None' === ( $rsOut['u5'] ?? '' ) );
 check( 'rel panel: the Notes and Members summaries are the count, or "None yet" and "None"', '3' === ( $rsOut['u6'] ?? '' ) && 'None yet' === ( $rsOut['u7'] ?? '' ) && '1' === ( $rsOut['u8'] ?? '' ) && 'None' === ( $rsOut['u9'] ?? '' ) );
 check( 'rel panel: the Log and Details summaries are fixed', 'Date, type, what happened' === ( $rsOut['u10'] ?? '' ) && 'Name, website, location and email domains' === ( $rsOut['u11'] ?? '' ) && 'Profile, work, contact and address' === ( $rsOut['u12'] ?? '' ) );
-check( 'rel panel: Escape closes the panel', (bool) preg_match( "/ev\.key === 'Escape'[^\n]*\n?[^\n]*close\(/", $rsJs ) );
+check( 'rel panel: relConnected names an alumna\'s locked fields: name, email, phone, job title, class year and degree', 'Connected to Dana Lee’s account (dana@acme.com). Their name, email, phone, job title, class year and degree come from their account and only they can change them.' === ( $rsOut['c1'] ?? '' ) );
+check( 'rel panel: relConnected names an employer Member\'s locked fields, Organization included, in the form\'s order', 'Connected to Sam Ortiz’s account (sam@acme.com). Their name, email, phone, job title and Organization come from their account and only they can change them.' === ( $rsOut['c2'] ?? '' ) );
+check( 'rel panel: relConnected with nothing locked is the first sentence alone; with all seven, all in order', 'Connected to Ana’s account (ana@x.com).' === ( $rsOut['c3'] ?? '' ) && 'Connected to Ana’s account (ana@x.com). Their name, email, phone, job title, Organization, class year and degree come from their account and only they can change them.' === ( $rsOut['c4'] ?? '' ) );
+check( 'rel panel: the connected line is built from the panel\'s locked list', false !== strpos( $rsJs, 'relEsc(relConnected(who, email, lock))' ) );
+check( 'rel panel: Escape, Close and the scrim go through leave()', (bool) preg_match( "/ev\.key === 'Escape'[^\n]*leave\(\)/", $rsJs ) && false !== strpos( $rsJs, "if (p === 'close') return leave();" ) && false !== strpos( $rsJs, "scrim.addEventListener('click', leave)" ) );
+$rsLeave = js_fn_src( $rsJs, 'leave' );
+check( 'rel panel: leave() asks "Close without saving? What you typed will be lost." when something is typed, and Cancel keeps the panel and the focus', false !== strpos( $rsJs, "'Close without saving? What you typed will be lost.'" ) && false !== strpos( $rsLeave, 'typed() && !window.confirm(LOSE)' ) && false !== strpos( $rsLeave, 'at.focus()' ) && before( $rsLeave, 'window.confirm(LOSE)', 'close()' ) );
+$rsTyped = js_fn_src( $rsJs, 'typed' );
+check( 'rel panel: typed() compares each form field with how it was drawn (defaultValue, the option drawn selected)', false !== strpos( $rsTyped, 'f.defaultValue' ) && false !== strpos( $rsTyped, 'o.defaultSelected' ) && false !== strpos( $rsTyped, '[data-form] input' ) );
+$rsRedraw = js_fn_src( $rsJs, 'redraw' );
+check( 'rel panel: redraw() draws the open record again, keeping what was typed, but not while a save is out', false !== strpos( $rsRedraw, 'P.data && !P.busy' ) && false !== strpos( $rsRedraw, 'drawBody()' ) && false !== strpos( $rsJs, 'P.busy++;' ) && 2 === substr_count( $rsJs, 'P.busy--;' ) );
+check( 'rel page: the index redraws the open panel when its Organizations change, the first load included', (bool) preg_match( '/if \(orgs !== orgsWere && R\.panel[^\n]*R\.panel\.redraw\(\);/', $rpJs ) );
+check( 'rel panel: the Relationship select is off while it saves', (bool) preg_match( '/s\.disabled = true;[^\n]*\n\s*send\([^\n]*\n\s*s\.disabled = false;/', $rsJs ) );
+check( 'rel panel: a save answered after staff moved to another record still refreshes the lists', (bool) preg_match( '/if \(n === P\.seq\) return d;\s*R\.refresh\(\);/', $rsJs ) );
 $rsClose = js_fn_src( $rsJs, 'close' );
 check( 'rel panel: closing gives the focus back to what opened the panel', '' !== $rsClose && false !== strpos( $rsClose, '.focus(' ) && false !== strpos( $rsClose, 'opener' ) );
 check( 'rel panel: fold memory is localStorage cicRelFolds', false !== strpos( $rsJs, "'cicRelFolds'" ) && false !== strpos( $rsJs, 'localStorage' ) );
-check( 'rel panel: relationships-panel.js defines cicRel.panel with open and close', false !== strpos( $rsJs, 'R.panel = { open: open, close: close }' ) );
+check( 'rel panel: relationships-panel.js defines cicRel.panel with open, close and redraw', false !== strpos( $rsJs, 'R.panel = { open: open, close: close, redraw: redraw }' ) );
 check( 'rel panel: saves refresh the lists, and a gone record says so', substr_count( $rsJs, 'R.refresh()' ) >= 1 && false !== strpos( $rsJs, 'That record isn’t there any more.' ) );
 // markup goes through relEsc() (a heuristic; spec 43's markup tests are the real guard)
 check( 'rel panel: relationships-panel.js builds its markup with relEsc()', substr_count( $rsJs, 'relEsc(' ) > 20 && false !== strpos( $rsJs, '.innerHTML = ' ) );

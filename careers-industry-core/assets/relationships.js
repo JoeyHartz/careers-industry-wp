@@ -239,7 +239,13 @@ function relClassLine(c) {
 
   R.render = render;
 
-  /** Fetches the index, keeps it as R.data and draws the lists. On a failure the count line and the list say so. */
+  var orgsWere = null; // the Organizations the panel last drew from, as one string: [ [ id, name ], … ]
+
+  /**
+   * Fetches the index, keeps it as R.data and draws the lists. When the Organizations differ from the last load (the
+   * first load included), the open panel is drawn again, as a panel opened from the address can answer before the
+   * index and draw its Organization select from no Organizations. On a failure the count line and the list say so.
+   */
   R.load = function () {
     return R.api('rel/index').then(function (d) {
       S.data = { orgs: d.orgs || [], contacts: d.contacts || [], tags: d.tags || [], years: d.years || [] };
@@ -248,6 +254,9 @@ function relClassLine(c) {
       S.data.orgs.forEach(function (o) { S.byOrg[o.id] = o; });
       drawBars();
       render();
+      var orgs = JSON.stringify(S.data.orgs.map(function (o) { return [o.id, o.name]; }));
+      if (orgs !== orgsWere && R.panel && typeof R.panel.redraw === 'function') R.panel.redraw();
+      orgsWere = orgs;
       return S.data;
     }, function () {
       countEl.textContent = FAIL; // the count line is the page's live region, so the failure is announced

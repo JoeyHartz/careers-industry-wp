@@ -39,6 +39,20 @@ function relFoldSummary(fold, data) {
   return '';
 }
 
+/**
+ * The line a connected Contact's Details open with: "Connected to Dana Lee’s account (dana@acme.com). Their name, email,
+ * phone, job title and Organization come from their account and only they can change them.", naming only the fields
+ * in locked (cic_contact_locked()), in the order of the form.
+ */
+function relConnected(name, email, locked) {
+  var LABELS = [['name', 'name'], ['email', 'email'], ['phone', 'phone'], ['title', 'job title'], ['org', 'Organization'], ['class_year', 'class year'], ['degree', 'degree']];
+  var lock = Array.isArray(locked) ? locked : [];
+  var fields = LABELS.filter(function (x) { return lock.indexOf(x[0]) !== -1; }).map(function (x) { return x[1]; });
+  var list = fields.length > 1 ? fields.slice(0, -1).join(', ') + ' and ' + fields[fields.length - 1] : fields.join('');
+  var line = 'Connected to ' + String(name || '') + '’s account (' + String(email || '') + ').';
+  return list ? line + ' Their ' + list + ' come from their account and only they can change them.' : line;
+}
+
 (function () {
   'use strict';
   var R = window.cicRel = window.cicRel || {};
@@ -52,9 +66,9 @@ function relFoldSummary(fold, data) {
   var KEY = 'cicRelFolds';
   var FOLDS = { org: ['log', 'touchpoints', 'notes', 'contacts', 'members', 'details'], contact: ['log', 'touchpoints', 'notes', 'details'] };
   var TITLES = { log: 'Log a touchpoint', touchpoints: 'Touchpoints', notes: 'Notes', contacts: 'Contacts', members: 'Members', details: 'Details' };
-  var CONNECTED = 'Their name, email, phone, job title, class year and degree come from their account and only they can change them.';
+  var LOSE = 'Close without saving? What you typed will be lost.';
   // the state: which record, its panel, which folds are open, the Contact form and the note being edited, and who opened it
-  var P = { kind: '', id: 0, data: null, open: {}, cform: null, nedit: 0, opener: null, back: null, seq: 0 };
+  var P = { kind: '', id: 0, data: null, open: {}, cform: null, nedit: 0, opener: null, back: null, seq: 0, busy: 0 };
 
   var $ = function (s, r) { return (r || el).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || el).querySelectorAll(s)); };
@@ -280,7 +294,7 @@ function relFoldSummary(fold, data) {
     var shown = { org: d.org ? d.orgName : '', degree: DEGREES[d.degree] || '' };
     if (d.account) {
       var who = d.account.name, email = d.account.email;
-      h += '<p class="cic-rel-p__note-box">' + relEsc('Connected to ' + who + '’s account (' + email + '). ' + CONNECTED) + '</p>';
+      h += '<p class="cic-rel-p__note-box">' + relEsc(relConnected(who, email, lock)) + '</p>';
     }
     var degrees = [['', 'None']].concat(Object.keys(DEGREES).map(function (k) { return [k, DEGREES[k]]; }));
     var FIELDS = [
@@ -408,7 +422,8 @@ function relFoldSummary(fold, data) {
   /**
    * Sends a save from a form (or the header): "Saving…", the buttons off until it is answered. A refusal goes under its
    * fields; a record that's gone says so and reloads the panel; anything else says to reload. Resolves with the answer,
-   * or null when it failed.
+   * or null when it failed or staff have since opened another record (then the lists are refreshed here, as the save
+   * still happened).
    */
   function send(scope, route, body, method) {
     var n = P.seq;
@@ -416,10 +431,15 @@ function relFoldSummary(fold, data) {
     say('Saving…');
     var buttons = $$('button', scope).filter(function (b) { return !b.disabled; });
     buttons.forEach(function (b) { b.disabled = true; });
+    P.busy++;
     return R.api(route, { method: method || 'POST', body: body }).then(function (d) {
+      P.busy--;
       buttons.forEach(function (b) { b.disabled = false; });
-      return n === P.seq ? d : null;
+      if (n === P.seq) return d;
+      R.refresh(); // saved, but staff have moved on to another record: the lists still follow, the panel isn't redrawn
+      return null;
     }, function (e) {
+      P.busy--;
       buttons.forEach(function (b) { b.disabled = false; });
       if (n !== P.seq) return null;
       var fields = e.data && e.data.fields;
@@ -615,7 +635,40 @@ function relFoldSummary(fold, data) {
     if (to) to.focus();
   }
 
-  R.panel = { open: open, close: close };
+  /** Whether a form in the panel holds something typed but not saved: a field that differs from how it was drawn. The
+      Relationship saves as soon as it changes, so it doesn't count. */
+  function typed() {
+    return $$('[data-form] input, [data-form] select, [data-form] textarea').some(function (f) {
+      if (f.tagName !== 'SELECT') return f.value !== f.defaultValue;
+      var drawn = Array.prototype.filter.call(f.options, function (o) { return o.defaultSelected; })[0] || f.options[0];
+      return !!drawn && f.value !== drawn.value;
+    });
+  }
+
+  /**
+   * Escape, Close and the scrim: closes, but with something typed and not saved, asks first. Cancel keeps the panel
+   * open with the focus where it was.
+   */
+  function leave() {
+    if (!isOpen()) return;
+    var at = document.activeElement;
+    if (typed() && !window.confirm(LOSE)) {
+      if (at && el.contains(at)) at.focus();
+      return;
+    }
+    close();
+  }
+
+  /**
+   * Draws the open record again from the panel data it has, keeping what staff typed. relationships.js calls it when
+   * the index arrives or its Organizations change, so the Organization select and past organizations list them all.
+   * Not while a save is out: its answer redraws, and a refusal's messages go in the form on screen.
+   */
+  function redraw() {
+    if (isOpen() && P.data && !P.busy) drawBody();
+  }
+
+  R.panel = { open: open, close: close, redraw: redraw };
 
   /* ---------- Events ---------- */
 
@@ -623,7 +676,7 @@ function relFoldSummary(fold, data) {
     var t = ev.target.closest('[data-p]');
     if (!t || !el.contains(t)) return;
     var p = t.getAttribute('data-p'), id = parseInt(t.getAttribute('data-id'), 10) || 0, d = P.data;
-    if (p === 'close') return close();
+    if (p === 'close') return leave();
     if (!d) return;
     if (p !== 'fold') say(''); // the last save's message is about that save, not what staff do next
     if (p === 'fold') {
@@ -670,17 +723,19 @@ function relFoldSummary(fold, data) {
   el.addEventListener('change', function (ev) {
     if (ev.target.id !== 'cic-rel-p-rel' || !P.data) return;
     var s = ev.target, scope = s.closest('.cic-rel-p__rel');
+    s.disabled = true; // off until it is answered, as the buttons are
     send(scope, path('org', P.id), { relationship: s.value }).then(function (panel) {
-      if (!panel) { s.value = s.getAttribute('data-was'); return; }
-      took(panel).then(function () { say('Saved.'); });
+      s.disabled = false;
+      if (!panel) { s.value = s.getAttribute('data-was'); s.focus(); return; }
+      took(panel).then(function () { focusOn('#cic-rel-p-rel'); say('Saved.'); });
       R.refresh();
     });
   });
 
-  // Escape closes; Tab stays inside the panel while it is open
+  // Escape closes (asking first when something is typed); Tab stays inside the panel while it is open
   document.addEventListener('keydown', function (ev) {
     if (!isOpen()) return;
-    if (ev.key === 'Escape') { ev.preventDefault(); close(); return; }
+    if (ev.key === 'Escape') { ev.preventDefault(); leave(); return; }
     if (ev.key !== 'Tab') return;
     var all = $$('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]')
       .filter(function (x) { return x.offsetParent !== null || x === document.activeElement; });
@@ -689,7 +744,7 @@ function relFoldSummary(fold, data) {
     if (!el.contains(a)) { ev.preventDefault(); first.focus(); } else if (ev.shiftKey && (a === first || a.id === 'cic-rel-p-name')) { ev.preventDefault(); last.focus(); } else if (!ev.shiftKey && a === last) { ev.preventDefault(); first.focus(); }
   });
 
-  if (scrim) scrim.addEventListener('click', close);
+  if (scrim) scrim.addEventListener('click', leave);
 
   // going back to an address without a record closes the panel
   window.addEventListener('hashchange', function () {
