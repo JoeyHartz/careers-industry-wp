@@ -382,11 +382,12 @@ function relFoldSummary(fold, data) {
     $$('.cic-rel-p__formerr', scope).forEach(function (e) { e.textContent = ''; e.hidden = true; });
   }
 
-  /** Puts each refusal under its field (aria-invalid, aria-describedby); one for no field goes at the form's end. */
+  /** Puts each refusal under its field (aria-invalid, aria-describedby); one for no field goes at the form's end. The scope
+      may be the field's own box, as the Relationship's is. */
   function showErrors(scope, fields) {
     var first = null;
     Object.keys(fields).forEach(function (k) {
-      var box = $('[data-name="' + k + '"]', scope), c = box ? $('input, select, textarea', box) : null, msg = String(fields[k]);
+      var match = '[data-name="' + k + '"]', box = scope.matches(match) ? scope : $(match, scope), c = box ? $('input, select, textarea', box) : null, msg = String(fields[k]);
       if (!c) {
         var end = $('.cic-rel-p__formerr', scope);
         if (end) { end.textContent = [end.textContent, msg].filter(Boolean).join(' '); end.hidden = false; }

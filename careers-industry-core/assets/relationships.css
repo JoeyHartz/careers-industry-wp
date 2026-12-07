@@ -1,5 +1,6 @@
-/* Careers & Industry Core: the Relationships page (inc/relationships/page.php, drawn by relationships.js). Every rule is
-   under .cic-rel, so nothing here reaches another screen, and WordPress's own buttons, tabs and colors do the rest. */
+/* Careers & Industry Core: the Relationships page (inc/relationships/page.php, drawn by relationships.js and
+   relationships-panel.js). Every class here starts with cic-rel, so nothing reaches another screen (html.cic-rel-locked is
+   set only by the panel, on this page), and WordPress's own buttons, tabs and colors do the rest. */
 
 /* Tabs: WordPress's nav tabs, as buttons */
 .cic-rel .cic-rel__tabs { margin-bottom: 16px; }
