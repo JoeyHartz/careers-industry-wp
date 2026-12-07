@@ -8,8 +8,9 @@
  * post meta (cic_note_*). Either can be about an Organization, a Contact or both, and shows on each. Both post types are
  * registered as ci_contact is, with no screens of their own, so nothing about them is in /wp/v2, search, feeds or
  * sitemaps, and only people with Manage relationships (cic_contact_grant_cap()) hold their capability. Nothing deletes
- * them but a staff member (cic_tp_delete(), cic_note_delete(), logged) and an Erasure of the Contact
- * (cic_tp_erase_for_contact()).
+ * them but a staff member (cic_tp_delete(), cic_note_delete(), logged), an Erasure of the Contact
+ * (cic_tp_erase_for_contact()), and staff deleting a Contact for good, which takes the ones about that Contact alone
+ * (cic_tp_contact_deleting()).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -397,36 +398,81 @@ function cic_tp_subject( int $id, string $prefix ): int {
 }
 
 /**
- * Deletes a touchpoint for good, a staff action from the panel: logged (touchpoint_deleted, "{Kind}, {Y-m-d}") against
- * its Organization or else its Contact, as $by.
+ * Deletes a touchpoint for good, a staff action from the panel, then logs it (touchpoint_deleted, "{Kind}, {Y-m-d}")
+ * against its Organization or else its Contact, as $by. Nothing is logged when WordPress couldn't delete it.
  *
- * @return true|WP_Error
+ * @return true|WP_Error cic_rel_missing for anything not a touchpoint; cic_rel_not_deleted (500) when the delete failed.
  */
 function cic_tp_delete( int $id, int $by ) {
 	if ( 'ci_touchpoint' !== get_post_type( $id ) ) {
 		return new WP_Error( 'cic_rel_missing', 'That record isn’t there any more.' );
 	}
 	$kind    = (string) get_post_meta( $id, 'cic_tp_kind', true );
+	$detail  = ( CIC_TP_KINDS[ $kind ] ?? CIC_TP_KINDS['other'] ) . ', ' . get_post_meta( $id, 'cic_tp_date', true );
 	$subject = cic_tp_subject( $id, 'cic_tp_' );
-	cic_log( 'touchpoint_deleted', $subject, ( CIC_TP_KINDS[ $kind ] ?? CIC_TP_KINDS['other'] ) . ', ' . get_post_meta( $id, 'cic_tp_date', true ), $by );
-	wp_delete_post( $id, true );
+	if ( ! wp_delete_post( $id, true ) ) {
+		return cic_tp_not_deleted();
+	}
+	cic_log( 'touchpoint_deleted', $subject, $detail, $by );
 	return true;
 }
 
 /**
- * Deletes a note for good, a staff action from the panel: logged (note_deleted, no detail) against its Organization or
- * else its Contact, as $by.
+ * Deletes a note for good, a staff action from the panel, then logs it (note_deleted, no detail) against its
+ * Organization or else its Contact, as $by. Nothing is logged when WordPress couldn't delete it.
  *
- * @return true|WP_Error
+ * @return true|WP_Error cic_rel_missing for anything not a note; cic_rel_not_deleted (500) when the delete failed.
  */
 function cic_note_delete( int $id, int $by ) {
 	if ( 'ci_rel_note' !== get_post_type( $id ) ) {
 		return new WP_Error( 'cic_rel_missing', 'That record isn’t there any more.' );
 	}
 	$subject = cic_tp_subject( $id, 'cic_note_' );
+	if ( ! wp_delete_post( $id, true ) ) {
+		return cic_tp_not_deleted();
+	}
 	cic_log( 'note_deleted', $subject, '', $by );
-	wp_delete_post( $id, true );
 	return true;
+}
+
+/** The answer when WordPress didn't delete a touchpoint or note: a 500 that says to reload. */
+function cic_tp_not_deleted(): WP_Error {
+	return new WP_Error( 'cic_rel_not_deleted', 'That couldn’t be deleted. Reload the page and try again.', [ 'status' => 500 ] );
+}
+
+/**
+ * The IDs of every touchpoint and note whose Contact is $cid, in any status; with $alone, only those about no
+ * Organization (no cic_tp_org or cic_note_org).
+ *
+ * @return int[]
+ */
+function cic_tp_ids_for_contact( int $cid, bool $alone ): array {
+	if ( $cid < 1 ) {
+		return [];
+	}
+	$out   = [];
+	$types = [
+		'ci_touchpoint' => 'cic_tp_',
+		'ci_rel_note'   => 'cic_note_',
+	];
+	foreach ( $types as $type => $prefix ) {
+		$ids = get_posts(
+			[
+				'post_type'   => $type,
+				'post_status' => array_keys( get_post_stati() ),
+				'numberposts' => -1,
+				'fields'      => 'ids',
+				'meta_key'    => $prefix . 'contact', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'  => $cid, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			]
+		);
+		foreach ( $ids as $id ) {
+			if ( ! $alone || ! (int) get_post_meta( (int) $id, $prefix . 'org', true ) ) {
+				$out[] = (int) $id;
+			}
+		}
+	}
+	return $out;
 }
 
 /**
@@ -437,28 +483,25 @@ function cic_note_delete( int $id, int $by ) {
  * @return int How many were deleted.
  */
 function cic_tp_erase_for_contact( int $cid ): int {
-	if ( $cid < 1 ) {
-		return 0;
-	}
-	$n    = 0;
-	$keys = [
-		'ci_touchpoint' => 'cic_tp_contact',
-		'ci_rel_note'   => 'cic_note_contact',
-	];
-	foreach ( $keys as $type => $key ) {
-		$ids = get_posts(
-			[
-				'post_type'   => $type,
-				'post_status' => array_keys( get_post_stati() ),
-				'numberposts' => -1,
-				'fields'      => 'ids',
-				'meta_key'    => $key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-				'meta_value'  => $cid, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
-			]
-		);
-		foreach ( $ids as $id ) {
-			$n += wp_delete_post( (int) $id, true ) ? 1 : 0;
-		}
+	$n = 0;
+	foreach ( cic_tp_ids_for_contact( $cid, false ) as $id ) {
+		$n += wp_delete_post( $id, true ) ? 1 : 0;
 	}
 	return $n;
 }
+
+/**
+ * Staff deleting a Contact for good (not moving it to the Trash, and not an Erasure, which has already deleted them all
+ * with cic_tp_erase_for_contact()): deletes for good the touchpoints and notes about that Contact alone, which nothing
+ * could find once it is gone. Those also about an Organization stay as that Organization's record, naming "a deleted
+ * Contact". Not logged one by one: the Contact's contact_deleted row stands for them.
+ */
+function cic_tp_contact_deleting( int $id ): void {
+	if ( 'ci_contact' !== get_post_type( $id ) || 'auto-draft' === get_post_status( $id ) || ! empty( $GLOBALS['cic_contact_erasing'] ) ) {
+		return;
+	}
+	foreach ( cic_tp_ids_for_contact( $id, true ) as $tp ) {
+		wp_delete_post( $tp, true );
+	}
+}
+add_action( 'before_delete_post', 'cic_tp_contact_deleting' );

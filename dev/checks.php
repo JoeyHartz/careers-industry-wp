@@ -4145,14 +4145,22 @@ if ( '' !== $tpSrc ) {
 	// deleting
 	foreach ( [ 'cic_tp_delete' => [ 'ci_touchpoint', 'touchpoint_deleted' ], 'cic_note_delete' => [ 'ci_rel_note', 'note_deleted' ] ] as $tpFn => [ $tpT, $tpA ] ) {
 		$tpB = fn_body( $tpFile, $tpFn );
-		check( "touchpoints: $tpFn refuses anything not a $tpT, then logs $tpA as \$by, then deletes for good", in_order( strpos( $tpB, "'$tpT' !== get_post_type(" ), strpos( $tpB, "cic_log( '$tpA'," ), strpos( $tpB, 'wp_delete_post( $id, true )' ) ) && false !== strpos( $tpB, ', $by )' ) );
+		check( "touchpoints: $tpFn refuses anything not a $tpT, deletes for good, returns the 500 when that failed, and only then logs $tpA as \$by", in_order( strpos( $tpB, "'$tpT' !== get_post_type(" ), strpos( $tpB, 'if ( ! wp_delete_post( $id, true ) ) {' ), strpos( $tpB, 'return cic_tp_not_deleted();' ), strpos( $tpB, "cic_log( '$tpA'," ) ) && false !== strpos( $tpB, ', $by )' ) );
 	}
+	lift( $tpFile, 'cic_tp_not_deleted' );
+	$tpNd = cic_tp_not_deleted();
+	check( 'touchpoints: a failed delete is a 500 cic_rel_not_deleted that says to reload', 'cic_rel_not_deleted' === $tpNd->c && 'That couldn’t be deleted. Reload the page and try again.' === $tpNd->m && 500 === ( $tpNd->d['status'] ?? 0 ) );
 	check( 'touchpoints: touchpoint_deleted\'s detail is the kind\'s label and the date', false !== strpos( fn_body( $tpFile, 'cic_tp_delete' ), ". ', ' ." ) && false !== strpos( fn_body( $tpFile, 'cic_tp_delete' ), 'CIC_TP_KINDS[' ) );
 	check( 'touchpoints: note_deleted has no detail', false !== strpos( fn_body( $tpFile, 'cic_note_delete' ), "cic_log( 'note_deleted', \$subject, '', \$by )" ) );
-	$tpDelIn = substr_count( fn_body( $tpFile, 'cic_tp_delete' ), 'wp_delete_post' ) + substr_count( fn_body( $tpFile, 'cic_note_delete' ), 'wp_delete_post' ) + substr_count( fn_body( $tpFile, 'cic_tp_erase_for_contact' ), 'wp_delete_post' );
-	check( 'touchpoints: wp_delete_post is only in cic_tp_delete, cic_note_delete and cic_tp_erase_for_contact', $tpDelIn >= 3 && substr_count( $tpSrc, 'wp_delete_post' ) === $tpDelIn );
+	$tpDelFns = [ 'cic_tp_delete', 'cic_note_delete', 'cic_tp_erase_for_contact', 'cic_tp_contact_deleting' ];
+	$tpDelIn  = array_sum( array_map( fn( $f ) => substr_count( fn_body( $tpFile, $f ), 'wp_delete_post' ), $tpDelFns ) );
+	check( 'touchpoints: wp_delete_post is only in cic_tp_delete, cic_note_delete, cic_tp_erase_for_contact and cic_tp_contact_deleting', $tpDelIn >= 4 && substr_count( $tpSrc, 'wp_delete_post' ) === $tpDelIn );
+	$tpIds = fn_body( $tpFile, 'cic_tp_ids_for_contact' );
+	check( 'touchpoints: cic_tp_ids_for_contact finds touchpoints and notes by their contact meta in any status, and with $alone keeps those with no Organization', false !== strpos( $tpIds, "'ci_touchpoint' => 'cic_tp_'" ) && false !== strpos( $tpIds, "'ci_rel_note'   => 'cic_note_'" ) && false !== strpos( $tpIds, "\$prefix . 'contact'" ) && false !== strpos( $tpIds, 'get_post_stati()' ) && false !== strpos( $tpIds, "! \$alone || ! (int) get_post_meta( (int) \$id, \$prefix . 'org', true )" ) );
 	$tpEr = fn_body( $tpFile, 'cic_tp_erase_for_contact' );
-	check( 'touchpoints: the Erasure finds touchpoints and notes by their contact meta, deletes them for good and logs nothing', false !== strpos( $tpEr, "'cic_tp_contact'" ) && false !== strpos( $tpEr, "'cic_note_contact'" ) && false !== strpos( $tpEr, ', true )' ) && false === strpos( $tpEr, 'cic_log(' ) );
+	check( 'touchpoints: the Erasure deletes every touchpoint and note of the Contact for good, those about an Organization too, and logs nothing', false !== strpos( $tpEr, 'cic_tp_ids_for_contact( $cid, false )' ) && false !== strpos( $tpEr, 'wp_delete_post( $id, true )' ) && false === strpos( $tpEr, 'cic_log(' ) );
+	$tpCd = fn_body( $tpFile, 'cic_tp_contact_deleting' );
+	check( 'touchpoints: deleting a Contact for good deletes its touchpoints and notes about it alone, not during an Erasure, and logs nothing', false !== strpos( $tpSrc, "add_action( 'before_delete_post', 'cic_tp_contact_deleting' );" ) && false !== strpos( $tpCd, "'ci_contact' !== get_post_type( \$id )" ) && false !== strpos( $tpCd, "'auto-draft' === get_post_status( \$id )" ) && in_order( strpos( $tpCd, "\$GLOBALS['cic_contact_erasing']" ), strpos( $tpCd, 'cic_tp_ids_for_contact( $id, true )' ), strpos( $tpCd, 'wp_delete_post( $tp, true )' ) ) && false === strpos( $tpCd, 'cic_log(' ) );
 	// the rules that need WordPress, by their source
 	$tpAb = fn_body( $tpFile, 'cic_tp_about' );
 	check( 'touchpoints: cic_tp_about checks each record is a ci_org or ci_contact not in the Trash, and fills the Organization only with $fill', false !== strpos( $tpAb, "'ci_org'" ) && false !== strpos( $tpAb, "'ci_contact'" ) && false !== strpos( $tpAb, "'trash'" ) && false !== strpos( $tpAb, 'if ( $fill' ) && false !== strpos( $tpAb, 'cic_contact_get(' ) && false !== strpos( $tpAb, "'Choose an Organization or a Contact for this.'" ) && false !== strpos( $tpAb, "'cic_invalid'" ) );
@@ -4214,6 +4222,8 @@ if ( '' !== $rrSrc ) {
 	check( 'rel routes: cic_rel_rest_can asks cic_rel_can(), 401 "Sign in first." signed out, 403 cic_rel_forbidden otherwise', false !== strpos( $rrCan, 'cic_rel_can()' ) && false !== strpos( $rrCan, "'rest_forbidden', 'Sign in first.', [ 'status' => 401 ]" ) && false !== strpos( $rrCan, "'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ]" ) );
 	$rrBad = array_filter( array_unique( $rrCbs ), fn( $cb ) => '' === fn_body( $rrFile, $cb ) || substr_count( fn_body( $rrFile, $cb ), 'return ' ) !== substr_count( fn_body( $rrFile, $cb ), 'return cic_rel_private(' ) );
 	check( 'rel routes: every callback answers only through cic_rel_private() (' . implode( ', ', $rrBad ) . ')', ! $rrBad );
+	$rrDel = fn_body( $rrFile, 'cic_rel_deleted' );
+	check( 'rel routes: a delete answers { deleted: true }, the 404 for a missing record and the failed delete\'s own 500 otherwise', false !== strpos( $rrDel, "'cic_rel_missing' === \$done->get_error_code() ? cic_rel_missing() : \$done" ) && false !== strpos( $rrDel, "[ 'deleted' => true ]" ) && 2 === substr_count( $rrSrc, 'cic_rel_private( cic_rel_deleted( cic_' ) );
 	check( 'rel routes: cic_rel_private answers no-store, private, errors too', false !== strpos( fn_body( $rrFile, 'cic_rel_private' ), "header( 'Cache-Control', 'no-store, private' )" ) && false !== strpos( fn_body( $rrFile, 'cic_rel_private' ), 'rest_convert_error_to_response(' ) );
 	check( 'rel routes: the routes are registered on rest_api_init', false !== strpos( $rrSrc, "add_action( 'rest_api_init', 'cic_rel_rest_routes' );" ) );
 	$rrCs = fn_body( $rrFile, 'cic_rel_contact_save' );

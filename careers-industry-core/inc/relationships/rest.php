@@ -525,10 +525,23 @@ function cic_rel_rest_tp_add( WP_REST_Request $r ) {
 	return cic_rel_private( cic_rel_from_panel( (string) $r['from'], $about ), 201 );
 }
 
+/**
+ * A delete's answer: [ 'deleted' => true ]; the 404 for anything that isn't there; the 500 "That couldn’t be deleted…"
+ * when WordPress didn't delete it.
+ *
+ * @param true|WP_Error $done What cic_tp_delete() or cic_note_delete() returned.
+ * @return array|WP_Error
+ */
+function cic_rel_deleted( $done ) {
+	if ( is_wp_error( $done ) ) {
+		return 'cic_rel_missing' === $done->get_error_code() ? cic_rel_missing() : $done;
+	}
+	return [ 'deleted' => true ];
+}
+
 /** DELETE /rel/touchpoints/{id}: deleted for good and logged. */
 function cic_rel_rest_tp_delete( WP_REST_Request $r ) {
-	$done = cic_tp_delete( (int) $r['id'], get_current_user_id() );
-	return cic_rel_private( is_wp_error( $done ) ? cic_rel_missing() : [ 'deleted' => true ] );
+	return cic_rel_private( cic_rel_deleted( cic_tp_delete( (int) $r['id'], get_current_user_id() ) ) );
 }
 
 /** POST /rel/notes: adds one as the signed-in staff member; the panel it was added from, 201. */
@@ -567,8 +580,7 @@ function cic_rel_rest_note_save( WP_REST_Request $r ) {
 
 /** DELETE /rel/notes/{id}: deleted for good and logged. */
 function cic_rel_rest_note_delete( WP_REST_Request $r ) {
-	$done = cic_note_delete( (int) $r['id'], get_current_user_id() );
-	return cic_rel_private( is_wp_error( $done ) ? cic_rel_missing() : [ 'deleted' => true ] );
+	return cic_rel_private( cic_rel_deleted( cic_note_delete( (int) $r['id'], get_current_user_id() ) ) );
 }
 
 /** Route args: each named key a string, or an integer for $ints. A forged array is refused by WordPress (400). */

@@ -104,6 +104,41 @@ test("an Erasure of a Contact removes its touchpoints and notes, and keeps the O
   expect(after).toEqual({ touchpoints: [], notes: [] });
 });
 
+test("deleting a Contact for good deletes its own touchpoints and notes, and keeps the Organization's", async ({ request }) => {
+  const made = await seed(request, {
+    orgs: [{ name: 'E2E Relp Gone Org' }],
+    contacts: [{ name: 'E2E Relp Gone Person', email: 'e2e.relp.gone@example.com' }],
+    touchpoints: [
+      { contact: 0, date: '', kind: 'call', summary: 'E2E Relp only about the person' },
+      { org: 0, contact: 0, date: '', kind: 'meeting', summary: 'E2E Relp about both' },
+    ],
+    notes: [{ contact: 0, text: 'E2E Relp note about the person' }, { org: 0, contact: 0, text: 'E2E Relp note about both' }],
+  });
+  const [oid] = made.orgs;
+  const [cid] = made.contacts;
+  const [alone, both] = made.touchpoints;
+  const before = await (await request.get(`${R}relp-list?on=contact&id=${cid}`)).json();
+  expect(before.touchpoints.map((t) => t.id).sort()).toEqual([alone, both].sort());
+  expect(before.notes).toHaveLength(2);
+
+  const gone = await request.post(R + 'relp-force-delete', { data: { id: cid } });
+  expect(await gone.json()).toEqual({ ok: true });
+
+  // the ones about the Contact alone are gone; nothing can find them any more
+  expect(await (await request.get(`${R}relp-list?on=contact&id=${cid}`)).json()).toEqual({
+    touchpoints: [expect.objectContaining({ id: both })],
+    notes: [expect.objectContaining({ text: 'E2E Relp note about both' })],
+  });
+  // the Organization keeps its touchpoint and note, naming "a deleted Contact"
+  const org = await (await request.get(`${R}relp-list?on=org&id=${oid}`)).json();
+  expect(org.touchpoints.map((t) => [t.id, t.contactName])).toEqual([[both, 'a deleted Contact']]);
+  expect(org.notes.map((n) => n.text)).toEqual(['E2E Relp note about both']);
+  // one contact_deleted row stands for them
+  const log = await (await request.get(`${R}relp-log?subject=${cid}`)).json();
+  expect(log[0]).toMatchObject({ action: 'contact_deleted', detail: 'E2E Relp Gone Person' });
+  expect(log.filter((x) => /^(touchpoint|note)_deleted$/.test(x.action))).toEqual([]);
+});
+
 // ---------- The staff routes (ci/v1/rel/…) ----------
 const REL = '/wp-json/ci/v1/rel/';
 
