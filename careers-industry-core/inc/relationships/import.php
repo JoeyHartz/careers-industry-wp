@@ -1,6 +1,6 @@
 <?php
 /**
- * Relationships: importing and exporting Organizations, Contacts and touchpoints as CSV files. Staff-only.
+ * Relationships: importing and exporting Organizations, Contacts, touchpoints and staff tasks as CSV files. Staff-only.
  *
  * An export writes every record of a kind as a row of the kind's columns (cic_imp_columns()), each value in the form an
  * import accepts (cic_imp_values()), so a file exported and imported again changes nothing. An import is planned first
@@ -9,6 +9,7 @@
  * preview showed. Imports and exports are logged (rel_import, rel_export: Relationships actions, so the detail is
  * staff-only and out of every privacy export). An import never deletes a record, and an empty cell or a missing column
  * never clears a value; Overwrite replaces values, a Contact's tags, an Organization's domains and past Organizations.
+ * An import never makes the next task of a repeating one: it writes tasks with cic_task_update()'s $spawn false.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -16,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** The refusal of an import or export route for a kind that isn't one of CIC_IMP_KINDS: 400 with $lead as the message, and fields.kind. */
 function cic_imp_bad_kind( string $lead ): WP_Error {
-	return cic_bad( $lead, [ 'kind' => 'Choose what the file holds: Organizations, Contacts or Touchpoints.' ] );
+	return cic_bad( $lead, [ 'kind' => 'Choose what the file holds: Organizations, Contacts, Touchpoints or Staff tasks.' ] );
 }
 
 /** An Organization's title for a cell, decoded (WordPress may store & as &amp;): '' for 0, a post that isn't an Organization, or one in the Trash. */
@@ -27,15 +28,30 @@ function cic_imp_org_name( int $oid ): string {
 	return wp_specialchars_decode( cic_ptitle( $oid ), ENT_QUOTES );
 }
 
+/** An Event's title for a cell, decoded as cic_imp_org_name() decodes: '' for 0, a post that isn't an Event, or one in the Trash. */
+function cic_imp_event_name( int $eid ): string {
+	return cic_rel_is( $eid, 'ci_event' ) ? wp_specialchars_decode( cic_ptitle( $eid ), ENT_QUOTES ) : '';
+}
+
+/** A Contact as a cell names it: their email, or their name (decoded) when they have none; '' for 0, a post that isn't a Contact, or one in the Trash. */
+function cic_imp_contact_cell( int $cid ): string {
+	if ( ! $cid || 'trash' === get_post_status( $cid ) ) {
+		return '';
+	}
+	$c = cic_contact_get( $cid );
+	return $c ? ( '' !== $c['email'] ? $c['email'] : wp_specialchars_decode( $c['name'], ENT_QUOTES ) ) : '';
+}
+
 /**
  * The IDs an export of $kind writes, in ascending order: every Organization cic_orgs_all() returns, every Contact in a
  * status the Relationships page lists (cic_rel_contact_stati(): all but the Trash and auto-drafts), and the published
- * touchpoints. An unknown kind has none.
+ * touchpoints, and every staff task (always published). An unknown kind has none.
  */
 function cic_imp_ids( string $kind ): array {
 	$types = [
 		'contacts'    => [ 'ci_contact', cic_rel_contact_stati() ],
 		'touchpoints' => [ 'ci_touchpoint', 'publish' ],
+		'tasks'       => [ 'ci_task', 'publish' ],
 	];
 	if ( 'orgs' === $kind ) {
 		$ids = array_map( fn( $o ) => (int) $o['id'], array_filter( cic_orgs_all() ) );
@@ -65,8 +81,9 @@ function cic_imp_ids( string $kind ): array {
 /**
  * A record's values keyed by every column of $kind (cic_imp_columns()), in order, as strings in the form an import
  * accepts: Relationship and touchpoint kind as their labels, lists joined with "; ", Organizations by title (one that
- * is gone or in the Trash left out), alumni "yes" for a Contact with a class year. [] for an unknown kind or an ID
- * that isn't a record of it.
+ * is gone or in the Trash left out), alumni "yes" for a Contact with a class year. A staff task's owner as their
+ * account's email ('' when the account is gone), its status open or done, its repeat as cic_task_repeat_cell() writes
+ * it and its Event by title (cic_imp_event_name()). [] for an unknown kind or an ID that isn't a record of it.
  */
 function cic_imp_values( string $kind, int $id ): array {
 	$columns = array_keys( cic_imp_columns()[ $kind ] ?? [] );
@@ -110,19 +127,33 @@ function cic_imp_values( string $kind, int $id ): array {
 		if ( ! $p || 'ci_touchpoint' !== $p->post_type ) {
 			return [];
 		}
-		$row     = cic_tp_row( $p );
-		$contact = '';
-		if ( $row['contact'] && 'trash' !== get_post_status( $row['contact'] ) ) {
-			$c       = cic_contact_get( $row['contact'] );
-			$contact = $c ? ( '' !== $c['email'] ? $c['email'] : wp_specialchars_decode( $c['name'], ENT_QUOTES ) ) : '';
-		}
-		$v = [
+		$row = cic_tp_row( $p );
+		$v   = [
 			'id'           => $id,
 			'date'         => $row['date'],
 			'kind'         => $row['kindLabel'],
 			'summary'      => $row['summary'],
 			'organization' => cic_imp_org_name( $row['org'] ),
-			'contact'      => $contact,
+			'contact'      => cic_imp_contact_cell( $row['contact'] ),
+		];
+	} elseif ( 'tasks' === $kind ) {
+		$p = get_post( $id );
+		if ( ! $p || 'ci_task' !== $p->post_type ) {
+			return [];
+		}
+		$meta  = fn( string $k ) => get_post_meta( $id, 'cic_task_' . $k, true );
+		$owner = get_userdata( (int) $meta( 'owner' ) );
+		$v     = [
+			'id'           => $id,
+			'title'        => (string) $p->post_title,
+			'due'          => (string) $meta( 'due' ),
+			'assigned_to'  => $owner ? (string) $owner->user_email : '',
+			'status'       => 'done' === $meta( 'status' ) ? 'done' : 'open',
+			'repeat'       => cic_task_repeat_cell( (array) $meta( 'repeat' ) ),
+			'notes'        => (string) $p->post_content,
+			'event'        => cic_imp_event_name( (int) $meta( 'event' ) ),
+			'organization' => cic_imp_org_name( (int) $meta( 'org' ) ),
+			'contact'      => cic_imp_contact_cell( (int) $meta( 'contact' ) ),
 		];
 	}
 	$out = [];
@@ -133,7 +164,7 @@ function cic_imp_values( string $kind, int $id ): array {
 }
 
 /**
- * Every record of $kind as a CSV file: [ kind, filename ({kind label lowercased}-{Y-m-d}.csv), rows (the number of
+ * Every record of $kind as a CSV file: [ kind, filename ({kind label lowercased, spaces as hyphens}-{Y-m-d}.csv), rows (the number of
  * records), csv (cic_csv_write(): the header row of the kind's columns, then one row per record) ], logged as
  * rel_export by $by. [] for an unknown kind.
  */
@@ -153,7 +184,7 @@ function cic_imp_export( string $kind, int $by ): array {
 	cic_log( 'rel_export', 0, CIC_IMP_KINDS[ $kind ] . ': ' . $n . ' rows', $by );
 	return [
 		'kind'     => $kind,
-		'filename' => strtolower( CIC_IMP_KINDS[ $kind ] ) . '-' . wp_date( 'Y-m-d' ) . '.csv',
+		'filename' => str_replace( ' ', '-', strtolower( CIC_IMP_KINDS[ $kind ] ) ) . '-' . wp_date( 'Y-m-d' ) . '.csv',
 		'rows'     => $n,
 		'csv'      => cic_csv_write( $rows ),
 	];
@@ -176,12 +207,13 @@ function cic_imp_lists( string $kind ): array {
 	return $lists[ $kind ] ?? [];
 }
 
-/** A record of $kind as a problem names it: Organization, Contact or touchpoint. */
+/** A record of $kind as a problem names it: Organization, Contact, touchpoint or task. */
 function cic_imp_noun( string $kind ): string {
 	$nouns = [
 		'orgs'        => 'Organization',
 		'contacts'    => 'Contact',
 		'touchpoints' => 'touchpoint',
+		'tasks'       => 'task',
 	];
 	return $nouns[ $kind ] ?? '';
 }
@@ -192,11 +224,25 @@ function cic_imp_tp_key( array $v ): string {
 }
 
 /**
+ * What makes two staff tasks the same: their title (as a name key), due date, and Event, Organization and Contact cells
+ * as cic_imp_values() writes them, the names decoded and as name keys and an email lowercased, so a row typed in another
+ * case is the same task.
+ */
+function cic_imp_task_key( array $v ): string {
+	$name    = fn( string $c ): string => cic_imp_name_key( wp_specialchars_decode( $c, ENT_QUOTES ) );
+	$contact = (string) ( $v['contact'] ?? '' );
+	$email   = cic_contact_email_key( $contact );
+	return implode( "\x1F", [ cic_imp_name_key( (string) ( $v['title'] ?? '' ) ), (string) ( $v['due'] ?? '' ), $name( (string) ( $v['event'] ?? '' ) ), $name( (string) ( $v['organization'] ?? '' ) ), '' !== $email ? $email : $name( $contact ) ] );
+}
+
+/**
  * What a plan of $kind looks records up in, read once. Organizations (the live ones, from cic_orgs_all()): name by ID,
  * IDs by name key and by domain. For Contacts and touchpoints, Contacts (one query, the Trash included): the ID for each
  * email (the lowest, as cic_contact_by_email() finds it), and for the live ones their cell (email, or name when they
  * have none) and IDs by name key, and by name key among those with no email. For touchpoints, the published ones' IDs
- * and the first ID of each cic_imp_tp_key().
+ * and the first ID of each cic_imp_tp_key(). For staff tasks, Events (not in the Trash): title by ID and IDs by name key;
+ * the staff (cic_task_staff()) by lowercased email, each [ id, email ]; and every task's ID and the first ID of each
+ * cic_imp_task_key().
  */
 function cic_imp_lookups( string $kind ): array {
 	$look = [
@@ -212,6 +258,15 @@ function cic_imp_lookups( string $kind ): array {
 			'no_email' => [],
 		],
 		'tps'      => [
+			'ids'  => [],
+			'same' => [],
+		],
+		'events'   => [
+			'name' => [],
+			'key'  => [],
+		],
+		'staff'    => [],
+		'tasks'    => [
 			'ids'  => [],
 			'same' => [],
 		],
@@ -256,6 +311,9 @@ function cic_imp_lookups( string $kind ): array {
 			$look['contacts']['no_email'][ $key ][] = $cid;
 		}
 	}
+	if ( 'tasks' === $kind ) {
+		return cic_imp_task_lookups( $look );
+	}
 	if ( 'touchpoints' !== $kind ) {
 		return $look;
 	}
@@ -284,6 +342,64 @@ function cic_imp_lookups( string $kind ): array {
 		);
 		if ( ! isset( $look['tps']['same'][ $key ] ) ) {
 			$look['tps']['same'][ $key ] = $tid;
+		}
+	}
+	return $look;
+}
+
+/**
+ * cic_imp_lookups() for staff tasks: $look (the Organizations and Contacts already read) with the Events, the staff and
+ * the tasks added.
+ */
+function cic_imp_task_lookups( array $look ): array {
+	$events = get_posts(
+		[
+			'post_type'     => 'ci_event',
+			'post_status'   => array_values( array_diff( array_keys( get_post_stati() ), [ 'trash', 'auto-draft' ] ) ),
+			'numberposts'   => -1,
+			'orderby'       => 'ID',
+			'order'         => 'ASC',
+			'no_found_rows' => true,
+		]
+	);
+	foreach ( $events as $p ) {
+		$eid                            = (int) $p->ID;
+		$look['events']['name'][ $eid ] = wp_specialchars_decode( (string) $p->post_title, ENT_QUOTES );
+		$look['events']['key'][ cic_imp_name_key( $look['events']['name'][ $eid ] ) ][] = $eid;
+	}
+	foreach ( cic_task_staff() as $s ) {
+		$u = get_userdata( (int) $s['id'] );
+		if ( $u && '' !== (string) $u->user_email ) {
+			$look['staff'][ strtolower( (string) $u->user_email ) ] = [
+				'id'    => (int) $u->ID,
+				'email' => (string) $u->user_email,
+			];
+		}
+	}
+	$tasks = get_posts(
+		[
+			'post_type'     => 'ci_task',
+			'post_status'   => 'publish',
+			'numberposts'   => -1,
+			'orderby'       => 'ID',
+			'order'         => 'ASC',
+			'no_found_rows' => true,
+		]
+	);
+	foreach ( $tasks as $p ) {
+		$tid                          = (int) $p->ID;
+		$look['tasks']['ids'][ $tid ] = true;
+		$key                          = cic_imp_task_key(
+			[
+				'title'        => (string) $p->post_title,
+				'due'          => (string) get_post_meta( $tid, 'cic_task_due', true ),
+				'event'        => $look['events']['name'][ (int) get_post_meta( $tid, 'cic_task_event', true ) ] ?? '',
+				'organization' => $look['orgs']['name'][ (int) get_post_meta( $tid, 'cic_task_org', true ) ] ?? '',
+				'contact'      => $look['contacts']['cell'][ (int) get_post_meta( $tid, 'cic_task_contact', true ) ] ?? '',
+			]
+		);
+		if ( ! isset( $look['tasks']['same'][ $key ] ) ) {
+			$look['tasks']['same'][ $key ] = $tid;
 		}
 	}
 	return $look;
@@ -323,7 +439,8 @@ function cic_imp_own( string $cell, array $ids ): array {
 
 /**
  * The record an id cell names: [ ID, '' ] for a live record of $kind (the right type, not in the Trash and not an
- * auto-draft; for touchpoints, a published one), [ 0, '' ] for an empty cell, and [ 0, the problem ] for anything else.
+ * auto-draft; for touchpoints, a published one; for tasks, any task), [ 0, '' ] for an empty cell, and [ 0, the problem ]
+ * for anything else.
  */
 function cic_imp_by_id( string $kind, string $cell, array $look ): array {
 	$cell = trim( $cell );
@@ -331,7 +448,13 @@ function cic_imp_by_id( string $kind, string $cell, array $look ): array {
 		return [ 0, '' ];
 	}
 	$id = ctype_digit( $cell ) ? (int) $cell : 0;
-	$ok = 'touchpoints' === $kind ? isset( $look['tps']['ids'][ $id ] ) : cic_rel_is( $id, 'orgs' === $kind ? 'ci_org' : 'ci_contact' );
+	if ( 'touchpoints' === $kind ) {
+		$ok = isset( $look['tps']['ids'][ $id ] );
+	} elseif ( 'tasks' === $kind ) {
+		$ok = isset( $look['tasks']['ids'][ $id ] );
+	} else {
+		$ok = cic_rel_is( $id, 'orgs' === $kind ? 'ci_org' : 'ci_contact' );
+	}
 	return $ok ? [ $id, '' ] : [ 0, 'No ' . cic_imp_noun( $kind ) . ' has id ' . $cell . ' here. Leave id empty to add it.' ];
 }
 
@@ -750,6 +873,192 @@ function cic_imp_plan_tp( array $in, array $look ): array {
 	return [ $id, trim( $shown['date'] . ' · ' . $shown['kind'], ' ·' ), $matched, $changes, $kept, $problems, $write, $id ? [] : [ 'same:' . $key ] ];
 }
 
+/**
+ * One staff task row planned, in cic_imp_plan_org()'s shape. Cleaned by cic_task_clean() (the title, due date, notes and
+ * repeat; the repeat judged against the row's due date, else the task's), with the repeat read by
+ * cic_task_repeat_parse() and the status open or done. A row matches by id, or by being the same as a task
+ * (cic_imp_task_key(): title, due date, Event, Organization and Contact). On a match assigned_to, status, repeat and
+ * notes fill or overwrite; a row matched by id fills or overwrites the title, due date, Event, Organization and Contact
+ * too, while on a row matched as the same task they made the match, so they are left out. A cell naming what the task
+ * already has (its owner's email, its Event, Organization or Contact) keeps it without a lookup, so a former staff member
+ * or a shared name round-trips; any other is looked up: assigned_to among the staff, the Event and Organization by exact
+ * name, the Contact by email or, with none, by name among those with no email. An empty cell changes nothing, and
+ * "none" takes a repeat off.
+ */
+function cic_imp_plan_task( array $in, bool $overwrite, array $look ): array {
+	$problems      = [];
+	$cell          = fn( string $column ): string => trim( (string) ( $in[ $column ] ?? '' ) );
+	[ $id, $miss ] = cic_imp_by_id( 'tasks', $in['id'] ?? '', $look );
+	$matched       = $id ? 'id' : '';
+	$current       = $id ? cic_imp_values( 'tasks', $id ) : [];
+
+	$repeat = null; // null: the cell is empty, so the repeat doesn't change
+	if ( '' !== $cell( 'repeat' ) ) {
+		$repeat = cic_task_repeat_parse( $cell( 'repeat' ) );
+		if ( null === $repeat ) {
+			$problems[] = 'repeat: use every 2 weeks, every month, or none.';
+		}
+	}
+	$status = '';
+	if ( '' !== $cell( 'status' ) ) {
+		$status = cic_imp_choice(
+			$cell( 'status' ),
+			[
+				'open' => 'open',
+				'done' => 'done',
+			]
+		);
+		if ( '' === $status ) {
+			$problems[] = 'status: use open or done.';
+		}
+	}
+	$due_cell = cic_imp_date( $cell( 'due' ) );
+	$clean    = [
+		'title' => $in['title'] ?? '',
+		'due'   => $due_cell,
+		'notes' => $in['notes'] ?? '',
+	];
+	if ( $repeat ) {
+		$clean += [
+			'repeat_unit'  => $repeat['unit'],
+			'repeat_every' => (string) $repeat['every'],
+			'repeat_from'  => $repeat['from'],
+		];
+	}
+	[ $fields ] = cic_task_clean( $clean, true );
+
+	// the same as a task: what the row's cells say, before any name is looked up
+	$key = cic_imp_task_key(
+		[
+			'title'        => $fields['title'],
+			'due'          => $fields['due'],
+			'event'        => $cell( 'event' ),
+			'organization' => $cell( 'organization' ),
+			'contact'      => $cell( 'contact' ),
+		]
+	);
+	if ( '' !== $miss ) {
+		$problems[] = $miss;
+	} elseif ( ! $id && '' !== $fields['title'] && isset( $look['tasks']['same'][ $key ] ) ) {
+		$id      = (int) $look['tasks']['same'][ $key ];
+		$matched = 'same';
+		$current = cic_imp_values( 'tasks', $id );
+	}
+
+	// cleaned again with the task's due date when the row has none, so a repeat is judged against the due date it will have
+	if ( '' === $due_cell && '' !== ( $current['due'] ?? '' ) ) {
+		$clean['due'] = $current['due'];
+	}
+	[ , $errors ] = cic_task_clean( $clean, true );
+	if ( $id ) { // an empty cell changes nothing on a match, but a new task needs a title
+		unset( $errors['title'] );
+	}
+	$problems = array_merge( $problems, array_values( $errors ) );
+
+	// what the task is about, and who does it: a cell naming what the task already has keeps it
+	$same_as = fn( string $column, string $a ): bool => '' !== ( $current[ $column ] ?? '' ) && cic_imp_task_key( [ $column => $a ] ) === cic_imp_task_key( [ $column => $current[ $column ] ] );
+	$stored  = fn( string $k ): int => $id ? (int) get_post_meta( $id, 'cic_task_' . $k, true ) : 0;
+	$ids     = [
+		'event'   => 0,
+		'org'     => 0,
+		'contact' => 0,
+	];
+	if ( '' !== $cell( 'event' ) ) {
+		if ( $same_as( 'event', $cell( 'event' ) ) ) {
+			$ids['event'] = $stored( 'event' );
+		} else {
+			[ $ids['event'], $bad ] = cic_imp_find( $cell( 'event' ), $look['events']['key'], 'Event' );
+			if ( '' !== $bad ) {
+				$problems[] = str_replace( ' Import it first, or fix the name.', ' Use its exact title.', $bad ); // Events aren't imported
+			}
+		}
+	}
+	if ( '' !== $cell( 'organization' ) ) {
+		if ( $same_as( 'organization', $cell( 'organization' ) ) ) {
+			$ids['org'] = $stored( 'org' );
+		} else {
+			[ $ids['org'], $bad ] = cic_imp_find( $cell( 'organization' ), $look['orgs']['key'], 'Organization' );
+			if ( '' !== $bad ) {
+				$problems[] = $bad;
+			}
+		}
+	}
+	$contact_cell = $cell( 'contact' );
+	if ( '' !== $contact_cell ) {
+		$email = cic_contact_email_key( $contact_cell );
+		if ( $same_as( 'contact', $contact_cell ) ) {
+			$ids['contact'] = $stored( 'contact' );
+		} elseif ( '' !== $email ) {
+			$cid            = (int) ( $look['contacts']['email'][ $email ] ?? 0 );
+			$ids['contact'] = isset( $look['contacts']['cell'][ $cid ] ) ? $cid : 0;
+			if ( ! $ids['contact'] ) {
+				$problems[] = 'No Contact with the email ' . $contact_cell . ' here. Import it first, or fix the email.';
+			}
+		} else {
+			[ $ids['contact'], $bad ] = cic_imp_find( $contact_cell, $look['contacts']['no_email'], 'Contact' );
+			if ( ! $ids['contact'] && ( $look['contacts']['key'][ cic_imp_name_key( wp_specialchars_decode( $contact_cell, ENT_QUOTES ) ) ] ?? [] ) ) {
+				$bad = '"' . $contact_cell . '" has an email here. Use their email to name them.';
+			}
+			if ( '' !== $bad ) {
+				$problems[] = $bad;
+			}
+		}
+	}
+	$owner       = 0; // 0: the importer, for a new task
+	$owner_email = '';
+	$owner_cell  = $cell( 'assigned_to' );
+	if ( '' !== $owner_cell ) {
+		if ( '' !== ( $current['assigned_to'] ?? '' ) && strtolower( $owner_cell ) === strtolower( $current['assigned_to'] ) ) {
+			$owner       = $stored( 'owner' );
+			$owner_email = $current['assigned_to'];
+		} elseif ( isset( $look['staff'][ strtolower( $owner_cell ) ] ) ) {
+			$owner       = $look['staff'][ strtolower( $owner_cell ) ]['id'];
+			$owner_email = $look['staff'][ strtolower( $owner_cell ) ]['email'];
+		} else {
+			$problems[] = 'assigned_to: ' . $owner_cell . ' isn\'t a staff account with Manage relationships.';
+		}
+	}
+
+	$repeat_cell = '';
+	if ( [] === $repeat ) {
+		$repeat_cell = 'none';
+	} elseif ( $repeat && $fields['repeat'] ) {
+		$repeat_cell = cic_task_repeat_cell( $fields['repeat'] );
+	}
+	$incoming = [
+		'title'        => $fields['title'],
+		'due'          => $fields['due'],
+		'assigned_to'  => $owner_email,
+		'status'       => $status,
+		'repeat'       => $repeat_cell,
+		'notes'        => $fields['notes'],
+		'event'        => $ids['event'] ? ( $current && $ids['event'] === $stored( 'event' ) ? $current['event'] : ( $look['events']['name'][ $ids['event'] ] ?? '' ) ) : '',
+		'organization' => $ids['org'] ? ( $current && $ids['org'] === $stored( 'org' ) ? $current['organization'] : ( $look['orgs']['name'][ $ids['org'] ] ?? '' ) ) : '',
+		'contact'      => $ids['contact'] ? ( $look['contacts']['cell'][ $ids['contact'] ] ?? '' ) : '',
+	];
+	if ( 'same' === $matched ) { // they made the match
+		$incoming = array_diff_key( $incoming, array_flip( [ 'title', 'due', 'event', 'organization', 'contact' ] ) );
+	}
+	$compare = $current;
+	if ( 'none' === $repeat_cell && '' === ( $compare['repeat'] ?? '' ) ) { // none on a task that doesn't repeat changes nothing
+		$compare['repeat'] = 'none';
+	}
+	[ $changes, $kept ] = cic_imp_merge( $compare, $incoming, $overwrite, [] );
+
+	$write = [
+		'title'   => $fields['title'],
+		'due'     => $fields['due'],
+		'notes'   => $fields['notes'],
+		'owner'   => $owner,
+		'status'  => $status,
+		'repeat'  => $repeat ? $fields['repeat'] : [],
+		'event'   => $ids['event'],
+		'org'     => $ids['org'],
+		'contact' => $ids['contact'],
+	];
+	return [ $id, $current ? $current['title'] : $fields['title'], $matched, $changes, $kept, $problems, $write, $id ? [] : [ 'same:' . $key ] ];
+}
+
 /** The counts of a plan's rows: added, updated, skipped, problems. */
 function cic_imp_counts( array $rows ): array {
 	$counts = [
@@ -812,8 +1121,10 @@ function cic_imp_plan( string $kind, string $csv, bool $overwrite, ?array &$writ
 			$planned = cic_imp_plan_org( $in, $overwrite, $look );
 		} elseif ( 'contacts' === $kind ) {
 			$planned = cic_imp_plan_contact( $in, $overwrite, $look );
-		} else {
+		} elseif ( 'touchpoints' === $kind ) {
 			$planned = cic_imp_plan_tp( $in, $look );
+		} elseif ( 'tasks' === $kind ) {
+			$planned = cic_imp_plan_task( $in, $overwrite, $look );
 		}
 		[ $id, $name, $matched, $changes, $kept, $problems, $write, $keys ] = $planned;
 		// the record a row is about belongs to the first row about it
@@ -885,7 +1196,9 @@ function cic_imp_made( WP_Error $e, int $id ): WP_Error {
  * page uses, and only the columns in its changes (for an added row, every column with a value). A new Organization's
  * Relationship is saved straight after it is made, before anything that could be refused; a later refusal carries the
  * new ID (cic_imp_made()). A changed address field sends all five, and a changed Organization writes the past
- * Organizations the plan showed ($in['past_ids']) after the save.
+ * Organizations the plan showed ($in['past_ids']) after the save. A staff task is added with cic_task_add() (assigned to
+ * the row's staff member, else $by), then finished when its row says done; a changed one goes through cic_task_update().
+ * Both pass $spawn false, so an import never makes the next task of a repeating one.
  *
  * @return int|WP_Error The record's ID, or the writer's refusal.
  */
@@ -944,6 +1257,9 @@ function cic_imp_write( string $kind, array $row, array $in, int $by ) {
 		}
 		return (int) $id;
 	}
+	if ( 'tasks' === $kind ) {
+		return cic_imp_write_task( $row, $in, $by );
+	}
 	$about = cic_tp_about( (int) $in['organization'], (int) $in['contact'], false );
 	if ( is_wp_error( $about ) ) {
 		return $about;
@@ -957,6 +1273,66 @@ function cic_imp_write( string $kind, array $row, array $in, int $by ) {
 		$about,
 		$by
 	);
+}
+
+/**
+ * cic_imp_write() for a staff task row. An added row: cic_task_add() with the row's title, due date, notes, repeat and
+ * owner (none: $by), about its Event, Organization and Contact; then, for a row marked done, cic_task_update( …, [
+ * status done ], $by, false ), whose refusal keeps the new ID (cic_imp_made()). An updated row: cic_task_update() with
+ * only the changed columns, $spawn false. A repeat of none is sent as an empty repeat_unit, which takes the repeat off.
+ *
+ * @return int|WP_Error The task's ID, or the writer's refusal.
+ */
+function cic_imp_write_task( array $row, array $in, int $by ) {
+	$repeat = fn( array $r ): array => [
+		'repeat_unit'  => (string) ( $r['unit'] ?? '' ),
+		'repeat_every' => (string) ( $r['every'] ?? '1' ),
+		'repeat_from'  => (string) ( $r['from'] ?? 'due' ),
+	];
+	if ( 'added' === $row['status'] ) {
+		$body = [
+			'title' => $in['title'],
+			'due'   => $in['due'],
+			'notes' => $in['notes'],
+		] + $repeat( (array) $in['repeat'] );
+		if ( $in['owner'] ) {
+			$body['owner'] = $in['owner'];
+		}
+		$id = cic_task_add(
+			$body,
+			[
+				'event'   => $in['event'],
+				'org'     => $in['org'],
+				'contact' => $in['contact'],
+			],
+			$by
+		);
+		if ( is_wp_error( $id ) || 'done' !== $in['status'] ) {
+			return $id;
+		}
+		$done = cic_task_update( (int) $id, [ 'status' => 'done' ], $by, false );
+		return is_wp_error( $done ) ? cic_imp_made( $done, (int) $id ) : (int) $id;
+	}
+	$keys = [
+		'title'        => 'title',
+		'due'          => 'due',
+		'notes'        => 'notes',
+		'assigned_to'  => 'owner',
+		'status'       => 'status',
+		'event'        => 'event',
+		'organization' => 'org',
+		'contact'      => 'contact',
+	];
+	$body = [];
+	foreach ( array_column( $row['changes'], 'column' ) as $column ) {
+		if ( 'repeat' === $column ) {
+			$body += $repeat( (array) $in['repeat'] );
+		} elseif ( isset( $keys[ $column ] ) ) {
+			$body[ $keys[ $column ] ] = $in[ $keys[ $column ] ];
+		}
+	}
+	$done = cic_task_update( (int) $row['id'], $body, $by, false );
+	return is_wp_error( $done ) ? $done : (int) $row['id'];
 }
 
 /**

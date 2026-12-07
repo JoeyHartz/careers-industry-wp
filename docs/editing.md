@@ -223,9 +223,9 @@ A **Contact** is a person the program has a relationship with, who may or may no
 
 ### Importing and exporting relationships
 
-The **Import and export** tab of the Relationships page moves Organizations, Contacts and touchpoints in and out as spreadsheet (CSV) files. It is staff only, like the rest of the page. Open it with the third tab, or with `admin.php?page=cic-relationships&tab=io`. A CSV export is not Export Personal Data: that gives one person their own data, and this is staff's own record of Organizations, Contacts and touchpoints.
+The **Import and export** tab of the Relationships page moves Organizations, Contacts, touchpoints and staff tasks in and out as spreadsheet (CSV) files. It is staff only, like the rest of the page. Open it with the third tab, or with `admin.php?page=cic-relationships&tab=io`. A CSV export is not Export Personal Data: that gives one person their own data, and this is staff's own record of Organizations, Contacts, touchpoints and staff tasks.
 
-- **Exporting as CSV.** Press **Export Organizations**, **Export Contacts** or **Export touchpoints**. You get a file such as `organizations-2026-12-07.csv` with every record of that kind, one per row. Contacts include every Contact the Relationships page lists, in any status except the Trash. Records in the Trash are left out. Each export is in the activity log (*Relationships exported*).
+- **Exporting as CSV.** Press **Export Organizations**, **Export Contacts**, **Export touchpoints** or **Export staff tasks**. You get a file such as `organizations-2026-12-07.csv` (or `staff-tasks-2026-12-07.csv`) with every record of that kind, one per row. Staff tasks include everyone's, open and done. Contacts include every Contact the Relationships page lists, in any status except the Trash. Records in the Trash are left out. Each export is in the activity log (*Relationships exported*).
 - **Template.** **Download the template**, under *Columns*, gives a file with only the column names for the kind you chose, so you can fill it in. An export has the same columns, so you can edit one and import it back: its `id` column tells the site which record each row is.
 - **Importing.** Choose what the file holds, choose the file, then press **Preview**. Nothing is saved yet. The preview counts the rows that would be added, updated or skipped, and lists each row with what would change. A row with a problem says why, and nothing is written for it. If the preview looks right, press **Import**. If something changed on the site since the preview, the site says so and shows a new preview instead. The result is the same table, and the import is in the activity log (*Relationships imported*) with the file's name.
 - **Files from Excel.** Save as *CSV UTF-8*. A file saved as plain *CSV* (Windows-1252) is read too, and a note says so: check accented letters in the preview. Commas, semicolons and tabs between columns all work. Dates can be 2026-12-07 or 12/7/2026. Column names ignore capitals, spaces and hyphens, and columns the site doesn't know are ignored with a note. In an export, a cell that starts with `=`, `+`, `-` or `@` has a `'` in front, so a spreadsheet doesn't run it as a formula, and an import takes the `'` off again.
@@ -234,6 +234,7 @@ The **Import and export** tab of the Relationships page moves Organizations, Con
 - **New records.** A row that matches nothing adds a record. A new Organization is a Prospect unless its row says Engaged or Dormant, and is never Listed or In the Strip. Partnership level, Listed, In the Strip, the summary and the logo aren't columns: change them on the Organization's own screen.
 - **Contacts.** A Contact connected to an account keeps the fields the account owns; the row lists the differing values as kept. An alum row needs a class year (`alumni` yes with an empty class year is fine when the Contact already has one). When a row changes a Contact's Organization, the preview shows the past Organizations the save will produce, and the import writes that list.
 - **Touchpoints are only added.** A row with the same date, kind, Organization, Contact and summary as an existing touchpoint is skipped, so importing a file twice doesn't repeat it. A touchpoint is about exactly the Organization and Contact its row names; the Contact's current Organization isn't filled in. To change a touchpoint's wording, log a new one.
+- **Staff tasks.** A row with an `id` is that task. Otherwise a row with the same title, due date, Event, Organization and Contact as an existing task is that task, so importing a file twice adds nothing; those five then can't change, because they're how the row found the task (change them through the `id`). On a task it finds, `assigned_to`, `status`, `repeat` and `notes` fill or overwrite as above, so marking a task done from a file needs **Overwrite existing values**. `assigned_to` is the email of a staff member with Manage relationships; empty means you, for a new task. A task stays with someone who has lost the permission until a row names another staff member. `repeat` is `every week`, `every 2 weeks`, `every month`, `every 3 months from completion` and so on, or `none` to stop a repeat; an empty cell leaves it as it is. An Event is named by its exact title; Events aren't imported, so add one on its own screen first. A new row marked done is recorded as done today. An import never makes the next task of a repeating one, even for a row marked done; finishing a task on the Relationships page makes the next one as usual.
 - **Limits.** Up to 2,000 rows and 3 MB a file; split a bigger file, including an export of more than 2,000 records before you import it back. An Organization name that contains a semicolon, or a tag that contains a semicolon or a comma, doesn't survive an export and import: the row shows as a change. A name two Organizations share (or two Contacts with no email) can't link a record to one of them: a new Contact, a new touchpoint or a changed Organization needs a name only one record has, so rename one of them first. Excel drops leading zeros from ZIP codes before the site sees them: format the column as text first. A file with only the column names imports as an empty file.
 
 #### The columns
@@ -284,6 +285,21 @@ Every file has the columns of its kind, in this order. The `id` is empty for a n
 | `summary` (required) | What happened, in a line or two. | Text, up to 2,000 characters. Required. |
 | `organization` | The Organization it was with. | An Organization's exact name on this site. Give this, a contact or both. |
 | `contact` | The Contact it was with. | The Contact's email, or their exact name if they have no email. |
+
+##### Staff tasks
+
+| Column | What it holds | Allowed values |
+|---|---|---|
+| `id` | The record's number on this site. Leave it empty for a new record. | A number from an export, or empty. |
+| `title` (required) | What needs doing. | Text, up to 200 characters. Required. |
+| `due` | The day it's due. | A date such as 2026-12-07 (or 12/7/2026), or empty for no due date. |
+| `assigned_to` | The staff member who does it. | The email of a staff account with Manage relationships. Empty means you, for a new task. |
+| `status` | Whether it's done. | open or done. Empty means open for a new task. |
+| `repeat` | How often it comes back after it's done. | every 2 weeks, every month, every 3 months from completion, or none. A repeat needs a due date. |
+| `notes` | Details for whoever does it. | Text, up to 5,000 characters. |
+| `event` | The Event it's for. | An Event's exact title on this site, or empty. |
+| `organization` | The Organization it's about. | An Organization's exact name on this site, or empty. |
+| `contact` | The Contact it's about. | The Contact's email, or their exact name if they have no email. |
 
 ## Pathways, Role Titles and Industries
 

@@ -150,6 +150,39 @@ function cic_task_repeat_label( array $repeat ): string {
 	return $label . ( 'done' === ( $repeat['from'] ?? '' ) ? ', from when it’s done' : '' );
 }
 
+/**
+ * A repeat as a CSV cell, as the export writes it and the import reads it back: "every week", "every 2 weeks", "every
+ * month", "every 3 months", then " from completion" when it counts from when it's done; '' for none. Pure.
+ */
+function cic_task_repeat_cell( array $repeat ): string {
+	if ( empty( $repeat['unit'] ) ) {
+		return '';
+	}
+	$every = max( 1, (int) ( $repeat['every'] ?? 1 ) );
+	$cell  = 1 === $every ? 'every ' . $repeat['unit'] : 'every ' . $every . ' ' . $repeat['unit'] . 's';
+	return $cell . ( 'done' === ( $repeat['from'] ?? '' ) ? ' from completion' : '' );
+}
+
+/**
+ * A repeat cell read: [] for "none"; [ every, unit, from ] for "every [N] week(s)|month(s) [from completion]" (case and
+ * extra spaces ignored, "every week" is every 1; N as written, for cic_task_clean() to judge); null for anything else,
+ * the empty cell included: the import treats an empty cell as no change before it reads one. Pure.
+ */
+function cic_task_repeat_parse( string $cell ): ?array {
+	$cell = strtolower( trim( (string) preg_replace( '/\s+/', ' ', $cell ) ) );
+	if ( 'none' === $cell ) {
+		return [];
+	}
+	if ( ! preg_match( '/^every (?:(\d+) )?(week|month)s?( from completion)?$/', $cell, $m ) ) {
+		return null;
+	}
+	return [
+		'every' => '' !== $m[1] ? (int) $m[1] : 1,
+		'unit'  => $m[2],
+		'from'  => empty( $m[3] ) ? 'due' : 'done',
+	];
+}
+
 /** A Y-m-d as an AP date, as relDate() names the months: "Dec. 7", with ", 2027" when the year isn't $today's; '' for no date. Pure. */
 function cic_task_ap_date( string $ymd, string $today ): string {
 	if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $ymd, $m ) || (int) $m[2] < 1 || (int) $m[2] > 12 ) {

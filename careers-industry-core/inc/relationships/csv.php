@@ -15,6 +15,7 @@ const CIC_IMP_KINDS = [
 	'orgs'        => 'Organizations',
 	'contacts'    => 'Contacts',
 	'touchpoints' => 'Touchpoints',
+	'tasks'       => 'Staff tasks',
 ];
 
 /** The most data rows (not counting the header) and bytes one file can have. */
@@ -34,6 +35,7 @@ function cic_imp_columns(): array {
 	$id   = $col( "The record's number on this site. Leave it empty for a new record.", 'A number from an export, or empty.' );
 	$addr = 'Text, up to 120 characters.';
 	$kind = implode( ', ', CIC_TP_KINDS ) . ' (or their keys, such as studio_visit).';
+	$who  = "The Contact's email, or their exact name if they have no email.";
 
 	return [
 		'orgs'        => [
@@ -70,7 +72,19 @@ function cic_imp_columns(): array {
 			'kind'         => $col( 'What kind of touchpoint it was.', $kind, true ),
 			'summary'      => $col( 'What happened, in a line or two.', 'Text, up to 2,000 characters. Required.', true ),
 			'organization' => $col( 'The Organization it was with.', "An Organization's exact name on this site. Give this, a contact or both." ),
-			'contact'      => $col( 'The Contact it was with.', "The Contact's email, or their exact name if they have no email." ),
+			'contact'      => $col( 'The Contact it was with.', $who ),
+		],
+		'tasks'       => [
+			'id'           => $id,
+			'title'        => $col( 'What needs doing.', 'Text, up to 200 characters. Required.', true ),
+			'due'          => $col( "The day it's due.", 'A date such as 2026-12-07 (or 12/7/2026), or empty for no due date.' ),
+			'assigned_to'  => $col( 'The staff member who does it.', 'The email of a staff account with Manage relationships. Empty means you, for a new task.' ),
+			'status'       => $col( "Whether it's done.", 'open or done. Empty means open for a new task.' ),
+			'repeat'       => $col( "How often it comes back after it's done.", 'every 2 weeks, every month, every 3 months from completion, or none. A repeat needs a due date.' ),
+			'notes'        => $col( 'Details for whoever does it.', 'Text, up to 5,000 characters.' ),
+			'event'        => $col( "The Event it's for.", "An Event's exact title on this site, or empty." ),
+			'organization' => $col( "The Organization it's about.", "An Organization's exact name on this site, or empty." ),
+			'contact'      => $col( "The Contact it's about.", $who ),
 		],
 	];
 }

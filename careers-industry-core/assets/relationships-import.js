@@ -68,7 +68,7 @@ function relImpButton(counts) {
   function draw() {
     var opts = Object.keys(KINDS).map(function (k) { return '<option value="' + relEsc(k) + '">' + relEsc(label(k)) + '</option>'; }).join('');
     var exports = Object.keys(KINDS).map(function (k) {
-      var word = k === 'touchpoints' ? label(k).toLowerCase() : label(k);
+      var word = k === 'touchpoints' || k === 'tasks' ? label(k).toLowerCase() : label(k);
       return '<button type="button" class="button" data-export="' + relEsc(k) + '">' + relEsc('Export ' + word) + '</button>';
     }).join(' ');
     el.innerHTML =

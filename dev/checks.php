@@ -4267,6 +4267,32 @@ if ( '' !== $tkSrc ) {
 	check( 'tasks: no repeat, or no due date, stores no repeat', [] === cic_task_with_day( [], '2027-01-31' ) && [] === cic_task_with_day( $tkR, '' ) );
 	// the words
 	check( 'tasks: repeat labels "Every week", "Every 2 weeks", "Every month, from when it’s done", "Every 3 months", and none for no repeat', 'Every week' === cic_task_repeat_label( [ 'every' => 1, 'unit' => 'week', 'from' => 'due' ] ) && 'Every 2 weeks' === cic_task_repeat_label( [ 'every' => 2, 'unit' => 'week', 'from' => 'due' ] ) && 'Every month, from when it’s done' === cic_task_repeat_label( [ 'every' => 1, 'unit' => 'month', 'from' => 'done' ] ) && 'Every 3 months' === cic_task_repeat_label( [ 'every' => 3, 'unit' => 'month', 'from' => 'due' ] ) && '' === cic_task_repeat_label( [] ) );
+	// the repeat as a CSV cell (the import and export)
+	foreach ( [ 'cic_task_repeat_cell', 'cic_task_repeat_parse' ] as $tkFn ) {
+		if ( preg_match( '/^function ' . $tkFn . '\s*\(/m', $tkSrc ) ) {
+			lift( $tkFile, $tkFn );
+		}
+	}
+	check( 'tasks: tasks.php defines cic_task_repeat_cell and cic_task_repeat_parse', function_exists( 'cic_task_repeat_cell' ) && function_exists( 'cic_task_repeat_parse' ) );
+	if ( function_exists( 'cic_task_repeat_cell' ) && function_exists( 'cic_task_repeat_parse' ) ) {
+		$tkCells = [
+			'every week'                      => [ 'every' => 1, 'unit' => 'week', 'from' => 'due' ],
+			'every 2 weeks'                   => [ 'every' => 2, 'unit' => 'week', 'from' => 'due' ],
+			'every month'                     => [ 'every' => 1, 'unit' => 'month', 'from' => 'due' ],
+			'every 3 months from completion'  => [ 'every' => 3, 'unit' => 'month', 'from' => 'done' ],
+			'every week from completion'      => [ 'every' => 1, 'unit' => 'week', 'from' => 'done' ],
+			'every 52 weeks'                  => [ 'every' => 52, 'unit' => 'week', 'from' => 'due' ],
+		];
+		$tkBad = [];
+		foreach ( $tkCells as $tkCell => $tkRep ) {
+			if ( cic_task_repeat_cell( $tkRep ) !== $tkCell || cic_task_repeat_parse( $tkCell ) !== $tkRep || cic_task_repeat_cell( $tkRep + [ 'day' => 31 ] ) !== $tkCell ) $tkBad[] = $tkCell;
+		}
+		check( 'tasks: a repeat cell round-trips every shape: every week, every 2 weeks, every month, every 3 months from completion (' . implode( ', ', $tkBad ) . ')', ! $tkBad );
+		check( 'tasks: no repeat is an empty cell, and "none" reads as no repeat', '' === cic_task_repeat_cell( [] ) && [] === cic_task_repeat_parse( 'none' ) && [] === cic_task_repeat_parse( ' None ' ) );
+		check( 'tasks: a repeat cell ignores case and extra spaces, and takes singular and plural units and "every 1 week"', [ 'every' => 2, 'unit' => 'week', 'from' => 'due' ] === cic_task_repeat_parse( 'Every  2 Week' ) && [ 'every' => 1, 'unit' => 'month', 'from' => 'done' ] === cic_task_repeat_parse( 'EVERY 1 MONTHS FROM COMPLETION' ) && [ 'every' => 1, 'unit' => 'week', 'from' => 'due' ] === cic_task_repeat_parse( 'every week' ) );
+		check( 'tasks: an unreadable repeat cell is null: fortnightly, weekly, every day, every 2, every -1 weeks; and an empty cell is never "none"', null === cic_task_repeat_parse( 'fortnightly' ) && null === cic_task_repeat_parse( 'weekly' ) && null === cic_task_repeat_parse( 'every day' ) && null === cic_task_repeat_parse( 'every 2' ) && null === cic_task_repeat_parse( 'every -1 weeks' ) && null === cic_task_repeat_parse( '' ) );
+		check( 'tasks: a repeat cell out of range is read as written, for cic_task_clean() to refuse', [ 'every' => 60, 'unit' => 'week', 'from' => 'due' ] === cic_task_repeat_parse( 'every 60 weeks' ) );
+	}
 	check( 'tasks: AP dates: "Sept. 9" this year, "March 3, 2027" another, "Dec. 7", "May 1", and \'\' for no date', 'Sept. 9' === cic_task_ap_date( '2026-09-09', '2026-12-07' ) && 'March 3, 2027' === cic_task_ap_date( '2027-03-03', '2026-12-07' ) && 'Dec. 7' === cic_task_ap_date( '2026-12-07', '2026-12-07' ) && 'May 1' === cic_task_ap_date( '2026-05-01', '2026-12-07' ) && '' === cic_task_ap_date( '', '2026-12-07' ) );
 	check( 'tasks: the due lines "Due today", "Due tomorrow", "Due Dec. 20", "Overdue since Dec. 3", "No due date", "Done Dec. 5"', 'Due today' === cic_task_due_line( '2026-12-07', 'open', '', '2026-12-07' ) && 'Due tomorrow' === cic_task_due_line( '2026-12-08', 'open', '', '2026-12-07' ) && 'Due Dec. 20' === cic_task_due_line( '2026-12-20', 'open', '', '2026-12-07' ) && 'Overdue since Dec. 3' === cic_task_due_line( '2026-12-03', 'open', '', '2026-12-07' ) && 'No due date' === cic_task_due_line( '', 'open', '', '2026-12-07' ) && 'Done Dec. 5' === cic_task_due_line( '2026-12-03', 'done', '2026-12-05', '2026-12-07' ) );
 	check( 'tasks: "Due tomorrow" crosses the year, and a due date next year has its year', 'Due tomorrow' === cic_task_due_line( '2027-01-01', 'open', '', '2026-12-31' ) && 'Due Jan. 2, 2027' === cic_task_due_line( '2027-01-02', 'open', '', '2026-12-31' ) );
@@ -4418,7 +4444,7 @@ if ( '' !== $csvSrc ) {
 		if ( ! defined( $csvC ) && preg_match( '/^const ' . $csvC . '\s*=\s*(.*?);/ms', $csvSrc, $csvM ) ) define( $csvC, eval( 'return ' . $csvM[1] . ';' ) );
 	}
 	foreach ( [ 'cic_imp_columns', 'cic_csv_unsafe', 'cic_csv_parse', 'cic_csv_write', 'cic_imp_header', 'cic_imp_list', 'cic_imp_flag', 'cic_imp_date', 'cic_imp_choice', 'cic_imp_name_key', 'cic_imp_merge' ] as $csvFn ) lift( $csvFile, $csvFn );
-	check( 'csv: the kinds are Organizations, Contacts, Touchpoints in order, and the limits are 2000 rows and 3000000 bytes', defined( 'CIC_IMP_KINDS' ) && [ 'orgs' => 'Organizations', 'contacts' => 'Contacts', 'touchpoints' => 'Touchpoints' ] === CIC_IMP_KINDS && defined( 'CIC_IMP_MAX_ROWS' ) && 2000 === CIC_IMP_MAX_ROWS && defined( 'CIC_IMP_MAX_BYTES' ) && 3000000 === CIC_IMP_MAX_BYTES );
+	check( 'csv: the kinds are Organizations, Contacts, Touchpoints, Staff tasks in order, and the limits are 2000 rows and 3000000 bytes', defined( 'CIC_IMP_KINDS' ) && [ 'orgs' => 'Organizations', 'contacts' => 'Contacts', 'touchpoints' => 'Touchpoints', 'tasks' => 'Staff tasks' ] === CIC_IMP_KINDS && defined( 'CIC_IMP_MAX_ROWS' ) && 2000 === CIC_IMP_MAX_ROWS && defined( 'CIC_IMP_MAX_BYTES' ) && 3000000 === CIC_IMP_MAX_BYTES );
 	$csvBom = "\xEF\xBB\xBF";
 	$csvBad = "That file can't be read as CSV. Save it as CSV UTF-8 and try again.";
 	check( 'csv: parse strips a BOM, keeps spreadsheet row numbers, skips blank rows, reads quotes, commas and line breaks in quotes', [ [ 1 => [ 'name', 'website' ], 2 => [ 'Acme', 'https://acme.com' ], 4 => [ 'Smith, Jones', "line1\nline2" ] ], [], '' ] === cic_csv_parse( $csvBom . "name,website\r\nAcme,https://acme.com\r\n\r\n\"Smith, Jones\",\"line1\nline2\"\r\n" ) );
@@ -4456,10 +4482,24 @@ if ( '' !== $csvSrc ) {
 	check( 'csv: a list that takes no commas compares on semicolons only, so "Smith, Jones" is one name and differs from "Smith; Jones"', [ 'past_organizations' ] === array_keys( cic_imp_merge( [ 'past_organizations' => 'Smith; Jones' ], [ 'past_organizations' => 'Smith, Jones' ], true, [ 'past_organizations' => false ] )[0] ) && [ [], [] ] === cic_imp_merge( [ 'past_organizations' => 'Acme; Smith, Jones' ], [ 'past_organizations' => 'smith, jones; ACME' ], true, [ 'past_organizations' => false ] ) );
 	check( 'csv: a list that takes commas still compares "a, b" and "b; a" as the same set', [ [], [] ] === cic_imp_merge( [ 'tags' => 'a, b' ], [ 'tags' => 'B; A' ], true, [ 'tags' => true ] ) );
 	$csvCols = cic_imp_columns();
-	check( 'csv: the columns are the three kinds in order', [ 'orgs', 'contacts', 'touchpoints' ] === array_keys( $csvCols ) && array_keys( CIC_IMP_KINDS ) === array_keys( $csvCols ) );
+	check( 'csv: the columns are the four kinds in order', [ 'orgs', 'contacts', 'touchpoints', 'tasks' ] === array_keys( $csvCols ) && array_keys( CIC_IMP_KINDS ) === array_keys( $csvCols ) );
 	check( 'csv: the organization columns', [ 'id', 'name', 'type', 'relationship', 'website', 'location', 'domains' ] === array_keys( $csvCols['orgs'] ?? [] ) );
 	check( 'csv: the contact columns', [ 'id', 'name', 'email', 'phone', 'linkedin', 'title', 'organization', 'past_organizations', 'tags', 'alumni', 'class_year', 'degree', 'street', 'city', 'region', 'postcode', 'country' ] === array_keys( $csvCols['contacts'] ?? [] ) );
 	check( 'csv: the touchpoint columns', [ 'id', 'date', 'kind', 'summary', 'organization', 'contact' ] === array_keys( $csvCols['touchpoints'] ?? [] ) );
+	check( 'csv: the staff task columns', [ 'id', 'title', 'due', 'assigned_to', 'status', 'repeat', 'notes', 'event', 'organization', 'contact' ] === array_keys( $csvCols['tasks'] ?? [] ) );
+	$csvTk = [
+		'title'        => [ 'What needs doing.', 'Text, up to 200 characters. Required.' ],
+		'due'          => [ "The day it's due.", 'A date such as 2026-12-07 (or 12/7/2026), or empty for no due date.' ],
+		'assigned_to'  => [ 'The staff member who does it.', 'The email of a staff account with Manage relationships. Empty means you, for a new task.' ],
+		'status'       => [ "Whether it's done.", 'open or done. Empty means open for a new task.' ],
+		'repeat'       => [ "How often it comes back after it's done.", 'every 2 weeks, every month, every 3 months from completion, or none. A repeat needs a due date.' ],
+		'notes'        => [ 'Details for whoever does it.', 'Text, up to 5,000 characters.' ],
+		'event'        => [ "The Event it's for.", "An Event's exact title on this site, or empty." ],
+		'organization' => [ "The Organization it's about.", "An Organization's exact name on this site, or empty." ],
+		'contact'      => [ "The Contact it's about.", "The Contact's email, or their exact name if they have no email." ],
+	];
+	$csvTkBad = array_keys( array_filter( $csvTk, fn( $w, $c ) => [ $w[0], $w[1] ] !== [ $csvCols['tasks'][ $c ]['meaning'] ?? '', $csvCols['tasks'][ $c ]['allowed'] ?? '' ], ARRAY_FILTER_USE_BOTH ) );
+	check( 'csv: the staff task guide wording, with straight apostrophes as the other kinds\' guide (' . implode( ', ', $csvTkBad ) . ')', ! $csvTkBad && ( $csvCols['orgs']['id'] ?? 0 ) === ( $csvCols['tasks']['id'] ?? 1 ) );
 	$csvReq   = [];
 	$csvEmpty = [];
 	foreach ( $csvCols as $csvK => $csvCs ) {
@@ -4478,7 +4518,7 @@ if ( '' !== $csvSrc ) {
 		}
 	}
 	check( 'csv: docs/editing.md "Importing and exporting relationships" has every column name with its meaning and allowed text from cic_imp_columns() (' . implode( ', ', $csvMiss ) . ')', '' !== $csvSec && ! $csvMiss );
-	check( 'csv: required is exactly orgs name, contacts name, touchpoints date, kind and summary', [ 'orgs.name', 'contacts.name', 'touchpoints.date', 'touchpoints.kind', 'touchpoints.summary' ] === $csvReq );
+	check( 'csv: required is exactly orgs name, contacts name, touchpoints date, kind and summary, tasks title', [ 'orgs.name', 'contacts.name', 'touchpoints.date', 'touchpoints.kind', 'touchpoints.summary', 'tasks.title' ] === $csvReq );
 	check( 'csv: every column has a meaning and an allowed (' . implode( ', ', $csvEmpty ) . ')', ! $csvEmpty && $csvCols );
 	check( 'csv: the touchpoint kind guide lists every kind label and the keys hint', 'Email, Call, Meeting, Studio visit, Campus visit, Portfolio review, Career fair, Guest critique, Guest lecture, Mentoring, Sponsored project, Community project, Event, Gift or donation, Thank-you, Other (or their keys, such as studio_visit).' === ( $csvCols['touchpoints']['kind']['allowed'] ?? '' ) );
 	check( 'csv: the guide wording for id, relationship, alumni, degree and region', "The record's number on this site. Leave it empty for a new record." === ( $csvCols['orgs']['id']['meaning'] ?? '' ) && "Prospect, Engaged or Dormant. Partner comes from a Partnership level and can't be set here. Empty means Prospect for a new Organization." === ( $csvCols['orgs']['relationship']['allowed'] ?? '' ) && 'yes or no. Empty means no.' === ( $csvCols['contacts']['alumni']['allowed'] ?? '' ) && 'gd, id or other (or Graphic Design, Industrial Design, Other).' === ( $csvCols['contacts']['degree']['allowed'] ?? '' ) && 'Their mailing address: state or region.' === ( $csvCols['contacts']['region']['meaning'] ?? '' ) );
@@ -4504,17 +4544,17 @@ foreach ( [ 'rel_import' => 'Relationships imported', 'rel_export' => 'Relations
 }
 if ( '' !== $impSrc ) {
 	$impIds = fn_body( $impFile, 'cic_imp_ids' );
-	check( 'import: cic_imp_ids takes Organizations from cic_orgs_all(), Contacts in every status the Relationships page lists (cic_rel_contact_stati()), published touchpoints only, in ascending order', false !== strpos( $impIds, 'cic_orgs_all()' ) && false !== strpos( $impIds, "'contacts'    => [ 'ci_contact', cic_rel_contact_stati() ]" ) && false !== strpos( $impIds, "'touchpoints' => [ 'ci_touchpoint', 'publish' ]" ) && false !== strpos( $impIds, "'post_status'   => \$types[ \$kind ][1]" ) && false !== strpos( $impIds, 'sort( $ids, SORT_NUMERIC )' ) );
+	check( 'import: cic_imp_ids takes Organizations from cic_orgs_all(), Contacts in every status the Relationships page lists (cic_rel_contact_stati()), published touchpoints only, every staff task (always published), in ascending order', false !== strpos( $impIds, 'cic_orgs_all()' ) && false !== strpos( $impIds, "'contacts'    => [ 'ci_contact', cic_rel_contact_stati() ]" ) && false !== strpos( $impIds, "'touchpoints' => [ 'ci_touchpoint', 'publish' ]" ) && false !== strpos( $impIds, "'tasks'       => [ 'ci_task', 'publish' ]" ) && false !== strpos( $impIds, "'post_status'   => \$types[ \$kind ][1]" ) && false !== strpos( $impIds, 'sort( $ids, SORT_NUMERIC )' ) );
 	$impVal = fn_body( $impFile, 'cic_imp_values' );
 	check( 'import: cic_imp_values keys every column of the kind, in order, as strings', false !== strpos( $impVal, 'cic_imp_columns()[ $kind ]' ) && false !== strpos( $impVal, '(string) ( $v[ $column ] ?? \'\' )' ) );
 	check( 'import: cic_imp_values reads the Relationship through cic_org_relationship() as its label, the website and location through cic_org_details()', false !== strpos( $impVal, 'CIC_REL_VALUES[ cic_org_relationship( $id ) ]' ) && false !== strpos( $impVal, "\$details['site']" ) && false !== strpos( $impVal, "\$details['loc']" ) );
 	check( 'import: cic_imp_values joins lists with "; " and writes alumni yes for a class year', 3 <= substr_count( $impVal, "implode( '; '," ) && false !== strpos( $impVal, "'' !== \$c['class_year'] ? 'yes' : ''" ) );
-	check( 'import: a touchpoint\'s contact is the Contact\'s email, or its name when it has none', false !== strpos( $impVal, "'' !== \$c['email'] ? \$c['email'] : wp_specialchars_decode( \$c['name'], ENT_QUOTES )" ) );
+	check( 'import: a touchpoint\'s and a task\'s contact is the Contact\'s email, or its name when it has none (cic_imp_contact_cell())', false !== strpos( fn_body( $impFile, 'cic_imp_contact_cell' ), "'' !== \$c['email'] ? \$c['email'] : wp_specialchars_decode( \$c['name'], ENT_QUOTES )" ) && 2 === substr_count( $impVal, 'cic_imp_contact_cell(' ) );
 	$impExp = fn_body( $impFile, 'cic_imp_export' );
 	check( 'import: cic_imp_export writes the header row, then a row per record, through cic_csv_write()', in_order( strpos( $impExp, '= [ $columns ];' ), strpos( $impExp, 'cic_imp_ids( $kind )' ), strpos( $impExp, 'cic_csv_write( $rows )' ) ) );
 	check( 'import: cic_imp_export logs rel_export "{Kind label}: {n} rows" about nothing, as $by', false !== strpos( $impExp, "cic_log( 'rel_export', 0, CIC_IMP_KINDS[ \$kind ] . ': ' . \$n . ' rows', \$by );" ) );
-	check( 'import: an export\'s file is named {kind label lowercased}-{Y-m-d}.csv', false !== strpos( $impExp, "strtolower( CIC_IMP_KINDS[ \$kind ] ) . '-' . wp_date( 'Y-m-d' ) . '.csv'" ) );
-	check( 'import: the kind refusal is cic_bad with the caller\'s lead sentence and fields.kind', false !== strpos( fn_body( $impFile, 'cic_imp_bad_kind' ), "cic_bad( \$lead, [ 'kind' => 'Choose what the file holds: Organizations, Contacts or Touchpoints.' ] )" ) );
+	check( 'import: an export\'s file is named {kind label lowercased, spaces as hyphens}-{Y-m-d}.csv', false !== strpos( $impExp, "str_replace( ' ', '-', strtolower( CIC_IMP_KINDS[ \$kind ] ) ) . '-' . wp_date( 'Y-m-d' ) . '.csv'" ) );
+	check( 'import: the kind refusal is cic_bad with the caller\'s lead sentence and fields.kind', false !== strpos( fn_body( $impFile, 'cic_imp_bad_kind' ), "cic_bad( \$lead, [ 'kind' => 'Choose what the file holds: Organizations, Contacts, Touchpoints or Staff tasks.' ] )" ) );
 }
 $impRest = (string) @file_get_contents( "$core/relationships/rest.php" );
 check( 'import: GET /rel/export is registered with cic_rel_rest_can, cic_rel_rest_export and a kind string', (bool) preg_match( "#'/rel/export',\s*\[\s*'methods'             => 'GET',\s*'permission_callback' => 'cic_rel_rest_can',\s*'callback'            => 'cic_rel_rest_export',\s*'args'                => cic_rel_args\( \[ 'kind' \] \),#", $impRest ) );
@@ -4541,6 +4581,18 @@ if ( '' !== $impSrc ) {
 	check( 'import: the plan reads through the real cleaners', ! array_filter( [ 'cic_org_clean_details(', 'cic_clean_domains(', 'cic_contact_clean(', 'cic_contact_validate(', 'cic_tp_clean(', 'cic_imp_merge(', 'cic_imp_header(', 'cic_csv_parse(', 'cic_rel_clean_choice(' ], fn( $f ) => false === strpos( $impSrc, $f ) ) );
 	check( 'import: past Organizations compare on semicolons only; tags and domains take commas too', false !== strpos( $impSrc, "'past_organizations' => false" ) && false !== strpos( $impSrc, "'tags'               => true" ) && false !== strpos( $impSrc, "'domains' => true" ) );
 	check( 'import: a tag\'s name is decoded from WordPress\'s entities (&amp;) in a record\'s values', false !== strpos( $impVal, 'wp_specialchars_decode(' ) );
+	// staff tasks (phase 6)
+	$impWt = fn_body( $impFile, 'cic_imp_write_task' );
+	check( 'import: cic_imp_write hands a task row to cic_imp_write_task() before the touchpoint writer', in_order( strpos( $impWr, "if ( 'tasks' === \$kind ) {" ), strpos( $impWr, 'return cic_imp_write_task( $row, $in, $by );' ), strpos( $impWr, 'cic_tp_add(' ) ) );
+	check( 'import: cic_imp_write_task adds a task through cic_task_add() and changes one through cic_task_update() with $spawn false every time, so an import never makes a next task', false !== strpos( $impWt, 'cic_task_add(' ) && 2 <= substr_count( $impWt, 'cic_task_update(' ) && substr_count( $impWt, 'cic_task_update(' ) === preg_match_all( '/cic_task_update\(\s*[^;]*?,\s*\$by,\s*false\s*\)/', $impWt ) && false === strpos( $impSrc, 'cic_task_spawn(' ) && false === strpos( $impWt, 'update_post_meta' ) );
+	check( 'import: a new task marked done is added, then finished with cic_task_update( …, [ status done ], $by, false ), keeping its ID if that is refused', in_order( strpos( $impWt, 'cic_task_add(' ), strpos( $impWt, "[ 'status' => 'done' ], \$by, false )" ), strpos( $impWt, 'cic_imp_made( $done, (int) $id )' ) ) );
+	check( 'import: cic_imp_plan dispatches each kind by name: touchpoints with an elseif, tasks to cic_imp_plan_task()', false !== strpos( $impPl, "} elseif ( 'touchpoints' === \$kind ) {\n\t\t\t\$planned = cic_imp_plan_tp( \$in, \$look );" ) && false !== strpos( $impPl, "} elseif ( 'tasks' === \$kind ) {\n\t\t\t\$planned = cic_imp_plan_task( \$in, \$overwrite, \$look );" ) );
+	$impPk = fn_body( $impFile, 'cic_imp_plan_task' );
+	check( 'import: cic_imp_plan_task cleans through cic_task_clean(), reads the repeat with cic_task_repeat_parse(), and compares through cic_imp_merge()', false !== strpos( $impPk, 'cic_task_clean(' ) && false !== strpos( $impPk, 'cic_task_repeat_parse(' ) && false !== strpos( $impPk, 'cic_imp_merge(' ) );
+	check( 'import: a task row\'s problems: a non-staff assigned_to, an unreadable repeat, an unknown status', false !== strpos( $impPk, "' isn\\'t a staff account with Manage relationships.'" ) && false !== strpos( $impPk, "'repeat: use every 2 weeks, every month, or none.'" ) && false !== strpos( $impPk, "'status: use open or done.'" ) );
+	check( 'import: cic_imp_values writes a task\'s owner as their email, its repeat through cic_task_repeat_cell(), its Event as the Event\'s title', false !== strpos( $impVal, 'user_email' ) && false !== strpos( $impVal, 'cic_task_repeat_cell(' ) && false !== strpos( $impVal, 'cic_imp_event_name(' ) );
+	$impTl = fn_body( $impFile, 'cic_imp_task_lookups' );
+	check( 'import: a task\'s lookups (cic_imp_task_lookups()) add Events by name key, staff by lowercased email (cic_task_staff()), and the same key of each task', false !== strpos( fn_body( $impFile, 'cic_imp_lookups' ), "if ( 'tasks' === \$kind ) {\n\t\treturn cic_imp_task_lookups( \$look );" ) && false !== strpos( $impTl, 'cic_task_staff()' ) && false !== strpos( $impTl, "\$look['events']['key']" ) && false !== strpos( $impTl, "strtolower( (string) \$u->user_email )" ) && false !== strpos( $impTl, "\$look['tasks']['same']" ) && false !== strpos( $impTl, 'cic_imp_task_key(' ) );
 	// review fix round 1
 	$impAddr = "[ 'street', 'city', 'region', 'postcode', 'country' ]";
 	check( 'import: a changed address field sends all five, the unchanged ones from the record, since a save replaces the whole address', false !== strpos( $impWr, $impAddr ) && false !== strpos( $impWr, "cic_imp_values( 'contacts', \$id )" ) );
@@ -4856,6 +4908,7 @@ check( 'rel import: relationships-import.js builds its markup with relEsc()', su
 preg_match_all( "/'\s*\+\s*(?!relEsc\()[A-Za-z_$][\w$]*\.[A-Za-z_$]/", $riJs, $riRaw1 );
 preg_match_all( "/[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\s*\+\s*'/", $riJs, $riRaw2 );
 check( 'rel import: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $riRaw1[0], $riRaw2[0] ) ) . ')', ! $riRaw1[0] && ! $riRaw2[0] );
+check( 'rel import: the export buttons come from the kinds, with touchpoints and staff tasks lowercased after "Export"', false !== strpos( $riJs, "var exports = Object.keys(KINDS).map(" ) && false !== strpos( $riJs, "var word = k === 'touchpoints' || k === 'tasks' ? label(k).toLowerCase() : label(k);" ) );
 check( 'rel import: the tab says Overwrite replaces whole lists, an import never deletes a record, and a big export has to be split', false !== strpos( $riJs, 'With Overwrite, a list in the file (tags, domains or past Organizations) replaces the whole list. An import never deletes a record, and empty cells change nothing.' ) && false !== strpos( $riJs, 'An import takes up to ' . number_format( CIC_IMP_MAX_ROWS ) . ' rows, so split a bigger export into smaller files first.' ) && false === strpos( $riJs, 'It never deletes anything' ) );
 check( 'rel import: the counts line is one live region drawn with the tab, filled after the rest, and focused after a preview and an import', 1 === substr_count( $riJs, 'role="status"' ) && false !== strpos( $riJs, '<p class="cic-rel__count" id="cic-io-count" role="status" tabindex="-1"></p>' ) && in_order( strpos( $riJs, 'rest.innerHTML = html;' ), strpos( $riJs, 'count.textContent = said;' ) ) && 2 === substr_count( $riJs, "\$('#cic-io-count').focus();" ) );
 check( 'rel import: every value in an innerHTML string comes through relEsc() (names, details, notes, messages)', false !== strpos( $riJs, 'relEsc(row.name)' ) && false !== strpos( $riJs, 'relEsc(relImpChange(ch))' ) && false !== strpos( $riJs, 'relEsc(p)' ) && false !== strpos( $riJs, 'relEsc(S.lead)' ) && false !== strpos( $riJs, 'relEsc(n)' ) );
