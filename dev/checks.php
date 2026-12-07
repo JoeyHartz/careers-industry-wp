@@ -3701,7 +3701,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -3800,7 +3800,7 @@ check( 'relationships: the upgrade takes Organizations of every status', false =
 if ( ! defined( 'CIC_LOG_REL_ACTIONS' ) && preg_match( '/^const CIC_LOG_REL_ACTIONS = (\[.*?\]);/m', $core1, $crm ) ) {
 	define( 'CIC_LOG_REL_ACTIONS', eval( 'return ' . $crm[1] . ';' ) );
 }
-check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions, the two deletes from the Relationships page, and imports and exports', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'rel_import', 'rel_export' ] === CIC_LOG_REL_ACTIONS );
+check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions, the three deletes from the Relationships page, and imports and exports', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted', 'rel_import', 'rel_export' ] === CIC_LOG_REL_ACTIONS );
 $conPriv = block( (string) file_get_contents( "$core/privacy.php" ), "cic-contacts'] =", '[' );
 check( 'relationships: cic_priv_groups has the cic-contacts group, labelled Contacts', false !== strpos( (string) file_get_contents( "$core/privacy.php" ), "\$g['cic-contacts'] = [\n\t\t'Contacts'," ) );
 check( 'relationships: the Contacts export names no staff-only field (tags, kept, maybe, not, invitation)', '' !== $conPriv && 0 === count( array_filter( [ 'cic_contact_kept', 'cic_contact_maybe', 'cic_contact_not', 'cic_contact_invite', 'ci_contact_tag', "'tags'", "'kept'", "'maybe'", "'not'", "'invite'", "'connected'" ], fn( $n ) => false !== strpos( $conPriv, $n ) ) ) );
@@ -3927,7 +3927,7 @@ if ( '' !== $ctSrc ) {
 			$ctCapIn[] = basename( (string) $cf );
 		}
 	}
-	check( 'contacts: cic_manage_relationships is named only in contacts.php, touchpoints.php, the Tags menu item in admin-menu.php and the Relationships page (' . implode( ', ', $ctCapIn ) . ')', [ 'admin-menu.php', 'contacts.php', 'page.php', 'touchpoints.php' ] === ( sort( $ctCapIn ) ? $ctCapIn : [] ) );
+	check( 'contacts: cic_manage_relationships is named only in contacts.php, touchpoints.php, tasks.php, the Tags menu item in admin-menu.php and the Relationships page (' . implode( ', ', $ctCapIn ) . ')', [ 'admin-menu.php', 'contacts.php', 'page.php', 'tasks.php', 'touchpoints.php' ] === ( sort( $ctCapIn ) ? $ctCapIn : [] ) );
 	check( 'contacts: in contacts.php only the registration and the grant name cic_manage_relationships', substr_count( $ctSrc, 'cic_manage_relationships' ) === substr_count( $ctReg, 'cic_manage_relationships' ) + substr_count( fn_body( $ctFile, 'cic_contact_grant_cap' ), 'cic_manage_relationships' ) );
 	// the log
 	foreach ( [ 'contact_connected' => 'Contact connected to an account', 'contact_invited' => 'Contact invited to sign up', 'contact_deleted' => 'Contact deleted', 'contact_erased' => 'Contact erased' ] as $ca => $cl ) {
@@ -4196,6 +4196,132 @@ check( 'touchpoints: no touchpoint or note in the site data, REST, directory, Al
 $tpLoop = block( $relMain, "foreach ( [ 'core', 'relationship'", '[' );
 check( 'touchpoints: the module loads touchpoints after connect and before admin', in_order( strpos( $tpLoop, "'connect'" ), strpos( $tpLoop, "'touchpoints'" ), strpos( $tpLoop, "'admin'" ) ) );
 
+// ---------- Relationships: staff tasks ----------
+$tkFile = "$core/relationships/tasks.php";
+$tkSrc  = (string) @file_get_contents( $tkFile );
+check( 'tasks: inc/relationships/tasks.php exists', '' !== $tkSrc );
+if ( '' !== $tkSrc ) {
+	foreach ( [ 'cic_task_clean', 'cic_task_next_due', 'cic_task_repeat_label', 'cic_task_ap_date', 'cic_task_due_line' ] as $tkFn ) {
+		lift( $tkFile, $tkFn );
+	}
+	// cleaning
+	[ , $tkE ] = cic_task_clean( [], true );
+	check( 'tasks: nothing given refuses the title with "Give the task a title."', [ 'title' => 'Give the task a title.' ] === $tkE );
+	[ $tkF, $tkE ] = cic_task_clean( [ 'title' => '  Call Dana ', 'due' => '2026-02-30' ], true );
+	check( 'tasks: a title is trimmed, and 2026-02-30 is refused with "Use a date such as 2026-12-07."', 'Call Dana' === $tkF['title'] && [ 'due' => 'Use a date such as 2026-12-07.' ] === $tkE );
+	foreach ( [ [ '12/07/2026', false ], [ '1949-12-31', false ], [ '2101-01-01', false ], [ '1950-01-01', true ], [ '2100-12-31', true ], [ '', true ] ] as [ $tkD, $tkOk ] ) {
+		[ $tkF, $tkE ] = cic_task_clean( [ 'title' => 'x', 'due' => $tkD ], true );
+		check( "tasks: the due date \"$tkD\" is " . ( $tkOk ? 'taken' : 'refused' ), $tkOk ? ( [] === $tkE && $tkD === $tkF['due'] ) : isset( $tkE['due'] ) );
+	}
+	[ $tkF, $tkE ] = cic_task_clean( [ 'title' => str_repeat( 'a', 250 ) ], true );
+	check( 'tasks: a 250-character title is cut to 200, with no error', 200 === mb_strlen( $tkF['title'] ) && [] === $tkE );
+	[ $tkF, $tkE ] = cic_task_clean( [ 'title' => 'x', 'notes' => " Line one\r\nLine two <b>x</b> " . str_repeat( 'n', 6000 ) ], true );
+	check( 'tasks: notes are kept as written, with line breaks, cut to 5,000', 0 === strpos( $tkF['notes'], "Line one\nLine two <b>x</b> " ) && 5000 === mb_strlen( $tkF['notes'] ) && [] === $tkE );
+	[ $tkF, $tkE ] = cic_task_clean( [ 'title' => 'x' ], true );
+	check( 'tasks: a new task with only a title has no due date, no notes and no repeat', [ 'title' => 'x', 'due' => '', 'notes' => '', 'repeat' => [] ] === $tkF && [] === $tkE );
+	[ , $tkE ] = cic_task_clean( [ 'title' => 'x', 'repeat_unit' => 'week' ], true );
+	check( 'tasks: a repeat with no due date is refused with "A repeating task needs a due date."', [ 'repeat' => 'A repeating task needs a due date.' ] === $tkE );
+	foreach ( [ '0', '53', 'two' ] as $tkEv ) {
+		[ , $tkE ] = cic_task_clean( [ 'title' => 'x', 'due' => '2026-12-07', 'repeat_unit' => 'week', 'repeat_every' => $tkEv ], true );
+		check( "tasks: repeat_every \"$tkEv\" is refused with \"Repeat every 1 to 52 weeks or months.\"", [ 'repeat' => 'Repeat every 1 to 52 weeks or months.' ] === $tkE );
+	}
+	[ , $tkE ] = cic_task_clean( [ 'title' => 'x', 'due' => '2026-12-07', 'repeat_unit' => 'day' ], true );
+	check( 'tasks: a unit that isn\'t week or month is refused with "Repeat every 1 to 52 weeks or months."', [ 'repeat' => 'Repeat every 1 to 52 weeks or months.' ] === $tkE );
+	[ $tkF, $tkE ] = cic_task_clean( [ 'title' => 'x', 'due' => '2026-12-07', 'repeat_unit' => 'month', 'repeat_every' => '3' ], true );
+	check( 'tasks: a repeat every 3 months is [ every 3, unit month, from due ] (from the due date by default)', [ 'every' => 3, 'unit' => 'month', 'from' => 'due' ] === $tkF['repeat'] && [] === $tkE );
+	[ $tkF, $tkE ] = cic_task_clean( [ 'title' => 'x', 'due' => '2026-12-07', 'repeat_unit' => 'week', 'repeat_from' => 'done' ], true );
+	check( 'tasks: a weekly repeat from when it\'s done is every 1 by default', [ 'every' => 1, 'unit' => 'week', 'from' => 'done' ] === $tkF['repeat'] && [] === $tkE );
+	[ $tkF, $tkE ] = cic_task_clean( [ 'title' => 'x', 'repeat_unit' => '' ], true );
+	check( 'tasks: repeat_unit \'\' is no repeat, and needs no due date', [] === $tkF['repeat'] && [] === $tkE );
+	[ $tkF, $tkE ] = cic_task_clean( [ 'notes' => 'n' ], false );
+	check( 'tasks: a change cleans only the keys given: notes alone have no title error and no other field', [ 'notes' => 'n' ] === $tkF && [] === $tkE );
+	[ $tkF, $tkE ] = cic_task_clean( [ 'title' => ' ' ], false );
+	check( 'tasks: a change that empties the title is refused', [ 'title' => 'Give the task a title.' ] === $tkE );
+	[ $tkF, $tkE ] = cic_task_clean( [ 'due' => '' ], false );
+	check( 'tasks: a change can clear the due date', [ 'due' => '' ] === $tkF && [] === $tkE );
+	$tkBody = fn_body( $tkFile, 'cic_task_clean' );
+	check( 'tasks: the cleaner takes nothing out of the text (cic_tp_text(), no sanitize_*_field, kses or tag stripping)', 2 === substr_count( $tkBody, 'cic_tp_text(' ) && ! array_filter( [ 'sanitize_text', 'sanitize_textarea', 'strip_tags', 'wp_strip_all_tags', 'wp_kses', 'esc_' ], fn( $f ) => false !== strpos( $tkBody, $f ) ) );
+	// the next due date
+	$tkW = fn( $every, $from = 'due' ) => [ 'every' => $every, 'unit' => 'week', 'from' => $from, 'day' => 1 ];
+	$tkM = fn( $every, $day, $from = 'due' ) => [ 'every' => $every, 'unit' => 'month', 'from' => $from, 'day' => $day ];
+	check( 'tasks: weekly from a due date a week ago is the next one after today', '2026-12-08' === cic_task_next_due( '2026-12-01', $tkW( 1 ), '2026-12-07', '2026-12-07' ) );
+	check( 'tasks: every 2 weeks from 2026-11-16, today 2026-12-07, is 2026-12-14', '2026-12-14' === cic_task_next_due( '2026-11-16', $tkW( 2 ), '2026-12-07', '2026-12-07' ) );
+	check( 'tasks: a due date today steps once, to next week', '2026-12-14' === cic_task_next_due( '2026-12-07', $tkW( 1 ), '2026-12-07', '2026-12-07' ) );
+	check( 'tasks: weekly from when it\'s done steps from the day it was done', '2026-12-14' === cic_task_next_due( '2026-11-02', $tkW( 1, 'done' ), '2026-12-07', '2026-12-07' ) );
+	check( 'tasks: monthly on day 31 from 2027-01-31 is 2027-02-28', '2027-02-28' === cic_task_next_due( '2027-01-31', $tkM( 1, 31 ), '2027-01-31', '2027-01-31' ) );
+	check( 'tasks: then from 2027-02-28 (day 31) is 2027-03-31, not the 28th', '2027-03-31' === cic_task_next_due( '2027-02-28', $tkM( 1, 31 ), '2027-02-28', '2027-02-28' ) );
+	check( 'tasks: and from 2027-03-31 is 2027-04-30', '2027-04-30' === cic_task_next_due( '2027-03-31', $tkM( 1, 31 ), '2027-03-31', '2027-03-31' ) );
+	check( 'tasks: every 3 months from 2026-11-30 (day 30), today 2026-12-07, is 2027-02-28', '2027-02-28' === cic_task_next_due( '2026-11-30', $tkM( 3, 30 ), '2026-12-07', '2026-12-07' ) );
+	check( 'tasks: monthly from Dec. 15 crosses the year to 2027-01-15', '2027-01-15' === cic_task_next_due( '2026-12-15', $tkM( 1, 15 ), '2026-12-07', '2026-12-07' ) );
+	check( 'tasks: monthly from a due date months ago is the first one after today', '2026-12-10' === cic_task_next_due( '2026-03-10', $tkM( 1, 10 ), '2026-12-07', '2026-12-07' ) && '2027-01-05' === cic_task_next_due( '2026-03-05', $tkM( 1, 5 ), '2026-12-07', '2026-12-07' ) );
+	$tkFar = cic_task_next_due( '1950-01-02', $tkW( 1 ), '2026-12-07', '2026-12-07' );
+	check( 'tasks: a due date far in the past still gives a date after today, a week\'s step from it', '2026-12-07' < $tkFar && $tkFar <= '2026-12-14' && 0 === ( ( new DateTimeImmutable( '1950-01-02' ) )->diff( new DateTimeImmutable( $tkFar ) )->days % 7 ) );
+	$tkFarM = cic_task_next_due( '1950-01-31', $tkM( 1, 31 ), '2026-12-07', '2026-12-07' );
+	check( 'tasks: a monthly due date far in the past gives 2026-12-31', '2026-12-31' === $tkFarM );
+	check( 'tasks: the stepping is bounded at 500 steps', false !== strpos( fn_body( $tkFile, 'cic_task_next_due' ), '500' ) );
+	// the words
+	check( 'tasks: repeat labels "Every week", "Every 2 weeks", "Every month, from when it’s done", "Every 3 months", and none for no repeat', 'Every week' === cic_task_repeat_label( [ 'every' => 1, 'unit' => 'week', 'from' => 'due' ] ) && 'Every 2 weeks' === cic_task_repeat_label( [ 'every' => 2, 'unit' => 'week', 'from' => 'due' ] ) && 'Every month, from when it’s done' === cic_task_repeat_label( [ 'every' => 1, 'unit' => 'month', 'from' => 'done' ] ) && 'Every 3 months' === cic_task_repeat_label( [ 'every' => 3, 'unit' => 'month', 'from' => 'due' ] ) && '' === cic_task_repeat_label( [] ) );
+	check( 'tasks: AP dates: "Sept. 9" this year, "March 3, 2027" another, "Dec. 7", "May 1", and \'\' for no date', 'Sept. 9' === cic_task_ap_date( '2026-09-09', '2026-12-07' ) && 'March 3, 2027' === cic_task_ap_date( '2027-03-03', '2026-12-07' ) && 'Dec. 7' === cic_task_ap_date( '2026-12-07', '2026-12-07' ) && 'May 1' === cic_task_ap_date( '2026-05-01', '2026-12-07' ) && '' === cic_task_ap_date( '', '2026-12-07' ) );
+	check( 'tasks: the due lines "Due today", "Due tomorrow", "Due Dec. 20", "Overdue since Dec. 3", "No due date", "Done Dec. 5"', 'Due today' === cic_task_due_line( '2026-12-07', 'open', '', '2026-12-07' ) && 'Due tomorrow' === cic_task_due_line( '2026-12-08', 'open', '', '2026-12-07' ) && 'Due Dec. 20' === cic_task_due_line( '2026-12-20', 'open', '', '2026-12-07' ) && 'Overdue since Dec. 3' === cic_task_due_line( '2026-12-03', 'open', '', '2026-12-07' ) && 'No due date' === cic_task_due_line( '', 'open', '', '2026-12-07' ) && 'Done Dec. 5' === cic_task_due_line( '2026-12-03', 'done', '2026-12-05', '2026-12-07' ) );
+	check( 'tasks: "Due tomorrow" crosses the year, and a due date next year has its year', 'Due tomorrow' === cic_task_due_line( '2027-01-01', 'open', '', '2026-12-31' ) && 'Due Jan. 2, 2027' === cic_task_due_line( '2027-01-02', 'open', '', '2026-12-31' ) );
+	// the post type
+	$tkReg = preg_replace( '/ +/', ' ', preg_replace( "/\s+/", ' ', fn_body( $tkFile, 'cic_task_register' ) ) );
+	foreach ( [ "'public' => false", "'publicly_queryable' => false", "'exclude_from_search' => true", "'show_in_rest' => false", "'show_in_nav_menus' => false", "'has_archive' => false", "'rewrite' => false", "'query_var' => false", "'show_ui' => false", "'show_in_menu' => false", "'supports' => [ 'title', 'editor', 'author' ]", "'delete_with_user' => false", "'can_export' => false", "'map_meta_cap' => true", "'capability_type' => [ 'cic_task', 'cic_tasks' ]", "'name' => 'Staff tasks'", "'singular_name' => 'Staff task'", "'capabilities' => \$caps", "register_post_type( 'ci_task'" ] as $tkNeed ) {
+		check( "tasks: ci_task is registered with $tkNeed", false !== strpos( $tkReg, $tkNeed ) );
+	}
+	check( 'tasks: every primitive capability of ci_task is cic_manage_relationships', 12 === count( array_filter( [ 'edit_posts', 'edit_others_posts', 'edit_private_posts', 'edit_published_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_others_posts', 'delete_private_posts', 'delete_published_posts', 'create_posts', 'read' ], fn( $c ) => false !== strpos( $tkReg, "'$c'" ) ) ) && false !== strpos( $tkReg, "= 'cic_manage_relationships';" ) );
+	check( 'tasks: ci_task is registered on init', false !== strpos( $tkSrc, "add_action( 'init', 'cic_task_register' );" ) );
+	check( 'tasks: in tasks.php only the registration names cic_manage_relationships', substr_count( $tkSrc, 'cic_manage_relationships' ) === substr_count( fn_body( $tkFile, 'cic_task_register' ), 'cic_manage_relationships' ) );
+	// writing
+	foreach ( [ 'cic_task_add', 'cic_task_spawn' ] as $tkFn ) {
+		$tkB = fn_body( $tkFile, $tkFn );
+		check( "tasks: $tkFn saves a published ci_task through cic_tp_insert() with meta_input", false !== strpos( $tkB, 'cic_tp_insert(' ) && false !== strpos( $tkB, "'post_status'  => 'publish'" ) && false !== strpos( $tkB, "'post_type'    => 'ci_task'" ) && false !== strpos( $tkB, "'meta_input'" ) && false === strpos( $tkB, 'wp_insert_post' ) );
+	}
+	$tkAdd = fn_body( $tkFile, 'cic_task_add' );
+	check( 'tasks: cic_task_add checks what it is about (404 first), the owner is staff, refuses with the fields, and the author is $by', in_order( strpos( $tkAdd, 'cic_task_about_ok(' ), strpos( $tkAdd, 'cic_task_owner_ok(' ), strpos( $tkAdd, "cic_bad( 'Not saved. Check the fields marked below.', \$errors )" ), strpos( $tkAdd, 'cic_tp_insert(' ) ) && false !== strpos( $tkAdd, "'post_author'  => \$by" ) && false !== strpos( $tkSrc, "'Choose a staff member with Manage relationships.'" ) );
+	$tkAb = fn_body( $tkFile, 'cic_task_about_ok' );
+	check( 'tasks: cic_task_about_ok refuses a dead or trashed Event, Organization or Contact with cic_rel_missing()', false !== strpos( $tkAb, "'ci_event'" ) && false !== strpos( $tkAb, "'ci_org'" ) && false !== strpos( $tkAb, "'ci_contact'" ) && false !== strpos( $tkAb, 'cic_rel_is(' ) && false !== strpos( $tkAb, 'return cic_rel_missing();' ) );
+	$tkUp = fn_body( $tkFile, 'cic_task_update' );
+	check( 'tasks: cic_task_update refuses anything not a ci_task, sets done_on and done_by on finishing and spawns only with $spawn, and reopening removes both', false !== strpos( $tkUp, "'ci_task' !== get_post_type( \$id )" ) && in_order( strpos( $tkUp, "'cic_task_done_on', wp_date( 'Y-m-d' )" ), strpos( $tkUp, "'cic_task_done_by', \$by" ), strpos( $tkUp, 'if ( $spawn && ' ), strpos( $tkUp, 'cic_task_spawn( $id )' ) ) && false !== strpos( $tkUp, "delete_post_meta( \$id, 'cic_task_done_on' )" ) && false !== strpos( $tkUp, "delete_post_meta( \$id, 'cic_task_done_by' )" ) );
+	check( 'tasks: changing the due date clears cic_task_overdue_mailed, and the owner is checked only when it changes', false !== strpos( $tkUp, "delete_post_meta( \$id, 'cic_task_overdue_mailed' )" ) && false !== strpos( $tkUp, 'cic_task_owner_ok(' ) );
+	check( 'tasks: the repeat\'s day is the due date\'s day, set by the writers', false !== strpos( $tkAdd, 'cic_task_with_day(' ) && false !== strpos( $tkUp, 'cic_task_with_day(' ) );
+	$tkSp = fn_body( $tkFile, 'cic_task_spawn' );
+	check( 'tasks: cic_task_spawn claims cic_task_next with add_post_meta( …, true ) before it makes the copy, and keeps the series', in_order( strpos( $tkSp, "add_post_meta( \$id, 'cic_task_next', 0, true )" ), strpos( $tkSp, 'cic_tp_insert(' ) ) && false !== strpos( $tkSp, 'cic_task_next_due(' ) && false !== strpos( $tkSp, "'cic_task_series'" ) && false !== strpos( $tkSp, "update_post_meta( \$id, 'cic_task_next', " ) );
+	// deleting
+	$tkDel = fn_body( $tkFile, 'cic_task_delete' );
+	check( 'tasks: cic_task_delete refuses anything not a ci_task, deletes for good, returns the 500 when that failed, and only then logs task_deleted with the title as $by', in_order( strpos( $tkDel, "'ci_task' !== get_post_type(" ), strpos( $tkDel, 'if ( ! wp_delete_post( $id, true ) ) {' ), strpos( $tkDel, 'return cic_tp_not_deleted();' ), strpos( $tkDel, "cic_log( 'task_deleted', " ) ) && false !== strpos( $tkDel, ', $by )' ) && false !== strpos( $tkDel, "cic_tp_subject( \$id, 'cic_task_' )" ) );
+	$tkDelIn = substr_count( $tkDel, 'wp_delete_post' ) + substr_count( fn_body( $tkFile, 'cic_task_erase_for_contact' ), 'wp_delete_post' );
+	check( 'tasks: wp_delete_post is only in cic_task_delete and cic_task_erase_for_contact', 2 === $tkDelIn && substr_count( $tkSrc, 'wp_delete_post' ) === $tkDelIn );
+	$tkEr = fn_body( $tkFile, 'cic_task_erase_for_contact' );
+	check( 'tasks: the Erasure deletes every task about the Contact for good, in any status, and logs nothing', false !== strpos( $tkEr, "'cic_task_contact'" ) && false !== strpos( $tkEr, 'get_post_stati()' ) && false !== strpos( $tkEr, 'wp_delete_post( $id, true )' ) && false === strpos( $tkEr, 'cic_log(' ) );
+	// reading
+	$tkRow = fn_body( $tkFile, 'cic_task_row' );
+	foreach ( [ 'id', 'title', 'due', 'status', 'doneOn', 'overdue', 'owner', 'ownerName', 'ownerOk', 'notes', 'repeat', 'repeatLabel', 'event', 'eventName', 'eventDate', 'eventEdit', 'org', 'orgName', 'contact', 'contactName', 'by', 'next' ] as $tkK ) {
+		check( "tasks: cic_task_row gives $tkK", false !== strpos( $tkRow, "'$tkK'" ) );
+	}
+	check( 'tasks: a row names a gone owner or author through cic_tp_by(), a gone record "a deleted …", and the Event\'s date in cic_ev_tz()', 2 === substr_count( $tkRow, 'cic_tp_by(' ) && false !== strpos( $tkSrc, "'a deleted Event'" ) && false !== strpos( $tkRow, 'cic_tp_name(' ) && false !== strpos( $tkRow, 'cic_ev_tz()' ) && false !== strpos( $tkRow, 'cic_rel_can(' ) );
+	check( 'tasks: the open counts come from one query, of open published tasks', 1 === substr_count( fn_body( $tkFile, 'cic_task_open_counts' ), '$wpdb->get_results(' ) && false !== strpos( fn_body( $tkFile, 'cic_task_open_counts' ), "'open'" ) && false !== strpos( fn_body( $tkFile, 'cic_task_open_counts' ), "'publish'" ) );
+	$tkLs = fn_body( $tkFile, 'cic_task_list' );
+	check( 'tasks: cic_task_list keeps done tasks of the last 30 days, at most 50, and "none" means an owner who isn\'t staff', false !== strpos( $tkLs, '30' ) && false !== strpos( $tkLs, '50' ) && false !== strpos( $tkLs, "( ! empty( \$q['none'] ) && ( 'open' !== \$row['status'] || \$row['ownerOk'] ) )" ) );
+	$tkEvs = fn_body( $tkFile, 'cic_task_events' );
+	check( 'tasks: cic_task_events lists Events not in the Trash, starting at most 90 days ago or with no start, at most 200', false !== strpos( $tkEvs, "'ci_event'" ) && false !== strpos( $tkEvs, "'cic_ev_start'" ) && false !== strpos( $tkEvs, '90 * DAY_IN_SECONDS' ) && false !== strpos( $tkEvs, '200' ) && false !== strpos( $tkEvs, "'trash'" ) );
+	check( 'tasks: staff are the Administrators with Manage relationships', false !== strpos( fn_body( $tkFile, 'cic_task_staff' ), 'cic_rel_admins()' ) && false !== strpos( fn_body( $tkFile, 'cic_task_staff' ), 'cic_rel_can(' ) && false !== strpos( fn_body( $tkFile, 'cic_task_owner_ok' ), 'cic_rel_can( $uid )' ) );
+}
+// the log
+check( 'tasks: task_deleted is in CIC_LOG_ORG_ACTIONS and CIC_LOG_REL_ACTIONS', in_array( 'task_deleted', $org_log, true ) && defined( 'CIC_LOG_REL_ACTIONS' ) && in_array( 'task_deleted', CIC_LOG_REL_ACTIONS, true ) );
+check( 'tasks: task_deleted is labelled "Staff task deleted"', 'Staff task deleted' === cic_log_label( 'task_deleted' ) );
+check( 'tasks: the activity log\'s Filter list has task_deleted', false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_activity' ), "'task_deleted'" ) );
+// privacy, the wipe and the loop
+check( 'tasks: the cic-contacts eraser erases the Contact\'s tasks before the Contact', in_order( strpos( $tpErs, 'cic_task_erase_for_contact( $p->ID )' ), strpos( $tpErs, 'wp_delete_post(' ) ) );
+check( 'tasks: the cic-contacts exporter names no task', false === strpos( $tpExp, 'ci_task' ) && false === strpos( $tpExp, 'cic_task_' ) );
+check( 'tasks: uninstalling removes tasks', in_array( 'ci_task', $list( 'CIC_WIPE_POST_TYPES' ), true ) );
+$tkNoLeak = [];
+foreach ( [ 'site-data.php', 'accounts/rest.php', 'accounts/directory.php', 'accounts/alumni.php', 'emails.php' ] as $tf ) {
+	if ( false !== strpos( (string) file_get_contents( "$core/$tf" ), 'ci_task' ) ) $tkNoLeak[] = $tf;
+}
+check( 'tasks: no task in the site data, REST, directory, Alumni or email files (' . implode( ', ', $tkNoLeak ) . ')', ! $tkNoLeak );
+check( 'tasks: the module loads tasks right after touchpoints', false !== strpos( $tpLoop, "'touchpoints', 'tasks', " ) );
+
 // ---------- Relationships: CSV ----------
 $csvFile = "$core/relationships/csv.php";
 $csvSrc  = (string) @file_get_contents( $csvFile );
@@ -4426,7 +4552,7 @@ $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
-check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
 check( 'rel page: the menu order has Relationships after Accounts and before Contacts', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
 $rpM = fn_body( $rpFile, 'cic_rel_page_menu' );
