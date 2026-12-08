@@ -7,6 +7,7 @@ Read these first:
 - [`src/content/docs/contributing/components.mdx`](src/content/docs/contributing/components.mdx): how every component works (`<Code>`, `<Walkthrough>`/`<Step>`, `<Function>`, `<Summary>`, `<Term>`, `<Sandbox>`, `<Flow>`/`<Stage>`, `<Quiz>`/`<Choice>`, `<Playground>`, `<RepoTree>`). Use them exactly as it shows.
 - [`src/content/docs/contributing/coverage.mdx`](src/content/docs/contributing/coverage.mdx): what the coverage check counts.
 - [`../../CONTEXT.md`](../../CONTEXT.md): the careers office's own words (Event, Organization, Published, and so on). The site shows them on its [Domain words](src/content/docs/domain-words/index.mdx) page, made from this file at build time.
+- [`../voice.md`](../voice.md): how the site speaks to visitors. Words visitors read follow it, shown on the [Writing for visitors](src/content/docs/contributing/voice.mdx) page. This guide is only for the Learn site's own voice.
 - The lessons in `src/content/docs/learn/00-foundations/`: worked examples of everything below.
 
 ## 1. Who you are writing for

@@ -55,7 +55,12 @@ test('every page converts to valid blocks, with its live parts as features', asy
   expect(all.jobs.content).toContain('"s":"jobs.board","c":true');
   expect(all.contact.content).toContain('"s":"contact.form","c":true');
   // the feature's number is its heading's eyebrow, a block (2.2 between 2.1 and 2.3)
-  expect(all.credit.content).toMatch(/is-style-eyebrow">2\.2<\/p>[\s\S]*?Can I <i>apply\?<\/i>[\s\S]*?"s":"credit\.apply","c":true/);
+  expect(all.credit.content).toMatch(/is-style-eyebrow">2\.2<\/p>[\s\S]*?Can I apply\?<[\s\S]*?"s":"credit\.apply","c":true/);
+  // headings from wording have no italics, even where the original has them (only the hero's third line is <em>, which
+  // the site draws upright with the swash). The Expo's Recap and Questions headings are written in expo-pages.php, not
+  // wording: their <em> is left for the copy revision's later phases (CSS draws it upright).
+  const fixed = ['Last year in <em>photos</em>', 'Good to <em>know</em>'];
+  for (const v of VIEWS) for (const h of all[v].content.match(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/g) || []) if (!fixed.some((x) => h.includes(x))) expect(h.replace(/<br><em>[^<]*<\/em><\/h1>$/, '</h1>'), v).not.toMatch(/<(i|em)[\s>]/);
   await page.goto('/wp-admin/post-new.php?post_type=page');
   await page.waitForFunction(() => window.wp && wp.blocks && wp.blocks.getBlockType('ci/section') && wp.blocks.getBlockTypes().length > 50);
   const bad = await page.evaluate((all) => {
@@ -96,7 +101,7 @@ test('a converted page looks like the original and its live parts work; Restore 
     // WordPress draws it: the headings, steps and questions are in the page before any script runs
     const main = await serverMain(request, '/internship-credit/');
     expect(main).toContain('ci-native');
-    expect(main).toMatch(/How to <(i|em)>apply<\/(i|em)>/);
+    expect(main).toMatch(/How to apply</);
     expect(main).toContain('wp-block-details is-style-faq');
     expect(main).toContain('data-ci-sec="credit.apply"');
 

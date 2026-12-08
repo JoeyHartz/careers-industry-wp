@@ -74,7 +74,7 @@ test('features work where they are placed: the inquiry form, the job board, the 
 test('the blocks around a feature can be removed, and the feature still works', async ({ page, browser, baseURL }) => {
   const h = await admin(page);
   // the eligibility checker without its number or heading: only the feature is left in its column
-  const pg = await copyOf(page, h, 'credit', (c) => c.replace(/<!-- wp:paragraph \{"className":"is-style-eyebrow"\} -->\n<p class="is-style-eyebrow">2\.2<\/p>\n<!-- \/wp:paragraph -->\n\n<!-- wp:heading \{"className":"is-style-aside"\} -->\n<h2 class="wp-block-heading is-style-aside">Can I <i>apply\?<\/i><\/h2>\n<!-- \/wp:heading -->/, ''));
+  const pg = await copyOf(page, h, 'credit', (c) => c.replace(/<!-- wp:paragraph \{"className":"is-style-eyebrow"\} -->\n<p class="is-style-eyebrow">2\.2<\/p>\n<!-- \/wp:paragraph -->\n\n<!-- wp:heading \{"className":"is-style-aside"\} -->\n<h2 class="wp-block-heading is-style-aside">Can I apply\?<\/h2>\n<!-- \/wp:heading -->/, ''));
   try {
     const ctx = await browser.newContext({ baseURL });
     const v = await ctx.newPage();

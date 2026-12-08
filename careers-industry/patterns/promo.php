@@ -11,7 +11,7 @@
 <!-- wp:columns {"align":"wide"} -->
 <div class="wp-block-columns alignwide"><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:heading {"level":3,"className":"is-style-card-title"} -->
-<h3 class="wp-block-heading is-style-card-title">Get a <em>second look</em></h3>
+<h3 class="wp-block-heading is-style-card-title">Get a second look</h3>
 <!-- /wp:heading --><!-- wp:paragraph {"className":"is-style-lede"} -->
 <p class="is-style-lede">Bring your resume and portfolio to a review night, or book advising.</p>
 <!-- /wp:paragraph --></div>

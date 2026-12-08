@@ -12,7 +12,7 @@
 <div class="wp-block-group alignwide is-style-section"><!-- wp:paragraph {"className":"is-style-eyebrow","align":"center"} -->
 <p class="is-style-eyebrow has-text-align-center">Get started</p>
 <!-- /wp:paragraph --><!-- wp:heading {"textAlign":"center","className":"is-style-section"} -->
-<h2 class="wp-block-heading has-text-align-center is-style-section">Ready when <em>you</em> are</h2>
+<h2 class="wp-block-heading has-text-align-center is-style-section">Ready when you are</h2>
 <!-- /wp:heading --><!-- wp:paragraph {"className":"is-style-lede","align":"center"} -->
 <p class="is-style-lede has-text-align-center">A short line about what happens next.</p>
 <!-- /wp:paragraph --><!-- wp:buttons {"layout":{"type":"flex","justifyContent":"center"}} -->

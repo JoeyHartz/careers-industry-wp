@@ -1,0 +1,272 @@
+---
+title: copy-migration.php
+description: The one-time copy migration. When the site's default wording changes, it moves wording that pages saved, and that still equals the old default, to the new default, and keeps everything Joey edited by hand.
+source: careers-industry/inc/copy-migration.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+Most of the site's wording has a default in the code, and a page shows the default until someone edits it. When a developer changes a default, every field nobody edited shows the new wording at once. Some wording, though, was saved in the page itself, so the new default never reaches it:
+
+- a section's field saved in the section block's `t` <Term k="attribute">attribute</Term>,
+- a guide step: each `ci/guide-step` <Term k="block">block</Term> holds its whole step,
+- a page converted to core blocks: its wording is the blocks' <Term k="html">HTML</Term>,
+- the <Term k="option">option</Term> `ci_site_text`, where older wording edits are kept.
+
+This <Term k="file">file</Term> moves that saved wording from the old default to the new one, once. Wording that differs from the old default, even by one letter, is wording someone chose, and it is never changed.
+
+The map of old and new defaults is [`copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/), which [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) builds. Today it is empty, and it isn't the final map, so the migration does nothing. Each phase of the copy revision commits a map with the defaults it has changed so far, marked `"final": false`; only the release's map is marked `"final": true`, and only that one runs on a site.
+
+## Where it fits
+
+- `functions.php` loads this file right after [`sections.php`](/codebase/careers-industry/inc/sections/).
+- The map is read by [`ci_copy_map`](#fn-ci_copy_map). Each key in it is a wording key (`Group|Label`), with the `old` default and the `new` one, and sometimes `text`, the strings to replace in converted pages.
+- Section blocks and guide-step blocks are explained on [`sections.php`](/codebase/careers-industry/inc/sections/). Converted pages come from [`convert.php`](/codebase/careers-industry/inc/convert/), which writes plain wording <Term k="escape">escaped</Term> (`&amp;`, `&#039;`).
+- When the plugin is on, each changed page is written to the activity log with `cic_log` in the plugin's [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), as `copy_migrated` ("Page wording moved to the new defaults").
+- The test site's route `POST /ci-e2e/v1/copy-migrate` ([Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)) runs it with a map a test chooses, for [`40-copy-migration.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/).
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term> and options, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. A block is saved as an HTML <Term k="comment">comment</Term> such as `<!-- wp:ci/section {"s":"any.text"} /-->`, its attributes written as <Term k="json">JSON</Term> inside it.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined and sets two <Term k="constant">constants</Term>: `CI_COPY_VERSION`, the map's version, `2026-12`, and `CI_COPY_FINAL`, `false` until Phase 6 of the copy revision sets it to `true` (the tool copies it into the map's `final`). [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) fails while the two differ. It then adds one <Term k="anonymous-function">anonymous function</Term> to the <Term k="action">action</Term> `init`, at <Term k="priority">priority</Term> 40. That is after `ci_fix_unslashed_steps` in `sections.php` (priority 30), so guide steps are read with their backslashes put back.
+
+On each request it stops when `CI_COPY_FINAL` is false (a site on a partial map never reads the file) or when the option `ci_copy_v` holds `CI_COPY_VERSION` (a site already migrated never reads the map). Otherwise it reads the map with [`ci_copy_map`](#fn-ci_copy_map) and asks [`ci_copy_should_run`](#fn-ci_copy_should_run) whether to run it. If so, it saves the map's `version` in `ci_copy_v` first, then runs [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run). Three choices matter:
+
+- **A site whose map isn't final doesn't read it.** While `CI_COPY_FINAL` is false, each request stops before the file is opened, so the map growing in Phases 2 to 5 costs nothing per request.
+- **A site that has run the map doesn't read it again.** The map is decoded only while `ci_copy_v` differs from `CI_COPY_VERSION`, so after the migration a request costs one option read, which WordPress has already loaded.
+- **Only the final map runs.** A map from a phase of the copy revision lists only some of the new defaults. If a site on `main` ran it, it would set `ci_copy_v` and never move the wording the later phases change.
+- **An empty map does nothing and marks nothing.** If an empty map set `ci_copy_v`, a site updated before the new defaults landed would count itself as migrated and never move its wording later.
+- **The option is set before the work.** A run that fails partway (a timeout on a big site) doesn't start again on every request.
+
+## Functions
+
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_map" hash="fd51ea2d90">
+<Summary>Reads the map, `inc/copy-migration.json`, and hands it back as an <Term k="array">array</Term>, or an empty array when the file is missing or isn't JSON.</Summary>
+
+**When it runs.** In the `init` function above, on each request until the site has run the map with this version (then never).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the map: `version`, and `fields`, keyed by wording key.
+
+<Walkthrough file="careers-industry/inc/copy-migration.php" name="ci_copy_map">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Reads the file beside this one. The `@` hides the warning a missing file would give, and `json_decode( …, true )` turns the JSON into arrays.</Step>
+  <Step lines="3">Hands back the map, or `[]` when the file couldn't be read as JSON.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A site that hasn't run the map yet reads it on every request, so a slow read would slow every page; while `CI_COPY_FINAL` is false, or once `ci_copy_v` holds `CI_COPY_VERSION`, it isn't read.
+
+**Related.** Called by the `init` function above.
+</Function>
+
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_same" hash="befadd15a9">
+<Summary>Says whether two saved values are the same wording: the same text, or lists and <Term k="object">objects</Term> with the same contents. The order of an object's keys doesn't matter; the order of a list does.</Summary>
+
+**When it runs.** Each time the migration compares saved wording with an old default.
+
+**What goes in / what comes out.** Two values: text, a list or an object (a list of steps, a step). It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/inc/copy-migration.php" name="ci_copy_same">
+  <Step lines="1">The name and its two values.</Step>
+  <Step lines="2">`$norm` puts a value in a fixed order. It calls itself for values inside values (<Term k="recursion">recursion</Term>), which is why it is passed to itself with `use ( &$norm )`.</Step>
+  <Step lines="3-5">Text and numbers are handed back as they are.</Step>
+  <Step lines="6">Each value inside is put in order first.</Step>
+  <Step lines="7-9">An object (an array whose keys aren't 0, 1, 2… in order) gets its keys sorted, so `{ "h", "n" }` and `{ "n", "h" }` compare equal. A list keeps its order.</Step>
+  <Step lines="10-11">Hands back the ordered value, and the end of `$norm`.</Step>
+  <Step lines="12">Compares the two ordered values with `===`, which also compares their types: the text `'1'` is not the number `1`.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every decision the migration makes rests on this comparison. A looser one (ignoring spaces, say) could change wording Joey edited. `dev/checks.php` checks the key order, the list order and the types.
+
+**Related.** Called by [`ci_copy_step`](#fn-ci_copy_step), [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks) and [`ci_copy_migrate_option`](#fn-ci_copy_migrate_option).
+</Function>
+
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_attrs" hash="80f2efc0fd">
+<Summary>Writes a block's attributes as WordPress writes them inside a block comment, so a changed block reads like one the editor saved.</Summary>
+
+**When it runs.** When [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks) rewrites a section or guide-step block it changed.
+
+**What goes in / what comes out.** The attributes as an array. It hands back the JSON text.
+
+<Walkthrough file="careers-industry/inc/copy-migration.php" name="ci_copy_attrs">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Turns the attributes into JSON, leaving `/` and letters such as `’` as they are.</Step>
+  <Step lines="3">Writes `--`, `<`, `>`, `&` and `\"` as `\u` codes, as WordPress's own `serialize_block_attributes` does, so nothing in the attributes can end the comment or look like HTML.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A block written differently from WordPress's way still works, but the editor would rewrite it on the next save. `dev/checks.php` compares the result for a value holding each of those characters.
+
+**Related.** Called by [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
+</Function>
+
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_pairs" hash="f4f7a835a9">
+<Summary>Collects the strings to replace in converted pages, old to new, from the map's `text` lists, leaving out any that are too short or would grow on each run.</Summary>
+
+**When it runs.** Once per page, at the start of [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
+
+**What goes in / what comes out.** The map. It hands back an array of old string to new string.
+
+<Walkthrough file="careers-industry/inc/copy-migration.php" name="ci_copy_pairs">
+  <Step lines="1-2">The name, and an empty list to fill.</Step>
+  <Step lines="3-4">Goes through each field in the map, and each `[ old, new ]` pair in its `text`.</Step>
+  <Step lines="5-7">Keeps a pair only when both are text, the old one is 20 characters or more (`mb_strlen` counts a letter such as `’` once), and the new one doesn't hold the old one. A short word such as "Remove" could be anywhere on a page; a new string that holds the old one would be found and replaced again on every run.</Step>
+  <Step lines="8-11">The ends of the loops, and the list handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) already writes only long strings that occur once in the old defaults. These two rules repeat its guard here, so a map written by hand can't replace short words. `dev/checks.php` checks both.
+
+**Related.** Called by [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
+</Function>
+
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_html" hash="18b794ab06">
+<Summary>Replaces each old string in a piece of a page's HTML with its new one, both as it was typed and as a converted page saved it, and counts the replacements.</Summary>
+
+**When it runs.** For each piece of HTML between block comments, outside section blocks.
+
+**What goes in / what comes out.** The HTML, the pairs from [`ci_copy_pairs`](#fn-ci_copy_pairs), and `$n`, the count of changes, which it adds to (`&$n` lets it change the caller's count). It hands back the new HTML.
+
+<Walkthrough file="careers-industry/inc/copy-migration.php" name="ci_copy_html">
+  <Step lines="1-2">The name, and a loop over each pair.</Step>
+  <Step lines="3">The old string as written in the defaults, to be replaced by the new one as written.</Step>
+  <Step lines="4-10">For plain wording (no `<` in it), two more forms. [`convert.php`](/codebase/careers-industry/inc/convert/) wrote plain wording escaped, so `Joey's` is saved as `Joey&#039;s` and `&` as `&amp;`. `$plain` is the old string with entities turned back into letters; each form escapes it again, once with quotes escaped and once without, and the new string the same way. A new string with tags in it goes in as written. `+=` keeps a form already listed, so a string with nothing to escape keeps its plain replacement.</Step>
+  <Step lines="11-17">For each form, counts how often it appears, replaces it everywhere, and adds the count to `$n`.</Step>
+  <Step lines="18-20">The end of the loop, the HTML handed back, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Replacing inside HTML reaches text anywhere in it, including an image's `alt`. That is why only long strings that occur once in the old defaults are listed. `dev/checks.php` checks a 25-character string is replaced, a 6-character one isn't, and the escaped form is found.
+
+**Related.** Called by [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
+</Function>
+
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_step" hash="0d082e5b62">
+<Summary>Moves one guide step's old wording to the new. It finds the old step this one came from and that step's new one; if the step is unchanged it becomes the new step, and if Joey edited it, only the fields he left alone move.</Summary>
+
+**When it runs.** For each `ci/guide-step` block, in [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
+
+**What goes in / what comes out.** The step (its `n`, `h`, `body` and other fields), the guide's `kind` (`resume` or `portfolio`), the map and the count `$n`. It hands back the step, changed or not.
+
+<Walkthrough file="careers-industry/inc/copy-migration.php" name="ci_copy_step">
+  <Step lines="1-2">The name. `$group` is the start of the guide's keys: `Resume guide|` or `Portfolio guide|`.</Step>
+  <Step lines="3-5">The best old step found so far, its score, and how many old steps share that score.</Step>
+  <Step lines="6-9">Goes through the map's fields, skipping those of another guide and any whose old default isn't a list (a list of steps).</Step>
+  <Step lines="10-13">Goes through each old step, skipping anything that isn't a step (an object).</Step>
+  <Step lines="14-21">Scores the old step. The portfolio guide's steps have a key `k`: the same `k` scores 1000, another scores 0. Otherwise each field the two steps share with the same value scores 1; empty fields (`''`, `[]`) don't count, since many steps have them.</Step>
+  <Step lines="22-26">A higher score becomes the best, and resets the count to 1. The same score again adds one to the count.</Step>
+  <Step lines="27-28">The ends of the loops.</Step>
+  <Step lines="29-31">With no match, or two old steps matching as well as each other, the step is handed back unchanged: guessing could put the wrong wording in.</Step>
+  <Step lines="32-33">Takes the old step, its field's new list, its place in the old list, the old list's length and the field's `steps` pairing, if the map has one.</Step>
+  <Step lines="34-39">Finds the new step. A step with `k` takes the new step with the same `k`.</Step>
+  <Step lines="40-42">The Resume guide's steps have no `k`, so [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) writes `steps`: for each old step, the place of its new step, or `null` for a step removed on purpose. A step added or removed elsewhere in the list doesn't stop the others moving.</Step>
+  <Step lines="43-50">A map without `steps` (one written by hand, as the checks do): the one new step with the same name (`n`), or, when no new step has that name and the lists are as long, the one at the same place. Two new steps with the name: none.</Step>
+  <Step lines="51-53">No new step: handed back unchanged.</Step>
+  <Step lines="54-55">The step without `process` (the portfolio guide's marker for where its process steps go), to compare with the old step.</Step>
+  <Step lines="56-62">A step equal to the old one becomes the new one, keeping its `process` marker, and counts as one change. When old and new are the same there is nothing to do.</Step>
+  <Step lines="63-68">An edited step: each field still equal to the old step's, and different in the new step, takes the new step's value, one change each. A field Joey edited is left alone.</Step>
+  <Step lines="69-70">The step handed back, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A looser match could move the wrong step's wording into a step. A field the new step adds is not added to an edited step: the block keeps the fields it had. `dev/checks.php` checks an unchanged step, an edited one, a list that grows from 2 steps to 3 (both untouched steps still move), a `steps` pairing with `null`, and a renamed step paired by `steps`.
+
+**Related.** Calls [`ci_copy_same`](#fn-ci_copy_same). Called by [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
+</Function>
+
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_migrate_blocks" hash="a8a9ab531e">
+<Summary>Moves a page's saved wording from the old defaults to the new: section fields equal to their old default are removed, guide steps go through [`ci_copy_step`](#fn-ci_copy_step), and the HTML of other blocks gets the map's string replacements. It hands back the new content and the number of changes.</Summary>
+
+**When it runs.** For each page, in [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run).
+
+**What goes in / what comes out.** The page's content, as saved, and the map. It hands back `[ content, changes ]`. A page with no changes comes back exactly as it went in.
+
+<Walkthrough file="careers-industry/inc/copy-migration.php" name="ci_copy_migrate_blocks">
+  <Step lines="1-4">The name; the count of changes, the map's fields and the string pairs from [`ci_copy_pairs`](#fn-ci_copy_pairs).</Step>
+  <Step lines="5">Cuts the content into HTML and comments. `PREG_SPLIT_DELIM_CAPTURE` keeps the comments, so the pieces alternate: HTML at even places, a comment at odd ones.</Step>
+  <Step lines="6">`$in` counts open section blocks, whose inside is not a core block's HTML.</Step>
+  <Step lines="7">Goes through the pieces.</Step>
+  <Step lines="8-13">A piece of HTML outside a section gets the string replacements from [`ci_copy_html`](#fn-ci_copy_html).</Step>
+  <Step lines="14-17">The comment that closes a section block: one fewer open.</Step>
+  <Step lines="18-20">Any comment that doesn't open a `ci/section` or `ci/guide-step` block is left alone, so other blocks' attributes are never touched. The pattern takes the block's name, its attributes and the `/` of a block with no inside.</Step>
+  <Step lines="21-23">A section block with an inside (a guide's section, holding its steps): one more open.</Step>
+  <Step lines="24-27">Reads the attributes. JSON it can't read is left alone.</Step>
+  <Step lines="28">Notes the count, to see whether this block changed.</Step>
+  <Step lines="29-38">A section block: each field in `t` equal to its key's old default is removed, so the section shows the default, now the new one. A `t` left empty is removed too.</Step>
+  <Step lines="39-41">A guide-step block: its `step` goes through [`ci_copy_step`](#fn-ci_copy_step), with the block's `kind`. A step saved without one is a resume step: `kind` defaults to `resume` (`sections.php` registers the block so), and the editor doesn't save an attribute that equals its default. Without that default, the step would be matched against every guide's lists.</Step>
+  <Step lines="42-44">Only a block that changed is written again, with [`ci_copy_attrs`](#fn-ci_copy_attrs), in WordPress's form.</Step>
+  <Step lines="45-47">The end of the loop; the pieces joined again and handed back with the count.</Step>
+</Walkthrough>
+
+**If you changed this.** This is what decides what a page loses. `dev/checks.php` checks each case: a field equal to the old default goes, Joey's own text stays, a section's other edits stay, a guide step moves, a step saved without `kind` is matched only against the resume guide, a paragraph's long string is replaced and a short one isn't, text in another block's attributes is untouched, and a second run changes nothing.
+
+**Related.** Calls [`ci_copy_pairs`](#fn-ci_copy_pairs), [`ci_copy_html`](#fn-ci_copy_html), [`ci_copy_same`](#fn-ci_copy_same), [`ci_copy_step`](#fn-ci_copy_step) and [`ci_copy_attrs`](#fn-ci_copy_attrs). Called by [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run).
+</Function>
+
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_migrate_option" hash="1bb1366fae">
+<Summary>Removes from the `ci_site_text` option each piece of wording that equals its key's old default, so the new default shows. Everything else stays.</Summary>
+
+**When it runs.** Once per run, in [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run).
+
+**What goes in / what comes out.** The option's saved wording, keyed by wording key, and the map. It hands back the wording to keep.
+
+<Walkthrough file="careers-industry/inc/copy-migration.php" name="ci_copy_migrate_option">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-6">For each key in the map: when the option holds it and its value equals the old default, the key is removed.</Step>
+  <Step lines="7-8">The wording handed back, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `dev/checks.php` checks that only the matching keys go.
+
+**Related.** Calls [`ci_copy_same`](#fn-ci_copy_same). Called by [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run).
+</Function>
+
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_should_run" hash="3b7f8ce3d9">
+<Summary>Says whether the `init` function should run the migration with a map: only a final map, with a version and fields, that the site hasn't run yet.</Summary>
+
+**When it runs.** In the `init` function above, once `CI_COPY_FINAL` is true and on a request where `ci_copy_v` differs from `CI_COPY_VERSION`.
+
+**What goes in / what comes out.** The map, and `$done`, the option `ci_copy_v` (the version the site last ran, or `false`). It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/inc/copy-migration.php" name="ci_copy_should_run">
+  <Step lines="1">The name, the map and the version already run.</Step>
+  <Step lines="2">True only when the map's `final` is `true` itself (not `"true"` or `1`), it has `fields` and a `version`, and the site hasn't run that version.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Running a map that isn't final would mark the site migrated with only some of the new defaults. `dev/checks.php` checks a final map runs, and a map that isn't final, an empty one, one without a version and one already run don't.
+
+**Related.** Called by the `init` function above. `final` is written by [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) from the constant `CI_COPY_FINAL` above, which it reads out of this file.
+</Function>
+
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_migrate_run" hash="761e5e9b8f">
+<Summary>Runs the migration with a map: over the `ci_site_text` option, and over every page, in any status. It saves each page that changed and writes one line for it in the activity log.</Summary>
+
+**When it runs.** From the `init` function above, once per final map's version. The test site's route `POST /ci-e2e/v1/copy-migrate` runs it with a test's map.
+
+**What goes in / what comes out.** The map. It hands back each changed page's ID with its number of changes.
+
+<Walkthrough file="careers-industry/inc/copy-migration.php" name="ci_copy_migrate_run">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-6">Reads `ci_site_text`, runs [`ci_copy_migrate_option`](#fn-ci_copy_migrate_option), and saves the option only when something was removed.</Step>
+  <Step lines="7">The list of changed pages.</Step>
+  <Step lines="8-14">Every page, in any status (published, draft, private, scheduled; not the trash).</Step>
+  <Step lines="15">Runs [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks) on its content.</Step>
+  <Step lines="16-18">A page with no changes is skipped.</Step>
+  <Step lines="19-29">Saves the page with WordPress's HTML cleaning (the kses filters) off, then puts it back if it was on, as `ci_fix_unslashed_steps` in `sections.php` does: the cleaning would change the block comments, and the wording is cleaned when it's shown. `wp_slash` adds the backslashes `wp_update_post` takes off. WordPress keeps a <Term k="revision">revision</Term> of the page as it was.</Step>
+  <Step lines="30">Records the page and its count.</Step>
+  <Step lines="31-33">With the plugin on, one line in the activity log, as the System (actor 0): the page's title and ID and how many changes were made.</Step>
+  <Step lines="34-36">The end of the loop; the list handed back, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The site's pages change once, on the first request after an update with a new map. `dev/checks.php` checks the pages are read in any status, saved with the kses filters off, and logged, and the end-to-end spec [`40-copy-migration`](/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/) runs it on a real page.
+
+**Related.** Calls [`ci_copy_migrate_option`](#fn-ci_copy_migrate_option), [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks) and `cic_log` in the plugin's [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log).
+</Function>

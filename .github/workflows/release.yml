@@ -121,6 +121,9 @@ jobs:
       - name: Check site text list is current
         if: steps.v.outputs.exists == 'false'
         run: node tools/site-text.js --check
+      - name: Check the copy migration map is current
+        if: steps.v.outputs.exists == 'false'
+        run: node tools/copy-migration.js --check
       - name: Check portfolio guide layouts
         if: steps.v.outputs.exists == 'false'
         run: node tools/guide-capture.js --validate

@@ -6,14 +6,14 @@ Almost every word on the site, from a page's heading to the line "Removed from s
 
 Page: `/codebase/careers-industry/inc/site-text-php/` (`docs/site/src/content/docs/codebase/careers-industry/inc/site-text-php.mdx`)
 
-Documented: 10. With facts: 10.
+Documented: 11. With facts: 11.
 
 ## `ci_text_fields`
 
 - Id: `careers-industry/inc/site-text.php#ci_text_fields`
 - Page: `/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields` (`docs/site/src/content/docs/codebase/careers-industry/inc/site-text-php.mdx`)
 
-Hands back every piece of wording staff can change: its default, its labels, and whether it takes HTML. It builds the list once per request.
+Hands back every piece of wording staff can change: its default, its labels, whether it takes HTML, and whether it is a heading (never italic). It builds the list once per request.
 
 - Runs when:
   - hook `admin_init`: this file's anonymous function, when the Site messages form is saved
@@ -39,6 +39,25 @@ Hands back every piece of wording staff can change: its default, its labels, and
 - Assumes:
   - Every field in `site-text.json` with a key `k` also has a default `d`; a field without `k` is skipped.
   - `html` is true for keys starting `Resume guide|` or `Resume|Section by section`, or when `ci_text_is_html` finds a tag or an entity in the default. `site.js` (`hasTag`) decides the same thing from tags only.
+  - `h` is true when the part of the key after the first `|` holds `Heading`, `Headline` or `Eyebrow` (any case). `site.js` `T()` makes the same test on the label.
+
+## `ci_text_unitalic`
+
+- Id: `careers-industry/inc/site-text.php#ci_text_unitalic`
+- Page: `/codebase/careers-industry/inc/site-text-php/#fn-ci_text_unitalic` (`docs/site/src/content/docs/codebase/careers-industry/inc/site-text-php.mdx`)
+
+Takes the italic tags (`<i>`, `<em>`) out of some wording and keeps the words. For a list, it does so for every item.
+
+- Calls:
+  - `careers-industry/inc/site-text.php#ci_text_unitalic`
+- Called by:
+  - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+  - `careers-industry/inc/convert.php#ci_conv_wording`
+  - `careers-industry/inc/sections.php#ci_clean_t`
+  - `careers-industry/inc/site-text.php#ci_text_save`
+  - `careers-industry/inc/site-text.php#ci_text_unitalic`
+- Assumes:
+  - PURE. A string loses every `<i>`, `</i>`, `<em>` and `</em>` tag (an opening tag may carry attributes) and keeps the text between them; an array is treated item by item at any depth; anything else comes back as it is.
 
 ## `ci_text_is_html`
 
@@ -166,6 +185,7 @@ Saves changes to wording in `ci_site_text`, after cleaning each one, and keeps t
   - `careers-industry/inc/site-text.php#ci_text_fields`
   - `careers-industry/inc/site-text.php#ci_text_saved`
   - `careers-industry/inc/site-text.php#ci_text_clean`
+  - `careers-industry/inc/site-text.php#ci_text_unitalic`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - option `ci_site_text`: through `ci_text_saved`, and again when writing, for the `Header & footer|…` keys it keeps
@@ -176,8 +196,9 @@ Saves changes to wording in `ci_site_text`, after cleaning each one, and keeps t
   - option `ci_site_text_hist`: not autoloaded; per key, the five newest earlier values `{ v, t, u }`. Nothing reads it.
 - Assumes:
   - The caller has checked the capability and the nonce; this function checks neither.
-  - `null`, or a value equal to the default, removes the saved value. A change whose cleaned value is `null` or of another PHP type than the default is skipped.
+  - `null`, a value equal to the default, or for a field marked `h` a value equal to the default without its italics, removes the saved value. A change whose cleaned value is `null` or of another PHP type than the default is skipped.
   - Both options are written only when at least one field changed.
+  - A value for a field marked `h` has its `<i>`/`<em>` tags removed after cleaning, so an edit can't bring back an italic accent.
 
 Known quirks:
 

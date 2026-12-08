@@ -404,10 +404,10 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     expect(r.converted).toEqual(expect.arrayContaining(['expo.head', 'expo.banner', 'expo.day', 'expo.students', 'expo.employers', 'expo.posted']));
     const c = r.content;
     const f = (id) => '<!-- wp:ci/section {"s":"expo.' + id + '","c":true} /-->';
-    const order = ['wp:ci/breadcrumbs', 'is-style-photo-hero', f('when'), f('status'), f('my'), f('rep'), f('menu'), 'How it <i>runs</i>', f('exhibitors'),
-      '"ciShowTo":"students"', 'Come <i>ready</i>', '"ciShowTo":"signed-out"', 'Come <i>ready</i>', f('signup'),
-      '"ciShowTo":"partners"', 'Meet Illinois <i>designers</i>', f('packages'), '"ciShowTo":"signed-out"', f('packages'), f('register'),
-      f('attendees'), 'is-style-mosaic', 'is-style-faq', 'Save the <i>season</i>'];
+    const order = ['wp:ci/breadcrumbs', 'is-style-photo-hero', f('when'), f('status'), f('my'), f('rep'), f('menu'), 'How it runs', f('exhibitors'),
+      '"ciShowTo":"students"', 'Come ready', '"ciShowTo":"signed-out"', 'Come ready', f('signup'),
+      '"ciShowTo":"partners"', 'Meet Illinois designers', f('packages'), '"ciShowTo":"signed-out"', f('packages'), f('register'),
+      f('attendees'), 'is-style-mosaic', 'is-style-faq', 'Save the season'];
     let at = -1;
     for (const m of order) { const n = c.indexOf(m, at + 1); expect(n, m + ' after ' + at).toBeGreaterThan(at); at = n; }
     expect(c.split('"ciShowTo":"signed-out"').length - 1).toBe(2);

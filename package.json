@@ -4,6 +4,7 @@
   "description": "Development tools for the Careers & Industry theme and plugin (not shipped in the release zips).",
   "scripts": {
     "build": "bash tools/build-assets.sh",
+    "copy-map": "node tools/copy-migration.js",
     "e2e:start": "docker compose -f tests/e2e/docker-compose.yml up -d --wait && bash tests/e2e/setup.sh",
     "e2e": "playwright test --config tests/e2e/playwright.config.js",
     "e2e:stop": "docker compose -f tests/e2e/docker-compose.yml down -v"

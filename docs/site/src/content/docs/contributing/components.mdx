@@ -221,6 +221,10 @@ Each [Organization](/domain-words/#organization) has [Members](/domain-words/#me
 
 If `CONTEXT.md` has something the reader doesn't understand (a word with no definition, a word without its colon, an unknown `_Field_:` line, text after `_Avoid_:`, a word defined twice), the build stops and names the line, so no word is left out without anyone noticing. `npm run dev` watches `CONTEXT.md` and remakes the page when it changes.
 
+## The voice guide
+
+The [Writing for visitors](/contributing/voice/) page shows the repository's `docs/voice.md`, the guide to how the site speaks to visitors. It is made the same way as the Domain words page: `src/lib/voice-guide.mjs` replaces `<VoiceGuide />` with the file, minus its `# ` title, each time the site is built. So never copy the guide into a page: change `docs/voice.md`, and the page follows. The file must start with one `# ` title and have text after it, or the build stops and names the line.
+
 ## RepoTree: the top of the repository
 
 `<RepoTree>` shows the folders and files at the top of the repository, read from the source index when the site is built. Each folder shows how many files of the codebase it holds. It never shows `docs/`, the lockfiles or anything else the index leaves out.

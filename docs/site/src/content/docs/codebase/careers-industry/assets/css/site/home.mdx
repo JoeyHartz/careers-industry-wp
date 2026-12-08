@@ -67,8 +67,8 @@ Read [About site.css](/codebase/careers-industry/assets/css/site/) for `var()`, 
 
 - **`.hero`** is the top section, a grid with room above and below that grows with the window.
 - **`.hero h1`** is the big title: serif, up to 168 pixels. Its own rule makes it light (300), but the title weight rules at the end of the <Term k="file">file</Term> make it 500 (see [the title weights](/codebase/careers-industry/assets/css/site/site-wide/#how-heavy-the-titles-are)). Each of its three lines is a **`.ln`**, which hides whatever spills out of it (`overflow: hidden`). The words inside (`.ln > span`) rise from below the line into view (`rise`), each line 130 milliseconds after the one before, using its `--k`.
-- **`.ln.b`** asks for a heavy line (800), and **`.ln.i`** for an italic, orange one. The title weight rules later set both lines to the title's own weight, so only the italic and the color stay different.
-- **`.swash`** is an <Term k="svg">SVG</Term> stroke under the italic line, drawn in as if by a pen (`draw`): the dash pattern starts with all of the line as a gap and slides until it is all dash.
+- **`.ln.b`** asks for a heavy line (800), and **`.ln.i`** for an orange one that stays upright (headings have no italic accent). The title weight rules later set both lines to the title's own weight, so only the color stays different.
+- **`.swash`** is an <Term k="svg">SVG</Term> stroke under the orange line, drawn in as if by a pen (`draw`): the dash pattern starts with all of the line as a gap and slides until it is all dash.
 - **`.hero-foot`** is the row under the title: the intro (`.lede`) and the search box (`.finder`), each fading up a little later (`fadeUp`).
 - **`.find-field`** is the search box's frame. While the box inside has focus (`:focus-within`), the frame gets the orange offset shadow. **`.find-chips`** is the row of suggestions under it; each chip pops in (`popIn`), 35 milliseconds after the one before.
 
@@ -111,7 +111,7 @@ Try it. Point at the strip, then change `38s` to make it faster:
 
 ### Dates and the start grid
 
-- **`.dates`** is the dates section, with **`.dates-head`** for its heading and arrows. The heading's italic words are orange.
+- **`.dates`** is the dates section, with **`.dates-head`** for its heading and arrows. The heading's accent words are orange, and upright.
 - **`.scroller`** is a row of cards that scrolls sideways and snaps to each card (`scroll-snap-type`). It shows a grab pointer, and `.drag` turns snapping off while you drag.
 - **`.dcard`** is one date card, 78% of the screen wide but no more than 320 pixels. It lifts and tilts on hover. **`.c0`** to **`.c3`** color the cards in turn: white with a border, navy, orange, and pale orange.
 - **`.arrows`** are the two round buttons that scroll the row.

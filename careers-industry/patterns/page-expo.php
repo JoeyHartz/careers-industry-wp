@@ -21,7 +21,7 @@
 <div class="wp-block-cover alignfull is-style-photo-hero"><span aria-hidden="true" class="wp-block-cover__background has-background-dim-70 has-background-dim"></span><img class="wp-block-cover__image-background" alt="" src="<?php echo esc_url( get_theme_file_uri( 'assets/patterns/placeholder.svg' ) ); ?>" data-object-fit="cover"/><div class="wp-block-cover__inner-container"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Spring · Chicago</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-display"} -->
-<h2 class="wp-block-heading is-style-display">One day in Chicago. <i>Every door.</i></h2>
+<h2 class="wp-block-heading is-style-display">One day in Chicago. Every door.</h2>
 <!-- /wp:heading --><!-- wp:columns -->
 <div class="wp-block-columns"><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:ci/section {"s":"expo.when","c":true} /--></div>
@@ -63,7 +63,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">My Expo</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Your <i>day</i></h2>
+<h2 class="wp-block-heading is-style-aside">Your day</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:ci/section {"s":"expo.my","c":true} /--></div>
@@ -83,7 +83,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">The day</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">How it <i>runs</i></h2>
+<h2 class="wp-block-heading is-style-aside">How it runs</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:list {"ordered":true,"className":"is-style-steps"} -->
@@ -105,7 +105,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Exhibitors</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Who’s <i>coming</i></h2>
+<h2 class="wp-block-heading is-style-aside">Who’s coming</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:ci/section {"s":"expo.exhibitors","c":true} /--></div>
@@ -120,7 +120,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Students</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Come <i>ready</i></h2>
+<h2 class="wp-block-heading is-style-aside">Come ready</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-lede"} -->
@@ -150,7 +150,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Students</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Come <i>ready</i></h2>
+<h2 class="wp-block-heading is-style-aside">Come ready</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-lede"} -->
@@ -179,7 +179,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Come along</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Sign up to <i>attend</i></h2>
+<h2 class="wp-block-heading is-style-aside">Sign up to attend</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:ci/section {"s":"expo.signup","c":true} /--></div>
@@ -194,7 +194,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Employers</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Meet Illinois <i>designers</i></h2>
+<h2 class="wp-block-heading is-style-aside">Meet Illinois designers</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-lede"} -->
@@ -216,7 +216,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Packages</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Sponsorship <i>packages</i></h2>
+<h2 class="wp-block-heading is-style-aside">Sponsorship packages</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:ci/section {"s":"expo.packages","c":true} /--></div>
@@ -232,7 +232,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Employers</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Meet Illinois <i>designers</i></h2>
+<h2 class="wp-block-heading is-style-aside">Meet Illinois designers</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-lede"} -->
@@ -254,7 +254,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Packages</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Sponsorship <i>packages</i></h2>
+<h2 class="wp-block-heading is-style-aside">Sponsorship packages</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:ci/section {"s":"expo.packages","c":true} /--></div>
@@ -269,7 +269,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Partners</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Register a <i>table</i></h2>
+<h2 class="wp-block-heading is-style-aside">Register a table</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:ci/section {"s":"expo.register","c":true} /--></div>
@@ -283,7 +283,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Students</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Who’s <i>attending</i></h2>
+<h2 class="wp-block-heading is-style-aside">Who’s attending</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:ci/section {"s":"expo.attendees","c":true} /--></div>
@@ -295,7 +295,7 @@
 <div class="wp-block-group alignwide is-style-section"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Recap</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-section"} -->
-<h2 class="wp-block-heading is-style-section">Last year in <em>photos</em></h2>
+<h2 class="wp-block-heading is-style-section">Last year in photos</h2>
 <!-- /wp:heading --><!-- wp:gallery {"linkTo":"none","className":"is-style-mosaic"} -->
 <figure class="wp-block-gallery has-nested-images columns-default is-cropped is-style-mosaic"><!-- wp:image {"sizeSlug":"large","linkDestination":"none"} -->
 <figure class="wp-block-image size-large"><img src="<?php echo esc_url( get_theme_file_uri( 'assets/patterns/placeholder.svg' ) ); ?>" alt="Describe photo 1"/></figure>
@@ -351,7 +351,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Questions</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Good to <em>know</em></h2>
+<h2 class="wp-block-heading is-style-aside">Good to know</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:details {"className":"is-style-faq"} -->
@@ -377,7 +377,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Stay posted</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Save the <i>season</i></h2>
+<h2 class="wp-block-heading is-style-aside">Save the season</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-lede"} -->

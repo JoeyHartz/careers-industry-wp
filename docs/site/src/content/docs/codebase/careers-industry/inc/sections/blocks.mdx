@@ -75,7 +75,7 @@ Two <Term k="anonymous-function">anonymous functions</Term> in this part wait at
 **Related.** Uses `ci_snapshot_mount` in [`snapshot.php`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_mount). Registered as the block's drawing <Term k="function">function</Term> by the code at `init` above.
 </Function>
 
-<Function file="careers-industry/inc/sections.php" name="ci_clean_t" hash="b5a90ba132">
+<Function file="careers-industry/inc/sections.php" name="ci_clean_t" hash="aa1ca87e25">
 <Summary>Cleans a section's wording: keeps only keys the site knows, each value cleaned for its kind of field, and drops the rest.</Summary>
 
 **When it runs.** For each section, in [`ci_page_blocks_build`](#fn-ci_page_blocks_build). The page converter in [`convert.php`](/codebase/careers-industry/inc/convert/) cleans with it too.
@@ -86,8 +86,8 @@ Two <Term k="anonymous-function">anonymous functions</Term> in this part wait at
   <Step lines="1-4">The list of every field from `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields), and a <Term k="loop">loop</Term> over the wording.</Step>
   <Step lines="5-14">A key the list doesn't have is dropped, with one exception. Staff can add a design type to the Portfolio guide in its layout editor, and its example is saved under a key like `Portfolio guide|Example: furniture` (`ci_pg_added_key` in [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_pg_added_key) checks the shape). Such an example is cleaned as if it were the Product Design example, and kept only if it still has its `stages`.</Step>
   <Step lines="15-19">The text section's button link goes through WordPress's `esc_url_raw`, which keeps only a safe web address. An address it empties is dropped.</Step>
-  <Step lines="20-23">Every other value goes through `ci_text_clean` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_clean): a field whose default is a web address keeps only a safe address, a field marked as taking HTML (`html` in the field list) keeps a few simple tags, and any other becomes plain text. The result is kept only if it is the same kind of value as the default (`gettype` names the kind: text, list, number…), so text can't replace a list.</Step>
-  <Step lines="24-26">It hands back the cleaned wording.</Step>
+  <Step lines="20-24">Every other value goes through `ci_text_clean` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_clean): a field whose default is a web address keeps only a safe address, a field marked as taking HTML (`html` in the field list) keeps a few simple tags, and any other becomes plain text. The result is kept only if it is the same kind of value as the default (`gettype` names the kind: text, list, number…), so text can't replace a list. A heading, headline or eyebrow field (`h` in the field list) also loses any `<i>` or `<em>` tags first, through [`ci_text_unitalic`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_unitalic).</Step>
+  <Step lines="25-27">It hands back the cleaned wording.</Step>
 </Walkthrough>
 
 **If you changed this.** Everything staff type into sections passes here before a visitor's browser gets it. Letting more through would let wording add HTML or scripts to a page. The end-to-end test "encoded markup in plain wording is drawn as text, on pages made of sections and among blocks", in `tests/e2e/specs/08-security.spec.js`, saves wording that tries to add an image with a script, and checks that none runs. Saved copies in `_ci_blocks_cache` are rebuilt only when the page or the theme changes.

@@ -14,7 +14,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">2.3</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">How to <em>apply</em></h2>
+<h2 class="wp-block-heading is-style-aside">How to apply</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:list {"ordered":true,"className":"is-style-numbered"} -->

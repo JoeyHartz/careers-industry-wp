@@ -25,7 +25,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">2.1</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">A clear <em>heading</em></h2>
+<h2 class="wp-block-heading is-style-aside">A clear heading</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-lede"} -->
@@ -45,7 +45,7 @@
 <div class="wp-block-group alignwide is-style-section"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">What you can do</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-section"} -->
-<h2 class="wp-block-heading is-style-section">Three ways <em>in</em></h2>
+<h2 class="wp-block-heading is-style-section">Three ways in</h2>
 <!-- /wp:heading --><!-- wp:columns {"align":"wide"} -->
 <div class="wp-block-columns alignwide"><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:group {"className":"is-style-card","layout":{"type":"flex","orientation":"vertical"}} -->
@@ -130,7 +130,7 @@
 <div class="wp-block-group alignwide"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">For industry partners</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-section"} -->
-<h2 class="wp-block-heading is-style-section">Start small.<br>Stay for <em>years</em>.</h2>
+<h2 class="wp-block-heading is-style-section">Start small.<br>Stay for years.</h2>
 <!-- /wp:heading --><!-- wp:paragraph {"className":"is-style-lede"} -->
 <p class="is-style-lede">Every way to work with our students, smallest commitment first.</p>
 <!-- /wp:paragraph --><!-- wp:buttons -->

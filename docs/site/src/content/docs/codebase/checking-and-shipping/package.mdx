@@ -9,7 +9,7 @@ import Code from '../../../../components/Code.astro';
 
 ## What this file is for
 
-<Term k="npm">npm</Term> downloads the tools a project needs and runs its named tasks. This <Term k="file">file</Term> tells npm what this <Term k="repository">repository</Term> needs: five tools, used to <Term k="build">build</Term> a release and to <Term k="test">test</Term> the site, and four named tasks, called scripts.
+<Term k="npm">npm</Term> downloads the tools a project needs and runs its named tasks. This <Term k="file">file</Term> tells npm what this <Term k="repository">repository</Term> needs: five tools, used to <Term k="build">build</Term> a release and to <Term k="test">test</Term> the site, and five named tasks, called scripts.
 
 As with [`composer.json`](/codebase/checking-and-shipping/composer/), none of it is part of the site. Its description says the tools are "not shipped in the release zips". The <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term> need nothing from npm to run.
 
@@ -34,13 +34,14 @@ It is a <Term k="json">JSON</Term> file: data, not code. It has no <Term k="func
 
 `name` is `careers-industry-wp`. `private: true` tells npm never to publish this project to npm's public list of packages, even by mistake. `description` says what the file is for.
 
-### scripts: four named tasks
+### scripts: five named tasks
 
 You run each with `npm run` and its name, from the top of the repository.
 
 | Script | Runs | What it does |
 |---|---|---|
 | `build` | `bash tools/build-assets.sh` | Makes `.min.js` and `.min.css` copies of the theme's scripts and stylesheets: <Term k="minify">minified</Term>, so they download faster. The release does this too. |
+| `copy-map` | `node tools/copy-migration.js` | Writes `careers-industry/inc/copy-migration.json`, the map the theme's one-time copy migration reads, from the old wording defaults and today's ([`copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/)). Run it after `node tools/site-text.js` whenever a default changes. |
 | `e2e:start` | `docker compose … up -d --wait`, then `bash tests/e2e/setup.sh` | Starts a test WordPress site in <Term k="docker">Docker</Term>, from `tests/e2e/docker-compose.yml`, waits until it is ready, then sets it up from scratch. |
 | `e2e` | `playwright test --config tests/e2e/playwright.config.js` | Runs the end-to-end tests against that site. |
 | `e2e:stop` | `docker compose … down -v` | Stops the test site and, with `-v`, deletes its stored data too, so the next start is clean. |

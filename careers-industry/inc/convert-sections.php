@@ -104,7 +104,7 @@ function ci_conv_generators_list() {
 			$host = (array) ( $x['host'] ?? [] );
 			return ci_b_split(
 				$w( 'Event pages|Shared › Get involved eyebrow', 'html' ),
-				ci_conv_h( $x['hostH'] ?? '' ),
+				ci_conv_h( ci_text_unitalic( $x['hostH'] ?? '' ) ), // a heading: never italic
 				[ ci_b_p( ci_conv_h( $host[0] ?? '' ), 'lede' ), ci_conv_btns( [ ci_conv_e( $host[1] ?? '' ), ci_conv_inquire( (string) ( $host[2] ?? '' ) ), 'solid' ] ) ]
 			);
 		};

@@ -771,7 +771,7 @@ test('the landing conversion puts My Expo right after the status; on the landing
   expect(f('status')).toBeGreaterThan(-1);
   expect(f('my')).toBeGreaterThan(f('status'));
   expect(f('my')).toBeLessThan(f('rep'));
-  expect(c.indexOf('Your <i>day</i>')).toBeGreaterThan(f('status'));
+  expect(c.indexOf('Your day')).toBeGreaterThan(f('status'));
   expect(c.split('"s":"expo.my"').length - 1).toBe(1);
   // the features page as if it were the landing page (CI.routes.expo)
   const asLanding = async (page) => {

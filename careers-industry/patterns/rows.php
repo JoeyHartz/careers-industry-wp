@@ -14,7 +14,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">2.4</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">The <em>details</em></h2>
+<h2 class="wp-block-heading is-style-aside">The details</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:list {"className":"is-style-rows"} -->

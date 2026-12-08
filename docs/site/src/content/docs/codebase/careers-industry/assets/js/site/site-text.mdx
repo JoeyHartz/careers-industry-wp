@@ -188,18 +188,18 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 **Related.** Calls [`plain`](#fn-window-CI_SITE-plain) and itself. Called by [`TD`](#fn-window-CI_SITE-TD).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.T" hash="29c863c52c">
-<Summary>Gives the wording for a key: the saved edit, made plain unless its default has tags, or the default. In the editor it is marked for editing in place.</Summary>
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.T" hash="c1a717f26b">
+<Summary>Gives the wording for a key: the saved edit, with italic tags dropped for a heading and made plain unless its default has tags, or the default. In the editor it is marked for editing in place.</Summary>
 
 **When it runs.** Every time a section draws wording. It is one of the most used functions in the theme's scripts: the section files and `guides.js` call it too.
 
 **What goes in / what comes out.** The key and the default. It hands back a string ready to go into page HTML (not into an attribute: [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr) is for that). If the saved value isn't a string, it hands back the default.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.T">
-  <Step lines="1">It looks the key up with [`raw`](#fn-window-CI_SITE-raw). Something that isn't a string gives the default. Otherwise the value is kept as it is when [`hasTag`](#fn-window-CI_SITE-hasTag) says it may hold HTML, or made plain, and then [`mark`](#fn-window-CI_SITE-mark) wraps it in the editor.</Step>
+  <Step lines="1">It looks the key up with [`raw`](#fn-window-CI_SITE-raw). Something that isn't a string gives the default. If the key's label (the part after `|`) holds "Heading", "Headline" or "Eyebrow" and the value is a saved one, every `<i>`, `</i>`, `<em>` and `</em>` tag is removed and the words between them stay: headings have no italic accent, and the server does the same when it saves (`ci_text_unitalic`). Then the value is kept as it is when [`hasTag`](#fn-window-CI_SITE-hasTag) says it may hold HTML, or made plain, and then [`mark`](#fn-window-CI_SITE-mark) wraps it in the editor.</Step>
 </Walkthrough>
 
-**If you changed this.** Every heading and label on the site passes through it. Renaming a key in a `T(…)` call orphans any edit saved under the old key, and `tools/site-text.js` must be run again to rebuild the list of wording.
+**If you changed this.** Every heading and label on the site passes through it. The heading test here and the one in `ci_text_fields` (`inc/site-text.php`) must agree. A default written with `<i>` still draws its tags; the CSS keeps them upright. Renaming a key in a `T(…)` call orphans any edit saved under the old key, and `tools/site-text.js` must be run again to rebuild the list of wording.
 
 **Related.** Calls [`raw`](#fn-window-CI_SITE-raw), [`hasTag`](#fn-window-CI_SITE-hasTag), [`plain`](#fn-window-CI_SITE-plain) and [`mark`](#fn-window-CI_SITE-mark). Called throughout this file, by every section file and by `guides.js`.
 </Function>

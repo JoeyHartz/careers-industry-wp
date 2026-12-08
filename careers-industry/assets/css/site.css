@@ -309,7 +309,7 @@ i, em { font-style: italic; }
 .ln { display: block; overflow: hidden; padding-bottom: .04em; }
 .ln > span { display: inline-block; animation: rise 1s var(--ease) both; animation-delay: calc(var(--k, 0) * 130ms + 80ms); }
 .ln.b { font-weight: 800; }
-.ln.i { font-style: italic; font-weight: 500; color: var(--orange-ink); padding-bottom: .2em; }
+.ln.i { font-style: normal; font-weight: 500; color: var(--orange-ink); padding-bottom: .2em; }
 .swash-wrap { position: relative; }
 .swash { position: absolute; left: 0; bottom: -.08em; width: 100%; height: .22em; overflow: visible; }
 .swash path { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 1200; stroke-dashoffset: 0; animation: draw 1.4s .9s var(--ease) both; }
@@ -468,7 +468,7 @@ i, em { font-style: italic; }
 .ci-hero h1 { line-height: 1.13; }
 .ci-hero h1.ci-rising { line-height: .9; } /* its lines are .ln spans now, spaced as the site's hero */
 .ci-hero h1 strong { font-weight: 800; }
-.ci-hero h1 em { font-style: italic; font-weight: 500; color: var(--orange-ink); }
+.ci-hero h1 em { font-style: normal; font-weight: 500; color: var(--orange-ink); }
 /* the home dates as blocks: the heading spaced as .dates-head, the arrows (in the feature) back on its row */
 .ci-dates-head { padding-top: clamp(72px, 10vw, 128px); padding-bottom: 28px; }
 .ci-dates-head > * { margin-block: 0 !important; }
@@ -752,6 +752,8 @@ i, em { font-style: italic; }
   .nu-d, .meter .pnum, .chapter .ch-num, .dcard .d, .filters .big-count, .step .n, .ev .day, .tile .num, .xn, .marquee span) { font-weight: 300 !important; }
 .ln.b, .ln.i { font-weight: inherit !important; }
 :is(h1, h2, h3, .xh-t, .nu-t, .wt, .pd-title) :is(i, b, em, strong) { font-weight: inherit !important; }
+/* no italic accent in headings (copy revision): an <i> or <em> left in a heading by an old default or saved page stays upright */
+:is(h1, h2, h3, h4, .xh-t, .nu-t, .wt, .pd-title, .ln) :is(i, em), .ln.i { font-style: normal; }
 /* Room for ascenders and descenders in the big titles: the clipping boxes used by the entrance animation grow
    by the same amount their margins pull back in, so line spacing is unchanged and no letters are cut off (1.9.2). */
 .ln { padding: .2em 0 .26em; margin: -.2em 0 -.22em; }

@@ -1,0 +1,69 @@
+---
+title: 40-copy-migration.spec.js
+description: The end-to-end test of the one-time copy migration. On a real page, wording saved as the old default moves to the new one, wording edited by hand stays, a converted paragraph gets its new text, and a second run changes nothing.
+source: tests/e2e/specs/40-copy-migration.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+When the site's default wording changes, the [copy migration](/codebase/careers-industry/inc/copy-migration-php/) moves wording pages saved from the old default to the new one, and leaves wording Joey edited. `dev/checks.php` checks its <Term k="function">functions</Term> one case at a time; this <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> that runs it in a real WordPress and looks at the page a visitor sees.
+
+The real map is empty until the new defaults land, so the test sends a <Term k="fixture">fixture</Term> map of its own.
+
+## Where it fits
+
+- It uses the test site's helper <Term k="route">route</Term> `copy-migrate` ([Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)), which puts content on the page "Copy migration test", runs [`ci_copy_migrate_run`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_migrate_run) with the map, and answers the page's content and what changed.
+- It borrows [`ourPhpErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-ourPhpErrors) and [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) runs it in shard 1.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built: `test`, `expect`, `page` and `request`.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the two helpers, and keeps:
+
+- `R`, the helper route's address, `/wp-json/ci-e2e/v1/copy-migrate`.
+- `MAP`, the fixture map, version `e2e`, with three fields. `Text section|Eyebrow` has the old default "Old eyebrow for the copy migration test" and the new one "Section" (the Text section's real default, so the page shows it once the saved value is gone). `Text section|Heading` has the old default `A new <i>section</i>`. `Copy test|Line` has one `text` pair: "An old sentence that the copy migration test replaces." becomes "The new sentence the copy migration test shows."
+- `CONTENT`, the page: a Text section block (`any.text`) whose eyebrow is saved as that old default and whose heading is Joey's own, "Joey’s own heading", then a paragraph block holding the old sentence. The section's attributes are written with [`attrs`](#fn-attrs).
+
+**After all the tests**, `DELETE` on the route removes the page, so specs that count pages don't see it.
+
+## The test
+
+**Saved wording equal to the old default moves to the new one; edited wording stays.**
+
+1. It sends `MAP` and `CONTENT` to the route. The answer's `changed` gives the page 2 changes: the eyebrow's saved value and the paragraph. The content no longer holds the old eyebrow, still holds "Joey’s own heading", and holds `<p>The new sentence the copy migration test shows.</p>`.
+2. It opens the page as a visitor. The Text section shows "Joey’s own heading" and "Section", and not the old eyebrow; the page shows the new sentence and not the old one. No <Term k="javascript">JavaScript</Term> error happened.
+3. It sends `MAP` again without content. The page is not among the changed pages, and its content is exactly as after the first run.
+4. The PHP debug log has no line from the theme or plugin.
+
+## If you changed this
+
+- **What the migration removes or replaces.** Removing a field Joey edited fails step 1 or 2; not removing the eyebrow fails them too. Replacing again on a second run fails step 3.
+- **How a section is drawn.** Step 2 looks for the words inside `[data-ci-sec="any.text"]`, the place [`ci_section_mount`](/codebase/careers-industry/inc/sections/) prints for a section among blocks.
+
+## Functions
+
+<Function file="tests/e2e/specs/40-copy-migration.spec.js" name="attrs" hash="ef7c42defb">
+<Summary>Writes a block's attributes as WordPress writes them inside a block comment.</Summary>
+
+**When it runs.** Once, while the file loads, to build `CONTENT`.
+
+**What goes in / what comes out.** The attributes as an object; the <Term k="json">JSON</Term> text.
+
+<Walkthrough file="tests/e2e/specs/40-copy-migration.spec.js" name="attrs">
+  <Step lines="1">Turns the object into JSON, then writes `--`, `<`, `>` and `&` as `\u` codes, so nothing in it can end the comment.</Step>
+</Walkthrough>
+
+**If you changed this.** The migration reads the attributes with `json_decode`, which reads the `\u` codes back as the letters they stand for, so either form works; this is the form the editor saves.
+
+**Related.** The same as [`ci_copy_attrs`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_attrs) on the server, and `attrs` in [`08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/).
+</Function>

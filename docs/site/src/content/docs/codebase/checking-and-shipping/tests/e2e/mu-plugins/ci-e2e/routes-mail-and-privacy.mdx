@@ -1,6 +1,6 @@
 ---
 title: "Routes: mail, look-ups and personal data"
-description: The third part of ci-e2e.php. How the test routes are added, and the first ones, which read the mailbox and the debug log, look up IDs, clear rate limits, run two old-data moves again, and build and inspect the privacy tests' throwaway student.
+description: The third part of ci-e2e.php. How the test routes are added, and the first ones, which read the mailbox and the debug log, look up IDs, clear rate limits, run three old-data moves again, and build and inspect the privacy tests' throwaway student.
 source: tests/e2e/mu-plugins/ci-e2e.php
 sidebar:
   label: "Routes: mail, look-ups, privacy"
@@ -50,11 +50,12 @@ The address of each is `/wp-json/ci-e2e/v1` and the path shown.
 
 `DELETE /limits` deletes every <Term k="transient">transient</Term> whose name starts `cic_rl_` or `cic_sc_`, with the timers WordPress keeps beside them. `cic_rl_` transients count tries per account or per connection, so someone can't try a form again and again ([`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/) makes them). `cic_sc_` transients count the emails a public form has sent to one address that day. The tests use the forms far more often than a person would, so without this a second run within the hour would be refused. It then empties WordPress's memory of what it read (`wp_cache_flush`) and answers how many rows it deleted, as `cleared`.
 
-### Running two old-data moves again
+### Running old-data moves again
 
 | Path | Methods | What it does |
 |---|---|---|
 | `/parts-migrate` | POST | The theme once moved the site's old "Header & footer" wording into its template parts, once. This route runs that move again with wording the test chooses. It adds the JSON body to the theme's wording option, `ci_site_text`, deletes the flag `ci_parts_v` that marks the move as done, and calls `ci_parts_migrate` in [`careers-industry/inc/parts.php`](/codebase/careers-industry/inc/parts/). It answers the flag's new value as `v`, and as `left` any "Header & footer" wording still in the option. |
+| `/copy-migrate` | POST, DELETE | Runs the theme's one-time copy migration now, with a map the test sends, through [`ci_copy_migrate_run`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_migrate_run). With `content` in the JSON body, it first puts that content on the published page "Copy migration test", made the first time and kept after, saved with WordPress's HTML cleaning (the kses filters) off, as the site's own pages are. It then runs the migration with the body's `map` over every page and the `ci_site_text` option, and answers the page's `id`, `link` and `content` and `changed` (each changed page's ID and its number of changes). DELETE removes the page, so specs that count pages don't see it. Spec `40-copy-migration` uses it. |
 | `/convert/<view>` | GET | Converts one of the site's own pages to blocks with `ci_conv_page`, in [`careers-industry/inc/convert.php`](/codebase/careers-industry/inc/convert/), without saving it, and hands back what that gives plus the page's `id`. A view with no page answers 404, "No such page." |
 
 ### The privacy tests' throwaway student

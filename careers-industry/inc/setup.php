@@ -202,9 +202,6 @@ add_action(
 	'wp_head',
 	function () {
 		echo '<link rel="preload" href="' . esc_url( CI_THEME_URI . 'assets/fonts/Fraunces-Variable.woff2' ) . '" as="font" type="font/woff2" crossorigin>' . "\n";
-		if ( 'home' === ci_current_view() ) { // the home page's largest element is the italic second line of its heading
-			echo '<link rel="preload" href="' . esc_url( CI_THEME_URI . 'assets/fonts/Fraunces-Italic-Variable.woff2' ) . '" as="font" type="font/woff2" crossorigin>' . "\n";
-		}
 		if ( ci_has_local_inter() ) {
 			echo '<link rel="preload" href="' . esc_url( CI_THEME_URI . 'assets/fonts/InterTight-Variable.woff2' ) . '" as="font" type="font/woff2" crossorigin>' . "\n"; // the text font
 		}

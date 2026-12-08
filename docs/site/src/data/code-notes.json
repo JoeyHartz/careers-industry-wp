@@ -1452,11 +1452,11 @@
  {
   "id": "log-actions-without-labels",
   "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-  "hash": "a05af19264",
+  "hash": "c593c11311",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
-  "detail": "For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.\n\nEvidence: The labels are at careers-industry-core/inc/accounts/core.php:375-469, and the function falls back to the key at :470. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.",
+  "detail": "For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.\n\nEvidence: The labels are at careers-industry-core/inc/accounts/core.php:375-470, and the function falls back to the key at :471. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -2972,7 +2972,7 @@
  {
   "id": "conv-expect-null-branch-overridden",
   "unit": "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
-  "hash": "7ade36c069",
+  "hash": "735a03b4e0",
   "kind": "dead-code",
   "status": "open",
   "summary": "The `….expect` generator's `null` branch for Exhibitions and Portfolio reviews never runs: `convert-drawn.php` defines `exhibitions.expect` and `reviews.expect` too, and `array_merge` lets those replace these.",
@@ -3122,7 +3122,7 @@
  {
   "id": "text-save-drops-header-footer-keys",
   "unit": "careers-industry/inc/site-text.php#ci_text_save",
-  "hash": "17953d2b9a",
+  "hash": "4e23491484",
   "kind": "bug",
   "status": "fixed",
   "summary": "Any save on the Site messages screen that changes a field rewrites `ci_site_text` from `ci_text_saved()`, which keeps only keys in the field list, so it deletes the old `Header & footer|…` wording that `parts.php` deliberately leaves in the option for header and footer blocks placed straight in templates customized before 1.24.",
@@ -3142,7 +3142,7 @@
  {
   "id": "site-text-history-never-read",
   "unit": "careers-industry/inc/site-text.php#ci_text_save",
-  "hash": "17953d2b9a",
+  "hash": "4e23491484",
   "kind": "dead-code",
   "status": "open",
   "summary": "Each save keeps the last five earlier values of a field, with the time and the editor's display name, in the option `ci_site_text_hist`, but nothing in the theme, the plugin or the tests ever reads it, and nothing removes it (the plugin's privacy eraser and uninstall wipe cover only its own `cic_` data).",
@@ -3302,21 +3302,21 @@
  {
   "id": "site-sec-api-signin-href-twice",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "b84c2acd3e",
+  "hash": "eb2f4235a5",
   "kind": "dead-code",
   "status": "open",
   "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
-  "detail": "Evidence: site.js:423 `signinHref: signinHref,` and site.js:473 `signinHref: signinHref,`",
+  "detail": "Evidence: site.js:424 `signinHref: signinHref,` and site.js:474 `signinHref: signinHref,`",
   "found": "batch 6 (theme JavaScript)"
  },
  {
   "id": "site-xyz-and-remind-never-written",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "b84c2acd3e",
+  "hash": "eb2f4235a5",
   "kind": "dead-code",
   "status": "open",
   "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",
-  "detail": "Evidence: site.js:225 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:605, 779 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 796 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.",
+  "detail": "Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:606, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.",
   "found": "batch 6 (theme JavaScript)"
  },
  {
@@ -3602,7 +3602,7 @@
  {
   "id": "guide-editor-perf-comment-names-tests",
   "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor",
-  "hash": "a1028786b3",
+  "hash": "7135c43d4a",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The comment on `PERF` says the tests read it, but no test in the repository reads `PERF` or `window.CIGuideEditor.perf`.",
@@ -3612,7 +3612,7 @@
  {
   "id": "guide-editor-types-now-and-props-unused",
   "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor",
-  "hash": "a1028786b3",
+  "hash": "7135c43d4a",
   "kind": "dead-code",
   "status": "open",
   "summary": "`TYPES_NOW` is set to null at the top of the file and never read. `editor.js` also passes the props `fields` and `types`, which the window never reads.",
@@ -4452,11 +4452,11 @@
  {
   "id": "release-runs-from-any-branch",
   "unit": ".github/workflows/release.yml#jobs.release",
-  "hash": "704685a98d",
+  "hash": "963563f66c",
   "kind": "question",
   "status": "open",
   "summary": "Release can be started by hand on any branch, and then publishes that branch's code as the release.",
-  "detail": "The `push` trigger is limited to `main`, but **Run workflow** can pick any branch. If that branch's `VERSION` isn't released yet, `plan` says publish, the checks and end-to-end tests run on that branch, and `jobs.release` tags and publishes it. `gh release create` marks a new release Latest by default (GitHub decides by date and version), so live sites would offer code that never reached `main`. It needs write access to start, and the checks still gate it. A guard such as `if: github.ref == 'refs/heads/main'` on `plan` would close it, if that is the intent.\n\nEvidence: .github/workflows/release.yml:8 `workflow_dispatch:` with no branch check anywhere in the file; :158 `gh release create \"v$V\" ... --target \"$GITHUB_SHA\"` (the tip of whichever branch was run); careers-industry/inc/updater.php:64 sites install from `/releases/latest`.",
+  "detail": "The `push` trigger is limited to `main`, but **Run workflow** can pick any branch. If that branch's `VERSION` isn't released yet, `plan` says publish, the checks and end-to-end tests run on that branch, and `jobs.release` tags and publishes it. `gh release create` marks a new release Latest by default (GitHub decides by date and version), so live sites would offer code that never reached `main`. It needs write access to start, and the checks still gate it. A guard such as `if: github.ref == 'refs/heads/main'` on `plan` would close it, if that is the intent.\n\nEvidence: .github/workflows/release.yml:8 `workflow_dispatch:` with no branch check anywhere in the file; :161 `gh release create \"v$V\" ... --target \"$GITHUB_SHA\"` (the tip of whichever branch was run); careers-industry/inc/updater.php:64 sites install from `/releases/latest`.",
   "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
  },
  {

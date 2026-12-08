@@ -1,0 +1,104 @@
+---
+title: voice.php
+description: The voice check. It reads every wording default and lists the ones that break the site's voice guide, so dev/checks.php can fail a new problem.
+source: dev/voice.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+`docs/voice.md` says how the site's words should read: no "Careers staff", no `[TBA]`, no "tick", no em-dashes, no italic accent words in headings, sentence case instead of all capitals, times like "10 a.m.", phone numbers like "123-456-7890", and so on. This <Term k="file">file</Term> turns those rules into code. [`ci_voice_problems`](#fn-ci_voice_problems) takes the wording fields from `site-text.json` and says which rules each default breaks.
+
+It holds one <Term k="constant">constant</Term>, `CI_VOICE_STAFF_GROUPS`, the groups of wording about screens only staff see, where the word "staff" is allowed. It is empty today.
+
+## Where it fits
+
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) loads this file and runs the check on every field of `site-text.json`. A problem that is not listed in [`dev/voice-baseline.json`](/codebase/checking-and-shipping/dev/voice-baseline/) fails the run, and a listed problem that has been fixed fails it too, so the list only ever shrinks.
+
+## Functions
+
+<Function file="dev/voice.php" name="ci_voice_texts" hash="582bf3e39b">
+<Summary>Collects every piece of text inside a default, whether the default is a string, a list or nested lists, in order.</Summary>
+
+**When it runs.** From [`ci_voice_problems`](#fn-ci_voice_problems) for each field, and from itself for each item of a list.
+
+**What goes in / what comes out.** A default. It hands back a list of strings.
+
+<Walkthrough file="dev/voice.php" name="ci_voice_texts">
+  <Step lines="1">The name and the default.</Step>
+  <Step lines="2">A string comes back as a list of one.</Step>
+  <Step lines="3-4">Anything else starts an empty list, and for a list or object, adds the texts of each item.</Step>
+  <Step lines="5">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Every rule reads the text this finds, so a string it skipped would escape every rule.
+
+**Related.** Called by [`ci_voice_problems`](#fn-ci_voice_problems). Calls itself.
+</Function>
+
+<Function file="dev/voice.php" name="ci_voice_step_heads" hash="3e0c03f0ba">
+<Summary>Collects the `h` (heading) of every guide step inside a default, at any depth.</Summary>
+
+**When it runs.** From [`ci_voice_problems`](#fn-ci_voice_problems), for the accent rule: a guide step keeps its heading under the key `h`, in a field whose own label doesn't say "Heading".
+
+**What goes in / what comes out.** A default. It hands back a list of strings.
+
+<Walkthrough file="dev/voice.php" name="ci_voice_step_heads">
+  <Step lines="1">The name and the default.</Step>
+  <Step lines="2-3">Starts an empty list. For a list or object, each item either adds its text, when its key is `h` and it is a string, or is searched further.</Step>
+  <Step lines="4">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** A guide step whose heading is missed here escapes the accent rule.
+
+**Related.** Called by [`ci_voice_problems`](#fn-ci_voice_problems). Calls itself.
+</Function>
+
+<Function file="dev/voice.php" name="ci_voice_struct_heads" hash="d4fa80abac">
+<Summary>Collects the headings kept inside two kinds of structured default whose labels don't say "Heading": an Event page's Get involved heading and each stage title of a portfolio example.</Summary>
+
+**When it runs.** From [`ci_voice_problems`](#fn-ci_voice_problems), for the accent rule.
+
+**What goes in / what comes out.** A field's key and its default. It hands back a list of strings, empty for any other field.
+
+<Walkthrough file="dev/voice.php" name="ci_voice_struct_heads">
+  <Step lines="1">The name, the key and the default.</Step>
+  <Step lines="2">A default that isn't a list or object has none.</Step>
+  <Step lines="3">An `Event pages|…` default (one Event type's page, such as `Event pages|Workshops`): its `hostH`, the heading of its Get involved part, when it is text.</Step>
+  <Step lines="4">A `Portfolio guide|… example` default: the third item of each stage in `stages` (`[ id, name, title, tips, … ]`), the title the stage's page shows as its heading.</Step>
+  <Step lines="5-6">Anything else has none; the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads these headings by their place, so italics elsewhere in the same defaults (a lede, a stage's tips) stay allowed. A heading added under another key, or in another kind of default, escapes the accent rule until it is named here. `dev/checks.php` checks both headings are found and the other text in those defaults isn't.
+
+**Related.** Called by [`ci_voice_problems`](#fn-ci_voice_problems).
+</Function>
+
+<Function file="dev/voice.php" name="ci_voice_problems" hash="d2980508ba">
+<Summary>Says which voice rules each wording field breaks, as a list of keys, each with the names of the rules it breaks.</Summary>
+
+**When it runs.** From `dev/checks.php`, once for the real fields of `site-text.json` and a few times for made-up fields that test each rule.
+
+**What goes in / what comes out.** A list of fields, each with a key `k` (`Group|Label`) and a default `d`. It hands back `[ key => [ rule, … ] ]`, with only the keys that break a rule. The rules are `staff`, `tba`, `tick`, `emdash`, `accent`, `caps`, `time`, `phone`, `thanks` and `dorm`.
+
+<Walkthrough file="dev/voice.php" name="ci_voice_problems">
+  <Step lines="1-2">The name, the list of fields, and an empty list of problems.</Step>
+  <Step lines="3-8">For each field: its key, all of its text joined with line breaks, and the key split into group and label.</Step>
+  <Step lines="9-11">"Careers staff" anywhere, or the word "staff" outside the staff-only groups, is `staff`. `[TBA]` is `tba`. "Tick" or "ticked" is `tick`.</Step>
+  <Step lines="12">An em-dash is `emdash`.</Step>
+  <Step lines="13-14">A label naming a heading, headline or eyebrow whose text holds `<i>`, or a heading inside the default that does (a guide step's `h`, from [`ci_voice_step_heads`](#fn-ci_voice_step_heads); an Event page's Get involved heading or a portfolio example's stage title, from [`ci_voice_struct_heads`](#fn-ci_voice_struct_heads)), is `accent`. Italics anywhere else in a default are fine.</Step>
+  <Step lines="15">A default that is only four or more capital letters is `caps`.</Step>
+  <Step lines="16-17">Times written "10 am" are `time`, and phone numbers written "(123) 456-7890" are `phone`.</Step>
+  <Step lines="18-19">"Thanks:" is `thanks`, and "dorm" or "dorms" is `dorm`.</Step>
+  <Step lines="20-23">A field with any rule is added to the list; after the last field, the list comes back.</Step>
+</Walkthrough>
+
+**If you changed this.** A new rule needs a matching test in `dev/checks.php` and the problems it finds either fixed or added to the baseline. The accent rule only reads defaults: a saved value never reaches it. Headings are drawn upright whatever tags they hold; see "Headings have no italic accent" in `docs/developing.md`.
+
+**Related.** Calls [`ci_voice_texts`](#fn-ci_voice_texts), [`ci_voice_step_heads`](#fn-ci_voice_step_heads) and [`ci_voice_struct_heads`](#fn-ci_voice_struct_heads). Called by `dev/checks.php`.
+</Function>

@@ -73,6 +73,7 @@ Checks that the theme's and plugin's copies of the update checker match, that th
   - file `package-lock.json`: `npm ci --ignore-scripts`
   - file `careers-industry/inc/site-text.json`: `node tools/site-text.js --check` compares it with what the code would make; `tools/guide-capture.js --validate` reads its design types
   - file `careers-industry/assets/data/pg-layout-*.json`: `node tools/guide-capture.js --validate`
+  - file `careers-industry/inc/copy-migration.json`: `node tools/copy-migration.js --check` compares it with what the old and new wording defaults make
   - file `careers-industry/patterns/*.php`: `python3 tools/patterns.py --check` builds them in a temporary folder and compares
   - file `careers-industry/assets/js/**/*.js`: `node --check`, `tools/prune-sections.js --check` and `tools/build-assets.sh` (with `careers-industry/assets/css/*.css`)
 - Writes:

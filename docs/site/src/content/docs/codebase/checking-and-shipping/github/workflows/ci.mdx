@@ -79,7 +79,7 @@ The lines above `jobs:` are settings, not jobs.
 **Related.** [`.phpcs.xml.dist`](/codebase/checking-and-shipping/phpcsxml/) and [`composer.json`](/codebase/checking-and-shipping/composer/). Run by [`release.yml`'s `checks` job](/codebase/checking-and-shipping/github/workflows/release/#fn-jobs-checks).
 </Function>
 
-<Function file=".github/workflows/ci.yml" name="jobs.site" hash="651822974f">
+<Function file=".github/workflows/ci.yml" name="jobs.site" hash="52cd2b342c">
 <Summary>Checks that the theme's and plugin's copies of the update checker match, that they agree on the oldest <Term k="wordpress">WordPress</Term>, that every script can be read, and that each file a tool makes is up to date; then makes sure the release's smaller files can be <Term k="build">built</Term>.</Summary>
 
 **When it runs.** In every run of this workflow.
@@ -95,9 +95,10 @@ The lines above `jobs:` are settings, not jobs.
   <Step lines="16-17">`npm ci` installs the build tools at the versions `package-lock.json` records. `--ignore-scripts` stops any of them running its own install code.</Step>
   <Step lines="18-19">[`tools/prune-sections.js`](/codebase/checking-and-shipping/tools/prune-sections/) `--check` fails if a section's drawing code has a local variable that nothing reads.</Step>
   <Step lines="20-21">[`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/) `--check` fails if the saved list of the site's wording is out of date with the code.</Step>
-  <Step lines="22-23">[`tools/guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/) `--validate` checks, without a browser, that every design type of the portfolio guide has a well-formed layout file.</Step>
-  <Step lines="24-25">[`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/) `--check` fails if the saved block patterns are out of date with the program that makes them. It runs with the runner's own Python.</Step>
-  <Step lines="26-27">[`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) <Term k="minify">minifies</Term> the theme's scripts and stylesheets, as the release does. Here it only proves that the build works.</Step>
+  <Step lines="22-23">[`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) `--check` fails if the copy migration's map, `careers-industry/inc/copy-migration.json`, is out of date with the wording defaults.</Step>
+  <Step lines="24-25">[`tools/guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/) `--validate` checks, without a browser, that every design type of the portfolio guide has a well-formed layout file.</Step>
+  <Step lines="26-27">[`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/) `--check` fails if the saved block patterns are out of date with the program that makes them. It runs with the runner's own Python.</Step>
+  <Step lines="28-29">[`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) <Term k="minify">minifies</Term> the theme's scripts and stylesheets, as the release does. Here it only proves that the build works.</Step>
 </Walkthrough>
 
 **If you changed this.** Each step guards one mistake that would otherwise reach a release: two update checkers that behave differently, sites told a different oldest WordPress by the theme, the plugin and the Updates screen, a broken script, a stale generated file. The release job repeats some of these steps after it writes the version in (see [`jobs.release`](/codebase/checking-and-shipping/github/workflows/release/#fn-jobs-release)), so a step dropped here may still run there, but only at release time.

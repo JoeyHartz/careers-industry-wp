@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 const CI_TEXT_OPT  = 'ci_site_text';
 const CI_TEXT_HIST = 'ci_site_text_hist';
 
-/** Every editable field: key => [ 'd' => default, 'm' => labels/help, 'html' => bool ]. */
+/** Every editable field: key => [ 'd' => default, 'm' => labels/help, 'html' => bool, 'h' => bool ]. */
 function ci_text_fields() {
 	static $f = null;
 	if ( $f !== null ) {
@@ -31,6 +31,7 @@ function ci_text_fields() {
 			'd'    => $x['d'],
 			'm'    => $x['m'] ?? null,
 			'html' => $rich || ci_text_is_html( $x['d'] ),
+			'h'    => (bool) preg_match( '/Heading|Headline|Eyebrow/i', (string) substr( strstr( $x['k'], '|' ), 1 ) ), // a heading, headline or eyebrow: never italic
 		];
 	}
 	return $f;
@@ -48,6 +49,17 @@ function ci_text_is_html( $v ) {
 		}
 	}
 	return false;
+}
+
+/** Wording without italic tags (<i>, <em>): their text stays. Headings are never italic (site.js does the same in T()). */
+function ci_text_unitalic( $v ) {
+	if ( is_string( $v ) ) {
+		return preg_replace( '@</?(?:i|em)(?:\\s[^>]*)?>@i', '', $v );
+	}
+	if ( is_array( $v ) ) {
+		return array_map( 'ci_text_unitalic', $v );
+	}
+	return $v;
 }
 
 /** Saved edits (only the fields someone changed). */
@@ -176,12 +188,13 @@ function ci_text_save( array $changes ) {
 		$f = $fields[ $k ];
 		if ( $v !== null ) {
 			$v = ci_text_clean( $v, $f['html'], $f['d'] );
+			$v = $f['h'] ? ci_text_unitalic( $v ) : $v;
 			if ( $v === null || gettype( $v ) !== gettype( $f['d'] ) ) {
 				continue;
 			}
 		}
 		$was = array_key_exists( $k, $saved ) ? $saved[ $k ] : $f['d'];
-		if ( $v === null || $v === $f['d'] ) {
+		if ( $v === null || $v === $f['d'] || ( $f['h'] && $v === ci_text_unitalic( $f['d'] ) ) ) { // a heading's original, saved as shown (without its italics), is the original
 			if ( ! array_key_exists( $k, $saved ) ) {
 				continue;
 			} unset( $saved[ $k ] );

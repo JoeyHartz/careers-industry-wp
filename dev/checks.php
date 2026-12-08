@@ -3651,7 +3651,11 @@ check( 'a one-time notice is taken by one screen only: shown by the request whos
 
 // Group G fixes (theme): wording, menus, the guide, converting
 lift( "$theme/site-text.php", 'ci_text_clean' );
+lift( "$theme/site-text.php", 'ci_text_plain' );
+lift( "$theme/site-text.php", 'ci_text_unitalic' );
 check( 'site text: a list cleaned against a default with names reads no [0] (no warning), and keeps its items', [ 1, 2 ] === ci_text_clean( [ 1, 2 ], false, [ 'a' => 1 ] ) );
+check( 'site text: italics are dropped from a plain heading value, keeping the words', 'Get feedback' === ci_text_clean( 'Get <i>feedback</i>', false, 'Get feedback' ) );
+check( 'site text: italics are dropped from a heading that has tags, other tags stay', 'The path,<br>year by <b>year</b>.' === ci_text_unitalic( 'The path,<br><i>year by <b>year</b>.</i>' ) && [ 'a x', 'b' ] === ci_text_unitalic( [ 'a <em class="q">x</em>', 'b' ] ) );
 if ( ! defined( 'CI_THEME_DIR' ) ) {
 	define( 'CI_THEME_DIR', "$ROOT/careers-industry/" );
 }
@@ -3660,9 +3664,31 @@ if ( ! defined( 'CI_TEXT_OPT' ) ) {
 	define( 'CI_TEXT_HIST', 'ci_site_text_hist' );
 }
 lift( "$theme/sections.php", 'ci_sections_json' );
-foreach ( [ 'ci_text_fields', 'ci_text_is_html', 'ci_text_plain', 'ci_text_saved', 'ci_text_save' ] as $fnG ) {
+foreach ( [ 'ci_text_fields', 'ci_text_is_html', 'ci_text_plain', 'ci_text_saved', 'ci_text_save', 'ci_text_allowed_html' ] as $fnG ) {
 	lift( "$theme/site-text.php", $fnG );
 }
+check( 'site text: heading, headline and eyebrow fields are marked, others are not', ! empty( ci_text_fields()['Home|The path, year by year › Heading']['h'] ) && ! empty( ci_text_fields()['Home|Hero › Headline, line 1']['h'] ) && empty( ci_text_fields()['Home|Hero › Intro']['h'] ) );
+$hG = 'Home|The path, year by year › Heading';
+$GLOBALS['__opt']['ci_site_text'] = [];
+$nH = ci_text_save( [ $hG => ci_text_fields()[ $hG ]['d'] ] );
+check( 'site text: a heading whose original has italics, saved unchanged, is not stored as an edit', '' !== ci_text_unitalic( ci_text_fields()[ $hG ]['d'] ) && ci_text_unitalic( ci_text_fields()[ $hG ]['d'] ) !== ci_text_fields()[ $hG ]['d'] && 0 === $nH && [] === $GLOBALS['__opt']['ci_site_text'] );
+$GLOBALS['__opt']['ci_site_text'] = [ $hG => 'My own heading' ];
+$nH = ci_text_save( [ $hG => ci_text_fields()[ $hG ]['d'] ] );
+check( 'site text: saving such a heading\'s original over an edit goes back to the original', 1 === $nH && [] === $GLOBALS['__opt']['ci_site_text'] );
+unset( $GLOBALS['__opt']['ci_site_text'], $GLOBALS['__opt']['ci_site_text_hist'] );
+foreach ( [ 'ci_conv_kses', 'ci_conv_wording' ] as $fnG ) {
+	lift( "$theme/convert.php", $fnG );
+}
+lift( "$theme/sections.php", 'ci_section_blocks' );
+if ( ! function_exists( 'get_post_field' ) ) {
+	eval( 'function get_post_field( $f, $p ) { return ""; }' ); // stand-ins (eval: WordPress's, not a unit of the theme)
+}
+if ( ! function_exists( 'parse_blocks' ) ) {
+	eval( 'function parse_blocks( $c ) { return []; }' );
+}
+$wG = ci_conv_wording( 0 );
+check( 'converting: a heading\'s original wording comes out without italics (other tags stay)', 'The path,<br>year by year.' === $wG( $hG, 'html' ) && 'The path,<br>year by year.' === $wG( $hG ) );
+check( 'converting: wording that isn\'t a heading is unchanged', ci_conv_kses( ci_text_fields()['Home|Hero › Intro']['d'] ) === $wG( 'Home|Hero › Intro', 'html' ) );
 $kG = '';
 foreach ( ci_text_fields() as $k => $f ) {
 	if ( 0 === strpos( $k, 'Messages|' ) && is_string( $f['d'] ) && ! $f['html'] && ! preg_match( '#^(https?://|mailto:)#', $f['d'] ) ) {
@@ -5323,6 +5349,108 @@ check( 'rel plans: relationships-plans.js builds its markup with relEsc()', subs
 preg_match_all( "/'\\s*\\+\\s*(?!relEsc\\()[A-Za-z_$][\\w$]*\\.[A-Za-z_$]/", $rlJs, $rlRaw1 );
 preg_match_all( "/[A-Za-z_$][\\w$]*\\.[A-Za-z_$][\\w$]*\\s*\\+\\s*'/", $rlJs, $rlRaw2 );
 check( 'rel plans: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $rlRaw1[0], $rlRaw2[0] ) ) . ')', ! $rlRaw1[0] && ! $rlRaw2[0] );
+
+/* The one-time copy migration (1.55.0): saved wording that still equals an old default moves to the new one; anything edited by hand stays. */
+$cmFile = "$theme/copy-migration.php";
+foreach ( [ 'ci_copy_same', 'ci_copy_attrs', 'ci_copy_pairs', 'ci_copy_html', 'ci_copy_step', 'ci_copy_migrate_blocks', 'ci_copy_migrate_option', 'ci_copy_should_run' ] as $cmFn ) lift( $cmFile, $cmFn );
+$cmOld = [ [ 'n' => 'Start', 'h' => 'Crafting an <i>effective</i> resume', 'secs' => [], 'body' => [ '<p>Old start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Introducing <i>yourself</i>', 'secs' => [ 'header' ], 'body' => [ '<p>Old intro advice.</p>' ] ] ];
+$cmNew = [ [ 'n' => 'Start', 'h' => 'Crafting an effective resume', 'secs' => [], 'body' => [ '<p>New start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Introducing yourself', 'secs' => [ 'header' ], 'body' => [ '<p>New intro advice.</p>' ] ] ];
+$cmMap = [
+	'version' => 'test',
+	'fields'  => [
+		'Text section|Heading' => [ 'old' => 'A new <i>section</i>', 'new' => 'A new section', 'text' => [ [ 'Twenty-five characters ok', 'The new twenty-five characters', ], [ "Joey's design reviews are here", 'Design reviews are here now' ] ] ],
+		'Buttons|Remove'       => [ 'old' => 'Remove', 'new' => 'Delete', 'text' => [ [ 'Remove', 'Delete' ] ] ],
+		'Resume guide|Steps'   => [ 'old' => $cmOld, 'new' => $cmNew ],
+	],
+];
+$cmSec  = fn( $t ) => '<!-- wp:ci/section ' . ci_copy_attrs( [ 's' => 'any.text', 't' => $t ] ) . ' /-->';
+$cmStep = fn( $st ) => '<!-- wp:ci/guide-step ' . ci_copy_attrs( [ 'kind' => 'resume', 'step' => $st ] ) . ' /-->';
+$cmPara = fn( $x ) => "<!-- wp:paragraph -->\n<p>$x</p>\n<!-- /wp:paragraph -->";
+check( 'copy migration: block attributes are written as WordPress writes them (no <, >, & or -- in the comment)', str_replace( 'U', chr( 92 ) . 'u', '{"s":"aU003cbU003e U0026 U002dU002d U0022qU0022 ’"}' ) === ci_copy_attrs( [ 's' => 'a<b> & -- "q" ’' ] ) );
+[ $cm1, $cmN1 ] = ci_copy_migrate_blocks( $cmSec( [ 'Text section|Heading' => 'A new <i>section</i>' ] ), $cmMap );
+check( 'copy migration: a section field saved with the old default loses that key, so the new default shows', '<!-- wp:ci/section {"s":"any.text"} /-->' === $cm1 && 1 === $cmN1 );
+[ $cm2, $cmN2 ] = ci_copy_migrate_blocks( $cmSec( [ 'Text section|Heading' => 'Joey’s <i>own</i> heading', 'Text section|Eyebrow' => 'Mine' ] ), $cmMap );
+check( 'copy migration: a section field with Joey\'s own text keeps it', $cmSec( [ 'Text section|Heading' => 'Joey’s <i>own</i> heading', 'Text section|Eyebrow' => 'Mine' ] ) === $cm2 && 0 === $cmN2 );
+[ $cm3 ] = ci_copy_migrate_blocks( $cmSec( [ 'Text section|Heading' => 'A new <i>section</i>', 'Text section|Eyebrow' => 'Mine' ] ), $cmMap );
+check( 'copy migration: only the field equal to the old default goes; the section\'s other edits stay', $cmSec( [ 'Text section|Eyebrow' => 'Mine' ] ) === $cm3 );
+$cmEdited = array_merge( $cmOld[1], [ 'h' => 'My own <i>intro</i>' ] );
+[ $cm4, $cmN4 ] = ci_copy_migrate_blocks( "<!-- wp:ci/section {\"s\":\"resume.guide\"} -->\n" . $cmStep( $cmOld[0] ) . "\n" . $cmStep( $cmEdited ) . "\n<!-- /wp:ci/section -->", $cmMap );
+check( 'copy migration: a guide step equal to the old step gets the new one', false !== strpos( $cm4, $cmStep( $cmNew[0] ) ) && false === strpos( $cm4, $cmStep( $cmOld[0] ) ) );
+check( 'copy migration: in a guide step Joey edited, the fields still equal to the old step move and his own field stays', false !== strpos( $cm4, $cmStep( array_merge( $cmNew[1], [ 'h' => 'My own <i>intro</i>' ] ) ) ) && 2 === $cmN4 );
+// a list whose length changes (2 steps become 3): steps without k are matched by their name, or by the tool's pairing
+$cmNew3 = [ [ 'n' => 'Start', 'h' => 'Crafting an effective resume', 'secs' => [], 'body' => [ '<p>New start advice.</p>' ] ], [ 'n' => 'Contact', 'h' => 'Your contact details', 'secs' => [], 'body' => [ '<p>Added step.</p>' ] ], $cmNew[1] ];
+$cmMap3 = [ 'version' => 'test', 'fields' => [ 'Resume guide|Steps' => [ 'old' => $cmOld, 'new' => $cmNew3 ] ] ];
+[ $cm3a, $cmN3a ] = ci_copy_migrate_blocks( $cmStep( $cmOld[0] ) . "\n" . $cmStep( $cmOld[1] ), $cmMap3 );
+check( 'copy migration: when a step is added (2 steps become 3), each untouched step still moves, matched by its name', $cmStep( $cmNew3[0] ) . "\n" . $cmStep( $cmNew[1] ) === $cm3a && 2 === $cmN3a );
+$cmMap3['fields']['Resume guide|Steps']['steps'] = [ 0, null ];
+[ $cm3b, $cmN3b ] = ci_copy_migrate_blocks( $cmStep( $cmOld[0] ) . "\n" . $cmStep( $cmOld[1] ), $cmMap3 );
+check( 'copy migration: the map\'s steps pairing decides (null: a step removed on purpose stays as it is)', $cmStep( $cmNew3[0] ) . "\n" . $cmStep( $cmOld[1] ) === $cm3b && 1 === $cmN3b );
+$cmRen = [ array_merge( $cmNew3[0], [ 'n' => 'Begin' ] ), $cmNew3[1], $cmNew[1] ];
+[ , $cmN3c ] = ci_copy_migrate_blocks( $cmStep( $cmOld[0] ), [ 'version' => 'test', 'fields' => [ 'Resume guide|Steps' => [ 'old' => $cmOld, 'new' => $cmRen, 'steps' => [ 0, 2 ] ] ] ] );
+check( 'copy migration: with the pairing, a renamed step in a longer list still moves', 1 === $cmN3c );
+[ $cm3d, $cmN3d ] = ci_copy_migrate_blocks( '<!-- wp:ci/guide-step ' . ci_copy_attrs( [ 'step' => $cmOld[0] ] ) . ' /-->', [ 'version' => 'test', 'fields' => [ 'Portfolio guide|Steps' => [ 'old' => [ $cmOld[0] ], 'new' => [ array_merge( $cmNew[0], [ 'body' => [ '<p>Portfolio advice.</p>' ] ] ) ] ], 'Resume guide|Steps' => [ 'old' => $cmOld, 'new' => $cmNew ] ] ] );
+check( 'copy migration: a guide step saved without kind is a resume step (the attribute\'s default, which the editor leaves out), so only the resume guide\'s lists are searched', $cmStep( $cmNew[0] ) === str_replace( '{"step"', '{"kind":"resume","step"', $cm3d ) && 1 === $cmN3d );
+$cmTool = (string) file_get_contents( "$ROOT/tools/copy-migration.js" );
+check( 'copy migration: the tool pairs steps without k and stops when an old step has no new one it can name', false !== strpos( $cmTool, 'STEP_MATCH' ) && false !== strpos( $cmTool, 'process.exit(1)' ) && false !== strpos( $cmTool, 'has no matching new step' ) );
+[ $cm5, $cmN5 ] = ci_copy_migrate_blocks( $cmPara( 'Before. Twenty-five characters ok. After.' ), $cmMap );
+check( 'copy migration: a core paragraph holding a 25-character old string gets the new one', $cmPara( 'Before. The new twenty-five characters. After.' ) === $cm5 && 1 === $cmN5 );
+[ $cm6, $cmN6 ] = ci_copy_migrate_blocks( $cmPara( 'Remove the old page.' ), $cmMap );
+check( 'copy migration: a core paragraph holding a 6-character old string ("Remove") is unchanged', $cmPara( 'Remove the old page.' ) === $cm6 && 0 === $cmN6 );
+[ $cm7 ] = ci_copy_migrate_blocks( $cmPara( 'Joey&#039;s design reviews are here' ) . "\n" . $cmPara( "Joey's design reviews are here" ), $cmMap );
+check( 'copy migration: an old string is found as converted pages save it (escaped) and as typed', $cmPara( 'Design reviews are here now' ) . "\n" . $cmPara( 'Design reviews are here now' ) === $cm7 );
+[ $cm8 ] = ci_copy_migrate_blocks( '<!-- wp:heading {"content":"Twenty-five characters ok"} -->' . "\n<h2>Hi</h2>\n<!-- /wp:heading -->", $cmMap );
+check( 'copy migration: text in a block\'s attributes is left alone (only its HTML changes)', '<!-- wp:heading {"content":"Twenty-five characters ok"} -->' . "\n<h2>Hi</h2>\n<!-- /wp:heading -->" === $cm8 );
+$cmAll = $cmSec( [ 'Text section|Heading' => 'A new <i>section</i>' ] ) . "\n\n" . "<!-- wp:ci/section {\"s\":\"resume.guide\"} -->\n" . $cmStep( $cmOld[0] ) . "\n<!-- /wp:ci/section -->\n\n" . $cmPara( 'Twenty-five characters ok' );
+[ $cmOnce, $cmNOnce ] = ci_copy_migrate_blocks( $cmAll, $cmMap );
+[ $cmTwice, $cmNTwice ] = ci_copy_migrate_blocks( $cmOnce, $cmMap );
+check( 'copy migration: running it twice changes nothing the second time', $cmNOnce === 3 && $cmTwice === $cmOnce && 0 === $cmNTwice );
+check( 'copy migration: core-block pairs are old => new, without short ones or a new string that holds its old one (it would grow on every run)', [ 'another twenty chars' => 'x' ] === ci_copy_pairs( [ 'fields' => [ 'A|B' => [ 'old' => 'a', 'new' => 'b', 'text' => [ [ 'twenty characters!!!', 'twenty characters!!! and more' ], [ 'Short', 'Brief' ] ] ], 'A|C' => [ 'old' => 'c', 'new' => 'd', 'text' => [ [ 'another twenty chars', 'x' ] ] ] ] ] ) );
+check( 'copy migration: the ci_site_text option loses wording equal to its old default and keeps the rest', [ 'Text section|Eyebrow' => 'Mine', 'Buttons|Remove' => 'Take out' ] === ci_copy_migrate_option( [ 'Text section|Heading' => 'A new <i>section</i>', 'Text section|Eyebrow' => 'Mine', 'Buttons|Remove' => 'Take out', 'Resume guide|Steps' => $cmOld ], $cmMap ) );
+check( 'copy migration: deep equality ignores the order of an object\'s keys, not of a list', ci_copy_same( [ 'a' => 1, 'b' => [ 2, 3 ] ], [ 'b' => [ 2, 3 ], 'a' => 1 ] ) && ! ci_copy_same( [ 2, 3 ], [ 3, 2 ] ) && ! ci_copy_same( '1', 1 ) );
+$cmSrc = (string) file_get_contents( $cmFile );
+$cmRun = fn_body( $cmFile, 'ci_copy_migrate_run' );
+$cmFinal = [ 'version' => '2026-12', 'final' => true, 'fields' => [ 'A|B' => [ 'old' => 'a', 'new' => 'b' ] ] ];
+check( 'copy migration: it runs for a final map with fields whose version the site hasn\'t run', ci_copy_should_run( $cmFinal, false ) && ci_copy_should_run( $cmFinal, '2026-11' ) );
+check( 'copy migration: a map that isn\'t final (a later phase\'s partial map) never runs, so it can\'t mark the site migrated', ! ci_copy_should_run( array_merge( $cmFinal, [ 'final' => false ] ), false ) && ! ci_copy_should_run( array_diff_key( $cmFinal, [ 'final' => 1 ] ), false ) && ! ci_copy_should_run( array_merge( $cmFinal, [ 'final' => 'true' ] ), false ) );
+check( 'copy migration: an empty map, one without a version, or one already run never runs', ! ci_copy_should_run( array_merge( $cmFinal, [ 'fields' => [] ] ), false ) && ! ci_copy_should_run( array_merge( $cmFinal, [ 'version' => '' ] ), false ) && ! ci_copy_should_run( $cmFinal, '2026-12' ) );
+$cmHook = substr( $cmSrc, (int) strpos( $cmSrc, "add_action(\n\t'init'" ) );
+check( 'copy migration: on init, a site already migrated (ci_copy_v equals CI_COPY_VERSION) returns before the map is read; otherwise ci_copy_should_run() decides, and ci_copy_v is set before the run', preg_match( "~^const CI_COPY_VERSION = '([^']+)';~m", $cmSrc, $cmVer ) && before( $cmHook, "get_option( 'ci_copy_v' )", 'ci_copy_map()' ) && false !== strpos( $cmHook, 'CI_COPY_VERSION === $done' ) && before( $cmHook, 'ci_copy_map()', 'ci_copy_should_run(' ) && before( $cmHook, 'ci_copy_should_run(', "update_option( 'ci_copy_v'" ) && before( $cmHook, "update_option( 'ci_copy_v'", 'ci_copy_migrate_run( $map )' ) );
+check( 'copy migration: it saves every page (any status) with the kses filters off, and logs each changed page', false !== strpos( $cmRun, "'post_status' => 'any'" ) && before( $cmRun, 'kses_remove_filters()', 'wp_update_post(' ) && before( $cmRun, 'wp_update_post(', 'kses_init_filters()' ) && false !== strpos( $cmRun, "cic_log( 'copy_migrated'" ) && false !== strpos( $cmRun, 'ci_copy_migrate_option(' ) );
+check( 'copy migration: functions.php loads it', false !== strpos( (string) file_get_contents( "$ROOT/careers-industry/functions.php" ), "require_once CI_THEME_DIR . 'inc/copy-migration.php';" ) );
+$cmJson = json_decode( (string) @file_get_contents( "$theme/copy-migration.json" ), true );
+check( 'copy migration: copy-migration.json is built (version 2026-12, the same as CI_COPY_VERSION) and says whether it is the final map', is_array( $cmJson ) && '2026-12' === ( $cmJson['version'] ?? '' ) && ( $cmVer[1] ?? '' ) === $cmJson['version'] && is_bool( $cmJson['final'] ?? null ) && is_array( $cmJson['fields'] ?? null ) );
+check( 'copy migration: the tool reads final from CI_COPY_FINAL in the PHP (it has no flag of its own) and writes it, and its --check compares CI_COPY_VERSION with the map\'s version', 1 === preg_match( '~^const CI_COPY_FINAL = (true|false);~m', $cmSrc ) && false === strpos( $cmTool, 'FINAL_MAP' ) && false !== strpos( $cmTool, 'CI_COPY_FINAL' ) && false !== strpos( $cmTool, 'final: FINAL' ) && false !== strpos( $cmTool, 'CI_COPY_VERSION' ) );
+check( 'copy migration: on init, a site whose map is not final returns before the map is read (CI_COPY_FINAL is tested before ci_copy_map())', false !== strpos( $cmHook, '! CI_COPY_FINAL' ) && before( $cmHook, '! CI_COPY_FINAL', 'ci_copy_map()' ) );
+
+/* The voice check: wording defaults that break docs/voice.md fail, except the ones dev/voice-baseline.json lists (each task that fixes one removes it there). */
+require_once __DIR__ . '/voice.php';
+foreach ( [
+	'accent'  => [ 'A|Heading', 'Get <i>feedback</i>' ],
+	'staff'   => [ 'A|Intro', 'Contact Careers staff.' ],
+	'time'    => [ 'A|When', '10 am – 3 pm' ],
+	'thanks'  => [ 'A|Note', 'Thanks: done' ],
+	'caps'    => [ 'A|Label', 'PROGRAM' ],
+	'phone'   => [ 'A|Call', 'Phone (123) 456-7890' ],
+	'tick'    => [ 'A|Help', 'Tick the box' ],
+	'tba'     => [ 'A|Date', 'Date [TBA].' ],
+	'emdash'  => [ 'A|Dash', 'One — two' ],
+	'dorm'    => [ 'A|Housing', 'Live in the dorms' ],
+] as $vr => [ $vk, $vd ] ) {
+	check( "voice: $vr is found", [ $vk => [ $vr ] ] === ci_voice_problems( [ [ 'k' => $vk, 'd' => $vd ] ] ) );
+}
+check( 'voice: an acronym in a longer default is fine', [] === ci_voice_problems( [ [ 'k' => 'A|Body', 'd' => 'IDSA members' ] ] ) );
+check( 'voice: italics are fine outside headings', [] === ci_voice_problems( [ [ 'k' => 'A|Body', 'd' => 'Get <i>feedback</i>' ] ] ) );
+check( 'voice: a guide step\'s h may not use italics', [ 'Guide|Steps' => [ 'accent' ] ] === ci_voice_problems( [ [ 'k' => 'Guide|Steps', 'd' => [ [ 'n' => 'Start', 'h' => 'An <i>effective</i> start', 'body' => [ '<p>Fine</p>' ] ] ] ] ] ) );
+check( 'voice: an Event page\'s Get involved heading (hostH) may not use italics', [ 'Event pages|Workshops' => [ 'accent' ] ] === ci_voice_problems( [ [ 'k' => 'Event pages|Workshops', 'd' => [ 'title' => 'Workshops', 'hostH' => 'Teach a <i>workshop</i>', 'lede' => 'Fine' ] ] ] ) );
+check( 'voice: a portfolio example\'s stage title (a stage\'s third item) may not use italics', [ 'Portfolio guide|Branding example' => [ 'accent' ] ] === ci_voice_problems( [ [ 'k' => 'Portfolio guide|Branding example', 'd' => [ 'intro' => 'Fine', 'stages' => [ [ 'brief', 'The brief', 'Start with the <i>brief</i>', [ 'Fine' ] ] ] ] ] ] ) );
+check( 'voice: italics elsewhere in those defaults are fine (only hostH and the stage titles are headings)', [] === ci_voice_problems( [ [ 'k' => 'Event pages|Workshops', 'd' => [ 'hostH' => 'Teach a workshop', 'lede' => 'A <i>hands-on</i> session' ] ], [ 'k' => 'Portfolio guide|Branding example', 'd' => [ 'intro' => 'A <i>graphic</i> designer', 'stages' => [ [ 'brief', 'The <i>brief</i>', 'Start with the brief', [ 'Use <i>one</i> page' ] ] ] ] ], [ 'k' => 'Other|Thing', 'd' => [ 'stages' => [ [ 'a', 'b', 'Not <i>a</i> heading' ] ] ] ] ] ) );
+check( 'voice: nested text is read', [ 'A|List' => [ 'tick' ] ] === ci_voice_problems( [ [ 'k' => 'A|List', 'd' => [ 'x' => [ 'fine', 'Tick it' ] ] ] ] ) );
+check( 'voice: a clean default has no problems', [] === ci_voice_problems( [ [ 'k' => 'A|Body', 'd' => 'Ask Industry Relations at 10 a.m.' ] ] ) );
+$vf = json_decode( (string) file_get_contents( "$theme/site-text.json" ), true )['fields'];
+$vb = json_decode( (string) file_get_contents( __DIR__ . '/voice-baseline.json' ), true ) ?: [];
+$vp = ci_voice_problems( $vf );
+foreach ( $vp as $vk => $vrs ) foreach ( $vrs as $vr ) check( "new voice problem: $vk $vr", in_array( $vk, $vb[ $vr ] ?? [], true ) );
+foreach ( $vb as $vr => $vks ) foreach ( $vks as $vk ) check( "fixed, remove from dev/voice-baseline.json: $vk $vr", in_array( $vr, $vp[ $vk ] ?? [], true ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

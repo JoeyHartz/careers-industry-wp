@@ -19,7 +19,7 @@ The `careers-industry/assets/fonts/` <Term k="folder">folder</Term> holds the si
 | File | What it is |
 |---|---|
 | `Fraunces-Variable.woff2` | Fraunces, upright. The serif font of the site's headings and big numbers. |
-| `Fraunces-Italic-Variable.woff2` | Fraunces, italic, like the orange italic words in the home page's heading. |
+| `Fraunces-Italic-Variable.woff2` | Fraunces, italic. Headings no longer use it, but it stays for italic words in body text. |
 | `InterTight-Variable.woff2` | Inter Tight, upright. The sans-serif font of all other text. |
 | `InterTight-Italic-Variable.woff2` | Inter Tight, italic. |
 | [`Fraunces-OFL.txt`](/codebase/careers-industry/assets/fonts/fraunces-ofl/) | Fraunces' license. |
@@ -36,7 +36,7 @@ The four font <Term k="file">files</Term> are not text, so this site can't show 
 <Flow title="How a heading gets Fraunces">
   <Stage label="Name" who="theme">The <Term k="design-token">design tokens</Term> in [`tokens.css`](/codebase/careers-industry/assets/css/tokens/) name the fonts: `--font-display` asks for Fraunces, then Georgia, then any serif, and `--font-sans` for Inter Tight, then Helvetica Neue or Arial. The site's stylesheets use these tokens.</Stage>
   <Stage label="Point" who="theme">[`fonts.css`](/codebase/careers-industry/assets/css/fonts/) tells the browser where Fraunces' two files are. For Inter Tight, [`ci_local_inter_css`](/codebase/careers-industry/inc/setup/#fn-ci_local_inter_css) in `inc/setup.php` writes the same kind of rules into the page.</Stage>
-  <Stage label="Hurry" who="theme">`setup.php` also puts `<link rel="preload">` lines in the page's head for the upright Fraunces and Inter Tight files (and italic Fraunces on the home page), so the browser starts downloading them before it has read the styles.</Stage>
+  <Stage label="Hurry" who="theme">`setup.php` also puts `<link rel="preload">` lines in the page's head for the upright Fraunces and Inter Tight files, so the browser starts downloading them before it has read the styles.</Stage>
   <Stage label="Draw" who="browser">If the file hasn't arrived when the heading is drawn, the browser draws it in Georgia first, then swaps in Fraunces once the file is there.</Stage>
 </Flow>
 

@@ -245,7 +245,7 @@ Specs that cover these pages, checks, docs; whole-branch review; pull request "C
 
 - [ ] **Step 1: Write the failing test:** `node tools/copy-migration.js --check` in `dev/checks.php`'s source checks, and an end-to-end case that builds every section page from the snapshot's old defaults (`ci_page_blocks_build()` with the old map), runs the migration with the real map, and asserts no page shows any `old` string of 20 or more characters.
 - [ ] **Step 2: Run.** Expected: FAIL (no map yet).
-- [ ] **Step 3: Run** `npm run copy-map` and commit the map.
+- [ ] **Step 3: Run** `npm run copy-map` and commit the map. First set `CI_COPY_FINAL` to true in `careers-industry/inc/copy-migration.php` (the tool writes it into the map, and the init hook returns before reading the map while it is false): a site runs only a map marked `"final": true`, so the partial maps Phases 2 to 5 commit never mark a site migrated.
 - [ ] **Step 4: Run** the checks and `40-copy-migration`. Expected: PASS.
 - [ ] **Step 5: Docs** steps.
 - [ ] **Step 6: Commit** with "Build the copy migration map".

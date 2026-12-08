@@ -467,6 +467,7 @@ function cic_log_label( $action ) {
 		'rev_withdraw'          => 'Withdrew from a portfolio review event',
 		'rev_wait'              => 'Joined a portfolio review waitlist',
 		'rev_file'              => 'Reviewer opened a portfolio',
+		'copy_migrated'         => 'Page wording moved to the new defaults',
 	][ $action ] ?? $action;
 }
 

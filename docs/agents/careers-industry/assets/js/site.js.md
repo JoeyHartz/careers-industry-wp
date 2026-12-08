@@ -3049,7 +3049,7 @@ Makes every string inside a list or object plain text.
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.T`
 - Page: `/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/site/site-text.mdx`)
 
-Gives the wording for a key: the saved edit, made plain unless its default has tags, or the default. In the editor it is marked for editing in place.
+Gives the wording for a key: the saved edit, with italic tags dropped for a heading and made plain unless its default has tags, or the default. In the editor it is marked for editing in place.
 
 - Calls:
   - `careers-industry/assets/js/site.js#window.CI_SITE.raw`
@@ -3149,6 +3149,7 @@ Gives the wording for a key: the saved edit, made plain unless its default has t
 - Reads:
   - global `TXO`
 - Assumes:
+  - A saved value for a key whose label (after the first `|`) holds `Heading`, `Headline` or `Eyebrow` has its `<i>`/`<em>` tags removed before anything else; `ci_text_save` and `ci_clean_t` do the same on the server (`ci_text_unitalic`).
   - `tools/site-text.js` reads each call’s key and default from the source without running it, so each must be a plain value written in the call.
 
 ## `window.CI_SITE.TR`
@@ -3651,10 +3652,10 @@ Known quirks:
 
 - **dead-code, open** (`site-sec-api-signin-href-twice`, found batch 6 (theme JavaScript)): SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.
 
-  Evidence: site.js:423 `signinHref: signinHref,` and site.js:473 `signinHref: signinHref,`
+  Evidence: site.js:424 `signinHref: signinHref,` and site.js:474 `signinHref: signinHref,`
 - **dead-code, open** (`site-xyz-and-remind-never-written`, found batch 6 (theme JavaScript)): `S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.
 
-  Evidence: site.js:225 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:605, 779 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 796 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
+  Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:606, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
 
 ## `window.CI_SITE.$`
 

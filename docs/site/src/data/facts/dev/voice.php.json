@@ -1,0 +1,42 @@
+{
+ "ci_voice_texts": {
+  "assumes": [
+   "PURE. An object's keys are not read, only its values."
+  ]
+ },
+ "ci_voice_step_heads": {
+  "assumes": [
+   "PURE. Any string under a key `h`, at any depth, counts as a guide step's heading."
+  ]
+ },
+ "ci_voice_struct_heads": {
+  "assumes": [
+   "PURE.",
+   "Reads `hostH` only in `Event pages|…` defaults and the third item of each `stages` entry only in `Portfolio guide|… example` defaults; any other field gives `[]`."
+  ]
+ },
+ "ci_voice_problems": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `voice` checks, and once over every field of `site-text.json` against `dev/voice-baseline.json`"
+   }
+  ],
+  "calls": [
+   "ci_voice_texts",
+   "ci_voice_step_heads",
+   "ci_voice_struct_heads"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_VOICE_STAFF_GROUPS"
+   }
+  ],
+  "assumes": [
+   "PURE. Reads only the defaults it is given, never saved wording.",
+   "`accent` is `<i>` in a field whose label names a heading, headline or eyebrow, or in a heading inside the default (a guide step's `h`, an Event page's `hostH`, a portfolio example's stage title); italics elsewhere are fine."
+  ]
+ }
+}
