@@ -15,9 +15,10 @@ import Step from '../../../../../components/Step.astro';
 On the Relationships page, the first tab, "My tasks", is where staff with Manage relationships keep up with their [staff tasks](/domain-words/#staff-task): private to-dos about an [Event](/domain-words/#event), an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact). This <Term k="file">file</Term> draws that tab and talks to the task <Term k="route">routes</Term> behind it. The tab, top to bottom:
 
 - **A heading** "My tasks", the select "Assigned to" ("Me", "Everyone", each other staff member by name, "Needs a new owner") and the button "Add task". "Needs a new owner" lists open tasks whose owner no longer has Manage relationships.
-- **The add form**, the same form the side panel uses, with an "Event" select ("No Event", then the Events from the page's settings, each "\{title\}, \{date\}"). Opened from an Event's edit screen, the tab shows everyone's tasks for that Event, says "Showing tasks for \{Event\}." with a button to show every Event, and chooses that Event in the form.
+- **The add form**, the same form the side panel uses, with an "Event" select ("No Event", then the Events from the page's settings, each "\{title\}, \{date\}"). Opened from an Event's edit screen, the tab shows everyone's tasks for that Event, says "Showing tasks for \{Event\}." with a button to show every Event, and chooses that Event in the form. The "Expo" select ("No Expo", then the Expos from the page's settings) works the same way for `&expo=`: "Showing tasks for \{Expo\}." with "Show tasks for every Expo". The form also has "Checklist" (one item per line) and "Links" (the web address, then a space and a label if you like).
 - **Groups**: "Overdue", "Today", "This week" (by the coming Sunday), "Later" and "No due date", each with its count and left out when empty. With nothing open, Me says "Nothing due. Tasks assigned to you show here." and the others "No open tasks here."
-- **Each row**: the button "Mark done", the title (which opens the edit form in place), the due line, the repeat, "Assigned to \{name\}" when it isn't the signed-in person's (with "(no longer staff)" when they can't be assigned any more), and what it is about: the Event as a link to its edit screen, the Organization and Contact as buttons that open their panels.
+- **Each row**: the button "Mark done", the title (which opens the edit form in place), the due line, the repeat, "Assigned to \{name\}" when it isn't the signed-in person's (with "(no longer staff)" when they can't be assigned any more), and what it is about: the Event and the Expo as links to their edit screens, the Organization and Contact as buttons that open their panels.
+- **Plan steps, checklists and links** in each row: "Step in the \{template\} plan", "Ticks itself when \{check\}." and "Ticked by the site" for a plan step; the checklist as checkboxes labelled with each item, which save the moment they are ticked; the links, which open in a new tab; and the Expo as a link to its edit screen.
 - **A fold**, "Done in the last 30 days", with "Reopen" on each row.
 - **The calendar section**, under the list and only while "Assigned to" is Me: the heading "Your calendar link", a line saying to subscribe to the link in Outlook to see open tasks with due dates (that Outlook checks it every few hours, and that anyone with the link can see the tasks), the read-only field "Calendar link" with the link, the button "Copy link" (which says "Copied.") and the button "Reset the link" (which asks first, then says "Reset. Subscribe to the new link in Outlook."). It is drawn into `#cic-rel-feed`, and the link is the person's own, made by [`task-feed.php`](/codebase/careers-industry-core/inc/relationships/task-feed/).
 
@@ -26,7 +27,7 @@ On the Relationships page, the first tab, "My tasks", is where staff with Manage
 - [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the empty panel `#cic-rel-tasks`, loads this file after [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), and puts `me`, `staff`, `events` and `feed` (true) in `window.cicRel`.
 - [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) opens the tab: [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) hides the lists, shows the panel and calls `cicRel.tasks.show()`. This file uses its [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), [`relDays`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDays), [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate), [`relDueLine`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDueLine), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) and [`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh), and the form helpers [`relTaskForm`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm), [`relTaskBody`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskBody) and [`relTaskRepeat`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskRepeat) from the panel script.
 - The routes are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): `GET ci/v1/rel/tasks`, `POST ci/v1/rel/tasks`, `POST ci/v1/rel/tasks/{id}` and `DELETE ci/v1/rel/tasks/{id}`, and `GET` and `POST ci/v1/rel/tasks/feed` for the calendar link; the work is in [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/) and [`task-feed.php`](/codebase/careers-industry-core/inc/relationships/task-feed/).
-- [`cic_plan_lines`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_lines), in the Plan box on an Event's edit screen, links here with `&tab=tasks&event={id}` (and, from an Expo's Plan section, with `&expo={id}`, which this tab doesn't read yet).
+- [`cic_plan_lines`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_lines), in the Plan box on an Event's edit screen, links here with `&tab=tasks&event={id}` (and, from an Expo's Plan section, with `&expo={id}`, which this tab reads the same way).
 - Its styles are in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/), under "My tasks".
 
 ## Before reading this
@@ -70,6 +71,28 @@ The rest is wrapped in a function that runs straight away:
 **If you changed this.** `dev/checks.php` lifts it and runs a Wednesday, a Saturday, a Sunday and a year end (yesterday, today, the coming Sunday, the Monday after, no date). Spec 45 works out the same groups from today's weekday, so it passes on any day.
 
 **Related.** Used by [`drawList`](#fn-drawList). Uses [`relDays`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDays).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="relTaskDetail" hash="0d7046290d">
+<Summary>Writes the plan and extras of a task's row: the plan line, the check line, "Ticked by the site", the checklist as checkboxes and the links.</Summary>
+
+**When it runs.** In [`row`](#fn-row), for each task that isn't being edited.
+
+**What goes in / what comes out.** `t`, a task row. It hands back markup, or an empty string for a task with none of these.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="relTaskDetail">
+  <Step lines="1-2">The name and the plan, if the task is a step.</Step>
+  <Step lines="3-5">"Step in the \{template\} plan" and, when the step has a check, "Ticks itself when \{check, lowercased\}."</Step>
+  <Step lines="6">"Ticked by the site" when the site ticked the step itself.</Step>
+  <Step lines="7-9">Each checklist item as a checkbox labelled with its text. `data-check` holds the task's ID and `data-i` the item's place, which [`tick`](#fn-tick) reads.</Step>
+  <Step lines="10-12">Each link as `<a href rel="noopener noreferrer" target="_blank">`, labelled with its label or its address. A link that doesn't start with http:// or https:// is left out, whatever the site sent.</Step>
+  <Step lines="13-14">The checklist and the links as lists.</Step>
+  <Step lines="15-16">Hands back the markup.</Step>
+</Walkthrough>
+
+**If you changed this.** Every value goes through `relEsc`, so `<img src=x onerror=alert(1)>` in an item shows as text. `dev/checks.php` lifts and runs it; spec 46 ticks an item and follows a link.
+
+**Related.** Used by [`row`](#fn-row). Read by [`tick`](#fn-tick).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-tasks.js" name="$" hash="27b60e29fd">
@@ -142,7 +165,27 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`drawControls`](#fn-drawControls) and [`drawAdd`](#fn-drawAdd).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-tasks.js" name="frame" hash="8946009d68">
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="expoById" hash="b2975e78c5">
+<Summary>Finds an Expo in the page's list of Expos by its ID.</Summary>
+
+**When it runs.** In [`drawControls`](#fn-drawControls) and [`drawAdd`](#fn-drawAdd), to say which Expo the tab is filtered to.
+
+**What goes in / what comes out.** `id`, an Expo's ID. It hands back `{ id, title, date }` from `cicRel.expos`, or null: an Expo that finished more than 90 days ago is not in that list.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="expoById">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The list, or an empty one if the page gave none.</Step>
+  <Step lines="3">Looks for the ID.</Step>
+  <Step lines="4">Not found: null.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it the "Showing tasks for …" line for an Expo would have no title.
+
+**Related.** Used by [`drawControls`](#fn-drawControls) and [`drawAdd`](#fn-drawAdd).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="frame" hash="eac233ee90">
 <Summary>Draws the tab's frame once: the heading, the Assigned to select, the Add task button and the places the form, the status and the list go.</Summary>
 
 **When it runs.** The first time the tab is shown, from [`show`](#fn-show).
@@ -153,7 +196,7 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="1">The name.</Step>
   <Step lines="2-3">The choices of "Assigned to": "Me", "Everyone", each other staff member from `cicRel.staff` by name (not the signed-in person again), and "Needs a new owner". Their values are `me`, `all`, a user ID and `none`, which `GET ci/v1/rel/tasks` takes as `who`.</Step>
   <Step lines="4">Turns them into options, each through `relEsc`.</Step>
-  <Step lines="5-12">The markup: the heading "My tasks", the label and select, the "Add task" button (`aria-expanded`), a line for the Event filter, an empty place for the add form, the live region (`role="status"`) and the list, which says "Loading…" until the first answer.</Step>
+  <Step lines="5-12">The markup: the heading "My tasks", the label and select, the "Add task" button (`aria-expanded`), a line each for the Event and Expo filters, an empty place for the add form, the live region (`role="status"`) and the list, which says "Loading…" until the first answer.</Step>
   <Step lines="13">Notes the frame is drawn, so [`show`](#fn-show) draws it only once.</Step>
   <Step lines="14">The end of the function.</Step>
 </Walkthrough>
@@ -163,28 +206,29 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Called by [`show`](#fn-show). Followed by [`drawControls`](#fn-drawControls) and [`load`](#fn-load).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-tasks.js" name="drawControls" hash="b683b1d9b7">
-<Summary>Puts the chosen person into the Assigned to select, and shows or hides the line that names the Event the tab is filtered to.</Summary>
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="drawControls" hash="386211a79f">
+<Summary>Puts the chosen person into the Assigned to select, and shows or hides the lines that name the Event and the Expo the tab is filtered to.</Summary>
 
-**When it runs.** When the tab first draws, and when "Show tasks for every Event" is chosen.
+**When it runs.** When the tab first draws, and when "Show tasks for every Event" or "Show tasks for every Expo" is chosen.
 
 **What goes in / what comes out.** Nothing goes in, and nothing comes back.
 
 <Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="drawControls">
   <Step lines="1-2">The name. Finds the select and the Event line.</Step>
   <Step lines="3-4">Sets the select to the state's choice (`all` when the address named an Event).</Step>
-  <Step lines="5">With no Event filter the line is hidden and emptied.</Step>
+  <Step lines="5">With an Expo filter, "Showing tasks for \{Expo title\}." (or "one Expo" when it isn't in the list) and a link-styled button "Show tasks for every Expo"; without one that line is hidden and emptied.</Step>
+  <Step lines="6">With no Event filter the line is hidden and emptied.</Step>
   <Step lines="6-8">Otherwise "Showing tasks for \{Event title\}." (or "one Event" when it isn't in the list), and a link-styled button "Show tasks for every Event". The title goes through `relEsc`.</Step>
   <Step lines="9">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Spec 45 reads this line after following the link from an Event.
 
-**Related.** Uses [`eventById`](#fn-eventById). Called by [`show`](#fn-show) and [`all-events`](#fn-all-events).
+**Related.** Uses [`eventById`](#fn-eventById) and [`expoById`](#fn-expoById). Called by [`show`](#fn-show), [`all-events`](#fn-all-events) and [`all-expos`](#fn-all-expos).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-tasks.js" name="drawAdd" hash="99f2d549fc">
-<Summary>Shows or hides the add form, which is the shared task form with the Event select and the filtered Event chosen.</Summary>
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="drawAdd" hash="33070b4d31">
+<Summary>Shows or hides the add form, which is the shared task form with the Event and Expo selects and the filtered Event and Expo chosen.</Summary>
 
 **When it runs.** When "Add task" or its Cancel is chosen, after a task is added, and when the Event filter is cleared.
 
@@ -201,23 +245,24 @@ The rest is wrapped in a function that runs straight away:
 
 **If you changed this.** The form is the panel's own, so both screens ask the same fields and give the same refusals. Spec 45 checks the Event is chosen when the tab was opened from an Event.
 
-**Related.** Uses [`relTaskForm`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm), [`relTaskRepeat`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskRepeat) and [`eventById`](#fn-eventById).
+**Related.** Uses [`relTaskForm`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm), [`relTaskRepeat`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskRepeat), [`eventById`](#fn-eventById) and [`expoById`](#fn-expoById).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-tasks.js" name="about" hash="3b6ee7086f">
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="about" hash="5a779b8724">
 <Summary>Writes what a task is about: the Event as a link to its edit screen, the Organization and the Contact as buttons that open their panels.</Summary>
 
 **When it runs.** In [`row`](#fn-row), for each task.
 
-**What goes in / what comes out.** `t`, a task row. It hands back markup, "Event, Organization, Contact" joined by commas, or an empty string.
+**What goes in / what comes out.** `t`, a task row. It hands back markup, "Event, Expo, Organization, Contact" joined by commas, or an empty string.
 
 <Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="about">
   <Step lines="1-2">The name. The pieces so far.</Step>
   <Step lines="3">The Event: a link to `eventEdit`, or plain text when the Event is gone or in the Trash ("a deleted Event") and has no edit screen.</Step>
-  <Step lines="4">The Organization: a button with `data-open="org"`, which [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) turns into a panel through `cicRel.open`; plain text when it is "a deleted Organization".</Step>
-  <Step lines="5">The same for the Contact.</Step>
-  <Step lines="6">Joins them.</Step>
-  <Step lines="7">The end of the function.</Step>
+  <Step lines="4">The Expo: a link to `expoEdit`, or plain text when it is "a deleted Expo".</Step>
+  <Step lines="5">The Organization: a button with `data-open="org"`, which [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) turns into a panel through `cicRel.open`; plain text when it is "a deleted Organization".</Step>
+  <Step lines="6">The same for the Contact.</Step>
+  <Step lines="7">Joins them.</Step>
+  <Step lines="8">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Every name goes through `relEsc`. Spec 45 follows the Event link; spec 43 covers the buttons' panels.
@@ -225,7 +270,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`row`](#fn-row).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-tasks.js" name="row" hash="f277ce17b9">
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="row" hash="3e01f5df52">
 <Summary>Writes one task's row, or its edit form while it is being changed.</Summary>
 
 **When it runs.** In [`rows`](#fn-rows), for each task in a group or in the Done fold.
@@ -234,17 +279,17 @@ The rest is wrapped in a function that runs straight away:
 
 <Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="row">
   <Step lines="1-2">The name. Whether the task is done.</Step>
-  <Step lines="3-6">The task being edited gets the shared task form instead, with the Event select, "Save task", "Delete task" and Cancel. The row's `id` is `task-{id}`, so `#task-12` in the address can find it.</Step>
+  <Step lines="3-6">The task being edited gets the shared task form instead, with the Event and Expo selects, "Save task", "Delete task" and Cancel. The row's `id` is `task-{id}`, so `#task-12` in the address can find it.</Step>
   <Step lines="7-9">An "Overdue" chip when the task is overdue, and the repeat label ("Every week").</Step>
   <Step lines="10">"Assigned to \{name\}" when it isn't the signed-in person's, with " (no longer staff)" when its owner can't be assigned any more.</Step>
   <Step lines="11-13">An open task's title is a button that opens the form; a done one's is text. The button is "Mark done" (named "Mark “\{title\}” done" for a screen reader) or, for a done task, "Reopen".</Step>
-  <Step lines="14-19">The row: title, due line from [`relDueLine`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDueLine), chips, who it is assigned to, what it is about ([`about`](#fn-about)), the notes as text, and the button.</Step>
+  <Step lines="14-19">The row: title, due line from [`relDueLine`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDueLine), chips, who it is assigned to, what it is about ([`about`](#fn-about)), the notes as text, the plan and extras ([`relTaskDetail`](#fn-relTaskDetail)), and the button.</Step>
   <Step lines="20">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Every value goes through `relEsc`, so `<img src=x onerror=alert(1)>` in a title shows as text; spec 45 checks it. The "(no longer staff)" and "Assigned to" words are checked there too.
 
-**Related.** Used by [`rows`](#fn-rows). Uses [`about`](#fn-about), [`relDueLine`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDueLine) and [`relTaskForm`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm).
+**Related.** Used by [`rows`](#fn-rows). Uses [`about`](#fn-about), [`relTaskDetail`](#fn-relTaskDetail), [`relDueLine`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDueLine) and [`relTaskForm`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-tasks.js" name="rows" hash="9356b72593">
@@ -371,15 +416,15 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Calls [`feedSay`](#fn-feedSay). Called by the copy and reset actions.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-tasks.js" name="load" hash="083013a361">
-<Summary>Asks the site for the tasks of the chosen person and Event, and draws them.</Summary>
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="load" hash="058d89b81f">
+<Summary>Asks the site for the tasks of the chosen person, Event and Expo, and draws them.</Summary>
 
 **When it runs.** When the tab opens, when the Assigned to choice changes, and after every change.
 
 **What goes in / what comes out.** Nothing goes in. It hands back the request, so a caller can wait for the redraw.
 
 <Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="load">
-  <Step lines="1-2">The name. Numbers this request, and builds the address: `rel/tasks?who={me, all, none or a user ID}` and `&event={id}` when filtered.</Step>
+  <Step lines="1-2">The name. Numbers this request, and builds the address: `rel/tasks?who={me, all, none or a user ID}` `&event={id}` and `&expo={id}` when filtered.</Step>
   <Step lines="3-4">Asks the route. If a later request has been made since, this answer is dropped, so a slow answer can't draw over a newer one.</Step>
   <Step lines="5-7">Keeps the open and done rows and draws them.</Step>
   <Step lines="8-10">The first time only: when the address ends in `#task-{id}`...</Step>
@@ -392,6 +437,27 @@ The rest is wrapped in a function that runs straight away:
 **If you changed this.** Spec 45 opens the page with `#task-{id}` and checks the form is open.
 
 **Related.** Calls [`drawList`](#fn-drawList) and [`say`](#fn-say), and `cicRel.api` from [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api). Called by [`show`](#fn-show) and by every action.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="tick" hash="96fa635782">
+<Summary>Saves a checklist item as soon as its checkbox is ticked or cleared.</Summary>
+
+**When it runs.** When the change listener sees a checkbox with `data-check`.
+
+**What goes in / what comes out.** `box`, the checkbox. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="tick">
+  <Step lines="1-2">The name. Reads the task's ID and the item's place from the box.</Step>
+  <Step lines="3-4">Finds the task among the open and done rows; stops if the task or the item isn't there.</Step>
+  <Step lines="5">Builds the whole checklist, with this item as the box now is.</Step>
+  <Step lines="6-7">Posts it to `POST rel/tasks/\{id\}`. A refusal puts the box back as it was.</Step>
+  <Step lines="8-9">Says "Saved.", loads the list again and puts the focus back on the same box.</Step>
+  <Step lines="10-11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The route takes the whole checklist, so two people ticking different items at once can overwrite each other: the later save wins. Spec 46 ticks an item and reloads.
+
+**Related.** Uses [`send`](#fn-send), [`say`](#fn-say) and [`load`](#fn-load). Reads the markup of [`relTaskDetail`](#fn-relTaskDetail).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-tasks.js" name="send" hash="8579ec080c">
@@ -435,23 +501,23 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`cancel`](#fn-cancel), [`reopen`](#fn-reopen) and the edit form handler.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-tasks.js" name="setUrl" hash="dc02e93f7d">
-<Summary>Keeps the Event filter in the address (`&event=12`), so a reload stays filtered.</Summary>
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="setUrl" hash="258d490b0f">
+<Summary>Keeps the Event and Expo filters in the address (`&event=12`, `&expo=3`), so a reload stays filtered.</Summary>
 
-**When it runs.** When "Show tasks for every Event" is chosen.
+**When it runs.** When "Show tasks for every Event" or "Show tasks for every Expo" is chosen.
 
 **What goes in / what comes out.** Nothing goes in, and nothing comes back.
 
 <Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="setUrl">
   <Step lines="1-2">The name. Tries, because an old browser has no `URL`.</Step>
-  <Step lines="3-4">Takes the current address and sets or removes `event`.</Step>
+  <Step lines="3-4">Takes the current address and sets or removes `event` and `expo`.</Step>
   <Step lines="5">Changes the address without loading the page or adding to the Back list.</Step>
   <Step lines="6-7">A browser that can't is left as it is. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Nothing else reads it back except [`show`](#fn-show) on the next load.
 
-**Related.** Used by [`all-events`](#fn-all-events).
+**Related.** Used by [`all-events`](#fn-all-events) and [`all-expos`](#fn-all-expos).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-tasks.js" name="add" hash="919400a6cf">
@@ -498,6 +564,22 @@ The rest is wrapped in a function that runs straight away:
 </Walkthrough>
 
 **If you changed this.** The Assigned to choice stays as it was (Everyone after coming from an Event).
+
+**Related.** Calls [`setUrl`](#fn-setUrl), [`drawControls`](#fn-drawControls), [`drawAdd`](#fn-drawAdd) and [`load`](#fn-load).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="all-expos" hash="76615a5e62">
+<Summary>Clears the Expo filter: shows the tasks of every Expo again.</Summary>
+
+**When it runs.** When "Show tasks for every Expo" is chosen.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="all-expos">
+  <Step lines="1">Forgets the Expo, takes it out of the address ([`setUrl`](#fn-setUrl)), redraws the controls and the add form, loads the list again, and focuses "Add task".</Step>
+</Walkthrough>
+
+**If you changed this.** The Assigned to choice stays as it was (Everyone after coming from an Expo).
 
 **Related.** Calls [`setUrl`](#fn-setUrl), [`drawControls`](#fn-drawControls), [`drawAdd`](#fn-drawAdd) and [`load`](#fn-load).
 </Function>
@@ -638,8 +720,8 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Calls [`send`](#fn-send), [`say`](#fn-say) and [`load`](#fn-load).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-tasks.js" name="show" hash="4206828c03">
-<Summary>Opens the tab: draws its frame the first time, reads the Event the address names, and loads the tasks.</Summary>
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="show" hash="3142e4bbb8">
+<Summary>Opens the tab: draws its frame the first time, reads the Event and Expo the address names, and loads the tasks.</Summary>
 
 **When it runs.** When [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) opens My tasks, and once when this script loads if the tab is already open.
 
@@ -651,6 +733,7 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="5">When the address ends in `#task-{id}` (a link to one task), starts on Everyone, so the task opens whoever it is assigned to; [`load`](#fn-load) then opens its edit form.</Step>
   <Step lines="6">Reads `event` from the address (`&event=12`).</Step>
   <Step lines="7">With an Event, filters to it and shows everyone's tasks for it, so the Event's other tasks aren't hidden.</Step>
+  <Step lines="8">The same for `expo` (`&expo=3`, the link from an Expo's Plan section).</Step>
   <Step lines="8-9">Draws the controls to match.</Step>
   <Step lines="10">Shows or hides the calendar section ([`drawFeed`](#fn-drawFeed)), every time the tab is opened.</Step>
   <Step lines="11">Loads the tasks, every time the tab is opened.</Step>

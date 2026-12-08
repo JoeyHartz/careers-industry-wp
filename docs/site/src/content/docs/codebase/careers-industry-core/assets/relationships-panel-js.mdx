@@ -161,21 +161,23 @@ The rest is wrapped in a function that runs straight away:
 **Related.** [`locked`](#fn-locked) draws the same fields as text.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm" hash="9d18b03450">
-<Summary>A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted from, Notes and, when asked, an Event select.</Summary>
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm" hash="7aba310336">
+<Summary>A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted from, Notes, Checklist, Links and, when asked, an Event select and an Expo select.</Summary>
 
 **When it runs.** In [`tasks`](#fn-tasks) for the add form, in [`taskRow`](#fn-taskRow) for a task being changed, and by the My tasks tab. It is a top-level <Term k="pure-function">pure function</Term>, so `dev/checks.php` runs it.
 
-**What goes in / what comes out.** `task`, a task row of the task routes, or `null` for a new one; `opts`: `form` (the `data-form`, `task` or `task-edit`), `id` (the prefix of the field IDs, unique on the page), `me` (the signed-in user, selected for a new task), `staff` (`[ { id, name } ]`), `events` (`[ { id, title, date } ]`, or nothing for no Event field), `submit` (the button's text) and `extra` (more buttons, as markup the caller made). It hands back the form.
+**What goes in / what comes out.** `task`, a task row of the task routes, or `null` for a new one; `opts`: `form` (the `data-form`, `task` or `task-edit`), `id` (the prefix of the field IDs, unique on the page), `me` (the signed-in user, selected for a new task), `staff` (`[ { id, name } ]`), `events` (`[ { id, title, date } ]`, or nothing for no Event field), `expos` (the same for Expos: the select shows when there are any, or when the task has one), `submit` (the button's text) and `extra` (more buttons, as markup the caller made). It hands back the form.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm">
   <Step lines="1-3">The name. `t` is the task or an empty object; `id` the prefix for every field ID; `rep` and `unit` the task's repeat.</Step>
   <Step lines="4-6">The staff to choose from. A task whose owner isn't in the list (a former staff member) keeps them as the first option, "\{name\} (not staff)", so saving the form doesn't reassign it; a new task selects `opts.me`.</Step>
   <Step lines="7-17">Four small helpers for the markup: an option, a select, a labelled field (its `data-name` is where a refusal goes) and an input. Every value goes through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc).</Step>
   <Step lines="18-23">With a list of Events, an "Event" select: "No Event", each Event with its date, and the task's own Event at the end when it has passed out of the list.</Step>
-  <Step lines="24-26">"Every" (a number from 1 to 52, followed by "weeks" or "months") and "Counted from" ("The due date" or "When it’s done"). They sit in a box with `data-repeat`, hidden unless the task repeats; [`relTaskRepeat`](#fn-relTaskRepeat) shows it.</Step>
+  <Step lines="24">With a list of Expos (or a task that has an Expo), an "Expo" select the same way, "No Expo" first.</Step>
+  <Step lines="25-26">The task's checklist as one item per line ("Checklist", "One item per line."), and its links as one per line, the web address then a space and the label ("Links"). The items already done are kept in the form's `data-done`, so [`relTaskBody`](#fn-relTaskBody) can keep them done.</Step>
+  <Step lines="27-29">"Every" (a number from 1 to 52, followed by "weeks" or "months") and "Counted from" ("The due date" or "When it’s done"). They sit in a box with `data-repeat`, hidden unless the task repeats; [`relTaskRepeat`](#fn-relTaskRepeat) shows it.</Step>
   <Step lines="27">The notes box.</Step>
-  <Step lines="28-34">The form: "Task" (up to 200 characters), "Due" and "Assigned to" side by side, the Event, "Repeats" ("Doesn’t repeat", "Weekly", "Monthly"; its box is `data-name="repeat"`, where the route's repeat refusals go), the repeat box, "Notes", then the buttons: the submit and whatever the caller added. The end of the function.</Step>
+  <Step lines="28-34">The form: "Task" (up to 200 characters), "Due" and "Assigned to" side by side, the Event and Expo, "Repeats" ("Doesn’t repeat", "Weekly", "Monthly"; its box is `data-name="repeat"`, where the route's repeat refusals go), the repeat box, "Notes", "Checklist", "Links", then the buttons: the submit and whatever the caller added. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** A task's fields are named as the task routes read them. Spec 45 fills them by their labels, and `dev/checks.php` runs this function on a new task and a repeating one with markup in its title, owner name and notes.
@@ -248,18 +250,20 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`relTaskForm`](#fn-relTaskForm).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskBody" hash="db343b70af">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskBody" hash="edddb01e8e">
 <Summary>What a task form holds, as the task routes take it.</Summary>
 
 **When it runs.** When a task is added ([`task`](#fn-task)) or saved ([`task-edit`](#fn-task-edit)). It is a top-level function, so My tasks uses it too.
 
-**What goes in / what comes out.** `form`, the form element. It hands back `{ title, due, notes, repeat_unit, repeat_every, repeat_from }`, with `owner` when the form has Assigned to and `event` when it has Event.
+**What goes in / what comes out.** `form`, the form element. It hands back `{ title, due, notes, repeat_unit, repeat_every, repeat_from, checklist, links }`, with `owner` when the form has Assigned to, `event` when it has Event and `expo` when it has Expo. `checklist` is `[ { t, done } ]` from the lines of the box, an item staying done when its text is unchanged (by the form's `data-done`); `links` is `[ { url, label } ]` from [`relPlanLinks`](#fn-relPlanLinks).
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relTaskBody">
   <Step lines="1-2">The name. `g` reads a control's value as text, `''` when the form has no such control.</Step>
   <Step lines="3">"Every" as a number.</Step>
   <Step lines="4">The body. An empty or unreadable "Every" is 1; a negative one is 0, which the route refuses with "Repeat every 1 to 52 weeks or months." "Counted from" is `done` or `due`.</Step>
-  <Step lines="5-6">The owner and the Event, as whole numbers, 0 for none, only when the form has them.</Step>
+  <Step lines="5-6">The owner, the Event and the Expo, as whole numbers, 0 for none, only when the form has them.</Step>
+  <Step lines="7-11">The checklist: the box's lines through [`relPlanLines`](#fn-relPlanLines), each marked done when the form's `data-done` lists its text.</Step>
+  <Step lines="12">The links, through `relPlanLinks`.</Step>
   <Step lines="7-8">The body. The end of the function.</Step>
 </Walkthrough>
 

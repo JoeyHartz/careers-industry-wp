@@ -58,12 +58,21 @@
         "kind": "output",
         "name": "#cic-rel-t-event",
         "note": "the Event filter line"
+      },
+      {
+        "kind": "output",
+        "name": "#cic-rel-t-expo",
+        "note": "the Expo filter line"
       }
+    ],
+    "calls": [
+      "expoById"
     ]
   },
   "drawAdd": {
     "calls": [
-      "eventById"
+      "eventById",
+      "expoById"
     ],
     "reads": [
       {
@@ -73,6 +82,10 @@
       {
         "kind": "global",
         "name": "window.cicRel.staff"
+      },
+      {
+        "kind": "global",
+        "name": "window.cicRel.expos"
       }
     ],
     "sends": [
@@ -370,6 +383,52 @@
         "name": "POST ci/v1/rel/tasks/feed",
         "note": "after a confirm; { url } is the new link"
       }
+    ]
+  },
+  "expoById": {
+    "reads": [
+      {
+        "kind": "global",
+        "name": "window.cicRel.expos"
+      }
+    ]
+  },
+  "relTaskDetail": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "lifted and run with markup in an item and a javascript: link"
+      }
+    ]
+  },
+  "tick": {
+    "triggers": [
+      {
+        "kind": "js-event",
+        "name": "a checklist checkbox changing",
+        "note": "through the change listener"
+      }
+    ],
+    "calls": [
+      "send",
+      "say",
+      "load"
+    ],
+    "sends": [
+      {
+        "kind": "http",
+        "name": "POST ci/v1/rel/tasks/{id}",
+        "note": "the whole checklist"
+      }
+    ]
+  },
+  "all-expos": {
+    "calls": [
+      "setUrl",
+      "drawControls",
+      "drawAdd",
+      "load"
     ]
   }
 }
