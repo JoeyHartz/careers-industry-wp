@@ -2,9 +2,9 @@
 /**
  * Relationships: the Relationships page, its menu item and its assets. Staff-only.
  *
- * The page is a shell: a heading, the four tabs, the search box, the bars for segments and filters, a count line, the list
+ * The page is a shell: a heading, the five tabs, the search box, the bars for segments and filters, a count line, the list
  * region and an empty side panel. assets/relationships.js fills it from GET ci/v1/rel/index (inc/relationships/rest.php)
- * and assets/relationships-panel.js draws the panel, assets/relationships-tasks.js the My tasks tab and assets/relationships-import.js the Import and export tab. Only someone with cic_manage_relationships (an Administrator given
+ * and assets/relationships-panel.js draws the panel, assets/relationships-tasks.js the My tasks tab and assets/relationships-import.js the Import and export tab and assets/relationships-plans.js the Plan templates tab. Only someone with cic_manage_relationships (an Administrator given
  * Manage relationships, with the module on) sees the menu item or can open the page.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -17,7 +17,7 @@ function cic_rel_page_menu(): void {
 }
 add_action( 'admin_menu', 'cic_rel_page_menu' );
 
-/** What the script needs before it runs, as window.cicRel: the routes, the vocabularies, and for tasks the signed-in person (me), who can be assigned (staff), the Events and Expos a task can be about (events, expos), and feed, which is true: the calendar link route exists. */
+/** What the script needs before it runs, as window.cicRel: the routes, the vocabularies, and for tasks the signed-in person (me), who can be assigned (staff), the Events and Expos a task can be about (events, expos), and feed, which is true (the calendar link route exists), and plans (the self-ticking checks and the Plan templates as { id, title }). */
 function cic_rel_page_config(): array {
 	return [
 		'rest'        => esc_url_raw( rest_url( 'ci/v1/' ) ),
@@ -37,6 +37,16 @@ function cic_rel_page_config(): array {
 		'events'      => cic_task_events(),
 		'expos'       => cic_task_expos(),
 		'feed'        => true,
+		'plans'       => [
+			'checks'    => CIC_PLAN_CHECKS,
+			'templates' => array_map(
+				fn( array $t ) => [
+					'id'    => $t['id'],
+					'title' => $t['title'],
+				],
+				cic_plan_templates()
+			),
+		],
 		'io'          => [
 			'kinds'   => CIC_IMP_KINDS,
 			'columns' => cic_imp_columns(),
@@ -44,7 +54,7 @@ function cic_rel_page_config(): array {
 	];
 }
 
-/** Loads the page's scripts (the lists, the side panel, My tasks, then the Import and export tab), style and config, on the Relationships page only. */
+/** Loads the page's scripts (the lists, the side panel, My tasks, the Import and export tab, then Plan templates), style and config, on the Relationships page only. */
 function cic_rel_page_assets( string $hook ): void {
 	if ( get_plugin_page_hook( 'cic-relationships', 'cic-collections' ) !== $hook ) {
 		return;
@@ -54,6 +64,7 @@ function cic_rel_page_assets( string $hook ): void {
 	wp_enqueue_script( 'cic-relationships-panel', CIC_URL . 'assets/relationships-panel.js', [ 'cic-relationships' ], CIC_VERSION, true );
 	wp_enqueue_script( 'cic-relationships-tasks', CIC_URL . 'assets/relationships-tasks.js', [ 'cic-relationships' ], CIC_VERSION, true );
 	wp_enqueue_script( 'cic-relationships-import', CIC_URL . 'assets/relationships-import.js', [ 'cic-relationships' ], CIC_VERSION, true );
+	wp_enqueue_script( 'cic-relationships-plans', CIC_URL . 'assets/relationships-plans.js', [ 'cic-relationships', 'cic-relationships-panel' ], CIC_VERSION, true );
 	wp_add_inline_script( 'cic-relationships', 'window.cicRel = ' . wp_json_encode( cic_rel_page_config(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
 }
 add_action( 'admin_enqueue_scripts', 'cic_rel_page_assets' );
@@ -72,6 +83,7 @@ function cic_rel_page(): void {
 			<button type="button" class="nav-tab nav-tab-active" role="tab" id="cic-rel-tab-orgs" data-tab="orgs" aria-selected="true" aria-controls="cic-rel-body">Organizations</button>
 			<button type="button" class="nav-tab" role="tab" id="cic-rel-tab-contacts" data-tab="contacts" aria-selected="false" aria-controls="cic-rel-body" tabindex="-1">Contacts</button>
 			<button type="button" class="nav-tab" role="tab" id="cic-rel-tab-io" data-tab="io" aria-selected="false" aria-controls="cic-rel-io" tabindex="-1">Import and export</button>
+			<button type="button" class="nav-tab" role="tab" id="cic-rel-tab-plans" data-tab="plans" aria-selected="false" aria-controls="cic-rel-plans" tabindex="-1">Plan templates</button>
 		</div>
 		<div class="cic-rel__body" id="cic-rel-body" role="tabpanel" aria-labelledby="cic-rel-tab-orgs">
 			<div class="cic-rel__search">
@@ -90,6 +102,7 @@ function cic_rel_page(): void {
 			<section id="cic-rel-feed" hidden></section>
 		</div>
 		<div class="cic-rel__io" id="cic-rel-io" role="tabpanel" aria-labelledby="cic-rel-tab-io" hidden></div>
+		<div class="cic-rel__plans" id="cic-rel-plans" role="tabpanel" aria-labelledby="cic-rel-tab-plans" hidden></div>
 		<div class="cic-rel__scrim" id="cic-rel-scrim" hidden></div>
 		<div class="cic-rel__panel" id="cic-rel-panel" role="dialog" aria-modal="true" aria-labelledby="cic-rel-p-name" hidden></div>
 	</div>

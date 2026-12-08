@@ -153,6 +153,19 @@ function relShowErrors(scope, fields) {
   if (first) first.focus();
 }
 
+/** A box of text as its lines: one per line, each trimmed, the empty ones left out. Plan steps' checklists are read this way. */
+function relPlanLines(text) {
+  return String(text == null ? '' : text).split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l !== ''; });
+}
+
+/** A box of text as links: one per line, the web address then (after the first space) a label if there is one; [ { url, label } ], label '' when none. */
+function relPlanLinks(text) {
+  return relPlanLines(text).map(function (l) {
+    var i = l.search(/\s/);
+    return i === -1 ? { url: l, label: '' } : { url: l.slice(0, i), label: l.slice(i + 1).trim() };
+  });
+}
+
 /** What a form holds, as { id: its data-id, v: { field name: value } }, so a redraw can put it back; null for no form. */
 function relFormValues(form) {
   if (!form) return null;

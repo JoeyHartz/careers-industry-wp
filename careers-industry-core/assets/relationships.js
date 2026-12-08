@@ -115,8 +115,8 @@ function relClassLine(c) {
   };
   var FAIL = 'Something went wrong. Reload the page and try again.';
   var S = { tab: 'orgs', q: '', seg: { orgs: 'active', contacts: 'all' }, type: 'all', tag: '', year: '', shown: PAGE, data: null, byOrg: {} };
-  var qEl = $('#cic-rel-q'), barsEl = $('#cic-rel-bars'), countEl = $('#cic-rel-count'), listEl = $('#cic-rel-list'), bodyEl = $('#cic-rel-body'), ioEl = $('#cic-rel-io'), tasksEl = $('#cic-rel-tasks');
-  var TABS = ['tasks', 'orgs', 'contacts', 'io'];
+  var qEl = $('#cic-rel-q'), barsEl = $('#cic-rel-bars'), countEl = $('#cic-rel-count'), listEl = $('#cic-rel-list'), bodyEl = $('#cic-rel-body'), ioEl = $('#cic-rel-io'), tasksEl = $('#cic-rel-tasks'), plansEl = $('#cic-rel-plans');
+  var TABS = ['tasks', 'orgs', 'contacts', 'io', 'plans'];
 
   /** Whether a record is in a segment. */
   function inSeg(kind, seg, x) {
@@ -177,7 +177,7 @@ function relClassLine(c) {
 
   /** The segment bar and filters of the open tab, drawn again when the tab or the data changes. */
   function drawBars() {
-    if (S.tab === 'io' || S.tab === 'tasks') return;
+    if (S.tab === 'io' || S.tab === 'tasks' || S.tab === 'plans') return;
     var kind = S.tab, d = S.data || { tags: [], years: [] };
     if (S.tag && d.tags.indexOf(S.tag) === -1) S.tag = '';
     if (S.year && d.years.indexOf(S.year) === -1) S.year = '';
@@ -215,7 +215,7 @@ function relClassLine(c) {
 
   /** Draws the count line and the list from the state: one search over both lists, or the open tab's segment and filters. */
   function render() {
-    if (!S.data || S.tab === 'io' || S.tab === 'tasks') return;
+    if (!S.data || S.tab === 'io' || S.tab === 'tasks' || S.tab === 'plans') return;
     syncBars();
     var q = S.q.trim(), html, count;
     if (q) {
@@ -236,15 +236,16 @@ function relClassLine(c) {
 
   /**
    * Shows a tab: My tasks (which hides the list and calls cicRel.tasks.show()), the Organizations list, the Contacts list or
-   * Import and export (which hides the list and calls cicRel.io.show()). Keeps it in the address (&tab=tasks, &tab=contacts,
-   * &tab=io) so a reload stays there.
+   * Import and export (which hides the list and calls cicRel.io.show()) or Plan templates (which hides the list and calls
+   * cicRel.plans.show()). Keeps it in the address (&tab=tasks, &tab=contacts, &tab=io, &tab=plans) so a reload stays there.
    */
   function setTab(tab, focus) {
     S.tab = TABS.indexOf(tab) === -1 ? 'orgs' : tab;
-    var io = S.tab === 'io', tasks = S.tab === 'tasks', lists = !io && !tasks;
+    var io = S.tab === 'io', tasks = S.tab === 'tasks', plans = S.tab === 'plans', lists = !io && !tasks && !plans;
     bodyEl.hidden = !lists;
     ioEl.hidden = !io;
     tasksEl.hidden = !tasks;
+    plansEl.hidden = !plans;
     S.shown = PAGE;
     $$('[role="tab"]', root).forEach(function (t) {
       var on = t.getAttribute('data-tab') === S.tab;
@@ -260,6 +261,7 @@ function relClassLine(c) {
     } catch (e) { /* an old browser keeps the address as it was */ }
     if (io) { if (R.io && typeof R.io.show === 'function') R.io.show(); return; }
     if (tasks) { if (R.tasks && typeof R.tasks.show === 'function') R.tasks.show(); return; }
+    if (plans) { if (R.plans && typeof R.plans.show === 'function') R.plans.show(); return; }
     drawBars();
     render();
   }
