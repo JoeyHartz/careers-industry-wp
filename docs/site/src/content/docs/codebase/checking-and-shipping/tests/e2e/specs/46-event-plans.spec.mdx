@@ -1,6 +1,6 @@
 ---
 title: 46-event-plans.spec.js
-description: The end-to-end tests of Event plans and templates. So far, a test of tasks about an Expo with a checklist and links, and three of Plan templates, through the staff routes. A new task about an Expo names the Expo, its day and its screen, and has its checklist items unticked and its link; a ticked item saves; text with a backslash and markup is kept as written; a javascript link is refused under links; the task list filters by Expo; emptying the checklist and links removes them; an Expo that isn't there answers 404; and the Relationships page knows the Expos a task can be about. The template routes refuse anyone without Manage relationships; a template is made, reordered with its step keys kept, renamed, refused an owner who isn't staff, listed by name and deleted, with the delete logged; and no template's name, step or checklist item is in search, a feed, /wp/v2 or a sitemap. Starting a plan copies a template's steps into open tasks about one Event, due from its date, assigned to the step's staff member or the person starting it, and copies a step's notes and links, and refuses a second plan, a gone template, a gone Event and a template with no steps; a new Event starts its plan from the Plan box when saved, which then lists the steps and the Event's other tasks, and a duplicate's box preselects the original's template until "No plan" is saved over it; an Expo starts its plan from the new Expo form or "Start plan"; and no step is on the Event's or the Expo's page, the Site calendar, a feed or search, or in anyone's Monday email but its owner's. Moving an Event or Expo, once or twice, moves its open steps by each difference and leaves finished steps and other tasks; steps with a check tick themselves when the Event is published (not when its publish is refused), a Table Registration is confirmed or a Reviewer approved, once each, and in the daily sweep.
+description: The end-to-end tests of Event plans and templates. So far, a test of tasks about an Expo with a checklist and links, and three of Plan templates, through the staff routes. A new task about an Expo names the Expo, its day and its screen, and has its checklist items unticked and its link; a ticked item saves; text with a backslash and markup is kept as written; a javascript link is refused under links; the task list filters by Expo; emptying the checklist and links removes them; an Expo that isn't there answers 404; and the Relationships page knows the Expos a task can be about. The template routes refuse anyone without Manage relationships; a template is made, reordered with its step keys kept, renamed, refused an owner who isn't staff, listed by name and deleted, with the delete logged; and no template's name, step or checklist item is in search, a feed, /wp/v2 or a sitemap. Starting a plan copies a template's steps into open tasks about one Event, due from its date, assigned to the step's staff member or the person starting it, and copies a step's notes and links, and refuses a second plan, a gone template, a gone Event and a template with no steps; a new Event starts its plan from the Plan box when saved, which then lists the steps and the Event's other tasks, and a duplicate's box preselects the original's template until "No plan" is saved over it; an Expo starts its plan from the new Expo form or "Start plan"; and no step is on the Event's or the Expo's page, the Site calendar, a feed or search, or in anyone's Monday email but its owner's. Moving an Event or Expo, once or twice, moves its open steps by each difference and leaves finished steps and other tasks; steps with a check tick themselves when the Event is published (not when its publish is refused), a Table Registration is confirmed or a Reviewer approved, once each, and in the daily sweep. Applying a changed template changes only the open steps of upcoming Events' plans, adds its new steps, leaves finished steps, removed steps' tasks and past Events as they were, deletes nothing, is logged, and changes nothing the second time.
 source: tests/e2e/specs/46-event-plans.spec.js
 ---
 
@@ -19,10 +19,11 @@ This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end t
 - The functions that clean, save and read a task's Expo, checklist and links are in [`relationships/tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/): [`cic_task_clean_checklist`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_checklist), [`cic_task_clean_links`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_links), [`cic_task_about_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_about_ok), [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row), [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) and [`cic_task_expos`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_expos).
 - The routes it calls are in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): [`cic_rel_rest_tasks`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tasks), [`cic_rel_rest_task_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_add) and [`cic_rel_rest_task_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_save).
 - The template rules are in [`relationships/plans.php`](/codebase/careers-industry-core/inc/relationships/plans/): [`cic_plan_register`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_register), [`cic_plan_clean_steps`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_clean_steps), [`cic_plan_save`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_save) and [`cic_plan_delete`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_delete); their routes are [`cic_rel_rest_templates`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_templates), [`cic_rel_rest_template_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_add), [`cic_rel_rest_template_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_save) and [`cic_rel_rest_template_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_delete).
+- Applying a template is [`cic_plan_apply`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_apply), deciding with [`cic_plan_diff`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_diff), through [`cic_rel_rest_template_apply`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_apply).
 - Starting a plan is [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start), through [`cic_rel_rest_plan_start`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_plan_start), and the screens' [`cic_plan_box`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_box), [`cic_plan_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_box_save), [`cic_plan_expo_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_expo_section), [`cic_plan_new_expo_field`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_new_expo_field), [`cic_plan_expo_created`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_expo_created) and [`cic_plan_start_post`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_start_post). The Monday email is [`cic_task_tick`](/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_tick).
 - A plan following its Event or Expo is [`plan-follow.php`](/codebase/careers-industry-core/inc/relationships/plan-follow/): [`cic_plan_moved`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_moved), [`cic_plan_verify`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_verify) and [`cic_plan_tick`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_tick), heard from [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save), [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) and [`cic_expo_reg_act`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act).
 - `window.cicRel.expos` comes from [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config).
-- It uses the test site's helper routes `plan-reset`, `plan-expo`, `plan-event`, `plan-tpl`, `plan-move`, `plan-reg`, `plan-reviewer` and `plan-tick`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#event-plans)). `plan-reset` runs spec 45's `task-reset`. It borrows spec 45's `task-staff`, which makes a staff account (or, with `manage: false`, an Administrator without the permission), `relp-log`, which reads the activity log, and `task-tick`, which runs the daily task emails as at a given time; `expo-page` makes the Expo page for the never-public test, `event-duplicate` duplicates an Event, `event` publishes one through the Details box's save, `expo-act` confirms a Table Registration as staff, and `mail` reads the captured emails.
+- It uses the test site's helper routes `plan-reset`, `plan-expo`, `plan-event`, `plan-tpl`, `plan-move`, `plan-reg`, `plan-reviewer`, `plan-tick` and `plan-task-count`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#event-plans)). `plan-reset` runs spec 45's `task-reset`. It borrows spec 45's `task-staff`, which makes a staff account (or, with `manage: false`, an Administrator without the permission), `relp-log`, which reads the activity log, `task-get`, which reads a task's row and every `cic_task_` meta, and `task-tick`, which runs the daily task emails as at a given time; `expo-page` makes the Expo page for the never-public test, `event-duplicate` duplicates an Event, `event` publishes one through the Details box's save, `expo-act` confirms a Table Registration as staff, and `mail` reads the captured emails.
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), `restNonce`, `mail`, `clearMail` and `runCron` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 
 ## Before reading this
@@ -31,7 +32,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Permissions) and `EXPO_ADMIN` (Events › Illinois Design Expo). It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`relOk`](#fn-relOk), [`makeExpo`](#fn-makeExpo) and, after the first test, [`makeTemplate`](#fn-makeTemplate). Before the tests of starting a plan it defines [`makeEvent`](#fn-makeEvent), [`threeSteps`](#fn-threeSteps), [`me`](#fn-me) and [`eventEditor`](#fn-eventEditor); the Plan box test has a small function of its own, [`saveDraft`](#fn-saveDraft), and the test of plans never being public another, [`naming`](#fn-naming). Before the tests of a plan following its Event it defines [`move`](#fn-move), [`tasksOf`](#fn-tasksOf) and [`planToMove`](#fn-planToMove), and `MOVED`, the tasks as they should be after a move by a week.
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Permissions) and `EXPO_ADMIN` (Events › Illinois Design Expo). It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`relOk`](#fn-relOk), [`makeExpo`](#fn-makeExpo) and, after the first test, [`makeTemplate`](#fn-makeTemplate). Before the tests of starting a plan it defines [`makeEvent`](#fn-makeEvent), [`threeSteps`](#fn-threeSteps), [`me`](#fn-me) and [`eventEditor`](#fn-eventEditor); the Plan box test has a small function of its own, [`saveDraft`](#fn-saveDraft), and the test of plans never being public another, [`naming`](#fn-naming). Before the tests of a plan following its Event it defines [`move`](#fn-move), [`tasksOf`](#fn-tasksOf) and [`planToMove`](#fn-planToMove), and `MOVED`, the tasks as they should be after a move by a week. Before the tests of Apply it defines [`taskCount`](#fn-taskCount) and [`taskGet`](#fn-taskGet), and `applied`, the template the first of them changed, for the second.
 
 - **Before the tests**, `plan-reset` deletes every task, Event, Expo and plan template the tests made, then runs `task-reset`, which takes Manage relationships from `admin`.
 - **After them**, `plan-reset` again.
@@ -53,7 +54,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 **Template routes refuse anyone without Manage relationships.**
 
 1. `task-reset` takes the permission from `admin`. [`makeTemplate`](#fn-makeTemplate) makes "E2E Plan secret route" with one step.
-2. Signed out, `GET` and `POST rel/templates`, `POST` and `DELETE rel/templates/{id}`, and `POST rel/plans`, each answer 401.
+2. Signed out, `GET` and `POST rel/templates`, `POST` and `DELETE rel/templates/{id}`, `POST rel/templates/{id}/apply`, and `POST rel/plans`, each answer 401.
 3. Signed in as `admin`, who has no permission now, each answers 403 `cic_rel_forbidden`.
 4. `plan-tpl` reads the template back, name unchanged: the refused change and delete did nothing.
 
@@ -136,6 +137,20 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 
 1. With the permission, a template with "Registration opens" and "Reviewers are confirmed", and a Published Event with sign-up on, April 10, 2027.
 2. Starting the plan ticks "Registration opens" at once, due March 11. "Reviewers are confirmed" stays open: the Event has no Review Event.
+
+**Apply changes only open steps.**
+
+1. With the permission, [`threeSteps`](#fn-threeSteps) makes "E2E Plan Apply" with no owners, and [`makeEvent`](#fn-makeEvent) two upcoming Events (April 10 and May 10, 2027) and a past one (January 10, 2025). `POST rel/plans` starts the plan on each. [`taskCount`](#fn-taskCount) counts the tasks before and after.
+2. On the first: the first step is finished with the notes "Booked Room 145.", and the second step's due date moved to April 5 with checklist item A ticked. [`taskGet`](#fn-taskGet) keeps the finished step and the past Event's three steps as they are. The template's `uses` is 2.
+3. `POST rel/templates/{id}` renames the first two steps, gives the second 3 days before and the checklist A, C, adds "E2E Plan order food" 7 days before, and removes the third. `POST rel/templates/{id}/apply` answers `{ events: 2, changed: 3, added: 2 }`: the second step on the first Event, the first two on the second, and the new step on each.
+4. The finished step is byte-for-byte as it was: title, due March 27, done date and notes. The second step is "E2E Plan print name badges", due April 7 (the new days, over staff's April 5), with A still ticked and C not.
+5. On both upcoming Events, "E2E Plan thank everyone" is still there, open, and "E2E Plan order food" was added, due April 3 and May 3, with the template's plan meta. The second Event's four tasks are exactly as the template says.
+6. The past Event's three steps are exactly as they were. The activity log has "Plan template applied" with "E2E Plan Apply: 2 Events and Expos, 3 steps changed, 2 added", and the count of tasks never fell.
+
+**Apply twice changes nothing the second time.**
+
+1. Applying the same template again answers `{ events: 2, changed: 0, added: 0 }`, the count of tasks is the same, and the newest log row says "0 steps changed, 0 added": every Apply is logged.
+2. Template 999999 answers 404 with "That template isn't there any more." under `fields.template`.
 
 ## Functions
 
@@ -390,4 +405,32 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 **If you changed this.** `MOVED` would no longer match: the tests expect the finished step and the ordinary task to stay, and the edited step to keep its distance.
 
 **Related.** Used with [`move`](#fn-move) and [`tasksOf`](#fn-tasksOf).
+</Function>
+
+<Function file="tests/e2e/specs/46-event-plans.spec.js" name="taskCount" hash="8d3eb9c8bb">
+<Summary>Counts every task (`ci_task`) on the test site, in any status, for the Apply tests' "nothing is deleted".</Summary>
+
+**When it runs.** The tests of Apply, before and after each step that could delete a task.
+
+**What goes in / what comes out.** `request`. It hands back the number.
+
+<Walkthrough file="tests/e2e/specs/46-event-plans.spec.js" name="taskCount">
+  <Step lines="1-3">The helper route `plan-task-count`'s `count`.</Step>
+</Walkthrough>
+
+**If you changed this.** A count that left some tasks out could miss a deleted step.
+</Function>
+
+<Function file="tests/e2e/specs/46-event-plans.spec.js" name="taskGet" hash="b85aee0211">
+<Summary>Reads a task through the helper route `task-get`: its row and every `cic_task_` meta, to compare a task before and after Apply.</Summary>
+
+**When it runs.** The tests of Apply, for the finished step and the past Event's steps.
+
+**What goes in / what comes out.** `request` and the task's `id`. It hands back `{ meta, row }`, after checking the answer was OK.
+
+<Walkthrough file="tests/e2e/specs/46-event-plans.spec.js" name="taskGet">
+  <Step lines="1-5">Asks `task-get`, fails with its text when it isn't OK, and hands back the JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The comparison is of the whole answer, the meta included, so any write to a finished step shows: its done date, done by, due date or plan meta.
 </Function>

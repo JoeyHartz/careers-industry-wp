@@ -253,6 +253,61 @@
    }
   ]
  },
+ "cic_plan_gone": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_start and cic_plan_apply, for a template that isn’t there"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing"
+  ],
+  "assumes": [
+   "The 404 carries fields.template \"That template isn’t there any more.\", so a form can show it by the select or the Apply button."
+  ]
+ },
+ "cic_plan_add_step": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_start for each step, cic_plan_apply for each step a plan lacks"
+   }
+  ],
+  "calls": [
+   "cic_plan_due",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_add"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "one open task about the Event or Expo only, through cic_task_add"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_tpl, cic_task_step",
+    "note": "always"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_offset",
+    "note": "only for a step with days"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_check",
+    "note": "only for a step with a check"
+   }
+  ],
+  "assumes": [
+   "The owner is the step’s only when cic_task_owner_ok says they are staff, else $by.",
+   "The plan meta is written straight with update_post_meta, never through cic_task_update."
+  ]
+ },
  "cic_plan_start": {
   "triggers": [
    {
@@ -273,43 +328,123 @@
   ],
   "calls": [
    "cic_plan_template",
+   "cic_plan_gone",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
    "careers-industry-core/inc/expo/expos.php#cic_expo_get",
    "cic_plan_of",
    "careers-industry-core/inc/accounts/rest.php#cic_bad",
    "cic_plan_event_day",
-   "cic_plan_due",
-   "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
-   "careers-industry-core/inc/relationships/tasks.php#cic_task_add",
+   "cic_plan_add_step",
    "careers-industry-core/inc/relationships/plan-follow.php#cic_plan_verify"
   ],
   "writes": [
    {
     "kind": "post",
     "name": "ci_task",
-    "note": "one open task per step, about the Event or Expo only, through cic_task_add"
-   },
-   {
-    "kind": "post-meta",
-    "name": "cic_task_tpl, cic_task_step",
-    "note": "on every step"
-   },
-   {
-    "kind": "post-meta",
-    "name": "cic_task_offset",
-    "note": "only for a step with days"
-   },
-   {
-    "kind": "post-meta",
-    "name": "cic_task_check",
-    "note": "only for a step with a check"
+    "note": "one open task per step, through cic_plan_add_step"
    }
   ],
   "assumes": [
-   "Refuses before it writes: a gone template (404 with fields.template), a template with no steps (400 fields.template), a gone Event or Expo (404), one with a plan (400 fields.plan).",
+   "Refuses before it writes: a gone template (cic_plan_gone, 404 with fields.template), a template with no steps (400 fields.template), a gone Event or Expo (404), one with a plan (400 fields.plan).",
    "Never calls cic_task_update, so no repeat or other side effect; calls cic_plan_verify at the end only when it is defined.",
-   "A refusal from cic_task_add part way leaves the steps before it as a plan."
+   "A refusal from cic_plan_add_step part way leaves the steps before it as a plan."
+  ]
+ },
+ "cic_plan_diff": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_apply, for each upcoming Event and Expo"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: Apply to upcoming Events\" checks"
+   }
+  ],
+  "calls": [
+   "cic_plan_due"
+  ],
+  "assumes": [
+   "Pure: reads nothing but its arguments.",
+   "An update holds only the keys that differ, so an unchanged step yields no entry and a second Apply changes nothing.",
+   "A done task, or one whose key isn’t a step’s, yields nothing; a done task still counts as its step being there, so the step isn’t added again.",
+   "Owner only when the step’s owner isn’t 0; the caller passes only staff owners.",
+   "Due only with an event day: the day plus the new offset, overwriting a due staff moved (ruling 10); with no offset, '' only when the offset is being removed (R-T5-1).",
+   "A checklist item keeps done when the task had a done item with the same text."
+  ]
+ },
+ "cic_plan_tasks": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_apply"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "published, with cic_task_event or cic_task_expo the ID and cic_task_tpl the template"
+   }
+  ],
+  "assumes": [
+   "Open and done tasks both, by ID."
+  ]
+ },
+ "cic_plan_apply": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/rest.php",
+    "note": "POST rel/templates/{id}/apply"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "\"Apply changes only open steps\" and \"Apply twice changes nothing the second time\""
+   }
+  ],
+  "calls": [
+   "cic_plan_template",
+   "cic_plan_gone",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
+   "cic_plan_uses",
+   "cic_plan_event_day",
+   "cic_plan_diff",
+   "cic_plan_tasks",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_update",
+   "cic_plan_add_step",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/relationships/plan-follow.php#cic_plan_verify"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "open plan steps changed through cic_task_update with $spawn false; new steps added through cic_plan_add_step"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_offset, cic_task_check",
+    "note": "written straight, deleted when they become none"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "plan_template_applied",
+    "note": "\"{name}: n Events and Expos, u steps changed, a added\" against 0, even when nothing changed"
+   }
+  ],
+  "assumes": [
+   "Only upcoming Events and Expos (cic_plan_uses); a past or cancelled one is never touched.",
+   "A done task is never written, and nothing is deleted.",
+   "A refusal from cic_task_update skips that task without counting it."
   ]
  }
 }

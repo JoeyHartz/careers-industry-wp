@@ -187,5 +187,35 @@
    "threeSteps",
    "relOk"
   ]
+ },
+ "taskCount": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of Apply"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/plan-task-count"
+   }
+  ]
+ },
+ "taskGet": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of Apply"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/task-get?id="
+   }
+  ]
  }
 }

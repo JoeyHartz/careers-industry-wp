@@ -163,6 +163,7 @@ Spec `46-event-plans` makes its Expos and Events the way the site does: Expos th
 | `/plan-reg` | POST | Adds a Table Registration to the Expo `expo` for a made-up organization (an ID from 990000, one more for each registration the Expo has), written `pending` straight to the table. With `status` `confirmed`, it is then confirmed through [`cic_expo_reg_act`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act), which fires `cic_expo_reg_changed`. Answers `{ id, status }`. The spec confirms a pending one later with `expo-act`. |
 | `/plan-reviewer` | POST | Adds a Reviewer ("E2E Plan Reviewer", `email` or a made-up one, in a room) to the Review Event of the Event or Expo (`kind`, `id`) through `cic_rev_signup`, waiting. An Expo with no Review Event gets one first, through `cic_expo_review_create` as `admin` (the Expo must be published). Any `status` but `pending` is then set through `cic_rev_set_status`, which fires `cic_rev_reviewer_status`. Answers `{ id, review }`, or the refusal. |
 | `/plan-tick` | POST | Runs the daily sweep, [`cic_plan_tick`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_tick) at the current time. Answers `{ ticked }`. |
+| `/plan-task-count` | GET | Counts every `ci_task` post, in any status, straight from the posts table. Answers `{ count }`, for the Apply tests' "nothing is deleted". |
 
 ### The old entries organizations replaced
 

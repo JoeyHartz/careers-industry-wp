@@ -576,6 +576,18 @@
    { "kind": "response", "name": "200 { deleted: true }; 404; or 500 when WordPress couldn’t delete it" }
   ]
  },
+ "cic_rel_rest_template_apply": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/templates/(?P<id>\\d+)/apply" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_apply",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { events, changed, added }; 404 with fields.template for a template that isn’t there" }
+  ]
+ },
  "cic_rel_rest_plan_start": {
   "triggers": [
    { "kind": "rest", "name": "POST /ci/v1/rel/plans" }
