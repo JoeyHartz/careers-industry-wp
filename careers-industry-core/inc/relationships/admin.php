@@ -190,14 +190,15 @@ function cic_plan_select( string $id, int $sel, bool $none ): bool {
 /**
  * What the Plan box shows. With no plan: the template select ("No plan" first) and "The steps are added when you save
  * the Event.", preselecting, on a draft in a Series (cic_ev_series), the template of the first other Event of the
- * Series that has a plan, so a duplicate starts where the original did; then cic_plan_lines().
+ * Series that has a plan, so a duplicate starts where the original did, unless staff once saved it with "No plan" over
+ * that preselect (_cic_plan_declined); the hidden cic_plan_offered says what was preselected. Then cic_plan_lines().
  */
 function cic_plan_box( $post ) {
 	$id = (int) $post->ID;
 	if ( ! cic_plan_of( 'event', $id ) ) {
 		$sel    = 0;
 		$series = (string) get_post_meta( $id, 'cic_ev_series', true );
-		if ( '' !== $series && in_array( get_post_status( $id ), [ 'draft', 'auto-draft' ], true ) ) {
+		if ( '' !== $series && in_array( get_post_status( $id ), [ 'draft', 'auto-draft' ], true ) && '1' !== get_post_meta( $id, '_cic_plan_declined', true ) ) {
 			foreach ( cic_event_series_members( $series, $id ) as $m ) {
 				$tpl = cic_plan_of( 'event', (int) $m->ID );
 				if ( $tpl && cic_plan_template( $tpl ) ) {
@@ -207,6 +208,7 @@ function cic_plan_box( $post ) {
 			}
 		}
 		wp_nonce_field( 'cic_plan_box', 'cic_plan_box_nonce' );
+		echo '<input type="hidden" name="cic_plan_offered" value="' . (int) $sel . '">';
 		if ( cic_plan_select( 'cic-plan-tpl', $sel, true ) ) {
 			echo '<p class="description">The steps are added when you save the Event.</p>';
 		}
@@ -217,7 +219,8 @@ function cic_plan_box( $post ) {
 /**
  * Save the Plan box: after the Details box (priority 20), so the steps are due from the date being saved. The block
  * editor saves over REST and then posts the boxes to post.php; this acts only on the request with the box's nonce, for
- * staff, when the select names a template and the Event has no plan yet.
+ * staff, when the select names a template and the Event has no plan yet. "No plan" chosen over a Series preselect is
+ * remembered as _cic_plan_declined '1', so the preselect isn't offered again.
  */
 function cic_plan_box_save( $post_id ) {
 	$post_id = (int) $post_id;
@@ -228,6 +231,9 @@ function cic_plan_box_save( $post_id ) {
 		return;
 	}
 	$tpl = absint( $_POST['cic_plan_tpl'] ?? 0 );
+	if ( ! $tpl && absint( $_POST['cic_plan_offered'] ?? 0 ) ) { // staff chose "No plan" over the Series' preselect: don't offer it again
+		update_post_meta( $post_id, '_cic_plan_declined', '1' );
+	}
 	if ( ! $tpl || ! cic_plan_template( $tpl ) || cic_plan_of( 'event', $post_id ) ) {
 		return;
 	}

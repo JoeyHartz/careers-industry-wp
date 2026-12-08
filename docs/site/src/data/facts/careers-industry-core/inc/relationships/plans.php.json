@@ -306,7 +306,7 @@
    }
   ],
   "assumes": [
-   "Refuses before it writes: a gone template (404 with fields.template), a gone Event or Expo (404), one with a plan (400 fields.plan).",
+   "Refuses before it writes: a gone template (404 with fields.template), a template with no steps (400 fields.template), a gone Event or Expo (404), one with a plan (400 fields.plan).",
    "Never calls cic_task_update, so no repeat or other side effect; calls cic_plan_verify at the end only when it is defined.",
    "A refusal from cic_task_add part way leaves the steps before it as a plan."
   ]

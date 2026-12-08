@@ -228,7 +228,7 @@ async function threeSteps(request, title, owner, words = {}) {
   return makeTemplate(request, {
     title,
     steps: [
-      { title: words.a || 'E2E Plan book the room', offset: -14, owner },
+      { title: words.a || 'E2E Plan book the room', offset: -14, owner, notes: 'Ask Facilities for "Room 145" first.', links: [{ url: 'https://example.com/rooms', label: 'Room form' }] },
       { title: words.b || 'E2E Plan print badges', offset: -1, checklist: [words.item || 'A', 'B'] },
       { title: words.c || 'E2E Plan thank everyone' },
     ],
@@ -263,6 +263,10 @@ test('starting a plan copies the template’s steps', async ({ page, request }) 
     { template: tpl, templateName: 'E2E Plan Workshop', step: keys[2], offset: null, check: '', checkLabel: '' },
   ]);
   expect(out.tasks[1].checklist).toEqual([{ t: 'A', done: false }, { t: 'B', done: false }]);
+  expect(out.tasks[0].notes).toBe('Ask Facilities for "Room 145" first.');
+  expect(out.tasks[0].links).toEqual([{ url: 'https://example.com/rooms', label: 'Room form' }]);
+  expect(out.tasks[2].notes).toBe('');
+  expect(out.tasks[2].links).toEqual([]);
   expect(out.tasks.every((t) => !t.auto && t.repeat === null)).toBeTruthy();
 
   // one plan per Event
@@ -280,6 +284,14 @@ test('starting a plan copies the template’s steps', async ({ page, request }) 
   const noEv = await rel(page, 'POST', 'plans', { template: tpl, event: 999999 });
   expect(noEv.status()).toBe(404);
   expect((await noEv.json()).code).toBe('cic_rel_missing');
+
+  // a template with no steps starts nothing
+  const empty = await makeTemplate(request, { title: 'empty', steps: [] });
+  const ev2 = await makeEvent(request, { title: 'empty', start: '2027-04-10' });
+  const none = await rel(page, 'POST', 'plans', { template: empty, event: ev2 });
+  expect(none.status()).toBe(400);
+  expect((await none.json()).data.fields.template).toBe('This template has no steps yet.');
+  expect((await relOk(page, 'GET', 'tasks?who=all&event=' + ev2)).open).toHaveLength(0);
 });
 
 /** Opens an Event's editor (new when id is 0) with the boxes showing, as spec 33 does. */
@@ -352,6 +364,18 @@ test('a new Event starts its plan from the Plan box', async ({ page, request }) 
   expect((await relOk(page, 'GET', 'tasks?who=all&event=' + copy)).open).toHaveLength(0);
   await eventEditor(page, copy);
   await expect(box.getByLabel('Start a plan from a template')).toHaveValue(String(tpl));
+  // choosing "No plan" over the preselect is remembered: the select stays on No plan, and a later save starts nothing
+  const saveDraft = async () => {
+    await page.evaluate(() => wp.data.dispatch('core/editor').editPost({ excerpt: String(Date.now()) })); // something to save
+    await page.locator('.editor-header, .edit-post-header').getByRole('button', { name: 'Save draft' }).click();
+    await page.waitForFunction(() => !wp.data.select('core/editor').isSavingPost() && !wp.data.select('core/edit-post').isSavingMetaBoxes());
+  };
+  await box.getByLabel('Start a plan from a template').selectOption('0');
+  await saveDraft();
+  await eventEditor(page, copy);
+  await expect(box.getByLabel('Start a plan from a template')).toHaveValue('0');
+  await saveDraft();
+  expect((await relOk(page, 'GET', 'tasks?who=all&event=' + copy)).open).toHaveLength(0);
 
   // without Manage relationships the box isn't there
   await request.post(R + 'task-reset');

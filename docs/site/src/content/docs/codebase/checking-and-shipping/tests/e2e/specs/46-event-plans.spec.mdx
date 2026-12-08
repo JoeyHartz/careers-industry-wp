@@ -1,6 +1,6 @@
 ---
 title: 46-event-plans.spec.js
-description: The end-to-end tests of Event plans and templates. So far, a test of tasks about an Expo with a checklist and links, and three of Plan templates, through the staff routes. A new task about an Expo names the Expo, its day and its screen, and has its checklist items unticked and its link; a ticked item saves; text with a backslash and markup is kept as written; a javascript link is refused under links; the task list filters by Expo; emptying the checklist and links removes them; an Expo that isn't there answers 404; and the Relationships page knows the Expos a task can be about. The template routes refuse anyone without Manage relationships; a template is made, reordered with its step keys kept, renamed, refused an owner who isn't staff, listed by name and deleted, with the delete logged; and no template's name, step or checklist item is in search, a feed, /wp/v2 or a sitemap. Starting a plan copies a template's steps into open tasks about one Event, due from its date, assigned to the step's staff member or the person starting it, and refuses a second plan, a gone template and a gone Event; a new Event starts its plan from the Plan box when saved, which then lists the steps and the Event's other tasks, and a duplicate's box preselects the original's template; an Expo starts its plan from the new Expo form or "Start plan"; and no step is on the Event's or the Expo's page, the Site calendar, a feed or search, or in anyone's Monday email but its owner's.
+description: The end-to-end tests of Event plans and templates. So far, a test of tasks about an Expo with a checklist and links, and three of Plan templates, through the staff routes. A new task about an Expo names the Expo, its day and its screen, and has its checklist items unticked and its link; a ticked item saves; text with a backslash and markup is kept as written; a javascript link is refused under links; the task list filters by Expo; emptying the checklist and links removes them; an Expo that isn't there answers 404; and the Relationships page knows the Expos a task can be about. The template routes refuse anyone without Manage relationships; a template is made, reordered with its step keys kept, renamed, refused an owner who isn't staff, listed by name and deleted, with the delete logged; and no template's name, step or checklist item is in search, a feed, /wp/v2 or a sitemap. Starting a plan copies a template's steps into open tasks about one Event, due from its date, assigned to the step's staff member or the person starting it, and copies a step's notes and links, and refuses a second plan, a gone template, a gone Event and a template with no steps; a new Event starts its plan from the Plan box when saved, which then lists the steps and the Event's other tasks, and a duplicate's box preselects the original's template until "No plan" is saved over it; an Expo starts its plan from the new Expo form or "Start plan"; and no step is on the Event's or the Expo's page, the Site calendar, a feed or search, or in anyone's Monday email but its owner's.
 source: tests/e2e/specs/46-event-plans.spec.js
 ---
 
@@ -30,7 +30,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Permissions) and `EXPO_ADMIN` (Events › Illinois Design Expo). It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`relOk`](#fn-relOk), [`makeExpo`](#fn-makeExpo) and, after the first test, [`makeTemplate`](#fn-makeTemplate). Before the tests of starting a plan it defines [`makeEvent`](#fn-makeEvent), [`threeSteps`](#fn-threeSteps), [`me`](#fn-me) and [`eventEditor`](#fn-eventEditor); the last test has a small function of its own, [`naming`](#fn-naming).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Permissions) and `EXPO_ADMIN` (Events › Illinois Design Expo). It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`relOk`](#fn-relOk), [`makeExpo`](#fn-makeExpo) and, after the first test, [`makeTemplate`](#fn-makeTemplate). Before the tests of starting a plan it defines [`makeEvent`](#fn-makeEvent), [`threeSteps`](#fn-threeSteps), [`me`](#fn-me) and [`eventEditor`](#fn-eventEditor); the Plan box test has a small function of its own, [`saveDraft`](#fn-saveDraft), and the last test another, [`naming`](#fn-naming).
 
 - **Before the tests**, `plan-reset` deletes every task, Event, Expo and plan template the tests made, then runs `task-reset`, which takes Manage relationships from `admin`.
 - **After them**, `plan-reset` again.
@@ -75,10 +75,11 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 **Starting a plan copies the template's steps.**
 
 1. `plan-reset` clears the earlier tests; `admin` signs in and gets the permission. [`me`](#fn-me) reads `admin`'s user ID, and `task-staff` makes a staff account.
-2. [`threeSteps`](#fn-threeSteps) makes "E2E Plan Workshop": "E2E Plan book the room" 14 days before, assigned to the staff account; "E2E Plan print badges" the day before, with no owner and the checklist A, B; and "E2E Plan thank everyone" with no days. `plan-tpl` reads back the steps' keys. [`makeEvent`](#fn-makeEvent) makes "E2E Plan Event Workshop" on April 10, 2027.
-3. `POST rel/plans` with the template and the Event answers 201 with three tasks, in step order: each open, about the Event and nothing else, due March 27, April 9 and none, assigned to the staff account, `admin` and `admin`. Each `plan` names the template, "E2E Plan Workshop", its step's key and days (-14, -1, `null`), with no check. The second has A and B, neither ticked; none was ticked by the site or repeats.
+2. [`threeSteps`](#fn-threeSteps) makes "E2E Plan Workshop": "E2E Plan book the room" 14 days before, assigned to the staff account, with notes and the link "Room form"; "E2E Plan print badges" the day before, with no owner and the checklist A, B; and "E2E Plan thank everyone" with no days. `plan-tpl` reads back the steps' keys. [`makeEvent`](#fn-makeEvent) makes "E2E Plan Event Workshop" on April 10, 2027.
+3. `POST rel/plans` with the template and the Event answers 201 with three tasks, in step order: each open, about the Event and nothing else, due March 27, April 9 and none, assigned to the staff account, `admin` and `admin`. Each `plan` names the template, "E2E Plan Workshop", its step's key and days (-14, -1, `null`), with no check. The first has the step's notes, quotes kept, and its link with its label; the third has no notes and no links. The second has A and B, neither ticked; none was ticked by the site or repeats.
 4. A second `POST rel/plans` answers 400 with "This Event already has a plan." under `fields.plan`, and the Event still has three open tasks.
 5. Template 999999 answers 404 `cic_rel_missing` with "That template isn't there any more." under `fields.template`; Event 999999 answers 404 `cic_rel_missing`.
+6. A template "E2E Plan empty" with no steps, on a new Event, answers 400 with "This template has no steps yet." under `fields.template`, and that Event has no open tasks.
 
 **A new Event starts its plan from the Plan box.**
 
@@ -88,7 +89,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 4. Opened again, the box says "Plan from E2E Plan Box" and lists three steps: "E2E Plan book the room", "Due March 27, 2027. Assigned to …"; "Due April 9, 2027"; and "E2E Plan thank everyone" with "No due date". There is no select now, and "Change the plan in My tasks" links to `tab=tasks&event={id}`. `GET rel/tasks` lists the three tasks about the Event.
 5. `POST rel/tasks` adds "E2E Plan call the caterer" about the Event. Opened again, it is the one task under "Other tasks". Save draft again, and the Event still has four open tasks: no second plan.
 6. An Event with no date gets a plan through `POST rel/plans`. Its box says "Due dates are set when the Event has a date." and its first step "No due date".
-7. The helper route `event-duplicate` duplicates the first Event, as its Duplicate button does. The copy has no tasks, and its Plan box's select is already on the original's template.
+7. The helper route `event-duplicate` duplicates the first Event, as its Duplicate button does. The copy has no tasks, and its Plan box's select is already on the original's template. The select is set to "No plan" and the copy saved with [`saveDraft`](#fn-saveDraft); opened again, the select is on "No plan"; saved again, the copy still has no open tasks.
 8. `task-reset` takes the permission from `admin`; the first Event's edit screen has no `#cic-tasks`.
 
 **An Expo starts its plan.**
@@ -219,8 +220,8 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 **Related.** [`makeExpo`](#fn-makeExpo) does the same for an Expo.
 </Function>
 
-<Function file="tests/e2e/specs/46-event-plans.spec.js" name="threeSteps" hash="c868a193a7">
-<Summary>Makes a Plan template of three steps through [`makeTemplate`](#fn-makeTemplate): 14 days before, the day before with a checklist, and with no days.</Summary>
+<Function file="tests/e2e/specs/46-event-plans.spec.js" name="threeSteps" hash="8da79920e9">
+<Summary>Makes a Plan template of three steps through [`makeTemplate`](#fn-makeTemplate): 14 days before with notes and a link, the day before with a checklist, and with no days.</Summary>
 
 **When it runs.** Each test of starting a plan calls it for its template.
 
@@ -228,7 +229,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 
 <Walkthrough file="tests/e2e/specs/46-event-plans.spec.js" name="threeSteps">
   <Step lines="1-4">The name, and the template's title.</Step>
-  <Step lines="5">The first step, "E2E Plan book the room" unless `words.a`, 14 days before the event, assigned to `owner`.</Step>
+  <Step lines="5">The first step, "E2E Plan book the room" unless `words.a`, 14 days before the event, assigned to `owner`, with notes holding quotes and the link "Room form".</Step>
   <Step lines="6">The second, "E2E Plan print badges" unless `words.b`, the day before, with no owner and the checklist `words.item` (or A) and B.</Step>
   <Step lines="7-10">The third, "E2E Plan thank everyone" unless `words.c`, with no days. The end of the function.</Step>
 </Walkthrough>
@@ -274,6 +275,23 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 **Related.** Spec 33's `newEventEditor` does the same for a new Event.
 </Function>
 
+<Function file="tests/e2e/specs/46-event-plans.spec.js" name="saveDraft" hash="e107011861">
+<Summary>Saves the open Event as a draft, with a change so there is something to save, and waits for the post and its boxes.</Summary>
+
+**When it runs.** In the Plan box test, twice: saving the duplicate with "No plan", then saving it again.
+
+**What goes in / what comes out.** Nothing; it uses the test's `page`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/46-event-plans.spec.js" name="saveDraft">
+  <Step lines="1-2">The name. Sets the excerpt to the time in the editor's store, so the editor has a change and Save draft posts the boxes.</Step>
+  <Step lines="3">Presses Save draft in the editor's header.</Step>
+  <Step lines="4-5">Waits until neither the post nor the boxes are saving. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** With nothing changed, the editor may skip the save, and the boxes' request with it: the test would pass without the Plan box saving.
+
+**Related.** The test's first save waits the same way.
+</Function>
 <Function file="tests/e2e/specs/46-event-plans.spec.js" name="naming" hash="f4a829707d">
 <Summary>Lists, once each, the addresses of the captured emails whose subject or text holds a given text.</Summary>
 

@@ -785,7 +785,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. Nothing on the Relationships page sends it yet; spec `46-event-plans` does, and the screens start plans through the forms in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/).
 
-**What goes in / what comes out.** `$r`, the request, with `template` and `event` or `expo` (whole numbers). It hands back `{ tasks }`, the new tasks' rows in step order, with status 201; or the refusals of [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start): 404 `cic_rel_missing` for a template that isn't there (with `fields.template`) or an Event or Expo that isn't, 400 with `fields.plan` when it already has a plan.
+**What goes in / what comes out.** `$r`, the request, with `template` and `event` or `expo` (whole numbers). It hands back `{ tasks }`, the new tasks' rows in step order, with status 201; or the refusals of [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start): 404 `cic_rel_missing` for a template that isn't there (with `fields.template`) or an Event or Expo that isn't, 400 with "This template has no steps yet." under `fields.template` for a template with no steps, 400 with `fields.plan` when it already has a plan.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_plan_start">
   <Step lines="1-2">The name. An `event` above 0 means the Event; otherwise the Expo, so a request with neither is about Expo 0, which isn't there (404).</Step>
@@ -793,7 +793,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="4-5">Answers the refusal as it is, or each new task as [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row) reads it, with 201, through [`cic_rel_private`](#fn-cic_rel_private).</Step>
 </Walkthrough>
 
-**If you changed this.** Spec `46-event-plans` starts a plan here and checks each task's title, status, due date, records, owner and `plan`, then a second start (400), a gone template and a gone Event (404), and that the route is refused signed out (401) and without the permission (403).
+**If you changed this.** Spec `46-event-plans` starts a plan here and checks each task's title, status, due date, records, owner and `plan`, then a second start (400), a gone template and a gone Event (404), a template with no steps (400), and that the route is refused signed out (401) and without the permission (403).
 
 **Related.** [`cic_rel_rest_task_add`](#fn-cic_rel_rest_task_add) adds one task.
 </Function>

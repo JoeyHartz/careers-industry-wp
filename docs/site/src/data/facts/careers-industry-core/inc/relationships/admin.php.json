@@ -416,6 +416,11 @@
         "kind": "post-meta",
         "name": "cic_ev_series",
         "note": "on a draft, for the preselect: the template of the first other Event of the Series with a plan"
+      },
+      {
+        "kind": "post-meta",
+        "name": "_cic_plan_declined",
+        "note": "'1' turns the preselect off: staff saved No plan over it"
       }
     ],
     "sends": [
@@ -423,6 +428,11 @@
         "kind": "output",
         "name": "the nonce cic_plan_box",
         "note": "in the field cic_plan_box_nonce, only with no plan"
+      },
+      {
+        "kind": "output",
+        "name": "the hidden field cic_plan_offered",
+        "note": "the template preselected, or 0"
       },
       {
         "kind": "output",
@@ -459,6 +469,11 @@
         "kind": "request",
         "name": "cic_plan_tpl",
         "note": "the template chosen, 0 for No plan"
+      },
+      {
+        "kind": "request",
+        "name": "cic_plan_offered",
+        "note": "the template the box preselected, 0 for none"
       }
     ],
     "writes": [
@@ -466,10 +481,15 @@
         "kind": "post",
         "name": "ci_task",
         "note": "the plan's tasks, through cic_plan_start"
+      },
+      {
+        "kind": "post-meta",
+        "name": "_cic_plan_declined",
+        "note": "'1' when No plan is saved over a preselect; never cleared"
       }
     ],
     "assumes": [
-      "Skips autosaves and revisions, then checks the cic_plan_box nonce and cic_rel_can() before it starts a plan."
+      "Skips autosaves and revisions, then checks the cic_plan_box nonce and cic_rel_can() before it records a declined preselect or starts a plan."
     ]
   },
   "cic_plan_expo_section": {

@@ -586,7 +586,7 @@
    "cic_rel_private"
   ],
   "sends": [
-   { "kind": "response", "name": "201 { tasks }; 404 cic_rel_missing (with fields.template for a gone template); or 400 with fields.plan" }
+   { "kind": "response", "name": "201 { tasks }; 404 cic_rel_missing (with fields.template for a gone template); or 400 with fields.template (a template with no steps) or fields.plan" }
   ]
  },
  "cic_rel_rest_task_feed": {

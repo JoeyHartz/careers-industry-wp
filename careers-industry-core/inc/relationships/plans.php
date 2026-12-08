@@ -402,8 +402,8 @@ function cic_plan_of( string $kind, int $id ): int {
  * logged. Ends with cic_plan_verify() when it is defined, so a check already met ticks its step at once.
  *
  * @return array|WP_Error The new task IDs in step order; cic_rel_missing (404) for a template that isn't there (with
- *                        fields.template) or an Event or Expo that isn't; cic_invalid (400) with fields.plan when it
- *                        already has a plan.
+ *                        fields.template) or an Event or Expo that isn't; cic_invalid (400) with fields.template for a
+ *                        template with no steps, or with fields.plan when it already has a plan.
  */
 function cic_plan_start( int $tpl, string $kind, int $id, int $by ) {
 	$t = cic_plan_template( $tpl );
@@ -416,6 +416,9 @@ function cic_plan_start( int $tpl, string $kind, int $id, int $by ) {
 			]
 		);
 		return $gone;
+	}
+	if ( ! $t['steps'] ) {
+		return cic_bad( 'Not started. Check the fields marked below.', [ 'template' => 'This template has no steps yet.' ] );
 	}
 	if ( 'event' === $kind ? ! cic_rel_is( $id, 'ci_event' ) : ( 'expo' !== $kind || ! cic_expo_get( $id ) ) ) {
 		return cic_rel_missing();
