@@ -98,7 +98,7 @@ This phase's own constraints:
 11. **Deleting a template keeps the plans made from it.** Deleting is logged; so is each Apply. Starting a plan isn't logged: it only adds tasks, which are visible.
 12. **The Event edit screen's phase 6 Tasks box becomes the Plan box**, listing the plan's steps and the Event's other tasks. Changes still happen in My tasks (phase 6 ruling 17).
 13. **The CSV import gains a `steps` kind,** because phase 11 moves the OS's event templates through phase 5's CSV templates and no kind could carry them. Templates are matched by name and created when missing; steps by `id`, then by template and title. The tasks kind doesn't gain Expo, checklist or links columns: their columns are absent, so imports never touch them, and a round trip still changes nothing.
-14. **Models:** the most capable model available to this session (`opus`) for Tasks 1 to 5 and 8 (the plan-template logic, per the brief) and the final review; mid-tier (`sonnet`) for Tasks 6, 7 and 9.
+14. **Models:** the most capable model available to this session for Tasks 1 to 5 and 8 (the plan-template logic, per the brief) and the final review; mid-tier for Tasks 6, 7 and 9.
 15. **No plan-review pause,** as in phases 2 to 6. Joey reviews the plan in the pull request.
 
 ## Review Focus
