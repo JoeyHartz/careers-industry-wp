@@ -818,7 +818,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. Nothing on the Relationships page sends it yet; spec `44-relationships-import` does.
 
-**What goes in / what comes out.** `$r`, the request, with `kind`: `orgs`, `contacts`, `touchpoints` or `tasks`. It hands back `{ kind, filename, rows, csv }`: the kind, a file name such as `organizations-2026-12-07.csv`, the number of records, and the file's text. A missing or unknown kind is a 400 with "Not exported. Check the fields marked below." and, under `kind`, "Choose what the file holds: Organizations, Contacts, Touchpoints or Staff tasks."
+**What goes in / what comes out.** `$r`, the request, with `kind`: `orgs`, `contacts`, `touchpoints`, `tasks` or `steps`. It hands back `{ kind, filename, rows, csv }`: the kind, a file name such as `organizations-2026-12-07.csv`, the number of records, and the file's text. A missing or unknown kind is a 400 with "Not exported. Check the fields marked below." and, under `kind`, "Choose what the file holds: Organizations, Contacts, Touchpoints, Staff tasks or Plan template steps."
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_export">
   <Step lines="1-2">The name, and the kind the request sent (empty when it sent none).</Step>
@@ -836,7 +836,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 
 **When it runs.** When the Import tab, or anything else signed in with Manage relationships, posts to the route.
 
-**What goes in / what comes out.** `$r`, the request, with `kind` (`orgs`, `contacts`, `touchpoints` or `tasks`), `csv` (the file's text) and `overwrite` (0 or 1). It hands back the plan from [`cic_imp_plan`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan): `{ kind, overwrite, token, counts, notes, rows }`. A missing or unknown kind is a 400 with "Not imported. Check the fields marked below." and the message under `kind`; a file that can't be used is a 400 with its reason under `csv`.
+**What goes in / what comes out.** `$r`, the request, with `kind` (`orgs`, `contacts`, `touchpoints`, `tasks` or `steps`), `csv` (the file's text) and `overwrite` (0 or 1). It hands back the plan from [`cic_imp_plan`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan): `{ kind, overwrite, token, counts, notes, rows }`. A missing or unknown kind is a 400 with "Not imported. Check the fields marked below." and the message under `kind`; a file that can't be used is a 400 with its reason under `csv`.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_import_preview">
   <Step lines="1-2">The name, and the kind the request sent.</Step>

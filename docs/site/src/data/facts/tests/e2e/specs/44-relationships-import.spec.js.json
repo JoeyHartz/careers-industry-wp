@@ -291,5 +291,51 @@
    "parseCsv",
    "toCsv"
   ]
+ },
+ "makeTemplate": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/44-relationships-import.spec.js",
+    "note": "the plan template step tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/plan-tpl",
+    "note": "spec 46's helper route; makes the template \"E2E Plan {title}\" through cic_plan_save"
+   }
+  ]
+ },
+ "getTemplate": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/44-relationships-import.spec.js",
+    "note": "the plan template step tests, before and after each import"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/plan-tpl",
+    "note": "spec 46's helper route; cic_plan_template( id )"
+   }
+  ]
+ },
+ "exportSteps": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/44-relationships-import.spec.js",
+    "note": "the plan template step tests"
+   }
+  ],
+  "calls": [
+   "exportKind",
+   "parseCsv",
+   "toCsv"
+  ]
  }
 }
