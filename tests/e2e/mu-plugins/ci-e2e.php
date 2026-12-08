@@ -5217,6 +5217,19 @@ add_action(
 				'callback'            => fn() => new WP_REST_Response( [ 'ticked' => cic_plan_tick( time() ) ] ),
 			]
 		);
+		// plan-task-count GET: how many ci_task posts there are, in any status; { count }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-task-count',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					return new WP_REST_Response( [ 'count' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'ci_task'" ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				},
+			]
+		);
 		// Remove a partner from their organization, the way staff or a colleague does: ?login=<login>
 		register_rest_route(
 			'ci-e2e/v1',

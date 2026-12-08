@@ -114,6 +114,7 @@ test('template routes refuse anyone without Manage relationships', async ({ page
     ['POST', 'templates', { title: 'E2E Plan nope', steps: [] }],
     ['POST', 'templates/' + id, { title: 'E2E Plan nope' }],
     ['DELETE', 'templates/' + id],
+    ['POST', 'templates/' + id + '/apply'],
     ['POST', 'plans', { template: id, event: 1 }],
   ];
   for (const [method, path, data] of calls) {
@@ -645,4 +646,108 @@ test('an Event already Published ticks at start', async ({ page, request }) => {
     'E2E Plan open sign-up': ['done', '2027-03-11', true],
     'E2E Plan reviewers in': ['open', '', false], // no Review Event: never ticks
   });
+});
+
+// ---------- Apply to upcoming Events (Task 5) ----------
+
+/** How many ci_task posts there are, in any status. */
+async function taskCount(request) {
+  return (await (await request.get(R + 'plan-task-count')).json()).count;
+}
+
+/** A task as task-get answers it: { meta, row }. */
+async function taskGet(request, id) {
+  const r = await request.get(R + 'task-get?id=' + id);
+  expect(r.ok(), await r.text()).toBeTruthy();
+  return r.json();
+}
+
+let applied = 0; // the template the first Apply test changed, for the second
+
+test('Apply changes only open steps', async ({ page, request }) => {
+  await request.post(R + 'plan-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const counts = [await taskCount(request)];
+  const tpl = await threeSteps(request, 'Apply', 0);
+  const keys = (await (await request.get(R + 'plan-tpl?id=' + tpl)).json()).steps.map((s) => s.key);
+  const first = await makeEvent(request, { title: 'Apply first', start: '2027-04-10' });
+  const second = await makeEvent(request, { title: 'Apply second', start: '2027-05-10' });
+  const past = await makeEvent(request, { title: 'Apply past', start: '2025-01-10' });
+  const plans = {};
+  for (const ev of [first, second, past]) {
+    plans[ev] = (await relOk(page, 'POST', 'plans', { template: tpl, event: ev }, 201)).tasks.map((t) => t.id);
+  }
+  counts.push(await taskCount(request));
+
+  // on the first: finish step 1, move step 2's due and tick its checklist item A
+  await relOk(page, 'POST', 'tasks/' + plans[first][0], { status: 'done', notes: 'Booked Room 145.' });
+  await relOk(page, 'POST', 'tasks/' + plans[first][1], { due: '2027-04-05', checklist: [{ t: 'A', done: true }, { t: 'B', done: false }] });
+  const doneBefore = await taskGet(request, plans[first][0]);
+  const pastBefore = await Promise.all(plans[past].map((id) => taskGet(request, id)));
+  expect((await relOk(page, 'GET', 'templates')).templates.find((t) => t.id === tpl).uses).toBe(2);
+
+  // rename steps 1 and 2, move step 2 to 3 days before, change its checklist, add a step and remove step 3
+  await relOk(page, 'POST', 'templates/' + tpl, {
+    steps: [
+      { key: keys[0], title: 'E2E Plan book the hall', offset: -14, notes: 'Ask Facilities for "Room 145" first.', links: [{ url: 'https://example.com/rooms', label: 'Room form' }] },
+      { key: keys[1], title: 'E2E Plan print name badges', offset: -3, checklist: ['A', 'C'] },
+      { title: 'E2E Plan order food', offset: -7 },
+    ],
+  });
+  const out = await relOk(page, 'POST', 'templates/' + tpl + '/apply');
+  expect(out).toEqual({ events: 2, changed: 3, added: 2 }); // step 2 on the first; steps 1 and 2 on the second
+  counts.push(await taskCount(request));
+
+  // the finished step is byte-for-byte as it was
+  expect(await taskGet(request, plans[first][0])).toEqual(doneBefore);
+  expect(doneBefore.row).toMatchObject({ title: 'E2E Plan book the room', status: 'done', due: '2027-03-27', notes: 'Booked Room 145.' });
+
+  // step 2 has the new title, the due from the new offset (over staff's 2027-04-05) and keeps A ticked
+  const badges = (await taskGet(request, plans[first][1])).row;
+  expect(badges).toMatchObject({ title: 'E2E Plan print name badges', status: 'open', due: '2027-04-07' });
+  expect(badges.plan.offset).toBe(-3);
+  expect(badges.checklist).toEqual([{ t: 'A', done: true }, { t: 'C', done: false }]);
+
+  // step 3's tasks stay as they were; the new step was added to both upcoming Events
+  for (const ev of [first, second]) {
+    const tasks = await tasksOf(page, 'event', ev);
+    expect(tasks['E2E Plan thank everyone']).toEqual(['open', '', false]);
+    expect(tasks['E2E Plan order food']).toEqual(['open', ev === first ? '2027-04-03' : '2027-05-03', false]);
+  }
+  expect(await tasksOf(page, 'event', second)).toEqual({
+    'E2E Plan book the hall': ['open', '2027-04-26', false],
+    'E2E Plan print name badges': ['open', '2027-05-07', false],
+    'E2E Plan thank everyone': ['open', '', false],
+    'E2E Plan order food': ['open', '2027-05-03', false],
+  });
+  const food = (await relOk(page, 'GET', 'tasks?who=all&event=' + second)).open.find((t) => t.title === 'E2E Plan order food');
+  expect(food.plan).toMatchObject({ template: tpl, offset: -7 });
+
+  // the past Event's plan is unchanged and gained nothing
+  expect(await Promise.all(plans[past].map((id) => taskGet(request, id)))).toEqual(pastBefore);
+  expect(Object.keys(await tasksOf(page, 'event', past))).toHaveLength(3);
+
+  // logged against 0
+  const log = await (await request.get(R + 'relp-log?subject=0')).json();
+  expect(log.some((l) => l.action === 'plan_template_applied' && l.label === 'Plan template applied' && l.detail === 'E2E Plan Apply: 2 Events and Expos, 3 steps changed, 2 added')).toBeTruthy();
+
+  // nothing is deleted
+  for (let i = 1; i < counts.length; i++) expect(counts[i]).toBeGreaterThanOrEqual(counts[i - 1]);
+  applied = tpl;
+});
+
+test('Apply twice changes nothing the second time', async ({ page, request }) => {
+  expect(applied).toBeGreaterThan(0);
+  await login(page, 'admin');
+  const before = await taskCount(request);
+  expect(await relOk(page, 'POST', 'templates/' + applied + '/apply')).toEqual({ events: 2, changed: 0, added: 0 });
+  expect(await taskCount(request)).toBe(before);
+  const log = await (await request.get(R + 'relp-log?subject=0')).json();
+  expect(log[0]).toMatchObject({ action: 'plan_template_applied', detail: 'E2E Plan Apply: 2 Events and Expos, 0 steps changed, 0 added' });
+
+  // a template that isn't there
+  const gone = await rel(page, 'POST', 'templates/999999/apply');
+  expect(gone.status()).toBe(404);
+  expect((await gone.json()).data.fields.template).toBe('That template isn’t there any more.');
 });
