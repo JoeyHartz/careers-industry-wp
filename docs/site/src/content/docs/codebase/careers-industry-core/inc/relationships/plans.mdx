@@ -1,0 +1,498 @@
+---
+title: plans.php
+description: Plan templates, the reusable lists of steps an Event plan is copied from. The private post type, the checks a step can tick itself by, the rules that clean a template's name and steps, the date sums a plan's due dates use, the functions that read, list, save and delete templates, the event day of an Event or Expo, which upcoming Events and Expos have a plan from a template, starting an Event's or an Expo's plan, and applying a changed template to the open steps of upcoming Events' and Expos' plans.
+source: careers-industry-core/inc/relationships/plans.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+A [Plan template](/domain-words/#plan-template) is the reusable list of steps an [Event plan](/domain-words/#event-plan) is copied from: "Book the room 14 days before", "Send the invitation 7 days before", "Thank the speakers". Each step has a title and can have a number of days from the event, a staff member it goes to, notes, a checklist, links, and a check it ticks itself by. Templates are staff-only: never on a public page, in a feed, in search or in a public REST answer.
+
+This <Term k="file">file</Term> sets up the record and its rules. Each template is a <Term k="post">post</Term> of the private <Term k="post-type">post type</Term> `ci_plan_tpl`. The file holds the list of checks a step can tick itself by, the rules that clean a template's name and steps, the date sums a plan's due dates are worked out with, the functions that read, list, save and delete templates, the event day of an Event or an Expo, the list of upcoming Events and Expos whose plan came from a template, starting a plan (copying a template's steps into tasks about one Event or Expo), and applying a changed template to the open steps of those plans.
+
+An Event plan isn't a record of its own: it is the [Staff tasks](/domain-words/#staff-task) about one Event or Expo that carry a step of a template. [`cic_plan_start`](#fn-cic_plan_start) starts one, [`cic_plan_of`](#fn-cic_plan_of) tells which template an Event's or an Expo's plan came from, and [`cic_plan_apply`](#fn-cic_plan_apply) brings the open steps of upcoming Events' and Expos' plans into line with a changed template ("Apply to upcoming Events"). Moving its dates and ticking its steps are in [`plan-follow.php`](/codebase/careers-industry-core/inc/relationships/plan-follow/).
+
+## Where it fits
+
+- The post type uses the Contacts <Term k="capability">capability</Term>, `cic_manage_relationships`, as [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/) does, so the one grant in [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap) covers it.
+- A template's name is the post's title (at most 120 characters), and the staff member who made it the post's author. Its steps are one <Term k="post-meta">post meta</Term> array, `cic_tpl_steps`, in the order staff set: each step is `[ key, title, offset, owner, notes, checklist, links, check ]`, at most 100 of them. A step's `key` (8 lowercase letters and digits) stays the same for life, so a plan's task can be matched to the step it came from by its `cic_task_tpl` and `cic_task_step`.
+- A second post meta array, `cic_tpl_dropped`, remembers the steps staff deleted from each plan made from the template, `[ "event:{id}" => [ key, … ], "expo:{id}" => [ … ] ]`, so a step deleted from one plan stays deleted when you Apply. [`cic_task_delete`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_delete) adds to it through [`cic_plan_drop`](#fn-cic_plan_drop). It lives on the template, so it goes when the template does.
+- [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row) reads `CIC_PLAN_CHECKS` for a plan step's check label, and names a template that is gone "a deleted template".
+- A step's checklist and links are cleaned by the tasks' own [`cic_task_clean_checklist`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_checklist) and [`cic_task_clean_links`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_links), and its owner is checked with [`cic_task_owner_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_owner_ok).
+- It saves through [`cic_tp_insert`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_insert), keeps text as written with [`cic_tp_text`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text), refuses a template that's gone with [`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is) and [`cic_rel_missing`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing), and answers a failed delete with [`cic_tp_not_deleted`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_not_deleted). A refusal with fields is `cic_bad`, in [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
+- An Expo is read with [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get); an Event's and an Expo's day is in the Events' <Term k="time-zone">time zone</Term>, `cic_ev_tz()`, in [`events.php`](/codebase/careers-industry-core/inc/events/).
+- Deleting a template writes `plan_template_deleted`, and applying one `plan_template_applied`, in the activity log through `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), which lists both in `CIC_LOG_REL_ACTIONS` (not `CIC_LOG_ORG_ACTIONS`: their subject is 0).
+- The routes `GET` and `POST ci/v1/rel/templates`, `POST` and `DELETE ci/v1/rel/templates/{id}`, and `POST ci/v1/rel/templates/{id}/apply`, are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): [`cic_rel_rest_templates`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_templates), [`cic_rel_rest_template_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_add), [`cic_rel_rest_template_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_save) [`cic_rel_rest_template_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_delete) and [`cic_rel_rest_template_apply`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_apply).
+- A plan is started from three places, all for staff only: the Plan box on the Event edit screen ([`cic_plan_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_box_save)), the new Expo form and the Plan section of each Expo's screen ([`cic_plan_expo_created`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_expo_created) and [`cic_plan_start_post`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_start_post), in `admin.php`), and the route `POST ci/v1/rel/plans` ([`cic_rel_rest_plan_start`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_plan_start)). Each step is written by [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add), so a plan's tasks are ordinary Staff tasks: in My tasks, the Monday email and the private calendar link of the person each is assigned to, and nowhere public.
+- The data wipe in [`uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/) removes the post type, with each template's `cic_tpl_steps` and `cic_tpl_dropped`. Neither holds anything about a person, so the privacy eraser has nothing to do here.
+- The test helper route `plan-tpl` in `tests/e2e/mu-plugins/ci-e2e.php` makes and reads templates with [`cic_plan_save`](#fn-cic_plan_save) and [`cic_plan_template`](#fn-cic_plan_template) (reading adds `dropped`, the template's `cic_tpl_dropped`), for spec `46-event-plans`; `plan-reset` deletes the templates named "E2E Plan …", and `plan-task-count` counts the tasks, for Apply's "nothing is deleted".
+
+## Before reading this
+
+[`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/) explains a Staff task and its checklist and links, and [`touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/) a private post type with no screens, and why its text is kept as written.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets one <Term k="constant">constant</Term> and adds one <Term k="hook">hook</Term>:
+
+- `CIC_PLAN_CHECKS`: the checks a step can tick itself by, each key with the words staff read after "Ticks itself when": `reg_open` "Registration opens", `exhibitors` "Exhibitors are confirmed" and `reviewers` "Reviewers are confirmed".
+
+| Hook | Function | Why |
+|---|---|---|
+| `init` | [`cic_plan_register`](#fn-cic_plan_register) | Registers the post type. |
+
+The plugin loads it with the other relationships files, right after [`task-feed.php`](/codebase/careers-industry-core/inc/relationships/task-feed/) and before `plan-follow.php`, `csv.php`, `admin.php`, `rest.php` and `page.php`. It calls functions of `tasks.php` and `touchpoints.php`, loaded before it, and of `rest.php`, the accounts files and the Expo files only while a request runs, never as the file loads.
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_register" hash="53584cca01">
+<Summary>Registers the post type `ci_plan_tpl`: private, with no screens, and only for people with the Contacts capability.</Summary>
+
+**When it runs.** On WordPress's `init` hook, on every request.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_register">
+  <Step lines="1-5">Builds `$caps`, as [`cic_task_register`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_register) does: every capability a post type uses, plain `read` included, maps to `cic_manage_relationships`.</Step>
+  <Step lines="6-12">Registers `ci_plan_tpl`, labeled "Plan templates" and "Plan template".</Step>
+  <Step lines="13-20">Never public, as a task: not public, not queryable, not in search, REST, menus or an archive, and no rewrite or query variable. So a template has no address, `?post_type=ci_plan_tpl` is ignored, and WordPress leaves it out of its own <Term k="rest-api">REST API</Term> (`/wp/v2`), feeds and sitemaps.</Step>
+  <Step lines="21-23">No screens: `show_ui` and `show_in_menu` are false. It keeps the name and the maker as the author; the steps are post meta.</Step>
+  <Step lines="24-31">`delete_with_user` false: deleting a staff account keeps the templates it made. `can_export` false: Tools › Export leaves them out. `map_meta_cap` turns "edit this template" into the capabilities in `$caps`, under the type names `cic_plan_tpl` and `cic_plan_tpls`.</Step>
+</Walkthrough>
+
+**If you changed this.** Turning any privacy setting on could put a template's name or steps on a public address, in search, a feed, a sitemap or `/wp/v2`. Spec `46-event-plans` looks in each, and the plan templates checks in `dev/checks.php` read each setting from this function.
+
+**Related.** The capability is granted by [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_clean_title" hash="b6f84925fa">
+<Summary>Cleans a template's name: kept as written, trimmed and cut to 120 characters. An empty name is refused with "Give the template a name."</Summary>
+
+**When it runs.** [`cic_plan_save`](#fn-cic_plan_save) calls it for a new template, and when a name is sent.
+
+**What goes in / what comes out.** `$t`, the name as sent. It hands back two things: the name, and the refusal, `''` for none. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_clean_title">
+  <Step lines="1-2">The name goes through [`cic_tp_text`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text): invalid UTF-8 dropped, trimmed, markup kept as written, cut to 120 characters.</Step>
+  <Step lines="3-4">Hands back the name, and "Give the template a name." when nothing is left.</Step>
+</Walkthrough>
+
+**If you changed this.** A template could be saved with no name. The plan templates checks in `dev/checks.php` check the trim, the refusal and the 120-character cut; spec `46-event-plans` sends a name of spaces and gets the refusal under `fields.title`.
+
+**Related.** [`cic_plan_clean_steps`](#fn-cic_plan_clean_steps) cleans the steps.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_clean_steps" hash="d652644aff">
+<Summary>Cleans a template's steps in the order sent: each keeps its key or gets a new one, and has its title, days from the event, owner, notes, checklist, links and check cleaned. A step with no title, a bad number of days, a link that isn't a web address, or more than 100 steps, is refused under `steps`.</Summary>
+
+**When it runs.** [`cic_plan_save`](#fn-cic_plan_save) calls it for a new template, and when steps are sent.
+
+**What goes in / what comes out.** `$steps`, the list as the routes send it. Each step can have `key`, `title`, `offset` (days from the event), `owner` (a user ID), `notes`, `checklist` (a list, or one string with an item on each line), `links` (a list of `{ url, label }`, or one string with a link on each line: the web address, then a space and the label) and `check`. It hands back two things: the steps as stored, each `[ key, title, offset, owner, notes, checklist, links, check ]` in that order, and the refusals, `[]` or `[ 'steps' => message ]`. It doesn't check that an owner is staff: [`cic_plan_save`](#fn-cic_plan_save) does. It is pure but for the new keys, which are random.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_clean_steps">
+  <Step lines="1-5">The name, and the list of messages. More than 100 steps is refused at once with "A template can have at most 100 steps.", and none are kept.</Step>
+  <Step lines="6-8">`$lines` turns a string into its lines (Windows and old Mac line endings made `\n` first) and leaves anything else as it is. `$out` is the cleaned steps, and `$used` the keys given so far.</Step>
+  <Step lines="9-15">For each step (a step that isn't a list counts as empty): its key is kept when it is exactly 8 lowercase letters and digits and no step above has it. Otherwise it gets a new one from WordPress's `wp_generate_password( 8, false )`, lowercased, drawn again until it is unused. So a step sent back with its key keeps it, a new step gets one, and a copied step can't share its key.</Step>
+  <Step lines="17-20">The title goes through [`cic_tp_text`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text), kept as written (markup and quotes too) and cut to 200 characters. A title that isn't a plain value, or nothing left, adds "Give every step a title."</Step>
+  <Step lines="22-31">The days from the event: missing, `null` or `''` is none (`null`). Otherwise it must be a whole number, as a number or as digits with an optional sign (`'-14'`), from -730 to 730; anything else (`'1.5'`, `'800'`, `1.5`, `'soon'`) adds "Days from the event must be a whole number from -730 to 730."</Step>
+  <Step lines="33-43">The links: each line of a string becomes `{ url, label }`, the address before the first space and the label the rest of the line. A list is used as it is.</Step>
+  <Step lines="44-47">[`cic_task_clean_links`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_links) cleans them as a task's: empty lines skipped, at most 10, labels cut to 100. An address that isn't `http` or `https` (`javascript:alert(1)`, `ftp:`) adds its refusal, "Use web addresses that start with http:// or https://."</Step>
+  <Step lines="49-50">The check is kept only when it is a key of `CIC_PLAN_CHECKS`, else `''` (staff tick it). The notes are read.</Step>
+  <Step lines="51-60">Keeps the step: the owner a whole number, 0 for none or for anything not a number or below 0; the notes kept as written and cut to 5,000 characters; and the checklist through [`cic_task_clean_checklist`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_checklist), as a task's (empty items dropped, at most 30 of at most 200 characters), keeping only each item's text: a template's items are never ticked.</Step>
+  <Step lines="61-63">Hands back the steps and, when there were any messages, each message once, in the order first met, joined by a space under `steps`.</Step>
+</Walkthrough>
+
+**If you changed this.** A template could hold a step with no title, a due date years away, a link that runs script when staff click it, or two steps with one key, which would confuse which task came from which step. The plan templates checks in `dev/checks.php` run each case; spec `46-event-plans` sends a `javascript:` link, a bad number of days with an empty title, the string forms of a checklist and links, and a reorder that must keep every key.
+
+**Related.** Calls [`cic_task_clean_checklist`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_checklist) and [`cic_task_clean_links`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_links). [`cic_task_clean`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean) does the same job for a task.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_ymd" hash="ae3ccaf75f">
+<Summary>Reads a `Y-m-d` date as midnight in UTC, a time zone with no daylight-saving change, or gives `null` when it isn't a real date.</Summary>
+
+**When it runs.** [`cic_plan_shift`](#fn-cic_plan_shift) and [`cic_plan_day_delta`](#fn-cic_plan_day_delta) call it.
+
+**What goes in / what comes out.** `$ymd`, the date. It hands back PHP's `DateTimeImmutable` for it, or `null`. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_ymd">
+  <Step lines="1-4">Anything that isn't four digits, two and two joined by dashes is `null`.</Step>
+  <Step lines="5-7">Reads it at midnight UTC (`!` sets the time to zero). A date PHP reads as another day (`2027-02-30` becomes March 2) is `null` too.</Step>
+</Walkthrough>
+
+**If you changed this.** Day sums in the site's own time zone would be an hour short across a daylight-saving change, and could land on the wrong day. The plan templates checks in `dev/checks.php` count the days across March 14, 2027.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_due" hash="14230a9093">
+<Summary>A step's due date: the event day plus the step's days from the event. No event day, or no days, is no due date.</Summary>
+
+**When it runs.** [`cic_plan_add_step`](#fn-cic_plan_add_step) calls it for each new step's due date, and [`cic_plan_diff`](#fn-cic_plan_diff) for an open step's when a template is applied. The plan templates checks in `dev/checks.php` run it.
+
+**What goes in / what comes out.** `$event_day`, the event's day as `Y-m-d` (`''` for none, from [`cic_plan_event_day`](#fn-cic_plan_event_day)), and `$offset`, the days from the event (`null` for none). It hands back the due date as `Y-m-d`, or `''`. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_due">
+  <Step lines="1-3">No days is `''`; otherwise the event day moved by the days with [`cic_plan_shift`](#fn-cic_plan_shift), which gives `''` for no event day.</Step>
+</Walkthrough>
+
+**If you changed this.** A plan's due dates would be wrong. The checks run April 10, 2027 with -14 (March 27), with no day and with no days.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_shift" hash="a32889e406">
+<Summary>Moves a `Y-m-d` date by a number of days, earlier for a negative number. Anything that isn't a date gives `''`.</Summary>
+
+**When it runs.** [`cic_plan_due`](#fn-cic_plan_due) calls it, and [`cic_plan_moved`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_moved) moves a plan's open steps with it when an Event's or Expo's date moves.
+
+**What goes in / what comes out.** `$due`, the date, and `$days`. It hands back the moved date, or `''`. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_shift">
+  <Step lines="1-2">Reads the date with [`cic_plan_ymd`](#fn-cic_plan_ymd).</Step>
+  <Step lines="3-4">Adds the days, with their sign (`+7 days`, `-7 days`), and writes the date back; `''` when it wasn't a date.</Step>
+</Walkthrough>
+
+**If you changed this.** Due dates would move by the wrong amount. The checks move March 27, 2027 seven days each way, and check that `''` and `'soon'` give `''`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_day_delta" hash="7cdab86994">
+<Summary>Counts the days from one `Y-m-d` date to another, negative when the second is earlier. Either not a date gives 0.</Summary>
+
+**When it runs.** [`cic_plan_moved`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_moved) calls it for the days an Event or Expo moved. The plan templates checks in `dev/checks.php` run it.
+
+**What goes in / what comes out.** `$from` and `$to`, two dates. It hands back the whole number of days between them. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_day_delta">
+  <Step lines="1-6">Reads both with [`cic_plan_ymd`](#fn-cic_plan_ymd); 0 when either isn't a date.</Step>
+  <Step lines="7-9">PHP's difference between them: its number of days, negative when `invert` says `$to` is earlier. In UTC, every day is 24 hours, so a daylight-saving change counts no differently.</Step>
+</Walkthrough>
+
+**If you changed this.** A moved Event could move its steps a day too far or too short. The checks count 7 days, -7 days, 0, and the 10 days from March 10 to March 20, 2027, across the change to daylight-saving time.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_new_owners" hash="d1be61beb6">
+<Summary>Lists the step owners a save has to check are staff: the owner of a new step, or of a step whose owner changed. An owner the stored step already has is left out.</Summary>
+
+**When it runs.** [`cic_plan_save`](#fn-cic_plan_save) calls it whenever steps are saved. The plan templates checks in `dev/checks.php` run it.
+
+**What goes in / what comes out.** `$steps`, the cleaned steps (from [`cic_plan_clean_steps`](#fn-cic_plan_clean_steps)), and `$stored`, the template's stored steps (`[]` for a new template). It hands back a list of user IDs, each once, in step order. Owner 0 (whoever starts the plan) is never in it. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_new_owners">
+  <Step lines="1-3">Reads the stored owners by step key.</Step>
+  <Step lines="4-9">For each step with an owner: it is listed when no stored step has the step's key (a new step), or the stored step's owner is someone else (a changed owner), and it isn't listed already.</Step>
+  <Step lines="10-11">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Listing every owner again would bring back the old problem: one step owned by someone who has since lost Manage relationships would refuse every change to the template, from the Plan templates tab and from a steps CSV file. Leaving out a new or changed owner would let a template hold a step for someone who can't see its tasks. The plan templates checks run it on kept, new, changed and empty owners; spec `44-relationships-import`'s "a template keeps a step owner who left staff" saves such a template through the import and the route.
+
+**Related.** [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) checks a task's owner only when it changes, in the same way.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_template" hash="68b322a0ac">
+<Summary>Reads one template as the routes answer it: its ID, name and steps. Anything that isn't a template there now gives an empty list.</Summary>
+
+**When it runs.** [`cic_plan_save`](#fn-cic_plan_save) calls it to check a template is there, [`cic_plan_templates`](#fn-cic_plan_templates) for each template, and [`cic_rel_template_answer`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_template_answer) for each answer. [`cic_plan_start`](#fn-cic_plan_start) reads the template a plan starts from, and the Plan box's save, its Series preselect and the new Expo form's listener in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/) check a chosen template is still there. The test helper route `plan-tpl` calls it too.
+
+**What goes in / what comes out.** `$id`, the template's ID. It hands back `[ 'id', 'title', 'steps' ]`, with the steps as stored, or `[]`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_template">
+  <Step lines="1-4">Not a `ci_plan_tpl`, or in the Trash, gives `[]` ([`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is)).</Step>
+  <Step lines="5-11">Reads the steps from `cic_tpl_steps`, `[]` when they aren't a list, and hands back the ID, the name (`cic_ptitle`) and the steps.</Step>
+</Walkthrough>
+
+**If you changed this.** The template screen and its routes would show a template that is gone, or one with no steps. Spec `46-event-plans` reads templates back through `plan-tpl` after each change.
+
+**Related.** [`cic_rel_template_answer`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_template_answer) adds `uses`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_templates" hash="2a39243687">
+<Summary>Lists every template, by name, each as [`cic_plan_template`](#fn-cic_plan_template) reads it.</Summary>
+
+**When it runs.** [`cic_rel_rest_templates`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_templates) calls it for `GET rel/templates`, and [`cic_plan_select`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_select) and [`cic_plan_new_expo_field`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_new_expo_field) for the template selects of the Plan box, the Expo's Plan section and the new Expo form.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the templates, by name, then by ID for two with the same name.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_templates">
+  <Step lines="1-13">The IDs of every published `ci_plan_tpl` (a template is always published), with no limit, by title, then ID.</Step>
+  <Step lines="14">Reads every template's post and post meta into WordPress's <Term k="cache">cache</Term> in two queries, so the reads after don't ask the database again for each template.</Step>
+  <Step lines="15-16">Reads each one, and leaves out any that reads as `[]`.</Step>
+</Walkthrough>
+
+**If you changed this.** The list on the Plan templates tab, and the template selects, would change order. Spec `46-event-plans` checks "E2E Plan Alpha" comes before "E2E Plan Workshop (renamed)".
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_event_day" hash="a43084fce2">
+<Summary>The day an Event or an Expo is on, as `Y-m-d` in the Events' time zone. One with no date, or that isn't there, gives `''`.</Summary>
+
+**When it runs.** [`cic_plan_upcoming`](#fn-cic_plan_upcoming) calls it, and [`cic_plan_start`](#fn-cic_plan_start) for the due dates of a new plan, and [`cic_plan_apply`](#fn-cic_plan_apply) for each Event and Expo it changes. [`cic_plan_lines`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_lines) asks it whether to say due dates wait for a date.
+
+**What goes in / what comes out.** `$kind`, `event` or `expo`, and `$id`, the Event's post ID or the Expo's row ID. It hands back the day, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_event_day">
+  <Step lines="1-4">For an Event: its start, `cic_ev_start`, only when the post is a `ci_event`.</Step>
+  <Step lines="5-8">For an Expo: its `start_ts`, read with [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get); 0 when it isn't there.</Step>
+  <Step lines="9-10">A start of 0 is no date, `''`; otherwise the day of the start in `cic_ev_tz()`, so a 10 pm Event is on its own day wherever the server is.</Step>
+</Walkthrough>
+
+**If you changed this.** A plan's due dates would count from the wrong day, and an Event that hasn't started could stop counting as upcoming.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_upcoming" hash="53645fbcbd">
+<Summary>Whether an Event or an Expo is upcoming, for a template's uses: an Event not in the Trash and not Cancelled, with no date yet or a day from today on; an Expo not past or cancelled, on a day from today on.</Summary>
+
+**When it runs.** [`cic_plan_uses`](#fn-cic_plan_uses) calls it for each Event and Expo with a plan from the template.
+
+**What goes in / what comes out.** `$kind`, `event` or `expo`, and `$id`. It hands back true or false.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_upcoming">
+  <Step lines="1-3">Today, and the event's day ([`cic_plan_event_day`](#fn-cic_plan_event_day)), both in `cic_ev_tz()`, so they compare as the same calendar.</Step>
+  <Step lines="4-7">An Event in the Trash, gone or an auto-draft ([`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is)), or Cancelled (`cic_ev_cancelled` set), isn't upcoming. A Draft is.</Step>
+  <Step lines="8">An Event with no start yet is upcoming; otherwise its day must be today or later. `Y-m-d` dates compare as text in date order.</Step>
+  <Step lines="10-12">An Expo must be there, not `past` or `cancelled`, and have a day today or later.</Step>
+</Walkthrough>
+
+**If you changed this.** The count on the template list, and the Events and Expos "Apply to upcoming Events" changes ([`cic_plan_apply`](#fn-cic_plan_apply)), would take in past, cancelled or trashed ones, or leave out an Event still being planned with no date.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_uses" hash="1767613157">
+<Summary>Lists the upcoming Events and Expos with a plan from a template: those with a task from one of its steps.</Summary>
+
+**When it runs.** [`cic_rel_template_answer`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_template_answer) counts them for each template a route answers with, and [`cic_plan_apply`](#fn-cic_plan_apply) changes their plans.
+
+**What goes in / what comes out.** `$id`, the template's ID. It hands back `[ [ 'kind' => 'event' or 'expo', 'id' => ID ] ]`, Events first, each by ID, each once.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_uses">
+  <Step lines="1-4">No template, no uses.</Step>
+  <Step lines="5-14">The IDs of every task (`ci_task`, always published) whose `cic_task_tpl` is the template, done or open.</Step>
+  <Step lines="15">Reads every one of those tasks' post meta into the cache in one query, so the loop below doesn't ask the database twice per task.</Step>
+  <Step lines="16-25">Groups them by what they are about: the task's Event (`cic_task_event`), else its Expo (`cic_task_expo`). A plan's tasks are about one or the other, never both. Each Event or Expo is kept once.</Step>
+  <Step lines="26-34">Keeps those [`cic_plan_upcoming`](#fn-cic_plan_upcoming) says are upcoming.</Step>
+  <Step lines="35-37">Sorts Events before Expos, then by ID, and hands them back.</Step>
+</Walkthrough>
+
+**If you changed this.** The template list's "used by" count would be wrong, and Apply would change the wrong plans. Spec `46-event-plans` checks a new template's `uses` is 0, and that a template on two upcoming Events and a past one has `uses` 2 and that Apply leaves the past one alone.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_save" hash="ab39d253f6">
+<Summary>Makes a template (ID 0) or changes one as a staff member: its name and steps, each changed only when sent. Refuses a new or changed step owner who isn't staff, keeps an owner a step already had, and writes nothing while anything is refused.</Summary>
+
+**When it runs.** [`cic_rel_rest_template_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_add) and [`cic_rel_rest_template_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_save) call it as the signed-in staff member. The test helper route `plan-tpl` calls it as `admin`.
+
+**What goes in / what comes out.** `$id`, the template's ID or 0 for a new one; `$in`, the body (`title`, `steps`); and `$by`, the staff member, the new template's author. It hands back the template's ID, or an error: `cic_rel_missing` (404) for a template that isn't there, or `cic_invalid` (400) with the refusals under `title` and `steps`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_save">
+  <Step lines="1-5">Reads the stored template once ([`cic_plan_template`](#fn-cic_plan_template)); a change to a template that isn't there (`[]`) is 404.</Step>
+  <Step lines="6-14">For a new template, or when a name is sent: [`cic_plan_clean_title`](#fn-cic_plan_clean_title) cleans it (a name that isn't a plain value counts as empty), and its refusal goes under `title`.</Step>
+  <Step lines="15-17">For a new template, or when steps are sent: [`cic_plan_clean_steps`](#fn-cic_plan_clean_steps) cleans them (anything not a list is no steps), and its refusal starts the list of messages.</Step>
+  <Step lines="18-23">The owners of new steps and changed owners ([`cic_plan_new_owners`](#fn-cic_plan_new_owners), against the stored steps) must be staff ([`cic_task_owner_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_owner_ok)): the first that isn't adds "Choose a staff member with Manage relationships.", once. A step keeps an owner it already had, even one who has since lost Manage relationships, so the rest of the template can still be changed. A step with no owner (0) goes to whoever starts the plan.</Step>
+  <Step lines="24-30">The messages, joined, go under `steps`. Any refusal answers `cic_bad`'s 400 "Not saved. Check the fields marked below.", before anything is written.</Step>
+  <Step lines="31-41">A new template is saved through [`cic_tp_insert`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_insert), so the text is kept as written: always published, by `$by`, with the name and the steps in `cic_tpl_steps`. Both are slashed first, because WordPress takes slashes out as it saves, which would take a backslash out of the text. The new ID, or WordPress's error, is handed back.</Step>
+  <Step lines="42-52">A change of name saves only the title, slashed, through `cic_tp_insert`; WordPress's error is handed back.</Step>
+  <Step lines="53-57">A change of steps replaces `cic_tpl_steps`, slashed. Hands back the ID.</Step>
+</Walkthrough>
+
+**If you changed this.** A template could hold a step for someone who can't see the tasks it would make, or half a change could be saved with a refusal. Checking every owner on every save would refuse any change to a template with a step owned by someone who has left staff. The plan templates checks in `dev/checks.php` read the order (owner check, refusal, write), the slashes, and that only [`cic_plan_new_owners`](#fn-cic_plan_new_owners) is checked; spec `46-event-plans` refuses an owner without the permission, takes a staff owner, and keeps keys and name across separate changes, and spec `44-relationships-import` saves a template whose step owner left staff, through a steps file and the route.
+
+**Related.** [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add) checks a new task's owner the same way, and [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) a changed one.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_delete" hash="7847affd50">
+<Summary>Deletes a template for good, a staff action after a confirm, then logs it. The plans made from it keep their tasks.</Summary>
+
+**When it runs.** [`cic_rel_rest_template_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_delete) calls it as the signed-in staff member.
+
+**What goes in / what comes out.** `$id`, the template, and `$by`, the staff member. It hands back `true`, `cic_rel_missing` (404) for anything not a template, or `cic_rel_not_deleted` (500) when WordPress couldn't delete it.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_delete">
+  <Step lines="1-4">Anything not a `ci_plan_tpl` is 404.</Step>
+  <Step lines="5">Reads the name, for the log, before it is gone.</Step>
+  <Step lines="6-8">Deletes it for good, skipping the Trash. If WordPress couldn't, answers [`cic_tp_not_deleted`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_not_deleted) and logs nothing.</Step>
+  <Step lines="9-11">Only then writes `plan_template_deleted` in the activity log, against 0, with the name, as `$by`. The tasks a plan made from it keep their `cic_task_tpl`, and [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row) names the template "a deleted template".</Step>
+</Walkthrough>
+
+**If you changed this.** A delete could be logged that didn't happen, or go unlogged. The plan templates checks in `dev/checks.php` read the order; spec `46-event-plans` deletes a template and finds the log row "Plan template deleted" with its name.
+
+**Related.** [`cic_task_delete`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_delete) does the same for a task.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_of" hash="38ec91a2b9">
+<Summary>Which template an Event's or an Expo's plan came from: the `cic_task_tpl` of any task about it that has one. 0 means it has no plan.</Summary>
+
+**When it runs.** [`cic_plan_start`](#fn-cic_plan_start) calls it to refuse a second plan. In [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/), the Plan box, its save and the Expo's Plan section call it to choose between the template select and the plan, and the Plan box asks it of the other Events of a Series for its preselect.
+
+**What goes in / what comes out.** `$kind`, `event` or `expo`, and `$id`, the Event's post ID or the Expo's row ID. It hands back the template's ID, which may be a template since deleted, or 0.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_of">
+  <Step lines="1-4">Anything but `event` or `expo`, or an ID below 1, has no plan.</Step>
+  <Step lines="5-24">Asks for one published task (`ci_task`), the oldest, whose `cic_task_event` (or `cic_task_expo`) is the ID and that has a `cic_task_tpl` at all. Its status doesn't matter: a plan whose steps are all done is still a plan.</Step>
+  <Step lines="25-26">Hands back that task's `cic_task_tpl`, or 0 when there is none.</Step>
+</Walkthrough>
+
+**If you changed this.** An Event could get a second plan, or the Plan box could offer the select over an Event that has one. A plan made from a template since deleted still counts: its tasks keep their `cic_task_tpl`. Spec `46-event-plans` starts a plan twice on an Event and on an Expo and expects the second refused.
+
+**Related.** [`cic_plan_uses`](#fn-cic_plan_uses) asks the opposite question: which Events and Expos have a plan from a template.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_gone" hash="de7cb28ed0">
+<Summary>The refusal for a template that isn't there: a 404 with "That template isn't there any more." under `fields.template`.</Summary>
+
+**When it runs.** [`cic_plan_start`](#fn-cic_plan_start) and [`cic_plan_apply`](#fn-cic_plan_apply) answer it when [`cic_plan_template`](#fn-cic_plan_template) finds no template.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_gone">
+  <Step lines="1-8">Starts from [`cic_rel_missing`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing)'s 404 and adds the refusal under `fields.template`, so a form can show it by the template select or the Apply button.</Step>
+  <Step lines="9-10">Hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** Starting a plan from, or applying, a template deleted in another tab would answer the bare "That record isn't there any more." with nothing to show by the field. Spec `46-event-plans` reads the refusal from both routes.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_dropped" hash="d600c4e4e8">
+<Summary>The keys of the steps staff deleted from one plan of a template, so Apply doesn't add them back.</Summary>
+
+**When it runs.** [`cic_plan_apply`](#fn-cic_plan_apply) calls it for each upcoming Event and Expo, and hands the keys to [`cic_plan_diff`](#fn-cic_plan_diff).
+
+**What goes in / what comes out.** `$tpl`, the template; `$kind`, `event` or `expo`; and `$id`, the Event or Expo. It hands back the keys as text, in the order the steps were deleted, or `[]` when none were.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_dropped">
+  <Step lines="2">The template's `cic_tpl_dropped` post meta, the deleted steps of all its plans; nothing for no template.</Step>
+  <Step lines="3">The list under this plan's own entry, `"{kind}:{id}"` (`"event:12"`), each key as text; `[]` when the meta or the entry isn't there.</Step>
+</Walkthrough>
+
+**If you changed this.** Apply would add back a step staff deleted from one plan, on every Apply. Spec `46-event-plans` deletes an open and a finished step from one plan and checks that Apply adds neither.
+
+**Related.** [`cic_plan_drop`](#fn-cic_plan_drop) writes the list.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_drop" hash="e86b0982d1">
+<Summary>Remembers that a step was deleted from one plan of a template, or forgets every step deleted from it. Kept on the template, so it goes when the template does.</Summary>
+
+**When it runs.** [`cic_task_delete`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_delete) calls it with the step's key once a plan step's task is deleted, and [`cic_plan_start`](#fn-cic_plan_start) with no key as it starts a plan.
+
+**What goes in / what comes out.** `$tpl`, the template; `$kind`, `event` or `expo`; `$id`, the Event or Expo; and `$key`, the step's key, or `''` to forget them all. Nothing comes out.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_drop">
+  <Step lines="2-4">Nothing for a template that isn't there any more (its plans keep their tasks, and Apply can't run on it), for no Event or Expo, or for another kind.</Step>
+  <Step lines="5-7">The template's `cic_tpl_dropped`, `[ "event:{id}" => [ key, … ], "expo:{id}" => [ … ] ]`, and this plan's entry name. Events and Expos share the one list.</Step>
+  <Step lines="8-9">With no key, the plan's entry goes.</Step>
+  <Step lines="10-13">Otherwise the key joins the plan's entry, once: deleting two tasks of the same step lists it once.</Step>
+  <Step lines="14-18">Writes the list back, or removes the meta when no plan has a deleted step. Step keys are 8 lowercase letters and digits, so there is nothing for the meta writer to unslash.</Step>
+</Walkthrough>
+
+**If you changed this.** Apply would bring back steps staff deleted, or keep out steps of a plan started again. Spec `46-event-plans` reads `dropped` from the test helper route `plan-tpl` after two deletes, and again after a plan is started afresh. The "Apply to upcoming Events" checks in `dev/checks.php` read the key it writes under and the forgetting.
+
+**Related.** [`cic_plan_dropped`](#fn-cic_plan_dropped) reads the list.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_add_step" hash="ae8d425efa">
+<Summary>Adds one step of a template to an Event's or an Expo's plan: an open task about it, due on the event day plus the step's days, with the plan meta that ties it to its step.</Summary>
+
+**When it runs.** [`cic_plan_start`](#fn-cic_plan_start) calls it for every step of a new plan, and [`cic_plan_apply`](#fn-cic_plan_apply) for each step a plan doesn't have yet.
+
+**What goes in / what comes out.** `$tpl`, the template; `$s`, the step as stored; `$kind`, `event` or `expo`; `$id`, the Event or Expo; `$day`, its event day (`Y-m-d`, `''` for none); and `$by`, the staff member. It hands back the new task's ID, or the refusal from [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add).
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_add_step">
+  <Step lines="2-3">The step's days from the event (`null` for none) and its owner.</Step>
+  <Step lines="4-15">Adds the task with [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add), about this Event or Expo only, as `$by`: the step's title and notes, its due date from [`cic_plan_due`](#fn-cic_plan_due) (none without a day or days), its checklist items each not done, its links, and its owner when they are staff ([`cic_task_owner_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_owner_ok)), else `$by`. `cic_task_add` cleans and checks each field as for any task, and makes an open task that doesn't repeat.</Step>
+  <Step lines="16-18">A refusal from `cic_task_add` is handed back as it is.</Step>
+  <Step lines="19-26">Then the plan's own meta, which only this file writes: `cic_task_tpl` (the template), `cic_task_step` (the step's key), `cic_task_offset` (only for a step with days) and `cic_task_check` (only for a step that ticks itself). Each is written straight with `update_post_meta`, never through [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update), so nothing else happens.</Step>
+  <Step lines="27">Hands back the ID.</Step>
+</Walkthrough>
+
+**If you changed this.** A plan's steps could go to someone without Manage relationships, who couldn't see them, or lose the key that lets Apply find them again. The plan start checks in `dev/checks.php` read the order of the add and the meta.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_start" hash="6c2308a45d">
+<Summary>Starts an Event's or an Expo's plan from a template: every step becomes an open task about it, in step order, due on the event day plus the step's days. Refuses a template or record that's gone, a template with no steps, and a second plan.</Summary>
+
+**When it runs.** When staff start a plan: [`cic_plan_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_box_save) as an Event is saved with a template in its Plan box, [`cic_plan_expo_created`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_expo_created) after the new Expo form, [`cic_plan_start_post`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_start_post) for "Start plan" on an Expo's screen, and [`cic_rel_rest_plan_start`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_plan_start) for `POST rel/plans`. Each passes the signed-in staff member as `$by`.
+
+**What goes in / what comes out.** `$tpl`, the template; `$kind`, `event` or `expo`; `$id`, the Event or Expo; and `$by`, the staff member starting it. It hands back the new tasks' IDs in step order, or an error: `cic_rel_missing` (404) for a template that isn't there, with "That template isn't there any more." under `fields.template`, or for an Event or Expo that isn't; `cic_invalid` (400) with "This template has no steps yet." under `fields.template`, or with "This Event already has a plan." (or "This Expo already has a plan.") under `fields.plan`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_start">
+  <Step lines="2-5">Reads the template with [`cic_plan_template`](#fn-cic_plan_template). When it is gone, answers [`cic_plan_gone`](#fn-cic_plan_gone): a 404 with the refusal under `fields.template`, so a form can show it by the select.</Step>
+  <Step lines="6-8">A template with no steps would start nothing: a 400 ([`cic_bad`](/codebase/careers-industry-core/inc/accounts/rest/)) with "This template has no steps yet." under `fields.template`, before the Event or Expo is looked at.</Step>
+  <Step lines="9-11">An Event must be a `ci_event` not in the Trash ([`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is)), an Expo a row [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get) finds; any other `$kind` is refused the same way. 404 ([`cic_rel_missing`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing)).</Step>
+  <Step lines="12-14">One plan per Event or Expo: when [`cic_plan_of`](#fn-cic_plan_of) finds one, a 400 with the refusal under `plan`. Nothing has been written yet.</Step>
+  <Step lines="15">Forgets the steps staff deleted from an earlier plan of this template on this Event or Expo ([`cic_plan_drop`](#fn-cic_plan_drop) with no key): every step is about to be back, so a later Apply should treat them as any other.</Step>
+  <Step lines="16-17">The event day, from [`cic_plan_event_day`](#fn-cic_plan_event_day) (`''` with no date), and the list of new IDs.</Step>
+  <Step lines="18-24">Each step, in the template's order, becomes a task through [`cic_plan_add_step`](#fn-cic_plan_add_step). A refusal is handed back as it is; the steps before it stay, as tasks of the plan.</Step>
+  <Step lines="25-27">When [`cic_plan_verify`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_verify) is there (in `plan-follow.php`, loaded right after this file), runs it for this Event or Expo, so a step whose check is already met ticks at once: "Registration opens" on an Event already Published, for one.</Step>
+  <Step lines="28-29">Hands back the IDs, in step order. Starting a plan isn't logged: it only adds tasks, which staff see.</Step>
+</Walkthrough>
+
+**If you changed this.** A plan could be started twice. Spec `46-event-plans` starts a plan from a template with steps 14 days before (for a staff member), the day before (no owner, a checklist) and with no days, on an Event on April 10, 2027, and expects three open tasks about the Event only, due March 27, April 9 and none, assigned to the staff member, the admin and the admin, the first with its step's notes and link; then a second start refused, and a gone template and a gone Event 404, and a template with no steps refused with no task made. Its test of deleted steps deletes every task of a plan, starts it again, and expects all four steps back and the template's `dropped` empty for it. It also starts one on an Expo from the new Expo form and from "Start plan". The plan start checks in `dev/checks.php` read the order of the refusals and the writes.
+
+**Related.** [`cic_plan_of`](#fn-cic_plan_of), [`cic_plan_drop`](#fn-cic_plan_drop), [`cic_plan_add_step`](#fn-cic_plan_add_step), and the task writer [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add). [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row) reads the plan meta back as a row's `plan`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_diff" hash="1a945031cb">
+<Summary>Works out what applying a template's steps to one plan changes: for each open task of a step, the fields that differ, and the steps the plan doesn't have yet, leaving out any staff deleted from it. Writes nothing.</Summary>
+
+**When it runs.** [`cic_plan_apply`](#fn-cic_plan_apply) calls it for each upcoming Event and Expo with a plan from the template. The "Apply to upcoming Events" checks in `dev/checks.php` run it.
+
+**What goes in / what comes out.** `$steps`, the template's steps as stored (the caller has set to 0 any owner who isn't staff); `$tasks`, the plan's tasks as [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row) rows (`id`, `status`, `title`, `notes`, `due`, `owner`, `checklist`, `links`, `plan.step`, `plan.offset`, `plan.check`); `$event_day`, the Event's or Expo's day (`''` for none); and `$dropped`, the keys of the steps staff deleted from this plan ([`cic_plan_dropped`](#fn-cic_plan_dropped); none when left out). It hands back `[ 'update' => [ task ID => changes ], 'add' => [ step, … ] ]`. Each set of changes holds only the keys that differ: `title`, `notes`, `checklist`, `links`, `check`, `offset`, `owner` and `due`. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_diff">
+  <Step lines="2-5">The steps by key.</Step>
+  <Step lines="6-12">A link as `{ url, label }`, both text, so a step's links and a task's compare alike.</Step>
+  <Step lines="13-23">Goes through the tasks. One with no step key isn't a plan step. Every key seen is noted, open or done, so a finished step is never added again. A **done** task, or one whose step is no longer in the template, goes no further: it stays as it is.</Step>
+  <Step lines="24-30">For an open task: the step it came from, and the texts of its checklist items that are ticked.</Step>
+  <Step lines="31-46">What the step wants: its title, notes, checklist (each item ticked when the task had a ticked item with the same text, so "A" stays ticked when "B" becomes "C"), links, check and days.</Step>
+  <Step lines="47-60">What the task has, in the same shape.</Step>
+  <Step lines="61">Keeps only the keys whose values differ, compared exactly.</Step>
+  <Step lines="62-65">The owner, only when the step names one (not 0) and it isn't the task's owner already. A step with no owner never takes a task away from whoever has it.</Step>
+  <Step lines="66-71">The due date, only when the Event or Expo has a day: the day plus the step's days ([`cic_plan_due`](#fn-cic_plan_due)), or none for a step with no days, when that isn't the task's due date. So a due date staff set or moved on an open step is put back to the template's (ruling 10): no days, no due date.</Step>
+  <Step lines="72-75">A task with anything to change gets an entry, by its ID; one with nothing gets none, which is why a second Apply changes nothing.</Step>
+  <Step lines="76-81">The steps whose key no task of the plan has are added, in the template's order, except those in `$dropped`: a step deleted from one plan stays deleted when you Apply. Hands both back.</Step>
+</Walkthrough>
+
+**If you changed this.** Apply could change a finished step, add a step twice, untick checklist items staff ticked, or change something on every Apply. The "Apply to upcoming Events" checks in `dev/checks.php` run it on a renamed step, a done task, a new step, a removed step, days -14 to -7 on April 10, 2027 (due April 3), no event day, a moved due date, a removed offset, a staff due date on a step with no days, a checklist A, B to A, C with A ticked, owners 0, 3 and 5, and a deleted step in `$dropped` (never added, while another new step is).
+
+**Related.** [`cic_plan_moved`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_moved) moves open steps when the date moves, keeping staff's own changes; Apply puts them back to the template.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_tasks" hash="dd74c823b0">
+<Summary>The tasks of the plan from a template about one Event or Expo, open and done, oldest first.</Summary>
+
+**When it runs.** [`cic_plan_apply`](#fn-cic_plan_apply) calls it for each Event and Expo it changes.
+
+**What goes in / what comes out.** `$tpl`, the template; `$kind`, `event` or `expo`; and `$id`. It hands back the tasks' IDs.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_tasks">
+  <Step lines="2-4">No template, no record, or another kind: none.</Step>
+  <Step lines="5-24">Every published task (`ci_task`) whose `cic_task_event` (or `cic_task_expo`) is the ID and whose `cic_task_tpl` is the template, done or open, by ID.</Step>
+  <Step lines="25-26">Reads those tasks' posts and post meta into the cache in two queries, since the caller reads each as a [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row), and hands back the IDs.</Step>
+</Walkthrough>
+
+**If you changed this.** Leaving out done tasks would make Apply add their steps again. [`cic_plan_open_steps`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_open_steps) is the open-only list the date moves use.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_apply" hash="1fb8d31349">
+<Summary>"Apply to upcoming Events": brings the open steps of every upcoming Event's and Expo's plan from a template into line with it, and adds its new steps. Finished steps never change and nothing is deleted. Logged, even when nothing changed.</Summary>
+
+**When it runs.** [`cic_rel_rest_template_apply`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_apply) calls it for `POST rel/templates/{id}/apply`, as the signed-in staff member, after staff confirm "Change the open steps of `{n}` upcoming Events and Expos made from this template?".
+
+**What goes in / what comes out.** `$tpl`, the template, and `$by`, the staff member. It hands back `[ 'events' => how many Events and Expos, 'changed' => how many tasks changed, 'added' => how many tasks added ]`, or [`cic_plan_gone`](#fn-cic_plan_gone)'s 404 for a template that isn't there.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_apply">
+  <Step lines="2-5">Reads the template; a gone one is [`cic_plan_gone`](#fn-cic_plan_gone).</Step>
+  <Step lines="6-13">A step's owner who is no longer staff ([`cic_task_owner_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_owner_ok)) counts as none, so Apply never hands a step to someone who couldn't see it, and a step with none never takes one from its owner.</Step>
+  <Step lines="14-16">The upcoming Events and Expos with a plan from it ([`cic_plan_uses`](#fn-cic_plan_uses)): a past, Cancelled or trashed one is never touched.</Step>
+  <Step lines="17-19">For each, its event day ([`cic_plan_event_day`](#fn-cic_plan_event_day)) and [`cic_plan_diff`](#fn-cic_plan_diff) of the steps against its plan's tasks ([`cic_plan_tasks`](#fn-cic_plan_tasks), read as [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row) rows), leaving out the steps staff deleted from that plan ([`cic_plan_dropped`](#fn-cic_plan_dropped)).</Step>
+  <Step lines="20-24">Each change but the days and the check goes through [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) as `$by` with `$spawn` false, so it is cleaned and checked as any edit (a new due date clears the overdue email mark). A refusal skips the task, uncounted.</Step>
+  <Step lines="25-38">The days (`cic_task_offset`) and the check (`cic_task_check`) are the plan's own meta, written straight, and removed when the step has none, as [`cic_plan_add_step`](#fn-cic_plan_add_step) leaves them out.</Step>
+  <Step lines="39">Counts the task as changed.</Step>
+  <Step lines="41-45">Each step the plan doesn't have, and staff didn't delete from it, is added with [`cic_plan_add_step`](#fn-cic_plan_add_step), on the event day, as `$by`. A step removed from the template leaves its tasks; nothing is deleted.</Step>
+  <Step lines="47">Writes `plan_template_applied` in the activity log, against 0, as `$by`: `"{name}: n Events and Expos, u steps changed, a added"`. Every Apply is logged, even one that changed nothing.</Step>
+  <Step lines="48-50">Then runs [`cic_plan_verify`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_verify) on each, so a step that now ticks itself by a check already met ticks at once.</Step>
+  <Step lines="51-55">Hands back the counts.</Step>
+</Walkthrough>
+
+**If you changed this.** Apply could change a finished step, a past Event's plan, or delete a step's task. Spec `46-event-plans` makes two upcoming Events and a past one with a plan from one template, finishes a step and moves another's due date on the first, then renames two steps, changes one's days and checklist, adds a step and removes one, and applies: `{ events: 2, changed: 3, added: 2 }`, the finished step byte-for-byte the same, the moved step due on the new days with its ticked item kept, the removed step's tasks still there, the past Event's plan unchanged, the log row "Plan template applied", and the count of tasks never falling. A second Apply answers `{ changed: 0, added: 0 }`, and a due date staff set on a step with no days is taken away by the next Apply. Another test deletes an open and a finished step from one of two plans: Apply answers `{ changed: 0, added: 0 }` and makes no task, a change to the deleted step reaches only the other plan, and a new step reaches both. The "Apply to upcoming Events" checks in `dev/checks.php` read the order of the diff, the writes with `$spawn` false, the log and the verify.
+
+**Related.** [`cic_plan_diff`](#fn-cic_plan_diff) decides; [`cic_plan_moved`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_moved) is the other code that changes open plan steps.
+</Function>

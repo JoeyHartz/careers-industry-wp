@@ -201,3 +201,24 @@ html.cic-rel-locked { overflow: hidden; }
 	.cic-rel-t__bar select { font-size: 16px; min-height: 40px; }
 	.cic-rel-t__rows .cic-rel-p__btns .button, .cic-rel-t__add .button { min-height: 40px; }
 }
+
+/* Plan templates (relationships-plans.js) */
+.cic-rel__plans { max-width: 1000px; }
+.cic-rel-pl__add { margin: 8px 0; }
+.cic-rel-pl__status { min-height: 1.4em; margin: 0 0 8px; color: #1d2327; font-weight: 600; }
+.cic-rel-pl__rows, .cic-rel-pl__form { background: #fff; border: 1px solid #c3c4c7; border-radius: 4px; padding: 4px 16px; margin: 0 0 16px; }
+.cic-rel-pl__form { padding: 12px 16px; }
+.cic-rel-pl__step { margin: 0 0 16px; padding: 8px 16px 4px; border: 1px solid #dcdcde; border-radius: 4px; min-width: 0; }
+.cic-rel-pl__step legend { padding: 0 6px; font-weight: 600; }
+.cic-rel-pl__step .description { margin: 4px 0 0; color: #50575e; }
+.cic-rel-pl__note { color: #50575e; }
+.cic-rel-pl__note[hidden] { display: none; }
+@media (max-width: 782px) {
+	.cic-rel-pl__form { padding: 12px; }
+	.cic-rel-pl__step { padding: 8px 10px 4px; }
+	.cic-rel-pl__form .button, .cic-rel-pl__add .button { min-height: 40px; }
+	.cic-rel-pl__form input, .cic-rel-pl__form select, .cic-rel-pl__form textarea { font-size: 16px; }
+}
+.cic-rel-t__check, .cic-rel-t__links { margin: 4px 0 0; padding: 0; list-style: none; }
+.cic-rel-t__check label { display: inline-flex; gap: 6px; align-items: baseline; }
+.cic-rel-t__links a { overflow-wrap: anywhere; }

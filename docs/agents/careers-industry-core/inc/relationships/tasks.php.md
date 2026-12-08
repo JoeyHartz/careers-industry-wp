@@ -1,12 +1,12 @@
 # careers-industry-core/inc/relationships/tasks.php
 
-Staff tasks, the to-dos staff assign each other about an Event, an Organization or a Contact. The private post type, the rules that clean a task and work out a repeat's next due date, the words a task's due date and repeat are shown in, who counts as staff, the functions that add, change, finish, list, count and delete tasks, the one-time copy a finished repeating task makes, and what happens to a Contact's tasks when the Contact is erased or deleted for good.
+Staff tasks, the to-dos staff assign each other about an Event, an Expo, an Organization or a Contact, with an optional checklist and links. The private post type, the rules that clean a task, its checklist and links and work out a repeat's next due date, the words a task's due date and repeat are shown in, who counts as staff, the functions that add, change, finish, list, count and delete tasks, the one-time copy a finished repeating task makes, and what happens to a Contact's tasks when the Contact is erased or deleted for good.
 
-A Staff task is a to-do one staff member gives another, or themselves: "Call Dana back", "Send the Expo packet". It can have a due date, can repeat every so many weeks or months, and can be about an Event, an Organization and a Contact, each optional. Tasks are staff-only: never on a public page, in a feed, in search, in a public REST answer or in a privacy export.
+A Staff task is a to-do one staff member gives another, or themselves: "Call Dana back", "Send the Expo packet". It can have a due date, can repeat every so many weeks or months, can carry a checklist of small steps and a few links, and can be about an Event, an Expo, an Organization and a Contact, each optional. Tasks are staff-only: never on a public page, in a feed, in search, in a public REST answer or in a privacy export.
 
 Page: `/codebase/careers-industry-core/inc/relationships/tasks/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/tasks.mdx`)
 
-Documented: 23. With facts: 23.
+Documented: 26. With facts: 26.
 
 ## `cic_task_register`
 
@@ -28,11 +28,13 @@ Registers the post type `ci_task`: private, with no screens, and only for people
 - Id: `careers-industry-core/inc/relationships/tasks.php#cic_task_clean`
 - Page: `/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/tasks.mdx`)
 
-Cleans a task's title, due date, notes and repeat as the routes send them, and gives back each refusal under the name of its field.
+Cleans a task's title, due date, notes, repeat, checklist and links as the routes send them, and gives back each refusal under the name of its field.
 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the "Relationships: staff tasks" checks
 - Calls:
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_clean_checklist`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_clean_links`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_task`
@@ -42,6 +44,42 @@ Cleans a task's title, due date, notes and repeat as the routes send them, and g
 - Assumes:
   - When only the repeat is sent, the caller passes the task's current due date in `$in['due']`.
   - Every place that shows the title or notes escapes them: nothing but invalid UTF-8 is taken out.
+  - Every place that shows a checklist item or a link label escapes it, and every place that links a link escapes its address.
+
+## `cic_task_clean_checklist`
+
+- Id: `careers-industry-core/inc/relationships/tasks.php#cic_task_clean_checklist`
+- Page: `/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_checklist` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/tasks.mdx`)
+
+Cleans a task's checklist: each item's text kept as written and trimmed, empty items dropped, at most 30 items of at most 200 characters, each ticked or not.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the "Relationships: tasks for Expos, checklists and links" checks
+- Calls:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text`
+- Called by:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_clean_steps`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_clean`
+- Assumes:
+  - Whatever shows an item escapes it: the text is kept as written.
+
+## `cic_task_clean_links`
+
+- Id: `careers-industry-core/inc/relationships/tasks.php#cic_task_clean_links`
+- Page: `/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_links` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/tasks.mdx`)
+
+Cleans a task's links: web addresses only (http or https), each with an optional label, at most 10. Any other kind of address refuses them all.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the "Relationships: tasks for Expos, checklists and links" checks
+- Calls:
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_step`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_clean_steps`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_clean`
+- Assumes:
+  - Whatever shows a label escapes it, and whatever links the address escapes it as a URL.
 
 ## `cic_task_next_due`
 
@@ -123,7 +161,7 @@ Says when a task is due, or when it was done: "Due today", "Due tomorrow", "Due 
 - Calls:
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_ap_date`
 - Called by:
-  - `careers-industry-core/inc/relationships/admin.php#cic_task_event_box`
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
   - `careers-industry-core/inc/relationships/task-mail.php#cic_task_mail_list`
 
 ## `cic_task_staff`
@@ -137,7 +175,7 @@ Lists the staff a task can be assigned to: every Administrator with Manage relat
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_admins`
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
 - Called by:
-  - `careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_staff`
   - `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
   - `careers-industry-core/inc/relationships/task-mail.php#cic_task_tick`
 - Assumes:
@@ -153,6 +191,9 @@ Says whether a task can be assigned to an account: it must be staff, with Manage
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
 - Called by:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_add_step`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_apply`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_save`
   - `careers-industry-core/inc/relationships/task-mail.php#cic_task_tick`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_add`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
@@ -173,16 +214,32 @@ Lists the Events a task can be about: those not in the Trash that start no more 
   - post `ci_event`: any status but the Trash and `auto-draft`
   - post-meta `cic_ev_start`
 
+## `cic_task_expos`
+
+- Id: `careers-industry-core/inc/relationships/tasks.php#cic_task_expos`
+- Page: `/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_expos` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/tasks.mdx`)
+
+Lists the Expos a task can be about: those not past or cancelled, and any that started in the last 90 days, at most 50.
+
+- Calls:
+  - `careers-industry-core/inc/expo/expos.php#cic_expo_all`
+  - `careers-industry-core/inc/events.php#cic_ev_tz`
+- Called by:
+  - `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
+- Reads:
+  - table `cic_expo_expos`: through `cic_expo_all()`
+
 ## `cic_task_about_ok`
 
 - Id: `careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok`
 - Page: `/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_about_ok` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/tasks.mdx`)
 
-Checks that the Event, Organization and Contact a task is about are still there and not in the Trash.
+Checks that the Event, Organization, Contact and Expo a task is about are still there, the posts not in the Trash.
 
 - Calls:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
+  - `careers-industry-core/inc/expo/expos.php#cic_expo_get`
 - Called by:
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_add`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_update`
@@ -190,6 +247,7 @@ Checks that the Event, Organization and Contact a task is about are still there 
   - post `ci_event`
   - post `ci_org`
   - post `ci_contact`
+  - table `cic_expo_expos`: the Expo, through `cic_expo_get()`
 
 ## `cic_task_with_day`
 
@@ -225,6 +283,7 @@ Adds a task: checks what it is about, cleans its fields, checks the owner is sta
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write_task`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_add_step`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
 - Writes:
@@ -236,6 +295,9 @@ Adds a task: checks what it is about, cleans its fields, checks the owner is sta
   - post-meta `cic_task_event`: only when there is one
   - post-meta `cic_task_org`: only when there is one
   - post-meta `cic_task_contact`: only when there is one
+  - post-meta `cic_task_expo`: only when there is one
+  - post-meta `cic_task_checklist`: only when there is one, slashed for the meta writer
+  - post-meta `cic_task_links`: only when there are some, slashed for the meta writer
   - post-meta `cic_task_series`: its own ID
 
 ## `cic_task_update`
@@ -243,7 +305,7 @@ Adds a task: checks what it is about, cleans its fields, checks the owner is sta
 - Id: `careers-industry-core/inc/relationships/tasks.php#cic_task_update`
 - Page: `/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/tasks.mdx`)
 
-Changes a task: any of its fields, its owner, what it is about, and its status. Finishing a repeating task makes the next one.
+Changes a task: any of its fields, its checklist and links, its owner, what it is about, and its status. Finishing a repeating task makes the next one. A plan step keeps its Event or Expo.
 
 - Runs when:
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the helper routes `task-make` and `task-done`
@@ -258,12 +320,16 @@ Changes a task: any of its fields, its owner, what it is about, and its status. 
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write_task`
+  - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_moved`
+  - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_verify`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_apply`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_save`
 - Reads:
   - post-meta `cic_task_due`
   - post-meta `cic_task_repeat`
   - post-meta `cic_task_owner`
   - post-meta `cic_task_status`
+  - post-meta `cic_task_tpl`: a plan step keeps its Event and Expo
 - Writes:
   - post `ci_task`: the title and notes, when sent
   - post-meta `cic_task_due`
@@ -273,18 +339,23 @@ Changes a task: any of its fields, its owner, what it is about, and its status. 
   - post-meta `cic_task_event`
   - post-meta `cic_task_org`
   - post-meta `cic_task_contact`
+  - post-meta `cic_task_expo`
+  - post-meta `cic_task_checklist`: replaced whole when sent, removed when sent empty
+  - post-meta `cic_task_links`: replaced whole when sent, removed when sent empty
   - post-meta `cic_task_status`
   - post-meta `cic_task_done_on`: set on finishing, removed on reopening
   - post-meta `cic_task_done_by`: set on finishing, removed on reopening
+  - post-meta `cic_task_auto`: removed on a reopen
 - Assumes:
-  - An Event, Organization or Contact is checked only when its ID differs from the one stored, so a task about an Event since trashed or deleted can still be edited.
+  - An Event, Organization, Contact or Expo is checked only when its ID differs from the one stored, so a task about an Event since trashed or deleted can still be edited.
+  - A plan step (cic_task_tpl) is refused an event or expo that differs from the stored one, under that field: "This step belongs to a plan, so it stays with its Event or Expo." The same value sent back passes.
 
 ## `cic_task_spawn`
 
 - Id: `careers-industry-core/inc/relationships/tasks.php#cic_task_spawn`
 - Page: `/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_spawn` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/tasks.mdx`)
 
-Makes the next task of a repeating one, once: a copy, open, due on the repeat's next date. A second call, even at the same moment, makes nothing.
+Makes the next task of a repeating one, once: a copy, open, due on the repeat's next date, with its checklist unticked. A second call, even at the same moment, makes nothing.
 
 - Calls:
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_next_due`
@@ -297,10 +368,12 @@ Makes the next task of a repeating one, once: a copy, open, due on the repeat's 
   - post-meta `cic_task_done_on`
   - post-meta `cic_task_series`
   - post-meta `cic_task_next`: read again from the database, under the claim: there already means no copy
+  - post-meta `cic_task_links`
+  - post-meta `cic_task_checklist`
 - Writes:
   - option `cic_task_spawn_{id}`: the claim: added with `add_option( …, '1', '', false )` before anything else, deleted again on every path after it was taken
   - post-meta `cic_task_next`: the copy's ID, once it is saved
-  - post `ci_task`: the copy: published, open, the same author, title, notes, owner, records, repeat and series
+  - post `ci_task`: the copy: published, open, the same author, title, notes, owner, records (its Expo too), links, repeat and series, and the checklist with every item unticked
 - Assumes:
   - add_option() inserts with ON DUPLICATE KEY UPDATE: a second insert of the same value reports failure, which is why the claim's value is always '1'.
   - If PHP stops between the claim and letting it go, the option stays, and that task makes no next one until it is deleted.
@@ -310,7 +383,7 @@ Makes the next task of a repeating one, once: a copy, open, due on the repeat's 
 - Id: `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 - Page: `/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/tasks.mdx`)
 
-Gives a task as the screens list it: its fields, who it is assigned to and by, what it is about by name, and its repeat in words.
+Gives a task as the screens list it: its fields, who it is assigned to and by, what it is about by name, its repeat in words, its checklist and links, and the plan step it is, if any.
 
 - Runs when:
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the helper route `task-get`
@@ -322,7 +395,12 @@ Gives a task as the screens list it: its fields, who it is assigned to and by, w
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
   - `careers-industry-core/inc/events.php#cic_ev_tz`
+  - `careers-industry-core/inc/expo/expos.php#cic_expo_get`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
 - Called by:
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_step_rows`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_apply`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_plan_start`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_save`
@@ -335,21 +413,32 @@ Gives a task as the screens list it: its fields, who it is assigned to and by, w
   - post-meta `cic_task_repeat`
   - post-meta `cic_task_done_on`
   - post-meta `cic_task_next`
+  - post-meta `cic_task_expo`
+  - post-meta `cic_task_checklist`
+  - post-meta `cic_task_links`
+  - post-meta `cic_task_auto`
+  - post-meta `cic_task_tpl`
+  - post-meta `cic_task_step`
+  - post-meta `cic_task_offset`
+  - post-meta `cic_task_check`
   - post-meta `cic_ev_start`
+  - table `cic_expo_expos`: the Expo, through `cic_expo_get()`
+  - post `ci_plan_tpl`: the template's title, when the task is a plan step
+  - global `CIC_PLAN_CHECKS`: only when defined
 - Assumes:
-  - Whatever shows the row escapes its title, notes and names: they are as written.
+  - Whatever shows the row escapes its title, notes, names, checklist items and link labels: they are as written.
 
 ## `cic_task_list`
 
 - Id: `careers-industry-core/inc/relationships/tasks.php#cic_task_list`
 - Page: `/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/tasks.mdx`)
 
-Lists tasks as rows, open ones by due date and those done in the last 30 days, filtered by owner, Event, Organization or Contact.
+Lists tasks as rows, open ones by due date and those done in the last 30 days, filtered by owner, Event, Expo, Organization or Contact.
 
 - Calls:
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 - Called by:
-  - `careers-industry-core/inc/relationships/admin.php#cic_task_event_box`
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tasks`
@@ -375,19 +464,25 @@ Counts the open tasks about each Organization and each Contact, in one database 
 - Id: `careers-industry-core/inc/relationships/tasks.php#cic_task_delete`
 - Page: `/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_delete` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/tasks.mdx`)
 
-Deletes a task for good, then writes `task_deleted` in the activity log. When WordPress couldn't delete it, it logs nothing and hands back an error.
+Deletes a task for good, then writes `task_deleted` in the activity log. A plan step is remembered as deleted from its plan, so Apply doesn't add it back. When WordPress couldn't delete it, it logs nothing and hands back an error.
 
 - Calls:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_drop`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete`
+- Reads:
+  - post-meta `cic_task_tpl, cic_task_step, cic_task_event, cic_task_expo`: read before the delete, for a plan step
 - Writes:
   - post `ci_task`: deleted for good
+  - post-meta `cic_tpl_dropped`: on the step's template, through cic_plan_drop, only once WordPress deleted the task
 - Sends:
   - log `task_deleted`: the title as detail, against the Organization, else the Contact, else 0
+- Assumes:
+  - A plan step is remembered under its Event, else its Expo, open or done, so Apply doesn't add it back.
 
 ## `cic_task_ids_for_contact`
 

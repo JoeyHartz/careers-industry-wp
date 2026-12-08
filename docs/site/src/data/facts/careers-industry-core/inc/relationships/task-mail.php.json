@@ -31,7 +31,7 @@
    {
     "kind": "cron",
     "name": "cic_acct_daily",
-    "note": "through a closure in `accounts/core.php`, each morning at 7:00 Chicago time, after the Review reminders"
+    "note": "through a closure in `accounts/core.php`, each morning at 7:00 Chicago time, after the Review reminders and the plan sweep (`cic_plan_tick`)"
    },
    {
     "kind": "test",

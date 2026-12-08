@@ -665,6 +665,11 @@
     "kind": "response",
     "name": "the registration, or a WP_Error",
     "note": "404 `cic_expo_none`; 409 `cic_expo_over`, `cic_expo_bad_move` or `cic_expo_sold_out`; 500 `cic_expo_db`; 503 `cic_expo_busy`"
+   },
+   {
+    "kind": "event",
+    "name": "cic_expo_reg_changed",
+    "note": "the Expo ID, after the status is written"
    }
   ],
   "assumes": [

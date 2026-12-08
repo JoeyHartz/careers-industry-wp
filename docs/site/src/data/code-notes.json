@@ -32,7 +32,7 @@
  {
   "id": "event-after-save-busy-set-keeps-new-time",
   "unit": "careers-industry-core/inc/events/lifecycle.php#cic_event_after_save",
-  "hash": "21e2b32b1b",
+  "hash": "8038e98cb2",
   "kind": "bug",
   "status": "fixed",
   "summary": "On the quiet `set` path a busy Review Event returns `cic_rev_busy` with no `time` or `place` data, so nothing is put back and the second `cic_event_rev_follow` call may apply the new times, yet the function returns -2 and staff read \"The time was not changed\".",
@@ -562,7 +562,7 @@
  {
   "id": "expo-admin-header-names-one-email",
   "unit": "careers-industry-core/inc/expo/admin.php#cic_expo_do_save",
-  "hash": "21197dc1c5",
+  "hash": "0e86d0234b",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The file's header comment says the one email started here is the attendee-moved mail. `cic_expo_do_save` also starts the Program Item moved mail (`cic_expo_items_moved_mail`), and through `cic_expo_review_follow` it sends Review Event moved invites.",
@@ -962,7 +962,7 @@
  {
   "id": "expo-reg-reopen-sends-no-email",
   "unit": "careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act",
-  "hash": "80f4ec6bea",
+  "hash": "a15a51c8b7",
   "kind": "question",
   "status": "open",
   "summary": "Reopening a declined or withdrawn Table Registration sends no email to the partner, unlike every other staff action here; the switch has no 'reopen' case.",
@@ -1342,11 +1342,11 @@
  {
   "id": "activity-filter-misses-actions",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
-  "hash": "ad922a71ee",
+  "hash": "2bdd7aad41",
   "kind": "question",
   "status": "open",
-  "summary": "The Activity log's filter lists 53 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, and rel_import and rel_export were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
-  "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:860 (the list); :218, :237, :243, :299 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:772 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
+  "summary": "The Activity log's filter lists 55 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, rel_import and rel_export, and plan_template_deleted and plan_template_applied were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
+  "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:883 (the list); :237, :243, :309 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:823 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -1452,11 +1452,11 @@
  {
   "id": "log-actions-without-labels",
   "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-  "hash": "2a783379a6",
+  "hash": "a05af19264",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
-  "detail": "For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.\n\nEvidence: The labels are at careers-industry-core/inc/accounts/core.php:354-434, and the function falls back to the key at :435. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.",
+  "detail": "For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.\n\nEvidence: The labels are at careers-industry-core/inc/accounts/core.php:375-469, and the function falls back to the key at :470. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -5242,11 +5242,21 @@
  {
   "id": "imp-list-cell-separator-in-a-name",
   "unit": "careers-industry-core/inc/relationships/import.php#cic_imp_values",
-  "hash": "e9a8434820",
+  "hash": "eb50f74d4e",
   "kind": "question",
   "status": "open",
-  "summary": "An export joins a Contact's past Organizations and tags with \"; \", and nothing stops an Organization name holding a semicolon, or a tag holding a semicolon or a comma (an import splits tags on both), so such a record would not come back the same from its own export.",
-  "detail": "The plan's ruling 9 chose semicolons because Organization names can hold commas. A name like \"Smith; Jones\" is still allowed by `cic_org_create` and the edit screen, and a tag like \"Board, alumni\" by the Tags screen. Rare at this site's size; the import reports the pieces of such a past Organization as Organizations it can't find (a problem on the row), and adds such a tag as two tags. Escaping the separator, or refusing it in names and tags, would close it.\n\nEvidence: careers-industry-core/inc/relationships/import.php, `cic_imp_values` (`implode( '; ', ... )` for `past_organizations` and `tags`); careers-industry-core/inc/relationships/csv.php, `cic_imp_list` (splits on `;`, and on `,` when asked); import.php, `cic_imp_plan_contact` (past Organizations on semicolons only, tags on both).",
+  "summary": "An export joins a Contact's past Organizations and tags with \"; \", and nothing stops an Organization name holding a semicolon, or a tag holding a semicolon or a comma (an import splits tags on both), so such a record would not come back the same from its own export. The same holds for a plan template step's checklist items and link labels, joined with \"; \" too.",
+  "detail": "The plan's ruling 9 chose semicolons because Organization names can hold commas. A name like \"Smith; Jones\" is still allowed by `cic_org_create` and the edit screen, and a tag like \"Board, alumni\" by the Tags screen. Rare at this site's size; the import reports the pieces of such a past Organization as Organizations it can't find (a problem on the row), and adds such a tag as two tags. Escaping the separator, or refusing it in names and tags, would close it.\n\nEvidence: careers-industry-core/inc/relationships/import.php, `cic_imp_values` (`implode( '; ', ... )` for `past_organizations` and `tags`); careers-industry-core/inc/relationships/csv.php, `cic_imp_list` (splits on `;`, and on `,` when asked); import.php, `cic_imp_plan_contact` (past Organizations on semicolons only, tags on both); import.php, `cic_imp_values` and `cic_imp_link_cell` (a step's `checklist` and `links`), read back by `cic_imp_plan_step` on semicolons. `docs/editing.md` names the step case under Limits.",
   "found": "relationships phase 5, task 2 (export)"
+ },
+ {
+  "id": "plan-moved-date-removed-then-set-keeps-old-dues",
+  "unit": "careers-industry-core/inc/relationships/plan-follow.php#cic_plan_moved",
+  "hash": "e745b65995",
+  "kind": "question",
+  "status": "open",
+  "summary": "Removing an Event's or Expo's date and then setting a new one leaves its open plan steps due on the dates the old date gave them.",
+  "detail": "Removing the date moves nothing (`$to_day` empty). The next save comes from no old day, so `$days` is 0 and only a step with no due date gets one (`cic_plan_due` from `cic_task_offset`); a step whose due date was computed from the removed date keeps it, as does any date staff gave it. The site can't tell a due date computed from the old date from one staff typed. Staff move those steps by hand. Remembering the last real day (in meta, when the date is removed) would let the next date move them by the real difference.\n\nEvidence: careers-industry-core/inc/relationships/plan-follow.php, `cic_plan_moved` (returns at once for an empty `$to_day`; with an empty `$from_day` it sets a due date only where `cic_task_due` is empty).",
+  "found": "relationships phase 7, task 4 review"
  }
 ]

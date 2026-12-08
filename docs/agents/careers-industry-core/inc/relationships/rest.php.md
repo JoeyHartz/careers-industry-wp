@@ -1,12 +1,12 @@
 # careers-industry-core/inc/relationships/rest.php
 
-The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, the Staff task routes, and the CSV export, import preview and import.
+The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, the Staff task and Plan template routes, and the CSV export, import preview and import.
 
 The Relationships page is a staff screen built in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This file holds the addresses it asks, called routes, and the functions that answer them.
 
 Page: `/codebase/careers-industry-core/inc/relationships/rest/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Documented: 40. With facts: 40.
+Documented: 47. With facts: 47.
 
 ## `cic_rel_rest_can`
 
@@ -44,11 +44,17 @@ Turns an answer, or an error, into the route's response, and tells every browser
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_plan_start`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_feed`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tasks`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_template_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_template_apply`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_template_delete`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_template_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_templates`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete`
 - Sends:
@@ -62,6 +68,11 @@ Turns an answer, or an error, into the route's response, and tells every browser
 The error for a record that isn't there any more: 404, "That record isn’t there any more."
 
 - Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_write_step`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_delete`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_gone`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_save`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_deleted`
@@ -97,6 +108,9 @@ Says whether an ID is a record of the given post type that the page shows: not i
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_template`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_upcoming`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
@@ -331,6 +345,8 @@ The values a request sent, for the named fields only.
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_template_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_template_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
 - Reads:
   - request `the named parameters`
@@ -496,6 +512,7 @@ Turns what a touchpoint or note delete handed back into the route's answer: `{ d
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_template_delete`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_delete`
 - Assumes:
   - Only cic_rel_missing means the record isn’t there; any other error, such as cic_tp_not_deleted’s 500, is passed on with its own status.
@@ -609,7 +626,7 @@ Picks what a task route answers: the panel of the record the staff member was on
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tasks`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_tasks` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Answers `GET /ci/v1/rel/tasks`: the open tasks, and those done in the last 30 days, of one person, of everyone, or of nobody who is staff any more.
+Answers `GET /ci/v1/rel/tasks`: the open tasks, and those done in the last 30 days, of one person, of everyone, or of nobody who is staff any more, about one Event or Expo when asked.
 
 - Runs when:
   - rest `GET /ci/v1/rel/tasks`
@@ -617,6 +634,10 @@ Answers `GET /ci/v1/rel/tasks`: the open tasks, and those done in the last 30 da
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_list`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `who`
+  - request `event`
+  - request `expo`
 - Sends:
   - response `200 { open, done }`
 
@@ -696,6 +717,124 @@ Answers `DELETE /ci/v1/rel/tasks/{id}`: deletes the task for good and logs it.
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - response `200 the panel, else { deleted: true }; 404; or 500 when WordPress couldn’t delete it`
+
+## `cic_rel_template_answer`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_template_answer`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_template_answer` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+A Plan template as the routes answer it: its ID, name and steps, and `uses`, the number of upcoming Events and Expos with a plan from it.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_template`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_uses`
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_template_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_template_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_templates`
+
+## `cic_rel_rest_templates`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_templates`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_templates` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `GET /ci/v1/rel/templates`: every Plan template, by name.
+
+- Runs when:
+  - rest `GET /ci/v1/rel/templates`
+- Calls:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_templates`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_template_answer`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `200 { templates }, by name`
+
+## `cic_rel_rest_template_add`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_template_add`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_add` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/templates`: makes a Plan template as the signed-in staff member.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/templates`
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_body`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_template_answer`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `201 { template }; or 400 with the fields title and steps`
+
+## `cic_rel_rest_template_save`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_template_save`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/templates/{id}`: changes a Plan template's name or steps, each only when sent.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/templates/(?P<id>\d+)`
+- Calls:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_body`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_template_answer`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `200 { template }; 404 for a template that is gone; or 400 with the fields title and steps`
+
+## `cic_rel_rest_template_delete`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_template_delete`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_delete` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `DELETE /ci/v1/rel/templates/{id}`: deletes the Plan template for good and logs it.
+
+- Runs when:
+  - rest `DELETE /ci/v1/rel/templates/(?P<id>\d+)`
+- Calls:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_delete`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_deleted`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `200 { deleted: true }; 404; or 500 when WordPress couldn’t delete it`
+
+## `cic_rel_rest_template_apply`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_template_apply`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_apply` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/templates/{id}/apply`: "Apply to upcoming Events", the template's steps applied to the open steps of the plans made from it on upcoming Events and Expos.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/templates/(?P<id>\d+)/apply`
+- Calls:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_apply`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `200 { events, changed, added }; 404 with fields.template for a template that isn’t there`
+
+## `cic_rel_rest_plan_start`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_plan_start`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_plan_start` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/plans`: starts the plan of an Event or an Expo from a template, as the signed-in staff member, and answers the new tasks.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/plans`
+- Calls:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `201 { tasks }; 404 cic_rel_missing (with fields.template for a gone template); or 400 with fields.template (a template with no steps) or fields.plan`
 
 ## `cic_rel_rest_export`
 
@@ -782,7 +921,7 @@ Describes a route's fields for WordPress: each text a string, each ID a whole nu
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Registers the fourteen `ci/v1/rel/` routes, each with the one permission check.
+Registers the eighteen `ci/v1/rel/` routes, each with the one permission check.
 
 - Runs when:
   - hook `rest_api_init`
@@ -792,3 +931,5 @@ Registers the fourteen `ci/v1/rel/` routes, each with the one permission check.
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
   - Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private.
+  - A task's `checklist` items may be text or objects and its `links` only objects; the cleaners in tasks.php judge what they hold.
+  - A template step's `checklist` and `links` list text before array, so WordPress keeps a string a string; the cleaners in plans.php judge what they hold.

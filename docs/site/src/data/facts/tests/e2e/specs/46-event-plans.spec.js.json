@@ -1,0 +1,246 @@
+{
+ "givePermission": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the test, after admin signs in"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
+    "note": "the Manage relationships form on Settings › Permissions"
+   }
+  ]
+ },
+ "rel": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the answers the test expects to be refused"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "/wp-json/ci/v1/rel/…",
+    "note": "with the page's REST nonce as `X-WP-Nonce`"
+   }
+  ]
+ },
+ "relOk": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the answers the test expects to succeed"
+   }
+  ],
+  "calls": [
+   "rel"
+  ]
+ },
+ "makeExpo": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the test's two Expos"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/plan-expo"
+   }
+  ]
+ },
+ "makeTemplate": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the templates of the refusals test and the never-public test"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/plan-tpl"
+   }
+  ]
+ },
+ "makeEvent": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of starting a plan"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/plan-event"
+   }
+  ]
+ },
+ "threeSteps": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of starting a plan"
+   }
+  ],
+  "calls": [
+   "makeTemplate"
+  ]
+ },
+ "me": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of starting a plan"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/admin.php?page=cic-relationships"
+   }
+  ]
+ },
+ "eventEditor": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of starting a plan"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/post.php or post-new.php?post_type=ci_event"
+   }
+  ]
+ },
+ "saveDraft": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the Plan box test, saving a duplicate with No plan"
+   }
+  ]
+ },
+ "naming": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of starting a plan"
+   }
+  ]
+ },
+ "move": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of moving an Event’s and an Expo’s date"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/plan-move"
+   }
+  ]
+ },
+ "tasksOf": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of a plan following its Event or Expo"
+   }
+  ],
+  "calls": [
+   "relOk"
+  ]
+ },
+ "planToMove": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of moving an Event’s and an Expo’s date"
+   }
+  ],
+  "calls": [
+   "threeSteps",
+   "relOk"
+  ]
+ },
+ "taskCount": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of Apply"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/plan-task-count"
+   }
+  ]
+ },
+ "taskGet": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of Apply"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/task-get?id="
+   }
+  ]
+ },
+ "templatesNow": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the Plan templates tab tests"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "GET ci/v1/rel/templates"
+   }
+  ]
+ },
+ "fillStep": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the Plan templates tab tests"
+   }
+  ]
+ },
+ "fillStep.set": {}
+}

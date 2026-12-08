@@ -13,12 +13,14 @@
  "cic_rel_page_config": {
   "calls": [
    "careers-industry-core/inc/relationships/tasks.php#cic_task_staff",
-   "careers-industry-core/inc/relationships/tasks.php#cic_task_events"
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_events",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_expos",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_templates"
   ],
   "reads": [
    {
     "kind": "other",
-    "name": "CIC_TP_KINDS, CIC_REL_VALUES, CIC_ACCT_MAJORS"
+    "name": "CIC_TP_KINDS, CIC_REL_VALUES, CIC_ACCT_MAJORS, CIC_PLAN_CHECKS"
    }
   ],
   "assumes": [
@@ -43,7 +45,7 @@
    },
    {
     "kind": "output",
-    "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, io }",
+    "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, expos, feed, plans, io }",
     "note": "an inline script before relationships.js, with JSON_HEX_TAG"
    }
   ],

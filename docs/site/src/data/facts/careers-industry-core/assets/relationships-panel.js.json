@@ -422,7 +422,8 @@
    "careers-industry-core/assets/relationships.js#relDate"
   ],
   "assumes": [
-   "`opts.extra` is markup the caller made; everything else is escaped."
+   "`opts.extra` is markup the caller made; everything else is escaped.",
+   "A plan step (`task.plan`) gets its Event and Expo selects disabled, described by \"This step belongs to a plan, so it stays with its Event or Expo.\"; the task routes refuse the change anyway."
   ]
  },
  "relTaskForm.opt": {},
@@ -457,6 +458,9 @@
     "kind": "dom",
     "name": "the task form's controls"
    }
+  ],
+  "assumes": [
+   "A disabled Event or Expo select (a plan step's) is left out of the body."
   ]
  },
  "relTaskBody.g": {},
@@ -614,5 +618,26 @@
  "relClearErrors": {},
  "relClearErrors.all": {},
  "relShowErrors": {},
- "relFormValues": {}
+ "relFormValues": {},
+ "relPlanLines": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run"
+   }
+  ]
+ },
+ "relPlanLinks": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run"
+   }
+  ],
+  "calls": [
+   "relPlanLines"
+  ]
+ }
 }

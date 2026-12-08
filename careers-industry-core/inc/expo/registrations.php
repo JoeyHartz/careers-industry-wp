@@ -373,7 +373,8 @@ function cic_expo_reg_update( int $rid, int $uid, array $in ) {
 
 /**
  * Move a Table Registration to its next status (spec point 13): staff confirm, decline, approve_withdraw,
- * refuse_withdraw or reopen; the partner withdraws. $note is staff's note for a decline or a refusal.
+ * refuse_withdraw or reopen; the partner withdraws. $note is staff's note for a decline or a refusal. Once the status is
+ * written (and its emails queued), cic_expo_reg_changed fires with the Expo's ID.
  *
  * @return array|WP_Error The registration.
  */
@@ -448,6 +449,7 @@ function cic_expo_reg_act( int $rid, string $action, bool $staff, string $note =
 			}
 			break;
 	}
+	do_action( 'cic_expo_reg_changed', (int) $out['expo_id'] ); // the status is written (an Expo's plan checks its Exhibitors)
 	return $out;
 }
 

@@ -630,8 +630,8 @@ function cic_rel_valid_who( $v ): bool {
 	return is_string( $v ) && ( in_array( $v, [ 'me', 'all', 'none' ], true ) || ctype_digit( $v ) );
 }
 
-/** The body names of a task's text fields and repeat, as cic_task_add() and cic_task_update() take them. */
-const CIC_REL_TASK_KEYS = [ 'title', 'due', 'owner', 'notes', 'repeat_unit', 'repeat_every', 'repeat_from' ];
+/** The body names of a task's text fields, repeat, checklist and links, as cic_task_add() and cic_task_update() take them. */
+const CIC_REL_TASK_KEYS = [ 'title', 'due', 'owner', 'notes', 'repeat_unit', 'repeat_every', 'repeat_from', 'checklist', 'links' ];
 
 /**
  * What a task route answers: the panel of the side the body's from names (org or contact), else the other side, of the
@@ -654,10 +654,13 @@ function cic_rel_task_answer( WP_REST_Request $r, array $about, array $plain ): 
 	return $plain;
 }
 
-/** GET /rel/tasks: { open, done } of tasks assigned to who (me, all, none for owners who aren't staff, or a user ID), about event when it is given. */
+/** GET /rel/tasks: { open, done } of tasks assigned to who (me, all, none for owners who aren't staff, or a user ID), about event and expo when they are given. */
 function cic_rel_rest_tasks( WP_REST_Request $r ) {
 	$who = (string) ( $r['who'] ?? 'me' );
-	$q   = [ 'event' => (int) $r['event'] ];
+	$q   = [
+		'event' => (int) $r['event'],
+		'expo'  => (int) $r['expo'],
+	];
 	if ( 'none' === $who ) {
 		$q['none'] = true;
 	} elseif ( 'all' !== $who ) {
@@ -681,6 +684,7 @@ function cic_rel_rest_task_add( WP_REST_Request $r ) {
 		'event'   => (int) $r['event'],
 		'org'     => (int) $r['org'],
 		'contact' => (int) $r['contact'],
+		'expo'    => (int) $r['expo'],
 	];
 	$id    = cic_task_add( cic_rel_body( $r, CIC_REL_TASK_KEYS ), $about, get_current_user_id() );
 	if ( is_wp_error( $id ) ) {
@@ -692,7 +696,7 @@ function cic_rel_rest_task_add( WP_REST_Request $r ) {
 /** POST /rel/tasks/{id}: each key present changes; the panel it was changed from, else { task, next } (next the task a finish made, or null). */
 function cic_rel_rest_task_save( WP_REST_Request $r ) {
 	$id   = (int) $r['id'];
-	$done = cic_task_update( $id, cic_rel_body( $r, array_merge( CIC_REL_TASK_KEYS, [ 'status', 'event', 'org', 'contact' ] ) ), get_current_user_id() );
+	$done = cic_task_update( $id, cic_rel_body( $r, array_merge( CIC_REL_TASK_KEYS, [ 'status', 'event', 'org', 'contact', 'expo' ] ) ), get_current_user_id() );
 	if ( is_wp_error( $done ) ) {
 		return cic_rel_private( $done );
 	}
@@ -714,6 +718,51 @@ function cic_rel_rest_task_delete( WP_REST_Request $r ) {
 	$row  = cic_task_row( (int) $r['id'] );
 	$done = cic_rel_deleted( cic_task_delete( (int) $r['id'], get_current_user_id() ) );
 	return cic_rel_private( is_wp_error( $done ) ? $done : cic_rel_task_answer( $r, $row, $done ) );
+}
+
+/** A Plan template as the routes answer it: cic_plan_template() and uses, the count of its upcoming Events and Expos (cic_plan_uses()). */
+function cic_rel_template_answer( int $id ): array {
+	return cic_plan_template( $id ) + [ 'uses' => count( cic_plan_uses( $id ) ) ];
+}
+
+/** GET /rel/templates: { templates } of every Plan template, by name. */
+function cic_rel_rest_templates() {
+	return cic_rel_private( [ 'templates' => array_map( fn( $t ) => cic_rel_template_answer( $t['id'] ), cic_plan_templates() ) ] );
+}
+
+/** POST /rel/templates: makes one as the signed-in staff member; { template }, 201. */
+function cic_rel_rest_template_add( WP_REST_Request $r ) {
+	$id = cic_plan_save( 0, cic_rel_body( $r, [ 'title', 'steps' ] ), get_current_user_id() );
+	return cic_rel_private( is_wp_error( $id ) ? $id : [ 'template' => cic_rel_template_answer( $id ) ], 201 );
+}
+
+/** POST /rel/templates/{id}: title and steps, each only when present, change; { template }. */
+function cic_rel_rest_template_save( WP_REST_Request $r ) {
+	$id = cic_plan_save( (int) $r['id'], cic_rel_body( $r, [ 'title', 'steps' ] ), get_current_user_id() );
+	return cic_rel_private( is_wp_error( $id ) ? $id : [ 'template' => cic_rel_template_answer( $id ) ] );
+}
+
+/** DELETE /rel/templates/{id}: deleted for good and logged; { deleted: true }. Plans made from it keep their tasks. */
+function cic_rel_rest_template_delete( WP_REST_Request $r ) {
+	return cic_rel_private( cic_rel_deleted( cic_plan_delete( (int) $r['id'], get_current_user_id() ) ) );
+}
+
+/**
+ * POST /rel/templates/{id}/apply: the template's steps applied to the open steps of the plans made from it on upcoming
+ * Events and Expos, as the signed-in staff member (cic_plan_apply()); { events, changed, added }.
+ */
+function cic_rel_rest_template_apply( WP_REST_Request $r ) {
+	return cic_rel_private( cic_plan_apply( (int) $r['id'], get_current_user_id() ) );
+}
+
+/**
+ * POST /rel/plans: starts the plan of the Event (event) or else the Expo (expo) from template, as the signed-in staff
+ * member (cic_plan_start()); { tasks } of the new tasks' rows in step order, 201.
+ */
+function cic_rel_rest_plan_start( WP_REST_Request $r ) {
+	$kind = (int) $r['event'] ? 'event' : 'expo';
+	$ids  = cic_plan_start( (int) $r['template'], $kind, (int) $r[ $kind ], get_current_user_id() );
+	return cic_rel_private( is_wp_error( $ids ) ? $ids : [ 'tasks' => array_map( 'cic_task_row', $ids ) ], 201 );
 }
 
 /** GET /rel/export: every record of the kind as a CSV file, logged as the signed-in staff member; { kind, filename, rows, csv }. */
@@ -874,9 +923,29 @@ function cic_rel_rest_routes(): void {
 			],
 		]
 	);
-	$task_in                 = cic_rel_args( [ 'title', 'due', 'notes', 'repeat_unit', 'repeat_from', 'from' ], [ 'owner', 'repeat_every', 'event', 'org', 'contact', 'from_id' ] );
+	$task_in                 = cic_rel_args( [ 'title', 'due', 'notes', 'repeat_unit', 'repeat_from', 'from' ], [ 'owner', 'repeat_every', 'event', 'expo', 'org', 'contact', 'from_id' ] );
 	$task_in['repeat_unit'] += [ 'enum' => [ '', 'week', 'month' ] ];
 	$task_in['repeat_from'] += [ 'enum' => [ 'due', 'done' ] ];
+	$task_in['checklist']    = [ // items { t, done }, or plain text
+		'type'  => 'array',
+		'items' => [
+			'type'       => [ 'object', 'string' ],
+			'properties' => [
+				't'    => [ 'type' => 'string' ],
+				'done' => [ 'type' => 'boolean' ],
+			],
+		],
+	];
+	$task_in['links']        = [
+		'type'  => 'array',
+		'items' => [
+			'type'       => 'object',
+			'properties' => [
+				'url'   => [ 'type' => 'string' ],
+				'label' => [ 'type' => 'string' ],
+			],
+		],
+	];
 	$task_status             = [
 		'status' => [
 			'type' => 'string',
@@ -897,6 +966,10 @@ function cic_rel_rest_routes(): void {
 						'validate_callback' => 'cic_rel_valid_who',
 					],
 					'event' => [
+						'type'    => 'integer',
+						'minimum' => 0,
+					],
+					'expo'  => [
 						'type'    => 'integer',
 						'minimum' => 0,
 					],
@@ -944,6 +1017,94 @@ function cic_rel_rest_routes(): void {
 				'callback'            => 'cic_rel_rest_task_delete',
 				'args'                => $id + cic_rel_args( [ 'from' ], [ 'from_id' ] ),
 			],
+		]
+	);
+	$tpl_in          = cic_rel_args( [ 'title' ] );
+	$tpl_in['steps'] = [ // each step an object; its checklist and links a list or one newline-separated string
+		'type'  => 'array',
+		'items' => [
+			'type'       => 'object',
+			'properties' => [
+				'key'       => [ 'type' => 'string' ],
+				'title'     => [ 'type' => 'string' ],
+				'offset'    => [ 'type' => [ 'integer', 'string', 'null' ] ],
+				'owner'     => [
+					'type'    => 'integer',
+					'minimum' => 0,
+				],
+				'notes'     => [ 'type' => 'string' ],
+				'checklist' => [
+					'type'  => [ 'string', 'array' ], // string first: WordPress would split a string into a list at spaces and commas
+					'items' => [ 'type' => [ 'string', 'object' ] ],
+				],
+				'links'     => [
+					'type'  => [ 'string', 'array' ],
+					'items' => [
+						'type'       => [ 'object', 'string' ],
+						'properties' => [
+							'url'   => [ 'type' => 'string' ],
+							'label' => [ 'type' => 'string' ],
+						],
+					],
+				],
+				'check'     => [ 'type' => 'string' ],
+			],
+		],
+	];
+	register_rest_route(
+		$ns,
+		'/rel/templates',
+		[
+			[
+				'methods'             => 'GET',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_templates',
+				'args'                => [],
+			],
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_template_add',
+				'args'                => $tpl_in,
+			],
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/templates/(?P<id>\d+)',
+		[
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_template_save',
+				'args'                => $id + $tpl_in,
+			],
+			[
+				'methods'             => 'DELETE',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_template_delete',
+				'args'                => $id,
+			],
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/templates/(?P<id>\d+)/apply',
+		[
+			'methods'             => 'POST',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_template_apply',
+			'args'                => $id,
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/plans',
+		[
+			'methods'             => 'POST',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_plan_start',
+			'args'                => cic_rel_args( [], [ 'template', 'event', 'expo' ] ),
 		]
 	);
 	register_rest_route(

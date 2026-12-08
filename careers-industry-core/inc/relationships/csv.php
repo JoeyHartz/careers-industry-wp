@@ -16,6 +16,7 @@ const CIC_IMP_KINDS = [
 	'contacts'    => 'Contacts',
 	'touchpoints' => 'Touchpoints',
 	'tasks'       => 'Staff tasks',
+	'steps'       => 'Plan template steps',
 ];
 
 /** The most data rows (not counting the header) and bytes one file can have. */
@@ -36,6 +37,8 @@ function cic_imp_columns(): array {
 	$addr = 'Text, up to 120 characters.';
 	$kind = implode( ', ', CIC_TP_KINDS ) . ' (or their keys, such as studio_visit).';
 	$who  = "The Contact's email, or their exact name if they have no email.";
+	$tick = array_values( CIC_PLAN_CHECKS );
+	$tick = implode( ', ', array_slice( $tick, 0, -1 ) ) . ' or ' . $tick[ count( $tick ) - 1 ] . ' (or their keys, such as ' . array_key_first( CIC_PLAN_CHECKS ) . '). Empty means "Staff tick it": staff mark the step done.';
 
 	return [
 		'orgs'        => [
@@ -85,6 +88,17 @@ function cic_imp_columns(): array {
 			'event'        => $col( "The Event it's for.", "An Event's exact title on this site, or empty." ),
 			'organization' => $col( "The Organization it's about.", "An Organization's exact name on this site, or empty." ),
 			'contact'      => $col( "The Contact it's about.", $who ),
+		],
+		'steps'       => [
+			'id'              => $col( "The step's ID, as exported ({template ID}-{step key}). Leave empty for a new step.", 'An ID from an export, such as 412-k3m9q2xa, or empty.' ),
+			'template'        => $col( "The template's exact name. A new name makes a new template.", 'Text, up to 120 characters. Required.', true ),
+			'title'           => $col( 'The step.', 'Text, up to 200 characters. Required on a new step.' ),
+			'days_from_event' => $col( 'Whole days from the event: -14 is two weeks before, 0 the day itself.', 'A whole number from -730 to 730. Empty for no due date.' ),
+			'assigned_to'     => $col( 'The staff member who does it.', "A staff member's email. Empty for whoever starts the plan." ),
+			'notes'           => $col( 'Details for whoever does it.', 'Text, up to 5,000 characters.' ),
+			'checklist'       => $col( 'Things to tick off along the way.', 'Items separated by semicolons.' ),
+			'links'           => $col( 'Web pages that help with the step.', 'Web addresses separated by semicolons, each optionally followed by a space and a label.' ),
+			'ticks_when'      => $col( 'What ticks the step by itself.', $tick ),
 		],
 	];
 }
@@ -245,6 +259,21 @@ function cic_imp_choice( string $cell, array $options ): string {
 		}
 	}
 	return '';
+}
+
+/**
+ * A days_from_event cell: [ $offset, $error ]. Empty is [ null, '' ] (no due date); a whole number of days from -730 to
+ * 730, with an optional sign, is that number; anything else, such as 2.5, is [ null, the refusal ]. Pure.
+ */
+function cic_imp_offset_cell( string $v ): array {
+	$v = trim( $v );
+	if ( '' === $v ) {
+		return [ null, '' ];
+	}
+	if ( preg_match( '/^[-+]?\d+$/', $v ) && abs( (int) $v ) <= 730 ) {
+		return [ (int) $v, '' ];
+	}
+	return [ null, 'days_from_event: use a whole number from -730 to 730, such as -14.' ];
 }
 
 /** A name as matched: lowercased, inner whitespace collapsed to one space, trimmed. */

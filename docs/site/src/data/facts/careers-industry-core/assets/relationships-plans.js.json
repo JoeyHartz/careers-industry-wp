@@ -1,0 +1,322 @@
+{
+ "relPlanUse": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run on 0, 1 and several uses"
+   }
+  ]
+ },
+ "relPlanResult": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run"
+   }
+  ]
+ },
+ "$": {},
+ "$$": {},
+ "say": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "#cic-rel-pl-status",
+    "note": "its text"
+   }
+  ]
+ },
+ "frame": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "the Plan templates tab opening for the first time",
+    "note": "through show"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the tab’s controls and empty list",
+    "note": "into #cic-rel-plans"
+   }
+  ]
+ },
+ "toEditor": {},
+ "toBody": {
+  "calls": [
+   "careers-industry-core/assets/relationships-panel.js#relPlanLines",
+   "careers-industry-core/assets/relationships-panel.js#relPlanLinks"
+  ]
+ },
+ "keep": {
+  "calls": [
+   "sync"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the tab’s list of templates (S.tpls)"
+   }
+  ]
+ },
+ "sync": {
+  "writes": [
+   {
+    "kind": "global",
+    "name": "window.cicRel.plans.templates"
+   }
+  ]
+ },
+ "drawList": {
+  "calls": [
+   "relPlanUse"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "#cic-rel-pl-list",
+    "note": "the templates, each name through relEsc"
+   }
+  ]
+ },
+ "stepField": {},
+ "stepHtml": {
+  "calls": [
+   "stepField"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.cicRel.staff and window.cicRel.plans.checks"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "one step’s fieldset",
+    "note": "every value through relEsc"
+   }
+  ]
+ },
+ "stepHtml.id": {},
+ "drawEditor": {
+  "calls": [
+   "stepHtml",
+   "syncApply"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "#cic-rel-pl-edit",
+    "note": "the template form"
+   }
+  ]
+ },
+ "syncApply": {},
+ "readForm": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the editor’s form"
+   }
+  ]
+ },
+ "readForm.get": {},
+ "leave": {},
+ "edit": {
+  "calls": [
+   "toEditor",
+   "drawList",
+   "drawEditor"
+  ]
+ },
+ "firstStep": {},
+ "showRefusals": {
+  "calls": [
+   "firstStep",
+   "careers-industry-core/assets/relationships-panel.js#relShowErrors",
+   "careers-industry-core/assets/relationships-panel.js#relPlanLinks"
+  ]
+ },
+ "send": {
+  "calls": [
+   "say",
+   "showRefusals",
+   "syncApply",
+   "load",
+   "careers-industry-core/assets/relationships-panel.js#relClearErrors"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST ci/v1/rel/templates, POST or DELETE ci/v1/rel/templates/{id}, POST ci/v1/rel/templates/{id}/apply",
+    "note": "through cicRel.api"
+   }
+  ]
+ },
+ "send.done": {},
+ "load": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "the tab opening, or Apply finishing"
+   }
+  ],
+  "calls": [
+   "sync",
+   "drawList",
+   "drawEditor",
+   "say"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "GET ci/v1/rel/templates",
+    "note": "{ templates }"
+   }
+  ]
+ },
+ "focusStep": {},
+ "move": {
+  "calls": [
+   "readForm",
+   "drawEditor",
+   "say",
+   "focusStep"
+  ]
+ },
+ "stepOf": {},
+ "new": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "New template"
+   }
+  ],
+  "calls": [
+   "leave",
+   "edit"
+  ]
+ },
+ "open": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "a template’s name"
+   }
+  ],
+  "calls": [
+   "leave",
+   "edit"
+  ]
+ },
+ "add": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "Add step"
+   }
+  ],
+  "calls": [
+   "readForm",
+   "toEditor",
+   "drawEditor"
+  ]
+ },
+ "up": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "Move up"
+   }
+  ],
+  "calls": [
+   "move"
+  ]
+ },
+ "down": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "Move down"
+   }
+  ],
+  "calls": [
+   "move"
+  ]
+ },
+ "remove": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "Remove step"
+   }
+  ],
+  "calls": [
+   "readForm",
+   "stepOf",
+   "drawEditor",
+   "say"
+  ]
+ },
+ "delete": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "Delete template"
+   }
+  ],
+  "calls": [
+   "send",
+   "sync",
+   "drawList",
+   "drawEditor",
+   "say"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "DELETE ci/v1/rel/templates/{id}"
+   }
+  ]
+ },
+ "apply": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "Apply to upcoming Events"
+   }
+  ],
+  "calls": [
+   "send",
+   "relPlanResult",
+   "load"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST ci/v1/rel/templates/{id}/apply"
+   }
+  ]
+ },
+ "show": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "the Plan templates tab opening",
+    "note": "through setTab"
+   },
+   {
+    "kind": "page-load",
+    "name": "the Relationships page with &tab=plans"
+   }
+  ],
+  "calls": [
+   "frame",
+   "load"
+  ]
+ }
+}

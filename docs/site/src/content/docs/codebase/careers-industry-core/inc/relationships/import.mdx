@@ -1,6 +1,6 @@
 ---
 title: import.php
-description: Exporting and importing Organizations, Contacts, touchpoints and staff tasks as CSV files for Relationships. Which records an export takes, each record's values in its kind's columns, the export; and the import's plan (matching each row, cleaning it and comparing it with the record), its preview token, and the writes and log line of the import itself.
+description: Exporting and importing Organizations, Contacts, touchpoints, staff tasks and plan template steps as CSV files for Relationships. Which records an export takes, each record's values in its kind's columns, the export; and the import's plan (matching each row, cleaning it and comparing it with the record), its preview token, and the writes and log line of the import itself.
 source: careers-industry-core/inc/relationships/import.php
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-Staff can take every [Organization](/domain-words/#organization), every [Contact](/domain-words/#contact), every [touchpoint](/domain-words/#touchpoint) or every [Staff task](/domain-words/#staff-task) out of the site as a CSV file, to read in a spreadsheet or to change and bring back in. This <Term k="file">file</Term> builds that file. For each record it works out the value of every column, written the way an import reads it: a Relationship as "Engaged", not `engaged`, a list of tags as `Advisory committee; Alumni board`, an Organization by its name, not its number. So a file exported and imported again changes nothing.
+Staff can take every [Organization](/domain-words/#organization), every [Contact](/domain-words/#contact), every [touchpoint](/domain-words/#touchpoint), every [Staff task](/domain-words/#staff-task) or every step of every [Plan template](/domain-words/#plan-template) out of the site as a CSV file, to read in a spreadsheet or to change and bring back in. This <Term k="file">file</Term> builds that file. For each record it works out the value of every column, written the way an import reads it: a Relationship as "Engaged", not `engaged`, a list of tags as `Advisory committee; Alumni board`, an Organization by its name, not its number. So a file exported and imported again changes nothing.
 
 Everything here is staff-only. An export holds records no visitor may see, so it is reached only through a route that asks for **Manage relationships**, and each one is written in the activity log.
 
@@ -26,18 +26,21 @@ An import never deletes a record, and an empty cell or a missing column never cl
 
 A staff task row is matched by its id, or by being the same task: the same title, due date, Event, Organization and Contact. An import never makes the next task of a repeating one, not even for a row marked done: it writes tasks through the writers in [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/) with their `$spawn` set to `false`.
 
+A plan template step is not a record of its own: it is one entry in a template's list of steps. Its id is the template's number, a hyphen and the step's key (`412-k3m9q2xa`), and a row without one finds its template by name and then the first step of it with the same title that no earlier row is about. A name no template has makes a new template. The import writes a template only through [`cic_plan_save`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_save), always with the whole list of steps, each keeping its key, so an import adds steps and changes them but never drops one. This is how templates come over from another system in a CSV file.
+
 ## Where it fits
 
 - It reads the kinds and their columns from [`csv.php`](/codebase/careers-industry-core/inc/relationships/csv/) ([`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns), `CIC_IMP_KINDS`) and writes the file with its [`cic_csv_write`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_write), so every cell that starts like a formula gets an apostrophe in front.
 - Organizations come from `cic_orgs_all` and `cic_org_get` in `accounts/orgs.php`, their website and location from `cic_org_details` in [`accounts/org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/), and their [Relationship](/domain-words/#relationship) from [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship). Contacts come from [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get), in the statuses [`cic_rel_contact_stati`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_stati) gives the Relationships page, touchpoints from [`cic_tp_row`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_row), and staff tasks straight from their post and meta, with the repeat written by [`cic_task_repeat_cell`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_repeat_cell).
 - The route `GET /ci/v1/rel/export`, [`cic_rel_rest_export`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_export) in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/), calls [`cic_imp_export`](#fn-cic_imp_export) and, for a kind it doesn't know, [`cic_imp_bad_kind`](#fn-cic_imp_bad_kind). The routes `POST /ci/v1/rel/import/preview` ([`cic_rel_rest_import_preview`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import_preview)) and `POST /ci/v1/rel/import` ([`cic_rel_rest_import`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import)) call [`cic_imp_plan`](#fn-cic_imp_plan) and [`cic_imp_apply`](#fn-cic_imp_apply).
-- The import reads a file with [`csv.php`](/codebase/careers-industry-core/inc/relationships/csv/)'s reader and cell functions ([`cic_csv_parse`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_parse), [`cic_imp_header`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_header), [`cic_imp_merge`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_merge) and the rest), and cleans and writes through the code the Relationships page uses: `cic_org_clean_details` and `cic_clean_domains` for an Organization, [`cic_contact_clean`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_clean) and [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate) for a Contact, [`cic_tp_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_clean) for a touchpoint, [`cic_task_clean`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean) and [`cic_task_repeat_parse`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_repeat_parse) for a staff task; then `cic_org_create`, [`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save), [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save) and [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add), and for a staff task [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add) and [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update). Who can own a task comes from [`cic_task_staff`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_staff).
+- The import reads a file with [`csv.php`](/codebase/careers-industry-core/inc/relationships/csv/)'s reader and cell functions ([`cic_csv_parse`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_parse), [`cic_imp_header`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_header), [`cic_imp_merge`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_merge) and the rest), and cleans and writes through the code the Relationships page uses: `cic_org_clean_details` and `cic_clean_domains` for an Organization, [`cic_contact_clean`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_clean) and [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate) for a Contact, [`cic_tp_clean`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_clean) for a touchpoint, [`cic_task_clean`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean) and [`cic_task_repeat_parse`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_repeat_parse) for a staff task; then `cic_org_create`, [`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save), [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save) and [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add), and for a staff task [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add) and [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update). Who can own a task or a step comes from [`cic_task_staff`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_staff).
+- Plan templates come from [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/): [`cic_plan_templates`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_templates) and [`cic_plan_template`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_template) read them, [`cic_plan_clean_title`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_clean_title) and [`cic_plan_clean_steps`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_clean_steps) clean a row's cells as the Plan templates tab's are cleaned, and [`cic_plan_save`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_save) writes them.
 - The log lines go through `cic_log` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/). Their actions, `rel_export` and `rel_import`, are in `CIC_LOG_REL_ACTIONS`, so only people with Manage relationships see their detail and no privacy export holds them.
 - The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads it after `csv.php` and before `admin.php`.
 
 ## Before reading this
 
-[`csv.php`](/codebase/careers-industry-core/inc/relationships/csv/) explains the four kinds of file, their columns and the CSV format. [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/), [`touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/) and [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/) explain how a Contact, a touchpoint and a staff task are stored.
+[`csv.php`](/codebase/careers-industry-core/inc/relationships/csv/) explains the five kinds of file, their columns and the CSV format. [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/), [`touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/), [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/) and [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/) explain how a Contact, a touchpoint, a staff task and a Plan template are stored.
 
 ## What runs when the file loads
 
@@ -45,12 +48,12 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 
 ## Functions
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_bad_kind" hash="166a4a24e0">
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_bad_kind" hash="d29e469e0d">
 <Summary>The refusal for an import or export that doesn't say which kind of record the file holds.</Summary>
 
-**When it runs.** [`cic_rel_rest_export`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_export), [`cic_rel_rest_import_preview`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import_preview), [`cic_rel_rest_import`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import) and [`cic_imp_plan`](#fn-cic_imp_plan) call it when the `kind` is missing or isn't `orgs`, `contacts`, `touchpoints` or `tasks`.
+**When it runs.** [`cic_rel_rest_export`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_export), [`cic_rel_rest_import_preview`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import_preview), [`cic_rel_rest_import`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import) and [`cic_imp_plan`](#fn-cic_imp_plan) call it when the `kind` is missing or isn't `orgs`, `contacts`, `touchpoints`, `tasks` or `steps`.
 
-**What goes in / what comes out.** `$lead`, the message: the export route sends "Not exported. Check the fields marked below.", and the import routes and the plan send "Not imported. Check the fields marked below." It hands back a 400 error with that message, and "Choose what the file holds: Organizations, Contacts, Touchpoints or Staff tasks." under `kind`.
+**What goes in / what comes out.** `$lead`, the message: the export route sends "Not exported. Check the fields marked below.", and the import routes and the plan send "Not imported. Check the fields marked below." It hands back a 400 error with that message, and "Choose what the file holds: Organizations, Contacts, Touchpoints, Staff tasks or Plan template steps." under `kind`.
 
 <Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_bad_kind">
   <Step lines="1-3">The whole function: `cic_bad` from [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) builds the error from the caller's message and the one field message every route shares.</Step>
@@ -111,32 +114,33 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** [`cic_imp_plan_tp`](#fn-cic_imp_plan_tp), [`cic_imp_plan_task`](#fn-cic_imp_plan_task).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_ids" hash="7249302ba0">
-<Summary>The IDs of every record an export of a kind writes, smallest first.</Summary>
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_ids" hash="c016815be7">
+<Summary>The IDs of every record an export of a kind writes: smallest first, or for plan template steps, template by template.</Summary>
 
 **When it runs.** [`cic_imp_export`](#fn-cic_imp_export) calls it.
 
-**What goes in / what comes out.** `$kind`: `orgs`, `contacts`, `touchpoints` or `tasks`. It hands back a list of IDs in ascending order: every Organization `cic_orgs_all` lists (any status but the Trash), every Contact in a status the Relationships page lists (`cic_rel_contact_stati` in `rest.php`: all but the Trash and auto-drafts, so drafts and private ones too), every published touchpoint, or every staff task (everyone's, open and done; a task is always published). An unknown kind gives an empty list.
+**What goes in / what comes out.** `$kind`: `orgs`, `contacts`, `touchpoints`, `tasks` or `steps`. It hands back a list of IDs in ascending order: every Organization `cic_orgs_all` lists (any status but the Trash), every Contact in a status the Relationships page lists (`cic_rel_contact_stati` in `rest.php`: all but the Trash and auto-drafts, so drafts and private ones too), every published touchpoint, or every staff task (everyone's, open and done; a task is always published). For `steps` it hands back strings instead, `{template ID}-{step key}`, for every step of every template, templates by name and each template's steps in their order. An unknown kind gives an empty list.
 
 <Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_ids">
-  <Step lines="1-6">The name, and the post type and statuses of each kind that is read with a query: for Contacts, those [`cic_rel_contact_stati`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_stati) gives, the same ones the Relationships page lists and the duplicate-email rule counts; for touchpoints and staff tasks, `publish`, the only status they have.</Step>
-  <Step lines="7-8">Organizations come from `cic_orgs_all`, the list every staff screen uses, which leaves out the Trash. Each entry's `id` is kept.</Step>
-  <Step lines="9-23">Contacts, touchpoints and staff tasks are read with one query each, in those statuses, so nothing in the Trash is exported. The query takes whole posts rather than IDs, so WordPress loads their meta in one go, ready for [`cic_imp_values`](#fn-cic_imp_values). A Contact's tags are still read one Contact at a time, by `cic_contact_get`. Only each post's `ID` is kept.</Step>
-  <Step lines="24-26">Any other kind has no records.</Step>
-  <Step lines="27-30">Makes every ID a number and sorts them, so the rows come out in the order the records were made. The end of the function.</Step>
+  <Step lines="1-10">The name. Plan template steps: each template [`cic_plan_templates`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_templates) lists (by name, then ID), and each of its steps in order, as the template's ID, a hyphen and the step's key. They are handed back here, unsorted, so a template's steps stay together and in order.</Step>
+  <Step lines="11-15">The post type and statuses of each kind that is read with a query: for Contacts, those [`cic_rel_contact_stati`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_stati) gives, the same ones the Relationships page lists and the duplicate-email rule counts; for touchpoints and staff tasks, `publish`, the only status they have.</Step>
+  <Step lines="16-17">Organizations come from `cic_orgs_all`, the list every staff screen uses, which leaves out the Trash. Each entry's `id` is kept.</Step>
+  <Step lines="18-32">Contacts, touchpoints and staff tasks are read with one query each, in those statuses, so nothing in the Trash is exported. The query takes whole posts rather than IDs, so WordPress loads their meta in one go, ready for [`cic_imp_values`](#fn-cic_imp_values). A Contact's tags are still read one Contact at a time, by `cic_contact_get`. Only each post's `ID` is kept.</Step>
+  <Step lines="33-35">Any other kind has no records.</Step>
+  <Step lines="36-39">Makes every ID a number and sorts them, so the rows come out in the order the records were made. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A record in the Trash in the file would come back from an import as a problem, because the import never matches the Trash. A Contact the Relationships page lists but the export left out (a draft, say) would be missing from the file while a touchpoint still names it. `dev/checks.php` checks the statuses and the sort; spec `44-relationships-import` checks the rows are in ascending order, that a draft Contact is in the file, and that an Organization and a Contact in the Trash are left out.
+**If you changed this.** A record in the Trash in the file would come back from an import as a problem, because the import never matches the Trash. A Contact the Relationships page lists but the export left out (a draft, say) would be missing from the file while a touchpoint still names it. `dev/checks.php` checks the statuses and the sort, and that steps come from `cic_plan_templates` before the sort; spec `44-relationships-import` checks the rows are in ascending order, that a draft Contact is in the file, that an Organization and a Contact in the Trash are left out, and that a template's steps come in its order with the templates by name.
 
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_values" hash="e9a8434820">
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_values" hash="eb50f74d4e">
 <Summary>One record's values in its kind's columns, each written the way an import reads it.</Summary>
 
-**When it runs.** [`cic_imp_export`](#fn-cic_imp_export) calls it for each record. The import calls it too ([`cic_imp_plan_org`](#fn-cic_imp_plan_org), [`cic_imp_plan_contact`](#fn-cic_imp_plan_contact), [`cic_imp_plan_tp`](#fn-cic_imp_plan_tp), [`cic_imp_plan_task`](#fn-cic_imp_plan_task)), and [`cic_imp_write`](#fn-cic_imp_write) for an address, to compare a row with the record it matched.
+**When it runs.** [`cic_imp_export`](#fn-cic_imp_export) calls it for each record. The import calls it too ([`cic_imp_plan_org`](#fn-cic_imp_plan_org), [`cic_imp_plan_contact`](#fn-cic_imp_plan_contact), [`cic_imp_plan_tp`](#fn-cic_imp_plan_tp), [`cic_imp_plan_task`](#fn-cic_imp_plan_task), [`cic_imp_plan_step`](#fn-cic_imp_plan_step)), and [`cic_imp_write`](#fn-cic_imp_write) for an address, to compare a row with the record it matched.
 
-**What goes in / what comes out.** `$kind` and `$id`, the record. It hands back every column of the kind, in the order of [`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns), each as a string (`''` when empty). An unknown kind, or an ID that isn't a record of that kind, gives `[]`. It doesn't look at a Contact's status: the caller chooses which records to ask about.
+**What goes in / what comes out.** `$kind` and `$id`, the record: a number, or for a plan template step the string `{template ID}-{step key}`; and, for a step, optionally `$tpls`, the templates already read by ID (the planner passes [`cic_imp_step_lookups`](#fn-cic_imp_step_lookups)'s, so it doesn't read the template again). It hands back every column of the kind, in the order of [`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns), each as a string (`''` when empty). An unknown kind, or an ID that isn't a record of that kind, gives `[]`. It doesn't look at a Contact's status: the caller chooses which records to ask about.
 
 <Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_values">
   <Step lines="1-3">The name, the kind's column names, and the values found so far.</Step>
@@ -147,13 +151,50 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
   <Step lines="38-42">A touchpoint: the post itself. A post that isn't a `ci_touchpoint` gives `[]`.</Step>
   <Step lines="43-51">[`cic_tp_row`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_row) reads its day, kind, summary, Organization and Contact. Its values: the ID, the day (`Y-m-d`), the kind's label ("Meeting", or "Other" for a kind the site no longer has), the summary as staff wrote it, the Organization's name (empty when it has none, or it is gone or in the Trash) and the Contact from [`cic_imp_contact_cell`](#fn-cic_imp_contact_cell): its email, or its decoded name when it has none, and empty when there is none or it is in the Trash.</Step>
   <Step lines="52-58">A staff task: the post itself, and a helper that reads its `cic_task_` meta. A post that isn't a `ci_task` gives `[]`. Its owner's account, which may be gone.</Step>
-  <Step lines="59-71">Its values: the ID; the title and notes as staff wrote them; the due date (`Y-m-d`, or empty); the owner's account email, empty when the account is gone (an owner who has lost Manage relationships keeps the task and their email is still written); `open` or `done`; the repeat as [`cic_task_repeat_cell`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_repeat_cell) writes it ("every 2 weeks", "every 3 months from completion", or empty); the Event's title from [`cic_imp_event_name`](#fn-cic_imp_event_name); the Organization's name; and the Contact, as a touchpoint's.</Step>
-  <Step lines="72-77">Puts every column of the kind in order, each as a string and empty when the record has no value for it. Hands that back, or `[]` when no kind matched. The end of the function.</Step>
+  <Step lines="59-70">Its values: the ID; the title and notes as staff wrote them; the due date (`Y-m-d`, or empty); the owner's account email, empty when the account is gone (an owner who has lost Manage relationships keeps the task and their email is still written); `open` or `done`; the repeat as [`cic_task_repeat_cell`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_repeat_cell) writes it ("every 2 weeks", "every 3 months from completion", or empty); the Event's title from [`cic_imp_event_name`](#fn-cic_imp_event_name); the Organization's name; and the Contact, as a touchpoint's.</Step>
+  <Step lines="71-76">A plan template step: [`cic_imp_step_find`](#fn-cic_imp_step_find) finds its template and the step, in `$tpls` when given, else by reading the template. An id that doesn't name one gives `[]`.</Step>
+  <Step lines="77-84">The step's owner's account, when it has one (it may be gone), and an empty value for any part a step stored before that part existed.</Step>
+  <Step lines="85-95">Its values: the id again; the template's name, decoded; the title and notes as staff wrote them; the days from the event as a whole number, `-14`, or empty for none; the owner's account email, empty for none or a gone account; the checklist joined with `; `; the links as [`cic_imp_link_cell`](#fn-cic_imp_link_cell) writes them; and the check's label from `CIC_PLAN_CHECKS` ("Registration opens"), empty for none.</Step>
+  <Step lines="96-102">Puts every column of the kind in order, each as a string and empty when the record has no value for it. Hands that back, or `[]` when no kind matched. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The export would write something different, and the import compares each row with these values to know what changed, so a value written in a different form than the import reads it would show as a change every time. `dev/checks.php` checks the column order, the labels, the joins, the decoded names and tag names and the alumni rule; spec `44-relationships-import` checks whole rows of each kind (a staff task's with a repeat, done, about an Event, an Organization and a Contact, and owned by someone who has lost the permission), that an exported file previews with nothing to change, that a hand-typed "Gifts & donations" tag matches the stored one, and that an Organization and a Contact stored with `&amp;` export with `&` and preview with nothing to change.
+**If you changed this.** The export would write something different, and the import compares each row with these values to know what changed, so a value written in a different form than the import reads it would show as a change every time. `dev/checks.php` checks the column order, the labels, the joins, the decoded names and tag names and the alumni rule; spec `44-relationships-import` checks whole rows of each kind (a staff task's with a repeat, done, about an Event, an Organization and a Contact, and owned by someone who has lost the permission), that an exported file previews with nothing to change, that a hand-typed "Gifts & donations" tag matches the stored one, and that an Organization and a Contact stored with `&amp;` export with `&` and preview with nothing to change. It checks a plan template step's whole row too (an offset, an owner, notes on two lines, a checklist, a link and a check), and that importing the file twice changes nothing.
 
 **Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_step_find" hash="4095b1aee7">
+<Summary>Finds the plan template step an id cell names, with its template.</Summary>
+
+**When it runs.** [`cic_imp_values`](#fn-cic_imp_values) calls it for a step, and [`cic_imp_plan_step`](#fn-cic_imp_plan_step) for a row with an `id`.
+
+**What goes in / what comes out.** `$cell`, the id as an export writes it: the template's number, a hyphen and the step's key of 8 lowercase letters and digits. `$tpls`, when given, is every template by ID, already read by [`cic_imp_step_lookups`](#fn-cic_imp_step_lookups); without it the template is read with [`cic_plan_template`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_template). It hands back `[ template, step ]`, or `[]` when the cell isn't an id or no live template has that step.
+
+<Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_step_find">
+  <Step lines="1-4">The name. A cell that isn't a number, a hyphen and a key gives `[]`.</Step>
+  <Step lines="5">The template, from the list given or read now; `[]` when there is none (it was deleted, or the number isn't a template).</Step>
+  <Step lines="6-11">The template's step with that key, and the template with it; `[]` when it has none. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A row's id would find another step, or none, and the export's own file would come back as problems. `dev/checks.php` checks the pattern; spec `44-relationships-import` round-trips a template's steps by id and refuses `{id}-zzzzzzzz`.
+
+**Related.** [`cic_imp_by_id`](#fn-cic_imp_by_id), the same job for the other kinds.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_link_cell" hash="82a601c50a">
+<Summary>Writes a step's links as one cell: each web address with its label after a space, separated by semicolons.</Summary>
+
+**When it runs.** [`cic_imp_values`](#fn-cic_imp_values) calls it for a step's `links`, and [`cic_imp_plan_step`](#fn-cic_imp_plan_step) for the row's cleaned links, so both are written the same way.
+
+**What goes in / what comes out.** `$links`, a list of `{ url, label }`. It hands back `https://example.com/rooms Room form; https://example.com/av`: each address, a space and its label (no space when it has none), joined with `; `. No links gives `''`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_link_cell">
+  <Step lines="1-3">The whole function.</Step>
+</Walkthrough>
+
+**If you changed this.** The import reads a links cell back by splitting on semicolons and then at the first space, so a different form would show as a change on every import. A label that holds a semicolon doesn't come back the same. Spec `44-relationships-import` exports a link with a label and one without and imports the file again with nothing to change.
+
+**Related.** [`cic_imp_values`](#fn-cic_imp_values), [`cic_imp_plan_step`](#fn-cic_imp_plan_step).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_export" hash="b86640443e">
@@ -209,15 +250,15 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** [`cic_imp_merge`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_merge), [`cic_imp_list`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_list).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_noun" hash="127371854b">
-<Summary>What a problem calls a record of a kind: Organization, Contact, touchpoint or task.</Summary>
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_noun" hash="58019d26b5">
+<Summary>What a problem calls a record of a kind: Organization, Contact, touchpoint, task or step.</Summary>
 
 **When it runs.** [`cic_imp_plan`](#fn-cic_imp_plan) calls it for "Same … as row N.", and [`cic_imp_by_id`](#fn-cic_imp_by_id) for "No … has id N here.".
 
-**What goes in / what comes out.** `$kind`. It hands back "Organization", "Contact", "touchpoint" (lower case, as [CONTEXT.md](/domain-words/#touchpoint) writes it) or "task", or `''` for an unknown kind.
+**What goes in / what comes out.** `$kind`. It hands back "Organization", "Contact", "touchpoint" (lower case, as [CONTEXT.md](/domain-words/#touchpoint) writes it), "task" or "step", or `''` for an unknown kind.
 
 <Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_noun">
-  <Step lines="1-9">The name, the four words, and the one for `$kind`. The end of the function.</Step>
+  <Step lines="1-10">The name, the five words, and the one for `$kind`. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Every problem that names a record would change. Spec `44-relationships-import` expects "Same Contact as row 4.", "Same touchpoint as row 5." and "No task has id 999999999 here. Leave id empty to add it.".
@@ -259,12 +300,12 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** [`cic_imp_tp_key`](#fn-cic_imp_tp_key), the same idea for touchpoints.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_lookups" hash="39b3e002c7">
-<Summary>Reads, once per plan, everything a row is matched against: Organizations by name and domain, Contacts by email and name, and touchpoints or staff tasks.</Summary>
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_lookups" hash="5d10753033">
+<Summary>Reads, once per plan, everything a row is matched against: Organizations by name and domain, Contacts by email and name, and touchpoints or staff tasks; or for plan template steps, the staff and the templates.</Summary>
 
 **When it runs.** [`cic_imp_plan`](#fn-cic_imp_plan) calls it once, before the first row, so a file of 2,000 rows doesn't ask the database 2,000 times.
 
-**What goes in / what comes out.** `$kind`. It hands back these lists:
+**What goes in / what comes out.** `$kind`. For `steps` it hands back [`cic_imp_step_lookups`](#fn-cic_imp_step_lookups)'s lists and reads nothing else. For every other kind it hands back these lists:
 
 - `orgs`: every Organization `cic_orgs_all` lists (any status but the Trash): its name by ID (decoded, as an export writes it), its IDs by name key ([`cic_imp_name_key`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_name_key)) and by email domain.
 - `contacts` (for Contacts, touchpoints and staff tasks): the Contact ID for each email, the Trash included, the lowest ID when two share one (as [`cic_contact_by_email`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_by_email) finds it); and for the Contacts not in the Trash, each one's cell (its email, or its decoded name when it has none), its IDs by name key, and by name key among those with no email.
@@ -272,18 +313,19 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 - `events`, `staff` and `tasks` (for staff tasks), filled by [`cic_imp_task_lookups`](#fn-cic_imp_task_lookups) and empty for every other kind.
 
 <Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_lookups">
-  <Step lines="1-27">The name and the empty lists.</Step>
-  <Step lines="28-36">Each Organization `cic_orgs_all` returns: its name by ID, turned back from any <Term k="html-entity">HTML entity</Term> (`&amp;` to `&`) so it reads as typed; its ID under that name's key, so a typed name matches; and its ID under each of its domains.</Step>
-  <Step lines="37-39">An Organizations file needs nothing more.</Step>
-  <Step lines="40-49">Every Contact in every status but an auto-draft, the Trash included, in one query of whole posts, so their meta loads with them.</Step>
-  <Step lines="50-56">Each Contact's email, lowercased by `cic_contact_email_key`. The first (lowest) ID with an email keeps it, so an email held by a Contact in the Trash is found too.</Step>
-  <Step lines="57-59">A Contact in the Trash goes no further: nothing is matched to it or named by it.</Step>
-  <Step lines="60-67">The others: the title decoded, its cell (email, or that name), its ID under its name key, and under its name key among Contacts with no email when it has none.</Step>
-  <Step lines="68-70">A staff tasks file goes on to [`cic_imp_task_lookups`](#fn-cic_imp_task_lookups), which adds the Events, the staff and the tasks.</Step>
-  <Step lines="71-73">A Contacts file needs nothing more.</Step>
-  <Step lines="74-83">Every published touchpoint, in one query of whole posts.</Step>
-  <Step lines="84-100">Each one's ID, and its key from its day, kind label ("Other" for a kind the site no longer has), summary, Organization's name and Contact's cell, from the lists above, so an Organization or Contact in the Trash counts as none, as in an export. The first ID for each key is kept.</Step>
-  <Step lines="101-102">Hands back the lists. The end of the function.</Step>
+  <Step lines="1-4">The name. A steps file needs no Organizations, Contacts or tasks, so it goes straight to [`cic_imp_step_lookups`](#fn-cic_imp_step_lookups).</Step>
+  <Step lines="5-30">The empty lists.</Step>
+  <Step lines="31-39">Each Organization `cic_orgs_all` returns: its name by ID, turned back from any <Term k="html-entity">HTML entity</Term> (`&amp;` to `&`) so it reads as typed; its ID under that name's key, so a typed name matches; and its ID under each of its domains.</Step>
+  <Step lines="40-42">An Organizations file needs nothing more.</Step>
+  <Step lines="43-52">Every Contact in every status but an auto-draft, the Trash included, in one query of whole posts, so their meta loads with them.</Step>
+  <Step lines="53-59">Each Contact's email, lowercased by `cic_contact_email_key`. The first (lowest) ID with an email keeps it, so an email held by a Contact in the Trash is found too.</Step>
+  <Step lines="60-62">A Contact in the Trash goes no further: nothing is matched to it or named by it.</Step>
+  <Step lines="63-70">The others: the title decoded, its cell (email, or that name), its ID under its name key, and under its name key among Contacts with no email when it has none.</Step>
+  <Step lines="71-73">A staff tasks file goes on to [`cic_imp_task_lookups`](#fn-cic_imp_task_lookups), which adds the Events, the staff and the tasks.</Step>
+  <Step lines="74-76">A Contacts file needs nothing more.</Step>
+  <Step lines="77-86">Every published touchpoint, in one query of whole posts.</Step>
+  <Step lines="87-103">Each one's ID, and its key from its day, kind label ("Other" for a kind the site no longer has), summary, Organization's name and Contact's cell, from the lists above, so an Organization or Contact in the Trash counts as none, as in an export. The first ID for each key is kept.</Step>
+  <Step lines="104-105">Hands back the lists. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Matching reads only these lists, so a record left out could never be matched and would be added again; one in the Trash put in would be matched against the rule that an import never touches the Trash. `dev/checks.php` checks the plan reads through the cleaners; spec `44-relationships-import` matches by domain, name and email, refuses an id in the Trash, and refuses an email a Contact in the Trash holds.
@@ -291,7 +333,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** [`cic_imp_plan`](#fn-cic_imp_plan), [`cic_imp_find`](#fn-cic_imp_find), [`cic_imp_by_id`](#fn-cic_imp_by_id).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_task_lookups" hash="321daa1dfe">
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_task_lookups" hash="6e66fccde2">
 <Summary>The part of the lookups only a staff tasks file needs: the Events by title, the staff by email, and every task by its key.</Summary>
 
 **When it runs.** [`cic_imp_lookups`](#fn-cic_imp_lookups) calls it for a staff tasks file, once the Organizations and Contacts are read.
@@ -299,21 +341,61 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **What goes in / what comes out.** `$look`, the lists so far. It hands them back with three more filled:
 
 - `events`: every Event not in the Trash or an auto-draft (any other status, drafts included, as [`cic_task_about_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_about_ok) allows): its title by ID, decoded, and its IDs by name key.
-- `staff`: everyone [`cic_task_staff`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_staff) lists (an Administrator with Manage relationships), under their account email lowercased, each as `[ id, email ]` with the email as stored.
+- `staff`: from [`cic_imp_staff`](#fn-cic_imp_staff), everyone [`cic_task_staff`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_staff) lists (an Administrator with Manage relationships), under their account email lowercased, each as `[ id, email ]` with the email as stored.
 - `tasks`: the ID of every task, and the first (lowest) ID for each [`cic_imp_task_key`](#fn-cic_imp_task_key).
 
 <Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_task_lookups">
   <Step lines="1-11">The name, and every Event in any status but the Trash and auto-drafts, in one query of whole posts.</Step>
   <Step lines="12-16">Each Event's title, turned back from any HTML entity, by ID, and its ID under that title's name key, so a typed title matches and two Events with one title are both found.</Step>
-  <Step lines="17-25">Each staff member's account, under its email lowercased, so `Dana@Example.com` in a file finds `dana@example.com`. An account with no email is left out.</Step>
-  <Step lines="26-35">Every task, in one query of whole posts, so their meta loads with them.</Step>
-  <Step lines="36-51">Each one's ID, and its key from its title, due date, and the names of its Event, Organization and Contact from the lists above, so a record in the Trash or gone counts as none, as in an export. The first ID for each key is kept.</Step>
-  <Step lines="52-53">Hands back the lists. The end of the function.</Step>
+  <Step lines="17">The staff by email, from [`cic_imp_staff`](#fn-cic_imp_staff).</Step>
+  <Step lines="18-27">Every task, in one query of whole posts, so their meta loads with them.</Step>
+  <Step lines="28-43">Each one's ID, and its key from its title, due date, and the names of its Event, Organization and Contact from the lists above, so a record in the Trash or gone counts as none, as in an export. The first ID for each key is kept.</Step>
+  <Step lines="44-45">Hands back the lists. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** A staff member left out of `staff` couldn't be given a task by a file; a task left out of `tasks` would be added again by every import of a file without ids. Spec `44-relationships-import` assigns a task to a staff member whose email is typed in capitals, refuses an Administrator without Manage relationships, refuses an Event title no Event has and one two Events share, and imports the same file twice.
 
 **Related.** [`cic_imp_lookups`](#fn-cic_imp_lookups), [`cic_imp_plan_task`](#fn-cic_imp_plan_task).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_staff" hash="2fda6a837d">
+<Summary>The staff who can be given a task or a plan template step, by their email.</Summary>
+
+**When it runs.** [`cic_imp_task_lookups`](#fn-cic_imp_task_lookups) and [`cic_imp_step_lookups`](#fn-cic_imp_step_lookups) call it once per plan.
+
+**What goes in / what comes out.** Nothing goes in. It hands back everyone [`cic_task_staff`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_staff) lists (an Administrator with Manage relationships) who has an email, under that email lowercased, each as `[ id, email ]` with the email as stored.
+
+<Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_staff">
+  <Step lines="1-3">The name, and each staff member.</Step>
+  <Step lines="4-10">Their account, under its email lowercased, so `Dana@Example.com` in a file finds `dana@example.com`. An account with no email is left out.</Step>
+  <Step lines="11-13">Hands back the list. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A staff member left out couldn't be named in an `assigned_to` cell of a staff tasks or a plan template steps file. Spec `44-relationships-import` names a staff member in capitals in both kinds of file, and refuses an Administrator without Manage relationships in both.
+
+**Related.** [`cic_task_owner_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_owner_ok), the check the writers make again.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_step_lookups" hash="9c8e31f374">
+<Summary>Reads, once per plan of a plan template steps file, the staff and every template, by name.</Summary>
+
+**When it runs.** [`cic_imp_lookups`](#fn-cic_imp_lookups) calls it for a steps file, before it would read anything else.
+
+**What goes in / what comes out.** Nothing goes in. It hands back:
+
+- `staff`: from [`cic_imp_staff`](#fn-cic_imp_staff).
+- `tpls.all`: every template [`cic_plan_templates`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_templates) lists, by ID, with its steps.
+- `tpls.key`: their IDs by name key ([`cic_imp_name_key`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_name_key)), the name turned back from any HTML entity first, so two templates with one name are both found.
+
+<Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_step_lookups">
+  <Step lines="1-8">The name, the staff and the empty template lists.</Step>
+  <Step lines="9-12">Each template by ID, and its ID under its decoded name's key.</Step>
+  <Step lines="13-14">Hands back the lists. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Matching reads only these lists, so a template left out would get a second one of the same name on every import. Spec `44-relationships-import` imports a file whose rows name one new template in two ways, and the same file again, and expects one template with two steps.
+
+**Related.** [`cic_imp_plan_step`](#fn-cic_imp_plan_step).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_find" hash="d6f96c668e">
@@ -471,14 +553,14 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** [`cic_imp_plan`](#fn-cic_imp_plan), [`cic_imp_write`](#fn-cic_imp_write).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan_task" hash="7e73abcd47">
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan_task" hash="f668d53720">
 <Summary>Works out what one row of a staff tasks file would do: add a task, change who does it, its status, repeat or notes, or skip it.</Summary>
 
 **When it runs.** [`cic_imp_plan`](#fn-cic_imp_plan) calls it for each row of a staff tasks file.
 
 **What goes in / what comes out.** `$in` (the row's cells by column), `$overwrite` and `$look` (from [`cic_imp_lookups`](#fn-cic_imp_lookups)). The same eight back as [`cic_imp_plan_org`](#fn-cic_imp_plan_org): the ID (0 for a new task), the title to show, how it matched (`id`, `same` or `''`), the changes, the columns kept, the problems, the values to write, and, for a new task, its key ([`cic_imp_task_key`](#fn-cic_imp_task_key)) as its claim, so a file that repeats a row adds it once.
 
-On a matched task, `assigned_to`, `status`, `repeat` and `notes` fill an empty value or, with Overwrite, replace a different one. A row matched by id does the same for `title`, `due`, `event`, `organization` and `contact`. A row matched as the same task leaves those five out: they are how it was found, so they can't differ. An empty cell never changes anything; `none` in `repeat` takes a repeat off.
+On a matched task, `assigned_to`, `status`, `repeat` and `notes` fill an empty value or, with Overwrite, replace a different one. A row matched by id does the same for `title`, `due`, `event`, `organization` and `contact`. A row matched as the same task leaves those five out: they are how it was found, so they can't differ. An empty cell never changes anything; `none` in `repeat` takes a repeat off. A plan step's Event can't change: the row has a problem instead.
 
 <Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan_task">
   <Step lines="1-7">The name, a helper that reads a cell trimmed, the match by id first ([`cic_imp_by_id`](#fn-cic_imp_by_id)), and the matched task's values from [`cic_imp_values`](#fn-cic_imp_values).</Step>
@@ -497,13 +579,49 @@ On a matched task, `assigned_to`, `status`, `repeat` and `notes` fill an empty v
   <Step lines="143-153">The row's values in the form an export writes them. A record the task already has keeps its current cell; a new one its name, or the Contact's cell, from the lookups.</Step>
   <Step lines="154-156">A row matched as the same task drops the five that made the match, so a title typed in other capitals isn't a change.</Step>
   <Step lines="157-161">`none` on a task that doesn't repeat is no change. [`cic_imp_merge`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_merge) compares the rest: filled, replaced with Overwrite, or kept.</Step>
-  <Step lines="162-173">The values to write: the cleaned fields, the owner's ID (0 for the importer), the status, the repeat (an empty one for `none`), and the Event, Organization and Contact IDs.</Step>
-  <Step lines="174-175">The eight, with the task's title (or the row's) to show, and the key as a new task's claim. The end of the function.</Step>
+  <Step lines="162-164">A change of Event on a plan step (a task with `cic_task_tpl`) is a problem, "This step belongs to a plan, so it stays with its Event or Expo.", in the words [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) would refuse it with, so the preview never promises a change the import can't make. A cell naming the step's own Event is no change, and without Overwrite another Event is only kept.</Step>
+  <Step lines="165-176">The values to write: the cleaned fields, the owner's ID (0 for the importer), the status, the repeat (an empty one for `none`), and the Event, Organization and Contact IDs.</Step>
+  <Step lines="177-178">The eight, with the task's title (or the row's) to show, and the key as a new task's claim. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A row matched as the same task that could change its title or due date would stop matching the next time; an `assigned_to` judged only against the staff list would turn every round trip of a former staff member's task into a problem. `dev/checks.php` checks it cleans through `cic_task_clean`, reads the repeat through `cic_task_repeat_parse`, compares through `cic_imp_merge`, has the three problems' words, and keeps the repeat from the clean judged against the task's due date. Spec `44-relationships-import` round-trips tasks with and without the id column, adds three tasks and skips them the second time, keeps and then overwrites a status and a repeat, fills and then overwrites a repeat from a row with no due cell, and shows each problem: a non-staff `assigned_to`, a repeat with no due date, an unreadable repeat, an unknown status, a repeat of 60 weeks, an empty title, an Event no Event has and one two Events share.
+**If you changed this.** A row matched as the same task that could change its title or due date would stop matching the next time; an `assigned_to` judged only against the staff list would turn every round trip of a former staff member's task into a problem. `dev/checks.php` checks it cleans through `cic_task_clean`, reads the repeat through `cic_task_repeat_parse`, compares through `cic_imp_merge`, has the three problems' words, and keeps the repeat from the clean judged against the task's due date. Spec `44-relationships-import` round-trips tasks with and without the id column, adds three tasks and skips them the second time, keeps and then overwrites a status and a repeat, fills and then overwrites a repeat from a row with no due cell, and shows each problem: a non-staff `assigned_to`, a repeat with no due date, an unreadable repeat, an unknown status, a repeat of 60 weeks, an empty title, an Event no Event has and one two Events share; and, in its plan template steps tests, a row moving a plan step to another Event with Overwrite (a problem), without it (kept) and naming its own Event (no change).
 
 **Related.** [`cic_imp_plan`](#fn-cic_imp_plan), [`cic_imp_write_task`](#fn-cic_imp_write_task), [`cic_imp_plan_tp`](#fn-cic_imp_plan_tp).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan_step" hash="bbaa355926">
+<Summary>Works out what one row of a plan template steps file would do: which step it is, or that it adds one, and what it would change.</Summary>
+
+**When it runs.** [`cic_imp_plan`](#fn-cic_imp_plan) calls it for each row of a steps file.
+
+**What goes in / what comes out.** `$in`, the row's cells by column; `$overwrite`; `$look`, from [`cic_imp_step_lookups`](#fn-cic_imp_step_lookups), with `tpls.adds`, the steps earlier rows add to each template, which [`cic_imp_plan`](#fn-cic_imp_plan) keeps; `$claimed`, the claims of the rows before it (`id:{template ID}-{step key}` and the row number). It hands back the same eight things as [`cic_imp_plan_org`](#fn-cic_imp_plan_org): the step's id (`''` for a new step), the name the preview shows ("E2E Plan Imported › Book the room", either part left out when empty), how it matched (`id` or `name`), the changes, the columns kept, the problems, the values to write (the template's ID or 0, the template's name, the step's key, the cleaned title, offset, owner ID or 0, notes, checklist, links and check, and the template's slot for the 100-step count), and no keys: a new step claims nothing, so two new steps with one title are both added.
+
+<Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan_step">
+  <Step lines="1-10">The name; a helper that reads a cell trimmed; one that reads a template's name decoded; the templates by ID; and nothing matched yet.</Step>
+  <Step lines="11-12">The template cell, cleaned as the Plan templates tab cleans a name ([`cic_plan_clean_title`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_clean_title): cut to 120 characters), and its name key.</Step>
+  <Step lines="13-16">A row with an id: [`cic_imp_step_find`](#fn-cic_imp_step_find) finds the step in the templates read once. An id that names no step is a problem: "No step has id 412-zzzzzzzz here. Leave id empty to add it."</Step>
+  <Step lines="17-24">Found: the row is that step, matched by `id`. A template cell, when filled, must name the step's own template: "template: this step is in "Careers week". A step can't move to another template."</Step>
+  <Step lines="25-26">With no id, the template cell is needed: "template: name the template the step is in."</Step>
+  <Step lines="27-35">The template with that name key. Two templates with it are a problem ("… matches 2 templates. Use one that's unique."); none means the row will make a new template.</Step>
+  <Step lines="36-45">The links cell, split on semicolons, each part split at its first space into the web address and its label.</Step>
+  <Step lines="46-56">The title, notes, checklist (the cell split on semicolons) and links cleaned by [`cic_plan_clean_steps`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_clean_steps), the same cleaner as a template saved on the Plan templates tab: kept as written, cut to their lengths, empty checklist items dropped, at most 30 items and 10 links. Its refusals aren't used here: the row's own checks follow.</Step>
+  <Step lines="57-60">A link whose address doesn't start with `http://` or `https://` (`javascript:…`, say) is a problem, judged by [`cic_task_clean_links`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_links): "links: use web addresses that start with http:// or https://."</Step>
+  <Step lines="61-72">With no id, the template's first step whose title has the same name key as the row's (case and extra spaces ignored) and that no earlier row has claimed: the row is that step, matched by `name`. So a template with two steps of one title takes two rows of that title, in order.</Step>
+  <Step lines="73-75">A row that adds a step needs a title: "Give the step a title."</Step>
+  <Step lines="76">The step's values as an export writes them, from [`cic_imp_values`](#fn-cic_imp_values) given the templates already read, when the row is a step.</Step>
+  <Step lines="77-82">A template has at most 100 steps. The slot is the template (`id:412`), or for a template the file makes, its name key. A row that adds a step to a template that already has 100, counting the steps it has and the ones earlier rows add, is a problem with the words the save would refuse it with: "A template can have at most 100 steps." So the preview shows it, not just the import.</Step>
+  <Step lines="83-86">The days from the event through [`cic_imp_offset_cell`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_offset_cell); anything but a whole number from -730 to 730 is a problem.</Step>
+  <Step lines="87-94">The check through [`cic_imp_choice`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_choice), by key or label of `CIC_PLAN_CHECKS`; anything else is a problem that lists the labels.</Step>
+  <Step lines="95-109">The owner. A cell naming the step's own owner (any case) keeps them, even if they have lost Manage relationships, so an export comes back unchanged; any other email must be one of the staff, or it is a problem. An empty cell is 0: whoever starts the plan, for a new step, and no change for a step that has one.</Step>
+  <Step lines="110-118">The row's values, written as [`cic_imp_values`](#fn-cic_imp_values) writes a step's, so the two compare: the offset as a number, the owner's stored email, the checklist joined with `; `, the links through [`cic_imp_link_cell`](#fn-cic_imp_link_cell), the check as its label.</Step>
+  <Step lines="119-123">On a row matched by `name` the title made the match, so it is left out. [`cic_imp_merge`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_merge) compares each value with the step's: an empty cell changes nothing, an empty field is filled, and a different value is kept unless `$overwrite`. A checklist or links cell is one value, so with Overwrite it replaces the whole list.</Step>
+  <Step lines="124-136">The values to write: the template's ID (0 when the row makes a new one) and its name, the step's key, the cleaned fields and the slot.</Step>
+  <Step lines="137-139">The name the preview shows: the template's and the step's titles joined with " › ", an empty one left out whole (never trimmed byte by byte, which could cut an accented letter in half). Then everything handed back. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** What the preview says for a steps file, and so what the import writes. `dev/checks.php` checks the cleaners and the matching order; spec `44-relationships-import` round-trips a template with and without ids, makes a template from a file whose rows name it in two ways, fills and overwrites a step, adds one at the end, checks each problem's words, refuses a step past 100 in the preview, and keeps accented names whole.
+
+**Related.** [`cic_imp_write_step`](#fn-cic_imp_write_step), [`cic_imp_plan_task`](#fn-cic_imp_plan_task).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_counts" hash="5b2f139a4d">
@@ -523,7 +641,7 @@ On a matched task, `assigned_to`, `status`, `repeat` and `notes` fill an empty v
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan" hash="a7b13217bc">
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan" hash="88c1448c29">
 <Summary>Works out what importing a file would do, row by row, without writing anything: the preview.</Summary>
 
 **When it runs.** [`cic_rel_rest_import_preview`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import_preview) calls it for the preview, and [`cic_imp_apply`](#fn-cic_imp_apply) calls it again before writing.
@@ -546,16 +664,17 @@ Or a 400 error: [`cic_imp_bad_kind`](#fn-cic_imp_bad_kind) for an unknown kind, 
   <Step lines="16-22">Maps the header row to columns through [`cic_imp_header`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_header). A required column missing is refused; columns it doesn't know get a note.</Step>
   <Step lines="23-29">Drops the header row and reads the lookups once ([`cic_imp_lookups`](#fn-cic_imp_lookups)).</Step>
   <Step lines="30-34">For each row, its cells by column name. A column the file doesn't have is simply not there, so it can't change anything.</Step>
-  <Step lines="35-44">Plans the row with the kind's planner, each kind named: [`cic_imp_plan_org`](#fn-cic_imp_plan_org), [`cic_imp_plan_contact`](#fn-cic_imp_plan_contact), [`cic_imp_plan_tp`](#fn-cic_imp_plan_tp) or [`cic_imp_plan_task`](#fn-cic_imp_plan_task). The kind was checked at the top, so one of them always runs.</Step>
-  <Step lines="45-55">Each record belongs to the first row about it: a matched row claims its ID, a new one its keys (a domain or name, an email, a touchpoint's or a task's key). A row whose claim an earlier row made is a problem: "Same Contact as row 4."</Step>
-  <Step lines="56-63">The status: any problem makes the row a problem and nothing of it is written; no match is added; a match with changes is updated, without is skipped.</Step>
-  <Step lines="64-78">The row as the plan shows it, and its values to write.</Step>
-  <Step lines="79-88">Hands back the plan, with the token made from the rows with `md5`. Nothing is stored between the preview and the import. The end of the function.</Step>
+  <Step lines="35-46">Plans the row with the kind's planner, each kind named: [`cic_imp_plan_org`](#fn-cic_imp_plan_org), [`cic_imp_plan_contact`](#fn-cic_imp_plan_contact), [`cic_imp_plan_tp`](#fn-cic_imp_plan_tp), [`cic_imp_plan_task`](#fn-cic_imp_plan_task) or [`cic_imp_plan_step`](#fn-cic_imp_plan_step), which is also given the claims so far so it can pass over a step an earlier row is about. The kind was checked at the top, so one of them always runs.</Step>
+  <Step lines="47-57">Each record belongs to the first row about it: a matched row claims its ID, a new one its keys (a domain or name, an email, a touchpoint's or a task's key; a new step claims nothing). A row whose claim an earlier row made is a problem: "Same Contact as row 4."</Step>
+  <Step lines="58-65">The status: any problem makes the row a problem and nothing of it is written; no match is added; a match with changes is updated, without is skipped.</Step>
+  <Step lines="66-68">A step row that will be added counts toward its template's 100 steps (`tpls.adds` in the lookups, by the write's slot), for the rows after it.</Step>
+  <Step lines="69-83">The row as the plan shows it, and its values to write. A step's `id` stays a string (`412-k3m9q2xa`, or `''` for a new one); every other kind's is a number.</Step>
+  <Step lines="84-93">Hands back the plan, with the token made from the rows with `md5`. Nothing is stored between the preview and the import. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** What staff see in the preview would no longer be what the import writes. `dev/checks.php` checks the limits, the token and that the real cleaners are used; spec `44-relationships-import` previews every kind of file in it.
 
-**Related.** [`cic_imp_apply`](#fn-cic_imp_apply), [`cic_imp_plan_org`](#fn-cic_imp_plan_org), [`cic_imp_plan_contact`](#fn-cic_imp_plan_contact), [`cic_imp_plan_tp`](#fn-cic_imp_plan_tp), [`cic_imp_plan_task`](#fn-cic_imp_plan_task).
+**Related.** [`cic_imp_apply`](#fn-cic_imp_apply), [`cic_imp_plan_org`](#fn-cic_imp_plan_org), [`cic_imp_plan_contact`](#fn-cic_imp_plan_contact), [`cic_imp_plan_tp`](#fn-cic_imp_plan_tp), [`cic_imp_plan_task`](#fn-cic_imp_plan_task), [`cic_imp_plan_step`](#fn-cic_imp_plan_step).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_error_text" hash="1b8a263568">
@@ -607,12 +726,12 @@ Or a 400 error: [`cic_imp_bad_kind`](#fn-cic_imp_bad_kind) for an unknown kind, 
 **Related.** [`cic_imp_error_text`](#fn-cic_imp_error_text) reads the same refusal's message.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_write" hash="b6c450cf01">
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_write" hash="6f7bd3ec61">
 <Summary>Writes one planned row to the site through the same code the Relationships page uses, only the columns that change.</Summary>
 
 **When it runs.** [`cic_imp_apply`](#fn-cic_imp_apply) calls it for each added and updated row, in file order.
 
-**What goes in / what comes out.** `$kind`; `$row`, the row from the plan (its status, ID and changes); `$in`, its values to write; `$by`, the staff member. It hands back the record's ID (the new one for an added row) or the writer's refusal.
+**What goes in / what comes out.** `$kind`; `$row`, the row from the plan (its status, ID and changes); `$in`, its values to write; `$by`, the staff member. It hands back the record's ID (the new one for an added row; for a step, `{template ID}-{step key}`) or the writer's refusal.
 
 <Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_write">
   <Step lines="1-4">The name, whether the row adds a record, the columns that change (for an added row, every column with a value), and the ID.</Step>
@@ -625,13 +744,14 @@ Or a 400 error: [`cic_imp_bad_kind`](#fn-cic_imp_bad_kind) for an unknown kind, 
   <Step lines="43-48">[`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save) makes or edits it, running the Contact box's checks and order again: it ignores the fields an account owns, refuses a duplicate email, and fires `cic_contact_saved`, which may connect an account with that email.</Step>
   <Step lines="49-54">The past Organizations through [`cic_imp_set_past`](#fn-cic_imp_set_past), after the save: the list the plan showed when the Organization changed (the save has just made its own), or the row's when only they changed. The ID.</Step>
   <Step lines="56-58">A staff task goes to [`cic_imp_write_task`](#fn-cic_imp_write_task).</Step>
-  <Step lines="59-62">A touchpoint: who it is about through [`cic_tp_about`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about) with nothing filled in from the Contact.</Step>
-  <Step lines="63-72">[`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add) logs it with its day, kind and summary, as `$by`. The ID, or the refusal. The end of the function.</Step>
+  <Step lines="59-61">A plan template step goes to [`cic_imp_write_step`](#fn-cic_imp_write_step).</Step>
+  <Step lines="62-65">A touchpoint: who it is about through [`cic_tp_about`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_about) with nothing filled in from the Contact.</Step>
+  <Step lines="66-75">[`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add) logs it with its day, kind and summary, as `$by`. The ID, or the refusal. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Writing around these writers would skip the checks the Relationships page relies on: a connected Contact's account fields, the Relationship rules, the duplicate-email rule. `dev/checks.php` checks this function names no Contact account meta and goes through `cic_rel_contact_save`, `cic_org_create`, `cic_rel_org_save` and `cic_tp_add`, sends the whole address and writes the planned past Organizations after the save; spec `44-relationships-import` checks what each kind's import stored, that a city filled in keeps the street, and the past Organizations after a move.
 
-**Related.** [`cic_imp_apply`](#fn-cic_imp_apply), [`cic_imp_write_task`](#fn-cic_imp_write_task).
+**Related.** [`cic_imp_apply`](#fn-cic_imp_apply), [`cic_imp_write_task`](#fn-cic_imp_write_task), [`cic_imp_write_step`](#fn-cic_imp_write_step).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_write_task" hash="1856711ff9">
@@ -656,6 +776,33 @@ Or a 400 error: [`cic_imp_bad_kind`](#fn-cic_imp_bad_kind) for an unknown kind, 
 **Related.** [`cic_imp_write`](#fn-cic_imp_write), [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add), [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update).
 </Function>
 
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_write_step" hash="341a8ee8ce">
+<Summary>Writes one planned plan template step row: adds the step at the end of its template, making the template when it is new, or changes the step's changed fields.</Summary>
+
+**When it runs.** [`cic_imp_write`](#fn-cic_imp_write) calls it for each added and updated row of a steps file, in file order.
+
+**What goes in / what comes out.** `$row`, the row from the plan; `$in`, its values to write from [`cic_imp_plan_step`](#fn-cic_imp_plan_step); `$by`, the staff member importing, who is the author of a new template. It hands back the step's id, `{template ID}-{step key}`, or the refusal of [`cic_plan_save`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_save) (a step whose owner isn't staff, more than 100 steps), or `cic_rel_missing` when the template or the step has gone since the preview.
+
+<Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_write_step">
+  <Step lines="1-2">The name, and the template the plan found, read again so its steps are the current ones.</Step>
+  <Step lines="3-11">A row whose template didn't exist when the file was planned: an earlier row of the same file may have made it, so the templates are read again and the first with the same name key is used.</Step>
+  <Step lines="12-20">The new step: the cleaned title, offset, owner, notes, checklist, links and check, with no key.</Step>
+  <Step lines="21-24">A helper that reads a template's last step, for the new step's id.</Step>
+  <Step lines="25-28">An added row with no template: if the plan had found one, it has been deleted since, which is `cic_rel_missing`.</Step>
+  <Step lines="29-38">Otherwise a new template, through `cic_plan_save` with the row's template name and this one step, authored by `$by`. Its id, or the refusal; nothing is made when it is refused.</Step>
+  <Step lines="39-41">Any other row needs its template.</Step>
+  <Step lines="42-44">An added row: the step goes at the end of the template's steps. `cic_plan_clean_steps` gives it a key when the template is saved.</Step>
+  <Step lines="45-58">An updated row: the step with the planned key. Gone since the preview, it is `cic_rel_missing`.</Step>
+  <Step lines="59-64">Only the changed columns are copied onto it, under the step's own names (`days_from_event` as `offset`, `assigned_to` as `owner`, `ticks_when` as `check`).</Step>
+  <Step lines="65-68">`cic_plan_save` with the whole list of steps, each keeping its key, so no step is dropped or loses its key. It cleans them all again and refuses a new step's owner, or a changed one, who isn't staff; a step keeps an owner it already had.</Step>
+  <Step lines="69-70">The id: the new last step's for an added row, the planned one for an updated row. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A save that sent part of the list would drop steps, and a step that lost its key would no longer match the plans made from it. `dev/checks.php` checks this writes only through `cic_plan_save` with the whole list, and that it never removes anything; spec `44-relationships-import` checks the new template's steps in file order, that a fixed row is added at the end, and that the earlier steps keep their keys.
+
+**Related.** [`cic_imp_write`](#fn-cic_imp_write), [`cic_plan_save`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_save).
+</Function>
+
 <Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_batch" hash="473c652e42">
 <Summary>Runs an import's writes as one batch: more time and memory, and the work every record would repeat done once at the end.</Summary>
 
@@ -678,7 +825,7 @@ Or a 400 error: [`cic_imp_bad_kind`](#fn-cic_imp_bad_kind) for an unknown kind, 
 **Related.** [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set), which asks for the snapshots when an Organization enters or leaves Prospect.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_apply" hash="601df568a4">
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_apply" hash="570cdffc41">
 <Summary>The import itself: plans the file again, refuses if it differs from the preview, writes the rows and logs it.</Summary>
 
 **When it runs.** [`cic_rel_rest_import`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import) calls it with the signed-in staff member.
@@ -692,7 +839,7 @@ Or a 400 error: [`cic_imp_bad_kind`](#fn-cic_imp_bad_kind) for an unknown kind, 
   <Step lines="13-16">Each row in file order; only added and updated rows are written.</Step>
   <Step lines="17-20">Writes it with [`cic_imp_write`](#fn-cic_imp_write). A refusal is a rule the plan couldn't see; its data says whether the row had already made an Organization.</Step>
   <Step lines="21-27">If it had, the row stays added, with the new ID, since the Organization exists; otherwise the row becomes a problem and loses its changes. Either way the writer's message is added to its problems. Rows already written stay.</Step>
-  <Step lines="28-30">Otherwise the row gets the record's ID.</Step>
+  <Step lines="28-30">Otherwise the row gets the record's ID: a number, or a step's `{template ID}-{step key}` as it is.</Step>
   <Step lines="31-34">The rows come back from the batch into the plan.</Step>
   <Step lines="35-38">Counts again, and writes `rel_import` in the activity log once, about nothing (subject 0), as `$by`: "Contacts, contacts.csv: 2 added, 0 updated, 0 skipped, 0 with problems", with ", overwriting" when Overwrite was chosen. A file with no name is "a file".</Step>
   <Step lines="39-41">Marks the result logged and hands it back. The end of the function.</Step>

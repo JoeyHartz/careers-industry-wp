@@ -2,7 +2,8 @@
 // staff with Manage relationships only. Serial; the helper route imp-reset deletes every record this spec makes (seeded
 // through spec 43's relp-seed, or named "E2E Imp …"), takes Manage relationships from the admin and turns the module back
 // on. Spec 42's contact-reset runs too, for the connected Contact the import tests make with its contact-account, and
-// spec 45's task-reset, for the tasks ("E2E Task …"), Events and staff accounts the staff task tests make.
+// spec 45's task-reset, for the tasks ("E2E Task …"), Events and staff accounts the staff task tests make. The plan
+// template steps tests clean with spec 46's plan-reset.
 const { test, expect } = require('@playwright/test');
 const { login, restNonce, day } = require('../helpers');
 
@@ -88,8 +89,9 @@ const COLUMNS = {
   contacts: ['id', 'name', 'email', 'phone', 'linkedin', 'title', 'organization', 'past_organizations', 'tags', 'alumni', 'class_year', 'degree', 'street', 'city', 'region', 'postcode', 'country'],
   touchpoints: ['id', 'date', 'kind', 'summary', 'organization', 'contact'],
   tasks: ['id', 'title', 'due', 'assigned_to', 'status', 'repeat', 'notes', 'event', 'organization', 'contact'],
+  steps: ['id', 'template', 'title', 'days_from_event', 'assigned_to', 'notes', 'checklist', 'links', 'ticks_when'],
 };
-const FILES = { orgs: 'organizations', contacts: 'contacts', touchpoints: 'touchpoints', tasks: 'staff-tasks' };
+const FILES = { orgs: 'organizations', contacts: 'contacts', touchpoints: 'touchpoints', tasks: 'staff-tasks', steps: 'plan-template-steps' };
 
 test('export refuses anyone without Manage relationships', async ({ page, request }) => {
   await seed(request, { orgs: [{ name: 'E2E Imp Secret Org' }] });
@@ -112,7 +114,7 @@ test('export refuses anyone without Manage relationships', async ({ page, reques
     expect(bad.status(), q).toBe(400);
     const body = await bad.json();
     expect(body.message).toBe('Not exported. Check the fields marked below.');
-    expect(body.data.fields.kind).toBe('Choose what the file holds: Organizations, Contacts, Touchpoints or Staff tasks.');
+    expect(body.data.fields.kind).toBe('Choose what the file holds: Organizations, Contacts, Touchpoints, Staff tasks or Plan template steps.');
   }
   // a refused kind exports nothing, so it logs nothing
   expect(await (await request.get(R + 'imp-log?action=rel_export')).json()).toEqual(logBefore);
@@ -283,7 +285,7 @@ test('preview and import refuse anyone without Manage relationships', async ({ p
       expect(bad.status(), path + ' ' + kind).toBe(400);
       const body = await bad.json();
       expect(body.message).toBe('Not imported. Check the fields marked below.');
-      expect(body.data.fields.kind).toBe('Choose what the file holds: Organizations, Contacts, Touchpoints or Staff tasks.');
+      expect(body.data.fields.kind).toBe('Choose what the file holds: Organizations, Contacts, Touchpoints, Staff tasks or Plan template steps.');
     }
   }
   // a file the import can't use is refused under fields.csv
@@ -985,7 +987,7 @@ test('export from the screen downloads a CSV', async ({ page }) => {
   await login(page, 'admin');
   await givePermission(page);
   await openIo(page);
-  for (const [kind, button] of [['orgs', 'Export Organizations'], ['contacts', 'Export Contacts'], ['touchpoints', 'Export touchpoints'], ['tasks', 'Export staff tasks']]) {
+  for (const [kind, button] of [['orgs', 'Export Organizations'], ['contacts', 'Export Contacts'], ['touchpoints', 'Export touchpoints'], ['tasks', 'Export staff tasks'], ['steps', 'Export plan template steps']]) {
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: button }).click()]);
     expect(download.suggestedFilename()).toBe(FILES[kind] + '-' + day(0) + '.csv');
     const text = fs.readFileSync(await download.path(), 'utf8');
@@ -1204,4 +1206,259 @@ test('a task row\'s problems', async ({ page, request }) => {
     ['"e2e task event twin" matches 2 Events. Use one that\'s unique.'],
     ['No task has id 999999999 here. Leave id empty to add it.'],
   ]);
+});
+
+// Plan template steps (phase 7): a Plan template's steps, one to a row, so templates can move from another system.
+// Templates are named "E2E Plan …" and made through spec 46's plan-tpl; spec 46's plan-reset deletes them (and runs
+// task-reset, for the staff accounts).
+test.describe('plan template steps', () => {
+  test.beforeAll(async ({ request }) => {
+    await request.post(R + 'plan-reset');
+  });
+  test.afterAll(async ({ request }) => {
+    await request.post(R + 'plan-reset');
+  });
+
+  /** A template through plan-tpl ("E2E Plan {title}"): its ID. */
+  async function makeTemplate(request, title, steps) {
+    const r = await request.post(R + 'plan-tpl', { data: { title, steps } });
+    expect(r.ok(), await r.text()).toBeTruthy();
+    return (await r.json()).id;
+  }
+
+  /** A template as cic_plan_template() reads it. */
+  async function getTemplate(request, id) {
+    const r = await request.get(`${R}plan-tpl?id=${id}`);
+    expect(r.ok(), await r.text()).toBeTruthy();
+    return r.json();
+  }
+
+  test('a tasks file can\'t move a plan step to another Event', async ({ page, request }) => {
+    await login(page, 'admin');
+    await givePermission(page);
+    const tpl = await makeTemplate(request, 'Stays', [{ title: 'E2E Plan imp step', offset: -3 }]);
+    const ev = (await (await request.post(R + 'plan-event', { data: { title: 'Imp stays', start: '2027-04-10' } })).json()).id;
+    await request.post(R + 'plan-event', { data: { title: 'Imp stays other', start: '2027-04-11' } });
+    const started = await rel(page, 'POST', 'plans', { template: tpl, event: ev });
+    expect(started.status(), await started.text()).toBe(201);
+    const step = (await started.json()).tasks[0].id;
+    const elsewhere = toCsv([['id', 'title', 'event'], [String(step), '', 'E2E Plan Event Imp stays other']]);
+    // with Overwrite, another Event is a problem; without, it is kept, as for any filled cell
+    const moved = await preview(page, 'tasks', elsewhere, 1);
+    expect(moved.rows[0].problems).toEqual(['This step belongs to a plan, so it stays with its Event or Expo.']);
+    expect(moved.counts).toMatchObject({ updated: 0, problems: 1 });
+    const kept = await preview(page, 'tasks', elsewhere);
+    expect(kept.rows[0]).toMatchObject({ problems: [], kept: ['event'] });
+    // its own Event is no change at all
+    const same = await preview(page, 'tasks', toCsv([['id', 'title', 'event'], [String(step), '', 'E2E Plan Event Imp stays']]), 1);
+    expect(same.rows[0]).toMatchObject({ problems: [], changes: [] });
+    expect((await getTask(request, step)).row.event).toBe(ev);
+  });
+
+  /** Exports plan template steps: [ a CSV file of the steps of the templates named in names (in the export's order), all rows ]. */
+  async function exportSteps(page, names) {
+    const out = await exportKind(page, 'steps');
+    expect(out.filename).toBe(`${FILES.steps}-${day(0)}.csv`);
+    const rows = parseCsv(out.csv.slice(1));
+    expect(rows[0]).toEqual(COLUMNS.steps);
+    for (const r of rows) expect(r.length).toBe(COLUMNS.steps.length);
+    return [toCsv([rows[0], ...rows.slice(1).filter((r) => names.includes(r[1]))]), rows.slice(1)];
+  }
+
+  test('plan template steps round-trip', async ({ page, request }) => {
+    await login(page, 'admin');
+    await givePermission(page);
+    const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+    const id = await makeTemplate(request, 'Round', [
+      { title: 'Book the room, early', offset: -14, owner: staff.id, notes: 'Ask for "the big one"\nand chairs', checklist: ['Call facilities', 'Confirm <b>AV</b>'], links: [{ url: 'https://example.com/rooms', label: 'Room form' }], check: 'reg_open' },
+      { title: '=SUM(1) send reminders', offset: 0, links: [{ url: 'https://example.com/list', label: '' }] },
+      { title: 'Thank the hosts' },
+    ]);
+    const before = await getTemplate(request, id);
+    expect(before.steps).toHaveLength(3);
+    const ids = before.steps.map((s) => `${id}-${s.key}`);
+
+    const [csv, all] = await exportSteps(page, ['E2E Plan Round']);
+    const ours = parseCsv(csv).slice(1);
+    // one row per step, in the template's order, every value in the form an import takes (formulas made safe, numbers not)
+    expect(ours).toEqual([
+      [ids[0], 'E2E Plan Round', 'Book the room, early', '-14', staff.email, 'Ask for "the big one"\nand chairs', 'Call facilities; Confirm <b>AV</b>', 'https://example.com/rooms Room form', 'Registration opens'],
+      [ids[1], 'E2E Plan Round', "'=SUM(1) send reminders", '0', '', '', '', 'https://example.com/list', ''],
+      [ids[2], 'E2E Plan Round', 'Thank the hosts', '', '', '', '', '', ''],
+    ]);
+    // templates come by name
+    const names = all.map((r) => r[1].toLowerCase());
+    expect(names).toEqual([...names].sort());
+    const log = (await (await request.get(R + 'imp-log?action=rel_export')).json())[0];
+    expect(log.detail).toBe(`Plan template steps: ${all.length} rows`);
+
+    for (const overwrite of [0, 1]) {
+      const plan = await preview(page, 'steps', csv, overwrite);
+      expect(plan.counts, JSON.stringify(plan.rows)).toEqual({ added: 0, updated: 0, skipped: 3, problems: 0 });
+      expect(plan.rows.map((r) => [r.matched, r.id, r.changes.length, r.kept.length])).toEqual(ids.map((i) => ['id', i, 0, 0]));
+    }
+    // importing it, twice, changes nothing
+    for (let i = 0; i < 2; i++) {
+      const [plan, result] = await importFile(page, 'steps', csv, 1);
+      expect(plan.counts).toEqual({ added: 0, updated: 0, skipped: 3, problems: 0 });
+      expect(result.counts).toEqual(plan.counts);
+      expect(await getTemplate(request, id)).toEqual(before);
+    }
+    // without ids each row is the step with its template's name and title, in any case
+    const noIds = toCsv(parseCsv(csv.replace(/Thank the hosts/, 'THANK  the hosts')).map((r) => r.slice(1)));
+    const same = await preview(page, 'steps', noIds, 1);
+    expect(same.counts, JSON.stringify(same.rows)).toEqual({ added: 0, updated: 0, skipped: 3, problems: 0 });
+    expect(same.rows.map((r) => [r.matched, r.id])).toEqual(ids.map((i) => ['name', i]));
+    // the whole export, every template on the site, adds and changes nothing
+    const whole = await preview(page, 'steps', (await exportKind(page, 'steps')).csv, 1);
+    expect([whole.counts.added, whole.counts.updated, whole.counts.problems]).toEqual([0, 0, 0]);
+    expect(await getTemplate(request, id)).toEqual(before);
+  });
+
+  test('importing steps makes a template', async ({ page, request }) => {
+    await login(page, 'admin');
+    await givePermission(page);
+    const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+    const head = ['template', 'title', 'days_from_event', 'assigned_to', 'notes', 'checklist', 'links', 'ticks_when'];
+    const file = toCsv([
+      head,
+      ['E2E Plan Imported', 'Book the room', '-30', '', '', 'Call facilities; Confirm AV', 'https://example.com/rooms Room form; https://example.com/av', 'Registration opens'],
+      ['e2e plan  IMPORTED', 'Send reminders', '-2', staff.email.toUpperCase(), 'Use the list', '', '', 'reviewers'],
+      ['E2E Plan Imported', 'Half a day', '2.5', '', '', '', '', ''],
+    ]);
+    const [plan, result] = await importFile(page, 'steps', file);
+    expect(plan.counts, JSON.stringify(plan.rows)).toEqual({ added: 2, updated: 0, skipped: 0, problems: 1 });
+    expect(plan.rows.map((r) => r.problems)).toEqual([[], [], ['days_from_event: use a whole number from -730 to 730, such as -14.']]);
+    expect(result.counts).toEqual(plan.counts);
+    const [first, second] = result.rows.map((r) => r.id);
+    const tpl = Number(first.split('-')[0]);
+    expect(Number(second.split('-')[0])).toBe(tpl);
+
+    // one template, with both steps in file order; the row with a problem wasn't written
+    const made = await getTemplate(request, tpl);
+    expect(made.title).toBe('E2E Plan Imported');
+    expect(made.steps.map((s) => `${tpl}-${s.key}`)).toEqual([first, second]);
+    expect(made.steps).toEqual([
+      { key: made.steps[0].key, title: 'Book the room', offset: -30, owner: 0, notes: '', checklist: ['Call facilities', 'Confirm AV'], links: [{ url: 'https://example.com/rooms', label: 'Room form' }, { url: 'https://example.com/av', label: '' }], check: 'reg_open' },
+      { key: made.steps[1].key, title: 'Send reminders', offset: -2, owner: staff.id, notes: 'Use the list', checklist: [], links: [], check: 'reviewers' },
+    ]);
+    const [, all] = await exportSteps(page, []);
+    expect(all.filter((r) => r[1] === 'E2E Plan Imported')).toHaveLength(2);
+
+    // the same file again: both steps are found by template and title, and nothing is added
+    const [again] = await importFile(page, 'steps', file);
+    expect(again.counts).toEqual({ added: 0, updated: 0, skipped: 2, problems: 1 });
+    expect(again.rows.slice(0, 2).map((r) => [r.matched, r.id])).toEqual([['name', first], ['name', second]]);
+    expect(await getTemplate(request, tpl)).toEqual(made);
+
+    // a fixed row adds the step at the end; a different value fills nothing without Overwrite, and replaces it with it
+    const more = toCsv([head, ['E2E Plan Imported', 'Half a day', '3', '', '', '', '', ''], ['E2E Plan Imported', 'Send reminders', '-5', '', '', 'Print the list', '', '']]);
+    const kept = await preview(page, 'steps', more);
+    expect(kept.rows.map((r) => [r.status, r.kept])).toEqual([['added', []], ['updated', ['days_from_event']]]);
+    expect(kept.rows[1].changes).toEqual([{ column: 'checklist', from: '', to: 'Print the list' }]);
+    const [over, done] = await importFile(page, 'steps', more, 1);
+    expect(over.rows[1].changes).toEqual([{ column: 'days_from_event', from: '-2', to: '-5' }, { column: 'checklist', from: '', to: 'Print the list' }]);
+    expect(done.counts).toEqual({ added: 1, updated: 1, skipped: 0, problems: 0 });
+    const after = await getTemplate(request, tpl);
+    expect(after.steps.map((s) => [s.title, s.offset, s.checklist, s.owner])).toEqual([
+      ['Book the room', -30, ['Call facilities', 'Confirm AV'], 0],
+      ['Send reminders', -5, ['Print the list'], staff.id],
+      ['Half a day', 3, [], 0],
+    ]);
+    expect(after.steps.slice(0, 2).map((s) => s.key)).toEqual(made.steps.map((s) => s.key));
+  });
+
+  test('a step row\'s problems', async ({ page, request }) => {
+    await login(page, 'admin');
+    await givePermission(page);
+    const outsider = await (await request.post(R + 'task-staff', { data: { manage: false } })).json();
+    const id = await makeTemplate(request, 'Problems', [{ title: 'Only step' }]);
+    await makeTemplate(request, 'Elsewhere', [{ title: 'Its own step' }]);
+    const before = await getTemplate(request, id);
+    const key = before.steps[0].key;
+    const file = toCsv([
+      ['id', 'template', 'title', 'assigned_to', 'links', 'ticks_when'],
+      ['', 'E2E Plan Problems', 'Not staff', outsider.email, '', ''],
+      ['', 'E2E Plan Problems', 'Bad link', '', 'javascript:alert(1) Click', ''],
+      ['', 'E2E Plan Problems', 'Bad check', '', '', 'When it rains'],
+      ['', 'E2E Plan Problems', '', '', '', ''],
+      ['', '', 'No template', '', '', ''],
+      [`${id}-zzzzzzzz`, '', 'Gone', '', '', ''],
+      [`${id}-${key}`, 'E2E Plan Elsewhere', '', '', '', ''],
+    ]);
+    const [plan, result] = await importFile(page, 'steps', file, 1);
+    expect(plan.counts).toEqual({ added: 0, updated: 0, skipped: 0, problems: 7 });
+    expect(plan.rows.map((r) => r.problems)).toEqual([
+      [`assigned_to: ${outsider.email} isn't a staff account with Manage relationships.`],
+      ['links: use web addresses that start with http:// or https://.'],
+      ['ticks_when: use Registration opens, Exhibitors are confirmed or Reviewers are confirmed, or leave it empty.'],
+      ['Give the step a title.'],
+      ['template: name the template the step is in.'],
+      [`No step has id ${id}-zzzzzzzz here. Leave id empty to add it.`],
+      ['template: this step is in "E2E Plan Problems". A step can\'t move to another template.'],
+    ]);
+    expect(result.counts).toEqual(plan.counts);
+    expect(await getTemplate(request, id)).toEqual(before);
+  });
+
+  test('a template keeps a step owner who left staff', async ({ page, request }) => {
+    await login(page, 'admin');
+    await givePermission(page);
+    const gone = await (await request.post(R + 'task-staff', { data: {} })).json();
+    const id = await makeTemplate(request, 'Former', [{ title: 'Theirs', owner: gone.id }, { title: 'Open', notes: 'Before' }]);
+    expect((await (await request.post(R + 'task-revoke', { data: { id: gone.id } })).json()).ok).toBe(true);
+    try {
+      const before = await getTemplate(request, id);
+      // the export re-imports unchanged, the former owner's email included
+      const [csv] = await exportSteps(page, ['E2E Plan Former']);
+      expect(parseCsv(csv)[1][4]).toBe(gone.email);
+      expect((await preview(page, 'steps', csv, 1)).counts).toEqual({ added: 0, updated: 0, skipped: 2, problems: 0 });
+      // (a) a steps file adds a step to the template
+      const file = toCsv([['template', 'title', 'notes'], ['E2E Plan Former', 'Added', 'From a file']]);
+      const [plan, result] = await importFile(page, 'steps', file);
+      expect(plan.counts, JSON.stringify(plan.rows)).toEqual({ added: 1, updated: 0, skipped: 0, problems: 0 });
+      expect(result.counts, JSON.stringify(result.rows)).toEqual(plan.counts);
+      const added = await getTemplate(request, id);
+      expect(added.steps.map((s) => [s.title, s.owner])).toEqual([['Theirs', gone.id], ['Open', 0], ['Added', 0]]);
+      // (b) the template route saves another step's notes, keeping the owner
+      const steps = added.steps.map((s) => (s.title === 'Open' ? { ...s, notes: 'After' } : s));
+      const r = await rel(page, 'POST', 'templates/' + id, { steps });
+      expect(r.status(), await r.text()).toBe(200);
+      const saved = await getTemplate(request, id);
+      expect(saved.steps.map((s) => [s.key, s.owner, s.notes])).toEqual(added.steps.map((s) => [s.key, s.owner, s.title === 'Open' ? 'After' : s.notes]));
+      expect(saved.steps[0].key).toBe(before.steps[0].key);
+      // a new step or a changed owner still has to be staff
+      const bad = await rel(page, 'POST', 'templates/' + id, { steps: [...saved.steps, { title: 'Also theirs', owner: gone.id }] });
+      expect(bad.status()).toBe(400);
+      expect((await bad.json()).data.fields.steps).toBe('Choose a staff member with Manage relationships.');
+      const moved = await rel(page, 'POST', 'templates/' + id, { steps: saved.steps.map((s) => (s.title === 'Open' ? { ...s, owner: gone.id } : s)) });
+      expect(moved.status()).toBe(400);
+      expect(await getTemplate(request, id)).toEqual(saved);
+    } finally {
+      expect((await (await request.post(R + 'task-revoke', { data: { id: gone.id, manage: true } })).json()).ok).toBe(true);
+    }
+  });
+
+  test('a template has at most 100 steps, in the preview too', async ({ page, request }) => {
+    await login(page, 'admin');
+    await givePermission(page);
+    const id = await makeTemplate(request, 'Full', Array.from({ length: 98 }, (_, i) => ({ title: `Step ${i + 1}` })));
+    const file = toCsv([['template', 'title'], ['E2E Plan Full', 'Step 99'], ['E2E Plan Full', 'Step 100'], ['E2E Plan Full', 'Step 101'], ['E2E Plan Full', 'Step 1']]);
+    const [plan, result] = await importFile(page, 'steps', file);
+    expect(plan.rows.map((r) => [r.status, r.problems])).toEqual([
+      ['added', []],
+      ['added', []],
+      ['problem', ['A template can have at most 100 steps.']],
+      ['skipped', []],
+    ]);
+    expect(result.counts).toEqual(plan.counts);
+    expect((await getTemplate(request, id)).steps).toHaveLength(100);
+  });
+
+  test('a step row\'s name keeps every character', async ({ page }) => {
+    await login(page, 'admin');
+    await givePermission(page);
+    const plan = await preview(page, 'steps', toCsv([['template', 'title'], ['E2E Plan Menú', ''], ['', 'Café'], ['E2E Plan Menú', 'Déjà vu']]));
+    expect(plan.rows.map((r) => r.name)).toEqual(['E2E Plan Menú', 'Café', 'E2E Plan Menú › Déjà vu']);
+  });
 });

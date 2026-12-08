@@ -138,6 +138,7 @@ Reads every fact of an Event from its post meta, each as the right kind of value
   - `careers-industry-core/inc/events/series.php#cic_event_series_box`
   - `careers-industry-core/inc/events/store.php#cic_event_upkeep_slug`
   - `careers-industry-core/inc/events/store.php#cic_event_view`
+  - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_facts`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_other_dates_event`
 - Reads:
   - post-meta `cic_ev_*`: every key in `CIC_EVENT_META`, with a default when the meta does not exist (sign-up on, audience `SP`, link label `More information`)

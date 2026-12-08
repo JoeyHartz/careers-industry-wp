@@ -102,7 +102,7 @@ Undoes the new time of a save whose people could not be moved: the Event's start
 - Id: `careers-industry-core/inc/events/lifecycle.php#cic_event_after_save`
 - Page: `/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/events/lifecycle.mdx`)
 
-After staff save an Event's facts, brings its people along: their sign-ups follow the new start and words, people move up the waitlist, and everyone is emailed when a Published Event's time or place changed.
+After staff save an Event's facts, brings its people along: their sign-ups follow the new start and words, people move up the waitlist, and everyone is emailed when a Published Event's time or place changed. Then it tells the rest of the plugin the Event was saved, with the action `cic_event_saved`.
 
 - Calls:
   - `careers-industry-core/inc/events.php#cic_ev_tz`
@@ -129,6 +129,7 @@ After staff save an Event's facts, brings its people along: their sign-ups follo
   - table `wp_cic_signups`: the rows move to the new start and take the new copy (`cic_signup_move`)
 - Sends:
   - email `event_changed`: queued (`cic_email_queue`) to each person signed up at the new start with a valid email, only when `cic_event_change_mails` says so and the Event has no booking
+  - event `cic_event_saved`: last, however it ends: $id, $old and cic_event_facts read again
 - Assumes:
   - The new facts are already saved (`cic_event_apply` calls it after `cic_event_save_facts`).
   - `$old` are the facts read before the save, `$old_title` and `$old_state` the title and state then.

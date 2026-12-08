@@ -51,7 +51,11 @@ The file first stops if <Term k="wordpress">WordPress</Term> didn't load it (`AB
 - `CIC_EXPO_EDITABLE`: `pending`, `confirmed` and `withdraw_req`, the statuses whose details the partner may still change.
 - `CIC_EXPO_PAY`: `none`, `invoiced` and `paid`, the payment states staff can choose. The staff screens in `admin.php` read it too, to draw the payment buttons.
 
-Everything else is a function, run when other code calls it.
+Everything else is a function, run when other code calls it. One of them fires an action of its own, for other parts of the plugin to listen to:
+
+| Action | Fired by | With |
+|---|---|---|
+| `cic_expo_reg_changed` | [`cic_expo_reg_act`](#fn-cic_expo_reg_act), after a Table Registration's status is written | The Expo's ID. [`plan-follow.php`](/codebase/careers-industry-core/inc/relationships/plan-follow/) listens, to tick a plan's "Exhibitors are confirmed" step. |
 
 ## Functions
 
@@ -394,8 +398,8 @@ Everything else is a function, run when other code calls it.
 **Related.** Uses [`cic_expo_locked`](#fn-cic_expo_locked), [`cic_expo_open_for_changes`](#fn-cic_expo_open_for_changes), [`cic_expo_reps_save`](#fn-cic_expo_reps_save) and [`cic_expo_reps_mail`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_act" hash="80f4ec6bea">
-<Summary>Moves a Table Registration to its next status: staff confirm, decline, approve or refuse a withdrawal, or reopen; the partner withdraws. Then it emails whoever the move concerns.</Summary>
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_act" hash="a15a51c8b7">
+<Summary>Moves a Table Registration to its next status: staff confirm, decline, approve or refuse a withdrawal, or reopen; the partner withdraws. Then it emails whoever the move concerns, and fires the action `cic_expo_reg_changed`.</Summary>
 
 **When it runs.** When staff press a button beside a registration on the Expo's screen, through [`cic_expo_do_act`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_act) in `admin.php`. When a Member presses Withdraw, which sends `POST /ci/v1/expo/registration/withdraw`. The end-to-end tests' own helper in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) calls it as staff.
 
@@ -415,12 +419,13 @@ Everything else is a function, run when other code calls it.
   <Step lines="54-59">Decline: the Members get the note. Approve a withdrawal: the Members are told it is withdrawn.</Step>
   <Step lines="60-63">Refuse a withdrawal: the Members get the note, and any Representative added while it waited gets their link, since it is confirmed again.</Step>
   <Step lines="64-71">The partner withdraws. A pending one is withdrawn at once, and the Members are told. A confirmed one becomes `withdraw_req`, and staff get "`{org}` asks to withdraw". A reopen matches no case, so it sends nothing.</Step>
-  <Step lines="72-73">The registration goes back.</Step>
+  <Step lines="72">The action `cic_expo_reg_changed` with the Expo's ID, now that the status is written. The Relationships module listens with [`cic_plan_on_reg_changed`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_on_reg_changed), which ticks an Expo plan's "Exhibitors are confirmed" step once one is confirmed and none is pending.</Step>
+  <Step lines="73-74">The registration goes back.</Step>
 </Walkthrough>
 
-**If you changed this.** What staff's buttons and the Withdraw button do, and who hears about it. The Members' emails go through the mail queue, a table of emails that <Term k="cron">cron</Term> sends in batches, so a large organization doesn't slow the button. The end-to-end test `24-expo-registrations` checks that a pending registration withdrawn by the partner frees its place, that staff can't reopen one whose package has sold out again, that confirming emails both Members and lists it as an Exhibitor, and that a decline's note goes in the email.
+**If you changed this.** What staff's buttons and the Withdraw button do, and who hears about it. The Members' emails go through the mail queue, a table of emails that <Term k="cron">cron</Term> sends in batches, so a large organization doesn't slow the button. The end-to-end test `24-expo-registrations` checks that a pending registration withdrawn by the partner frees its place, that staff can't reopen one whose package has sold out again, that confirming emails both Members and lists it as an Exhibitor, and that a decline's note goes in the email. `46-event-plans` ("steps tick themselves") confirms registrations through it and checks the plan's step ticks once; the plans that follow checks in `dev/checks.php` read that the action fires after the write.
 
-**Related.** Uses [`cic_expo_locked`](#fn-cic_expo_locked), `cic_expo_reg_next` and `cic_expo_counts_toward_limit` in `rules.php`, `cic_expo_mail` and `cic_expo_alert` in `notify.php`, and [`cic_expo_reps_mail`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail). Called by [`cic_expo_do_act`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_act) and the withdraw route in `rest.php`.
+**Related.** Uses [`cic_expo_locked`](#fn-cic_expo_locked), `cic_expo_reg_next` and `cic_expo_counts_toward_limit` in `rules.php`, `cic_expo_mail` and `cic_expo_alert` in `notify.php`, and [`cic_expo_reps_mail`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail). Called by [`cic_expo_do_act`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_act) and the withdraw route in `rest.php`. Its action is heard by [`cic_plan_on_reg_changed`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_on_reg_changed).
 </Function>
 
 <Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_set_pay" hash="3fc74837d1">

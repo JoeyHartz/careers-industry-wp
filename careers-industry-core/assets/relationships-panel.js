@@ -64,7 +64,8 @@ function relConnected(name, email, locked) {
  * Notes, and an Event select when opts.events lists Events. task is a row of the task routes, or null for a new one.
  * opts: form (the data-form: "task" or "task-edit"), id (the prefix of the field IDs, unique on the page), me (the
  * signed-in user's ID, selected for a new task), staff ([ { id, name } ]), events ([ { id, title, date } ] or none),
- * submit (the button's text) and extra (more buttons, as markup the caller made). relTaskBody() reads it and
+ * expos (the same for Expos; the select shows when there are any or the task has one), submit (the button’s text) and extra (more buttons, as markup the caller made). For a plan step (task.plan) the Event and Expo selects are
+ * disabled and described by "This step belongs to a plan, so it stays with its Event or Expo." relTaskBody() reads it and
  * relTaskRepeat() shows and hides the repeat fields.
  */
 function relTaskForm(task, opts) {
@@ -74,9 +75,9 @@ function relTaskForm(task, opts) {
   if (t.owner && !staff.some(function (s) { return String(s[0]) === String(t.owner); })) staff.unshift([t.owner, [t.ownerName || 'A former staff member', '(not staff)'].join(' ')]);
   var owner = String(t.owner || opts.me || '');
   function opt(v, label, on) { return '<option value="' + relEsc(v) + '"' + (on ? ' selected' : '') + '>' + relEsc(label) + '</option>'; }
-  function sel(name, list, value) {
+  function sel(name, list, value, more) {
     var choices = list.map(function (o) { return opt(o[0], o[1], String(o[0]) === String(value)); }).join('');
-    return '<select id="' + relEsc([id, name].join('-')) + '" name="' + relEsc(name) + '">' + choices + '</select>';
+    return '<select id="' + relEsc([id, name].join('-')) + '" name="' + relEsc(name) + '"' + (more || '') + '>' + choices + '</select>';
   }
   function field(label, name, control, key) {
     return '<div class="cic-rel-p__field" data-name="' + relEsc(key || name) + '"><label for="' + relEsc([id, name].join('-')) + '">' + relEsc(label) + '</label>' + control + '</div>';
@@ -84,31 +85,50 @@ function relTaskForm(task, opts) {
   function input(name, type, value, more) {
     return '<input type="' + type + '" id="' + relEsc([id, name].join('-')) + '" name="' + relEsc(name) + '" value="' + relEsc(value) + '"' + (more || '') + '>';
   }
+  // a plan step stays with its Event or Expo (the task routes refuse a change): its selects are disabled and say why
+  var help = [id, 'plan-help'].join('-'), lock = t.plan ? ' disabled aria-describedby="' + relEsc(help) + '"' : '';
   var events = '';
   if (Array.isArray(opts.events)) {
     var list = [['0', 'No Event']].concat(opts.events.map(function (e) { return [e.id, e.date ? [e.title, relDate(e.date)].join(', ') : e.title]; }));
     if (t.event && !opts.events.some(function (e) { return e.id === t.event; })) list.push([t.event, t.eventName]);
-    events = field('Event', 'event', sel('event', list, t.event || 0));
+    events = field('Event', 'event', sel('event', list, t.event || 0, lock));
   }
+  var expos = '';
+  if (Array.isArray(opts.expos) && (opts.expos.length || t.expo)) {
+    var xl = [['0', 'No Expo']].concat(opts.expos.map(function (e) { return [e.id, e.date ? [e.title, relDate(e.date)].join(', ') : e.title]; }));
+    if (t.expo && !opts.expos.some(function (e) { return e.id === t.expo; })) xl.push([t.expo, t.expoName]);
+    expos = field('Expo', 'expo', sel('expo', xl, t.expo || 0, lock));
+  }
+  if (lock && (events || expos)) expos += '<p class="description" id="' + relEsc(help) + '">This step belongs to a plan, so it stays with its Event or Expo.</p>';
+  var done = (t.checklist || []).filter(function (c) { return c.done; }).map(function (c) { return c.t; });
+  var checklist = '<textarea id="' + relEsc([id, 'checklist'].join('-')) + '" name="checklist" rows="3">' + relEsc((t.checklist || []).map(function (c) { return c.t; }).join('\n')) + '</textarea><p class="description">One item per line.</p>';
+  var links = '<textarea id="' + relEsc([id, 'links'].join('-')) + '" name="links" rows="2">' + relEsc((t.links || []).map(function (l) { return l.label ? [l.url, l.label].join(' ') : l.url; }).join('\n')) + '</textarea><p class="description">One per line: the web address, then a space and a label if you like.</p>';
   var every = '<div class="cic-rel-p__every">' + input('repeat_every', 'number', rep.every || 1, ' min="1" max="52" inputmode="numeric"') + '<span data-unit>' + (unit === 'month' ? 'months' : 'weeks') + '</span></div>';
   var repeat = '<div class="cic-rel-p__two" data-repeat' + (unit ? '' : ' hidden') + '>' + field('Every', 'repeat_every', every, 'repeat_every') +
     field('Counted from', 'repeat_from', sel('repeat_from', [['due', 'The due date'], ['done', 'When it’s done']], rep.from || 'due')) + '</div>';
   var area = '<textarea id="' + relEsc([id, 'notes'].join('-')) + '" name="notes" rows="3">' + relEsc(t.notes) + '</textarea>';
-  return '<form class="cic-rel-p__form cic-rel-p__tform" data-form="' + relEsc(opts.form || 'task') + '"' + (t.id ? ' data-id="' + relEsc(t.id) + '"' : '') + ' novalidate>' +
+  return '<form class="cic-rel-p__form cic-rel-p__tform" data-form="' + relEsc(opts.form || 'task') + '"' + (t.id ? ' data-id="' + relEsc(t.id) + '"' : '') + ' data-done="' + relEsc(JSON.stringify(done)) + '" novalidate>' +
     field('Task', 'title', input('title', 'text', t.title || '', ' maxlength="200"')) +
     '<div class="cic-rel-p__two">' + field('Due', 'due', input('due', 'date', t.due || '', ' min="1950-01-01" max="2100-12-31"')) + field('Assigned to', 'owner', sel('owner', staff, owner)) + '</div>' +
-    events + field('Repeats', 'repeat_unit', sel('repeat_unit', [['', 'Doesn’t repeat'], ['week', 'Weekly'], ['month', 'Monthly']], unit), 'repeat') + repeat +
-    field('Notes', 'notes', area) +
+    events + expos + field('Repeats', 'repeat_unit', sel('repeat_unit', [['', 'Doesn’t repeat'], ['week', 'Weekly'], ['month', 'Monthly']], unit), 'repeat') + repeat +
+    field('Notes', 'notes', area) + field('Checklist', 'checklist', checklist) + field('Links', 'links', links) +
     '<p class="cic-rel-p__formerr" hidden></p><p class="cic-rel-p__btns"><button type="submit" class="button button-primary">' + relEsc(opts.submit || 'Add task') + '</button>' + (opts.extra || '') + '</p></form>';
 }
 
-/** What a task form holds, as the task routes take it: title, due, owner, notes and the repeat; event too when the form has the select. */
+/** What a task form holds, as the task routes take it: title, due, owner, notes, the repeat, checklist (items already done stay done, by text) and links; event and expo too when the form has the selects and they aren’t disabled (a plan step’s). */
 function relTaskBody(form) {
   var g = function (n) { var f = form.elements[n]; return f ? String(f.value) : ''; };
   var every = parseInt(g('repeat_every'), 10);
   var body = { title: g('title'), due: g('due'), notes: g('notes'), repeat_unit: g('repeat_unit'), repeat_every: isNaN(every) ? 1 : Math.max(0, every), repeat_from: g('repeat_from') === 'done' ? 'done' : 'due' };
   if (form.elements.owner) body.owner = parseInt(g('owner'), 10) || 0;
-  if (form.elements.event) body.event = parseInt(g('event'), 10) || 0;
+  if (form.elements.event && !form.elements.event.disabled) body.event = parseInt(g('event'), 10) || 0;
+  if (form.elements.expo && !form.elements.expo.disabled) body.expo = parseInt(g('expo'), 10) || 0;
+  if (form.elements.checklist) {
+    var done = [];
+    try { done = JSON.parse(form.getAttribute('data-done') || '[]'); } catch (e) { done = []; }
+    body.checklist = relPlanLines(g('checklist')).map(function (x) { return { t: x, done: done.indexOf(x) !== -1 }; });
+  }
+  if (form.elements.links) body.links = relPlanLinks(g('links'));
   return body;
 }
 
@@ -151,6 +171,19 @@ function relShowErrors(scope, fields) {
     first = first || c;
   });
   if (first) first.focus();
+}
+
+/** A box of text as its lines: one per line, each trimmed, the empty ones left out. Plan steps' checklists are read this way. */
+function relPlanLines(text) {
+  return String(text == null ? '' : text).split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l !== ''; });
+}
+
+/** A box of text as links: one per line, the web address then (after the first space) a label if there is one; [ { url, label } ], label '' when none. */
+function relPlanLinks(text) {
+  return relPlanLines(text).map(function (l) {
+    var i = l.search(/\s/);
+    return i === -1 ? { url: l, label: '' } : { url: l.slice(0, i), label: l.slice(i + 1).trim() };
+  });
 }
 
 /** What a form holds, as { id: its data-id, v: { field name: value } }, so a redraw can put it back; null for no form. */

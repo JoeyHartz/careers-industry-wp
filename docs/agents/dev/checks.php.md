@@ -4,7 +4,7 @@ The seventh part of checks.php. The checks added by the audit of accounts, Event
 
 Page: `/codebase/checking-and-shipping/dev/checks/audit/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
 
-Documented: 35. With facts: 31.
+Documented: 36. With facts: 32.
 
 ## `fn_body`
 
@@ -153,6 +153,17 @@ A stand-in for WordPress's `wp_check_invalid_utf8`, which checks that text is va
 
 - Runs when:
   - test `dev/checks.php`: the touchpoints checks, through the lifted `cic_tp_text`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `wp_generate_password`
+
+- Id: `dev/checks.php#wp_generate_password`
+- Page: `/codebase/checking-and-shipping/dev/checks/audit/#fn-wp_generate_password` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
+
+A stand-in for WordPress's `wp_generate_password`, which makes a random string. This one uses letters and digits only, whatever `$special` says.
+
+- Runs when:
+  - test `dev/checks.php`: the plan templates checks, through the lifted `cic_plan_clean_steps`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 
 ## `cic_adv_opts`

@@ -6,7 +6,7 @@ On the Relationships page, pressing a name in the list opens a panel on the righ
 
 Page: `/codebase/careers-industry-core/assets/relationships-panel-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Documented: 83. With facts: 45.
+Documented: 85. With facts: 47.
 
 ## `relFoldOpen`
 
@@ -77,7 +77,7 @@ The line a connected Contact's Details open with, naming only the fields its acc
 - Id: `careers-industry-core/assets/relationships-panel.js#relTaskForm`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted from, Notes and, when asked, an Event select.
+A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted from, Notes, Checklist, Links and, when asked, an Event select and an Expo select, which a plan step can't change.
 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the rel tasks checks
@@ -89,6 +89,7 @@ A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted 
   - `careers-industry-core/assets/relationships-panel.js#tasks`
 - Assumes:
   - `opts.extra` is markup the caller made; everything else is escaped.
+  - A plan step (`task.plan`) gets its Event and Expo selects disabled, described by "This step belongs to a plan, so it stays with its Event or Expo."; the task routes refuse the change anyway.
 
 ## `relTaskForm.opt`
 
@@ -150,6 +151,8 @@ What a task form holds, as the task routes take it.
   - `careers-industry-core/assets/relationships-panel.js#task-edit`
 - Reads:
   - dom `the task form's controls`
+- Assumes:
+  - A disabled Event or Expo select (a plan step's) is left out of the body.
 
 ## `relTaskBody.g`
 
@@ -186,6 +189,7 @@ Shows a task form's Every and Counted from when Repeats is Weekly or Monthly, an
 Takes away the refusals shown in a form or field box, and their marks on the fields.
 
 - Called by:
+  - `careers-industry-core/assets/relationships-plans.js#send`
   - `careers-industry-core/assets/relationships-tasks.js#send`
 - Facts: checked, nothing to record.
 
@@ -207,8 +211,37 @@ Lists every element in the scope that matches a selector.
 Puts each refusal under its field and marks the field, then puts the focus on the first.
 
 - Called by:
+  - `careers-industry-core/assets/relationships-plans.js#showRefusals`
   - `careers-industry-core/assets/relationships-tasks.js#send`
 - Facts: checked, nothing to record.
+
+## `relPlanLines`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relPlanLines`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relPlanLines` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Reads a box of text as its lines: each trimmed, the empty ones left out.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#relPlanLinks`
+  - `careers-industry-core/assets/relationships-plans.js#toBody`
+
+## `relPlanLinks`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#relPlanLinks`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relPlanLinks` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Reads a box of text as links: one per line, the web address and then a label if there is one.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#relPlanLines`
+- Called by:
+  - `careers-industry-core/assets/relationships-plans.js#showRefusals`
+  - `careers-industry-core/assets/relationships-plans.js#toBody`
 
 ## `relFormValues`
 

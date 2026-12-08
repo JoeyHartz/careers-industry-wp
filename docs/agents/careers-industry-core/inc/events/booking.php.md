@@ -77,6 +77,7 @@ Finds an Event's Review Event: its row, with its settings read, or `null` when i
   - `careers-industry-core/inc/events/series.php#cic_event_duplicate`
   - `careers-industry-core/inc/events/store.php#cic_event_people`
   - `careers-industry-core/inc/events/store.php#cic_event_view`
+  - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_facts`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_other_dates`
 - Reads:
   - table `wp_cic_rev_events`: the row whose id is the Event's key, through `cic_rev_event`; kept only when its uid is `event-<ID>`

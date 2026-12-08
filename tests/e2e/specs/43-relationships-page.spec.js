@@ -485,7 +485,7 @@ test('the page is in the menu only with Manage relationships', async ({ page }) 
   await openPage(page);
   await expect(page.locator('#cic-rel h1')).toHaveText('Relationships');
   await expect(page.locator('#cic-rel-q')).toHaveAttribute('placeholder', 'Search Organizations and Contacts by name, email or employer');
-  await expect(page.locator('[role="tab"]')).toHaveText(['My tasks', 'Organizations', 'Contacts', 'Import and export']);
+  await expect(page.locator('[role="tab"]')).toHaveText(['My tasks', 'Organizations', 'Contacts', 'Import and export', 'Plan templates']);
   // only the count line is announced; the list is not read again on each keystroke
   await expect(page.locator('#cic-rel-count')).toHaveAttribute('role', 'status');
   expect(await page.locator('#cic-rel [aria-live], #cic-rel [role="status"]').count()).toBe(1);
@@ -519,6 +519,7 @@ test('one search finds Organizations and Contacts by name, email or employer', a
   await search(page, 'Dana Lee');
   await page.locator('.cic-rel__name', { hasText: 'E2E Relp Dana Lee' }).click();
   await expect(page).toHaveURL(new RegExp(`#contact-${acme.dana}$`));
+  await expect(page.locator('#cic-rel-p-name')).toHaveText('E2E Relp Dana Lee'); // the address changes before the panel opens: wait for it
   await page.keyboard.press('Escape'); // the panel is modal: closed, the list can be used again
   await page.locator('#cic-rel-list .cic-rel__link', { hasText: 'E2E Relp Acme Studio' }).click();
   await expect(page).toHaveURL(new RegExp(`#org-${acme.oid}$`));

@@ -1,12 +1,12 @@
 # careers-industry-core/inc/relationships/admin.php
 
-The Relationships module's staff screens, the switch on Settings › Relationships, the Manage relationships section on Settings › Permissions, the Relationship box on the Organization screen, the Tasks box on the Event screen, and the forms that save them.
+The Relationships module's staff screens, the switch on Settings › Relationships, the Manage relationships section on Settings › Permissions, the Relationship box on the Organization screen, the Plan box on the Event screen, the Plan section of an Expo's screen and the new Expo form's Plan template, and the forms that save them.
 
-This file draws and saves the three places staff control Relationships:
+This file draws and saves the places staff control Relationships:
 
 Page: `/codebase/careers-industry-core/inc/relationships/admin/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Documented: 10. With facts: 10.
+Documented: 18. With facts: 18.
 
 ## `cic_rel_settings_save`
 
@@ -123,36 +123,213 @@ Draws the Manage relationships section at the end of Settings › Permissions: a
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_task_event_box_add`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box_add` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Adds the Tasks box to the Event edit screen, for people with Manage relationships only.
+Adds the Plan box to the Event edit screen, for people with Manage relationships only.
 
 - Runs when:
   - hook `add_meta_boxes_ci_event`
   - test `tests/e2e/specs/45-staff-tasks.spec.js`: the box is there with the permission and gone without it
+  - test `tests/e2e/specs/46-event-plans.spec.js`: titled Plan; gone without the permission
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - output `the Tasks box`: id cic-tasks, in the side column of the Event screen, drawn by cic_task_event_box
+  - output `the Plan box`: id cic-tasks (kept from phase 6), in the side column of the Event screen, drawn by cic_plan_box
 
-## `cic_task_event_box`
+## `cic_plan_step_rows`
 
-- Id: `careers-industry-core/inc/relationships/admin.php#cic_task_event_box`
-- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_plan_step_rows`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_step_rows` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Prints the Tasks box: the Event's open tasks, or "No tasks for this Event yet.", and a link to My tasks for this Event.
+The plan steps of an Event or an Expo, as task rows, open and done however long ago, in step order.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
+- Called by:
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
+- Reads:
+  - post `ci_task`: every published task about the Event or Expo with a cic_task_tpl, any status, by ID
+- Assumes:
+  - Reads the tasks' posts and post meta into the cache before the cic_task_row calls.
+
+## `cic_plan_lines`
+
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_lines` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+
+Prints an Event's or an Expo's plan and tasks: "Plan from \{template\}" and its steps, the other open tasks under "Other tasks", the line about due dates while it has no date, and a link to My tasks.
+
+- Runs when:
+  - test `tests/e2e/specs/46-event-plans.spec.js`: steps and due lines, Other tasks, the line about no date
+- Calls:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_of`
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_step_rows`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_list`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_due_line`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`
+- Called by:
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_box`
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_expo_section`
+- Reads:
+  - post `the Event's or Expo's tasks`: plan steps of any status; other open tasks of every owner
+- Sends:
+  - output `"Plan from {template}" and the steps`: title, due line or "Done {date}", "Ticked by the site", owner; all escaped
+  - output `"Other tasks"`: the open tasks about it that are not plan steps
+  - output `"Due dates are set when the Event has a date."`: with a plan and no event day; "Expo" for an Expo
+  - output `the link "Change the plan in My tasks"`: or "Add and change tasks in My tasks" with no plan; to admin.php?page=cic-relationships&tab=tasks&event={id} or &expo={id}
+- Assumes:
+  - My tasks does not read &expo= yet, so the Expo section's link opens My tasks unfiltered until a later part of phase 7.
+
+## `cic_plan_select`
+
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_plan_select`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_select` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+
+Prints the template select of a plan not yet started, "Start a plan from a template", or, with no templates, "No plan templates yet." with a link to make one. Says whether it drew the select.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_templates`
+- Called by:
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_box`
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_expo_section`
+- Sends:
+  - output `the select "Start a plan from a template"`: cic_plan_tpl, "No plan" first only when asked
+  - output `"No plan templates yet. Make one under Relationships › Plan templates."`: with no templates; links to &tab=plans
+
+## `cic_plan_box`
+
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_plan_box`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_box` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+
+Prints the Plan box. With no plan: the template select and "The steps are added when you save the Event.", preselecting on a draft in a Series the template of the Event it was duplicated from (else the Series' first), unless staff chose "No plan" over it before. Then the plan and the Event's other tasks.
 
 - Runs when:
   - hook `the Event edit screen's boxes`: the callback of the cic-tasks box
-  - test `tests/e2e/specs/45-staff-tasks.spec.js`: empty box, then a task added from the link
+  - test `tests/e2e/specs/46-event-plans.spec.js`: a new Event with a template chosen; duplicates preselecting the original's template over an earlier Event of the Series
+  - test `tests/e2e/specs/45-staff-tasks.spec.js`: no plan, then a task added from the link
 - Calls:
-  - `careers-industry-core/inc/relationships/tasks.php#cic_task_list`
-  - `careers-industry-core/inc/relationships/tasks.php#cic_task_due_line`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_of`
+  - `careers-industry-core/inc/events/series.php#cic_event_series_members`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_template`
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_select`
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
-  - post `the Event's open tasks`: every owner; through cic_task_list
+  - post-meta `_cic_ev_dup_of`: the Event this draft was duplicated from: its plan's template is preselected first
+  - post-meta `cic_ev_series`: on a draft, for the preselect: the original's Series must still be this one; else the template of the first other Event of the Series (earliest first) with a plan
+  - post-meta `_cic_plan_declined`: '1' turns the preselect off: staff saved No plan over it
 - Sends:
-  - output `the Event's open tasks, or "No tasks for this Event yet."`: each title, due line and owner escaped
-  - output `the link "Add and change tasks in My tasks"`: to admin.php?page=cic-relationships&tab=tasks&event={id}
+  - output `the nonce cic_plan_box`: in the field cic_plan_box_nonce, only with no plan
+  - output `the hidden field cic_plan_offered`: the template preselected, or 0
+  - output `"The steps are added when you save the Event."`: under the select
+
+## `cic_plan_box_save`
+
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_plan_box_save`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_box_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+
+Saves the Plan box: when the select names a template and the Event has no plan, starts the plan as the staff member saving. "No plan" saved over a Series' preselect is remembered, so it isn't offered again.
+
+- Runs when:
+  - hook `save_post_ci_event`: priority 20, after the Details box's save at 10
+  - test `tests/e2e/specs/46-event-plans.spec.js`: Save draft of a new Event, twice
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_template`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_of`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `cic_plan_box_nonce`
+  - request `cic_plan_tpl`: the template chosen, 0 for No plan
+  - request `cic_plan_offered`: the template the box preselected, 0 for none
+- Writes:
+  - post `ci_task`: the plan's tasks, through cic_plan_start
+  - post-meta `_cic_plan_declined`: '1' when No plan is saved over a preselect; never cleared
+- Assumes:
+  - Skips autosaves and revisions, then checks the cic_plan_box nonce and cic_rel_can() before it records a declined preselect or starts a plan.
+
+## `cic_plan_expo_section`
+
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_plan_expo_section`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_expo_section` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+
+Prints the Plan section of an Expo's screen, right after Details: with no plan, the template select and "Start plan"; then the plan and the Expo's other tasks. Nothing for people without Manage relationships.
+
+- Runs when:
+  - call `careers-industry-core/inc/expo/admin.php`: cic_expo_admin_expo, right after Details
+  - test `tests/e2e/specs/46-event-plans.spec.js`: "Start plan", and gone without the permission
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_of`
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_select`
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
+- Called by:
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+- Sends:
+  - output `the Plan section`: #expo-plan-h and #expo-plan; nothing without Manage relationships
+  - output `the form "Start plan"`: to admin-post.php, action cic_plan_start, nonce cic_plan_start, cic_plan_expo
+
+## `cic_plan_new_expo_field`
+
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_plan_new_expo_field`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_new_expo_field` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+
+Prints the "Plan template" select of the new Expo form, "No plan" first, for staff when there is a template.
+
+- Runs when:
+  - hook `cic_expo_new_fields`: fired inside the new Expo form
+  - test `tests/e2e/specs/46-event-plans.spec.js`: an Expo made with a template; gone without the permission
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_templates`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - output `the select "Plan template"`: cic_plan_tpl (#expo-new-plan), "No plan" first; nothing without the permission or templates
+
+## `cic_plan_expo_created`
+
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_plan_expo_created`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_expo_created` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+
+After the new Expo form makes an Expo, starts its plan from the posted "Plan template", for staff, when it names a template.
+
+- Runs when:
+  - hook `cic_expo_saved`: from cic_expo_do_new with $was []
+  - test `tests/e2e/specs/46-event-plans.spec.js`: the new Expo form with a template
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_template`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `cic_plan_tpl`: the new Expo form's nonce was checked by cic_expo_admin_actions
+- Writes:
+  - post `ci_task`: the plan's tasks, through cic_plan_start
+
+## `cic_plan_start_post`
+
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_plan_start_post`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_start_post` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+
+Takes "Start plan" on an Expo's screen: starts the plan as the signed-in staff member, says what happened, and goes back to the screen.
+
+- Runs when:
+  - hook `admin_post_cic_plan_start`
+  - test `tests/e2e/specs/46-event-plans.spec.js`: "Start plan" on an Expo
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
+  - `careers-industry-core/inc/helpers.php#cic_flash`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `_wpnonce`: cic_plan_start
+  - request `cic_plan_tpl, cic_plan_expo, cic_plan_event`
+- Writes:
+  - post `ci_task`: the plan's tasks, through cic_plan_start
+- Sends:
+  - output `a notice`: "Plan started from {template}." or the refusal
+  - redirect `the Expo's screen at #expo-plan-h`: or the Event's edit screen
 
 ## `cic_rel_box_add`
 

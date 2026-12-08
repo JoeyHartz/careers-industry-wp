@@ -21,11 +21,44 @@
    }
   ],
   "calls": [
+   "cic_task_clean_checklist",
+   "cic_task_clean_links",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text"
   ],
   "assumes": [
    "When only the repeat is sent, the caller passes the task's current due date in `$in['due']`.",
-   "Every place that shows the title or notes escapes them: nothing but invalid UTF-8 is taken out."
+   "Every place that shows the title or notes escapes them: nothing but invalid UTF-8 is taken out.",
+   "Every place that shows a checklist item or a link label escapes it, and every place that links a link escapes its address."
+  ]
+ },
+ "cic_task_clean_checklist": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: tasks for Expos, checklists and links\" checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text"
+  ],
+  "assumes": [
+   "Whatever shows an item escapes it: the text is kept as written."
+  ]
+ },
+ "cic_task_clean_links": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: tasks for Expos, checklists and links\" checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text"
+  ],
+  "assumes": [
+   "Whatever shows a label escapes it, and whatever links the address escapes it as a URL."
   ]
  },
  "cic_task_next_due": {
@@ -124,10 +157,24 @@
    }
   ]
  },
+ "cic_task_expos": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_all",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "cic_expo_expos",
+    "note": "through `cic_expo_all()`"
+   }
+  ]
+ },
  "cic_task_about_ok": {
   "calls": [
    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
-   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing"
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get"
   ],
   "reads": [
    {
@@ -141,6 +188,11 @@
    {
     "kind": "post",
     "name": "ci_contact"
+   },
+   {
+    "kind": "table",
+    "name": "cic_expo_expos",
+    "note": "the Expo, through `cic_expo_get()`"
    }
   ]
  },
@@ -215,6 +267,21 @@
    },
    {
     "kind": "post-meta",
+    "name": "cic_task_expo",
+    "note": "only when there is one"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_checklist",
+    "note": "only when there is one, slashed for the meta writer"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_links",
+    "note": "only when there are some, slashed for the meta writer"
+   },
+   {
+    "kind": "post-meta",
     "name": "cic_task_series",
     "note": "its own ID"
    }
@@ -254,6 +321,11 @@
    {
     "kind": "post-meta",
     "name": "cic_task_status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_tpl",
+    "note": "a plan step keeps its Event and Expo"
    }
   ],
   "writes": [
@@ -293,6 +365,20 @@
    },
    {
     "kind": "post-meta",
+    "name": "cic_task_expo"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_checklist",
+    "note": "replaced whole when sent, removed when sent empty"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_links",
+    "note": "replaced whole when sent, removed when sent empty"
+   },
+   {
+    "kind": "post-meta",
     "name": "cic_task_status"
    },
    {
@@ -304,10 +390,16 @@
     "kind": "post-meta",
     "name": "cic_task_done_by",
     "note": "set on finishing, removed on reopening"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_auto",
+    "note": "removed on a reopen"
    }
   ],
   "assumes": [
-   "An Event, Organization or Contact is checked only when its ID differs from the one stored, so a task about an Event since trashed or deleted can still be edited."
+   "An Event, Organization, Contact or Expo is checked only when its ID differs from the one stored, so a task about an Event since trashed or deleted can still be edited.",
+   "A plan step (cic_task_tpl) is refused an event or expo that differs from the stored one, under that field: \"This step belongs to a plan, so it stays with its Event or Expo.\" The same value sent back passes."
   ]
  },
  "cic_task_spawn": {
@@ -336,6 +428,14 @@
     "kind": "post-meta",
     "name": "cic_task_next",
     "note": "read again from the database, under the claim: there already means no copy"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_links"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_checklist"
    }
   ],
   "writes": [
@@ -352,7 +452,7 @@
    {
     "kind": "post",
     "name": "ci_task",
-    "note": "the copy: published, open, the same author, title, notes, owner, records, repeat and series"
+    "note": "the copy: published, open, the same author, title, notes, owner, records (its Expo too), links, repeat and series, and the checklist with every item unticked"
    }
   ],
   "assumes": [
@@ -375,7 +475,9 @@
    "cic_task_owner_ok",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
    "careers-industry-core/inc/accounts/core.php#cic_ptitle",
-   "careers-industry-core/inc/events.php#cic_ev_tz"
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url"
   ],
   "reads": [
    {
@@ -408,11 +510,58 @@
    },
    {
     "kind": "post-meta",
+    "name": "cic_task_expo"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_checklist"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_links"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_auto"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_tpl"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_step"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_offset"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_check"
+   },
+   {
+    "kind": "post-meta",
     "name": "cic_ev_start"
+   },
+   {
+    "kind": "table",
+    "name": "cic_expo_expos",
+    "note": "the Expo, through `cic_expo_get()`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_plan_tpl",
+    "note": "the template's title, when the task is a plan step"
+   },
+   {
+    "kind": "global",
+    "name": "CIC_PLAN_CHECKS",
+    "note": "only when defined"
    }
   ],
   "assumes": [
-   "Whatever shows the row escapes its title, notes and names: they are as written."
+   "Whatever shows the row escapes its title, notes, names, checklist items and link labels: they are as written."
   ]
  },
  "cic_task_list": {
@@ -441,6 +590,7 @@
    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_drop",
    "careers-industry-core/inc/accounts/core.php#cic_log"
   ],
   "writes": [
@@ -448,6 +598,11 @@
     "kind": "post",
     "name": "ci_task",
     "note": "deleted for good"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_tpl_dropped",
+    "note": "on the step's template, through cic_plan_drop, only once WordPress deleted the task"
    }
   ],
   "sends": [
@@ -456,6 +611,16 @@
     "name": "task_deleted",
     "note": "the title as detail, against the Organization, else the Contact, else 0"
    }
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_task_tpl, cic_task_step, cic_task_event, cic_task_expo",
+    "note": "read before the delete, for a plan step"
+   }
+  ],
+  "assumes": [
+   "A plan step is remembered under its Event, else its Expo, open or done, so Apply doesn't add it back."
   ]
  },
  "cic_task_ids_for_contact": {

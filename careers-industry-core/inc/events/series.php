@@ -130,7 +130,8 @@ function cic_event_series_cell( int $count ): string {
 
 /**
  * Duplicate an Event (S1–S3): a Draft with its title, free area and photo (the same attachment), the facts S1 copies and
- * no date, its own sign-up key, in the original's Series (the original joins one named after it when it had none). Its
+ * no date, its own sign-up key, in the original's Series (the original joins one named after it when it had none), and
+ * the original's ID in _cic_ev_dup_of (the Plan box preselects its plan's template). Its
  * Details box shows the original's time of day (S2). With booking on, it has no Review Event until it is Published (B1);
  * the original's booking settings travel with it. Staff only. Returns the copy's ID.
  *
@@ -166,6 +167,7 @@ function cic_event_duplicate( int $id ) {
 	cic_event_save_facts( $copy, cic_event_duplicate_meta( $facts, $series ) );
 	update_post_meta( $copy, 'cic_ev_series', $series );
 	update_post_meta( $copy, 'cic_ev_key', cic_event_key( $copy ) );
+	update_post_meta( $copy, '_cic_ev_dup_of', $id ); // the Plan box preselects this Event's plan template first
 	update_post_meta( $copy, '_cic_ev_refused_in', wp_slash( cic_event_duplicate_form( $facts, $times ) ) );
 	$thumb = (int) get_post_thumbnail_id( $post );
 	if ( $thumb > 0 ) {

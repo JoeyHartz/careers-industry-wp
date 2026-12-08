@@ -663,8 +663,8 @@ test('My tasks groups what’s due', async ({ page, request }) => {
   await make(request, { title: 'E2E Task group theirs', due: day(1), owner: staff.id });
   const tab = await openTasks(page);
   await expect(page.locator('#cic-rel-tab-tasks')).toHaveAttribute('aria-selected', 'true');
-  // the tab is the first of four
-  expect(await page.locator('.cic-rel__tabs [role="tab"]').allInnerTexts()).toEqual(['My tasks', 'Organizations', 'Contacts', 'Import and export']);
+  // the tab is the first of five
+  expect(await page.locator('.cic-rel__tabs [role="tab"]').allInnerTexts()).toEqual(['My tasks', 'Organizations', 'Contacts', 'Import and export', 'Plan templates']);
   const expected = [
     ['overdue', 'E2E Task group yesterday'],
     ['today', 'E2E Task group today'],
@@ -747,7 +747,7 @@ test('add a task for an Event from its edit screen’s link', async ({ page, req
     return page.locator('#cic-tasks');
   };
   let tasks = await box();
-  await expect(tasks).toContainText('No tasks for this Event yet.');
+  await expect(tasks).not.toContainText('Other tasks'); // the Plan box (phase 7): no tasks about it yet
   const href = await tasks.getByRole('link', { name: 'Add and change tasks in My tasks' }).getAttribute('href');
   expect(href).toMatch(new RegExp(`page=cic-relationships&tab=tasks&event=${ev}$`));
   await page.goto(href);

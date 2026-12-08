@@ -336,7 +336,7 @@ Draws the count line and the list from the state: the matches of a search across
 - Id: `careers-industry-core/assets/relationships.js#setTab`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-setTab` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Shows a tab: My tasks, the Organizations list, the Contacts list or Import and export, and keeps the choice in the page's address so a reload stays on it.
+Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export or Plan templates, and keeps the choice in the page's address so a reload stays on it.
 
 - Runs when:
   - page-load `the Relationships page`: with the address's tab
@@ -347,7 +347,7 @@ Shows a tab: My tasks, the Organizations list, the Contacts list or Import and e
   - `careers-industry-core/assets/relationships.js#$$`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
-  - dom `[role="tab"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby`
+  - dom `[role="tab"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of the five panels`
   - other `the address's tab parameter, through history.replaceState`
 
 ## `fromHash`

@@ -4,7 +4,7 @@
    "careers-industry-core/inc/accounts/rest.php#cic_bad"
   ],
   "sends": [
-   { "kind": "response", "name": "400 cic_invalid with the caller's message", "note": "\"Not exported. …\" from the export route, \"Not imported. …\" from the import routes and `cic_imp_plan`; with `fields.kind` \"Choose what the file holds: Organizations, Contacts, Touchpoints or Staff tasks.\"" }
+   { "kind": "response", "name": "400 cic_invalid with the caller's message", "note": "\"Not exported. …\" from the export route, \"Not imported. …\" from the import routes and `cic_imp_plan`; with `fields.kind` \"Choose what the file holds: Organizations, Contacts, Touchpoints, Staff tasks or Plan template steps.\"" }
   ]
  },
  "cic_imp_org_name": {
@@ -35,13 +35,15 @@
  "cic_imp_ids": {
   "calls": [
    "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
-   "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_stati"
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_stati",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_templates"
   ],
   "reads": [
    { "kind": "post", "name": "ci_org", "note": "through cic_orgs_all: every status but the Trash" },
    { "kind": "post", "name": "ci_contact", "note": "in the statuses cic_rel_contact_stati gives: all but the Trash and auto-drafts" },
    { "kind": "post", "name": "ci_touchpoint", "note": "published only" },
-   { "kind": "post", "name": "ci_task", "note": "published (every task is): everyone's, open and done" }
+   { "kind": "post", "name": "ci_task", "note": "published (every task is): everyone's, open and done" },
+   { "kind": "post", "name": "ci_plan_tpl", "note": "through cic_plan_templates: every template, by name, and its steps (`cic_tpl_steps`) in order" }
   ]
  },
  "cic_imp_values": {
@@ -55,7 +57,9 @@
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row",
    "cic_imp_contact_cell",
    "careers-industry-core/inc/relationships/tasks.php#cic_task_repeat_cell",
-   "cic_imp_event_name"
+   "cic_imp_event_name",
+   "cic_imp_step_find",
+   "cic_imp_link_cell"
   ],
   "reads": [
    { "kind": "post", "name": "ci_org" },
@@ -69,12 +73,24 @@
    { "kind": "post-meta", "name": "cic_task_event" },
    { "kind": "post-meta", "name": "cic_task_org" },
    { "kind": "post-meta", "name": "cic_task_contact" },
-   { "kind": "other", "name": "ci_contact_tag", "note": "a Contact's tag names, with `&amp;` and other entities decoded" }
+   { "kind": "other", "name": "ci_contact_tag", "note": "a Contact's tag names, with `&amp;` and other entities decoded" },
+   { "kind": "post-meta", "name": "cic_tpl_steps", "note": "through cic_imp_step_find: a template's steps, and its title" },
+   { "kind": "other", "name": "user accounts", "note": "a step's owner, written as their email, or empty when the account is gone" }
   ],
   "assumes": [
    "The caller chose which records to ask about: a Contact in the Trash still has values here."
   ]
  },
+ "cic_imp_step_find": {
+  "calls": [
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_template"
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_plan_tpl", "note": "only when `$tpls` isn't given" },
+   { "kind": "post-meta", "name": "cic_tpl_steps", "note": "only when `$tpls` isn't given" }
+  ]
+ },
+ "cic_imp_link_cell": {},
  "cic_imp_export": {
   "calls": [
    "careers-industry-core/inc/relationships/csv.php#cic_imp_columns",
@@ -109,6 +125,7 @@
  },
  "cic_imp_lookups": {
   "calls": [
+   "cic_imp_step_lookups",
    "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key",
@@ -129,12 +146,11 @@
  "cic_imp_task_lookups": {
   "calls": [
    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
-   "careers-industry-core/inc/relationships/tasks.php#cic_task_staff",
+   "cic_imp_staff",
    "cic_imp_task_key"
   ],
   "reads": [
    { "kind": "post", "name": "ci_event", "note": "every status but the Trash and auto-draft, in one query" },
-   { "kind": "other", "name": "user accounts", "note": "the email of each staff member cic_task_staff lists" },
    { "kind": "post", "name": "ci_task", "note": "published (every task), in one query" },
    { "kind": "post-meta", "name": "cic_task_due" },
    { "kind": "post-meta", "name": "cic_task_event" },
@@ -143,6 +159,25 @@
   ],
   "assumes": [
    "`$look` already holds the Organizations and Contacts cic_imp_lookups reads."
+  ]
+ },
+ "cic_imp_staff": {
+  "calls": [
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_staff"
+  ],
+  "reads": [
+   { "kind": "other", "name": "user accounts", "note": "the email of each staff member cic_task_staff lists" }
+  ]
+ },
+ "cic_imp_step_lookups": {
+  "calls": [
+   "cic_imp_staff",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_templates",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key"
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_plan_tpl", "note": "every template, through cic_plan_templates" },
+   { "kind": "post-meta", "name": "cic_tpl_steps" }
   ]
  },
  "cic_imp_find": {
@@ -256,10 +291,29 @@
    "careers-industry-core/inc/relationships/csv.php#cic_imp_merge"
   ],
   "reads": [
-   { "kind": "post-meta", "name": "cic_task_event", "note": "and cic_task_org, cic_task_contact, cic_task_owner: the matched task's own, kept when a cell names it" }
+   { "kind": "post-meta", "name": "cic_task_event", "note": "and cic_task_org, cic_task_contact, cic_task_owner: the matched task's own, kept when a cell names it" },
+   { "kind": "post-meta", "name": "cic_task_tpl", "note": "a plan step's Event can't change: a change is the problem \"This step belongs to a plan, so it stays with its Event or Expo.\"" }
   ],
   "assumes": [
    "`$look` is from cic_imp_lookups in the same request, for a staff tasks file, so it holds the Events, staff and tasks."
+  ]
+ },
+ "cic_imp_plan_step": {
+  "calls": [
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_clean_title",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+   "cic_imp_step_find",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_clean_steps",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_clean_links",
+   "cic_imp_values",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_offset_cell",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_choice",
+   "cic_imp_link_cell",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_merge"
+  ],
+  "assumes": [
+   "`$look` is from cic_imp_lookups in the same request, for a steps file, so it holds the staff and the templates; cic_imp_plan adds `tpls.adds`, the steps earlier rows add to each template, for the 100-step limit.",
+   "`$claimed` is cic_imp_plan's claims of the rows before this one."
   ]
  },
  "cic_imp_counts": {},
@@ -278,7 +332,8 @@
    "cic_imp_plan_contact",
    "cic_imp_plan_tp",
    "cic_imp_counts",
-   "cic_imp_plan_task"
+   "cic_imp_plan_task",
+   "cic_imp_plan_step"
   ],
   "sends": [
    { "kind": "response", "name": "400 cic_invalid", "note": "an unknown kind (`fields.kind`), or a file too big, unreadable or missing a required column (`fields.csv`)" }
@@ -308,13 +363,15 @@
    "cic_imp_set_past",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add",
-   "cic_imp_write_task"
+   "cic_imp_write_task",
+   "cic_imp_write_step"
   ],
   "writes": [
    { "kind": "post", "name": "ci_org", "note": "through cic_org_create and cic_rel_org_save" },
    { "kind": "post", "name": "ci_contact", "note": "through cic_rel_contact_save, with all five address parts when any changes" },
    { "kind": "post", "name": "ci_touchpoint", "note": "through cic_tp_add" },
-   { "kind": "post", "name": "ci_task", "note": "through cic_imp_write_task" }
+   { "kind": "post", "name": "ci_task", "note": "through cic_imp_write_task" },
+   { "kind": "post", "name": "ci_plan_tpl", "note": "through cic_imp_write_step and cic_plan_save" }
   ],
   "assumes": [
    "`$row` and `$in` come from the same cic_imp_plan, and the row is added or updated."
@@ -332,6 +389,23 @@
   "assumes": [
    "`$row` and `$in` come from the same cic_imp_plan of a staff tasks file, and the row is added or updated.",
    "`$by` has Manage relationships: a new task with no `assigned_to` is theirs."
+  ]
+ },
+ "cic_imp_write_step": {
+  "calls": [
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_template",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_templates",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_save",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing"
+  ],
+  "writes": [
+   { "kind": "post", "name": "ci_plan_tpl", "note": "through cic_plan_save only, with the template's whole list of steps, each keeping its key; a new template is authored by `$by`" },
+   { "kind": "post-meta", "name": "cic_tpl_steps", "note": "through cic_plan_save" }
+  ],
+  "assumes": [
+   "`$row` and `$in` come from the same cic_imp_plan of a steps file, and the row is added or updated.",
+   "`$by` has Manage relationships."
   ]
  },
  "cic_imp_batch": {

@@ -794,3 +794,223 @@ From the session (as written in the ledger):
   - Seed with `task-make`, `task-staff` and `task-event`.
   - Rebuild the site before a full run, which takes about 29 minutes.
   - Spec 43's search test can flake in the full run.
+
+### Phase 7: Event plans and templates (2026-12-08)
+
+**Pull request:** [JoeyHartz/careers-industry-wp#63](https://github.com/JoeyHartz/careers-industry-wp/pull/63) (ready, not merged; `VERSION` unchanged). Plan: [`2026-12-07-relationships-phase-7-event-plans.md`](../plans/2026-12-07-relationships-phase-7-event-plans.md). Built in the worktree branch `worktree-relationships-phase-7-event-plans` and pushed to the session's branch `claude/epic-johnson-9az5sl`.
+
+**Shipped:**
+
+- Two new files in `careers-industry-core/inc/relationships/`, plus one asset. The module loop is now `[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' ]`.
+  - **Tasks gained an Expo, a checklist and links.**
+    - `cic_task_expo` holds a `cic_expo_expos` row ID. `$about` is now `[ 'event', 'org', 'contact', 'expo' ]`.
+    - `cic_task_checklist` holds `[ [ t, done ] ]`, at most 30 items.
+    - `cic_task_links` holds `[ [ url, label ] ]`, at most 10, `http`/`https` only.
+    - The pure cleaners are `cic_task_clean_checklist()` and `cic_task_clean_links()`.
+    - Rows add `expo`, `expoName`, `expoDate`, `expoEdit`, `checklist`, `links`, `auto` and `plan`.
+    - `cic_task_list()` and `GET rel/tasks` filter by `expo`.
+    - A plan step (a task with `cic_task_tpl`) can't change its Event or Expo.
+  - **`plans.php`:**
+    - The private post type `ci_plan_tpl`, registered as `ci_task` is and listed in `CIC_WIPE_POST_TYPES`. Its name is `post_title`. Its steps are in meta `cic_tpl_steps` as `[ key, title, offset, owner, notes, checklist, links, check ]`, at most 100, each key kept for life. `cic_tpl_dropped` remembers the steps staff deleted from each plan.
+    - Plan meta on tasks: `cic_task_tpl`, `cic_task_step`, `cic_task_offset`, `cic_task_check` and `cic_task_auto`. `CIC_PLAN_CHECKS` is `reg_open`, `exhibitors` and `reviewers`.
+    - Pure rules: `cic_plan_clean_title()`, `cic_plan_clean_steps()`, `cic_plan_new_owners()`, `cic_plan_due()`, `cic_plan_shift()`, `cic_plan_day_delta()` and `cic_plan_diff( $steps, $tasks, $event_day, $dropped )`.
+    - Writers: `cic_plan_save( $id, $in, $by )`, which checks an owner only on a new step or a changed owner; `cic_plan_delete()`, which logs `plan_template_deleted`; `cic_plan_start( $tpl, $kind, $id, $by )`; and `cic_plan_apply( $tpl, $by )`, which logs `plan_template_applied`. Also `cic_plan_add_step()`, `cic_plan_drop()` and `cic_plan_dropped()`.
+    - Readers: `cic_plan_template()`, `cic_plan_templates()`, `cic_plan_of()`, `cic_plan_uses()`, `cic_plan_tasks()` and `cic_plan_event_day()`.
+  - **`plan-follow.php`:**
+    - Three actions fired outside the module: `cic_event_saved( $id, $old, $new )` (from a `finally` in `cic_event_after_save()`), `cic_expo_saved( $id, $was, $now )` (from `cic_expo_do_save()` and `cic_expo_do_new()`) and `cic_expo_reg_changed( $expo_id )` (from `cic_expo_reg_act()`).
+    - `cic_plan_moved()` shifts open steps by the days the date moved. `cic_plan_verify( $kind, $id, $now = 0 )` ticks steps whose check is met.
+    - Listeners cover Event status, Reviewers (`cic_rev_reviewer_status`) and Table Registrations. `cic_plan_tick()` runs in the daily run, before `cic_task_tick()`.
+  - **`assets/relationships-plans.js`:** the Plan templates tab, the fifth tab (`['tasks','orgs','contacts','io','plans']`). It edits steps in order (Move up/down), deletes, and applies with a confirm that counts the Events and Expos. The shared `relPlanLines`/`relPlanLinks` live in `relationships-panel.js`.
+- **Routes,** all with `cic_rel_rest_can` and answered through `cic_rel_private()`:
+  - `GET`/`POST rel/templates` and `POST`/`DELETE rel/templates/{id}` answer `{ id, title, steps, uses }`.
+  - `POST rel/templates/{id}/apply` answers `{ events, changed, added }`.
+  - `POST rel/plans` takes `template` and `event` or `expo`, and answers 201 `{ tasks }`.
+  - `rel/tasks` takes `expo`, `checklist` and `links`.
+- **Screens:**
+  - The Event edit screen's Tasks box is now the Plan box (`cic_plan_box()`, saved by `cic_plan_box_save()` at `save_post_ci_event` 20, nonce `cic_plan_box`). With no plan, it has a template select applied on save. A duplicate preselects the original's template (`_cic_ev_dup_of`), else the Series's. `_cic_plan_declined` remembers "No plan".
+  - Each Expo screen has a Plan section with "Start plan" (`admin_post_cic_plan_start`). The new Expo form has a Plan template select (`cic_plan_new_expo_field()`, `cic_plan_expo_created()`).
+  - My tasks and the panel show plan steps, checklists (tick by tick), links and Expos. `&expo={id}` filters My tasks.
+- **CSV:** the `steps` kind, "Plan template steps", with columns `id` (`{template ID}-{step key}`), `template`, `title`, `days_from_event`, `assigned_to`, `notes`, `checklist`, `links` and `ticks_when`. The new functions are `cic_imp_offset_cell()` in `csv.php`, and `cic_imp_plan_step()`, `cic_imp_write_step()`, `cic_imp_step_find()` and `cic_imp_staff()` in `import.php`. The tasks kind gained no columns.
+- **Log:** `plan_template_deleted` and `plan_template_applied`, in `CIC_LOG_REL_ACTIONS`.
+- **Tests:**
+  - `dev/checks.php`: 2888 checks.
+  - End-to-end spec `46-event-plans` (25 tests), plus steps tests in spec 44 and new tests in spec 45.
+  - New helper routes in `ci-e2e.php`: `plan-reset`, `plan-expo`, `plan-event`, `plan-tpl`, `plan-move`, `plan-reg`, `plan-reviewer`, `plan-tick` and `plan-task-count`. `task-revoke` takes `manage: true`.
+  - Full suite on a rebuilt site at the docs close-out (35cdb27): 720 passed and 1 failed; spec 43's search test had a timing race (see ruling 27). After fixing the test, spec 43 passed 27 of 27 on its own. After the final review's fixes, specs 44 (40), 45 (32) and 46 (25) pass.
+- **Docs:** Codebase pages and facts; "Relationships: Event plans and templates (phase 7)" in `docs/developing.md`, with Known limits; "Event plans and templates" in `docs/editing.md`; the Event plan and Plan template entries in `CONTEXT.md`; `docs/agents/`.
+
+**Rulings:**
+
+From the plan:
+
+1. **An Event plan is the Event's or Expo's staff tasks that carry a plan step**, not a record of its own. The brief says creating from a template "makes its own editable plan of staff tasks", and phase 6 already gives tasks owners, due dates, emails, a calendar and screens. Each plan task remembers its template, step key and offset.
+2. **Tasks can be about an Expo** (`cic_task_expo`), because Expos are rows, not Events. A task can be about an Event and an Expo both, though plans never do that.
+3. **Checklists and links are fields of every task**, not only plan steps, so a step copied into a plan keeps them and staff edit them in the one task form. Checklist items tick one by one; the task is done only when staff mark it done.
+4. **A Plan template is a private post type with its steps in one meta array**, in the order staff set. Steps keep a key for life, which is how "Apply to upcoming Events" knows which task came from which step.
+5. **A step's owner is optional.** With none, or one who is no longer staff, the step goes to whoever starts the plan. Apply changes an open step's owner only when the template step names a staff owner.
+6. **One plan per Event or Expo**, from one template. Steps can still be added to a plan's Event as ordinary tasks.
+7. **Creating from a template:** an Event's Plan box has a template select that is applied when the Event is saved, so a new Event can start from a template at its first save, and an existing Event with no plan can start one. The new Expo form has the same select; each Expo's screen has a Plan section with "Start plan". Duplicating an Event doesn't copy its plan (the copy has no date); its Plan box preselects the original's template.
+8. **Moving a date moves open steps by the same number of days,** as the brief says, not back to template offsets, so staff's own changes to a due date keep their distance. Only plan steps move; other tasks about the Event keep their dates. A step with no due date gets one when the Event gains a date. Removing the date changes nothing.
+9. **Steps that tick themselves:** "Registration opens", "Exhibitors are confirmed" and "Reviewers are confirmed", with the meanings in The rules. "Exhibitors confirmed" and "Reviewers confirmed" mean at least one and none waiting, because the site can't know how many are expected. Ticks happen when the Event, Expo, Table Registration or Reviewer changes, and in a daily sweep. A ticked step never unticks on its own (nothing changes on its own); staff can reopen it.
+10. **"Apply to upcoming Events" covers Expos too**, and replaces an open step's title, notes, checklist, links, check, offset and due date (from the current event date). Staff edits to an open step are overwritten by Apply; the confirm says how many Events and Expos it touches. New template steps are added; removed ones leave their tasks, and done steps never change.
+11. **Deleting a template keeps the plans made from it.** Deleting is logged; so is each Apply. Starting a plan isn't logged: it only adds tasks, which are visible.
+12. **The Event edit screen's phase 6 Tasks box becomes the Plan box**, listing the plan's steps and the Event's other tasks. Changes still happen in My tasks (phase 6 ruling 17).
+13. **The CSV import gains a `steps` kind,** because phase 11 moves the OS's event templates through phase 5's CSV templates and no kind could carry them. Templates are matched by name and created when missing; steps by `id`, then by template and title. The tasks kind doesn't gain Expo, checklist or links columns: their columns are absent, so imports never touch them, and a round trip still changes nothing.
+14. **Models:** the most capable model available to this session for Tasks 1 to 5 and 8 (the plan-template logic, per the brief) and the final review; mid-tier for Tasks 6, 7 and 9.
+15. **No plan-review pause,** as in phases 2 to 6. Joey reviews the plan in the pull request.
+
+From the session (as written in the ledger):
+
+16. (R1) `cic_plan_clean_steps()` stays pure and doesn't check owners; `cic_plan_save()` checks them with `cic_task_owner_ok()` and refuses under `steps` with "Choose a staff member with Manage relationships." It keeps the cleaner liftable in checks. Cost if wrong: none. Narrowed by ruling 26.
+17. (R2) Task 6 put `relPlanLines` and `relPlanLinks` at the top level of `relationships-panel.js` from the start, so Task 7 reuses them rather than moving them (phase 6 R-A pattern). Cost if wrong: none.
+18. (R3) "Most capable model" means this session's own model; no costlier model was named unasked. Cost if wrong: slightly weaker work on the design tasks.
+19. Task 1 implementer rulings, accepted:
+    - A repeat copies the Expo and links, with the checklist unticked.
+    - Checklist items in the arguments may be objects or strings.
+    - A refused link refuses the whole request.
+    - `wp_slash` before every meta write.
+    - `cic_task_expos()` lists Expos as stored, stale drafts first (flagged for Joey under Parked).
+    Cost if wrong: small.
+20. Task 2 implementer rulings, accepted:
+    - "Upcoming" counts today in `cic_ev_tz()`.
+    - A duplicate step key gets a new key.
+    - More than 100 steps is refused before cleaning.
+    - A gone template is `cic_rel_missing()`, "That record isn't there any more.", following phase 6's R-B, not the plan's "That template isn't there any more."
+    - The template routes answer `{ id, title, steps, uses }`.
+    - A step's `checklist` and `links` arguments are typed string first, because WordPress splits a string type with `wp_parse_list`.
+    Cost if wrong: wording or small route changes.
+21. Task 3 implementer rulings, accepted:
+    - **Missing templates and refusals:**
+      - Starting from a gone template is `cic_rel_missing` with `fields.template` "That template isn't there any more."
+      - Refusals from the box or the new Expo form are dropped silently; the Plan box then still shows its select.
+    - **The Plan box and Expo screens:**
+      - An Event box with no plan keeps "Add and change tasks in My tasks" and drops "No tasks for this Event yet."
+      - The Expo section's select has no "No plan" option and no save note.
+      - The Series preselect applies only to drafts.
+      - Plan steps are listed by ID, done ones included, with their own query.
+      - The Expo section links to My tasks with `&expo=`.
+    - **Routes and calendar:** `rel/plans` uses `event` when above 0, else `expo`. The Site calendar is spec 36's `/site-calendar.ics`.
+    - **After review:**
+      - `_cic_plan_declined` remembers "No plan" over a Series preselect; nothing clears it.
+      - A template with no steps is refused: "This template has no steps yet."
+    Cost if wrong: small UI and wording changes.
+22. Task 4 implementer rulings, accepted:
+    - **When the actions fire:**
+      - `cic_event_saved` fires from a `finally` around `cic_event_after_save()`.
+      - Publishing also verifies, on `transition_post_status` at 30.
+      - An Event still carrying `_cic_ev_first` is skipped there (R-T4-13). The block editor publishes over REST without the Details nonce, so the Details save's `cic_event_saved` verifies, and a Quick Edit or bulk first publish waits for the next facts save or the daily sweep.
+      - Listeners run with the module off; only the daily tick checks `cic_rel_on()`.
+    - **What counts for the checks:**
+      - "Exhibitors pending" means status `pending` only; a withdraw request is neither.
+      - A cancelled Review Event counts as none.
+      - A Reviewer's own withdrawal, and an Expo window opening early, are caught by the daily sweep only.
+    - **Due dates:** a due date staff set on a dateless Event is kept when it gains a date, and a cleared due stays empty when the date moves.
+    - **Signature and tests:**
+      - `cic_plan_verify( $kind, $id, $now = 0 )`.
+      - Two checks' regexes were updated for the `try`.
+      - `plan-reg` uses a made-up Organization ID, and `plan-move` resets an Expo's deadline fields (test only).
+      - Three commits per task.
+    Cost if wrong: a step ticks a day later, or a small rule tweak.
+23. Task 5:
+    - **Ruling (fix round):** Apply clears the due date of an open step with no offset on a dated Event. This follows the plan's rule "no offset: no due date" and ruling 10 (Apply overwrites staff edits on open steps). It supersedes the implementer's R-T5-1. Cost if wrong: staff lose a hand-set due date on steps with no offset when they Apply, and can set it again.
+    - **Accepted:**
+      - `changed` counts tasks; a refused `cic_task_update` is skipped and not counted.
+      - The log detail uses fixed plurals, even for 1.
+      - `cic_plan_add_step()` and `cic_plan_gone()` were extracted from `cic_plan_start()`.
+24. Task 6 implementer rulings, accepted:
+    - The hints read " Up to 30 items." and " Up to 10 links."
+    - Switching templates with unsaved changes asks "Leave without saving? Your changes to this template will be lost."
+    - The single `fields.steps` message shows under the first step it plausibly fits, else at the form's end.
+    - A visible status line, and a singular Apply confirm for one.
+    - An owner who isn't staff stays an option, labelled "A former staff member".
+    - Apply is enabled with 0 uses.
+    - The tab keeps `cicRel.plans.templates` current.
+    - **After review:** `aria-describedby` points at the note only while it shows, and the status line reads "Deleting…" and "Applying…".
+    Cost if wrong: small UI changes.
+25. Task 7 implementer rulings, accepted:
+    - Plan and checklist details show only in My tasks rows.
+    - The panel's task forms also show Checklist and Links.
+    - When two people tick the same checklist at once, the later save wins (documented).
+    - **After review:** a tick builds the checklist from the row's checkboxes and disables them while saving.
+    Cost if wrong: small.
+26. Task 8 rulings:
+    - **Ruling (review):** a template step's owner is checked only when the step is new or its owner changed (`cic_plan_new_owners()`), as tasks do. Ruling 5 treats a former staff owner as a lasting state, and before this change such an owner froze every write to the template while the CSV preview said the rows were fine. Cost if wrong: a template can keep a former staff owner indefinitely, and that step already goes to whoever starts the plan.
+    - **Implementer rulings, accepted (cost if wrong: one string, or a hand edit):**
+      - **Rows and matching:**
+        - A bad `days_from_event` reads "days_from_event: use a whole number from -730 to 730, such as -14."
+        - `title` is required only on a row that adds a step.
+        - On an `id` match, a `template` cell naming another template is a problem: steps can't move and a file can't rename a template.
+        - A title match takes the first step no earlier row claimed.
+        - New rows claim no keys, so two new rows with one title both add.
+        - An empty `ticks_when` never clears a check.
+        - A step row's `id` is a string (`{template}-{key}`).
+      - **Wording and helpers:**
+        - The bad-kind message names five kinds.
+        - The button reads "Export plan template steps".
+        - `cic_imp_staff()` was extracted and is shared by the tasks and steps planners.
+        - The guide splits meaning from allowed values.
+        - The guide uses straight apostrophes.
+      - **After review:**
+        - The preview refuses a step past 100 with the save's wording, "A template can have at most 100 steps.", counting the steps earlier rows add (this supersedes R-T8-13).
+        - The `ticks_when` guide reads `Empty means "Staff tick it": staff mark the step done.`
+        - `task-revoke` takes `manage: true`.
+        - The row name is joined so accented names stay whole.
+27. Task 9 implementer rulings, accepted:
+    - Spec 43's search test now waits for the panel's name before pressing Escape. It was a race in the test, which also flaked in phase 6. Cost if wrong: a ~17 ms slower click-to-panel stays undiagnosed (see Parked).
+    - `docs/developing.md`'s phase 7 section was left as Tasks 1 to 8 wrote it.
+    - PHPCS errors in `dev/checks.php`, which CI doesn't scan, were ignored.
+28. Final review Important, fixed. **Ruling:** Apply leaves out steps deleted from that plan. When `cic_task_delete()` removes a plan task, the step key is remembered per Event or Expo in the template's `cic_tpl_dropped`. A reasonable staff member reads "Apply adds new template steps", not "undoes my deletions". Cost if wrong: a step deleted by mistake can't come back through Apply; staff add it by hand.
+    - Accepted with it:
+      - Starting a plan clears that plan's dropped list (R-FF-1).
+      - The list is written without `wp_slash`, because its keys can't hold slashes (R-FF-7).
+29. Final review minors, fixed. Each line is a **Ruling:**
+    - A plan step's Event or Expo can't change: the server refuses it with "This step belongs to a plan, so it stays with its Event or Expo." and the form disables the selects. Moving a step would give the other Event a one-step plan and block it from starting its own. This includes removing the Event (R-FF-2). In a tasks CSV, it is a row problem only when Overwrite would apply it (R-FF-3). `relTaskBody()` leaves disabled selects out (R-FF-6). Cost if wrong: staff who want a step on another Event add a new task there.
+    - The daily run ticks plan steps before sending task emails, so a step met overnight isn't emailed as open. Cost if wrong: none.
+    - The meta cache is primed before the loops over plan tasks: `update_meta_cache` where a loop reads meta only, `_prime_post_caches` where it reads post fields too (R-FF-5). This upgrades parked lines from Tasks 2 and 4. Cost if wrong: none.
+    - A duplicate's Plan box preselects the original's template (`_cic_ev_dup_of`), while the original is not in the Trash, is in the same Series and its template exists; otherwise the Series rule applies (R-FF-4). Cost if wrong: in those edge cases staff change the select.
+    - The docs now call Import and export the fourth of five tabs.
+30. The final review's fix wave was re-reviewed and approved. Its residual minors are parked, and there was no second fix wave.
+
+**Parked or left over:**
+
+- **Flag for Joey:** `cic_task_expos()` (the Expo select in task forms) lists stale draft and published Expos, past ones first.
+- The fix wave was checked by `dev/checks.php` and specs 44 to 46, not by a second full run. Spec 43's fix was verified on its own. CI runs the whole suite on the pull request.
+- With this branch's `relationships-tasks.js`, the click-to-panel time on the Relationships page went from about 13 ms to about 30 ms. It was measured but not diagnosed; nothing in that file runs on click.
+- `cic_tpl_dropped` is never pruned. An entry for a plan whose Event or Expo was later deleted stays until the template is deleted or that plan restarts. It is harmless.
+- Known limit: removing an Event's or Expo's date and then setting a new one leaves its open steps due on the old dates (code note `plan-moved-date-removed-then-set-keeps-old-dues`).
+- Known limit: a semicolon in a checklist item, link address or label doesn't round-trip through the CSV (code note `imp-list-cell-separator-in-a-name`). `ticks_when` can't be cleared from a file.
+- A Quick Edit or bulk first publish of an Event waits for the daily sweep to tick its steps (ruling R-T4-13).
+- Minor findings parked by task reviews and triaged by the final review as fine to leave:
+  - **Start and Apply:**
+    - A partial plan if `cic_task_add` fails partway.
+    - No lock on concurrent Apply or Start.
+    - A refused update during Apply isn't reported.
+    - Apply isn't run end to end on an Expo (same code path as Events).
+    - "Start plan" is offered on past or cancelled Expos.
+  - **Plan templates tab:**
+    - A combined step refusal can land under the wrong step.
+    - Apply is enabled at 0 uses.
+    - There is no warning on reload.
+    - Move up isn't exercised.
+  - **Small or test-only:**
+    - `GET rel/templates` builds templates twice.
+    - uid matching is case-sensitive.
+    - The 100-step count for a template a CSV file creates is covered only by source checks.
+    - Some tests were written after the code (Tasks 6 to 8, and one fix-wave test, each shown failing by turning the fix off).
+
+**For the next phase:**
+
+- **Phase 8 (people the site already knows):**
+  - `cic_rev_reviewer_status` and `cic_expo_reg_changed( $expo_id )` already fire when a Reviewer's or Table Registration's status changes. Hook touchpoint logging there, or beside them, rather than adding new hooks inside `inc/reviews/` or `inc/expo/`.
+  - `cic_event_saved` and `cic_expo_saved` fire after any Event or Expo save.
+  - A task can now be about an Expo (`cic_task_expo`). Use `cic_expo_get()` for Expo rows; Expos are not posts.
+- **Reuse:**
+  - Change a template only through `cic_plan_save()`, which takes the whole step list. Never unset steps, because keys are for life.
+  - Start plans only through `cic_plan_start()`, and change plan tasks through `cic_task_update()`.
+  - A plan is found with `cic_plan_of( $kind, $id )`.
+  - Prime meta with `update_meta_cache( 'post', $ids )` before looping over task IDs.
+- **Phase 11:** the OS's event templates come in through the `steps` CSV kind. Templates are matched by name (made when missing), and steps by `id`, then by template and title.
+- **e2e:**
+  - Spec 46's `plan-reset` deletes "E2E Plan …" templates, Events and Expos.
+  - Rebuild the site before a full run, which takes about 45 minutes here.
+  - The container restarted twice during this session. Docker didn't come back on its own: start it with `setsid -f sh -c 'dockerd > /tmp/dockerd.log 2>&1'`, then `npm run e2e:start`. Commit after each step, because uncommitted work was lost once.

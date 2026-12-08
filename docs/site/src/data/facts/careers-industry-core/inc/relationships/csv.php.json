@@ -8,7 +8,8 @@
    }
   ],
   "assumes": [
-   "`CIC_TP_KINDS` is defined: the kind guide lists its labels."
+   "`CIC_TP_KINDS` is defined: the kind guide lists its labels.",
+   "`CIC_PLAN_CHECKS` is defined: the `ticks_when` guide lists its labels."
   ]
  },
  "cic_csv_unsafe": {
@@ -91,6 +92,15 @@
   ]
  },
  "cic_imp_choice": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: CSV\" checks"
+   }
+  ]
+ },
+ "cic_imp_offset_cell": {
   "triggers": [
    {
     "kind": "test",

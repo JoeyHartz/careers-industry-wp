@@ -1,6 +1,6 @@
 ---
 title: csv.php
-description: Reading and writing CSV for Relationships imports and exports. The four kinds of file and the columns each has, the reader and writer, and the small functions that read one cell (a list, a yes or no, a date, a choice, a name to match) and what a row would change on a record. None of it touches WordPress.
+description: Reading and writing CSV for Relationships imports and exports. The five kinds of file and the columns each has, the reader and writer, and the small functions that read one cell (a list, a yes or no, a date, a choice, a number of days, a name to match) and what a row would change on a record. None of it touches WordPress.
 source: careers-industry-core/inc/relationships/csv.php
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-Staff can bring [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact), [touchpoints](/domain-words/#touchpoint) and [Staff tasks](/domain-words/#staff-task) in from a spreadsheet, and take them out to one. Both ways go through a CSV file: plain text, one record to a line, cells separated by commas. This <Term k="file">file</Term> is the part that knows about CSV and about nothing else. It says which columns each kind of file has, turns a file's text into rows and rows into a file's text, and reads a single cell. It never reads or writes a record, an option or the database, and it calls no <Term k="wordpress">WordPress</Term> function, so the import and the export build on it and the checks run it on its own.
+Staff can bring [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact), [touchpoints](/domain-words/#touchpoint), [Staff tasks](/domain-words/#staff-task) and the steps of [Plan templates](/domain-words/#plan-template) in from a spreadsheet, and take them out to one. Both ways go through a CSV file: plain text, one record to a line, cells separated by commas. This <Term k="file">file</Term> is the part that knows about CSV and about nothing else. It says which columns each kind of file has, turns a file's text into rows and rows into a file's text, and reads a single cell. It never reads or writes a record, an option or the database, and it calls no <Term k="wordpress">WordPress</Term> function, so the import and the export build on it and the checks run it on its own.
 
 ## Where it fits
 
@@ -26,7 +26,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 
 | Constant | What it is |
 |---|---|
-| `CIC_IMP_KINDS` | What a file can hold, with the label staff read: `orgs` is Organizations, `contacts` is Contacts, `touchpoints` is Touchpoints and `tasks` is Staff tasks, in that order. |
+| `CIC_IMP_KINDS` | What a file can hold, with the label staff read: `orgs` is Organizations, `contacts` is Contacts, `touchpoints` is Touchpoints, `tasks` is Staff tasks and `steps` is Plan template steps, in that order. |
 | `CIC_IMP_MAX_ROWS` | 2000: the most data rows (not the header) one file can have. |
 | `CIC_IMP_MAX_BYTES` | 3,000,000: the most bytes one file can have. |
 
@@ -34,25 +34,26 @@ It adds no hooks.
 
 ## Functions
 
-<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_columns" hash="cec3a0024b">
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_columns" hash="5f3b19d2d7">
 <Summary>Every column of each kind of file, in the order of the template and the export, with what it means, what may go in it, and whether an import needs it.</Summary>
 
 **When it runs.** [`cic_imp_header`](#fn-cic_imp_header) runs it to know a kind's columns, and [`cic_imp_values`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values) and [`cic_imp_export`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_export) for the columns of an export. The checks in `dev/checks.php` run it too.
 
-**What goes in / what comes out.** Nothing goes in. It hands back `kind => column => [ 'meaning', 'allowed', 'required' ]` for `orgs`, `contacts`, `touchpoints` and `tasks`, in the order of `CIC_IMP_KINDS`. It is a <Term k="pure-function">pure function</Term>.
+**What goes in / what comes out.** Nothing goes in. It hands back `kind => column => [ 'meaning', 'allowed', 'required' ]` for `orgs`, `contacts`, `touchpoints`, `tasks` and `steps`, in the order of `CIC_IMP_KINDS`. It is a <Term k="pure-function">pure function</Term>.
 
 <Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_columns">
   <Step lines="1-6">The name, and `$col`, which builds one column's entry from its meaning, what is allowed and whether it is required (it isn't, unless said).</Step>
-  <Step lines="7-11">The pieces more than one column shares: the `id` column (the record's number, empty for a new record), the text rule for the address columns, the list of touchpoint kinds, each label from `CIC_TP_KINDS` followed by a note that the keys work too, and how a `contact` cell names a Contact (by email, or by exact name when they have none), which touchpoints and staff tasks share.</Step>
-  <Step lines="12-20">Starts the answer with the Organization columns: `id`, then `name` (required), `type`, `relationship`, `website`, `location` and `domains`.</Step>
-  <Step lines="21-39">The Contact columns: `id`, then `name` (required), `email`, `phone`, `linkedin`, `title`, `organization`, `past_organizations`, `tags`, `alumni`, `class_year`, `degree` and the five address columns `street`, `city`, `region`, `postcode` and `country`.</Step>
-  <Step lines="41-48">The touchpoint columns: `id`, then `date`, `kind` and `summary` (all three required), `organization` and `contact`.</Step>
-  <Step lines="49-62">The staff task columns: `id`, then `title` (required), `due`, `assigned_to` (a staff member's email), `status` (`open` or `done`), `repeat` (such as "every 2 weeks" or "every 3 months from completion", or `none`), `notes`, and what the task is about: `event` (an Event's exact title), `organization` and `contact`. Like the other kinds' guide, the words use straight apostrophes ("it's"), not the curly ones of the task screens, so `docs/editing.md`'s copy matches it character for character. The end of the function.</Step>
+  <Step lines="7-13">The pieces more than one column shares: the `id` column (the record's number, empty for a new record), the text rule for the address columns, the list of touchpoint kinds, each label from `CIC_TP_KINDS` followed by a note that the keys work too, and how a `contact` cell names a Contact (by email, or by exact name when they have none), which touchpoints and staff tasks share. Then what a step's `ticks_when` takes: the labels of `CIC_PLAN_CHECKS` (from [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/)) joined as "Registration opens, Exhibitors are confirmed or Reviewers are confirmed", the first key as an example, and that empty means the option "Staff tick it": staff mark the step done.</Step>
+  <Step lines="14-23">Starts the answer with the Organization columns: `id`, then `name` (required), `type`, `relationship`, `website`, `location` and `domains`.</Step>
+  <Step lines="24-42">The Contact columns: `id`, then `name` (required), `email`, `phone`, `linkedin`, `title`, `organization`, `past_organizations`, `tags`, `alumni`, `class_year`, `degree` and the five address columns `street`, `city`, `region`, `postcode` and `country`.</Step>
+  <Step lines="43-50">The touchpoint columns: `id`, then `date`, `kind` and `summary` (all three required), `organization` and `contact`.</Step>
+  <Step lines="51-62">The staff task columns: `id`, then `title` (required), `due`, `assigned_to` (a staff member's email), `status` (`open` or `done`), `repeat` (such as "every 2 weeks" or "every 3 months from completion", or `none`), `notes`, and what the task is about: `event` (an Event's exact title), `organization` and `contact`. Like the other kinds' guide, the words use straight apostrophes ("it's"), not the curly ones of the task screens, so `docs/editing.md`'s copy matches it character for character.</Step>
+  <Step lines="63-75">The plan template step columns: `id` (the step's id as an export writes it, `{template ID}-{step key}`), then `template` (required: the template's exact name, and a new name makes a new template), `title` (needed on a new step, but not a required column, so a file that only fills in notes by id works), `days_from_event` (a whole number from -730 to 730), `assigned_to` (a staff member's email; empty is whoever starts the plan), `notes`, `checklist` (items separated by semicolons), `links` (web addresses separated by semicolons, each with an optional label after a space) and `ticks_when`. Straight apostrophes again. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The column order is the header row of the template and of the export, so reordering it changes both. The words are the guide staff read on the Import tab and in `docs/editing.md`, and a check keeps the two the same. Which columns are required decides which files an import refuses. `dev/checks.php` pins each kind's columns, which are required, and the wording of the ones that were fixed by the plan, every staff task column's included.
+**If you changed this.** The column order is the header row of the template and of the export, so reordering it changes both. The words are the guide staff read on the Import tab and in `docs/editing.md`, and a check keeps the two the same. Which columns are required decides which files an import refuses. `dev/checks.php` pins each kind's columns, which are required, and the wording of the ones that were fixed by the plan, every staff task column's and every plan template step column's included.
 
-**Related.** [`cic_task_repeat_parse`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_repeat_parse) reads the `repeat` cell the staff task guide describes.
+**Related.** [`cic_task_repeat_parse`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_repeat_parse) reads the `repeat` cell the staff task guide describes, and [`cic_imp_plan_step`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_step) reads the step columns.
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/csv.php" name="cic_csv_unsafe" hash="aa1369d535">
@@ -122,7 +123,7 @@ It adds no hooks.
 
 **When it runs.** [`cic_imp_plan`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan) calls it with row 1 of [`cic_csv_parse`](#fn-cic_csv_parse). The checks run it too.
 
-**What goes in / what comes out.** `$kind`, `orgs`, `contacts`, `touchpoints` or `tasks`, and `$header`, the header row's cells. It hands back three lists: the map from a cell's position to its column, the names it ignored (as written), and the required columns that aren't there. It is a pure function.
+**What goes in / what comes out.** `$kind`, `orgs`, `contacts`, `touchpoints`, `tasks` or `steps`, and `$header`, the header row's cells. It hands back three lists: the map from a cell's position to its column, the names it ignored (as written), and the required columns that aren't there. It is a pure function.
 
 <Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_header">
   <Step lines="1-4">The name, the kind's columns from [`cic_imp_columns`](#fn-cic_imp_columns), and empty lists for the map and the unknown names.</Step>
@@ -211,6 +212,24 @@ It adds no hooks.
 **If you changed this.** A label staff copy from the guide, such as `Graphic Design`, could stop working. The checks run a label, a key, a label in other case and a name that matches nothing.
 
 **Related.** None in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_offset_cell" hash="99c0bc9fa2">
+<Summary>Reads a `days_from_event` cell: a whole number of days from the event, nothing, or a problem.</Summary>
+
+**When it runs.** [`cic_imp_plan_step`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_step) calls it for each row of a plan template steps file. The checks in `dev/checks.php` run it too.
+
+**What goes in / what comes out.** `$v`, the cell. It hands back `[ $offset, $error ]`: `[ -14, '' ]` for `-14` (a sign is allowed, so `+3` is 3), `[ null, '' ]` for an empty cell, which means no due date, and `[ null, 'days_from_event: use a whole number from -730 to 730, such as -14.' ]` for anything else, such as `2.5`, `731` or `two weeks`. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_offset_cell">
+  <Step lines="1-5">The name. The cell without spaces at either end; empty is no offset and no problem.</Step>
+  <Step lines="6-8">Digits with an optional sign, at most 730 either way (two years, as a template step allows), are the number.</Step>
+  <Step lines="9-10">Anything else is refused with the problem the preview shows. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The range matches the one [`cic_plan_clean_steps`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_clean_steps) allows, so a wider one here would pass the preview and then be refused by the save. `dev/checks.php` checks `-14`, `+3`, `0`, `730`, empty, `2.5`, `731`, words and a lone `-`; spec `44-relationships-import` imports a row with `2.5` and checks it is a problem and isn't written.
+
+**Related.** [`cic_imp_date`](#fn-cic_imp_date), the same kind of reader for a date cell.
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_name_key" hash="2234f8b62b">

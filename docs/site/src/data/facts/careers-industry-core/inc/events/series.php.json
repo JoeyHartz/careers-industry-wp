@@ -130,6 +130,11 @@
    },
    {
     "kind": "post-meta",
+    "name": "_cic_ev_dup_of",
+    "note": "on the copy: the original's ID, for the Plan box's preselect"
+   },
+   {
+    "kind": "post-meta",
     "name": "cic_ev_key"
    },
    {

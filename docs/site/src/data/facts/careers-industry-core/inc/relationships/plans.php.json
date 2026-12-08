@@ -1,0 +1,532 @@
+{
+ "cic_plan_register": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "init"
+   }
+  ],
+  "assumes": [
+   "Every capability of the post type, `read` included, maps to `cic_manage_relationships`, which only `cic_contact_grant_cap` grants.",
+   "Not public, not queryable, not in search, REST, menus or sitemaps, no rewrite or query variable, and no screens (`show_ui` false).",
+   "`delete_with_user` false and `can_export` false: deleting a staff account keeps its templates, and Tools › Export leaves them out."
+  ]
+ },
+ "cic_plan_clean_title": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: plan templates\" checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text"
+  ],
+  "assumes": [
+   "Every place that shows the name escapes it: nothing but invalid UTF-8 is taken out."
+  ]
+ },
+ "cic_plan_clean_steps": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: plan templates\" checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_clean_checklist",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_clean_links"
+  ],
+  "assumes": [
+   "The caller checks each step's owner: this function doesn't.",
+   "Every place that shows a step's title, notes, checklist item or link label escapes it, and every place that links a link escapes its address."
+  ]
+ },
+ "cic_plan_ymd": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted for `cic_plan_shift` and `cic_plan_day_delta` by the \"Relationships: plan templates\" checks"
+   }
+  ]
+ },
+ "cic_plan_due": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_start, for each step"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: plan templates\" checks"
+   }
+  ],
+  "calls": [
+   "cic_plan_shift"
+  ]
+ },
+ "cic_plan_shift": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: plan templates\" checks"
+   }
+  ],
+  "calls": [
+   "cic_plan_ymd"
+  ]
+ },
+ "cic_plan_day_delta": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: plan templates\" checks; nothing in the plugin calls it yet"
+   }
+  ],
+  "calls": [
+   "cic_plan_ymd"
+  ]
+ },
+ "cic_plan_new_owners": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: plan templates\" checks"
+   }
+  ]
+ },
+ "cic_plan_template": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the helper route `plan-tpl` (GET)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_tpl_steps"
+   }
+  ]
+ },
+ "cic_plan_templates": {
+  "calls": [
+   "cic_plan_template"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_plan_tpl",
+    "note": "every published one, by title, then ID"
+   }
+  ],
+  "assumes": [
+   "Reads every template's post and post meta into the cache before reading each."
+  ]
+ },
+ "cic_plan_event_day": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_start"
+   },
+   {
+    "kind": "table",
+    "name": "cic_expo_expos",
+    "note": "`start_ts`, through `cic_expo_get()`"
+   }
+  ]
+ },
+ "cic_plan_upcoming": {
+  "calls": [
+   "cic_plan_event_day",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_cancelled"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_start"
+   },
+   {
+    "kind": "table",
+    "name": "cic_expo_expos",
+    "note": "`status`, through `cic_expo_get()`"
+   }
+  ]
+ },
+ "cic_plan_uses": {
+  "calls": [
+   "cic_plan_upcoming"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_task_tpl",
+    "note": "the tasks whose template is this one"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_expo"
+   }
+  ],
+  "assumes": [
+   "Reads every task's post meta into the cache in one query before the loop."
+  ]
+ },
+ "cic_plan_save": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the helper route `plan-tpl` (POST)"
+   }
+  ],
+  "calls": [
+   "cic_plan_template",
+   "cic_plan_clean_title",
+   "cic_plan_clean_steps",
+   "cic_plan_new_owners",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_plan_tpl",
+    "note": "published, the name as title, `$by` as author of a new one; a change writes only the title"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_tpl_steps",
+    "note": "the cleaned steps, slashed for the meta writer, only when steps were sent (always for a new template)"
+   }
+  ]
+ },
+ "cic_plan_delete": {
+  "calls": [
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_plan_tpl",
+    "note": "deleted for good"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "plan_template_deleted",
+    "note": "the name as detail, against 0"
+   }
+  ]
+ },
+ "cic_plan_of": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "a second plan on an Event and on an Expo is refused"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_task_tpl",
+    "note": "of the oldest published task about the Event (cic_task_event) or Expo (cic_task_expo) that has one"
+   }
+  ]
+ },
+ "cic_plan_gone": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_start and cic_plan_apply, for a template that isn’t there"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing"
+  ],
+  "assumes": [
+   "The 404 carries fields.template \"That template isn’t there any more.\", so a form can show it by the select or the Apply button."
+  ]
+ },
+ "cic_plan_dropped": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_apply, for each upcoming Event and Expo"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_tpl_dropped",
+    "note": "the template's, under \"{kind}:{id}\""
+   }
+  ],
+  "assumes": [
+   "Keys come back as text in the order the steps were deleted; [] for none, or no template."
+  ]
+ },
+ "cic_plan_drop": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/tasks.php",
+    "note": "cic_task_delete, once a plan step's task is deleted"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_start, with no key"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "\"a step deleted from one plan stays deleted when you Apply\" reads `dropped` from plan-tpl"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_tpl_dropped"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_tpl_dropped",
+    "note": "[ \"event:{id}\" => [ key, … ], \"expo:{id}\" => [ … ] ] on the template; removed when empty"
+   }
+  ],
+  "assumes": [
+   "Nothing for a template that isn't a ci_plan_tpl, an ID below 1 or a kind other than event or expo.",
+   "Each key is listed once per plan.",
+   "Step keys are [a-z0-9]{8}, so the value is written without wp_slash."
+  ]
+ },
+ "cic_plan_add_step": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_start for each step, cic_plan_apply for each step a plan lacks"
+   }
+  ],
+  "calls": [
+   "cic_plan_due",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_add"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "one open task about the Event or Expo only, through cic_task_add"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_tpl, cic_task_step",
+    "note": "always"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_offset",
+    "note": "only for a step with days"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_check",
+    "note": "only for a step with a check"
+   }
+  ],
+  "assumes": [
+   "The owner is the step’s only when cic_task_owner_ok says they are staff, else $by.",
+   "The plan meta is written straight with update_post_meta, never through cic_task_update."
+  ]
+ },
+ "cic_plan_start": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/admin.php",
+    "note": "the Plan box save, the new Expo form listener and \"Start plan\""
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/rest.php",
+    "note": "POST rel/plans"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "three steps at -14, -1 and none on April 10, 2027; a plan whose tasks were all deleted, started again"
+   }
+  ],
+  "calls": [
+   "cic_plan_template",
+   "cic_plan_gone",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_plan_of",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "cic_plan_drop",
+   "cic_plan_event_day",
+   "cic_plan_add_step",
+   "careers-industry-core/inc/relationships/plan-follow.php#cic_plan_verify"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "one open task per step, through cic_plan_add_step"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_tpl_dropped",
+    "note": "this plan's entry removed (cic_plan_drop with no key), since every step is back"
+   }
+  ],
+  "assumes": [
+   "Refuses before it writes: a gone template (cic_plan_gone, 404 with fields.template), a template with no steps (400 fields.template), a gone Event or Expo (404), one with a plan (400 fields.plan).",
+   "Never calls cic_task_update, so no repeat or other side effect; calls cic_plan_verify at the end only when it is defined.",
+   "A refusal from cic_plan_add_step part way leaves the steps before it as a plan."
+  ]
+ },
+ "cic_plan_diff": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_apply, for each upcoming Event and Expo"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: Apply to upcoming Events\" checks"
+   }
+  ],
+  "calls": [
+   "cic_plan_due"
+  ],
+  "assumes": [
+   "Pure: reads nothing but its arguments.",
+   "An update holds only the keys that differ, so an unchanged step yields no entry and a second Apply changes nothing.",
+   "A done task, or one whose key isn’t a step’s, yields nothing; a done task still counts as its step being there, so the step isn’t added again.",
+   "Owner only when the step’s owner isn’t 0; the caller passes only staff owners.",
+   "Due only with an event day: the day plus the new offset ('' for no offset), whenever it differs, overwriting a due staff set or moved (ruling 10).",
+   "A checklist item keeps done when the task had a done item with the same text.",
+   "A step whose key is in $dropped is never added, even though no task has it."
+  ]
+ },
+ "cic_plan_tasks": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_apply"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "published, with cic_task_event or cic_task_expo the ID and cic_task_tpl the template"
+   }
+  ],
+  "assumes": [
+   "Open and done tasks both, by ID.",
+   "Reads the tasks' posts and post meta into the cache before handing the IDs back, for the cic_task_row calls after."
+  ]
+ },
+ "cic_plan_apply": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/rest.php",
+    "note": "POST rel/templates/{id}/apply"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "\"Apply changes only open steps\", \"Apply twice changes nothing the second time\" and \"a step deleted from one plan stays deleted when you Apply\""
+   }
+  ],
+  "calls": [
+   "cic_plan_template",
+   "cic_plan_gone",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
+   "cic_plan_uses",
+   "cic_plan_event_day",
+   "cic_plan_diff",
+   "cic_plan_tasks",
+   "cic_plan_dropped",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_update",
+   "cic_plan_add_step",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/relationships/plan-follow.php#cic_plan_verify"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "open plan steps changed through cic_task_update with $spawn false; new steps added through cic_plan_add_step"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_offset, cic_task_check",
+    "note": "written straight, deleted when they become none"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "plan_template_applied",
+    "note": "\"{name}: n Events and Expos, u steps changed, a added\" against 0, even when nothing changed"
+   }
+  ],
+  "assumes": [
+   "Only upcoming Events and Expos (cic_plan_uses); a past or cancelled one is never touched.",
+   "A done task is never written, and nothing is deleted.",
+   "A refusal from cic_task_update skips that task without counting it.",
+   "A step staff deleted from a plan (cic_plan_dropped) is never added back to that plan."
+  ]
+ }
+}

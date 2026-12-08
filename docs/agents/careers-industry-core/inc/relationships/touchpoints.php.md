@@ -33,7 +33,11 @@ Keeps staff's text as they wrote it: it only drops broken characters, evens out 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the "Relationships: touchpoints and notes" checks
 - Called by:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_clean_steps`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_clean_title`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_clean`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_clean_checklist`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_clean_links`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean`
 - Assumes:
@@ -101,6 +105,7 @@ Works out what a touchpoint or note is about: an Organization, a Contact or both
 Saves a touchpoint or note post, new or changed, with its text exactly as cleaned.
 
 - Called by:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_save`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_add`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_spawn`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_update`
@@ -363,6 +368,7 @@ The error a touchpoint or note delete hands back when WordPress didn't delete it
 - Runs when:
   - test `dev/checks.php`: lifted and run by the touchpoints checks
 - Called by:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_delete`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_delete`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`

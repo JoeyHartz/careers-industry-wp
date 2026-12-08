@@ -6,7 +6,7 @@ On the Relationships page, the first tab, "My tasks", is where staff with Manage
 
 Page: `/codebase/careers-industry-core/assets/relationships-tasks-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-tasks-js.mdx`)
 
-Documented: 31. With facts: 31.
+Documented: 35. With facts: 35.
 
 ## `relTaskGroup`
 
@@ -21,6 +21,17 @@ Says which group an open task belongs under: Overdue, Today, This week, Later or
   - `careers-industry-core/assets/relationships.js#relDays`
 - Called by:
   - `careers-industry-core/assets/relationships-tasks.js#drawList`
+
+## `relTaskDetail`
+
+- Id: `careers-industry-core/assets/relationships-tasks.js#relTaskDetail`
+- Page: `/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-relTaskDetail` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-tasks-js.mdx`)
+
+Writes the plan and extras of a task's row: the plan line, the check line, "Ticked by the site", the checklist as checkboxes and the links.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run with markup in an item and a javascript: link
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
 
 ## `$`
 
@@ -55,6 +66,7 @@ Writes a line into the tab's live region, which a screen reader announces.
   - `careers-industry-core/assets/relationships-tasks.js#load`
   - `careers-industry-core/assets/relationships-tasks.js#reopen`
   - `careers-industry-core/assets/relationships-tasks.js#send`
+  - `careers-industry-core/assets/relationships-tasks.js#tick`
 - Sends:
   - output `#cic-rel-t-status`: role="status"
 
@@ -69,6 +81,19 @@ Finds an Event in the page's list of Events by its ID.
   - `careers-industry-core/assets/relationships-tasks.js#drawAdd`
 - Reads:
   - global `window.cicRel.events`
+
+## `expoById`
+
+- Id: `careers-industry-core/assets/relationships-tasks.js#expoById`
+- Page: `/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-expoById` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-tasks-js.mdx`)
+
+Finds an Expo in the page's list of Expos by its ID.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-tasks.js#drawAdd`
+  - `careers-industry-core/assets/relationships-tasks.js#drawControls`
+- Reads:
+  - global `window.cicRel.expos`
 
 ## `frame`
 
@@ -91,26 +116,33 @@ Draws the tab's frame once: the heading, the Assigned to select, the Add task bu
 - Id: `careers-industry-core/assets/relationships-tasks.js#drawControls`
 - Page: `/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-drawControls` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-tasks-js.mdx`)
 
-Puts the chosen person into the Assigned to select, and shows or hides the line that names the Event the tab is filtered to.
+Puts the chosen person into the Assigned to select, and shows or hides the lines that name the Event and the Expo the tab is filtered to.
 
+- Calls:
+  - `careers-industry-core/assets/relationships-tasks.js#expoById`
 - Called by:
+  - `careers-industry-core/assets/relationships-tasks.js#all-expos`
   - `careers-industry-core/assets/relationships-tasks.js#show`
 - Sends:
   - output `#cic-rel-t-event`: the Event filter line
+  - output `#cic-rel-t-expo`: the Expo filter line
 
 ## `drawAdd`
 
 - Id: `careers-industry-core/assets/relationships-tasks.js#drawAdd`
 - Page: `/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-drawAdd` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-tasks-js.mdx`)
 
-Shows or hides the add form, which is the shared task form with the Event select and the filtered Event chosen.
+Shows or hides the add form, which is the shared task form with the Event and Expo selects and the filtered Event and Expo chosen.
 
 - Calls:
   - `careers-industry-core/assets/relationships-tasks.js#eventById`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+  - `careers-industry-core/assets/relationships-tasks.js#expoById`
+- Called by:
+  - `careers-industry-core/assets/relationships-tasks.js#all-expos`
 - Reads:
   - global `window.cicRel.events`
   - global `window.cicRel.staff`
+  - global `window.cicRel.expos`
 - Sends:
   - output `#cic-rel-t-form`: the add form
 
@@ -119,7 +151,7 @@ Shows or hides the add form, which is the shared task form with the Event select
 - Id: `careers-industry-core/assets/relationships-tasks.js#about`
 - Page: `/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-about` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-tasks-js.mdx`)
 
-Writes what a task is about: the Event as a link to its edit screen, the Organization and the Contact as buttons that open their panels.
+Writes what a task is about: the Event and the Expo as links to their edit screens, the Organization and the Contact as buttons that open their panels.
 
 - Called by:
   - `careers-industry-core/assets/relationships-tasks.js#row`
@@ -238,7 +270,7 @@ Says a line about the calendar link twice: to a screen reader, and on the screen
 - Id: `careers-industry-core/assets/relationships-tasks.js#load`
 - Page: `/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-load` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-tasks-js.mdx`)
 
-Asks the site for the tasks of the chosen person and Event, and draws them.
+Asks the site for the tasks of the chosen person, Event and Expo, and draws them.
 
 - Runs when:
   - js-event `the tab opening, the Assigned to select changing, or a task saved, finished, reopened or deleted`
@@ -246,13 +278,32 @@ Asks the site for the tasks of the chosen person and Event, and draws them.
   - `careers-industry-core/assets/relationships-tasks.js#drawList`
   - `careers-industry-core/assets/relationships-tasks.js#say`
 - Called by:
+  - `careers-industry-core/assets/relationships-tasks.js#all-expos`
   - `careers-industry-core/assets/relationships-tasks.js#delete`
   - `careers-industry-core/assets/relationships-tasks.js#done`
   - `careers-industry-core/assets/relationships-tasks.js#reopen`
   - `careers-industry-core/assets/relationships-tasks.js#send`
   - `careers-industry-core/assets/relationships-tasks.js#show`
+  - `careers-industry-core/assets/relationships-tasks.js#tick`
 - Reads:
   - request `GET ci/v1/rel/tasks`: who and event; { open, done }
+
+## `tick`
+
+- Id: `careers-industry-core/assets/relationships-tasks.js#tick`
+- Page: `/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-tick` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-tasks-js.mdx`)
+
+Saves a checklist item as soon as its checkbox is ticked or cleared.
+
+- Runs when:
+  - js-event `a checklist checkbox changing`: through the change listener
+- Calls:
+  - `careers-industry-core/assets/relationships-tasks.js#send`
+  - `careers-industry-core/assets/relationships-tasks.js#say`
+  - `careers-industry-core/assets/relationships-tasks.js#load`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST ci/v1/rel/tasks/{id}`: the whole checklist
 
 ## `send`
 
@@ -270,6 +321,7 @@ Sends a change to a task route, with the form's buttons off until it is answered
   - `careers-industry-core/assets/relationships-tasks.js#delete`
   - `careers-industry-core/assets/relationships-tasks.js#done`
   - `careers-industry-core/assets/relationships-tasks.js#reopen`
+  - `careers-industry-core/assets/relationships-tasks.js#tick`
 - Sends:
   - http `POST ci/v1/rel/tasks, POST or DELETE ci/v1/rel/tasks/{id}`: through cicRel.api
 
@@ -289,9 +341,10 @@ Moves the focus to a task's button after a redraw, or to the Add task button whe
 - Id: `careers-industry-core/assets/relationships-tasks.js#setUrl`
 - Page: `/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-setUrl` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-tasks-js.mdx`)
 
-Keeps the Event filter in the address (`&event=12`), so a reload stays filtered.
+Keeps the Event and Expo filters in the address (`&event=12`, `&expo=3`), so a reload stays filtered.
 
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/assets/relationships-tasks.js#all-expos`
 - Writes:
   - other `the page's address`: event, with history.replaceState
 
@@ -324,6 +377,20 @@ Clears the Event filter: shows the tasks of every Event again.
 
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Facts: checked, nothing to record.
+
+## `all-expos`
+
+- Id: `careers-industry-core/assets/relationships-tasks.js#all-expos`
+- Page: `/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-all-expos` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-tasks-js.mdx`)
+
+Clears the Expo filter: shows the tasks of every Expo again.
+
+- Calls:
+  - `careers-industry-core/assets/relationships-tasks.js#setUrl`
+  - `careers-industry-core/assets/relationships-tasks.js#drawControls`
+  - `careers-industry-core/assets/relationships-tasks.js#drawAdd`
+  - `careers-industry-core/assets/relationships-tasks.js#load`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
 
 ## `edit`
 
@@ -435,7 +502,7 @@ Deletes a task, after a confirm.
 - Id: `careers-industry-core/assets/relationships-tasks.js#show`
 - Page: `/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-show` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-tasks-js.mdx`)
 
-Opens the tab: draws its frame the first time, reads the Event the address names, and loads the tasks.
+Opens the tab: draws its frame the first time, reads the Event and Expo the address names, and loads the tasks.
 
 - Runs when:
   - js-event `the My tasks tab opening`: through setTab

@@ -1,6 +1,7 @@
 <?php
 /**
- * Relationships: importing and exporting Organizations, Contacts, touchpoints and staff tasks as CSV files. Staff-only.
+ * Relationships: importing and exporting Organizations, Contacts, touchpoints, staff tasks and plan template steps as CSV
+ * files. Staff-only.
  *
  * An export writes every record of a kind as a row of the kind's columns (cic_imp_columns()), each value in the form an
  * import accepts (cic_imp_values()), so a file exported and imported again changes nothing. An import is planned first
@@ -9,7 +10,9 @@
  * preview showed. Imports and exports are logged (rel_import, rel_export: Relationships actions, so the detail is
  * staff-only and out of every privacy export). An import never deletes a record, and an empty cell or a missing column
  * never clears a value; Overwrite replaces values, a Contact's tags, an Organization's domains and past Organizations.
- * An import never makes the next task of a repeating one: it writes tasks with cic_task_update()'s $spawn false.
+ * An import never makes the next task of a repeating one: it writes tasks with cic_task_update()'s $spawn false. Plan
+ * template steps are rows of a template's steps, not records of their own: their id is {template ID}-{step key}, and a
+ * template is only ever written through cic_plan_save() with its whole list of steps, so an import never drops one.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -17,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** The refusal of an import or export route for a kind that isn't one of CIC_IMP_KINDS: 400 with $lead as the message, and fields.kind. */
 function cic_imp_bad_kind( string $lead ): WP_Error {
-	return cic_bad( $lead, [ 'kind' => 'Choose what the file holds: Organizations, Contacts, Touchpoints or Staff tasks.' ] );
+	return cic_bad( $lead, [ 'kind' => 'Choose what the file holds: Organizations, Contacts, Touchpoints, Staff tasks or Plan template steps.' ] );
 }
 
 /** An Organization's title for a cell, decoded (WordPress may store & as &amp;): '' for 0, a post that isn't an Organization, or one in the Trash. */
@@ -45,9 +48,19 @@ function cic_imp_contact_cell( int $cid ): string {
 /**
  * The IDs an export of $kind writes, in ascending order: every Organization cic_orgs_all() returns, every Contact in a
  * status the Relationships page lists (cic_rel_contact_stati(): all but the Trash and auto-drafts), and the published
- * touchpoints, and every staff task (always published). An unknown kind has none.
+ * touchpoints, and every staff task (always published). Plan template steps are {template ID}-{step key} strings,
+ * templates by name (cic_plan_templates()) and each template's steps in their order. An unknown kind has none.
  */
 function cic_imp_ids( string $kind ): array {
+	if ( 'steps' === $kind ) {
+		$ids = [];
+		foreach ( cic_plan_templates() as $t ) {
+			foreach ( $t['steps'] as $s ) {
+				$ids[] = $t['id'] . '-' . $s['key'];
+			}
+		}
+		return $ids;
+	}
 	$types = [
 		'contacts'    => [ 'ci_contact', cic_rel_contact_stati() ],
 		'touchpoints' => [ 'ci_touchpoint', 'publish' ],
@@ -83,9 +96,15 @@ function cic_imp_ids( string $kind ): array {
  * accepts: Relationship and touchpoint kind as their labels, lists joined with "; ", Organizations by title (one that
  * is gone or in the Trash left out), alumni "yes" for a Contact with a class year. A staff task's owner as their
  * account's email ('' when the account is gone), its status open or done, its repeat as cic_task_repeat_cell() writes
- * it and its Event by title (cic_imp_event_name()). [] for an unknown kind or an ID that isn't a record of it.
+ * it and its Event by title (cic_imp_event_name()). A plan template step ($id {template ID}-{step key}) with its
+ * template by name, its offset as a whole number ('' for none), its owner's email ('' for none or a gone account), its
+ * checklist joined with "; ", its links as cic_imp_link_cell() writes them and its check as its CIC_PLAN_CHECKS label.
+ * [] for an unknown kind or an ID that isn't a record of it.
+ *
+ * @param int|string $id   A record's ID; for steps, {template ID}-{step key}.
+ * @param array|null $tpls For steps, the templates already read (cic_imp_step_lookups()'s, by ID); null reads the one.
  */
-function cic_imp_values( string $kind, int $id ): array {
+function cic_imp_values( string $kind, int|string $id, ?array $tpls = null ): array {
 	$columns = array_keys( cic_imp_columns()[ $kind ] ?? [] );
 	$v       = [];
 	if ( 'orgs' === $kind ) {
@@ -155,12 +174,60 @@ function cic_imp_values( string $kind, int $id ): array {
 			'organization' => cic_imp_org_name( (int) $meta( 'org' ) ),
 			'contact'      => cic_imp_contact_cell( (int) $meta( 'contact' ) ),
 		];
+	} elseif ( 'steps' === $kind ) {
+		$found = cic_imp_step_find( (string) $id, $tpls );
+		if ( ! $found ) {
+			return [];
+		}
+		[ $tpl, $step ] = $found;
+		$owner          = (int) ( $step['owner'] ?? 0 ) ? get_userdata( (int) $step['owner'] ) : false;
+		$step          += [
+			'offset'    => null,
+			'notes'     => '',
+			'checklist' => [],
+			'links'     => [],
+			'check'     => '',
+		];
+		$v              = [
+			'id'              => $tpl['id'] . '-' . $step['key'],
+			'template'        => wp_specialchars_decode( $tpl['title'], ENT_QUOTES ),
+			'title'           => (string) $step['title'],
+			'days_from_event' => null === $step['offset'] ? '' : (string) (int) $step['offset'],
+			'assigned_to'     => $owner ? (string) $owner->user_email : '',
+			'notes'           => (string) $step['notes'],
+			'checklist'       => implode( '; ', $step['checklist'] ),
+			'links'           => cic_imp_link_cell( (array) $step['links'] ),
+			'ticks_when'      => CIC_PLAN_CHECKS[ $step['check'] ] ?? '',
+		];
 	}
 	$out = [];
 	foreach ( $columns as $column ) {
 		$out[ $column ] = (string) ( $v[ $column ] ?? '' );
 	}
 	return $v ? $out : [];
+}
+
+/**
+ * The step an id cell names: [ template (cic_plan_template()), step ] when the cell is {template ID}-{step key} (the key
+ * 8 lowercase letters and digits) and that template has that step, else []. $tpls, when given, is template ID =>
+ * template, read once by the caller; otherwise the template is read.
+ */
+function cic_imp_step_find( string $cell, ?array $tpls = null ): array {
+	if ( ! preg_match( '/^(\d+)-([a-z0-9]{8})$/', trim( $cell ), $m ) ) {
+		return [];
+	}
+	$tpl = null === $tpls ? cic_plan_template( (int) $m[1] ) : ( $tpls[ (int) $m[1] ] ?? [] );
+	foreach ( $tpl['steps'] ?? [] as $step ) {
+		if ( ( $step['key'] ?? '' ) === $m[2] ) {
+			return [ $tpl, $step ];
+		}
+	}
+	return [];
+}
+
+/** A step's links as a cell: each web address, then a space and its label when it has one, joined with "; ". Pure. */
+function cic_imp_link_cell( array $links ): string {
+	return implode( '; ', array_map( fn( $l ) => trim( (string) ( $l['url'] ?? '' ) . ' ' . (string) ( $l['label'] ?? '' ) ), $links ) );
 }
 
 /**
@@ -207,13 +274,14 @@ function cic_imp_lists( string $kind ): array {
 	return $lists[ $kind ] ?? [];
 }
 
-/** A record of $kind as a problem names it: Organization, Contact, touchpoint or task. */
+/** A record of $kind as a problem names it: Organization, Contact, touchpoint, task or step. */
 function cic_imp_noun( string $kind ): string {
 	$nouns = [
 		'orgs'        => 'Organization',
 		'contacts'    => 'Contact',
 		'touchpoints' => 'touchpoint',
 		'tasks'       => 'task',
+		'steps'       => 'step',
 	];
 	return $nouns[ $kind ] ?? '';
 }
@@ -242,9 +310,12 @@ function cic_imp_task_key( array $v ): string {
  * have none) and IDs by name key, and by name key among those with no email. For touchpoints, the published ones' IDs
  * and the first ID of each cic_imp_tp_key(). For staff tasks, Events (not in the Trash): title by ID and IDs by name key;
  * the staff (cic_task_staff()) by lowercased email, each [ id, email ]; and every task's ID and the first ID of each
- * cic_imp_task_key().
+ * cic_imp_task_key(). A file of plan template steps reads only cic_imp_step_lookups().
  */
 function cic_imp_lookups( string $kind ): array {
+	if ( 'steps' === $kind ) {
+		return cic_imp_step_lookups();
+	}
 	$look = [
 		'orgs'     => [
 			'name'   => [],
@@ -367,16 +438,8 @@ function cic_imp_task_lookups( array $look ): array {
 		$look['events']['name'][ $eid ] = wp_specialchars_decode( (string) $p->post_title, ENT_QUOTES );
 		$look['events']['key'][ cic_imp_name_key( $look['events']['name'][ $eid ] ) ][] = $eid;
 	}
-	foreach ( cic_task_staff() as $s ) {
-		$u = get_userdata( (int) $s['id'] );
-		if ( $u && '' !== (string) $u->user_email ) {
-			$look['staff'][ strtolower( (string) $u->user_email ) ] = [
-				'id'    => (int) $u->ID,
-				'email' => (string) $u->user_email,
-			];
-		}
-	}
-	$tasks = get_posts(
+	$look['staff'] = cic_imp_staff();
+	$tasks         = get_posts(
 		[
 			'post_type'     => 'ci_task',
 			'post_status'   => 'publish',
@@ -401,6 +464,40 @@ function cic_imp_task_lookups( array $look ): array {
 		if ( ! isset( $look['tasks']['same'][ $key ] ) ) {
 			$look['tasks']['same'][ $key ] = $tid;
 		}
+	}
+	return $look;
+}
+
+/** The staff (cic_task_staff()) with an email, by lowercased email: each [ id, email ]. */
+function cic_imp_staff(): array {
+	$staff = [];
+	foreach ( cic_task_staff() as $s ) {
+		$u = get_userdata( (int) $s['id'] );
+		if ( $u && '' !== (string) $u->user_email ) {
+			$staff[ strtolower( (string) $u->user_email ) ] = [
+				'id'    => (int) $u->ID,
+				'email' => (string) $u->user_email,
+			];
+		}
+	}
+	return $staff;
+}
+
+/**
+ * cic_imp_lookups() for plan template steps: the staff (cic_imp_staff()) and the templates (cic_plan_templates()), each
+ * by ID under tpls.all and their IDs by name key (decoded) under tpls.key.
+ */
+function cic_imp_step_lookups(): array {
+	$look = [
+		'staff' => cic_imp_staff(),
+		'tpls'  => [
+			'all' => [],
+			'key' => [],
+		],
+	];
+	foreach ( cic_plan_templates() as $t ) {
+		$look['tpls']['all'][ (int) $t['id'] ] = $t;
+		$look['tpls']['key'][ cic_imp_name_key( wp_specialchars_decode( $t['title'], ENT_QUOTES ) ) ][] = (int) $t['id'];
 	}
 	return $look;
 }
@@ -883,7 +980,8 @@ function cic_imp_plan_tp( array $in, array $look ): array {
  * already has (its owner's email, its Event, Organization or Contact) keeps it without a lookup, so a former staff member
  * or a shared name round-trips; any other is looked up: assigned_to among the staff, the Event and Organization by exact
  * name, the Contact by email or, with none, by name among those with no email. An empty cell changes nothing, and
- * "none" takes a repeat off.
+ * "none" takes a repeat off. A change of Event on a plan step (cic_task_tpl) is a problem, "This step belongs to a plan,
+ * so it stays with its Event or Expo.", as cic_task_update() would refuse it.
  */
 function cic_imp_plan_task( array $in, bool $overwrite, array $look ): array {
 	$problems      = [];
@@ -1046,6 +1144,9 @@ function cic_imp_plan_task( array $in, bool $overwrite, array $look ): array {
 		$compare['repeat'] = 'none';
 	}
 	[ $changes, $kept ] = cic_imp_merge( $compare, $incoming, $overwrite, [] );
+	if ( $id && isset( $changes['event'] ) && (int) get_post_meta( $id, 'cic_task_tpl', true ) ) {
+		$problems[] = 'This step belongs to a plan, so it stays with its Event or Expo.';
+	}
 
 	$write = [
 		'title'   => $fields['title'],
@@ -1059,6 +1160,160 @@ function cic_imp_plan_task( array $in, bool $overwrite, array $look ): array {
 		'contact' => $ids['contact'],
 	];
 	return [ $id, $current ? $current['title'] : $fields['title'], $matched, $changes, $kept, $problems, $write, $id ? [] : [ 'same:' . $key ] ];
+}
+
+/**
+ * One plan template step row planned, in cic_imp_plan_org()'s shape, its id {template ID}-{step key} ('' for a new step).
+ * A row matches by id (cic_imp_step_find()); its template cell, when given, must name that step's template. Otherwise
+ * the template cell finds the template by name (cic_plan_clean_title(), then name key), and the title finds the first
+ * step of it with the same name key that no earlier row claimed ($claimed, cic_imp_plan()'s); a title that matches none,
+ * or a template no one has, adds a step (a new template is made by the first row that names it). The title, notes,
+ * checklist (items between semicolons) and links (between semicolons, each the web address, then a space and a label)
+ * are cleaned by cic_plan_clean_steps(); the offset is read by cic_imp_offset_cell(), the check by cic_imp_choice() among
+ * CIC_PLAN_CHECKS, and assigned_to looked up among the staff (a cell naming the step's own owner keeps them). On a match
+ * each field fills or overwrites through cic_imp_merge(); on a row matched by title the title made the match, so it is
+ * left out. An empty cell changes nothing. A new step needs a template and a title, and its template room for it: at
+ * most 100 steps, counting those earlier rows add ($look['tpls']['adds'], which cic_imp_plan() keeps by the write's slot).
+ * The row's name is "{template} › {step}", either left out when empty.
+ */
+function cic_imp_plan_step( array $in, bool $overwrite, array $look, array $claimed ): array {
+	$problems = [];
+	$cell     = fn( string $column ): string => trim( (string) ( $in[ $column ] ?? '' ) );
+	$name_of  = fn( array $t ): string => wp_specialchars_decode( (string) $t['title'], ENT_QUOTES );
+	$tpls     = $look['tpls']['all'];
+	$id       = '';
+	$matched  = '';
+	$tpl      = [];
+	$step     = [];
+
+	[ $tpl_name ] = cic_plan_clean_title( $cell( 'template' ) );
+	$tpl_key      = cic_imp_name_key( wp_specialchars_decode( $tpl_name, ENT_QUOTES ) );
+	if ( '' !== $cell( 'id' ) ) {
+		$found = cic_imp_step_find( $cell( 'id' ), $tpls );
+		if ( ! $found ) {
+			$problems[] = 'No step has id ' . $cell( 'id' ) . ' here. Leave id empty to add it.';
+		} else {
+			[ $tpl, $step ] = $found;
+			$id             = $tpl['id'] . '-' . $step['key'];
+			$matched        = 'id';
+			if ( '' !== $tpl_name && cic_imp_name_key( $name_of( $tpl ) ) !== $tpl_key ) {
+				$problems[] = 'template: this step is in "' . $name_of( $tpl ) . '". A step can\'t move to another template.';
+			}
+		}
+	} elseif ( '' === $tpl_name ) {
+		$problems[] = 'template: name the template the step is in.';
+	} else {
+		$ids = $look['tpls']['key'][ $tpl_key ] ?? [];
+		if ( count( $ids ) > 1 ) {
+			$problems[] = '"' . $tpl_name . '" matches ' . count( $ids ) . ' templates. Use one that\'s unique.';
+		} elseif ( $ids ) {
+			$tpl = $tpls[ $ids[0] ];
+		}
+	}
+
+	$links = [];
+	foreach ( explode( ';', $cell( 'links' ) ) as $part ) {
+		$part = preg_split( '/\s+/', trim( $part ), 2 );
+		if ( '' !== $part[0] ) {
+			$links[] = [
+				'url'   => $part[0],
+				'label' => $part[1] ?? '',
+			];
+		}
+	}
+	[ $cleaned ] = cic_plan_clean_steps(
+		[
+			[
+				'title'     => $in['title'] ?? '',
+				'notes'     => $in['notes'] ?? '',
+				'checklist' => explode( ';', $cell( 'checklist' ) ),
+				'links'     => $links,
+			],
+		]
+	);
+	$clean       = $cleaned[0];
+	if ( '' !== cic_task_clean_links( $links )[1] ) {
+		$problems[] = 'links: use web addresses that start with http:// or https://.';
+	}
+
+	// the same step by title: the first of the template's steps with this title that no earlier row is about
+	if ( ! $id && $tpl && '' !== $clean['title'] ) {
+		foreach ( $tpl['steps'] as $s ) {
+			$try = $tpl['id'] . '-' . $s['key'];
+			if ( cic_imp_name_key( (string) $s['title'] ) === cic_imp_name_key( $clean['title'] ) && ! isset( $claimed[ 'id:' . $try ] ) ) {
+				$id      = $try;
+				$step    = $s;
+				$matched = 'name';
+				break;
+			}
+		}
+	}
+	if ( ! $id && '' === $clean['title'] && '' === $cell( 'id' ) ) {
+		$problems[] = 'Give the step a title.';
+	}
+	$current = $id ? cic_imp_values( 'steps', $id, $tpls ) : [];
+	// a template has at most 100 steps (cic_plan_clean_steps()): the ones it has, and those earlier rows add
+	$slot = $tpl ? 'id:' . $tpl['id'] : 'name:' . $tpl_key;
+	if ( ! $id && ( $tpl || '' !== $tpl_name ) && count( $tpl['steps'] ?? [] ) + ( $look['tpls']['adds'][ $slot ] ?? 0 ) >= 100 ) {
+		$problems[] = 'A template can have at most 100 steps.';
+	}
+
+	[ $offset, $bad ] = cic_imp_offset_cell( $cell( 'days_from_event' ) );
+	if ( '' !== $bad ) {
+		$problems[] = $bad;
+	}
+	$check = '';
+	if ( '' !== $cell( 'ticks_when' ) ) {
+		$check = cic_imp_choice( $cell( 'ticks_when' ), CIC_PLAN_CHECKS );
+		if ( '' === $check ) {
+			$labels     = array_values( CIC_PLAN_CHECKS );
+			$problems[] = 'ticks_when: use ' . implode( ', ', array_slice( $labels, 0, -1 ) ) . ' or ' . $labels[ count( $labels ) - 1 ] . ', or leave it empty.';
+		}
+	}
+	$owner       = 0; // 0: whoever starts the plan
+	$owner_email = '';
+	$owner_cell  = $cell( 'assigned_to' );
+	if ( '' !== $owner_cell ) {
+		if ( '' !== ( $current['assigned_to'] ?? '' ) && strtolower( $owner_cell ) === strtolower( $current['assigned_to'] ) ) {
+			$owner       = (int) $step['owner'];
+			$owner_email = $current['assigned_to'];
+		} elseif ( isset( $look['staff'][ strtolower( $owner_cell ) ] ) ) {
+			$owner       = $look['staff'][ strtolower( $owner_cell ) ]['id'];
+			$owner_email = $look['staff'][ strtolower( $owner_cell ) ]['email'];
+		} else {
+			$problems[] = 'assigned_to: ' . $owner_cell . ' isn\'t a staff account with Manage relationships.';
+		}
+	}
+
+	$incoming = [
+		'title'           => $clean['title'],
+		'days_from_event' => null === $offset ? '' : (string) $offset,
+		'assigned_to'     => $owner_email,
+		'notes'           => $clean['notes'],
+		'checklist'       => implode( '; ', $clean['checklist'] ),
+		'links'           => cic_imp_link_cell( $clean['links'] ),
+		'ticks_when'      => CIC_PLAN_CHECKS[ $check ] ?? '',
+	];
+	if ( 'name' === $matched ) { // the title made the match
+		unset( $incoming['title'] );
+	}
+	[ $changes, $kept ] = cic_imp_merge( $current, $incoming, $overwrite, [] );
+
+	$write = [
+		'tpl'       => $tpl ? (int) $tpl['id'] : 0,
+		'template'  => $tpl_name,
+		'key'       => (string) ( $step['key'] ?? '' ),
+		'title'     => $clean['title'],
+		'offset'    => $offset,
+		'owner'     => $owner,
+		'notes'     => $clean['notes'],
+		'checklist' => $clean['checklist'],
+		'links'     => $clean['links'],
+		'check'     => $check,
+		'slot'      => $slot,
+	];
+	$name  = implode( ' › ', array_filter( [ $tpl ? $name_of( $tpl ) : $tpl_name, $current ? $current['title'] : $clean['title'] ], 'strlen' ) );
+	return [ $id, $name, $matched, $changes, $kept, $problems, $write, [] ];
 }
 
 /** The counts of a plan's rows: added, updated, skipped, problems. */
@@ -1127,6 +1382,8 @@ function cic_imp_plan( string $kind, string $csv, bool $overwrite, ?array &$writ
 			$planned = cic_imp_plan_tp( $in, $look );
 		} elseif ( 'tasks' === $kind ) {
 			$planned = cic_imp_plan_task( $in, $overwrite, $look );
+		} elseif ( 'steps' === $kind ) {
+			$planned = cic_imp_plan_step( $in, $overwrite, $look, $claimed );
 		}
 		[ $id, $name, $matched, $changes, $kept, $problems, $write, $keys ] = $planned;
 		// the record a row is about belongs to the first row about it
@@ -1148,6 +1405,9 @@ function cic_imp_plan( string $kind, string $csv, bool $overwrite, ?array &$writ
 		} else {
 			$status = $changes ? 'updated' : 'skipped';
 		}
+		if ( 'steps' === $kind && 'added' === $status ) { // the steps a template gets, for the 100-step limit
+			$look['tpls']['adds'][ $write['slot'] ] = ( $look['tpls']['adds'][ $write['slot'] ] ?? 0 ) + 1;
+		}
 		$list = [];
 		foreach ( $changes as $column => $change ) {
 			$list[] = [ 'column' => (string) $column ] + $change;
@@ -1155,7 +1415,7 @@ function cic_imp_plan( string $kind, string $csv, bool $overwrite, ?array &$writ
 		$rows[]   = [
 			'row'      => (int) $number,
 			'status'   => $status,
-			'id'       => (int) $id,
+			'id'       => 'steps' === $kind ? (string) $id : (int) $id,
 			'name'     => (string) $name,
 			'matched'  => $matched,
 			'changes'  => $list,
@@ -1200,9 +1460,10 @@ function cic_imp_made( WP_Error $e, int $id ): WP_Error {
  * new ID (cic_imp_made()). A changed address field sends all five, and a changed Organization writes the past
  * Organizations the plan showed ($in['past_ids']) after the save. A staff task is added with cic_task_add() (assigned to
  * the row's staff member, else $by), then finished when its row says done; a changed one goes through cic_task_update().
- * Both pass $spawn false, so an import never makes the next task of a repeating one.
+ * Both pass $spawn false, so an import never makes the next task of a repeating one. A plan template step goes to
+ * cic_imp_write_step().
  *
- * @return int|WP_Error The record's ID, or the writer's refusal.
+ * @return int|string|WP_Error The record's ID ({template ID}-{step key} for a step), or the writer's refusal.
  */
 function cic_imp_write( string $kind, array $row, array $in, int $by ) {
 	$add  = 'added' === $row['status'];
@@ -1261,6 +1522,9 @@ function cic_imp_write( string $kind, array $row, array $in, int $by ) {
 	}
 	if ( 'tasks' === $kind ) {
 		return cic_imp_write_task( $row, $in, $by );
+	}
+	if ( 'steps' === $kind ) {
+		return cic_imp_write_step( $row, $in, $by );
 	}
 	$about = cic_tp_about( (int) $in['organization'], (int) $in['contact'], false );
 	if ( is_wp_error( $about ) ) {
@@ -1338,6 +1602,86 @@ function cic_imp_write_task( array $row, array $in, int $by ) {
 }
 
 /**
+ * cic_imp_write() for a plan template step row, always through cic_plan_save() with the template's whole list of steps
+ * (each keeping its key), so no step is dropped. An added row is appended to its template: the one the plan found, else
+ * the one an earlier row of the file made under the same name (name key), else a new template of that name made with
+ * this step. An updated row changes only the fields in its changes on the step with its key; a step no longer there is
+ * cic_rel_missing().
+ *
+ * @return string|WP_Error The step's ID ({template ID}-{step key}), or cic_plan_save()'s refusal.
+ */
+function cic_imp_write_step( array $row, array $in, int $by ) {
+	$tpl = $in['tpl'] ? cic_plan_template( (int) $in['tpl'] ) : [];
+	if ( ! $tpl && ! $in['tpl'] ) { // a template no one had when the file was planned: an earlier row may have made it
+		$key = cic_imp_name_key( wp_specialchars_decode( $in['template'], ENT_QUOTES ) );
+		foreach ( cic_plan_templates() as $t ) {
+			if ( cic_imp_name_key( wp_specialchars_decode( $t['title'], ENT_QUOTES ) ) === $key ) {
+				$tpl = $t;
+				break;
+			}
+		}
+	}
+	$new  = [
+		'title'     => $in['title'],
+		'offset'    => $in['offset'],
+		'owner'     => $in['owner'],
+		'notes'     => $in['notes'],
+		'checklist' => $in['checklist'],
+		'links'     => $in['links'],
+		'check'     => $in['check'],
+	];
+	$last = function ( int $id ): string {
+		$steps = cic_plan_template( $id )['steps'] ?? [];
+		return $id . '-' . (string) ( end( $steps )['key'] ?? '' );
+	};
+	if ( 'added' === $row['status'] && ! $tpl ) {
+		if ( $in['tpl'] ) {
+			return cic_rel_missing();
+		}
+		$made = cic_plan_save(
+			0,
+			[
+				'title' => $in['template'],
+				'steps' => [ $new ],
+			],
+			$by
+		);
+		return is_wp_error( $made ) ? $made : $last( (int) $made );
+	}
+	if ( ! $tpl ) {
+		return cic_rel_missing();
+	}
+	$steps = $tpl['steps'];
+	if ( 'added' === $row['status'] ) {
+		$steps[] = $new; // no key: cic_plan_clean_steps() gives it one
+	} else {
+		$fields = [
+			'title'           => 'title',
+			'days_from_event' => 'offset',
+			'assigned_to'     => 'owner',
+			'notes'           => 'notes',
+			'checklist'       => 'checklist',
+			'links'           => 'links',
+			'ticks_when'      => 'check',
+		];
+		$at     = array_search( $in['key'], array_column( $steps, 'key' ), true );
+		if ( false === $at ) {
+			return cic_rel_missing();
+		}
+		foreach ( array_column( $row['changes'], 'column' ) as $column ) {
+			if ( isset( $fields[ $column ] ) ) {
+				$steps[ $at ][ $fields[ $column ] ] = $in[ $fields[ $column ] ];
+			}
+		}
+	}
+	$done = cic_plan_save( (int) $tpl['id'], [ 'steps' => $steps ], $by );
+	if ( is_wp_error( $done ) ) {
+		return $done;
+	}
+	return 'added' === $row['status'] ? $last( (int) $tpl['id'] ) : $tpl['id'] . '-' . $in['key'];
+}
+
+/**
  * Runs $writes (an import's writes) and returns what it returns, as one batch: up to 300 seconds and the admin memory
  * limit for a big file, term counts updated once at the end (wp_defer_term_counting()), and the page snapshots marked
  * stale once at the end, for every view a write asked for (cic_snapshots_stale), rather than once per record. The
@@ -1411,7 +1755,7 @@ function cic_imp_apply( string $kind, string $csv, bool $overwrite, string $toke
 					}
 					$rows[ $i ]['problems'][] = cic_imp_error_text( $done );
 				} else {
-					$rows[ $i ]['id'] = (int) $done;
+					$rows[ $i ]['id'] = is_string( $done ) ? $done : (int) $done;
 				}
 			}
 			return $rows;

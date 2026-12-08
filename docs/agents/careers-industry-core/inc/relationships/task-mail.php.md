@@ -47,7 +47,7 @@ Builds the Monday email's list of tasks as HTML: overdue first, each with its du
 The daily run's task emails: on a Monday, each staff member's week; every morning, the tasks that just became overdue.
 
 - Runs when:
-  - cron `cic_acct_daily`: through a closure in `accounts/core.php`, each morning at 7:00 Chicago time, after the Review reminders
+  - cron `cic_acct_daily`: through a closure in `accounts/core.php`, each morning at 7:00 Chicago time, after the Review reminders and the plan sweep (`cic_plan_tick`)
   - test `tests/e2e/specs/45-staff-tasks.spec.js`: the test route `task-tick` calls it at a time the test picks
   - test `dev/checks.php`: reads its body: it returns before anything else unless the module is on, and each mark is written only after a true `cic_email_queue`
 - Calls:

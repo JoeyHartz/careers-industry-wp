@@ -161,24 +161,28 @@ The rest is wrapped in a function that runs straight away:
 **Related.** [`locked`](#fn-locked) draws the same fields as text.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm" hash="9d18b03450">
-<Summary>A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted from, Notes and, when asked, an Event select.</Summary>
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm" hash="cacdfbc56d">
+<Summary>A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted from, Notes, Checklist, Links and, when asked, an Event select and an Expo select, which a plan step can't change.</Summary>
 
 **When it runs.** In [`tasks`](#fn-tasks) for the add form, in [`taskRow`](#fn-taskRow) for a task being changed, and by the My tasks tab. It is a top-level <Term k="pure-function">pure function</Term>, so `dev/checks.php` runs it.
 
-**What goes in / what comes out.** `task`, a task row of the task routes, or `null` for a new one; `opts`: `form` (the `data-form`, `task` or `task-edit`), `id` (the prefix of the field IDs, unique on the page), `me` (the signed-in user, selected for a new task), `staff` (`[ { id, name } ]`), `events` (`[ { id, title, date } ]`, or nothing for no Event field), `submit` (the button's text) and `extra` (more buttons, as markup the caller made). It hands back the form.
+**What goes in / what comes out.** `task`, a task row of the task routes, or `null` for a new one; `opts`: `form` (the `data-form`, `task` or `task-edit`), `id` (the prefix of the field IDs, unique on the page), `me` (the signed-in user, selected for a new task), `staff` (`[ { id, name } ]`), `events` (`[ { id, title, date } ]`, or nothing for no Event field), `expos` (the same for Expos: the select shows when there are any, or when the task has one), `submit` (the button's text) and `extra` (more buttons, as markup the caller made). It hands back the form.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm">
   <Step lines="1-3">The name. `t` is the task or an empty object; `id` the prefix for every field ID; `rep` and `unit` the task's repeat.</Step>
   <Step lines="4-6">The staff to choose from. A task whose owner isn't in the list (a former staff member) keeps them as the first option, "\{name\} (not staff)", so saving the form doesn't reassign it; a new task selects `opts.me`.</Step>
   <Step lines="7-17">Four small helpers for the markup: an option, a select, a labelled field (its `data-name` is where a refusal goes) and an input. Every value goes through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc).</Step>
-  <Step lines="18-23">With a list of Events, an "Event" select: "No Event", each Event with its date, and the task's own Event at the end when it has passed out of the list.</Step>
-  <Step lines="24-26">"Every" (a number from 1 to 52, followed by "weeks" or "months") and "Counted from" ("The due date" or "When it’s done"). They sit in a box with `data-repeat`, hidden unless the task repeats; [`relTaskRepeat`](#fn-relTaskRepeat) shows it.</Step>
-  <Step lines="27">The notes box.</Step>
-  <Step lines="28-34">The form: "Task" (up to 200 characters), "Due" and "Assigned to" side by side, the Event, "Repeats" ("Doesn’t repeat", "Weekly", "Monthly"; its box is `data-name="repeat"`, where the route's repeat refusals go), the repeat box, "Notes", then the buttons: the submit and whatever the caller added. The end of the function.</Step>
+  <Step lines="18-19">A plan step (a task with `plan`) stays with its Event or Expo: the task routes refuse a change. So for one, the selects below get `disabled` and `aria-describedby` pointing at a note, `{id}-plan-help`; for any other task, nothing.</Step>
+  <Step lines="20-25">With a list of Events, an "Event" select: "No Event", each Event with its date, and the task's own Event at the end when it has passed out of the list.</Step>
+  <Step lines="26-31">With a list of Expos (or a task that has an Expo), an "Expo" select the same way, "No Expo" first.</Step>
+  <Step lines="32">For a plan step with either select, the note under them: "This step belongs to a plan, so it stays with its Event or Expo."</Step>
+  <Step lines="33-35">The task's checklist as one item per line ("Checklist", "One item per line."), and its links as one per line, the web address then a space and the label ("Links"). The items already done are kept in the form's `data-done`, so [`relTaskBody`](#fn-relTaskBody) can keep them done.</Step>
+  <Step lines="36-38">"Every" (a number from 1 to 52, followed by "weeks" or "months") and "Counted from" ("The due date" or "When it’s done"). They sit in a box with `data-repeat`, hidden unless the task repeats; [`relTaskRepeat`](#fn-relTaskRepeat) shows it.</Step>
+  <Step lines="39">The notes box.</Step>
+  <Step lines="40-46">The form: "Task" (up to 200 characters), "Due" and "Assigned to" side by side, the Event and Expo, "Repeats" ("Doesn’t repeat", "Weekly", "Monthly"; its box is `data-name="repeat"`, where the route's repeat refusals go), the repeat box, "Notes", "Checklist", "Links", then the buttons: the submit and whatever the caller added. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A task's fields are named as the task routes read them. Spec 45 fills them by their labels, and `dev/checks.php` runs this function on a new task and a repeating one with markup in its title, owner name and notes.
+**If you changed this.** A task's fields are named as the task routes read them. Spec 45 fills them by their labels, and `dev/checks.php` runs this function on a new task and a repeating one with markup in its title, owner name and notes, and on a plan step, whose two selects must be disabled with the note (and no other form's). Spec `46-event-plans` opens a plan step in My tasks, finds both selects disabled and the note, and saves a new title.
 
 **Related.** [`relTaskBody`](#fn-relTaskBody) reads the form back; [`relTaskRepeat`](#fn-relTaskRepeat) follows the Repeats select.
 </Function>
@@ -199,16 +203,16 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`relTaskForm.sel`](#fn-relTaskForm-sel).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm.sel" hash="bd67bedf1e">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm.sel" hash="2b1fc4c7da">
 <Summary>One `<select>` of the task form from value and label pairs, with one chosen.</Summary>
 
-**When it runs.** For "Assigned to", "Event", "Repeats" and "Counted from".
+**When it runs.** For "Assigned to", "Event", "Expo", "Repeats" and "Counted from".
 
-**What goes in / what comes out.** `name`, `list` (`[[value, label], …]`) and `value`, the chosen one. It hands back the select, with the ID prefix and the name.
+**What goes in / what comes out.** `name`, `list` (`[[value, label], …]`), `value`, the chosen one, and `more`, attributes to add (a plan step's Event and Expo get `disabled` and `aria-describedby`; none for the rest). It hands back the select, with the ID prefix and the name.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relTaskForm.sel">
   <Step lines="1-2">The name. Each pair through [`relTaskForm.opt`](#fn-relTaskForm-opt); values compare as text, so `0` and `'0'` both choose "No Event".</Step>
-  <Step lines="3-4">The select, and the end of the function.</Step>
+  <Step lines="3-4">The select, with `more` after its name, and the end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The IDs are the prefix and the name, which spec 45 and the panel's focus code rely on (`cic-rel-p-task-title`).
@@ -248,19 +252,21 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`relTaskForm`](#fn-relTaskForm).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskBody" hash="db343b70af">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relTaskBody" hash="813aaac385">
 <Summary>What a task form holds, as the task routes take it.</Summary>
 
 **When it runs.** When a task is added ([`task`](#fn-task)) or saved ([`task-edit`](#fn-task-edit)). It is a top-level function, so My tasks uses it too.
 
-**What goes in / what comes out.** `form`, the form element. It hands back `{ title, due, notes, repeat_unit, repeat_every, repeat_from }`, with `owner` when the form has Assigned to and `event` when it has Event.
+**What goes in / what comes out.** `form`, the form element. It hands back `{ title, due, notes, repeat_unit, repeat_every, repeat_from, checklist, links }`, with `owner` when the form has Assigned to, `event` when it has Event and `expo` when it has Expo, each select only when it isn't disabled (a plan step's are). `checklist` is `[ { t, done } ]` from the lines of the box, an item staying done when its text is unchanged (by the form's `data-done`); `links` is `[ { url, label } ]` from [`relPlanLinks`](#fn-relPlanLinks).
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relTaskBody">
   <Step lines="1-2">The name. `g` reads a control's value as text, `''` when the form has no such control.</Step>
   <Step lines="3">"Every" as a number.</Step>
   <Step lines="4">The body. An empty or unreadable "Every" is 1; a negative one is 0, which the route refuses with "Repeat every 1 to 52 weeks or months." "Counted from" is `done` or `due`.</Step>
-  <Step lines="5-6">The owner and the Event, as whole numbers, 0 for none, only when the form has them.</Step>
-  <Step lines="7-8">The body. The end of the function.</Step>
+  <Step lines="5-7">The owner, the Event and the Expo, as whole numbers, 0 for none, only when the form has them. A disabled Event or Expo select, a plan step's, is left out, so the route never sees a change it would refuse.</Step>
+  <Step lines="8-12">The checklist: the box's lines through [`relPlanLines`](#fn-relPlanLines), each marked done when the form's `data-done` lists its text.</Step>
+  <Step lines="13">The links, through `relPlanLinks`.</Step>
+  <Step lines="14-15">Hands back the body. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** `repeat_every` is always sent, with `repeat_unit` empty when the task doesn't repeat: the route cleans the repeat only from those keys, and an empty unit clears it.
@@ -356,6 +362,45 @@ The rest is wrapped in a function that runs straight away:
 **If you changed this.** Spec 43 checks the message, `aria-invalid` and `aria-describedby` on "What happened"; spec 45 checks "Give the task a title." on both screens.
 
 **Related.** [`relClearErrors`](#fn-relClearErrors) takes them away.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relPlanLines" hash="10750156a2">
+<Summary>Reads a box of text as its lines: each trimmed, the empty ones left out.</Summary>
+
+**When it runs.** When a plan step’s checklist is sent (and, later, from the task form).
+
+**What goes in / what comes out.** `text`, what is in a textarea. It hands back an array of strings. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relPlanLines">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">Splits at line ends (Windows or not), trims each line and drops the empty ones.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `dev/checks.php` lifts it and runs it.
+
+**Related.** Used by `toBody` in [`relationships-plans.js`](/codebase/careers-industry-core/assets/relationships-plans-js/#fn-toBody) and by [`relPlanLinks`](#fn-relPlanLinks).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relPlanLinks" hash="a2a46a5379">
+<Summary>Reads a box of text as links: one per line, the web address and then a label if there is one.</Summary>
+
+**When it runs.** When a plan step’s links are sent (and, later, from the task form).
+
+**What goes in / what comes out.** `text`, what is in a textarea. It hands back `[ { url, label } ]`, the label empty when the line has none. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="relPlanLinks">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">Takes the lines ([`relPlanLines`](#fn-relPlanLines)), each as one link.</Step>
+  <Step lines="3">Finds the first space (or other white space).</Step>
+  <Step lines="4">None: the whole line is the address and the label is empty. Otherwise the address is before the space and the label (trimmed) after it.</Step>
+  <Step lines="5">The end of the lines.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It doesn’t check the address: the route refuses one that doesn’t start with http:// or https://, and the tab shows that under the step.
+
+**Related.** Calls [`relPlanLines`](#fn-relPlanLines).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-panel.js" name="relFormValues" hash="03193e353a">

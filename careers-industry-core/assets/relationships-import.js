@@ -68,7 +68,7 @@ function relImpButton(counts) {
   function draw() {
     var opts = Object.keys(KINDS).map(function (k) { return '<option value="' + relEsc(k) + '">' + relEsc(label(k)) + '</option>'; }).join('');
     var exports = Object.keys(KINDS).map(function (k) {
-      var word = k === 'touchpoints' || k === 'tasks' ? label(k).toLowerCase() : label(k);
+      var word = k === 'touchpoints' || k === 'tasks' || k === 'steps' ? label(k).toLowerCase() : label(k);
       return '<button type="button" class="button" data-export="' + relEsc(k) + '">' + relEsc('Export ' + word) + '</button>';
     }).join(' ');
     el.innerHTML =
@@ -79,7 +79,7 @@ function relImpButton(counts) {
       '<p class="cic-rel__field"><label for="cic-io-file">CSV file</label><input type="file" id="cic-io-file" accept=".csv,text/csv">' +
       '<span class="cic-rel__err" id="cic-io-file-err"></span></p>' +
       '<p class="cic-rel__field"><label><input type="checkbox" id="cic-io-over"> Overwrite existing values</label></p>' +
-      '<p class="description">An import fills empty fields only, unless you select Overwrite existing values. With Overwrite, a list in the file (tags, domains or past Organizations) replaces the whole list. An import never deletes a record, and empty cells change nothing.</p>' +
+      '<p class="description">An import fills empty fields only, unless you select Overwrite existing values. With Overwrite, a list in the file (tags, domains, past Organizations, or a step\'s checklist or links) replaces the whole list. An import never deletes a record, and empty cells change nothing.</p>' +
       '<p><button type="button" class="button button-primary" id="cic-io-preview">Preview</button></p>' +
       '</div>' +
       '<div id="cic-io-cols"></div>' +

@@ -51,15 +51,16 @@ function cic_task_register(): void {
 add_action( 'init', 'cic_task_register' );
 
 /**
- * Cleans a task's fields, as the routes send them (title, due, notes, repeat_unit, repeat_every, repeat_from). With
+ * Cleans a task's fields, as the routes send them (title, due, notes, repeat_unit, repeat_every, repeat_from, checklist,
+ * links; the last two through cic_task_clean_checklist() and cic_task_clean_links()). With
  * $create every field is cleaned, an absent one as empty; otherwise only the keys present (any repeat_* key cleans the
  * repeat). The title is kept as written (cic_tp_text()), cut to 200; the due date a real Y-m-d from 1950-01-01 to
  * 2100-12-31, or '' for none; the notes cut to 5,000. A repeat needs a due date ($in['due']: the writer passes the
  * task's current one when the body has none), every 1 to 52, unit week or month, from due (default) or done. The
  * repeat's day of the month is the writer's to fill. Pure.
  *
- * @return array [ $fields, $errors ]: $fields with title, due, notes and repeat ([] for none) as given; $errors keyed
- *               title, due, repeat.
+ * @return array [ $fields, $errors ]: $fields with title, due, notes, repeat, checklist and links ([] for none) as
+ *               given; $errors keyed title, due, repeat, links.
  */
 function cic_task_clean( array $in, bool $create ): array {
 	$fields = [];
@@ -101,7 +102,72 @@ function cic_task_clean( array $in, bool $create ): array {
 		}
 		$fields['repeat'] = $repeat;
 	}
+	if ( $create || array_key_exists( 'checklist', $in ) ) {
+		$fields['checklist'] = cic_task_clean_checklist( $in['checklist'] ?? [] );
+	}
+	if ( $create || array_key_exists( 'links', $in ) ) {
+		[ $fields['links'], $bad ] = cic_task_clean_links( $in['links'] ?? [] );
+		if ( '' !== $bad ) {
+			$errors['links'] = $bad;
+		}
+	}
 	return [ $fields, $errors ];
+}
+
+/**
+ * A task's checklist as stored: from a list of items, each a string or [ 't' => text, 'done' => bool ], the text kept
+ * as written (cic_tp_text()) and cut to 200, empty items dropped, at most 30; done true only for true, 1, '1' or 'true'.
+ * Anything not a list is no checklist. Pure.
+ *
+ * @return array [ [ 't' => string, 'done' => bool ] ]
+ */
+function cic_task_clean_checklist( $in ): array {
+	$out = [];
+	foreach ( is_array( $in ) ? $in : [] as $item ) {
+		$text = is_array( $item ) ? ( $item['t'] ?? '' ) : $item;
+		$text = is_scalar( $text ) ? cic_tp_text( (string) $text, 200 ) : '';
+		if ( '' === $text ) {
+			continue;
+		}
+		$out[] = [
+			't'    => $text,
+			'done' => is_array( $item ) && in_array( $item['done'] ?? false, [ true, 1, '1', 'true' ], true ),
+		];
+		if ( 30 === count( $out ) ) {
+			break;
+		}
+	}
+	return $out;
+}
+
+/**
+ * A task's links as stored: from a list of [ 'url' => web address, 'label' => text ], an empty url dropped, the label
+ * kept as written (cic_tp_text()), cut to 100, '' when missing; at most 10. A url whose scheme isn't http or https, or
+ * that esc_url_raw() empties, refuses the lot. Anything not a list is no links. Pure.
+ *
+ * @return array [ $links, $error ]: $links [ [ 'url' => string, 'label' => string ] ]; $error '' or the refusal.
+ */
+function cic_task_clean_links( $in ): array {
+	$out = [];
+	foreach ( is_array( $in ) ? $in : [] as $item ) {
+		$url = is_array( $item ) && is_scalar( $item['url'] ?? '' ) ? trim( (string) ( $item['url'] ?? '' ) ) : '';
+		if ( '' === $url ) {
+			continue;
+		}
+		$clean = esc_url_raw( $url, [ 'http', 'https' ] );
+		if ( ! preg_match( '#^https?://#i', $url ) || '' === $clean ) {
+			return [ [], 'Use web addresses that start with http:// or https://.' ];
+		}
+		$label = $item['label'] ?? '';
+		$out[] = [
+			'url'   => $clean,
+			'label' => is_scalar( $label ) ? cic_tp_text( (string) $label, 100 ) : '',
+		];
+		if ( 10 === count( $out ) ) {
+			break;
+		}
+	}
+	return [ $out, '' ];
 }
 
 /**
@@ -282,11 +348,37 @@ function cic_task_events(): array {
 }
 
 /**
- * Whether a task can be about these: each non-zero ID must be a ci_event, ci_org or ci_contact not in the Trash.
+ * The Expos a task can be about: those not past or cancelled, and any that started in the last 90 days, by start, then
+ * ID; at most 50.
+ *
+ * @return array [ [ 'id' => int, 'title' => string, 'date' => Y-m-d of its start in cic_ev_tz() ] ]
+ */
+function cic_task_expos(): array {
+	$out = [];
+	foreach ( cic_expo_all() as $e ) {
+		$start = (int) $e['start_ts'];
+		if ( in_array( $e['status'], [ 'past', 'cancelled' ], true ) && $start < time() - 90 * DAY_IN_SECONDS ) {
+			continue;
+		}
+		$out[] = [
+			'id'    => (int) $e['id'],
+			'title' => (string) $e['title'],
+			'date'  => $start ? wp_date( 'Y-m-d', $start, cic_ev_tz() ) : '',
+		];
+		if ( 50 === count( $out ) ) {
+			break;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Whether a task can be about these: each non-zero ID must be a ci_event, ci_org or ci_contact not in the Trash, and
+ * $expo an Expo cic_expo_get() finds.
  *
  * @return true|WP_Error cic_rel_missing (404) for a dead or trashed record.
  */
-function cic_task_about_ok( int $event, int $org, int $contact ) {
+function cic_task_about_ok( int $event, int $org, int $contact, int $expo = 0 ) {
 	foreach ( [
 		'ci_event'   => $event,
 		'ci_org'     => $org,
@@ -295,6 +387,9 @@ function cic_task_about_ok( int $event, int $org, int $contact ) {
 		if ( 0 !== $id && ! cic_rel_is( $id, $type ) ) {
 			return cic_rel_missing();
 		}
+	}
+	if ( 0 !== $expo && ! cic_expo_get( $expo ) ) {
+		return cic_rel_missing();
 	}
 	return true;
 }
@@ -313,8 +408,9 @@ function cic_task_with_day( array $repeat, string $due, array $old = [], string 
 }
 
 /**
- * Adds a task: $in as the routes send it, plus owner (default $by); $about [ 'event', 'org', 'contact' ] (0 for none);
- * $by the staff member making it, its author. The task is its own series.
+ * Adds a task: $in as the routes send it, plus owner (default $by); $about [ 'event', 'org', 'contact', 'expo' ] (0 for
+ * none); $by the staff member making it, its author. The task is its own series. A checklist or links are stored only
+ * when there are some.
  *
  * @return int|WP_Error The task's ID; cic_rel_missing (404) for a dead record; cic_invalid (400) with the fields.
  */
@@ -322,7 +418,8 @@ function cic_task_add( array $in, array $about, int $by ) {
 	$event   = (int) ( $about['event'] ?? 0 );
 	$org     = (int) ( $about['org'] ?? 0 );
 	$contact = (int) ( $about['contact'] ?? 0 );
-	$ok      = cic_task_about_ok( $event, $org, $contact );
+	$expo    = (int) ( $about['expo'] ?? 0 );
+	$ok      = cic_task_about_ok( $event, $org, $contact, $expo );
 	if ( is_wp_error( $ok ) ) {
 		return $ok;
 	}
@@ -346,9 +443,12 @@ function cic_task_add( array $in, array $about, int $by ) {
 		$meta['cic_task_repeat'] = $repeat;
 	}
 	foreach ( [
-		'cic_task_event'   => $event,
-		'cic_task_org'     => $org,
-		'cic_task_contact' => $contact,
+		'cic_task_event'     => $event,
+		'cic_task_org'       => $org,
+		'cic_task_contact'   => $contact,
+		'cic_task_expo'      => $expo,
+		'cic_task_checklist' => wp_slash( $fields['checklist'] ), // the meta writer unslashes, which would take a backslash out of the text
+		'cic_task_links'     => wp_slash( $fields['links'] ),
 	] as $k => $v ) {
 		if ( $v ) {
 			$meta[ $k ] = $v;
@@ -371,11 +471,13 @@ function cic_task_add( array $in, array $about, int $by ) {
 }
 
 /**
- * Changes a task: each key of $in present changes (the create keys, owner, event, org, contact, and status open or
- * done). A due date without the repeat keeps the task's repeat (checked against it), and a repeat without a due date is
- * checked against the task's. An event, org or contact is checked (live, not in the Trash) only when it differs from the
- * task's stored one, so a task about an Event since trashed or deleted can still be edited. Changing the due date clears cic_task_overdue_mailed. Finishing (open to done) records
- * the day and $by, then, with $spawn and a repeat, makes the next task; reopening removes both, and never the next task.
+ * Changes a task: each key of $in present changes (the create keys, checklist and links included, owner, event, org,
+ * contact, expo, and status open or done; an empty checklist or links removes its meta). A due date without the repeat keeps the task's repeat (checked against it), and a repeat without a due date is
+ * checked against the task's. An event, org, contact or expo is checked (live, not in the Trash) only when it differs
+ * from the task's stored one, so a task about an Event since trashed or deleted can still be edited. A plan step (with
+ * cic_task_tpl) keeps its Event and Expo: an event or expo that differs from the stored one is refused under that field,
+ * "This step belongs to a plan, so it stays with its Event or Expo."; the same one sent back is fine. Changing the due date clears cic_task_overdue_mailed. Finishing (open to done) records
+ * the day and $by, then, with $spawn and a repeat, makes the next task; reopening removes both and cic_task_auto, and never the next task.
  *
  * @return array|WP_Error [ 'id' => $id, 'next' => the task a finish made, else 0 ]; cic_rel_missing (404) for anything
  *                        not a task or a dead record; cic_invalid (400) with the fields.
@@ -397,9 +499,21 @@ function cic_task_update( int $id, array $in, int $by, bool $spawn = true ) {
 		];
 	}
 	$about = [];
-	foreach ( [ 'event', 'org', 'contact' ] as $k ) {
+	foreach ( [ 'event', 'org', 'contact', 'expo' ] as $k ) {
 		if ( array_key_exists( $k, $in ) ) {
 			$about[ $k ] = (int) $in[ $k ];
+		}
+	}
+	// A plan step stays with its Event or Expo: moving it would give the other one a plan of one step.
+	if ( (int) get_post_meta( $id, 'cic_task_tpl', true ) ) {
+		$stays = [];
+		foreach ( [ 'event', 'expo' ] as $k ) {
+			if ( isset( $about[ $k ] ) && $about[ $k ] !== (int) get_post_meta( $id, 'cic_task_' . $k, true ) ) {
+				$stays[ $k ] = 'This step belongs to a plan, so it stays with its Event or Expo.';
+			}
+		}
+		if ( $stays ) {
+			return cic_bad( 'Not saved. Check the fields marked below.', $stays );
 		}
 	}
 	// Only a link that changes must be live: a task about an Event since trashed or deleted stays editable with that link as it is.
@@ -407,7 +521,7 @@ function cic_task_update( int $id, array $in, int $by, bool $spawn = true ) {
 	foreach ( $about as $k => $v ) {
 		$moved[ $k ] = $v === (int) get_post_meta( $id, 'cic_task_' . $k, true ) ? 0 : $v;
 	}
-	$ok = cic_task_about_ok( $moved['event'] ?? 0, $moved['org'] ?? 0, $moved['contact'] ?? 0 );
+	$ok = cic_task_about_ok( $moved['event'] ?? 0, $moved['org'] ?? 0, $moved['contact'] ?? 0, $moved['expo'] ?? 0 );
 	if ( is_wp_error( $ok ) ) {
 		return $ok;
 	}
@@ -458,6 +572,16 @@ function cic_task_update( int $id, array $in, int $by, bool $spawn = true ) {
 			delete_post_meta( $id, 'cic_task_' . $k );
 		}
 	}
+	foreach ( [ 'checklist', 'links' ] as $k ) {
+		if ( ! isset( $fields[ $k ] ) ) {
+			continue;
+		}
+		if ( $fields[ $k ] ) {
+			update_post_meta( $id, 'cic_task_' . $k, wp_slash( $fields[ $k ] ) );
+		} else {
+			delete_post_meta( $id, 'cic_task_' . $k );
+		}
+	}
 	$next   = 0;
 	$status = (string) get_post_meta( $id, 'cic_task_status', true );
 	if ( 'done' === ( $in['status'] ?? '' ) && 'done' !== $status ) {
@@ -471,6 +595,7 @@ function cic_task_update( int $id, array $in, int $by, bool $spawn = true ) {
 		update_post_meta( $id, 'cic_task_status', 'open' );
 		delete_post_meta( $id, 'cic_task_done_on' );
 		delete_post_meta( $id, 'cic_task_done_by' );
+		delete_post_meta( $id, 'cic_task_auto' ); // reopened: a plan step the site ticked is staff's again until it is verified again
 	}
 	return [
 		'id'   => $id,
@@ -479,8 +604,8 @@ function cic_task_update( int $id, array $in, int $by, bool $spawn = true ) {
 }
 
 /**
- * Makes the next task of a repeating one, once: same title, notes, author, owner, what it is about, repeat and series;
- * open; due cic_task_next_due(). The making is claimed first with the option cic_task_spawn_{id}: option_name is a
+ * Makes the next task of a repeating one, once: same title, notes, author, owner, what it is about (its Expo too),
+ * links, checklist (every item not done), repeat and series; open; due cic_task_next_due(). The making is claimed first with the option cic_task_spawn_{id}: option_name is a
  * unique key, so of two finishes at the same moment only one add_option() inserts it. The claim's value is always '1',
  * because add_option() inserts with ON DUPLICATE KEY UPDATE, and a second insert of the same row changes nothing and
  * so reports failure, where one with a different value (a time) would report success. With the claim held, the task's
@@ -511,11 +636,27 @@ function cic_task_spawn( int $id ): int {
 		'cic_task_repeat' => $repeat,
 		'cic_task_series' => $series ? $series : $id,
 	];
-	foreach ( [ 'cic_task_event', 'cic_task_org', 'cic_task_contact' ] as $k ) {
+	foreach ( [ 'cic_task_event', 'cic_task_org', 'cic_task_contact', 'cic_task_expo' ] as $k ) {
 		$v = (int) get_post_meta( $id, $k, true );
 		if ( $v ) {
 			$meta[ $k ] = $v;
 		}
+	}
+	$links = get_post_meta( $id, 'cic_task_links', true );
+	if ( $links ) {
+		$meta['cic_task_links'] = wp_slash( $links );
+	}
+	$items = get_post_meta( $id, 'cic_task_checklist', true );
+	if ( $items ) {
+		$meta['cic_task_checklist'] = wp_slash(
+			array_map(
+				fn( $i ) => [
+					't'    => (string) $i['t'],
+					'done' => false,
+				],
+				(array) $items
+			)
+		);
 	}
 	$new = cic_tp_insert(
 		[
@@ -534,7 +675,12 @@ function cic_task_spawn( int $id ): int {
 	return is_wp_error( $new ) ? 0 : (int) $new;
 }
 
-/** A task as the screens list it (an empty array for anything not a task). */
+/**
+ * A task as the screens list it (an empty array for anything not a task). An Expo gone from cic_expo_expos is "a deleted
+ * Expo", with no date or link. plan is null for a task that isn't a step of a plan (no cic_task_tpl), else its template
+ * (its name, or "a deleted template" when the ci_plan_tpl is gone), step key, offset in days (null for none), check and
+ * the check's label (CIC_PLAN_CHECKS, when defined; '' for none).
+ */
 function cic_task_row( int $id ): array {
 	$p = get_post( $id );
 	if ( ! $p || 'ci_task' !== $p->post_type ) {
@@ -550,6 +696,24 @@ function cic_task_row( int $id ): array {
 	$contact = (int) $meta( 'contact' );
 	$is_ev   = $event && cic_rel_is( $event, 'ci_event' );
 	$start   = $is_ev ? (int) get_post_meta( $event, 'cic_ev_start', true ) : 0;
+	$expo    = (int) $meta( 'expo' );
+	$ex      = $expo ? cic_expo_get( $expo ) : null;
+	$items   = is_array( $meta( 'checklist' ) ) ? $meta( 'checklist' ) : [];
+	$links   = is_array( $meta( 'links' ) ) ? $meta( 'links' ) : [];
+	$tpl     = (int) $meta( 'tpl' );
+	$plan    = null;
+	if ( $tpl ) {
+		$check  = (string) $meta( 'check' );
+		$offset = $meta( 'offset' );
+		$plan   = [
+			'template'     => $tpl,
+			'templateName' => 'ci_plan_tpl' === get_post_type( $tpl ) ? cic_ptitle( $tpl ) : 'a deleted template',
+			'step'         => (string) $meta( 'step' ),
+			'offset'       => '' === $offset ? null : (int) $offset,
+			'check'        => $check,
+			'checkLabel'   => defined( 'CIC_PLAN_CHECKS' ) && isset( CIC_PLAN_CHECKS[ $check ] ) ? CIC_PLAN_CHECKS[ $check ] : '',
+		];
+	}
 	return [
 		'id'          => $id,
 		'title'       => (string) $p->post_title,
@@ -575,6 +739,26 @@ function cic_task_row( int $id ): array {
 		'orgName'     => cic_tp_name( $org, 'ci_org' ),
 		'contact'     => $contact,
 		'contactName' => cic_tp_name( $contact, 'ci_contact' ),
+		'expo'        => $expo,
+		'expoName'    => $expo ? ( $ex ? (string) $ex['title'] : 'a deleted Expo' ) : '',
+		'expoDate'    => $ex && $ex['start_ts'] ? wp_date( 'Y-m-d', (int) $ex['start_ts'], cic_ev_tz() ) : '',
+		'expoEdit'    => $ex ? cic_expo_admin_url( $expo ) : '',
+		'checklist'   => array_map(
+			fn( $i ) => [
+				't'    => (string) ( $i['t'] ?? '' ),
+				'done' => ! empty( $i['done'] ),
+			],
+			$items
+		),
+		'links'       => array_map(
+			fn( $l ) => [
+				'url'   => (string) ( $l['url'] ?? '' ),
+				'label' => (string) ( $l['label'] ?? '' ),
+			],
+			$links
+		),
+		'auto'        => '1' === (string) $meta( 'auto' ),
+		'plan'        => $plan,
 		'by'          => cic_tp_by( (int) $p->post_author ),
 		'next'        => (int) $meta( 'next' ),
 		'modified'    => (int) strtotime( (string) $p->post_modified_gmt . ' UTC' ),
@@ -583,7 +767,8 @@ function cic_task_row( int $id ): array {
 
 /**
  * Tasks as rows: open ones by due date (none last), then ID; done ones done in the last 30 days, newest first, at most
- * 50. $q: owner (a user ID, 0 any), none (only those whose owner isn't staff any more), event, org, contact (IDs, 0 any).
+ * 50. $q: owner (a user ID, 0 any), none (only those whose owner isn't staff any more), event, expo, org, contact (IDs, 0
+ * any).
  *
  * @return array [ 'open' => rows, 'done' => rows ]
  */
@@ -603,7 +788,7 @@ function cic_task_list( array $q ): array {
 			],
 		],
 	];
-	foreach ( [ 'owner', 'event', 'org', 'contact' ] as $k ) {
+	foreach ( [ 'owner', 'event', 'expo', 'org', 'contact' ] as $k ) {
 		if ( ! empty( $q[ $k ] ) ) {
 			$mq[] = [
 				'key'   => 'cic_task_' . $k,
@@ -665,7 +850,9 @@ function cic_task_open_counts(): array {
 
 /**
  * Deletes a task for good, a staff action from a screen, then logs it (task_deleted, its title) against its
- * Organization, else its Contact, else 0, as $by. Nothing is logged when WordPress couldn't delete it.
+ * Organization, else its Contact, else 0, as $by. Nothing is logged when WordPress couldn't delete it. A plan step
+ * (open or done, with cic_task_tpl and cic_task_step) is remembered as deleted from the plan of its Event, else its Expo
+ * (cic_plan_drop()), so Apply doesn't add it back.
  *
  * @return true|WP_Error cic_rel_missing (404) for anything not a task; cic_rel_not_deleted (500) when the delete failed.
  */
@@ -675,8 +862,15 @@ function cic_task_delete( int $id, int $by ) {
 	}
 	$title   = (string) get_post_field( 'post_title', $id );
 	$subject = cic_tp_subject( $id, 'cic_task_' );
+	$tpl     = (int) get_post_meta( $id, 'cic_task_tpl', true );
+	$step    = (string) get_post_meta( $id, 'cic_task_step', true );
+	$event   = (int) get_post_meta( $id, 'cic_task_event', true );
+	$plan    = $event ? [ 'event', $event ] : [ 'expo', (int) get_post_meta( $id, 'cic_task_expo', true ) ];
 	if ( ! wp_delete_post( $id, true ) ) {
 		return cic_tp_not_deleted();
+	}
+	if ( $tpl && '' !== $step && function_exists( 'cic_plan_drop' ) ) {
+		cic_plan_drop( $tpl, $plan[0], $plan[1], $step );
 	}
 	cic_log( 'task_deleted', $subject, $title, $by );
 	return true;

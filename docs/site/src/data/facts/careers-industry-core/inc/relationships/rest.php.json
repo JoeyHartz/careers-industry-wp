@@ -392,7 +392,9 @@
    "cic_rel_valid_who"
   ],
   "assumes": [
-   "Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private."
+   "Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private.",
+   "A task's `checklist` items may be text or objects and its `links` only objects; the cleaners in tasks.php judge what they hold.",
+   "A template step's `checklist` and `links` list text before array, so WordPress keeps a string a string; the cleaners in plans.php judge what they hold."
   ]
  },
  "cic_rel_rest_import_preview": {
@@ -460,6 +462,11 @@
    "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
    "cic_rel_private"
   ],
+  "reads": [
+   { "kind": "request", "name": "who" },
+   { "kind": "request", "name": "event" },
+   { "kind": "request", "name": "expo" }
+  ],
   "sends": [
    { "kind": "response", "name": "200 { open, done }" }
   ]
@@ -507,6 +514,91 @@
   ],
   "sends": [
    { "kind": "response", "name": "200 the panel, else { deleted: true }; 404; or 500 when WordPress couldn’t delete it" }
+  ]
+ },
+ "cic_rel_template_answer": {
+  "calls": [
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_template",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_uses"
+  ]
+ },
+ "cic_rel_rest_templates": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/templates" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_templates",
+   "cic_rel_template_answer",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { templates }, by name" }
+  ]
+ },
+ "cic_rel_rest_template_add": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/templates" }
+  ],
+  "calls": [
+   "cic_rel_body",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_save",
+   "cic_rel_template_answer",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "201 { template }; or 400 with the fields title and steps" }
+  ]
+ },
+ "cic_rel_rest_template_save": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/templates/(?P<id>\\d+)" }
+  ],
+  "calls": [
+   "cic_rel_body",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_save",
+   "cic_rel_template_answer",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { template }; 404 for a template that is gone; or 400 with the fields title and steps" }
+  ]
+ },
+ "cic_rel_rest_template_delete": {
+  "triggers": [
+   { "kind": "rest", "name": "DELETE /ci/v1/rel/templates/(?P<id>\\d+)" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_delete",
+   "cic_rel_deleted",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { deleted: true }; 404; or 500 when WordPress couldn’t delete it" }
+  ]
+ },
+ "cic_rel_rest_template_apply": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/templates/(?P<id>\\d+)/apply" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_apply",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { events, changed, added }; 404 with fields.template for a template that isn’t there" }
+  ]
+ },
+ "cic_rel_rest_plan_start": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/plans" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_start",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "201 { tasks }; 404 cic_rel_missing (with fields.template for a gone template); or 400 with fields.template (a template with no steps) or fields.plan" }
   ]
  },
  "cic_rel_rest_task_feed": {

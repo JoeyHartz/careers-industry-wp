@@ -113,8 +113,8 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) and [Sma
 **Related.** Uses [`cic_expo_status_label`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_status_label) and the deadline functions in `rules.php`, `expos.php`, `attendees.php` and `pitches.php`. Called by [`cic_expo_admin_new`](#fn-cic_expo_admin_new) and [`cic_expo_admin_expo`](#fn-cic_expo_admin_expo).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_new" hash="e88e479a29">
-<Summary>Draws the New Expo form: the details, and two ticked boxes to copy the Sponsorship Packages and the schedule of the Expo with the latest date.</Summary>
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_new" hash="4ebcf4e677">
+<Summary>Draws the New Expo form: the details, the fields other modules add (the Plan template select), and two ticked boxes to copy the Sponsorship Packages and the schedule of the Expo with the latest date.</Summary>
 
 **When it runs.** From [`cic_expo_admin_page`](#fn-cic_expo_admin_page), when the address has `new=1`: after New Expo on the list, or when Create Expo failed.
 
@@ -125,8 +125,9 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) and [Sma
   <Step lines="2-3">Every Expo, soonest first, and the last one: the one with the latest date. `end` gives an array's last item.</Step>
   <Step lines="4">A link back to All Expos, and the heading.</Step>
   <Step lines="5-6">The form, started by [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form) for `new_expo`, and the details rows for a new Expo.</Step>
-  <Step lines="7-11">When there is an Expo to copy, its ID in a hidden field, and the two boxes, both ticked: Copy Sponsorship Packages, and Copy Spaces and the schedule, with what that copies.</Step>
-  <Step lines="12-13">The Create Expo button, and the form's end.</Step>
+  <Step lines="7">Fires the action `cic_expo_new_fields` inside the form, for fields other modules add. The Relationships module adds the "Plan template" select there, for staff with Manage relationships, with [`cic_plan_new_expo_field`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_new_expo_field).</Step>
+  <Step lines="8-12">When there is an Expo to copy, its ID in a hidden field, and the two boxes, both ticked: Copy Sponsorship Packages, and Copy Spaces and the schedule, with what that copies.</Step>
+  <Step lines="13-14">The Create Expo button, and the form's end.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff would start a year differently. [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new) reads the `copy`, `copy_schedule` and `copy_from` fields this form sends.
@@ -134,7 +135,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) and [Sma
 **Related.** Uses [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form) and [`cic_expo_details_rows`](#fn-cic_expo_details_rows). Called by [`cic_expo_admin_page`](#fn-cic_expo_admin_page).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_expo" hash="4cb46f385e">
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_expo" hash="9aab71818f">
 <Summary>Draws one Expo's screen: its heading and buttons, the Report once the day has started, its details (a form, or read-only once it is closed) with Cancel this Expo, and then each section in turn.</Summary>
 
 **When it runs.** From [`cic_expo_admin_page`](#fn-cic_expo_admin_page), when the address names an Expo that exists.
@@ -152,7 +153,8 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) and [Sma
   <Step lines="26-36">For a closed Expo that isn't Cancelled: a notice that it is over, and that payments and table labels can still change. If it was marked Past before its day ended, a button to set it back to Published.</Step>
   <Step lines="37-49">For any closed Expo, the details as plain text: venue and address, intro, status, the three deadlines and the early window.</Step>
   <Step lines="50-57">For an open Expo, the details form with Save details, and a separate form with Cancel this Expo. That button asks "Cancel this Expo?…" in the <Term k="browser">browser</Term> first, through `confirm`, and a sentence says who is emailed.</Step>
-  <Step lines="58-67">Then every section, in order: Portfolio review, Program, Program Pitches, Expo Schedule, Sponsorship Packages, Table Registrations, Expo Attendees, the Expo Survey (`survey.php`) and Return Invitations (`returns.php`).</Step>
+  <Step lines="58-60">Right after Details, the Plan section, when the Relationships module defines [`cic_plan_expo_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_expo_section). It prints nothing for staff without Manage relationships.</Step>
+  <Step lines="61-70">Then every section, in order: Portfolio review, Program, Program Pitches, Expo Schedule, Sponsorship Packages, Table Registrations, Expo Attendees, the Expo Survey (`survey.php`) and Return Invitations (`returns.php`).</Step>
 </Walkthrough>
 
 **If you changed this.** This is the screen staff use most. The end-to-end test `25-expo-pages`, "once the Expo is over… staff see it read-only", checks the closed screen, and `30-expo-after` presses Cancel this Expo.

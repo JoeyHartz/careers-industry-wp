@@ -321,7 +321,7 @@ function cic_expo_item_times( int $expo_id ): array {
 	return $out;
 }
 
-/** Save an Expo's details. Returns [ ok, message ]. */
+/** Save an Expo's details, then fire cic_expo_saved with the Expo as it was and as it is now. Returns [ ok, message ]. */
 function cic_expo_do_save( int $expo_id, array $in ): array {
 	$was = cic_expo_get( $expo_id );
 	if ( ! $was ) {
@@ -381,6 +381,8 @@ function cic_expo_do_save( int $expo_id, array $in ): array {
 	$note  .= cic_expo_close_ts( $was ) !== $close ? ' Table registration now closes ' . wp_date( 'D, M j', $close, cic_ev_tz() ) . ' at 11:59 pm.' : '';
 	$note  .= cic_expo_signup_close_ts( $was ) !== $signup ? ' Attendee sign-up now closes ' . wp_date( 'D, M j', $signup, cic_ev_tz() ) . ' at 11:59 pm.' : '';
 	$note  .= cic_expo_pitch_close_ts( $was ) !== $pitch ? ' Pitches now close ' . wp_date( 'D, M j', $pitch, cic_ev_tz() ) . ' at 11:59 pm.' : '';
+	cic_expo_memo_reset();
+	do_action( 'cic_expo_saved', $expo_id, $was, cic_expo_get( $expo_id ) ); // the Expo just before this save and as it is now (an Expo's plan follows its day)
 	return '' !== $warn ? [ 'warning', 'Saved.' . $note . ' ' . $warn ] : [ true, 'Saved.' . $note ];
 }
 
@@ -433,6 +435,8 @@ function cic_expo_do_new( array $in ): array {
 	if ( 'draft' === $e['status'] ) {
 		$msg .= ' It’s a draft, so it isn’t on the site until you publish it.';
 	}
+	cic_expo_memo_reset();
+	do_action( 'cic_expo_saved', $id, [], cic_expo_get( $id ) ); // a new Expo: nothing before it (the Plan template select listens)
 	return [ true, $msg, $id ];
 }
 
@@ -956,6 +960,7 @@ function cic_expo_admin_new() {
 	echo '<p><a href="' . esc_url( cic_expo_admin_url() ) . '">← All Expos</a></p><h2>New Expo</h2>';
 	cic_expo_form( 'new_expo', 0, [], '', 'expo-new' );
 	cic_expo_details_rows( null );
+	do_action( 'cic_expo_new_fields' ); // fields other modules add to the form (the Plan template select)
 	if ( $last ) {
 		echo '<input type="hidden" name="copy_from" value="' . (int) $last['id'] . '">';
 		echo '<p><label><input type="checkbox" name="copy" value="1" checked> Copy Sponsorship Packages from ' . esc_html( $last['title'] ) . '</label></p>';
@@ -1021,6 +1026,9 @@ function cic_expo_admin_expo( array $e ) {
 		cic_expo_form( 'cancel_expo', $e['id'], [], '', 'expo-cancel' );
 		echo '<p><button class="button button-link-delete" onclick="return confirm(this.dataset.confirm)" data-confirm="' . esc_attr( 'Cancel this Expo? Everyone taking part is emailed and its portfolio review is cancelled. This can’t be undone.' ) . '">Cancel this Expo</button></p>';
 		echo '<p class="description" style="max-width:820px">Expo Attendees, the members of registered organizations, Representatives, presenters and Panelists each get one email (organizations are told you’ll be in touch about payment). The portfolio review is cancelled, and its Reviewers and booked students hear from it. The site doesn’t refund anything.</p></form>';
+	}
+	if ( function_exists( 'cic_plan_expo_section' ) ) {
+		cic_plan_expo_section( $e );
 	}
 	cic_expo_admin_review( $e );
 	cic_expo_admin_program( $e );

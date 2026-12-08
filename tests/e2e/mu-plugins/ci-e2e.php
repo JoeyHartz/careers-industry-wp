@@ -4805,7 +4805,8 @@ add_action(
 				},
 			]
 		);
-		// task-revoke POST { id }: takes Manage relationships from a task-staff account (cic_rel_set_permission( id, false )); { ok }.
+		// task-revoke POST { id, manage? (false) }: takes Manage relationships from a task-staff account, or gives it back with
+		// manage true (cic_rel_set_permission( id, manage )); { ok }, true once cic_rel_can() agrees.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/task-revoke',
@@ -4813,8 +4814,9 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
-					cic_rel_set_permission( (int) $r['id'], false );
-					return new WP_REST_Response( [ 'ok' => ! cic_rel_can( (int) $r['id'] ) ] );
+					$manage = true === $r['manage'];
+					cic_rel_set_permission( (int) $r['id'], $manage );
+					return new WP_REST_Response( [ 'ok' => cic_rel_can( (int) $r['id'] ) === $manage ] );
 				},
 			]
 		);
@@ -4874,6 +4876,361 @@ add_action(
 					$req = new WP_REST_Request( 'POST', '/ci-e2e/v1/relp-erase' );
 					$req->set_param( 'email', (string) $r['email'] );
 					return rest_do_request( $req );
+				},
+			]
+		);
+		// Spec 46 (Event plans and templates). Test templates are named "E2E Plan …", test Events "E2E Plan Event …", test
+		// Expos "E2E Plan Expo …". plan-reset POST: deletes the ci_plan_tpl posts named "E2E Plan …", the ci_tasks titled
+		// "E2E Plan …" or about those Events or Expos, those Events, and those Expo rows with their Table Registrations,
+		// Sponsorship Packages, Spaces, Schedule Entries and Review Events (reviewers, sessions, waitlist and answers too);
+		// then runs task-reset; { deleted } (tasks).
+		// plan-expo POST { title?, start? (Y-m-d, default in 30 days), status? (draft) }: an Expo "E2E Plan Expo {title}" at
+		// 10 am to 4 pm in cic_ev_tz() through cic_expo_save(); { id }, or its refusal. plan-event POST { title?, start? (Y-m-d,
+		// or empty for no date), status? (draft or publish, default draft), signup?, booking? }: a ci_event "E2E Plan Event
+		// {title}" from 10 am to noon in cic_ev_tz() with its facts saved by cic_event_save_facts(); { id }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					$like   = $wpdb->esc_like( 'E2E Plan' ) . '%';
+					$et     = cic_expo_tables();
+					$rt     = cic_rev_tables();
+					$events = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'ci_event' AND post_title LIKE %s", $wpdb->esc_like( 'E2E Plan Event' ) . '%' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$expos  = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$et['expos']} WHERE title LIKE %s", $wpdb->esc_like( 'E2E Plan Expo' ) . '%' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$tasks  = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'ci_task' AND post_title LIKE %s", $like ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					foreach ( [
+						'cic_task_event' => $events,
+						'cic_task_expo'  => $expos,
+					] as $k => $ids ) {
+						if ( $ids ) {
+							$tasks = array_merge(
+								$tasks,
+								get_posts(
+									[
+										'post_type'   => 'ci_task',
+										'post_status' => array_keys( get_post_stati() ),
+										'numberposts' => -1,
+										'fields'      => 'ids',
+										'meta_query'  => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+											[
+												'key'     => $k,
+												'value'   => $ids,
+												'compare' => 'IN',
+											],
+										],
+									]
+								)
+							);
+						}
+					}
+					$tasks = array_values( array_unique( array_map( 'intval', $tasks ) ) );
+					foreach ( $tasks as $id ) {
+						wp_delete_post( $id, true );
+					}
+					foreach ( $events as $id ) {
+						wp_delete_post( $id, true );
+					}
+					foreach ( $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'ci_plan_tpl' AND post_title LIKE %s", $like ) ) as $id ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						wp_delete_post( (int) $id, true );
+					}
+					foreach ( $expos as $id ) {
+						$uid = cic_expo_review_uid( $id );
+						// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						foreach ( [ 'reviewers', 'sessions', 'waitlist', 'answers' ] as $k ) {
+							$wpdb->query( $wpdb->prepare( "DELETE x FROM {$rt[ $k ]} x JOIN {$rt['events']} e ON e.id = x.event_id WHERE e.uid = %s", $uid ) );
+						}
+						$wpdb->delete( $rt['events'], [ 'uid' => $uid ] );
+						foreach ( [ 'regs', 'packages', 'spaces', 'entries' ] as $k ) { // the new Expo form and the Expo screen make packages, Spaces and entries
+							$wpdb->delete( $et[ $k ], [ 'expo_id' => $id ] );
+						}
+						$wpdb->delete( $et['expos'], [ 'id' => $id ] );
+						// phpcs:enable
+					}
+					if ( $expos ) {
+						cic_expo_front_bust();
+					}
+					rest_do_request( new WP_REST_Request( 'POST', '/ci-e2e/v1/task-reset' ) );
+					return new WP_REST_Response( [ 'deleted' => count( $tasks ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-expo',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$day   = (string) $r['start'];
+					$day   = '' === $day ? wp_date( 'Y-m-d', time() + 30 * DAY_IN_SECONDS, cic_ev_tz() ) : $day;
+					$start = ( new DateTimeImmutable( $day . ' 10:00', cic_ev_tz() ) )->getTimestamp();
+					$title = trim( (string) $r['title'] );
+					$id    = cic_expo_save(
+						[
+							'title'    => 'E2E Plan Expo ' . ( '' === $title ? wp_generate_password( 6, false ) : $title ),
+							'start_ts' => $start,
+							'end_ts'   => $start + 6 * HOUR_IN_SECONDS,
+							'status'   => $r['status'] ? (string) $r['status'] : 'draft',
+						]
+					);
+					return is_wp_error( $id ) ? $id : new WP_REST_Response( [ 'id' => (int) $id ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-event',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$title = trim( (string) $r['title'] );
+					$id    = wp_insert_post(
+						[
+							'post_type'   => 'ci_event',
+							'post_status' => 'publish' === $r['status'] ? 'publish' : 'draft',
+							'post_title'  => 'E2E Plan Event ' . ( '' === $title ? wp_generate_password( 6, false ) : $title ),
+						],
+						true
+					);
+					if ( is_wp_error( $id ) ) {
+						return $id;
+					}
+					$day   = (string) $r['start'];
+					$start = '' === $day ? 0 : ( new DateTimeImmutable( $day . ' 10:00', cic_ev_tz() ) )->getTimestamp();
+					cic_event_save_facts(
+						$id,
+						[
+							'start'      => $start,
+							'end'        => $start ? $start + 2 * HOUR_IN_SECONDS : 0,
+							'allday'     => false,
+							'loc'        => '',
+							'desc'       => '',
+							'type'       => '',
+							'aud'        => 'SP',
+							'link'       => '',
+							'link_label' => '',
+							'signup'     => (bool) $r['signup'],
+							'cap'        => 0,
+							'booking'    => (bool) $r['booking'],
+						]
+					);
+					return new WP_REST_Response( [ 'id' => (int) $id ] );
+				},
+			]
+		);
+		// plan-tpl POST { title?, steps? }: a Plan template "E2E Plan {title}" made through cic_plan_save() as the admin;
+		// { id }, or its refusal. GET ?id=: cic_plan_template( id ) with dropped, the steps deleted from its plans (cic_tpl_dropped, an object), or 404
+		// when it isn't there.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-tpl',
+			[
+				[
+					'methods'             => 'POST',
+					'permission_callback' => $open,
+					'callback'            => function ( WP_REST_Request $r ) {
+						$admin = get_user_by( 'login', 'admin' );
+						$title = trim( (string) $r['title'] );
+						$id    = cic_plan_save(
+							0,
+							[
+								'title' => 'E2E Plan ' . ( '' === $title ? wp_generate_password( 6, false ) : $title ),
+								'steps' => is_array( $r['steps'] ) ? $r['steps'] : [],
+							],
+							$admin ? (int) $admin->ID : 0
+						);
+						return is_wp_error( $id ) ? $id : new WP_REST_Response( [ 'id' => (int) $id ] );
+					},
+				],
+				[
+					'methods'             => 'GET',
+					'permission_callback' => $open,
+					'callback'            => function ( WP_REST_Request $r ) {
+						$tpl     = cic_plan_template( (int) $r['id'] );
+						$dropped = $tpl ? get_post_meta( $tpl['id'], 'cic_tpl_dropped', true ) : [];
+						return $tpl ? new WP_REST_Response( $tpl + [ 'dropped' => (object) ( is_array( $dropped ) ? $dropped : [] ) ] ) : new WP_Error( 'e2e_none', 'No such template.', [ 'status' => 404 ] );
+					},
+				],
+			]
+		);
+		// plan-move POST { kind (event or expo), id, start (Y-m-d, or '' for no date: Events only), from?, to? (H:i),
+		// status? }: an Event's facts saved through the /event helper (cic_event_apply(), as the Details box does), with its
+		// date and end date set to start and its times kept unless given, so cic_event_saved fires; an Expo's details
+		// through cic_expo_do_save() with its other fields as they are (deadlines back to their defaults), so
+		// cic_expo_saved fires. { error } ('' when saved).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-move',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id  = (int) $r['id'];
+					$day = (string) $r['start'];
+					if ( 'expo' === $r['kind'] ) {
+						$e = cic_expo_get( $id );
+						if ( ! $e ) {
+							return new WP_Error( 'e2e_none', 'No such Expo.', [ 'status' => 404 ] );
+						}
+						$tz  = cic_ev_tz();
+						$set = (array) $e['settings'];
+						$res = cic_expo_do_save(
+							$id,
+							[
+								'title'      => $e['title'],
+								'date'       => $day,
+								'open'       => $r['from'] ? (string) $r['from'] : wp_date( 'H:i', (int) $e['start_ts'], $tz ),
+								'close'      => $r['to'] ? (string) $r['to'] : wp_date( 'H:i', (int) $e['end_ts'], $tz ),
+								'status'     => $r['status'] ? (string) $r['status'] : $e['status'],
+								'venue'      => (string) ( $e['venue'] ?? '' ),
+								'address'    => (string) ( $e['address'] ?? '' ),
+								'intro'      => (string) ( $e['intro'] ?? '' ),
+								'early_from' => ! empty( $set['early_from'] ) ? wp_date( 'Y-m-d', (int) $set['early_from'], $tz ) : '',
+								'early_to'   => ! empty( $set['early_to'] ) ? wp_date( 'Y-m-d', (int) $set['early_to'], $tz ) : '',
+							]
+						);
+						return new WP_REST_Response( [ 'error' => false === $res[0] ? (string) $res[1] : '' ] );
+					}
+					$body = [
+						'id'       => $id,
+						'date'     => $day,
+						'end_date' => $day,
+					];
+					foreach ( [ 'from', 'to', 'status' ] as $k ) {
+						if ( $r[ $k ] ) {
+							$body[ $k ] = (string) $r[ $k ];
+						}
+					}
+					$req = new WP_REST_Request( 'POST', '/ci-e2e/v1/event' );
+					$req->set_body_params( $body );
+					$res = rest_do_request( $req );
+					return new WP_REST_Response( [ 'error' => $res->is_error() ? (string) $res->as_error()->get_error_message() : (string) ( $res->get_data()['error'] ?? '' ) ] );
+				},
+			]
+		);
+		// plan-reg POST { expo, status? (pending or confirmed, default pending) }: a Table Registration of a made-up
+		// organization, written pending to the table, then, for confirmed, confirmed through cic_expo_reg_act() (which fires
+		// cic_expo_reg_changed). { id, status }. Confirm or decline one later with expo-act.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-reg',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$expo = (int) $r['expo'];
+					$now  = current_time( 'mysql', true );
+					$org  = 990000 + (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_expo_tables()['regs'] . ' WHERE expo_id = %d', $expo ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
+					if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						cic_expo_tables()['regs'],
+						[
+							'expo_id' => $expo,
+							'org_id'  => $org,
+							'status'  => 'pending',
+							'note'    => '',
+							'created' => $now,
+							'updated' => $now,
+						]
+					) ) {
+						return ci_e2e_db_error();
+					}
+					$rid = (int) $wpdb->insert_id;
+					if ( 'confirmed' === $r['status'] ) {
+						$reg = cic_expo_reg_act( $rid, 'confirm', true );
+						if ( is_wp_error( $reg ) ) {
+							return $reg;
+						}
+					}
+					return new WP_REST_Response(
+						[
+							'id'     => $rid,
+							'status' => (string) cic_expo_reg_get( $rid )['status'],
+						]
+					);
+				},
+			]
+		);
+		// plan-reviewer POST { kind (event or expo), id, status (pending, approved or declined), email? }: a Reviewer added
+		// to the Review Event of the Event or Expo (an Expo's is created first when it has none, as staff do; it must be
+		// published) through cic_rev_signup(), then given the status through cic_rev_set_status() (which fires
+		// cic_rev_reviewer_status). { id, review }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-reviewer',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id  = (int) $r['id'];
+					$row = 'expo' === $r['kind'] ? cic_expo_review( $id ) : cic_event_rev( $id );
+					if ( ! $row && 'expo' === $r['kind'] ) {
+						$was = get_current_user_id();
+						wp_set_current_user( get_user_by( 'login', 'admin' )->ID );
+						$row = cic_expo_review_create( $id );
+						wp_set_current_user( $was );
+					}
+					if ( ! $row || is_wp_error( $row ) ) {
+						return $row ? $row : new WP_Error( 'e2e_none', 'No Review Event.', [ 'status' => 404 ] );
+					}
+					$rid = cic_rev_signup(
+						(string) $row['id'],
+						[
+							'name'   => 'E2E Plan Reviewer',
+							'email'  => $r['email'] ? (string) $r['email'] : 'e2e-plan-rev-' . wp_generate_password( 6, false, false ) . '@example.com',
+							'org'    => '',
+							'title'  => '',
+							'bio'    => '',
+							'areas'  => [],
+							'mode'   => 'room',
+							'public' => false,
+						],
+						0
+					);
+					if ( is_wp_error( $rid ) ) {
+						return $rid;
+					}
+					$status = $r['status'] ? (string) $r['status'] : 'pending';
+					if ( 'pending' !== $status ) {
+						$ok = cic_rev_set_status( $rid, $status );
+						if ( is_wp_error( $ok ) ) {
+							return $ok;
+						}
+					}
+					return new WP_REST_Response(
+						[
+							'id'     => (int) $rid,
+							'review' => (string) $row['id'],
+						]
+					);
+				},
+			]
+		);
+		// plan-tick POST: cic_plan_tick( time() ), the daily sweep; { ticked }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-tick',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => fn() => new WP_REST_Response( [ 'ticked' => cic_plan_tick( time() ) ] ),
+			]
+		);
+		// plan-task-count GET: how many ci_task posts there are, in any status; { count }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-task-count',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					return new WP_REST_Response( [ 'count' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'ci_task'" ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				},
 			]
 		);

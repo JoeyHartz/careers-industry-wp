@@ -112,7 +112,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 1. [`takePermission`](#fn-takePermission) takes the permission from `admin`. The Dashboard's menu then has no Relationships item, and the page's address shows "Sorry, you are not allowed to access this page." with no page frame.
 2. [`givePermission`](#fn-givePermission) gives it back. The item is there, named "Relationships", after Accounts and before Contacts in the Careers & Industry menu.
-3. The page ([`openPage`](#fn-openPage)) has the heading "Relationships", the search box's placeholder "Search Organizations and Contacts by name, email or employer", and the tabs "My tasks", "Organizations", "Contacts" and "Import and export". The count line is `role="status"` and is the list's live region (the panel has its own status line); the list is not one.
+3. The page ([`openPage`](#fn-openPage)) has the heading "Relationships", the search box's placeholder "Search Organizations and Contacts by name, email or employer", and the tabs "My tasks", "Organizations", "Contacts", "Import and export" and "Plan templates". The count line is `role="status"` and is the list's live region (the panel has its own status line); the list is not one.
 
 **One search finds Organizations and Contacts by name, email or employer.** It uses the records the index test made.
 
@@ -120,7 +120,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 2. `Dana Lee`, `lee dana` and `  DANA@relpACME ` (spaces, capitals, part of an email) each list Dana.
 3. `E2E Relp Acme`, the employer's name, lists Acme and, under Contacts, Dana. The segment bar has the class `is-idle`.
 4. `zzzz-nothing` gives "0 matches for “zzzz-nothing”" and the text "No Organization or Contact matches that search. Check the spelling, or search by email or employer."
-5. Pressing Dana's name sets the address to `#contact-{id}`. Escape closes her panel, which covers the list, and pressing Acme in her row sets it to `#org-{id}`.
+5. Pressing Dana’s name sets the address to `#contact-{id}`, and the test waits for her panel to show her name (the address changes a moment before the panel opens). Escape then closes her panel, which covers the list, and pressing Acme in her row sets it to `#org-{id}`.
 
 **Segments and filters.**
 
