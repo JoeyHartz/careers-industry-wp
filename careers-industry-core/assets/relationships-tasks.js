@@ -31,16 +31,14 @@ function relTaskDetail(t) {
     if (p.checkLabel) out += '<div class="cic-rel-p__muted">' + relEsc(['Ticks itself when ', String(p.checkLabel).toLowerCase(), '.'].join('')) + '</div>';
   }
   if (t.auto) out += '<div class="cic-rel-p__muted">Ticked by the site</div>';
-  if (t.checklist && t.checklist.length) {
-    out += '<ul class="cic-rel-t__check">' + t.checklist.map(function (c, i) {
-      return '<li><label><input type="checkbox" data-check="' + relEsc(t.id) + '" data-i="' + relEsc(i) + '"' + (c.done ? ' checked' : '') + '> ' + relEsc(c.t) + '</label></li>';
-    }).join('') + '</ul>';
-  }
-  if (t.links && t.links.length) {
-    out += '<ul class="cic-rel-t__links">' + t.links.filter(function (l) { return /^https?:\/\//i.test(l.url); }).map(function (l) {
-      return '<li><a href="' + relEsc(l.url) + '" rel="noopener noreferrer" target="_blank">' + relEsc(l.label || l.url) + '</a></li>';
-    }).join('') + '</ul>';
-  }
+  var items = (t.checklist || []).map(function (c, i) {
+    return '<li><label><input type="checkbox" data-check="' + relEsc(t.id) + '" data-i="' + relEsc(i) + '"' + (c.done ? ' checked' : '') + '> ' + relEsc(c.t) + '</label></li>';
+  });
+  var urls = (t.links || []).filter(function (l) { return /^https?:\/\//i.test(l.url); }).map(function (l) {
+    return '<li><a href="' + relEsc(l.url) + '" rel="noopener noreferrer" target="_blank">' + relEsc(l.label || l.url) + '</a></li>';
+  });
+  if (items.length) out += ['<ul class="cic-rel-t__check">', items.join(''), '</ul>'].join('');
+  if (urls.length) out += ['<ul class="cic-rel-t__links">', urls.join(''), '</ul>'].join('');
   return out;
 }
 
