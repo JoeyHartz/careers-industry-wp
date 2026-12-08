@@ -15,7 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * The open plan steps about an Event or an Expo ($kind event or expo): the IDs of its ci_task posts with a cic_task_tpl
- * and cic_task_status open, in the order they were made. With $checked, only those with a cic_task_check.
+ * and cic_task_status open, in the order they were made. With $checked, only those with a cic_task_check. Their meta is
+ * read into the cache in one query, for the callers' loops.
  */
 function cic_plan_open_steps( string $kind, int $id, bool $checked = false ): array {
 	if ( $id < 1 || ! in_array( $kind, [ 'event', 'expo' ], true ) ) {
@@ -52,6 +53,7 @@ function cic_plan_open_steps( string $kind, int $id, bool $checked = false ): ar
 			'meta_query'  => $meta, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 		]
 	);
+	update_meta_cache( 'post', $ids );
 	return array_map( 'intval', $ids );
 }
 
@@ -281,6 +283,7 @@ function cic_plan_tick( int $now ): int {
 			],
 		]
 	);
+	update_meta_cache( 'post', $ids ); // one query for every step's meta, not two per step
 	$seen = [];
 	foreach ( $ids as $t ) {
 		foreach ( [ 'event', 'expo' ] as $kind ) {

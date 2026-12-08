@@ -126,6 +126,7 @@ function cic_plan_step_rows( string $kind, int $id ): array {
 			],
 		]
 	);
+	_prime_post_caches( $ids, false, true ); // the tasks and their meta in two queries, not several per row
 	return array_values( array_filter( array_map( fn( $t ) => cic_task_row( (int) $t ), $ids ) ) );
 }
 
@@ -189,9 +190,11 @@ function cic_plan_select( string $id, int $sel, bool $none ): bool {
 
 /**
  * What the Plan box shows. With no plan: the template select ("No plan" first) and "The steps are added when you save
- * the Event.", preselecting, on a draft in a Series (cic_ev_series), the template of the first other Event of the
- * Series that has a plan, so a duplicate starts where the original did, unless staff once saved it with "No plan" over
- * that preselect (_cic_plan_declined); the hidden cic_plan_offered says what was preselected. Then cic_plan_lines().
+ * the Event.", preselecting, on a draft in a Series (cic_ev_series), a template so a duplicate starts where the
+ * original did: the plan's template of the Event it was duplicated from (_cic_ev_dup_of), while that Event is still in
+ * the Series and not in the Trash; else that of the first other Event of the Series (earliest first) that has a plan.
+ * Nothing is preselected once staff saved it with "No plan" over that preselect (_cic_plan_declined); the hidden
+ * cic_plan_offered says what was preselected. Then cic_plan_lines().
  */
 function cic_plan_box( $post ) {
 	$id = (int) $post->ID;
@@ -199,7 +202,12 @@ function cic_plan_box( $post ) {
 		$sel    = 0;
 		$series = (string) get_post_meta( $id, 'cic_ev_series', true );
 		if ( '' !== $series && in_array( get_post_status( $id ), [ 'draft', 'auto-draft' ], true ) && '1' !== get_post_meta( $id, '_cic_plan_declined', true ) ) {
-			foreach ( cic_event_series_members( $series, $id ) as $m ) {
+			$dup = (int) get_post_meta( $id, '_cic_ev_dup_of', true );
+			$tpl = $dup && 'trash' !== get_post_status( $dup ) && (string) get_post_meta( $dup, 'cic_ev_series', true ) === $series ? cic_plan_of( 'event', $dup ) : 0;
+			if ( $tpl && cic_plan_template( $tpl ) ) {
+				$sel = $tpl;
+			}
+			foreach ( $sel ? [] : cic_event_series_members( $series, $id ) as $m ) {
 				$tpl = cic_plan_of( 'event', (int) $m->ID );
 				if ( $tpl && cic_plan_template( $tpl ) ) {
 					$sel = $tpl;

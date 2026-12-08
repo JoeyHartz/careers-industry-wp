@@ -980,7 +980,8 @@ function cic_imp_plan_tp( array $in, array $look ): array {
  * already has (its owner's email, its Event, Organization or Contact) keeps it without a lookup, so a former staff member
  * or a shared name round-trips; any other is looked up: assigned_to among the staff, the Event and Organization by exact
  * name, the Contact by email or, with none, by name among those with no email. An empty cell changes nothing, and
- * "none" takes a repeat off.
+ * "none" takes a repeat off. A change of Event on a plan step (cic_task_tpl) is a problem, "This step belongs to a plan,
+ * so it stays with its Event or Expo.", as cic_task_update() would refuse it.
  */
 function cic_imp_plan_task( array $in, bool $overwrite, array $look ): array {
 	$problems      = [];
@@ -1143,6 +1144,9 @@ function cic_imp_plan_task( array $in, bool $overwrite, array $look ): array {
 		$compare['repeat'] = 'none';
 	}
 	[ $changes, $kept ] = cic_imp_merge( $compare, $incoming, $overwrite, [] );
+	if ( $id && isset( $changes['event'] ) && (int) get_post_meta( $id, 'cic_task_tpl', true ) ) {
+		$problems[] = 'This step belongs to a plan, so it stays with its Event or Expo.';
+	}
 
 	$write = [
 		'title'   => $fields['title'],

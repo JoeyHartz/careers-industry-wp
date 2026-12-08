@@ -5024,7 +5024,8 @@ add_action(
 			]
 		);
 		// plan-tpl POST { title?, steps? }: a Plan template "E2E Plan {title}" made through cic_plan_save() as the admin;
-		// { id }, or its refusal. GET ?id=: cic_plan_template( id ), or 404 when it isn't there.
+		// { id }, or its refusal. GET ?id=: cic_plan_template( id ) with dropped, the steps deleted from its plans (cic_tpl_dropped, an object), or 404
+		// when it isn't there.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/plan-tpl',
@@ -5051,7 +5052,8 @@ add_action(
 					'permission_callback' => $open,
 					'callback'            => function ( WP_REST_Request $r ) {
 						$tpl = cic_plan_template( (int) $r['id'] );
-						return $tpl ? new WP_REST_Response( $tpl ) : new WP_Error( 'e2e_none', 'No such template.', [ 'status' => 404 ] );
+						$dropped = $tpl ? get_post_meta( $tpl['id'], 'cic_tpl_dropped', true ) : [];
+						return $tpl ? new WP_REST_Response( $tpl + [ 'dropped' => (object) ( is_array( $dropped ) ? $dropped : [] ) ] ) : new WP_Error( 'e2e_none', 'No such template.', [ 'status' => 404 ] );
 					},
 				],
 			]

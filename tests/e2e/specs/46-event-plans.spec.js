@@ -378,6 +378,19 @@ test('a new Event starts its plan from the Plan box', async ({ page, request }) 
   await saveDraft();
   expect((await relOk(page, 'GET', 'tasks?who=all&event=' + copy)).open).toHaveLength(0);
 
+  // a duplicate preselects the template of the Event it was copied from, even when an earlier Event of the Series has
+  // a plan from another template; a copy of that earlier one preselects its template
+  const other = await threeSteps(request, 'Box other', 0);
+  const early = (await (await request.post(R + 'event-duplicate', { data: { id: ev } })).json()).id;
+  expect((await (await request.post(R + 'plan-move', { data: { kind: 'event', id: early, start: '2027-03-01', from: '16:00', to: '17:00' } })).json()).error).toBe('');
+  await relOk(page, 'POST', 'plans', { template: other, event: early }, 201);
+  const second = (await (await request.post(R + 'event-duplicate', { data: { id: ev } })).json()).id;
+  await eventEditor(page, second);
+  await expect(box.getByLabel('Start a plan from a template')).toHaveValue(String(tpl));
+  const third = (await (await request.post(R + 'event-duplicate', { data: { id: early } })).json()).id;
+  await eventEditor(page, third);
+  await expect(box.getByLabel('Start a plan from a template')).toHaveValue(String(other));
+
   // without Manage relationships the box isn't there
   await request.post(R + 'task-reset');
   await eventEditor(page, ev);
@@ -767,6 +780,43 @@ test('Apply twice changes nothing the second time', async ({ page, request }) =>
   expect((await gone.json()).data.fields.template).toBe('That template isn’t there any more.');
 });
 
+test('a step deleted from one plan stays deleted when you Apply', async ({ page, request }) => {
+  await request.post(R + 'plan-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const tpl = await threeSteps(request, 'Dropped', 0);
+  const keys = (await (await request.get(R + 'plan-tpl?id=' + tpl)).json()).steps.map((s) => s.key);
+  const ev = await makeEvent(request, { title: 'Dropped', start: '2027-04-10' });
+  const other = await makeEvent(request, { title: 'Dropped other', start: '2027-05-10' });
+  const tasks = (await relOk(page, 'POST', 'plans', { template: tpl, event: ev }, 201)).tasks;
+  await relOk(page, 'POST', 'plans', { template: tpl, event: other }, 201);
+
+  // staff delete step 2 from the first plan, and finish step 3 and then delete it
+  await relOk(page, 'DELETE', 'tasks/' + tasks[1].id);
+  await relOk(page, 'POST', 'tasks/' + tasks[2].id, { status: 'done' });
+  await relOk(page, 'DELETE', 'tasks/' + tasks[2].id);
+  expect((await (await request.get(R + 'plan-tpl?id=' + tpl)).json()).dropped).toEqual({ ['event:' + ev]: [keys[1], keys[2]] });
+  const before = await taskCount(request);
+  expect(await relOk(page, 'POST', 'templates/' + tpl + '/apply')).toEqual({ events: 2, changed: 0, added: 0 });
+  expect(await taskCount(request)).toBe(before);
+  expect(Object.keys(await tasksOf(page, 'event', ev))).toEqual(['E2E Plan book the room']);
+  expect(Object.keys(await tasksOf(page, 'event', other))).toHaveLength(3);
+
+  // changing a deleted step doesn't bring it back; a new step reaches both plans
+  const steps = (await (await request.get(R + 'plan-tpl?id=' + tpl)).json()).steps;
+  steps[1].title = 'E2E Plan print name badges';
+  await relOk(page, 'POST', 'templates/' + tpl, { steps: [...steps, { title: 'E2E Plan send thanks' }] });
+  expect(await relOk(page, 'POST', 'templates/' + tpl + '/apply')).toEqual({ events: 2, changed: 1, added: 2 });
+  expect(Object.keys(await tasksOf(page, 'event', ev)).sort()).toEqual(['E2E Plan book the room', 'E2E Plan send thanks']);
+  expect(Object.keys(await tasksOf(page, 'event', other))).toContain('E2E Plan print name badges');
+
+  // a plan whose steps were all deleted starts again with every step, and forgets what was deleted
+  for (const t of (await relOk(page, 'GET', 'tasks?who=all&event=' + ev)).open) await relOk(page, 'DELETE', 'tasks/' + t.id);
+  expect((await relOk(page, 'POST', 'plans', { template: tpl, event: ev }, 201)).tasks).toHaveLength(4);
+  expect((await (await request.get(R + 'plan-tpl?id=' + tpl)).json()).dropped).toEqual({});
+  expect(await relOk(page, 'POST', 'templates/' + tpl + '/apply')).toEqual({ events: 2, changed: 0, added: 0 });
+});
+
 // ---- the Plan templates tab ----
 
 const TAB = '/wp-admin/admin.php?page=cic-relationships&tab=plans';
@@ -936,6 +986,48 @@ test('a plan step in My tasks', async ({ page, request }) => {
   await expect(again.getByLabel(bad, { exact: true })).toBeChecked();
   await expect(again.getByLabel('B', { exact: true })).toBeChecked();
   await expect(page.locator('#cic-rel-tasks img')).toHaveCount(0);
+});
+
+test('a plan step stays with its Event', async ({ page, request }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const STAYS = 'This step belongs to a plan, so it stays with its Event or Expo.';
+  const tpl = await threeSteps(request, 'Stays', 0);
+  const ev = await makeEvent(request, { title: 'Stays', start: '2027-05-10' });
+  const ev2 = await makeEvent(request, { title: 'Stays other', start: '2027-05-11' });
+  const expo = await makeExpo(request, { title: 'Stays', start: '2027-06-04' });
+  const step = (await relOk(page, 'POST', 'plans', { template: tpl, event: ev }, 201)).tasks[0];
+
+  // another Event, no Event, or an Expo is refused, and nothing changes
+  for (const body of [{ event: ev2 }, { event: 0 }, { expo }]) {
+    const r = await rel(page, 'POST', 'tasks/' + step.id, { ...body, title: 'E2E Plan moved' });
+    expect(r.status()).toBe(400);
+    expect((await r.json()).data.fields[Object.keys(body)[0]]).toBe(STAYS);
+  }
+  expect((await taskGet(request, step.id)).row).toMatchObject({ title: step.title, event: ev, expo: 0 });
+  expect(await tasksOf(page, 'event', ev2)).toEqual({});
+
+  // the same Event and no Expo, sent back with another change, save
+  expect((await relOk(page, 'POST', 'tasks/' + step.id, { event: ev, expo: 0, title: 'E2E Plan book the hall' })).task).toMatchObject({ event: ev, title: 'E2E Plan book the hall' });
+  // a task that isn't a step still changes Event
+  const plain = (await relOk(page, 'POST', 'tasks', { title: 'E2E Plan plain task', event: ev }, 201)).task;
+  expect((await relOk(page, 'POST', 'tasks/' + plain.id, { event: ev2 })).task.event).toBe(ev2);
+
+  // in My tasks, a step's Event and Expo can't be changed, and the rest of it saves
+  await page.goto(TASKS + '&event=' + ev);
+  await page.getByRole('button', { name: 'E2E Plan book the hall', exact: true }).click();
+  const form = page.locator('form[data-id="' + step.id + '"]');
+  await expect(form.locator('select[name="event"]')).toBeDisabled();
+  await expect(form.locator('select[name="expo"]')).toBeDisabled();
+  await expect(form).toContainText(STAYS);
+  await form.locator('input[name="title"]').fill('E2E Plan book the big hall');
+  await form.getByRole('button', { name: 'Save task' }).click();
+  await expect(page.locator('#cic-rel-t-status')).toHaveText('Saved.');
+  expect((await taskGet(request, step.id)).row).toMatchObject({ title: 'E2E Plan book the big hall', event: ev });
+  // an ordinary task's selects stay open
+  await page.goto(TASKS + '&event=' + ev2);
+  await page.getByRole('button', { name: 'E2E Plan plain task', exact: true }).click();
+  await expect(page.locator('form[data-id="' + plain.id + '"] select[name="event"]')).toBeEnabled();
 });
 
 test('an Expo’s tasks in My tasks', async ({ page, request }) => {

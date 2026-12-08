@@ -1233,6 +1233,28 @@ test.describe('plan template steps', () => {
     return r.json();
   }
 
+  test('a tasks file can\'t move a plan step to another Event', async ({ page, request }) => {
+    await login(page, 'admin');
+    await givePermission(page);
+    const tpl = await makeTemplate(request, 'Stays', [{ title: 'E2E Plan imp step', offset: -3 }]);
+    const ev = (await (await request.post(R + 'plan-event', { data: { title: 'Imp stays', start: '2027-04-10' } })).json()).id;
+    await request.post(R + 'plan-event', { data: { title: 'Imp stays other', start: '2027-04-11' } });
+    const started = await rel(page, 'POST', 'plans', { template: tpl, event: ev });
+    expect(started.status(), await started.text()).toBe(201);
+    const step = (await started.json()).tasks[0].id;
+    const file = (event) => toCsv([['id', 'title', 'event'], [String(step), '', event]]);
+    // with Overwrite, another Event is a problem; without, it is kept, as for any filled cell
+    const moved = await preview(page, 'tasks', file('E2E Plan Event Imp stays other'), 1);
+    expect(moved.rows[0].problems).toEqual(['This step belongs to a plan, so it stays with its Event or Expo.']);
+    expect(moved.counts).toMatchObject({ updated: 0, problems: 1 });
+    const kept = await preview(page, 'tasks', file('E2E Plan Event Imp stays other'));
+    expect(kept.rows[0]).toMatchObject({ problems: [], kept: ['event'] });
+    // its own Event is no change at all
+    const same = await preview(page, 'tasks', file('E2E Plan Event Imp stays'), 1);
+    expect(same.rows[0]).toMatchObject({ problems: [], changes: [] });
+    expect((await getTask(request, step)).row.event).toBe(ev);
+  });
+
   /** Exports plan template steps: [ a CSV file of the steps of the templates named in names (in the export's order), all rows ]. */
   async function exportSteps(page, names) {
     const out = await exportKind(page, 'steps');

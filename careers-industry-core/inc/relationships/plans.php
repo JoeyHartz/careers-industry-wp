@@ -222,6 +222,7 @@ function cic_plan_templates(): array {
 			],
 		]
 	);
+	_prime_post_caches( $ids, false, true ); // the titles and steps in two queries, not two per template
 	return array_values( array_filter( array_map( fn( $id ) => cic_plan_template( (int) $id ), $ids ) ) );
 }
 
@@ -278,6 +279,7 @@ function cic_plan_uses( int $id ): array {
 			'meta_value'  => $id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 		]
 	);
+	update_meta_cache( 'post', $tasks ); // one query for every task's meta, not two per task
 	$found = [];
 	foreach ( $tasks as $t ) {
 		$event = (int) get_post_meta( (int) $t, 'cic_task_event', true );
@@ -430,6 +432,43 @@ function cic_plan_gone(): WP_Error {
 }
 
 /**
+ * The keys of the steps staff deleted from the plan from template $tpl on an Event or Expo ($kind event or expo), so
+ * Apply doesn't add them back: the template's cic_tpl_dropped entry "{kind}:{id}" (cic_plan_drop()); [] for none.
+ *
+ * @return string[]
+ */
+function cic_plan_dropped( int $tpl, string $kind, int $id ): array {
+	$all = $tpl > 0 ? get_post_meta( $tpl, 'cic_tpl_dropped', true ) : [];
+	return is_array( $all ) && isset( $all[ $kind . ':' . $id ] ) ? array_values( array_map( 'strval', (array) $all[ $kind . ':' . $id ] ) ) : [];
+}
+
+/**
+ * Remembers on template $tpl that the step with key $key was deleted from its plan on an Event or Expo ($kind event or
+ * expo); with $key '', forgets every step deleted from that plan. The template's post meta cic_tpl_dropped holds them
+ * for all its plans, [ "{kind}:{id}" => [ key, … ] ], each key once, so they go when the template does. Nothing for a
+ * template that isn't there or a plan with no Event or Expo.
+ */
+function cic_plan_drop( int $tpl, string $kind, int $id, string $key ): void {
+	if ( 'ci_plan_tpl' !== get_post_type( $tpl ) || $id < 1 || ! in_array( $kind, [ 'event', 'expo' ], true ) ) {
+		return;
+	}
+	$all  = get_post_meta( $tpl, 'cic_tpl_dropped', true );
+	$all  = is_array( $all ) ? $all : [];
+	$plan = $kind . ':' . $id;
+	if ( '' === $key ) {
+		unset( $all[ $plan ] );
+	} elseif ( ! in_array( $key, (array) ( $all[ $plan ] ?? [] ), true ) ) {
+		$all[ $plan ]   = (array) ( $all[ $plan ] ?? [] );
+		$all[ $plan ][] = $key;
+	}
+	if ( $all ) {
+		update_post_meta( $tpl, 'cic_tpl_dropped', $all );
+	} else {
+		delete_post_meta( $tpl, 'cic_tpl_dropped' );
+	}
+}
+
+/**
  * Adds one step $s of template $tpl to the plan of an Event or Expo ($kind event or expo) whose event day is $day (Y-m-d,
  * '' for none), as $by: an open task about that Event or Expo only, with the step's title, notes, checklist (no item
  * done) and links, due on $day plus the step's offset (cic_plan_due(); none without either), assigned to the step's
@@ -470,8 +509,9 @@ function cic_plan_add_step( int $tpl, array $s, string $kind, int $id, string $d
 /**
  * Starts the plan of an Event or Expo ($kind event or expo) from template $tpl, as $by: every step becomes an open task
  * about that Event or Expo only, in step order, through cic_plan_add_step() on the Event's or Expo's event day
- * (cic_plan_event_day()). Nothing is logged. Ends with cic_plan_verify() when it is defined, so a check already met
- * ticks its step at once.
+ * (cic_plan_event_day()). The steps once deleted from an earlier plan of this template on it are forgotten first
+ * (cic_plan_drop() with no key), since every step is back. Nothing is logged. Ends with cic_plan_verify() when it is
+ * defined, so a check already met ticks its step at once.
  *
  * @return array|WP_Error The new task IDs in step order; cic_rel_missing (404) for a template that isn't there (with
  *                        fields.template, cic_plan_gone()) or an Event or Expo that isn't; cic_invalid (400) with
@@ -491,6 +531,7 @@ function cic_plan_start( int $tpl, string $kind, int $id, int $by ) {
 	if ( cic_plan_of( $kind, $id ) ) {
 		return cic_bad( 'Not started. Check the fields marked below.', [ 'plan' => 'event' === $kind ? 'This Event already has a plan.' : 'This Expo already has a plan.' ] );
 	}
+	cic_plan_drop( $tpl, $kind, $id, '' );
 	$day = cic_plan_event_day( $kind, $id );
 	$out = [];
 	foreach ( $t['steps'] as $s ) {
@@ -515,11 +556,12 @@ function cic_plan_start( int $tpl, string $kind, int $id, int $by ) {
  * day plus the new offset (cic_plan_due(); '' for a step with no offset), whenever it differs from the task's, so a due
  * date staff set or moved on an open step is put back (ruling 10); with no event day, due stays out. A
  * done task, or a task whose key isn't a step's, yields nothing. A step whose key no task of the plan has, open or done,
- * is added. Pure.
+ * is added, unless its key is in $dropped (the steps staff deleted from this plan, cic_plan_dropped()): a step deleted
+ * from one plan stays deleted. Pure.
  *
  * @return array [ 'update' => [ task ID => $in ], 'add' => [ step, … ] ], each in the order given.
  */
-function cic_plan_diff( array $steps, array $tasks, string $event_day ): array {
+function cic_plan_diff( array $steps, array $tasks, string $event_day, array $dropped = [] ): array {
 	$by_key = [];
 	foreach ( $steps as $s ) {
 		$by_key[ (string) ( $s['key'] ?? '' ) ] = $s;
@@ -594,7 +636,8 @@ function cic_plan_diff( array $steps, array $tasks, string $event_day ): array {
 			$update[ (int) $t['id'] ] = $in;
 		}
 	}
-	$add = array_values( array_filter( $steps, fn( $s ) => ! isset( $have[ (string) ( $s['key'] ?? '' ) ] ) ) );
+	$gone = array_flip( array_map( 'strval', $dropped ) );
+	$add  = array_values( array_filter( $steps, fn( $s ) => ! isset( $have[ (string) ( $s['key'] ?? '' ) ] ) && ! isset( $gone[ (string) ( $s['key'] ?? '' ) ] ) ) );
 	return [
 		'update' => $update,
 		'add'    => $add,
@@ -603,7 +646,7 @@ function cic_plan_diff( array $steps, array $tasks, string $event_day ): array {
 
 /**
  * The tasks (ci_task) of the plan from template $tpl about an Event or an Expo ($kind event or expo), open or done, in
- * the order they were made.
+ * the order they were made. Their posts and meta are read into the cache at once, for the cic_task_row() calls after.
  */
 function cic_plan_tasks( int $tpl, string $kind, int $id ): array {
 	if ( $tpl < 1 || $id < 1 || ! in_array( $kind, [ 'event', 'expo' ], true ) ) {
@@ -629,13 +672,15 @@ function cic_plan_tasks( int $tpl, string $kind, int $id ): array {
 			],
 		]
 	);
+	_prime_post_caches( $ids, false, true );
 	return array_map( 'intval', $ids );
 }
 
 /**
  * Applies template $tpl to the plans made from it on every upcoming Event and Expo (cic_plan_uses()), as $by. For each,
  * cic_plan_diff() of the template's steps (a step's owner kept only when they are staff, cic_task_owner_ok()) against
- * the plan's tasks (cic_plan_tasks(), as cic_task_row() rows) and the event day (cic_plan_event_day()). Each update is
+ * the plan's tasks (cic_plan_tasks(), as cic_task_row() rows), the event day (cic_plan_event_day()) and the steps staff
+ * deleted from that plan (cic_plan_dropped()), which are never added back. Each update is
  * written by cic_task_update() as $by with $spawn false (title, notes, checklist, links, owner, due), then its plan
  * meta cic_task_offset and cic_task_check (each deleted when it becomes none); each added step by cic_plan_add_step().
  * A done task is never written, and nothing is deleted. Then logs plan_template_applied against 0, as $by, with "{name}:
@@ -663,7 +708,7 @@ function cic_plan_apply( int $tpl, int $by ) {
 	$added   = 0;
 	foreach ( $uses as $u ) {
 		$day  = cic_plan_event_day( $u['kind'], $u['id'] );
-		$diff = cic_plan_diff( $steps, array_map( 'cic_task_row', cic_plan_tasks( $tpl, $u['kind'], $u['id'] ) ), $day );
+		$diff = cic_plan_diff( $steps, array_map( 'cic_task_row', cic_plan_tasks( $tpl, $u['kind'], $u['id'] ) ), $day, cic_plan_dropped( $tpl, $u['kind'], $u['id'] ) );
 		foreach ( $diff['update'] as $task => $in ) {
 			$fields = array_diff_key( $in, array_flip( [ 'offset', 'check' ] ) );
 			if ( $fields && is_wp_error( cic_task_update( $task, $fields, $by, false ) ) ) {

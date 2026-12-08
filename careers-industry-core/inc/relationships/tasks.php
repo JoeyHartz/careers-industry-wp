@@ -474,7 +474,9 @@ function cic_task_add( array $in, array $about, int $by ) {
  * Changes a task: each key of $in present changes (the create keys, checklist and links included, owner, event, org,
  * contact, expo, and status open or done; an empty checklist or links removes its meta). A due date without the repeat keeps the task's repeat (checked against it), and a repeat without a due date is
  * checked against the task's. An event, org, contact or expo is checked (live, not in the Trash) only when it differs
- * from the task's stored one, so a task about an Event since trashed or deleted can still be edited. Changing the due date clears cic_task_overdue_mailed. Finishing (open to done) records
+ * from the task's stored one, so a task about an Event since trashed or deleted can still be edited. A plan step (with
+ * cic_task_tpl) keeps its Event and Expo: an event or expo that differs from the stored one is refused under that field,
+ * "This step belongs to a plan, so it stays with its Event or Expo."; the same one sent back is fine. Changing the due date clears cic_task_overdue_mailed. Finishing (open to done) records
  * the day and $by, then, with $spawn and a repeat, makes the next task; reopening removes both and cic_task_auto, and never the next task.
  *
  * @return array|WP_Error [ 'id' => $id, 'next' => the task a finish made, else 0 ]; cic_rel_missing (404) for anything
@@ -500,6 +502,18 @@ function cic_task_update( int $id, array $in, int $by, bool $spawn = true ) {
 	foreach ( [ 'event', 'org', 'contact', 'expo' ] as $k ) {
 		if ( array_key_exists( $k, $in ) ) {
 			$about[ $k ] = (int) $in[ $k ];
+		}
+	}
+	// A plan step stays with its Event or Expo: moving it would give the other one a plan of one step.
+	if ( (int) get_post_meta( $id, 'cic_task_tpl', true ) ) {
+		$stays = [];
+		foreach ( [ 'event', 'expo' ] as $k ) {
+			if ( isset( $about[ $k ] ) && $about[ $k ] !== (int) get_post_meta( $id, 'cic_task_' . $k, true ) ) {
+				$stays[ $k ] = 'This step belongs to a plan, so it stays with its Event or Expo.';
+			}
+		}
+		if ( $stays ) {
+			return cic_bad( 'Not saved. Check the fields marked below.', $stays );
 		}
 	}
 	// Only a link that changes must be live: a task about an Event since trashed or deleted stays editable with that link as it is.
@@ -836,7 +850,9 @@ function cic_task_open_counts(): array {
 
 /**
  * Deletes a task for good, a staff action from a screen, then logs it (task_deleted, its title) against its
- * Organization, else its Contact, else 0, as $by. Nothing is logged when WordPress couldn't delete it.
+ * Organization, else its Contact, else 0, as $by. Nothing is logged when WordPress couldn't delete it. A plan step
+ * (open or done, with cic_task_tpl and cic_task_step) is remembered as deleted from the plan of its Event, else its Expo
+ * (cic_plan_drop()), so Apply doesn't add it back.
  *
  * @return true|WP_Error cic_rel_missing (404) for anything not a task; cic_rel_not_deleted (500) when the delete failed.
  */
@@ -846,8 +862,15 @@ function cic_task_delete( int $id, int $by ) {
 	}
 	$title   = (string) get_post_field( 'post_title', $id );
 	$subject = cic_tp_subject( $id, 'cic_task_' );
+	$tpl     = (int) get_post_meta( $id, 'cic_task_tpl', true );
+	$step    = (string) get_post_meta( $id, 'cic_task_step', true );
+	$event   = (int) get_post_meta( $id, 'cic_task_event', true );
+	$plan    = $event ? [ 'event', $event ] : [ 'expo', (int) get_post_meta( $id, 'cic_task_expo', true ) ];
 	if ( ! wp_delete_post( $id, true ) ) {
 		return cic_tp_not_deleted();
+	}
+	if ( $tpl && '' !== $step && function_exists( 'cic_plan_drop' ) ) {
+		cic_plan_drop( $tpl, $plan[0], $plan[1], $step );
 	}
 	cic_log( 'task_deleted', $subject, $title, $by );
 	return true;
