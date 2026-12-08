@@ -766,3 +766,139 @@ test('Apply twice changes nothing the second time', async ({ page, request }) =>
   expect(gone.status()).toBe(404);
   expect((await gone.json()).data.fields.template).toBe('That template isn’t there any more.');
 });
+
+// ---- the Plan templates tab ----
+
+const TAB = '/wp-admin/admin.php?page=cic-relationships&tab=plans';
+
+/** The templates the routes know, as { id, title, steps, uses }. */
+async function templatesNow(page) {
+  return (await relOk(page, 'GET', 'templates')).templates;
+}
+
+/** Fills step i (0 is the first) of the open editor with the fields given. */
+async function fillStep(page, i, f) {
+  const set = async (name, v) => { if (v !== undefined) await page.locator(`#cic-rel-pl-${i}-${name}`).fill(v); };
+  await set('title', f.title);
+  await set('offset', f.offset);
+  await set('notes', f.notes);
+  await set('checklist', f.checklist);
+  await set('links', f.links);
+}
+
+test('make a template on the tab', async ({ page, request }) => {
+  await request.post(R + 'plan-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  await page.goto(TAB);
+  await expect(page.getByRole('tab', { name: 'Plan templates' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('No plan templates yet.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'New template' }).click();
+  await page.getByLabel('Template name').fill('E2E Plan Tab');
+  await fillStep(page, 0, { title: 'E2E Plan tab book the room', offset: '-14', checklist: 'A\n\nB', links: 'https://example.com/rooms Room form' });
+  await page.getByRole('button', { name: 'Add step' }).click();
+  await fillStep(page, 1, { title: 'E2E Plan tab thank everyone' });
+  await expect(page.getByRole('button', { name: 'Apply to upcoming Events' })).toBeDisabled();
+  await expect(page.getByText('Save the template first.')).toBeVisible();
+  await page.getByRole('button', { name: 'Save template' }).click();
+  await expect(page.locator('#cic-rel-pl-status')).toHaveText('Template saved.');
+  await expect(page.locator('#cic-rel-pl-list')).toContainText('E2E Plan Tab');
+  await expect(page.locator('#cic-rel-pl-list')).toContainText('2 steps · not used by any upcoming Event or Expo');
+  await expect(page.getByRole('button', { name: 'Apply to upcoming Events' })).toBeEnabled();
+
+  const saved = (await templatesNow(page)).find((t) => t.title === 'E2E Plan Tab');
+  expect(saved.steps.map((s) => [s.title, s.offset, s.owner, s.checklist, s.links, s.check])).toEqual([
+    ['E2E Plan tab book the room', -14, 0, ['A', 'B'], [{ url: 'https://example.com/rooms', label: 'Room form' }], ''],
+    ['E2E Plan tab thank everyone', null, 0, [], [], ''],
+  ]);
+
+  await page.reload();
+  await expect(page.locator('#cic-rel-pl-list')).toContainText('2 steps · not used by any upcoming Event or Expo');
+  await page.getByRole('button', { name: 'E2E Plan Tab' }).click();
+  await expect(page.locator('#cic-rel-pl-0-title')).toHaveValue('E2E Plan tab book the room');
+  await expect(page.locator('#cic-rel-pl-0-offset')).toHaveValue('-14');
+  await expect(page.locator('#cic-rel-pl-0-checklist')).toHaveValue('A\nB');
+  await expect(page.locator('#cic-rel-pl-0-links')).toHaveValue('https://example.com/rooms Room form');
+  await expect(page.locator('#cic-rel-pl-1-title')).toHaveValue('E2E Plan tab thank everyone');
+});
+
+test('reorder, remove and refuse', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto(TAB);
+  await page.getByRole('button', { name: 'E2E Plan Tab' }).click();
+  await page.locator('.cic-rel-pl__step').first().getByRole('button', { name: 'Move down' }).click();
+  await expect(page.locator('#cic-rel-pl-0-title')).toHaveValue('E2E Plan tab thank everyone');
+  await expect(page.locator('#cic-rel-pl-1-title')).toHaveValue('E2E Plan tab book the room');
+  await expect(page.locator('#cic-rel-pl-1-offset')).toHaveValue('-14');
+  await page.locator('.cic-rel-pl__step').first().getByRole('button', { name: 'Remove step' }).click();
+  await expect(page.locator('.cic-rel-pl__step')).toHaveCount(1);
+  await expect(page.locator('#cic-rel-pl-0-title')).toHaveValue('E2E Plan tab book the room');
+  await page.getByRole('button', { name: 'Add step' }).click();
+  await page.getByRole('button', { name: 'Save template' }).click();
+  await expect(page.locator('#cic-rel-pl-1-title-err')).toHaveText('Give every step a title.');
+  await expect(page.locator('#cic-rel-pl-status')).toContainText('Not saved.');
+  const now = (await templatesNow(page)).find((t) => t.title === 'E2E Plan Tab');
+  expect(now.steps.map((s) => s.title)).toEqual(['E2E Plan tab book the room', 'E2E Plan tab thank everyone']);
+
+  // a refusal about the days sits under that step's field
+  await fillStep(page, 1, { title: 'E2E Plan tab last', offset: '1000' });
+  await page.getByRole('button', { name: 'Save template' }).click();
+  await expect(page.locator('#cic-rel-pl-1-offset-err')).toHaveText('Days from the event must be a whole number from -730 to 730.');
+});
+
+test('Apply from the tab', async ({ page, request }) => {
+  await login(page, 'admin');
+  const tpl = (await templatesNow(page)).find((t) => t.title === 'E2E Plan Tab');
+  const ev = await makeEvent(request, { title: 'Tab apply', start: '2027-04-10' });
+  await relOk(page, 'POST', 'plans', { template: tpl.id, event: ev }, 201);
+  await page.goto(TAB);
+  await expect(page.locator('#cic-rel-pl-list')).toContainText('used by 1 upcoming Event or Expo');
+  await page.getByRole('button', { name: 'E2E Plan Tab' }).click();
+  await expect(page.getByRole('button', { name: 'Apply to upcoming Events' })).toBeEnabled();
+  await page.locator('#cic-rel-pl-1-title').fill('E2E Plan tab thank all');
+  await expect(page.getByRole('button', { name: 'Apply to upcoming Events' })).toBeDisabled();
+  await expect(page.getByText('Save the template first.')).toBeVisible();
+  await page.getByRole('button', { name: 'Save template' }).click();
+  await expect(page.locator('#cic-rel-pl-status')).toHaveText('Template saved.');
+  await expect(page.getByRole('button', { name: 'Apply to upcoming Events' })).toBeEnabled();
+  page.once('dialog', (d) => { expect(d.message()).toBe('Change the open steps of 1 upcoming Event or Expo made from this template? Finished steps stay as they are.'); d.accept(); });
+  await page.getByRole('button', { name: 'Apply to upcoming Events' }).click();
+  await expect(page.locator('#cic-rel-pl-status')).toHaveText('Changed 1 step and added 0 on 1 Event or Expo.');
+  const tasks = await tasksOf(page, 'event', ev);
+  expect(Object.keys(tasks)).toContain('E2E Plan tab thank all');
+});
+
+test('markup in a step shows as text', async ({ page }) => {
+  await login(page, 'admin');
+  let alerted = false;
+  page.on('dialog', (d) => { alerted = true; d.dismiss(); });
+  const bad = '<img src=x onerror=alert(1)>';
+  await page.goto(TAB);
+  await page.getByRole('button', { name: 'New template' }).click();
+  await page.getByLabel('Template name').fill('E2E Plan <b>markup</b>');
+  await fillStep(page, 0, { title: bad, checklist: bad, notes: bad });
+  await page.getByRole('button', { name: 'Save template' }).click();
+  await expect(page.locator('#cic-rel-pl-status')).toHaveText('Template saved.');
+  await page.reload();
+  await expect(page.locator('#cic-rel-pl-list')).toContainText('E2E Plan <b>markup</b>');
+  await page.getByRole('button', { name: 'E2E Plan <b>markup</b>' }).click();
+  await expect(page.locator('#cic-rel-pl-0-title')).toHaveValue(bad);
+  await expect(page.locator('#cic-rel-plans img, #cic-rel-plans b')).toHaveCount(0);
+  expect(alerted).toBeFalsy();
+});
+
+test('the tab at phone width', async ({ page }) => {
+  await login(page, 'admin');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(TAB);
+  await page.getByRole('button', { name: 'E2E Plan Tab' }).click();
+  await page.getByRole('button', { name: 'Add step' }).click();
+  await expect(page.locator('#cic-rel-pl-2-title')).toBeVisible();
+  await page.locator('#cic-rel-pl-2-title').fill('E2E Plan phone step');
+  await expect(page.locator('#cic-rel-pl-2-title')).toHaveValue('E2E Plan phone step');
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(wide).toBeFalsy();
+  const box = await page.locator('#cic-rel-pl-2-title').boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+});

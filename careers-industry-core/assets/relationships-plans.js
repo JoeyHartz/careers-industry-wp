@@ -172,7 +172,7 @@ function relPlanResult(r) {
     var form = $('[data-form="template"]');
     if (!form || !S.cur) return S.cur;
     var get = function (fs, n) { var f = fs.querySelector('[name="' + n + '"]'); return f ? String(f.value) : ''; };
-    S.cur.title = String(form.elements.title.value);
+    S.cur.title = String($('#cic-rel-pl-title', form).value);
     S.cur.steps = $$('.cic-rel-pl__step', form).map(function (fs) {
       return {
         key: fs.getAttribute('data-key') || '', title: get(fs, 'title'), offset: get(fs, 'offset'), owner: parseInt(get(fs, 'owner'), 10) || 0,
