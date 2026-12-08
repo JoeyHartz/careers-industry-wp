@@ -4471,7 +4471,7 @@ if ( '' !== $plSrc ) {
 	foreach ( [ 'cic_task_clean_checklist', 'cic_task_clean_links' ] as $plFn ) {
 		lift( $tkFile, $plFn );
 	}
-	foreach ( [ 'cic_plan_clean_title', 'cic_plan_clean_steps', 'cic_plan_ymd', 'cic_plan_due', 'cic_plan_shift', 'cic_plan_day_delta' ] as $plFn ) {
+	foreach ( [ 'cic_plan_clean_title', 'cic_plan_clean_steps', 'cic_plan_new_owners', 'cic_plan_ymd', 'cic_plan_due', 'cic_plan_shift', 'cic_plan_day_delta' ] as $plFn ) {
 		lift( $plFile, $plFn );
 	}
 	if ( ! function_exists( 'wp_generate_password' ) ) {
@@ -4515,6 +4515,12 @@ if ( '' !== $plSrc ) {
 	[ $plS ] = cic_plan_clean_steps( [ [ 'title' => str_repeat( 'a', 250 ), 'notes' => str_repeat( 'n', 6000 ), 'owner' => -3 ] ] );
 	check( 'plan templates: a title is cut to 200, notes to 5,000, a negative owner is 0', 200 === mb_strlen( $plS[0]['title'] ) && 5000 === mb_strlen( $plS[0]['notes'] ) && 0 === $plS[0]['owner'] );
 	check( 'plan templates: cic_plan_clean_steps doesn\'t check owners (cic_plan_save does)', false === strpos( fn_body( $plFile, 'cic_plan_clean_steps' ), 'cic_task_owner_ok' ) );
+	// owners checked only when new or changed
+	$plStored = [ [ 'key' => 'aaaa1111', 'owner' => 7 ], [ 'key' => 'bbbb2222', 'owner' => 0 ], [ 'key' => 'cccc3333', 'owner' => 9 ] ];
+	check( 'plan templates: cic_plan_new_owners leaves out an owner a stored step with the same key already has', [] === cic_plan_new_owners( [ [ 'key' => 'aaaa1111', 'owner' => 7 ], [ 'key' => 'cccc3333', 'owner' => 9 ] ], $plStored ) );
+	check( 'plan templates: cic_plan_new_owners lists an owner on a new step, a changed owner and an owner given to an unowned step, once each', [ 7, 8, 5 ] === cic_plan_new_owners( [ [ 'key' => 'dddd4444', 'owner' => 7 ], [ 'key' => 'aaaa1111', 'owner' => 8 ], [ 'key' => 'bbbb2222', 'owner' => 5 ], [ 'key' => 'eeee5555', 'owner' => 7 ] ], $plStored ) );
+	check( 'plan templates: cic_plan_new_owners never lists owner 0, and with nothing stored lists every owner', [ 9 ] === cic_plan_new_owners( [ [ 'key' => 'aaaa1111', 'owner' => 0 ], [ 'key' => 'ffff6666', 'owner' => 9 ] ], [] ) );
+	check( 'plan templates: cic_plan_save checks only cic_plan_new_owners() against the stored steps', false !== strpos( fn_body( $plFile, 'cic_plan_save' ), 'cic_plan_new_owners( $steps, ' ) && 1 === substr_count( fn_body( $plFile, 'cic_plan_save' ), 'cic_task_owner_ok(' ) );
 	// the name
 	check( 'plan templates: a name is trimmed and cut to 120; none is "Give the template a name."', [ 'Workshop', '' ] === cic_plan_clean_title( '  Workshop ' ) && [ '', 'Give the template a name.' ] === cic_plan_clean_title( '   ' ) && 120 === mb_strlen( cic_plan_clean_title( str_repeat( 'x', 130 ) )[0] ) );
 	// dates

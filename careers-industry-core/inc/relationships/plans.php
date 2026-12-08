@@ -171,6 +171,28 @@ function cic_plan_day_delta( string $from, string $to ): int {
 }
 
 /**
+ * The owners a save has to check are staff: each step's owner (not 0) when the step is new (no stored step has its key)
+ * or its owner differs from the stored step's, once each, in step order. An owner a stored step already has is left out,
+ * so a step owned by someone who has since lost Manage relationships doesn't stop the template being saved, as a task's
+ * unchanged owner doesn't (cic_task_update()). Pure.
+ *
+ * @param array $steps  Cleaned steps (cic_plan_clean_steps()).
+ * @param array $stored The template's stored steps, [] for a new template.
+ * @return int[]
+ */
+function cic_plan_new_owners( array $steps, array $stored ): array {
+	$had = array_column( $stored, 'owner', 'key' );
+	$out = [];
+	foreach ( $steps as $s ) {
+		$owner = (int) $s['owner'];
+		if ( $owner && ( ! array_key_exists( $s['key'], $had ) || (int) $had[ $s['key'] ] !== $owner ) && ! in_array( $owner, $out, true ) ) {
+			$out[] = $owner;
+		}
+	}
+	return $out;
+}
+
+/**
  * A template as the routes answer it: { id, title, steps } with the steps as stored; [] for anything not a live
  * ci_plan_tpl (gone, another type, or in the Trash).
  */
@@ -281,14 +303,16 @@ function cic_plan_uses( int $id ): array {
 
 /**
  * Makes ($id 0) or changes a template as $by. $in as the routes send it: title and steps, each changed only when present
- * (both cleaned on making one, an absent one as empty). Each step's owner, when not 0, must be staff
- * (cic_task_owner_ok()). Nothing is written while anything is refused.
+ * (both cleaned on making one, an absent one as empty). A step's owner must be staff (cic_task_owner_ok()) only when the
+ * step is new or its owner changed (cic_plan_new_owners()): an owner the stored step with the same key already has is
+ * kept even when they have since lost Manage relationships. Nothing is written while anything is refused.
  *
  * @return int|WP_Error The template's ID; cic_rel_missing (404) for a template that isn't there; cic_invalid (400) with
  *                      the fields title and steps.
  */
 function cic_plan_save( int $id, array $in, int $by ) {
-	if ( $id && ! cic_plan_template( $id ) ) {
+	$stored = $id ? cic_plan_template( $id ) : [];
+	if ( $id && ! $stored ) {
 		return cic_rel_missing();
 	}
 	$errors = [];
@@ -303,8 +327,8 @@ function cic_plan_save( int $id, array $in, int $by ) {
 	if ( ! $id || array_key_exists( 'steps', $in ) ) {
 		[ $steps, $bad ] = cic_plan_clean_steps( is_array( $in['steps'] ?? null ) ? $in['steps'] : [] );
 		$msgs            = $bad ? [ $bad['steps'] ] : [];
-		foreach ( $steps as $s ) {
-			if ( $s['owner'] && ! cic_task_owner_ok( $s['owner'] ) ) {
+		foreach ( cic_plan_new_owners( $steps, $stored['steps'] ?? [] ) as $owner ) {
+			if ( ! cic_task_owner_ok( $owner ) ) {
 				$msgs[] = 'Choose a staff member with Manage relationships.';
 				break;
 			}
