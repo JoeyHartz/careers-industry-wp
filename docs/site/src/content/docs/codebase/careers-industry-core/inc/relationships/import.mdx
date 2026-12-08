@@ -135,12 +135,12 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_values" hash="2f1134db33">
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_values" hash="eb50f74d4e">
 <Summary>One record's values in its kind's columns, each written the way an import reads it.</Summary>
 
 **When it runs.** [`cic_imp_export`](#fn-cic_imp_export) calls it for each record. The import calls it too ([`cic_imp_plan_org`](#fn-cic_imp_plan_org), [`cic_imp_plan_contact`](#fn-cic_imp_plan_contact), [`cic_imp_plan_tp`](#fn-cic_imp_plan_tp), [`cic_imp_plan_task`](#fn-cic_imp_plan_task), [`cic_imp_plan_step`](#fn-cic_imp_plan_step)), and [`cic_imp_write`](#fn-cic_imp_write) for an address, to compare a row with the record it matched.
 
-**What goes in / what comes out.** `$kind` and `$id`, the record: a number, or for a plan template step the string `{template ID}-{step key}`. It hands back every column of the kind, in the order of [`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns), each as a string (`''` when empty). An unknown kind, or an ID that isn't a record of that kind, gives `[]`. It doesn't look at a Contact's status: the caller chooses which records to ask about.
+**What goes in / what comes out.** `$kind` and `$id`, the record: a number, or for a plan template step the string `{template ID}-{step key}`; and, for a step, optionally `$tpls`, the templates already read by ID (the planner passes [`cic_imp_step_lookups`](#fn-cic_imp_step_lookups)'s, so it doesn't read the template again). It hands back every column of the kind, in the order of [`cic_imp_columns`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_columns), each as a string (`''` when empty). An unknown kind, or an ID that isn't a record of that kind, gives `[]`. It doesn't look at a Contact's status: the caller chooses which records to ask about.
 
 <Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_values">
   <Step lines="1-3">The name, the kind's column names, and the values found so far.</Step>
@@ -152,7 +152,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
   <Step lines="43-51">[`cic_tp_row`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_row) reads its day, kind, summary, Organization and Contact. Its values: the ID, the day (`Y-m-d`), the kind's label ("Meeting", or "Other" for a kind the site no longer has), the summary as staff wrote it, the Organization's name (empty when it has none, or it is gone or in the Trash) and the Contact from [`cic_imp_contact_cell`](#fn-cic_imp_contact_cell): its email, or its decoded name when it has none, and empty when there is none or it is in the Trash.</Step>
   <Step lines="52-58">A staff task: the post itself, and a helper that reads its `cic_task_` meta. A post that isn't a `ci_task` gives `[]`. Its owner's account, which may be gone.</Step>
   <Step lines="59-71">Its values: the ID; the title and notes as staff wrote them; the due date (`Y-m-d`, or empty); the owner's account email, empty when the account is gone (an owner who has lost Manage relationships keeps the task and their email is still written); `open` or `done`; the repeat as [`cic_task_repeat_cell`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_repeat_cell) writes it ("every 2 weeks", "every 3 months from completion", or empty); the Event's title from [`cic_imp_event_name`](#fn-cic_imp_event_name); the Organization's name; and the Contact, as a touchpoint's.</Step>
-  <Step lines="71-76">A plan template step: [`cic_imp_step_find`](#fn-cic_imp_step_find) reads its template and the step. An id that doesn't name one gives `[]`.</Step>
+  <Step lines="71-76">A plan template step: [`cic_imp_step_find`](#fn-cic_imp_step_find) finds its template and the step, in `$tpls` when given, else by reading the template. An id that doesn't name one gives `[]`.</Step>
   <Step lines="77-84">The step's owner's account, when it has one (it may be gone), and an empty value for any part a step stored before that part existed.</Step>
   <Step lines="85-95">Its values: the id again; the template's name, decoded; the title and notes as staff wrote them; the days from the event as a whole number, `-14`, or empty for none; the owner's account email, empty for none or a gone account; the checklist joined with `; `; the links as [`cic_imp_link_cell`](#fn-cic_imp_link_cell) writes them; and the check's label from `CIC_PLAN_CHECKS` ("Registration opens"), empty for none.</Step>
   <Step lines="96-102">Puts every column of the kind in order, each as a string and empty when the record has no value for it. Hands that back, or `[]` when no kind matched. The end of the function.</Step>
@@ -588,12 +588,12 @@ On a matched task, `assigned_to`, `status`, `repeat` and `notes` fill an empty v
 **Related.** [`cic_imp_plan`](#fn-cic_imp_plan), [`cic_imp_write_task`](#fn-cic_imp_write_task), [`cic_imp_plan_tp`](#fn-cic_imp_plan_tp).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan_step" hash="6ce6610cbe">
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan_step" hash="bbaa355926">
 <Summary>Works out what one row of a plan template steps file would do: which step it is, or that it adds one, and what it would change.</Summary>
 
 **When it runs.** [`cic_imp_plan`](#fn-cic_imp_plan) calls it for each row of a steps file.
 
-**What goes in / what comes out.** `$in`, the row's cells by column; `$overwrite`; `$look`, from [`cic_imp_step_lookups`](#fn-cic_imp_step_lookups); `$claimed`, the claims of the rows before it (`id:{template ID}-{step key}` and the row number). It hands back the same eight things as [`cic_imp_plan_org`](#fn-cic_imp_plan_org): the step's id (`''` for a new step), the name the preview shows ("E2E Plan Imported › Book the room"), how it matched (`id` or `name`), the changes, the columns kept, the problems, the values to write (the template's ID or 0, the template's name, the step's key, and the cleaned title, offset, owner ID or 0, notes, checklist, links and check), and no keys: a new step claims nothing, so two new steps with one title are both added.
+**What goes in / what comes out.** `$in`, the row's cells by column; `$overwrite`; `$look`, from [`cic_imp_step_lookups`](#fn-cic_imp_step_lookups), with `tpls.adds`, the steps earlier rows add to each template, which [`cic_imp_plan`](#fn-cic_imp_plan) keeps; `$claimed`, the claims of the rows before it (`id:{template ID}-{step key}` and the row number). It hands back the same eight things as [`cic_imp_plan_org`](#fn-cic_imp_plan_org): the step's id (`''` for a new step), the name the preview shows ("E2E Plan Imported › Book the room", either part left out when empty), how it matched (`id` or `name`), the changes, the columns kept, the problems, the values to write (the template's ID or 0, the template's name, the step's key, the cleaned title, offset, owner ID or 0, notes, checklist, links and check, and the template's slot for the 100-step count), and no keys: a new step claims nothing, so two new steps with one title are both added.
 
 <Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan_step">
   <Step lines="1-10">The name; a helper that reads a cell trimmed; one that reads a template's name decoded; the templates by ID; and nothing matched yet.</Step>
@@ -607,17 +607,18 @@ On a matched task, `assigned_to`, `status`, `repeat` and `notes` fill an empty v
   <Step lines="57-60">A link whose address doesn't start with `http://` or `https://` (`javascript:…`, say) is a problem, judged by [`cic_task_clean_links`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_clean_links): "links: use web addresses that start with http:// or https://."</Step>
   <Step lines="61-72">With no id, the template's first step whose title has the same name key as the row's (case and extra spaces ignored) and that no earlier row has claimed: the row is that step, matched by `name`. So a template with two steps of one title takes two rows of that title, in order.</Step>
   <Step lines="73-75">A row that adds a step needs a title: "Give the step a title."</Step>
-  <Step lines="76-77">The step's values as an export writes them, from [`cic_imp_values`](#fn-cic_imp_values), when the row is a step.</Step>
-  <Step lines="78-81">The days from the event through [`cic_imp_offset_cell`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_offset_cell); anything but a whole number from -730 to 730 is a problem.</Step>
-  <Step lines="82-89">The check through [`cic_imp_choice`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_choice), by key or label of `CIC_PLAN_CHECKS`; anything else is a problem that lists the labels.</Step>
-  <Step lines="90-104">The owner. A cell naming the step's own owner (any case) keeps them, even if they have lost Manage relationships, so an export comes back unchanged; any other email must be one of the staff, or it is a problem. An empty cell is 0: whoever starts the plan, for a new step, and no change for a step that has one.</Step>
-  <Step lines="105-113">The row's values, written as [`cic_imp_values`](#fn-cic_imp_values) writes a step's, so the two compare: the offset as a number, the owner's stored email, the checklist joined with `; `, the links through [`cic_imp_link_cell`](#fn-cic_imp_link_cell), the check as its label.</Step>
-  <Step lines="114-118">On a row matched by `name` the title made the match, so it is left out. [`cic_imp_merge`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_merge) compares each value with the step's: an empty cell changes nothing, an empty field is filled, and a different value is kept unless `$overwrite`. A checklist or links cell is one value, so with Overwrite it replaces the whole list.</Step>
-  <Step lines="119-130">The values to write: the template's ID (0 when the row makes a new one) and its name, the step's key, and the cleaned fields.</Step>
-  <Step lines="131-133">The name the preview shows, the template's and the step's titles, and everything handed back. The end of the function.</Step>
+  <Step lines="76">The step's values as an export writes them, from [`cic_imp_values`](#fn-cic_imp_values) given the templates already read, when the row is a step.</Step>
+  <Step lines="77-82">A template has at most 100 steps. The slot is the template (`id:412`), or for a template the file makes, its name key. A row that adds a step to a template that already has 100, counting the steps it has and the ones earlier rows add, is a problem with the words the save would refuse it with: "A template can have at most 100 steps." So the preview shows it, not just the import.</Step>
+  <Step lines="83-86">The days from the event through [`cic_imp_offset_cell`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_offset_cell); anything but a whole number from -730 to 730 is a problem.</Step>
+  <Step lines="87-94">The check through [`cic_imp_choice`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_choice), by key or label of `CIC_PLAN_CHECKS`; anything else is a problem that lists the labels.</Step>
+  <Step lines="95-109">The owner. A cell naming the step's own owner (any case) keeps them, even if they have lost Manage relationships, so an export comes back unchanged; any other email must be one of the staff, or it is a problem. An empty cell is 0: whoever starts the plan, for a new step, and no change for a step that has one.</Step>
+  <Step lines="110-118">The row's values, written as [`cic_imp_values`](#fn-cic_imp_values) writes a step's, so the two compare: the offset as a number, the owner's stored email, the checklist joined with `; `, the links through [`cic_imp_link_cell`](#fn-cic_imp_link_cell), the check as its label.</Step>
+  <Step lines="119-123">On a row matched by `name` the title made the match, so it is left out. [`cic_imp_merge`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_merge) compares each value with the step's: an empty cell changes nothing, an empty field is filled, and a different value is kept unless `$overwrite`. A checklist or links cell is one value, so with Overwrite it replaces the whole list.</Step>
+  <Step lines="124-136">The values to write: the template's ID (0 when the row makes a new one) and its name, the step's key, the cleaned fields and the slot.</Step>
+  <Step lines="137-139">The name the preview shows: the template's and the step's titles joined with " › ", an empty one left out whole (never trimmed byte by byte, which could cut an accented letter in half). Then everything handed back. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** What the preview says for a steps file, and so what the import writes. `dev/checks.php` checks the cleaners and the matching order; spec `44-relationships-import` round-trips a template with and without ids, makes a template from a file whose rows name it in two ways, fills and overwrites a step, adds one at the end, and checks each problem's words.
+**If you changed this.** What the preview says for a steps file, and so what the import writes. `dev/checks.php` checks the cleaners and the matching order; spec `44-relationships-import` round-trips a template with and without ids, makes a template from a file whose rows name it in two ways, fills and overwrites a step, adds one at the end, checks each problem's words, refuses a step past 100 in the preview, and keeps accented names whole.
 
 **Related.** [`cic_imp_write_step`](#fn-cic_imp_write_step), [`cic_imp_plan_task`](#fn-cic_imp_plan_task).
 </Function>
@@ -639,7 +640,7 @@ On a matched task, `assigned_to`, `status`, `repeat` and `notes` fill an empty v
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan" hash="c543a4a8f5">
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan" hash="88c1448c29">
 <Summary>Works out what importing a file would do, row by row, without writing anything: the preview.</Summary>
 
 **When it runs.** [`cic_rel_rest_import_preview`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_import_preview) calls it for the preview, and [`cic_imp_apply`](#fn-cic_imp_apply) calls it again before writing.
@@ -665,8 +666,9 @@ Or a 400 error: [`cic_imp_bad_kind`](#fn-cic_imp_bad_kind) for an unknown kind, 
   <Step lines="35-46">Plans the row with the kind's planner, each kind named: [`cic_imp_plan_org`](#fn-cic_imp_plan_org), [`cic_imp_plan_contact`](#fn-cic_imp_plan_contact), [`cic_imp_plan_tp`](#fn-cic_imp_plan_tp), [`cic_imp_plan_task`](#fn-cic_imp_plan_task) or [`cic_imp_plan_step`](#fn-cic_imp_plan_step), which is also given the claims so far so it can pass over a step an earlier row is about. The kind was checked at the top, so one of them always runs.</Step>
   <Step lines="47-57">Each record belongs to the first row about it: a matched row claims its ID, a new one its keys (a domain or name, an email, a touchpoint's or a task's key; a new step claims nothing). A row whose claim an earlier row made is a problem: "Same Contact as row 4."</Step>
   <Step lines="58-65">The status: any problem makes the row a problem and nothing of it is written; no match is added; a match with changes is updated, without is skipped.</Step>
-  <Step lines="66-80">The row as the plan shows it, and its values to write. A step's `id` stays a string (`412-k3m9q2xa`, or `''` for a new one); every other kind's is a number.</Step>
-  <Step lines="81-90">Hands back the plan, with the token made from the rows with `md5`. Nothing is stored between the preview and the import. The end of the function.</Step>
+  <Step lines="66-68">A step row that will be added counts toward its template's 100 steps (`tpls.adds` in the lookups, by the write's slot), for the rows after it.</Step>
+  <Step lines="69-83">The row as the plan shows it, and its values to write. A step's `id` stays a string (`412-k3m9q2xa`, or `''` for a new one); every other kind's is a number.</Step>
+  <Step lines="84-93">Hands back the plan, with the token made from the rows with `md5`. Nothing is stored between the preview and the import. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** What staff see in the preview would no longer be what the import writes. `dev/checks.php` checks the limits, the token and that the real cleaners are used; spec `44-relationships-import` previews every kind of file in it.
@@ -791,7 +793,7 @@ Or a 400 error: [`cic_imp_bad_kind`](#fn-cic_imp_bad_kind) for an unknown kind, 
   <Step lines="42-44">An added row: the step goes at the end of the template's steps. `cic_plan_clean_steps` gives it a key when the template is saved.</Step>
   <Step lines="45-58">An updated row: the step with the planned key. Gone since the preview, it is `cic_rel_missing`.</Step>
   <Step lines="59-64">Only the changed columns are copied onto it, under the step's own names (`days_from_event` as `offset`, `assigned_to` as `owner`, `ticks_when` as `check`).</Step>
-  <Step lines="65-68">`cic_plan_save` with the whole list of steps, each keeping its key, so no step is dropped or loses its key. It cleans them all again and refuses a step whose owner isn't staff.</Step>
+  <Step lines="65-68">`cic_plan_save` with the whole list of steps, each keeping its key, so no step is dropped or loses its key. It cleans them all again and refuses a new step's owner, or a changed one, who isn't staff; a step keeps an owner it already had.</Step>
   <Step lines="69-70">The id: the new last step's for an added row, the planned one for an updated row. The end of the function.</Step>
 </Walkthrough>
 

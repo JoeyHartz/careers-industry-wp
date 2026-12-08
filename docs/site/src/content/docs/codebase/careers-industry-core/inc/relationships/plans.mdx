@@ -171,6 +171,24 @@ The plugin loads it with the other relationships files, right after [`task-feed.
 **If you changed this.** A moved Event could move its steps a day too far or too short. The checks count 7 days, -7 days, 0, and the 10 days from March 10 to March 20, 2027, across the change to daylight-saving time.
 </Function>
 
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_new_owners" hash="d1be61beb6">
+<Summary>Lists the step owners a save has to check are staff: the owner of a new step, or of a step whose owner changed. An owner the stored step already has is left out.</Summary>
+
+**When it runs.** [`cic_plan_save`](#fn-cic_plan_save) calls it whenever steps are saved. The plan templates checks in `dev/checks.php` run it.
+
+**What goes in / what comes out.** `$steps`, the cleaned steps (from [`cic_plan_clean_steps`](#fn-cic_plan_clean_steps)), and `$stored`, the template's stored steps (`[]` for a new template). It hands back a list of user IDs, each once, in step order. Owner 0 (whoever starts the plan) is never in it. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_new_owners">
+  <Step lines="1-3">Reads the stored owners by step key.</Step>
+  <Step lines="4-9">For each step with an owner: it is listed when no stored step has the step's key (a new step), or the stored step's owner is someone else (a changed owner), and it isn't listed already.</Step>
+  <Step lines="10-11">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Listing every owner again would bring back the old problem: one step owned by someone who has since lost Manage relationships would refuse every change to the template, from the Plan templates tab and from a steps CSV file. Leaving out a new or changed owner would let a template hold a step for someone who can't see its tasks. The plan templates checks run it on kept, new, changed and empty owners; spec `44-relationships-import`'s "a template keeps a step owner who left staff" saves such a template through the import and the route.
+
+**Related.** [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) checks a task's owner only when it changes, in the same way.
+</Function>
+
 <Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_template" hash="68b322a0ac">
 <Summary>Reads one template as the routes answer it: its ID, name and steps. Anything that isn't a template there now gives an empty list.</Summary>
 
@@ -254,27 +272,27 @@ The plugin loads it with the other relationships files, right after [`task-feed.
 **If you changed this.** The template list's "used by" count would be wrong, and Apply would change the wrong plans. Spec `46-event-plans` checks a new template's `uses` is 0, and that a template on two upcoming Events and a past one has `uses` 2 and that Apply leaves the past one alone.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_save" hash="852e718b83">
-<Summary>Makes a template (ID 0) or changes one as a staff member: its name and steps, each changed only when sent. Refuses a step whose owner isn't staff, and writes nothing while anything is refused.</Summary>
+<Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_save" hash="ab39d253f6">
+<Summary>Makes a template (ID 0) or changes one as a staff member: its name and steps, each changed only when sent. Refuses a new or changed step owner who isn't staff, keeps an owner a step already had, and writes nothing while anything is refused.</Summary>
 
 **When it runs.** [`cic_rel_rest_template_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_add) and [`cic_rel_rest_template_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_template_save) call it as the signed-in staff member. The test helper route `plan-tpl` calls it as `admin`.
 
 **What goes in / what comes out.** `$id`, the template's ID or 0 for a new one; `$in`, the body (`title`, `steps`); and `$by`, the staff member, the new template's author. It hands back the template's ID, or an error: `cic_rel_missing` (404) for a template that isn't there, or `cic_invalid` (400) with the refusals under `title` and `steps`.
 
 <Walkthrough file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_save">
-  <Step lines="1-4">A change to a template that isn't there ([`cic_plan_template`](#fn-cic_plan_template) gives `[]`) is 404.</Step>
-  <Step lines="5-13">For a new template, or when a name is sent: [`cic_plan_clean_title`](#fn-cic_plan_clean_title) cleans it (a name that isn't a plain value counts as empty), and its refusal goes under `title`.</Step>
-  <Step lines="14-16">For a new template, or when steps are sent: [`cic_plan_clean_steps`](#fn-cic_plan_clean_steps) cleans them (anything not a list is no steps), and its refusal starts the list of messages.</Step>
-  <Step lines="17-22">Each step with an owner must be staff ([`cic_task_owner_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_owner_ok)): the first that isn't adds "Choose a staff member with Manage relationships.", once. A step with no owner (0) goes to whoever starts the plan.</Step>
-  <Step lines="23-29">The messages, joined, go under `steps`. Any refusal answers `cic_bad`'s 400 "Not saved. Check the fields marked below.", before anything is written.</Step>
-  <Step lines="30-40">A new template is saved through [`cic_tp_insert`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_insert), so the text is kept as written: always published, by `$by`, with the name and the steps in `cic_tpl_steps`. Both are slashed first, because WordPress takes slashes out as it saves, which would take a backslash out of the text. The new ID, or WordPress's error, is handed back.</Step>
-  <Step lines="41-51">A change of name saves only the title, slashed, through `cic_tp_insert`; WordPress's error is handed back.</Step>
-  <Step lines="52-56">A change of steps replaces `cic_tpl_steps`, slashed. Hands back the ID.</Step>
+  <Step lines="1-5">Reads the stored template once ([`cic_plan_template`](#fn-cic_plan_template)); a change to a template that isn't there (`[]`) is 404.</Step>
+  <Step lines="6-14">For a new template, or when a name is sent: [`cic_plan_clean_title`](#fn-cic_plan_clean_title) cleans it (a name that isn't a plain value counts as empty), and its refusal goes under `title`.</Step>
+  <Step lines="15-17">For a new template, or when steps are sent: [`cic_plan_clean_steps`](#fn-cic_plan_clean_steps) cleans them (anything not a list is no steps), and its refusal starts the list of messages.</Step>
+  <Step lines="18-23">The owners of new steps and changed owners ([`cic_plan_new_owners`](#fn-cic_plan_new_owners), against the stored steps) must be staff ([`cic_task_owner_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_owner_ok)): the first that isn't adds "Choose a staff member with Manage relationships.", once. A step keeps an owner it already had, even one who has since lost Manage relationships, so the rest of the template can still be changed. A step with no owner (0) goes to whoever starts the plan.</Step>
+  <Step lines="24-30">The messages, joined, go under `steps`. Any refusal answers `cic_bad`'s 400 "Not saved. Check the fields marked below.", before anything is written.</Step>
+  <Step lines="31-41">A new template is saved through [`cic_tp_insert`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_insert), so the text is kept as written: always published, by `$by`, with the name and the steps in `cic_tpl_steps`. Both are slashed first, because WordPress takes slashes out as it saves, which would take a backslash out of the text. The new ID, or WordPress's error, is handed back.</Step>
+  <Step lines="42-52">A change of name saves only the title, slashed, through `cic_tp_insert`; WordPress's error is handed back.</Step>
+  <Step lines="53-57">A change of steps replaces `cic_tpl_steps`, slashed. Hands back the ID.</Step>
 </Walkthrough>
 
-**If you changed this.** A template could hold a step for someone who can't see the tasks it would make, or half a change could be saved with a refusal. The plan templates checks in `dev/checks.php` read the order (owner check, refusal, write) and the slashes; spec `46-event-plans` refuses an owner without the permission, takes a staff owner, and keeps keys and name across separate changes.
+**If you changed this.** A template could hold a step for someone who can't see the tasks it would make, or half a change could be saved with a refusal. Checking every owner on every save would refuse any change to a template with a step owned by someone who has left staff. The plan templates checks in `dev/checks.php` read the order (owner check, refusal, write), the slashes, and that only [`cic_plan_new_owners`](#fn-cic_plan_new_owners) is checked; spec `46-event-plans` refuses an owner without the permission, takes a staff owner, and keeps keys and name across separate changes, and spec `44-relationships-import` saves a template whose step owner left staff, through a steps file and the route.
 
-**Related.** [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add) checks a task's owner the same way.
+**Related.** [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add) checks a new task's owner the same way, and [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) a changed one.
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_delete" hash="7847affd50">

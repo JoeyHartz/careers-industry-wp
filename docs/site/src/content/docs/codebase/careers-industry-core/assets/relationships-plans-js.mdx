@@ -309,7 +309,7 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="1">The name and what goes in.</Step>
   <Step lines="2">Makes ids for this step’s fields.</Step>
   <Step lines="3">The staff the page knows who can be assigned.</Step>
-  <Step lines="4">An owner who isn’t staff any more is kept as an option, "A former staff member", so the route can refuse it and say so.</Step>
+  <Step lines="4">An owner who isn’t staff any more is kept as an option, "A former staff member", so the step keeps them: the route refuses such an owner only on a new step or a changed one, and then says so.</Step>
   <Step lines="5-7">The "Assigned to" options, the first "Whoever starts the plan".</Step>
   <Step lines="8-11">The "Ticks itself when" options, the first "Staff tick it", then the checks the page lists.</Step>
   <Step lines="12">The fieldset with the step’s key and place, and its legend "Step \{n\}".</Step>

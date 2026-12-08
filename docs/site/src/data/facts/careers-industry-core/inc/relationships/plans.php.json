@@ -95,6 +95,15 @@
    "cic_plan_ymd"
   ]
  },
+ "cic_plan_new_owners": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: plan templates\" checks"
+   }
+  ]
+ },
  "cic_plan_template": {
   "triggers": [
    {
@@ -198,6 +207,7 @@
    "cic_plan_template",
    "cic_plan_clean_title",
    "cic_plan_clean_steps",
+   "cic_plan_new_owners",
    "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
    "careers-industry-core/inc/accounts/rest.php#cic_bad",

@@ -226,7 +226,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`drawColumns`](#fn-drawColumns) and [`drawOut`](#fn-drawOut).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-import.js" name="draw" hash="53debb799d">
+<Function file="careers-industry-core/assets/relationships-import.js" name="draw" hash="8079bc6bc3">
 <Summary>Draws the whole tab once: the Import form, empty places for the columns and the preview, and the Export buttons.</Summary>
 
 **When it runs.** The first time [`show`](#fn-show) runs.
@@ -240,7 +240,7 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="7-9">The "Import" heading and the form.</Step>
   <Step lines="10-13">The select "What the file holds" and the file input "CSV file" (`.csv`), each with a place for a message from the site beside it.</Step>
   <Step lines="14">The checkbox "Overwrite existing values".</Step>
-  <Step lines="15">The line that says an import fills empty fields only; that with Overwrite a list in the file (tags, domains or past Organizations) replaces the whole list; that an import never deletes a record; and that empty cells change nothing.</Step>
+  <Step lines="15">The line that says an import fills empty fields only; that with Overwrite a list in the file (tags, domains, past Organizations, or a step's checklist or links) replaces the whole list; that an import never deletes a record; and that empty cells change nothing.</Step>
   <Step lines="16-17">The Preview button, and the end of the form.</Step>
   <Step lines="18-20">An empty place for the columns, then the place for the preview: an empty top part, the counts line and an empty part for the rows. The counts line, `#cic-io-count`, is `role="status"` and is there from the start, empty, so a screen reader announces it each time [`drawOut`](#fn-drawOut) fills it; `tabindex="-1"` lets the tab move focus to it.</Step>
   <Step lines="21-24">The "Export" heading; a line that says importing an export again changes nothing, and that an import takes up to 2,000 rows, so a bigger export has to be split first; the buttons; and a place for an error.</Step>

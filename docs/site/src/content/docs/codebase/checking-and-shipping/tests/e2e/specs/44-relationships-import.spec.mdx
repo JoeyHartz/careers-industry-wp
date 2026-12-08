@@ -1,6 +1,6 @@
 ---
 title: 44-relationships-import.spec.js
-description: The end-to-end test of exporting and importing Organizations, Contacts, touchpoints, staff tasks and plan template steps as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips; a name two records share round-trips on the record's own row, a name or tag with < or a typed &amp; is the same on every import, and a student's email makes no Contact. The Import and export tab shows each kind's columns and a template, previews and imports from the screen, runs a stale preview again, shows markup as text, reads a Windows-1252 file with its note shown once, downloads exports, and fits a phone. Staff tasks export and re-import with zero changes, a tasks file adds tasks once and never makes a next task, a repeat with no due cell is judged against the task's due date, and a task row's problems are shown. Plan template steps export and re-import with zero changes, a steps file makes a template once, and a step row's problems are shown.
+description: The end-to-end test of exporting and importing Organizations, Contacts, touchpoints, staff tasks and plan template steps as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips; a name two records share round-trips on the record's own row, a name or tag with < or a typed &amp; is the same on every import, and a student's email makes no Contact. The Import and export tab shows each kind's columns and a template, previews and imports from the screen, runs a stale preview again, shows markup as text, reads a Windows-1252 file with its note shown once, downloads exports, and fits a phone. Staff tasks export and re-import with zero changes, a tasks file adds tasks once and never makes a next task, a repeat with no due cell is judged against the task's due date, and a task row's problems are shown. Plan template steps export and re-import with zero changes, a steps file makes a template once, a step row's problems are shown, a template keeps a step owner who left staff, the preview refuses a step past 100, and a step row's name keeps accented letters.
 source: tests/e2e/specs/44-relationships-import.spec.js
 ---
 
@@ -20,7 +20,7 @@ This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end t
 - The file is built, and an import planned and written, by [`relationships/import.php`](/codebase/careers-industry-core/inc/relationships/import/), with the columns, the reader and the writer from [`relationships/csv.php`](/codebase/careers-industry-core/inc/relationships/csv/).
 - It uses the test site's helper routes `imp-reset`, `imp-count` and `imp-log`, and spec 43's `relp-seed`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#import-and-export)). It also runs spec 42's `contact-reset`, and its `contact-account` to make a connected Contact.
 - The staff task tests use spec 45's helper routes `task-reset`, `task-make`, `task-get`, `task-event`, `task-staff` and `task-revoke`, also in `ci-e2e.php` (see [`45-staff-tasks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/)).
-- The plan template step tests use spec 46's helper routes `plan-reset` and `plan-tpl`, also in `ci-e2e.php` (see [`46-event-plans.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/46-event-plansspec/)), and spec 45's `task-staff`.
+- The plan template step tests use spec 46's helper routes `plan-reset` and `plan-tpl`, also in `ci-e2e.php` (see [`46-event-plans.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/46-event-plansspec/)), and spec 45's `task-staff` and `task-revoke` (which gives the permission back with `manage: true`).
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), `restNonce` and `day` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 
 ## Before reading this
@@ -267,6 +267,24 @@ Last comes a group of its own, "plan template steps", which runs spec 46's `plan
 1. Signed in as `admin` with the permission, `task-staff` makes an Administrator without Manage relationships, and `makeTemplate` makes "E2E Plan Problems" (one step) and "E2E Plan Elsewhere".
 2. A file of seven rows imports with Overwrite as 7 problems, each word for word: the Administrator's email (`assigned_to: {email} isn't a staff account with Manage relationships.`), a `javascript:` link ("links: use web addresses that start with http:// or https://."), "When it rains" in `ticks_when` (the three labels), an empty title ("Give the step a title."), an empty template ("template: name the template the step is in."), an id whose key isn't there ("No step has id … here. Leave id empty to add it."), and the step's own id with the other template's name ("template: this step is in "E2E Plan Problems". A step can't move to another template.").
 3. The template is unchanged.
+
+**A template keeps a step owner who left staff.**
+
+1. Signed in as `admin` with the permission, `task-staff` makes a staff member, and `makeTemplate` makes "E2E Plan Former" with a step "Theirs" they own and a step "Open". Then `task-revoke` takes their permission.
+2. The export's row for "Theirs" still has their email, and the file previews with Overwrite as 2 skipped.
+3. A file adding "Added" to the template imports as 1 added, with no problem, and the template has three steps, "Theirs" still theirs.
+4. Through the route `POST rel/templates/{id}`, a change to the notes of "Open" saves (200), every step keeping its key and owner.
+5. A new step owned by them, or "Open" given to them, is still refused (400, "Choose a staff member with Manage relationships."), and the template is unchanged.
+6. At the end, even when a step failed, `task-revoke` with `manage: true` gives the permission back.
+
+**A template has at most 100 steps, in the preview too.**
+
+1. `makeTemplate` makes "E2E Plan Full" with 98 steps.
+2. A file adding "Step 99", "Step 100" and "Step 101", then "Step 1" again, previews as added, added, a problem ("A template can have at most 100 steps.") and skipped; the import does the same, and the template has 100 steps.
+
+**A step row's name keeps every character.**
+
+1. A preview of rows for "E2E Plan Menú" with no title, "Café" with no template, and "E2E Plan Menú" with "Déjà vu" names them "E2E Plan Menú", "Café" and "E2E Plan Menú › Déjà vu": an empty part is left out, and no accented letter is cut.
 
 ## If you changed this
 

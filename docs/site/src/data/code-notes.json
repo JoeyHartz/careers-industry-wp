@@ -5242,7 +5242,7 @@
  {
   "id": "imp-list-cell-separator-in-a-name",
   "unit": "careers-industry-core/inc/relationships/import.php#cic_imp_values",
-  "hash": "2f1134db33",
+  "hash": "eb50f74d4e",
   "kind": "question",
   "status": "open",
   "summary": "An export joins a Contact's past Organizations and tags with \"; \", and nothing stops an Organization name holding a semicolon, or a tag holding a semicolon or a comma (an import splits tags on both), so such a record would not come back the same from its own export. The same holds for a plan template step's checklist items and link labels, joined with \"; \" too.",

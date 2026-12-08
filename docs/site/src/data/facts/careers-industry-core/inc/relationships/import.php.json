@@ -311,7 +311,7 @@
    "careers-industry-core/inc/relationships/csv.php#cic_imp_merge"
   ],
   "assumes": [
-   "`$look` is from cic_imp_lookups in the same request, for a steps file, so it holds the staff and the templates.",
+   "`$look` is from cic_imp_lookups in the same request, for a steps file, so it holds the staff and the templates; cic_imp_plan adds `tpls.adds`, the steps earlier rows add to each template, for the 100-step limit.",
    "`$claimed` is cic_imp_plan's claims of the rows before this one."
   ]
  },

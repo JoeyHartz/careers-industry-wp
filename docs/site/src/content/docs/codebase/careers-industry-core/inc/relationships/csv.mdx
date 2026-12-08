@@ -34,7 +34,7 @@ It adds no hooks.
 
 ## Functions
 
-<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_columns" hash="6573fb2690">
+<Function file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_columns" hash="5f3b19d2d7">
 <Summary>Every column of each kind of file, in the order of the template and the export, with what it means, what may go in it, and whether an import needs it.</Summary>
 
 **When it runs.** [`cic_imp_header`](#fn-cic_imp_header) runs it to know a kind's columns, and [`cic_imp_values`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values) and [`cic_imp_export`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_export) for the columns of an export. The checks in `dev/checks.php` run it too.
@@ -43,7 +43,7 @@ It adds no hooks.
 
 <Walkthrough file="careers-industry-core/inc/relationships/csv.php" name="cic_imp_columns">
   <Step lines="1-6">The name, and `$col`, which builds one column's entry from its meaning, what is allowed and whether it is required (it isn't, unless said).</Step>
-  <Step lines="7-13">The pieces more than one column shares: the `id` column (the record's number, empty for a new record), the text rule for the address columns, the list of touchpoint kinds, each label from `CIC_TP_KINDS` followed by a note that the keys work too, and how a `contact` cell names a Contact (by email, or by exact name when they have none), which touchpoints and staff tasks share. Then what a step's `ticks_when` takes: the labels of `CIC_PLAN_CHECKS` (from [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/)) joined as "Registration opens, Exhibitors are confirmed or Reviewers are confirmed", the first key as an example, and that empty means staff tick it.</Step>
+  <Step lines="7-13">The pieces more than one column shares: the `id` column (the record's number, empty for a new record), the text rule for the address columns, the list of touchpoint kinds, each label from `CIC_TP_KINDS` followed by a note that the keys work too, and how a `contact` cell names a Contact (by email, or by exact name when they have none), which touchpoints and staff tasks share. Then what a step's `ticks_when` takes: the labels of `CIC_PLAN_CHECKS` (from [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/)) joined as "Registration opens, Exhibitors are confirmed or Reviewers are confirmed", the first key as an example, and that empty means the option "Staff tick it": staff mark the step done.</Step>
   <Step lines="14-23">Starts the answer with the Organization columns: `id`, then `name` (required), `type`, `relationship`, `website`, `location` and `domains`.</Step>
   <Step lines="24-42">The Contact columns: `id`, then `name` (required), `email`, `phone`, `linkedin`, `title`, `organization`, `past_organizations`, `tags`, `alumni`, `class_year`, `degree` and the five address columns `street`, `city`, `region`, `postcode` and `country`.</Step>
   <Step lines="43-50">The touchpoint columns: `id`, then `date`, `kind` and `summary` (all three required), `organization` and `contact`.</Step>
