@@ -5051,7 +5051,7 @@ add_action(
 					'methods'             => 'GET',
 					'permission_callback' => $open,
 					'callback'            => function ( WP_REST_Request $r ) {
-						$tpl = cic_plan_template( (int) $r['id'] );
+						$tpl     = cic_plan_template( (int) $r['id'] );
 						$dropped = $tpl ? get_post_meta( $tpl['id'], 'cic_tpl_dropped', true ) : [];
 						return $tpl ? new WP_REST_Response( $tpl + [ 'dropped' => (object) ( is_array( $dropped ) ? $dropped : [] ) ] ) : new WP_Error( 'e2e_none', 'No such template.', [ 'status' => 404 ] );
 					},

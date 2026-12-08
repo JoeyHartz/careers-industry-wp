@@ -261,7 +261,7 @@ function cic_plan_tick( int $now ): int {
 	if ( ! cic_rel_on() ) {
 		return 0;
 	}
-	$ids  = get_posts(
+	$ids = get_posts(
 		[
 			'post_type'   => 'ci_task',
 			'post_status' => 'publish',
