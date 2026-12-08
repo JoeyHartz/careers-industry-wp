@@ -219,7 +219,7 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
 **Related.** Uses [`ci_text_allowed_html`](#fn-ci_text_allowed_html) and [`ci_text_plain`](#fn-ci_text_plain). Called by [`ci_text_save`](#fn-ci_text_save), [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t), [`ci_clean_step`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_step), and itself.
 </Function>
 
-<Function file="careers-industry/inc/site-text.php" name="ci_text_save" hash="e1b8fbb1c2">
+<Function file="careers-industry/inc/site-text.php" name="ci_text_save" hash="4e23491484">
 <Summary>Saves changes to wording in `ci_site_text`, after cleaning each one, and keeps the last five versions of each changed field. It hands back how many fields changed.</Summary>
 
 **When it runs.** Only from this file's `admin_init` code, when staff press Save or "Back to the original" on the Site messages screen. The end-to-end <Term k="test">test</Term> [`tests/e2e/specs/09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) saves wording there and checks it shows on the site.
@@ -232,7 +232,7 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
   <Step lines="7-11">For each change, it skips a key that isn't in the list, and keeps the field's facts in `$f`.</Step>
   <Step lines="12-17">A new value is cleaned with [`ci_text_clean`](#fn-ci_text_clean). If that leaves nothing usable, or the value's type differs from the default's (text where a list belongs), the change is skipped. A heading, headline or eyebrow field (`h` in the field list) then loses any `<i>` or `<em>` tags, through [`ci_text_unitalic`](#fn-ci_text_unitalic), and keeps the words.</Step>
   <Step lines="19">`$was` is the wording shown before: the saved value, or the default.</Step>
-  <Step lines="20-23">Going back to the default (`null`, or the default itself): if nothing was saved, there's nothing to do. Otherwise the saved value is removed.</Step>
+  <Step lines="20-23">Going back to the default (`null`, the default itself, or, for a heading, the default without its italics, which is what the default saved unchanged becomes once its italics are removed): if nothing was saved, there's nothing to do. Otherwise the saved value is removed. Without the last case, a heading whose default still has `<i>` would be stored as an edit when saved unchanged, and would no longer follow its default.</Step>
   <Step lines="24-25">The same as what's shown now: nothing to do.</Step>
   <Step lines="26-28">Anything else is saved under the key.</Step>
   <Step lines="29-38">Adds the wording shown before to the front of the field's history, with the time and the person's name, and keeps only the newest five.</Step>
@@ -241,7 +241,7 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
   <Step lines="47-48">Hands back the count.</Step>
 </Walkthrough>
 
-**If you changed this.** Visitors see the new messages on their next page view: `sections.php` puts the saved `Messages|…` wording into `window.CI.text` on every page, and `site.js` uses it over the defaults. The page-not-found page reads it through [`ci_t`](#fn-ci_t). Because it starts from [`ci_text_saved`](#fn-ci_text_saved), every save that changes a field drops the saved keys that are not in the list of wording, except the old `Header & footer|…` wording, which it puts back. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks both. The history in `ci_site_text_hist` is written here but nothing in the theme or plugin reads it or shows it. This function does no checks of its own: the `admin_init` code checks the capability and the nonce before it calls it.
+**If you changed this.** Visitors see the new messages on their next page view: `sections.php` puts the saved `Messages|…` wording into `window.CI.text` on every page, and `site.js` uses it over the defaults. The page-not-found page reads it through [`ci_t`](#fn-ci_t). Because it starts from [`ci_text_saved`](#fn-ci_text_saved), every save that changes a field drops the saved keys that are not in the list of wording, except the old `Header & footer|…` wording, which it puts back. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks both, and that a heading whose default has italics, saved unchanged, isn't stored and replaces an edit with the default. The history in `ci_site_text_hist` is written here but nothing in the theme or plugin reads it or shows it. This function does no checks of its own: the `admin_init` code checks the capability and the nonce before it calls it.
 
 **Related.** Uses [`ci_text_fields`](#fn-ci_text_fields), [`ci_text_saved`](#fn-ci_text_saved), [`ci_text_clean`](#fn-ci_text_clean) and [`ci_text_unitalic`](#fn-ci_text_unitalic). Called only by this file's `admin_init` code.
 </Function>

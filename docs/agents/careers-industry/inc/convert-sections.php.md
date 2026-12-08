@@ -100,6 +100,7 @@ Builds the full list of generators: this file's own, then the ones for sections 
   - `careers-industry/inc/convert.php#ci_b_list`
   - `careers-industry/inc/convert.php#ci_b_details`
   - `careers-industry/inc/convert.php#ci_b_cols`
+  - `careers-industry/inc/site-text.php#ci_text_unitalic`
   - `careers-industry/inc/convert.php#ci_conv_url`
   - `careers-industry/inc/convert.php#ci_conv_inquire`
   - `careers-industry/inc/convert-sections.php#ci_conv_rows`

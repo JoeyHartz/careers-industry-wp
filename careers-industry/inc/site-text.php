@@ -194,7 +194,7 @@ function ci_text_save( array $changes ) {
 			}
 		}
 		$was = array_key_exists( $k, $saved ) ? $saved[ $k ] : $f['d'];
-		if ( $v === null || $v === $f['d'] ) {
+		if ( $v === null || $v === $f['d'] || ( $f['h'] && $v === ci_text_unitalic( $f['d'] ) ) ) { // a heading's original, saved as shown (without its italics), is the original
 			if ( ! array_key_exists( $k, $saved ) ) {
 				continue;
 			} unset( $saved[ $k ] );

@@ -984,7 +984,7 @@
     var stepPanel = !it ? null : el('div', { className: 'ge-panel' },
       el('h3', null, 'Step ' + stI + ': ' + plain(it.s.n)),
       el(LazyText, { key: 'n' + it.kind + it.s.k, label: 'Step name', value: plain(it.s.n), onSave: function (v) { editStep(it, function (x) { x.n = v; }); } }),
-      el(LazyText, { key: 'h' + it.kind + it.s.k, label: 'Heading', help: 'Put a word in <i>…</i> for the orange italic.', value: it.s.h || '', onSave: function (v) { editStep(it, function (x) { x.h = v; }); } }),
+      el(LazyText, { key: 'h' + it.kind + it.s.k, label: 'Heading', value: it.s.h || '', onSave: function (v) { editStep(it, function (x) { x.h = v; }); } }),
       it.kind === 'shared' ? el('p', { className: 'ci-pf-d' }, 'Its paragraphs are edited in the side panel (Steps). This step is shared by every design type.') : el('p', { className: 'ci-pf-d' }, 'Its tips are edited in the side panel (Examples). This step belongs to this design type’s example.'),
       el('h3', null, 'Pages it shows (' + FMT_NAMES[fmt] + ')'),
       stI === 0 ? el('p', { className: 'ci-pf-d' }, 'The first step always shows the whole example.') : el('div', null,

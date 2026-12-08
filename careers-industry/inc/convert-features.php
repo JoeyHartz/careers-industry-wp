@@ -82,8 +82,8 @@ function ci_conv_feature_generators() {
 	$g['contact.meeting'] = fn( $w, $num, $post, $b ) => ci_b_split_x( $num, $w( 'Contact|Meeting › Heading', 'html' ), [ ci_b_p( $w( 'Contact|Meeting › Text', 'html' ), 'muted' ) ], [ $f( $b ) ] );
 
 	/* ---- The heading as blocks above a full-width feature ---- */
-	// the hero, as the site draws it (.hero): its second line bold, its third in orange italics; the intro and the
-	// search box side by side
+	// the hero, as the site draws it (.hero): its second line bold, its third in <em> (the site draws it upright and orange,
+	// with the swash underline); the intro and the search box side by side
 	$g['home.hero'] = fn( $w, $num, $post, $b ) => ci_b_group(
 		[
 			ci_b_p( $w( 'Home|Hero › Eyebrow', 'html' ), 'eyebrow' ),

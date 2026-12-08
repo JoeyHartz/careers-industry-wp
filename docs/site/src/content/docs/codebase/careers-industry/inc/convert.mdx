@@ -311,12 +311,12 @@ Everything else is a function, run when other code calls it.
 **Related.** Called by [`ci_conv_wording`](#fn-ci_conv_wording), [`ci_conv_h`](#fn-ci_conv_h), [`ci_conv_page`](#fn-ci_conv_page) and `ci_pat_wording`.
 </Function>
 
-<Function file="careers-industry/inc/convert.php" name="ci_conv_wording" hash="2489f1e32d">
+<Function file="careers-industry/inc/convert.php" name="ci_conv_wording" hash="4c53ac78fd">
 <Summary>Gathers the wording a page shows and hands back a small function that reads one piece of it by its name.</Summary>
 
 **When it runs.** Once per page, at the start of [`ci_conv_page`](#fn-ci_conv_page).
 
-**What goes in / what comes out.** The page. It hands back an <Term k="anonymous-function">anonymous function</Term>, the **reader**, called `$w` in the generators. `$w( 'Contact|Write to us › Heading' )` gives that wording as it is, which may be a list. `$w( key, 'html' )` gives it cleaned by [`ci_conv_kses`](#fn-ci_conv_kses). `$w( key, 'text' )` gives it escaped as plain text.
+**What goes in / what comes out.** The page. It hands back an <Term k="anonymous-function">anonymous function</Term>, the **reader**, called `$w` in the generators. `$w( 'Contact|Write to us › Heading' )` gives that wording as it is, which may be a list, except that a heading, headline or eyebrow loses its italics. `$w( key, 'html' )` gives it cleaned by [`ci_conv_kses`](#fn-ci_conv_kses). `$w( key, 'text' )` gives it escaped as plain text.
 
 <Walkthrough file="careers-industry/inc/convert.php" name="ci_conv_wording">
   <Step lines="1">The name and the page.</Step>
@@ -326,14 +326,15 @@ Everything else is a function, run when other code calls it.
   <Step lines="7">Wording the page shows from another page is added on top: `ci_shared_text_for` in [`shared-text.php`](/codebase/careers-industry/inc/shared-text/#fn-ci_shared_text_for) gives the owner page's edits, like the ways to partner that the home page borrows.</Step>
   <Step lines="8">The reader it hands back. `use` lets it keep the fields and the edits.</Step>
   <Step lines="9">The value: the page's edit if there is one, else the original, else `''`.</Step>
-  <Step lines="10-12">With `'html'`, cleaned.</Step>
-  <Step lines="13-15">With `'text'`: `wp_specialchars_decode` first turns stored codes like `&amp;` back into `&`, then `esc_html` escapes it once, so it is never escaped twice.</Step>
-  <Step lines="16-18">Otherwise the value as it is. Then the end of the reader and of the function.</Step>
+  <Step lines="10">A heading, headline or eyebrow (a field `ci_text_fields` marks `h`) loses its `<i>` and `<em>` tags, keeping their words, through `ci_text_unitalic` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_unitalic): headings are never italic, and an original from before the copy revision may still have them. The home hero's third line is wrapped in `<em>` by its generator, around this wording, so it keeps its swash.</Step>
+  <Step lines="11-13">With `'html'`, cleaned.</Step>
+  <Step lines="14-16">With `'text'`: `wp_specialchars_decode` first turns stored codes like `&amp;` back into `&`, then `esc_html` escapes it once, so it is never escaped twice.</Step>
+  <Step lines="17-19">Otherwise the value as it is. Then the end of the reader and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every converted page would take its words from somewhere else. A page's own edits win over the original, so a converted page says what the page said before. [`ci_conv_page`](#fn-ci_conv_page) puts each section's own edits ahead of this reader.
+**If you changed this.** Every converted page would take its words from somewhere else. `dev/checks.php` checks a heading's original comes out without italics and other wording is unchanged; [`15-convert`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) checks no converted heading has them. A page's own edits win over the original, so a converted page says what the page said before. [`ci_conv_page`](#fn-ci_conv_page) puts each section's own edits ahead of this reader.
 
-**Related.** Uses [`ci_section_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_blocks), [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t), `ci_text_fields`, `ci_shared_text_for` and [`ci_conv_kses`](#fn-ci_conv_kses). Called by [`ci_conv_page`](#fn-ci_conv_page).
+**Related.** Uses [`ci_section_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_blocks), [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t), `ci_text_fields`, `ci_text_unitalic`, `ci_shared_text_for` and [`ci_conv_kses`](#fn-ci_conv_kses). Called by [`ci_conv_page`](#fn-ci_conv_page).
 </Function>
 
 <Function file="careers-industry/inc/convert.php" name="ci_conv_h" hash="7c062aa504">

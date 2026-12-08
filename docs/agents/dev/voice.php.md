@@ -6,7 +6,7 @@ The voice check. It reads every wording default and lists the ones that break th
 
 Page: `/codebase/checking-and-shipping/dev/voice/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/voice.mdx`)
 
-Documented: 3. With facts: 0.
+Documented: 4. With facts: 4.
 
 ## `ci_voice_texts`
 
@@ -15,7 +15,10 @@ Documented: 3. With facts: 0.
 
 Collects every piece of text inside a default, whether the default is a string, a list or nested lists, in order.
 
-- Facts: none recorded yet.
+- Called by:
+  - `dev/voice.php#ci_voice_problems`
+- Assumes:
+  - PURE. An object's keys are not read, only its values.
 
 ## `ci_voice_step_heads`
 
@@ -24,7 +27,23 @@ Collects every piece of text inside a default, whether the default is a string, 
 
 Collects the `h` (heading) of every guide step inside a default, at any depth.
 
-- Facts: none recorded yet.
+- Called by:
+  - `dev/voice.php#ci_voice_problems`
+- Assumes:
+  - PURE. Any string under a key `h`, at any depth, counts as a guide step's heading.
+
+## `ci_voice_struct_heads`
+
+- Id: `dev/voice.php#ci_voice_struct_heads`
+- Page: `/codebase/checking-and-shipping/dev/voice/#fn-ci_voice_struct_heads` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/voice.mdx`)
+
+Collects the headings kept inside two kinds of structured default whose labels don't say "Heading": an Event page's Get involved heading and each stage title of a portfolio example.
+
+- Called by:
+  - `dev/voice.php#ci_voice_problems`
+- Assumes:
+  - PURE.
+  - Reads `hostH` only in `Event pages|…` defaults and the third item of each `stages` entry only in `Portfolio guide|… example` defaults; any other field gives `[]`.
 
 ## `ci_voice_problems`
 
@@ -33,4 +52,15 @@ Collects the `h` (heading) of every guide step inside a default, at any depth.
 
 Says which voice rules each wording field breaks, as a list of keys, each with the names of the rules it breaks.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: the `voice` checks, and once over every field of `site-text.json` against `dev/voice-baseline.json`
+- Calls:
+  - `dev/voice.php#ci_voice_texts`
+  - `dev/voice.php#ci_voice_step_heads`
+  - `dev/voice.php#ci_voice_struct_heads`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `CI_VOICE_STAFF_GROUPS`
+- Assumes:
+  - PURE. Reads only the defaults it is given, never saved wording.
+  - `accent` is `<i>` in a field whose label names a heading, headline or eyebrow, or in a heading inside the default (a guide step's `h`, an Event page's `hostH`, a portfolio example's stage title); italics elsewhere are fine.

@@ -281,6 +281,7 @@ Gathers the wording a page shows and hands back a small function that reads one 
 
 - Calls:
   - `careers-industry/inc/site-text.php#ci_text_fields`
+  - `careers-industry/inc/site-text.php#ci_text_unitalic`
   - `careers-industry/inc/sections.php#ci_section_blocks`
   - `careers-industry/inc/sections.php#ci_clean_t`
   - `careers-industry/inc/shared-text.php#ci_shared_text_for`
@@ -298,6 +299,7 @@ Gathers the wording a page shows and hands back a small function that reads one 
 - Assumes:
   - The reader it hands back gives a page edit over the original; the same key edited in two sections takes the later one; borrowed shared wording wins over both.
   - `'text'` decodes once and escapes once, so stored entities aren't escaped twice.
+  - A heading, headline or eyebrow field (`h` in `ci_text_fields`) comes out without `<i>` or `<em>`, in every form the reader gives.
 
 ## `ci_conv_h`
 

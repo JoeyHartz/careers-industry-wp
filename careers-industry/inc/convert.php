@@ -143,7 +143,8 @@ function ci_conv_kses( $html ) {
 }
 /**
  * The wording a page shows: the theme's original, then the page's own edits (every section's t), then wording it
- * shows from another page. Returns a reader: $w( key ) => value; $w( key, 'html' ) => safe HTML; $w( key, 'text' ) => escaped text.
+ * shows from another page, without italics in a heading, headline or eyebrow. Returns a reader: $w( key ) => value;
+ * $w( key, 'html' ) => safe HTML; $w( key, 'text' ) => escaped text.
  */
 function ci_conv_wording( $post ) {
 	$f   = ci_text_fields();
@@ -154,6 +155,7 @@ function ci_conv_wording( $post ) {
 	$own = array_merge( $own, function_exists( 'ci_shared_text_for' ) ? ci_shared_text_for( $post ) : [] );
 	return function ( $k, $as = '' ) use ( $f, $own ) {
 		$v = array_key_exists( $k, $own ) ? $own[ $k ] : ( $f[ $k ]['d'] ?? '' );
+		$v = empty( $f[ $k ]['h'] ) ? $v : ci_text_unitalic( $v ); // headings are never italic (the hero's <em> line is added around its wording)
 		if ( 'html' === $as ) {
 			return ci_conv_kses( $v );
 		}

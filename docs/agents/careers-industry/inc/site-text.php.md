@@ -51,6 +51,8 @@ Takes the italic tags (`<i>`, `<em>`) out of some wording and keeps the words. F
 - Calls:
   - `careers-industry/inc/site-text.php#ci_text_unitalic`
 - Called by:
+  - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+  - `careers-industry/inc/convert.php#ci_conv_wording`
   - `careers-industry/inc/sections.php#ci_clean_t`
   - `careers-industry/inc/site-text.php#ci_text_save`
   - `careers-industry/inc/site-text.php#ci_text_unitalic`
@@ -194,7 +196,7 @@ Saves changes to wording in `ci_site_text`, after cleaning each one, and keeps t
   - option `ci_site_text_hist`: not autoloaded; per key, the five newest earlier values `{ v, t, u }`. Nothing reads it.
 - Assumes:
   - The caller has checked the capability and the nonce; this function checks neither.
-  - `null`, or a value equal to the default, removes the saved value. A change whose cleaned value is `null` or of another PHP type than the default is skipped.
+  - `null`, a value equal to the default, or for a field marked `h` a value equal to the default without its italics, removes the saved value. A change whose cleaned value is `null` or of another PHP type than the default is skipped.
   - Both options are written only when at least one field changed.
   - A value for a field marked `h` has its `<i>`/`<em>` tags removed after cleaning, so an edit can't bring back an italic accent.
 

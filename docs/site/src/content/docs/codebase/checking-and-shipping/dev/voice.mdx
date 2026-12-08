@@ -59,7 +59,27 @@ It holds one <Term k="constant">constant</Term>, `CI_VOICE_STAFF_GROUPS`, the gr
 **Related.** Called by [`ci_voice_problems`](#fn-ci_voice_problems). Calls itself.
 </Function>
 
-<Function file="dev/voice.php" name="ci_voice_problems" hash="58cca2597a">
+<Function file="dev/voice.php" name="ci_voice_struct_heads" hash="d4fa80abac">
+<Summary>Collects the headings kept inside two kinds of structured default whose labels don't say "Heading": an Event page's Get involved heading and each stage title of a portfolio example.</Summary>
+
+**When it runs.** From [`ci_voice_problems`](#fn-ci_voice_problems), for the accent rule.
+
+**What goes in / what comes out.** A field's key and its default. It hands back a list of strings, empty for any other field.
+
+<Walkthrough file="dev/voice.php" name="ci_voice_struct_heads">
+  <Step lines="1">The name, the key and the default.</Step>
+  <Step lines="2">A default that isn't a list or object has none.</Step>
+  <Step lines="3">An `Event pages|…` default (one Event type's page, such as `Event pages|Workshops`): its `hostH`, the heading of its Get involved part, when it is text.</Step>
+  <Step lines="4">A `Portfolio guide|… example` default: the third item of each stage in `stages` (`[ id, name, title, tips, … ]`), the title the stage's page shows as its heading.</Step>
+  <Step lines="5-6">Anything else has none; the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads these headings by their place, so italics elsewhere in the same defaults (a lede, a stage's tips) stay allowed. A heading added under another key, or in another kind of default, escapes the accent rule until it is named here. `dev/checks.php` checks both headings are found and the other text in those defaults isn't.
+
+**Related.** Called by [`ci_voice_problems`](#fn-ci_voice_problems).
+</Function>
+
+<Function file="dev/voice.php" name="ci_voice_problems" hash="d2980508ba">
 <Summary>Says which voice rules each wording field breaks, as a list of keys, each with the names of the rules it breaks.</Summary>
 
 **When it runs.** From `dev/checks.php`, once for the real fields of `site-text.json` and a few times for made-up fields that test each rule.
@@ -71,7 +91,7 @@ It holds one <Term k="constant">constant</Term>, `CI_VOICE_STAFF_GROUPS`, the gr
   <Step lines="3-8">For each field: its key, all of its text joined with line breaks, and the key split into group and label.</Step>
   <Step lines="9-11">"Careers staff" anywhere, or the word "staff" outside the staff-only groups, is `staff`. `[TBA]` is `tba`. "Tick" or "ticked" is `tick`.</Step>
   <Step lines="12">An em-dash is `emdash`.</Step>
-  <Step lines="13-14">A label naming a heading, headline or eyebrow whose text holds `<i>`, or a guide step heading that does, is `accent`.</Step>
+  <Step lines="13-14">A label naming a heading, headline or eyebrow whose text holds `<i>`, or a heading inside the default that does (a guide step's `h`, from [`ci_voice_step_heads`](#fn-ci_voice_step_heads); an Event page's Get involved heading or a portfolio example's stage title, from [`ci_voice_struct_heads`](#fn-ci_voice_struct_heads)), is `accent`. Italics anywhere else in a default are fine.</Step>
   <Step lines="15">A default that is only four or more capital letters is `caps`.</Step>
   <Step lines="16-17">Times written "10 am" are `time`, and phone numbers written "(123) 456-7890" are `phone`.</Step>
   <Step lines="18-19">"Thanks:" is `thanks`, and "dorm" or "dorms" is `dorm`.</Step>
@@ -80,5 +100,5 @@ It holds one <Term k="constant">constant</Term>, `CI_VOICE_STAFF_GROUPS`, the gr
 
 **If you changed this.** A new rule needs a matching test in `dev/checks.php` and the problems it finds either fixed or added to the baseline. The accent rule only reads defaults: a saved value never reaches it. Headings are drawn upright whatever tags they hold; see "Headings have no italic accent" in `docs/developing.md`.
 
-**Related.** Calls [`ci_voice_texts`](#fn-ci_voice_texts) and [`ci_voice_step_heads`](#fn-ci_voice_step_heads). Called by `dev/checks.php`.
+**Related.** Calls [`ci_voice_texts`](#fn-ci_voice_texts), [`ci_voice_step_heads`](#fn-ci_voice_step_heads) and [`ci_voice_struct_heads`](#fn-ci_voice_struct_heads). Called by `dev/checks.php`.
 </Function>

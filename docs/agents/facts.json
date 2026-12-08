@@ -70206,7 +70206,7 @@
    "file": "careers-industry/assets/js/guide-editor.js",
    "name": "GuideLayoutEditor",
    "page": "/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor",
-   "pageHash": "a1028786b3",
+   "pageHash": "7135c43d4a",
    "summary": "The layout editor's whole window: its draft and settings, the canvas and the strip of small pages, everything that answers the mouse and keys, and the side panel, with Done and Cancel.",
    "hasFacts": true,
    "calls": [
@@ -91647,7 +91647,7 @@
    "file": "careers-industry/inc/convert-features.php",
    "name": "ci_conv_feature_generators",
    "page": "/codebase/careers-industry/inc/convert-features/#fn-ci_conv_feature_generators",
-   "pageHash": "45ebd72420",
+   "pageHash": "11cf1fdbe8",
    "summary": "Builds the generators for every section with a live part: the section's eyebrow, heading and intro as blocks, and the live part as a feature.",
    "hasFacts": true,
    "calls": [
@@ -91722,7 +91722,7 @@
    "file": "careers-industry/inc/convert-sections.php",
    "name": "ci_conv_generators_list",
    "page": "/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list",
-   "pageHash": "7ade36c069",
+   "pageHash": "735a03b4e0",
    "summary": "Builds the full list of generators: this file's own, then the ones for sections with a live part and for drawn sections.",
    "hasFacts": true,
    "calls": [
@@ -91736,6 +91736,7 @@
     "careers-industry/inc/convert.php#ci_b_list",
     "careers-industry/inc/convert.php#ci_b_details",
     "careers-industry/inc/convert.php#ci_b_cols",
+    "careers-industry/inc/site-text.php#ci_text_unitalic",
     "careers-industry/inc/convert.php#ci_conv_url",
     "careers-industry/inc/convert.php#ci_conv_inquire",
     "careers-industry/inc/convert-sections.php#ci_conv_rows",
@@ -92325,11 +92326,12 @@
    "file": "careers-industry/inc/convert.php",
    "name": "ci_conv_wording",
    "page": "/codebase/careers-industry/inc/convert/#fn-ci_conv_wording",
-   "pageHash": "2489f1e32d",
+   "pageHash": "4c53ac78fd",
    "summary": "Gathers the wording a page shows and hands back a small function that reads one piece of it by its name.",
    "hasFacts": true,
    "calls": [
     "careers-industry/inc/site-text.php#ci_text_fields",
+    "careers-industry/inc/site-text.php#ci_text_unitalic",
     "careers-industry/inc/sections.php#ci_section_blocks",
     "careers-industry/inc/sections.php#ci_clean_t",
     "careers-industry/inc/shared-text.php#ci_shared_text_for",
@@ -92371,7 +92373,8 @@
    ],
    "assumes": [
     "The reader it hands back gives a page edit over the original; the same key edited in two sections takes the later one; borrowed shared wording wins over both.",
-    "`'text'` decodes once and escapes once, so stored entities aren't escaped twice."
+    "`'text'` decodes once and escapes once, so stored entities aren't escaped twice.",
+    "A heading, headline or eyebrow field (`h` in `ci_text_fields`) comes out without `<i>` or `<em>`, in every form the reader gives."
    ],
    "calledBy": [
     "careers-industry/inc/convert.php#ci_conv_page"
@@ -96147,7 +96150,7 @@
    "file": "careers-industry/inc/site-text.php",
    "name": "ci_text_save",
    "page": "/codebase/careers-industry/inc/site-text-php/#fn-ci_text_save",
-   "pageHash": "e1b8fbb1c2",
+   "pageHash": "4e23491484",
    "summary": "Saves changes to wording in `ci_site_text`, after cleaning each one, and keeps the last five versions of each changed field. It hands back how many fields changed.",
    "hasFacts": true,
    "triggers": [
@@ -96198,7 +96201,7 @@
    ],
    "assumes": [
     "The caller has checked the capability and the nonce; this function checks neither.",
-    "`null`, or a value equal to the default, removes the saved value. A change whose cleaned value is `null` or of another PHP type than the default is skipped.",
+    "`null`, a value equal to the default, or for a field marked `h` a value equal to the default without its italics, removes the saved value. A change whose cleaned value is `null` or of another PHP type than the default is skipped.",
     "Both options are written only when at least one field changed.",
     "A value for a field marked `h` has its `<i>`/`<em>` tags removed after cleaning, so an edit can't bring back an italic accent."
    ]
@@ -96270,6 +96273,8 @@
     "PURE. A string loses every `<i>`, `</i>`, `<em>` and `</em>` tag (an opening tag may carry attributes) and keeps the text between them; an array is treated item by item at any depth; anything else comes back as it is."
    ],
    "calledBy": [
+    "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
+    "careers-industry/inc/convert.php#ci_conv_wording",
     "careers-industry/inc/sections.php#ci_clean_t",
     "careers-industry/inc/site-text.php#ci_text_save",
     "careers-industry/inc/site-text.php#ci_text_unitalic"
@@ -98259,9 +98264,31 @@
    "file": "dev/voice.php",
    "name": "ci_voice_problems",
    "page": "/codebase/checking-and-shipping/dev/voice/#fn-ci_voice_problems",
-   "pageHash": "58cca2597a",
+   "pageHash": "d2980508ba",
    "summary": "Says which voice rules each wording field breaks, as a list of keys, each with the names of the rules it breaks.",
-   "hasFacts": false
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `voice` checks, and once over every field of `site-text.json` against `dev/voice-baseline.json`"
+    }
+   ],
+   "calls": [
+    "dev/voice.php#ci_voice_texts",
+    "dev/voice.php#ci_voice_step_heads",
+    "dev/voice.php#ci_voice_struct_heads"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "CI_VOICE_STAFF_GROUPS"
+    }
+   ],
+   "assumes": [
+    "PURE. Reads only the defaults it is given, never saved wording.",
+    "`accent` is `<i>` in a field whose label names a heading, headline or eyebrow, or in a heading inside the default (a guide step's `h`, an Event page's `hostH`, a portfolio example's stage title); italics elsewhere are fine."
+   ]
   },
   "dev/voice.php#ci_voice_step_heads": {
    "file": "dev/voice.php",
@@ -98269,7 +98296,28 @@
    "page": "/codebase/checking-and-shipping/dev/voice/#fn-ci_voice_step_heads",
    "pageHash": "3e0c03f0ba",
    "summary": "Collects the `h` (heading) of every guide step inside a default, at any depth.",
-   "hasFacts": false
+   "hasFacts": true,
+   "assumes": [
+    "PURE. Any string under a key `h`, at any depth, counts as a guide step's heading."
+   ],
+   "calledBy": [
+    "dev/voice.php#ci_voice_problems"
+   ]
+  },
+  "dev/voice.php#ci_voice_struct_heads": {
+   "file": "dev/voice.php",
+   "name": "ci_voice_struct_heads",
+   "page": "/codebase/checking-and-shipping/dev/voice/#fn-ci_voice_struct_heads",
+   "pageHash": "d4fa80abac",
+   "summary": "Collects the headings kept inside two kinds of structured default whose labels don't say \"Heading\": an Event page's Get involved heading and each stage title of a portfolio example.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE.",
+    "Reads `hostH` only in `Event pages|…` defaults and the third item of each `stages` entry only in `Portfolio guide|… example` defaults; any other field gives `[]`."
+   ],
+   "calledBy": [
+    "dev/voice.php#ci_voice_problems"
+   ]
   },
   "dev/voice.php#ci_voice_texts": {
    "file": "dev/voice.php",
@@ -98277,7 +98325,13 @@
    "page": "/codebase/checking-and-shipping/dev/voice/#fn-ci_voice_texts",
    "pageHash": "582bf3e39b",
    "summary": "Collects every piece of text inside a default, whether the default is a string, a list or nested lists, in order.",
-   "hasFacts": false
+   "hasFacts": true,
+   "assumes": [
+    "PURE. An object's keys are not read, only its values."
+   ],
+   "calledBy": [
+    "dev/voice.php#ci_voice_problems"
+   ]
   },
   "dev/wp_shim.php#WP_Error::__construct": {
    "file": "dev/wp_shim.php",
@@ -115158,7 +115212,7 @@
   {
    "id": "conv-expect-null-branch-overridden",
    "unit": "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
-   "hash": "7ade36c069",
+   "hash": "735a03b4e0",
    "kind": "dead-code",
    "status": "open",
    "summary": "The `….expect` generator's `null` branch for Exhibitions and Portfolio reviews never runs: `convert-drawn.php` defines `exhibitions.expect` and `reviews.expect` too, and `array_merge` lets those replace these.",
@@ -116558,7 +116612,7 @@
   {
    "id": "guide-editor-perf-comment-names-tests",
    "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor",
-   "hash": "a1028786b3",
+   "hash": "7135c43d4a",
    "kind": "comment-mismatch",
    "status": "open",
    "summary": "The comment on `PERF` says the tests read it, but no test in the repository reads `PERF` or `window.CIGuideEditor.perf`.",
@@ -116588,7 +116642,7 @@
   {
    "id": "guide-editor-types-now-and-props-unused",
    "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor",
-   "hash": "a1028786b3",
+   "hash": "7135c43d4a",
    "kind": "dead-code",
    "status": "open",
    "summary": "`TYPES_NOW` is set to null at the top of the file and never read. `editor.js` also passes the props `fields` and `types`, which the window never reads.",
@@ -118868,7 +118922,7 @@
   {
    "id": "site-text-history-never-read",
    "unit": "careers-industry/inc/site-text.php#ci_text_save",
-   "hash": "e1b8fbb1c2",
+   "hash": "4e23491484",
    "kind": "dead-code",
    "status": "open",
    "summary": "Each save keeps the last five earlier values of a field, with the time and the editor's display name, in the option `ci_site_text_hist`, but nothing in the theme, the plugin or the tests ever reads it, and nothing removes it (the plugin's privacy eraser and uninstall wipe cover only its own `cic_` data).",
@@ -119598,7 +119652,7 @@
   {
    "id": "text-save-drops-header-footer-keys",
    "unit": "careers-industry/inc/site-text.php#ci_text_save",
-   "hash": "e1b8fbb1c2",
+   "hash": "4e23491484",
    "kind": "bug",
    "status": "fixed",
    "summary": "Any save on the Site messages screen that changes a field rewrites `ci_site_text` from `ci_text_saved()`, which keeps only keys in the field list, so it deletes the old `Header & footer|…` wording that `parts.php` deliberately leaves in the option for header and footer blocks placed straight in templates customized before 1.24.",

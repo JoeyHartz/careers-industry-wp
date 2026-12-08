@@ -2972,7 +2972,7 @@
  {
   "id": "conv-expect-null-branch-overridden",
   "unit": "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
-  "hash": "7ade36c069",
+  "hash": "735a03b4e0",
   "kind": "dead-code",
   "status": "open",
   "summary": "The `….expect` generator's `null` branch for Exhibitions and Portfolio reviews never runs: `convert-drawn.php` defines `exhibitions.expect` and `reviews.expect` too, and `array_merge` lets those replace these.",
@@ -3122,7 +3122,7 @@
  {
   "id": "text-save-drops-header-footer-keys",
   "unit": "careers-industry/inc/site-text.php#ci_text_save",
-  "hash": "e1b8fbb1c2",
+  "hash": "4e23491484",
   "kind": "bug",
   "status": "fixed",
   "summary": "Any save on the Site messages screen that changes a field rewrites `ci_site_text` from `ci_text_saved()`, which keeps only keys in the field list, so it deletes the old `Header & footer|…` wording that `parts.php` deliberately leaves in the option for header and footer blocks placed straight in templates customized before 1.24.",
@@ -3142,7 +3142,7 @@
  {
   "id": "site-text-history-never-read",
   "unit": "careers-industry/inc/site-text.php#ci_text_save",
-  "hash": "e1b8fbb1c2",
+  "hash": "4e23491484",
   "kind": "dead-code",
   "status": "open",
   "summary": "Each save keeps the last five earlier values of a field, with the time and the editor's display name, in the option `ci_site_text_hist`, but nothing in the theme, the plugin or the tests ever reads it, and nothing removes it (the plugin's privacy eraser and uninstall wipe cover only its own `cic_` data).",
@@ -3602,7 +3602,7 @@
  {
   "id": "guide-editor-perf-comment-names-tests",
   "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor",
-  "hash": "a1028786b3",
+  "hash": "7135c43d4a",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The comment on `PERF` says the tests read it, but no test in the repository reads `PERF` or `window.CIGuideEditor.perf`.",
@@ -3612,7 +3612,7 @@
  {
   "id": "guide-editor-types-now-and-props-unused",
   "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor",
-  "hash": "a1028786b3",
+  "hash": "7135c43d4a",
   "kind": "dead-code",
   "status": "open",
   "summary": "`TYPES_NOW` is set to null at the top of the file and never read. `editor.js` also passes the props `fields` and `types`, which the window never reads.",

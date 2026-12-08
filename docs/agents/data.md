@@ -2606,6 +2606,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/inc/sections.php#ci_page_blocks`, `careers-industry/inc/sections.php#ci_section_keys`, `careers-industry/inc/setup.php#ci_asset`
 
+### `CI_VOICE_STAFF_GROUPS`
+
+- Read by: `dev/voice.php#ci_voice_problems`
+
 ### `COMMUNITY`
 
 - Read by: `careers-industry/assets/js/site.js#window.CI_SITE.COMMUNITY`

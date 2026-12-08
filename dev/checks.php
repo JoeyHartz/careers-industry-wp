@@ -3664,10 +3664,31 @@ if ( ! defined( 'CI_TEXT_OPT' ) ) {
 	define( 'CI_TEXT_HIST', 'ci_site_text_hist' );
 }
 lift( "$theme/sections.php", 'ci_sections_json' );
-foreach ( [ 'ci_text_fields', 'ci_text_is_html', 'ci_text_plain', 'ci_text_saved', 'ci_text_save' ] as $fnG ) {
+foreach ( [ 'ci_text_fields', 'ci_text_is_html', 'ci_text_plain', 'ci_text_saved', 'ci_text_save', 'ci_text_allowed_html' ] as $fnG ) {
 	lift( "$theme/site-text.php", $fnG );
 }
 check( 'site text: heading, headline and eyebrow fields are marked, others are not', ! empty( ci_text_fields()['Home|The path, year by year › Heading']['h'] ) && ! empty( ci_text_fields()['Home|Hero › Headline, line 1']['h'] ) && empty( ci_text_fields()['Home|Hero › Intro']['h'] ) );
+$hG = 'Home|The path, year by year › Heading';
+$GLOBALS['__opt']['ci_site_text'] = [];
+$nH = ci_text_save( [ $hG => ci_text_fields()[ $hG ]['d'] ] );
+check( 'site text: a heading whose original has italics, saved unchanged, is not stored as an edit', '' !== ci_text_unitalic( ci_text_fields()[ $hG ]['d'] ) && ci_text_unitalic( ci_text_fields()[ $hG ]['d'] ) !== ci_text_fields()[ $hG ]['d'] && 0 === $nH && [] === $GLOBALS['__opt']['ci_site_text'] );
+$GLOBALS['__opt']['ci_site_text'] = [ $hG => 'My own heading' ];
+$nH = ci_text_save( [ $hG => ci_text_fields()[ $hG ]['d'] ] );
+check( 'site text: saving such a heading\'s original over an edit goes back to the original', 1 === $nH && [] === $GLOBALS['__opt']['ci_site_text'] );
+unset( $GLOBALS['__opt']['ci_site_text'], $GLOBALS['__opt']['ci_site_text_hist'] );
+foreach ( [ 'ci_conv_kses', 'ci_conv_wording' ] as $fnG ) {
+	lift( "$theme/convert.php", $fnG );
+}
+lift( "$theme/sections.php", 'ci_section_blocks' );
+if ( ! function_exists( 'get_post_field' ) ) {
+	eval( 'function get_post_field( $f, $p ) { return ""; }' ); // stand-ins (eval: WordPress's, not a unit of the theme)
+}
+if ( ! function_exists( 'parse_blocks' ) ) {
+	eval( 'function parse_blocks( $c ) { return []; }' );
+}
+$wG = ci_conv_wording( 0 );
+check( 'converting: a heading\'s original wording comes out without italics (other tags stay)', 'The path,<br>year by year.' === $wG( $hG, 'html' ) && 'The path,<br>year by year.' === $wG( $hG ) );
+check( 'converting: wording that isn\'t a heading is unchanged', ci_conv_kses( ci_text_fields()['Home|Hero › Intro']['d'] ) === $wG( 'Home|Hero › Intro', 'html' ) );
 $kG = '';
 foreach ( ci_text_fields() as $k => $f ) {
 	if ( 0 === strpos( $k, 'Messages|' ) && is_string( $f['d'] ) && ! $f['html'] && ! preg_match( '#^(https?://|mailto:)#', $f['d'] ) ) {
@@ -5419,6 +5440,9 @@ foreach ( [
 check( 'voice: an acronym in a longer default is fine', [] === ci_voice_problems( [ [ 'k' => 'A|Body', 'd' => 'IDSA members' ] ] ) );
 check( 'voice: italics are fine outside headings', [] === ci_voice_problems( [ [ 'k' => 'A|Body', 'd' => 'Get <i>feedback</i>' ] ] ) );
 check( 'voice: a guide step\'s h may not use italics', [ 'Guide|Steps' => [ 'accent' ] ] === ci_voice_problems( [ [ 'k' => 'Guide|Steps', 'd' => [ [ 'n' => 'Start', 'h' => 'An <i>effective</i> start', 'body' => [ '<p>Fine</p>' ] ] ] ] ] ) );
+check( 'voice: an Event page\'s Get involved heading (hostH) may not use italics', [ 'Event pages|Workshops' => [ 'accent' ] ] === ci_voice_problems( [ [ 'k' => 'Event pages|Workshops', 'd' => [ 'title' => 'Workshops', 'hostH' => 'Teach a <i>workshop</i>', 'lede' => 'Fine' ] ] ] ) );
+check( 'voice: a portfolio example\'s stage title (a stage\'s third item) may not use italics', [ 'Portfolio guide|Branding example' => [ 'accent' ] ] === ci_voice_problems( [ [ 'k' => 'Portfolio guide|Branding example', 'd' => [ 'intro' => 'Fine', 'stages' => [ [ 'brief', 'The brief', 'Start with the <i>brief</i>', [ 'Fine' ] ] ] ] ] ] ) );
+check( 'voice: italics elsewhere in those defaults are fine (only hostH and the stage titles are headings)', [] === ci_voice_problems( [ [ 'k' => 'Event pages|Workshops', 'd' => [ 'hostH' => 'Teach a workshop', 'lede' => 'A <i>hands-on</i> session' ] ], [ 'k' => 'Portfolio guide|Branding example', 'd' => [ 'intro' => 'A <i>graphic</i> designer', 'stages' => [ [ 'brief', 'The <i>brief</i>', 'Start with the brief', [ 'Use <i>one</i> page' ] ] ] ] ], [ 'k' => 'Other|Thing', 'd' => [ 'stages' => [ [ 'a', 'b', 'Not <i>a</i> heading' ] ] ] ] ] ) );
 check( 'voice: nested text is read', [ 'A|List' => [ 'tick' ] ] === ci_voice_problems( [ [ 'k' => 'A|List', 'd' => [ 'x' => [ 'fine', 'Tick it' ] ] ] ] ) );
 check( 'voice: a clean default has no problems', [] === ci_voice_problems( [ [ 'k' => 'A|Body', 'd' => 'Ask Industry Relations at 10 a.m.' ] ] ) );
 $vf = json_decode( (string) file_get_contents( "$theme/site-text.json" ), true )['fields'];

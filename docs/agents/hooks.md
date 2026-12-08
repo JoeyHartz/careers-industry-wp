@@ -2106,6 +2106,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry/inc/snapshot.php#ci_snapshot_read_post` (the `P3` checks: lifted and run against a stand-in database)
 - `dev/checks.php`: `dev/checks.php#wp_check_invalid_utf8` (the touchpoints checks, through the lifted `cic_tp_text`)
 - `dev/checks.php`: `dev/checks.php#wp_generate_password` (the plan templates checks, through the lifted `cic_plan_clean_steps`)
+- `dev/checks.php`: `dev/voice.php#ci_voice_problems` (the `voice` checks, and once over every field of `site-text.json` against `dev/voice-baseline.json`)
 - `dev/checks.php`: `dev/wp_shim.php#WP_Error::__construct` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#WP_Error::get_error_message` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#apply_filters` (called by the plugin and theme functions the checks run (a full run called it when this was written))

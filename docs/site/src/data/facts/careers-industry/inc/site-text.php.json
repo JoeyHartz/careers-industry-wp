@@ -166,7 +166,7 @@
   ],
   "assumes": [
    "The caller has checked the capability and the nonce; this function checks neither.",
-   "`null`, or a value equal to the default, removes the saved value. A change whose cleaned value is `null` or of another PHP type than the default is skipped.",
+   "`null`, a value equal to the default, or for a field marked `h` a value equal to the default without its italics, removes the saved value. A change whose cleaned value is `null` or of another PHP type than the default is skipped.",
    "Both options are written only when at least one field changed.",
    "A value for a field marked `h` has its `<i>`/`<em>` tags removed after cleaning, so an edit can't bring back an italic accent."
   ]

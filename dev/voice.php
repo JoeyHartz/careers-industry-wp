@@ -23,6 +23,17 @@ function ci_voice_step_heads( $d ): array {
 }
 
 /**
+ * The headings inside a structured default that aren't guide steps: an Event page's Get involved heading (`hostH` in an
+ * `Event pages|…` default) and each stage's title (its third item) in a portfolio example (`Portfolio guide|… example`).
+ */
+function ci_voice_struct_heads( string $key, $d ): array {
+	if ( ! is_array( $d ) ) return [];
+	if ( 0 === strpos( $key, 'Event pages|' ) ) return is_string( $d['hostH'] ?? null ) ? [ $d['hostH'] ] : [];
+	if ( preg_match( '/^Portfolio guide\|.+ example$/', $key ) ) return array_values( array_filter( array_map( fn( $st ) => is_array( $st ) ? ( $st[2] ?? null ) : null, (array) ( $d['stages'] ?? [] ) ), 'is_string' ) );
+	return [];
+}
+
+/**
  * The voice problems in wording fields, as [ key => [ rule, … ] ]. $fields are site-text.json's `fields`: [ 'k' => 'Group|Label', 'd' => default ].
  * Rules: staff, tba, tick, emdash, accent, caps, time, phone, thanks, dorm.
  */
@@ -39,7 +50,7 @@ function ci_voice_problems( array $fields ): array {
 		if ( preg_match( '/\btick(ed)?\b/i', $all ) ) $rules[] = 'tick';
 		if ( false !== strpos( $all, '—' ) ) $rules[] = 'emdash';
 		$heading = preg_match( '/Heading|Headline|Eyebrow|heading|headline/', $label );
-		if ( ( $heading && false !== strpos( $all, '<i>' ) ) || array_filter( ci_voice_step_heads( $f['d'] ?? '' ), fn( $h ) => false !== strpos( $h, '<i>' ) ) ) $rules[] = 'accent';
+		if ( ( $heading && false !== strpos( $all, '<i>' ) ) || array_filter( array_merge( ci_voice_step_heads( $f['d'] ?? '' ), ci_voice_struct_heads( $key, $f['d'] ?? '' ) ), fn( $h ) => false !== strpos( $h, '<i>' ) ) ) $rules[] = 'accent';
 		if ( is_string( $f['d'] ?? null ) && preg_match( '/^\p{Lu}{4,}$/u', trim( $f['d'] ) ) ) $rules[] = 'caps';
 		if ( preg_match( '/\d\s?(am|pm)\b/i', $all ) ) $rules[] = 'time';
 		if ( preg_match( '/\(\d{3}\)\s?\d{3}-\d{4}/', $all ) ) $rules[] = 'phone';

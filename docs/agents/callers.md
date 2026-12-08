@@ -13822,6 +13822,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry/inc/site-text.php#ci_text_unitalic`
 
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+- `careers-industry/inc/convert.php#ci_conv_wording`
 - `careers-industry/inc/sections.php#ci_clean_t`
 - `careers-industry/inc/site-text.php#ci_text_save`
 - `careers-industry/inc/site-text.php#ci_text_unitalic`
@@ -13934,6 +13936,18 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `dev/checks.php#fn_calls`
 
 - `dev/checks.php#inline_script_calls`
+
+## `dev/voice.php#ci_voice_step_heads`
+
+- `dev/voice.php#ci_voice_problems`
+
+## `dev/voice.php#ci_voice_struct_heads`
+
+- `dev/voice.php#ci_voice_problems`
+
+## `dev/voice.php#ci_voice_texts`
+
+- `dev/voice.php#ci_voice_problems`
 
 ## `dev/wp_shim.php#WP_Error::__construct`
 
