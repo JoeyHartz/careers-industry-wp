@@ -902,3 +902,77 @@ test('the tab at phone width', async ({ page }) => {
   const box = await page.locator('#cic-rel-pl-2-title').boundingBox();
   expect(box.x + box.width).toBeLessThanOrEqual(390);
 });
+
+const TASKS = '/wp-admin/admin.php?page=cic-relationships&tab=tasks';
+
+test('a plan step in My tasks', async ({ page, request }) => {
+  await request.post(R + 'plan-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+  const tpl = await threeSteps(request, 'Tasks', staff.id, { item: 'A' });
+  const ev = await makeEvent(request, { title: 'Tasks', start: '2027-05-10' });
+  await relOk(page, 'POST', 'plans', { template: tpl, event: ev }, 201);
+
+  await page.goto(TASKS + '&event=' + ev);
+  const first = page.locator('li.cic-rel-p__task', { hasText: 'E2E Plan book the room' });
+  await expect(first).toContainText('Step in the E2E Plan Tasks plan');
+  const link = first.getByRole('link', { name: 'Room form' });
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(link).toHaveAttribute('href', 'https://example.com/rooms');
+
+  const badges = page.locator('li.cic-rel-p__task', { hasText: 'E2E Plan print badges' });
+  await expect(badges.getByLabel('A', { exact: true })).not.toBeChecked();
+  await badges.getByLabel('A', { exact: true }).check();
+  await expect(page.locator('#cic-rel-t-status')).toHaveText('Saved.');
+  await page.reload();
+  const again = page.locator('li.cic-rel-p__task', { hasText: 'E2E Plan print badges' });
+  await expect(again.getByLabel('A', { exact: true })).toBeChecked();
+  await expect(again.getByLabel('B', { exact: true })).not.toBeChecked();
+});
+
+test('an Expo’s tasks in My tasks', async ({ page, request }) => {
+  await login(page, 'admin');
+  const expo = await makeExpo(request, { title: 'Tasks', start: '2027-06-04' });
+  const other = await makeExpo(request, { title: 'Tasks other', start: '2027-06-05' });
+  await relOk(page, 'POST', 'tasks', { title: 'E2E Plan expo task', expo }, 201);
+  await relOk(page, 'POST', 'tasks', { title: 'E2E Plan other expo task', expo: other }, 201);
+
+  await page.goto(TASKS + '&expo=' + expo);
+  await expect(page.getByText('Showing tasks for E2E Plan Expo Tasks.')).toBeVisible();
+  await expect(page.locator('#cic-rel-t-list')).toContainText('E2E Plan expo task');
+  await expect(page.locator('#cic-rel-t-list')).not.toContainText('E2E Plan other expo task');
+  await expect(page.locator('#cic-rel-t-list').getByRole('link', { name: 'E2E Plan Expo Tasks' }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Add task' }).click();
+  await expect(page.locator('#cic-rel-t-new-expo option:checked')).toHaveText(/E2E Plan Expo Tasks/);
+  await page.locator('#cic-rel-t-new-title').fill('E2E Plan added here');
+  await page.locator('#cic-rel-t-new-title').press('Enter');
+  await expect(page.locator('#cic-rel-t-list')).toContainText('E2E Plan added here');
+
+  await page.getByRole('button', { name: 'Show tasks for every Expo' }).click();
+  await expect(page.getByText('Showing tasks for')).toHaveCount(0);
+  expect(page.url()).not.toContain('expo=');
+});
+
+test('edit a checklist and links in the form', async ({ page }) => {
+  await login(page, 'admin');
+  const t = (await relOk(page, 'POST', 'tasks', { title: 'E2E Plan form task', checklist: [{ t: 'A', done: true }, 'B'], links: [{ url: 'https://example.com', label: 'Form' }] }, 201)).task;
+  await page.goto(TASKS);
+  await page.getByRole('button', { name: 'E2E Plan form task', exact: true }).click();
+  const box = page.locator('#cic-rel-t-' + t.id + '-checklist');
+  await expect(box).toHaveValue('A\nB');
+  await box.fill('A\nB\nC');
+  await page.locator('#cic-rel-t-' + t.id + '-links').fill('https://example.com Form\nhttps://example.org/two');
+  await page.getByRole('button', { name: 'Save task' }).click();
+  await expect(page.locator('#cic-rel-t-status')).toHaveText('Saved.');
+  const now = (await relOk(page, 'GET', 'tasks?who=all')).open.find((x) => x.id === t.id);
+  expect(now.checklist).toEqual([{ t: 'A', done: true }, { t: 'B', done: false }, { t: 'C', done: false }]);
+  expect(now.links).toEqual([{ url: 'https://example.com', label: 'Form' }, { url: 'https://example.org/two', label: '' }]);
+
+  await page.getByRole('button', { name: 'E2E Plan form task', exact: true }).click();
+  await page.locator('#cic-rel-t-' + t.id + '-links').fill('javascript:alert(1)');
+  await page.getByRole('button', { name: 'Save task' }).click();
+  await expect(page.locator('[data-name="links"] .cic-rel-p__err')).toHaveText('Use web addresses that start with http:// or https://.');
+});
